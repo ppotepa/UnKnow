@@ -81,16 +81,11 @@ fn is_be(w: &str) -> bool {
 /// The adjectives of the body and the mood that a copula ("I am hungry") says of the speaker. A verb of
 /// feeling ("I feel calm") takes any adjective.
 const FEELINGS: &[&str] =
-    &["hungry", "thirsty", "tired", "afraid", "sad", "angry", "happy", "glad", "cold", "ill", "bad", "fine"];
+    &word_list!(MANNER_FEELINGS);
 
 /// The function words: articles, auxiliaries, pronouns, question words and prepositions. Every other
 /// word is a content word. A word with an apostrophe is a contraction and counts as a function word.
-const FUNCTION_WORDS: &[&str] = &[
-    "the", "a", "an", "is", "are", "am", "was", "were", "be", "been", "do", "does", "did", "have", "has",
-    "had", "will", "would", "can", "could", "may", "might", "must", "should", "not", "i", "you", "he", "she",
-    "it", "we", "they", "me", "my", "your", "his", "her", "its", "our", "their", "this", "that", "where",
-    "what", "who", "how", "when", "why", "of", "to",
-];
+const FUNCTION_WORDS: &[&str] = &word_list!(MANNER_FUNCTION_WORDS);
 
 /// Whether a word is a content word: not a function word, and not a contraction.
 pub fn is_content(w: &str) -> bool {

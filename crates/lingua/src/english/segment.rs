@@ -157,7 +157,7 @@ impl Segmentation {
 // ---------------------------------------------------------------------------------------------
 // The tables of words.
 
-const COORDINATORS: [&str; 4] = ["and", "but", "or", "so"];
+const COORDINATORS: [&str; 4] = word_list!(SEGMENT_COORDINATORS);
 
 /// Subordinators, longest phrases first.
 const SUBORDINATORS: [&[&str]; 24] = [
@@ -187,45 +187,26 @@ const SUBORDINATORS: [&[&str]; 24] = [
     &["as"],
 ];
 
-const WH_WORDS: [&str; 9] = ["what", "who", "whom", "whose", "which", "where", "when", "why", "how"];
+const WH_WORDS: [&str; 9] = word_list!(SEGMENT_WH_WORDS);
 
 /// Words an inverted clause may start with after a fronted word.
-const FRONTED: [&str; 9] = ["never", "rarely", "seldom", "hardly", "scarcely", "barely", "little", "nowhere", "neither"];
+const FRONTED: [&str; 9] = word_list!(SEGMENT_FRONTED);
 
-const AUX: [&str; 21] = [
-    "cannot",
-    "do", "does", "did", "is", "are", "am", "was", "were", "have", "has", "had", "will", "would", "shall", "should",
-    "can", "could", "may", "might", "must",
-];
+const AUX: [&str; 21] = word_list!(SEGMENT_AUX);
 
 /// Adverbs that may stand inside a verb group or between a subject and its verb.
-pub(super) const ADVERBS: [&str; 24] = [
-    "possibly", "really", "just", "also", "never", "always", "still", "even", "probably", "quite", "only", "already",
-    "ever", "often", "rather", "simply", "actually", "certainly", "definitely", "usually", "finally", "soon",
-    "perhaps", "sometimes",
-];
+pub(super) const ADVERBS: [&str; 24] = word_list!(SEGMENT_ADVERBS);
 
 /// Pronoun-like words that stand as a subject but are not noun groups of the composer.
-const INDEFINITE: [&str; 12] = [
-    "nobody", "everybody", "somebody", "anybody", "everyone", "someone", "anyone", "nothing", "something",
-    "everything", "anything", "none",
-];
+const INDEFINITE: [&str; 12] = word_list!(SEGMENT_INDEFINITE);
 
 /// Verbs that take a clause with no "that".
-const ZERO_THAT: [&str; 36] = [
-    "say", "tell", "think", "know", "believe", "hope", "wish", "guess", "suppose", "feel", "mean", "hear", "see",
-    "notice", "find", "show", "learn", "remember", "forget", "expect", "gather", "bet", "imagine", "assume",
-    "understand", "realize", "promise", "swear", "doubt", "agree", "admit", "decide", "reckon", "trust", "wonder",
-    "ask",
-];
+const ZERO_THAT: [&str; 36] = word_list!(SEGMENT_ZERO_THAT);
 
 /// Verbs after which "if", "whether" and a question word start a complement.
-const INTERROGATIVE: [&str; 20] = [
-    "know", "ask", "wonder", "tell", "see", "remember", "decide", "explain", "show", "learn", "forget",
-    "understand", "find", "say", "check", "doubt", "care", "mind", "hear", "think",
-];
+const INTERROGATIVE: [&str; 20] = word_list!(SEGMENT_INTERROGATIVE);
 
-const TAG_SUBJECTS: [&str; 8] = ["it", "he", "she", "they", "we", "you", "i", "there"];
+const TAG_SUBJECTS: [&str; 8] = word_list!(SEGMENT_TAG_SUBJECTS);
 
 /// The kind of a link word found between two verb groups.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -343,18 +324,7 @@ fn static_word(phrase: &[&'static str]) -> &'static str {
     SUBORDINATOR_PHRASES.iter().find(|p| **p == joined).copied().unwrap_or(phrase[0])
 }
 
-const SUBORDINATOR_PHRASES: [&str; 10] = [
-    "as soon as",
-    "as long as",
-    "as far as",
-    "so that",
-    "even if",
-    "even though",
-    "in case",
-    "now that",
-    "as if",
-    "as though",
-];
+const SUBORDINATOR_PHRASES: [&str; 10] = word_list!(SEGMENT_SUBORDINATOR_PHRASES);
 
 /// A word that neither the lexicon nor the noun group reader knows, and that is no function word:
 /// a name when it has a capital.
@@ -362,19 +332,11 @@ fn is_unknown_word(w: &str) -> bool {
     analyse(w).is_empty() && is_open_word(w)
 }
 
-const PRONOUN_WORDS: [&str; 28] = [
-    "i", "me", "my", "myself", "we", "us", "our", "ourselves", "you", "your", "yourself", "yourselves", "he", "him",
-    "his", "himself", "she", "her", "herself", "it", "its", "itself", "they", "them", "their", "themselves", "one",
-    "mine",
-];
+const PRONOUN_WORDS: [&str; 28] = word_list!(SEGMENT_PRONOUN_WORDS);
 
 /// A word of an open class: not a function word of the closed classes.
 fn is_open_word(w: &str) -> bool {
-    const CLOSED: [&str; 40] = [
-        "the", "a", "an", "this", "that", "these", "those", "some", "any", "no", "every", "each", "to", "of", "for",
-        "in", "on", "at", "with", "by", "from", "into", "about", "not", "and", "or", "but", "so", "if", "than", "then",
-        "there", "here", "very", "too", "yes", "all", "up", "out", "off",
-    ];
+    const CLOSED: [&str; 40] = word_list!(SEGMENT_CLOSED);
     !CLOSED.contains(&w)
         && !AUX.contains(&w)
         && !WH_WORDS.contains(&w)

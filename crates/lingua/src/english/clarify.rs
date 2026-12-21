@@ -4,7 +4,7 @@ use super::Repair;
 use crate::plan::{Clarification, ClarificationStyle, ClarificationWords};
 
 /// Compatibility names for goods that have no corresponding physical kind.
-const GOODS: [&str; 18] = ["cheese", "butter", "ale", "beer", "wine", "honey", "cake", "pie", "soup", "sugar", "oil", "ham", "sausage", "cider", "jam", "tea", "cream", "fruit"];
+const GOODS: [&str; 18] = word_list!(CLARIFY_GOODS);
 
 /// The word of a span of the line, lower case.
 fn word(line: &str, span: (usize, usize)) -> String {

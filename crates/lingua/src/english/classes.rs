@@ -11,7 +11,7 @@ use worldgraph::lexicon::{Form, Pos};
 use worldgraph::{graph, Graph, NodeId};
 
 /// Places nobody asks the way to: a room is asked for as a bed is, and a wall is everywhere.
-const NO_WAY_TO: [&str; 2] = ["wall", "room"];
+const NO_WAY_TO: [&str; 2] = word_list!(CLASSES_NO_WAY_TO);
 
 /// Whether the classes are filled (the graph of the world is on).
 pub(super) fn filled() -> bool {

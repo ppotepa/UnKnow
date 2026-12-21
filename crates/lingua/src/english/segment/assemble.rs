@@ -172,7 +172,7 @@ pub(super) fn link_start(c: &Ctx, groups: &[Group], st: &State, k: usize) -> usi
 
 /// Adverbs that make a predicate collective: "Mira and Tom sell bread together" is said of the two as a
 /// pair, which two clauses with one subject each (decision 310) cannot say.
-const COLLECTIVE: [&str; 2] = ["together", "jointly"];
+const COLLECTIVE: [&str; 2] = word_list!(SEGMENT_ASSEMBLE_COLLECTIVE);
 
 /// A subject of two noun groups joined by "and" in the main clause is read as two clauses joined by
 /// "and", one subject each, the second sharing the verb group of the first (decision 310): "Mira and Tom

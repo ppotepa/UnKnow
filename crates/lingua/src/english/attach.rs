@@ -60,14 +60,11 @@ impl Drop for TestTable {
 }
 
 /// Prepositions a phrase may hang on a head by.
-const PREPS: [&str; 11] = ["in", "at", "on", "for", "with", "against", "over", "about", "alongside", "from", "to"];
+const PREPS: [&str; 11] = word_list!(ATTACH_PREPS);
 
 /// Words that end a phrase besides the prepositions: other prepositions this reader does not use,
 /// and the words that join clauses.
-const ENDS: [&str; 20] = [
-    "of", "near", "by", "into", "under", "through", "behind", "and", "or", "but", "because", "so", "if", "unless",
-    "before", "after", "while", "although", "though", "that",
-];
+const ENDS: [&str; 20] = word_list!(ATTACH_ENDS);
 
 /// A preposition the table leaves open for a head with no entry of its own, and the prepositions
 /// whose entries it may mean.
@@ -85,7 +82,7 @@ pub(super) fn open_ways(view: families::ViewId, prep: &str, kind: Kind) -> Optio
 }
 
 /// Prepositions that put a thing in a place: after a noun they may hang on the noun.
-const PLACING: [&str; 3] = ["in", "at", "on"];
+const PLACING: [&str; 3] = word_list!(ATTACH_PLACING);
 
 /// The most readings one clause is kept in.
 const MAX_VARIANTS: usize = 4;

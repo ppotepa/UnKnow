@@ -36,7 +36,7 @@ pub struct Words {
 }
 
 /// Verbs that are progressive only as states of perception, refused in the progressive.
-const STATE_PERCEPTION: [&str; 2] = ["appear", "hear"];
+const STATE_PERCEPTION: [&str; 2] = word_list!(VERBGROUP_STATE_PERCEPTION);
 
 /// The words of a verb group for a subject of this person and number, in a statement, a question or a command.
 ///

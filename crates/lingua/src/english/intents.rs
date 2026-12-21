@@ -103,16 +103,11 @@ pub struct Matched {
     pub soft: bool,
 }
 
-const WH: &[&str] = &["what", "where", "who", "whom", "whose", "when", "how", "which", "why", "if", "whether"];
+const WH: &[&str] = &word_list!(INTENTS_WH);
 /// Words a slot does not start with.
-const SLOT_NOT_FIRST: &[&str] = &[
-    "is", "are", "am", "was", "were", "do", "does", "did", "can", "could", "will", "would", "to", "in", "on", "at", "for", "of", "and", "or", "you", "i", "we", "it", "them", "that",
-    "this", "these", "those", "one", "me", "my", "your", "he", "she", "they", "yes", "no", "not", "please", "thanks",
-];
+const SLOT_NOT_FIRST: &[&str] = &word_list!(INTENTS_SLOT_NOT_FIRST);
 
-const NUMBERS: &[&str] = &[
-    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "twenty", "a", "an", "some", "few",
-];
+const NUMBERS: &[&str] = &word_list!(INTENTS_NUMBERS);
 
 /// The file, with its classes of words as they are written or, with the graph of the world on, filled from it (classes.rs).
 fn data() -> &'static Data {

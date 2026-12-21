@@ -5,10 +5,7 @@
 //! names somebody within reach. Pure: no state, no draws.
 
 /// Words that call someone's attention, said before the address.
-const CALLS: [&str; 16] = [
-    "excuse me", "pardon me", "good morning", "good afternoon", "good evening", "good day", "greetings", "hello", "hey", "hi", "oi",
-    "psst", "ho", "sorry", "ah", "oh",
-];
+const CALLS: [&str; 16] = word_list!(VOCATIVE_CALLS);
 
 /// Most words of an address.
 const MAX_WORDS: usize = 5;

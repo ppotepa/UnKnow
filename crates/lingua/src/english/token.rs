@@ -243,7 +243,7 @@ fn push_word(out: &mut Vec<Tok>, w: &str, s: usize, e: usize) {
 /// like". The next word decides; the text of the token shows which contraction it was.
 fn settle_contractions(text: &str, out: &mut [Tok]) {
     const PARTICIPLES: [&str; 12] =
-        ["been", "got", "gone", "done", "had", "left", "taken", "seen", "lost", "found", "never", "just"];
+        word_list!(TOKEN_PARTICIPLES);
     for i in 0..out.len().saturating_sub(1) {
         let src = text.get(out[i].s..out[i].e).unwrap_or("").to_lowercase().replace('\u{2019}', "'");
         let next = out[i + 1].t.clone();
@@ -265,10 +265,7 @@ fn settle_contractions(text: &str, out: &mut [Tok]) {
 
 /// A word that is a past participle and no base form ("eaten", "finished"), so that "I'd eaten" is "I had eaten" (packet 6L1).
 fn is_participle(w: &str) -> bool {
-    const IRREGULAR: [&str; 24] = [
-        "eaten", "known", "told", "made", "written", "begun", "broken", "chosen", "given", "spoken", "bought", "brought", "built",
-        "sold", "paid", "kept", "heard", "met", "thought", "taught", "won", "drunk", "stolen", "forgotten",
-    ];
+    const IRREGULAR: [&str; 24] = word_list!(TOKEN_IRREGULAR);
     IRREGULAR.contains(&w) || (w.len() > 4 && w.ends_with("ed") && !matches!(w, "need" | "indeed" | "speed" | "seed"))
 }
 
