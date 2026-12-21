@@ -36,6 +36,7 @@ GrammarFile(
             means: "want",
             meaning: (
                 head: "Assert Want t=now a=state",
+                direction: Both,
                 ignore: ["buyer"],
                 bind: [(role: "theme", from: "goods", read: "Lot")],
                 fixed: [(role: "agent", value: "speaker")],

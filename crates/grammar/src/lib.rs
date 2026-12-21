@@ -335,6 +335,13 @@ impl Grammar {
         (!out.is_empty() && out.len() <= 64).then_some(out)
     }
 
+    /// Whether every alternative of the rule has an item of the class (`NUM` in `NUM:count N:item`).
+    pub fn rule_uses_class(&self, name: &str, class: &str) -> bool {
+        let Some(id) = self.class(class) else { return false };
+        let prods: Vec<usize> = self.rules.iter().filter(|rule| rule.name == name).flat_map(|rule| rule.prods.iter().copied()).collect();
+        !prods.is_empty() && prods.iter().all(|&p| self.prods[p].items.iter().any(|e| matches!(e.sym, Sym::Class(c, _) if c == id)))
+    }
+
     fn expand(&self, rule: usize, depth: u8) -> Option<Vec<Vec<&str>>> {
         let rule = self.rules.get(rule)?;
         if rule.prods.is_empty() || rule.star.is_some() || depth == 0 {

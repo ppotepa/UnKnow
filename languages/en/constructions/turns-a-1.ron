@@ -307,6 +307,7 @@ GrammarFile(
             means: "repay",
             meaning: (
                 head: "Promise Pay t=fut",
+                direction: Both,
                 bind: [(role: "time", from: "time", read: "Word(Time)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
             ),
@@ -518,6 +519,7 @@ GrammarFile(
             means: "cannot-pay",
             meaning: (
                 head: "Assert Pay neg t=now m=can",
+                direction: Both,
                 ignore: ["negative"],
                 bind: [(role: "time", from: "time", read: "Word(Time)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],

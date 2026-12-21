@@ -203,7 +203,7 @@ impl<'a> B<'a> {
     }
 
     /// The time of a clause as an adjunct, if it says anything.
-    pub(super) fn time(&self, id: NodeId) -> Result<Option<Arg>, Gap> {
+    pub(in super::super) fn time(&self, id: NodeId) -> Result<Option<Arg>, Gap> {
         match self.node(id) {
             Some(Node::En(Ent::Asked)) => Ok(Some(placeholder())),
             Some(Node::En(Ent::Unknown) | Node::Nx { .. }) => Ok(None),
