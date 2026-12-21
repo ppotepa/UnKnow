@@ -18,7 +18,8 @@ use lingua::english::lead::{self, Recall};
 use lingua::say::Say;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Register};
-use lingua::english::{Engine, LanguageContext, LanguageEngine, SpeechPlan};
+use lingua::speech_plan::{LanguageContext, SpeechPlan};
+use lingua::english::{Engine, LanguageEngine};
 use lingua::mcl::{legend, Act as MAct, Concept as MConcept, Ent, Message, Node, NodeId, Role};
 
 use super::Said;

@@ -5,7 +5,8 @@
 
 use super::*;
 use crate::hear::{normalise_line, take_in_heard, Heard, Hearing};
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 
 /// The player's person: one past the town's people, as the game numbers them.
 fn player(world: &World) -> PersonId {

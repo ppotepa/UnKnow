@@ -1,6 +1,7 @@
 use super::*;
 use kernel::Unit;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use overmind::{Persona, Society};
 use world::things::Stand;
 use world::{Params, Pos, Sheet, Skill, Temperament};

@@ -92,7 +92,7 @@ impl Chat {
         let likely: Option<&dyn Fn(&know::claim::Claim) -> u8> = (self.organic.canon || self.organic.norms).then_some(&rule as &dyn Fn(&know::claim::Claim) -> u8);
         let h = crate::hear::Hearing { listener, speaker, trust, now, known: &known, likely };
         // A joined line about oneself keeps the facts of each of its clauses (lingua.md 22.20).
-        let parts: Vec<&lingua::english::Reading> = if a.sentences.len() > 1 { a.sentences.iter().collect() } else { vec![r] };
+        let parts: Vec<&lingua::speech_plan::Reading> = if a.sentences.len() > 1 { a.sentences.iter().collect() } else { vec![r] };
         for part in &parts {
             for said in crate::player_facts::read(part, given_name(Some(&part.utt))) {
                 self.facts.keep(listener, speaker, said, trust, now);

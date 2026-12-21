@@ -38,11 +38,11 @@ pub fn lowered(standing: u32, ask: u32) -> u32 {
 }
 
 /// The open offers as the language names them, by the id of the thing offered.
-pub fn open_offers(open: &[Quote], g: &Ground) -> Vec<lingua::english::OpenOffer> {
+pub fn open_offers(open: &[Quote], g: &Ground) -> Vec<lingua::speech_plan::OpenOffer> {
     open.iter()
         .filter_map(|q| {
             let t = g.living?.things.get(q.thing)?;
-            Some(lingua::english::OpenOffer { id: q.thing.0, item: concept_of(t.kind)?, qty: u32::from(q.qty), coins: q.coins })
+            Some(lingua::speech_plan::OpenOffer { id: q.thing.0, item: concept_of(t.kind)?, qty: u32::from(q.qty), coins: q.coins })
         })
         .collect()
 }

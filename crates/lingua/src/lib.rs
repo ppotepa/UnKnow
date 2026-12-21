@@ -13,6 +13,7 @@ pub mod marks;
 pub mod mcl;
 pub mod plan;
 pub mod say;
+pub mod speech_plan;
 #[cfg(test)]
 pub(crate) mod testpar;
 

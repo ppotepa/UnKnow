@@ -22,7 +22,7 @@
 //! the reader never gives "Who bakes here?" a `Make`. Both end in the same answer.
 use kernel::PersonId;
 use lingua::marks::Register;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{Act as MAct, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource};
 use worldgraph::lexicon::Pos;

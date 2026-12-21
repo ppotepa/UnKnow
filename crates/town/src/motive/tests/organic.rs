@@ -129,7 +129,7 @@ fn the_held_plan_is_the_one_converted() {
     let said = crate::answer::Said::of(p.clone(), None);
     assert_eq!(said.plan.certainty, Certainty::Heard);
     let lingua::mcl::Operation::Say { message, .. } = &said.op else { panic!("not a Say") };
-    assert_eq!(message.certainty, lingua::english::speech::said(&lingua::english::SpeechPlan { certainty: Certainty::Heard, ..p.clone() }).0.certainty);
+    assert_eq!(message.certainty, lingua::english::speech::said(&lingua::speech_plan::SpeechPlan { certainty: Certainty::Heard, ..p.clone() }).0.certainty);
 }
 
 #[test]

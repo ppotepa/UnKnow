@@ -2,7 +2,8 @@ use super::*;
 use lingua::concepts::Concept;
 use lingua::marks::{Time, Register};
 use lingua::say::Arg;
-use lingua::english::{Content, Engine, LanguageContext, LanguageEngine, SpeechPlan};
+use lingua::speech_plan::{Content, LanguageContext, SpeechPlan};
+use lingua::english::{Engine, LanguageEngine};
 
 fn said(plan: &SpeechPlan) -> String {
     Engine.realize(plan, &LanguageContext::everything()).text
@@ -74,7 +75,7 @@ fn a_denial_with_another_time_or_more_roles_gets_the_plain_acknowledgement() {
 /// is no plain denial of the past; the same clause with a past frame, or none, still is.
 #[test]
 fn a_denial_whose_frame_is_not_the_plain_past_is_not_restated_as_earlier() {
-    use lingua::english::Frame;
+    use lingua::speech_plan::Frame;
     use lingua::mcl::{Aspect, Modality, Tense};
     let framed = |tense, aspect, modality| {
         let mut c = by_speaker(Concept::Steal, true);

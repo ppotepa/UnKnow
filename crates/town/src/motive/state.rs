@@ -146,7 +146,7 @@ impl Motives {
     }
 
     /// Others can learn about stock, but only the intended listener can count a directed answer.
-    pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, to: Option<PersonId>, a: &lingua::english::Analysis, now: GameTime) {
+    pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, to: Option<PersonId>, a: &lingua::speech_plan::Analysis, now: GameTime) {
         let Some(r) = a.readings.first().filter(|r| r.confidence >= 50 && a.unknown.is_empty() && a.class_only.is_empty()) else { return };
         let Some(c) = r.utt.content.as_ref() else { return };
         let concept = match &c.thing {

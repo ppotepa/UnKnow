@@ -10,7 +10,7 @@
 //! Everything is bounded and in no hash: it is a view over the lines said, and replay builds it again.
 
 use super::*;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 
 /// The most threads kept.
 pub const THREADS_MAX: usize = 16;

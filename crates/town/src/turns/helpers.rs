@@ -90,7 +90,7 @@ pub fn stock_count(me: PersonId, concept: Concept, g: &Ground) -> Option<u32> {
 
 /// What more `me` holds on the topic of the answer it just gave, if anything: the stock of the thing
 /// whose price it named, as it holds it (`reply::own_things`, the stock the price was asked of), said as the composer words it.
-pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Option<(Concept, u32, String)> {
+pub fn more(me: PersonId, said: &lingua::speech_plan::Utterance, g: &Ground) -> Option<(Concept, u32, String)> {
     let c = said.content.as_ref()?;
     if said.act != Act::Assert || c.pred != Concept::Cost {
         return None;
@@ -106,7 +106,7 @@ pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Opti
 }
 
 /// A plan for the lines that are no answer to anything: the text says it, the plan only names the act.
-pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
+pub fn plan_of(kind: Kind) -> lingua::speech_plan::SpeechPlan {
     Say::bare(match kind {
         Kind::Prompt | Kind::Return => Act::AskIf,
         Kind::Close => Act::Exclaim,

@@ -16,7 +16,7 @@ use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
 use lingua::marks::{Certainty, Register, Time};
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::{legend, Act as MAct, Ent, Message, Modality, Node, Role, Tense};
 use world::{Activity, Person, Who};
 

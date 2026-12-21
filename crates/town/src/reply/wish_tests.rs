@@ -1,5 +1,6 @@
 use super::*;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 
 fn content(line: &str) -> Content {
     let a = Engine.analyze(line, &LanguageContext::everything());

@@ -39,8 +39,8 @@ pub(super) fn ground<'a>(sim: &'a Sim, soc: &'a Society, life: &'a Life, project
     crate::speech::Ground { sim, soc, living: None, projects, stands: crate::speech::resident_stands(sim), quote: None, requests: life.requests() }
 }
 
-pub(super) fn content(pred: Concept, agent: Arg, thing: Arg) -> lingua::english::Content {
-    let mut c = lingua::english::Content::new(pred);
+pub(super) fn content(pred: Concept, agent: Arg, thing: Arg) -> lingua::speech_plan::Content {
+    let mut c = lingua::speech_plan::Content::new(pred);
     c.agent = agent;
     c.thing = thing;
     c

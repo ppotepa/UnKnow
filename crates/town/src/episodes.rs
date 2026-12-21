@@ -507,14 +507,14 @@ fn feed(h: &mut Hash64, topics: &[Mention], asked: &[Ask], promises: &[Promise])
 /// turns it to the recalling.
 pub fn promise_said(p: &Promise) -> Option<String> {
     let engine = lingua::english::Engine;
-    let cx = lingua::english::LanguageContext::everything();
+    let cx = lingua::speech_plan::LanguageContext::everything();
     let plan = Say::new(Act::Promise, p.pred).agent(Np::Speaker).thing(Np::Bare(p.thing)).plan();
     let words = lingua::english::LanguageEngine::realize(&engine, &plan, &cx).text;
     lead::promise_recalled(p.by_other, &words)
 }
 
 /// A promise a line makes of its speaker: the verb, the thing and the time ("I will bring bread tomorrow").
-pub fn promise_in(u: &lingua::english::Utterance) -> Option<(Concept, Concept, Time)> {
+pub fn promise_in(u: &lingua::speech_plan::Utterance) -> Option<(Concept, Concept, Time)> {
     let c = u.content.as_ref()?;
     if u.act != Act::Promise || c.agent != lingua::say::Arg::Speaker || c.neg {
         return None;

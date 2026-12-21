@@ -22,7 +22,8 @@ use std::sync::OnceLock;
 use kernel::PersonId;
 use lingua::marks::Register;
 use lingua::say::Arg;
-use lingua::english::{speech, Reading};
+use lingua::speech_plan::Reading;
+use lingua::english::speech;
 use lingua::mcl::legend;
 use lingua::mcl::{Act, Attrs, Concept, Ent, Message, Modality, Node, NodeId, Role};
 
@@ -334,7 +335,8 @@ fn lends_theme(r: &Reading, me: PersonId, g: &Ground) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use lingua::english::{Engine, LanguageEngine};
 
     fn read(line: &str) -> Reading {
         Engine.analyze(line, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")

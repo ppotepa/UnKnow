@@ -2,7 +2,8 @@
 
 use kernel::PersonId;
 use lingua::acts::Act;
-use lingua::english::{Engine, LanguageContext, SpeechPlan, Variation};
+use lingua::speech_plan::{LanguageContext, SpeechPlan};
+use lingua::english::{Engine, Variation};
 use lingua::plan::{LanguagePort, Link, TurnPart};
 
 use super::{quote_of, Quote};

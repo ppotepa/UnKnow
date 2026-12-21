@@ -4,7 +4,7 @@
 use kernel::PersonId;
 use lingua::english::graph::verdict::{question, Slip, SlipKind, Verdict};
 use lingua::english::graph::{self, View};
-use lingua::english::LanguageContext;
+use lingua::speech_plan::LanguageContext;
 use town::features::Organic;
 use town::speech::Reach;
 use world::{Gist, Moment, Site, Stance, Stuff, Who};

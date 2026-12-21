@@ -329,7 +329,7 @@ impl Chat {
 /// Whether a part kept for a cut-off reply no longer holds: a price (`Cost`) of something none is left of, or "I have N" of
 /// something held in another number now. `held` gives the stock of an item as the resident holds it, None when it is not tracked,
 /// and then nothing lapses. A typed reading of the part's content, never of its words.
-pub(super) fn offer_lapsed(c: &lingua::english::Content, held: impl Fn(Concept) -> Option<u32>) -> bool {
+pub(super) fn offer_lapsed(c: &lingua::speech_plan::Content, held: impl Fn(Concept) -> Option<u32>) -> bool {
     if c.neg {
         return false;
     }
@@ -345,7 +345,7 @@ pub(super) fn offer_lapsed(c: &lingua::english::Content, held: impl Fn(Concept) 
 mod lapse_tests {
     use super::*;
 
-    fn content(say: Say) -> lingua::english::Content {
+    fn content(say: Say) -> lingua::speech_plan::Content {
         say.plan().utt.content.expect("a plan with content")
     }
 

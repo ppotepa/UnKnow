@@ -18,7 +18,8 @@
 //! compiled-in texts and the golden file) or the network; nothing is floating point.
 use golden::check;
 use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::{Analysis, Engine, LanguageContext, LanguageEngine, Reading, Utterance};
+use lingua::speech_plan::{Analysis, LanguageContext, Reading, Utterance};
+use lingua::english::{Engine, LanguageEngine};
 
 /// The forty sentences of told deeds that 3S8 must keep or refuse, in five groups.
 const PROBE: [&str; 40] = [

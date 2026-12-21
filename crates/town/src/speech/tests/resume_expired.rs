@@ -10,7 +10,8 @@ use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Register, Time};
 use lingua::say::Arg;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use lingua::mcl::Message;
 
 const ME: PersonId = PersonId(3);

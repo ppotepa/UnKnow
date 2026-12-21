@@ -9,7 +9,7 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Quality, Register};
 use lingua::say::Arg;
-use lingua::english::{Content, SpeechPlan};
+use lingua::speech_plan::{Content, SpeechPlan};
 
 use crate::answers;
 use crate::reply::Trade;
@@ -202,7 +202,8 @@ mod tests {
     use crate::project::Projects;
     use crate::speech::resident_stands;
     use kernel::Unit;
-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::LanguageContext;
+    use lingua::english::{Engine, LanguageEngine};
     use overmind::{Persona, Society};
     use sim::Sim;
     use world::things::Stand;

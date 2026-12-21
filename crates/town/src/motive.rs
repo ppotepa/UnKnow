@@ -34,7 +34,8 @@ use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Daypart, Det, Quality, Time};
 use lingua::say::Arg;
-use lingua::english::{Engine, LanguageContext, LanguageEngine, SpeechPlan, PHRASES};
+use lingua::speech_plan::{LanguageContext, SpeechPlan};
+use lingua::english::{Engine, LanguageEngine, PHRASES};
 use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 

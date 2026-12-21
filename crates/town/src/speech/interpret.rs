@@ -382,7 +382,7 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
         purchase_analysis(m, turn.confidence)
     } else {
         let plan = lingua::english::speech::plan_of_message(m, lingua::marks::Register::Plain)?;
-        Analysis::from_reading(lingua::english::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence })
+        Analysis::from_reading(lingua::speech_plan::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence })
     };
     Some(Choice { analysis, reading: Reading { reader: Some("turn"), dialogue: Dialogue::AskedToBuy,
         before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None })
@@ -394,7 +394,7 @@ fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
     use crate::answers::projection::Theme;
     use lingua::acts::Act;
     use lingua::say::Arg;
-    use lingua::english::{Content, Frame, Reading, Utterance};
+    use lingua::speech_plan::{Content, Frame, Reading, Utterance};
     let mut c = Content::new(Concept::Buy);
     c.agent = Arg::Addressee;
     // What is bought and how many, from the theme of the message when it names them: a reader of the analysis that looks at the

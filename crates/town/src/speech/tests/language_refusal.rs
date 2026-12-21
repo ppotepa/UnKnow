@@ -7,7 +7,8 @@ use super::*;
 use lingua::english::port::English;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Engine, LanguageContext, LanguageEngine, SpeechPlan, Variation};
+use lingua::speech_plan::{LanguageContext, SpeechPlan};
+use lingua::english::{Engine, LanguageEngine, Variation};
 use lingua::mcl::{Context, Manner, Message, Role};
 use lingua::plan::{
     Attachment, Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView,

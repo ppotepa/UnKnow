@@ -18,7 +18,8 @@ use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::say::Arg;
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use lingua::mcl::{Ent, Message, Node, Role};
 use world::Activity;
 

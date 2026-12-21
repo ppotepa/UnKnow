@@ -11,7 +11,8 @@ use std::collections::BTreeSet;
 use kernel::{GameTime, PersonId};
 use lingua::acts::Act;
 use lingua::say::Arg;
-use lingua::english::{Analysis, Content, LanguageEngine, Reading};
+use lingua::speech_plan::{Analysis, Content, Reading};
+use lingua::english::LanguageEngine;
 use town::handle::Stand;
 use town::speech::Volume;
 use world::Pos;
@@ -176,7 +177,7 @@ fn reading_topics(a: &Analysis) -> BTreeSet<String> {
     t
 }
 
-fn describe_last(u: &Option<lingua::english::Utterance>) -> String {
+fn describe_last(u: &Option<lingua::speech_plan::Utterance>) -> String {
     match u {
         None => "-".into(),
         Some(u) => format!("{:?} {}", u.act, u.content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred))),

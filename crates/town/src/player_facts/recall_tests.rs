@@ -4,7 +4,7 @@
 
 use super::*;
 use lingua::marks::Det;
-use lingua::english::{Content, Frame, Utterance};
+use lingua::speech_plan::{Content, Frame, Utterance};
 use lingua::mcl::{Modality, Tense};
 
 fn reading(act: Act, content: Content) -> Reading {

@@ -82,7 +82,7 @@ mod tests {
             listener: kernel::PersonId(0),
             text: String::new(),
             conv: false,
-            cx: lingua::english::LanguageContext::everything(),
+            cx: lingua::speech_plan::LanguageContext::everything(),
             analysis: Default::default(),
         }
     }

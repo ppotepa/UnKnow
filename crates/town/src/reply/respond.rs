@@ -1,7 +1,7 @@
 //! The answer of a listener to one sentence: the paths that come before the arms (memory, plans, habits, families, the canon,
 //! the query) and then the arms, in groups, in the order that decides which answer wins.
 
-use lingua::english::Utterance;
+use lingua::speech_plan::Utterance;
 use lingua::mcl::Message;
 
 mod entry;
@@ -76,8 +76,8 @@ pub(in crate::reply) fn respond_one(
     let message = reading.map(|r| lingua::english::speech::heard(r).0);
     let offered = message.as_ref().filter(|_| player)
         .and_then(|m| answers::buying::asked(m, !heard.unknown.is_empty() || !heard.class_only.is_empty()));
-    let missing = |m: &[lingua::english::Role]| {
-        use lingua::english::Role::{Patient, Thing};
+    let missing = |m: &[lingua::speech_plan::Role]| {
+        use lingua::speech_plan::Role::{Patient, Thing};
         m.is_empty() || ((finds || closes) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
     };
     let clear = reading.is_some_and(|r| r.confidence >= 50)

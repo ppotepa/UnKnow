@@ -8,7 +8,8 @@ const HOW_MUCH_LEFT_WHAT_COST_WHO_TOLD: [&str; 3] = ["How much bread is left?", 
 /// What the host answers, as one turn, to those questions asked in the order given (`order` indexes the sentences above),
 /// with the id of every part of the answer.
 fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate::reply::PartId>) {
-    use lingua::english::{Analysis, Engine, LanguageContext, LanguageEngine};
+    use lingua::speech_plan::{Analysis, LanguageContext};
+    use lingua::english::{Engine, LanguageEngine};
     let f = at_the_counter(1);
     let (host, visitor) = (f.host, f.visitor);
     let cx = LanguageContext::everything();

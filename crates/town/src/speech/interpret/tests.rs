@@ -57,7 +57,7 @@ fn question_choice_compares_roles_even_when_graph_node_numbers_differ() {
     let q = |text| {
         let frame = lingua::mcl::Message::parse(text).unwrap();
         let mut analysis = Engine.analyze("Do you have bread?", &LanguageContext::everything());
-        let frame = lingua::english::Frame {
+        let frame = lingua::speech_plan::Frame {
             tense: None, aspect: None, modality: lingua::mcl::Modality::None,
             act: None, message: Some(Box::new(frame)),
         };

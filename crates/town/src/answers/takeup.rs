@@ -9,7 +9,7 @@ use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register, Time};
 use lingua::say::Arg;
-use lingua::english::{Content, SpeechPlan};
+use lingua::speech_plan::{Content, SpeechPlan};
 use world::Who;
 
 use crate::reply::Deed;
@@ -109,7 +109,7 @@ pub fn meat_gift(act: Act, c: &Content) -> bool {
 mod meat_tests {
     use super::*;
     use lingua::marks::Det;
-    use lingua::english::Frame;
+    use lingua::speech_plan::Frame;
     use lingua::mcl::Modality;
 
     fn held_out(pred: Concept, modality: Option<Modality>) -> Content {

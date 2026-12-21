@@ -4,7 +4,7 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Det, Quality};
 use lingua::say::Arg;
-use lingua::english::SpeechPlan;
+use lingua::speech_plan::SpeechPlan;
 use lingua::mcl::Modality;
 
 /// The noun group of a person the line is about; `None` when `who` names no one, since a clause about "someone" would

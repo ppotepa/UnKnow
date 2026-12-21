@@ -7,7 +7,8 @@
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::say::Arg;
-use lingua::english::{Content, Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::{Content, LanguageContext};
+use lingua::english::{Engine, LanguageEngine};
 use overmind::Reply;
 use crate::item_words::ItemWords;
 use world::items::Item;
@@ -94,7 +95,7 @@ pub fn read_line(line: &str, topic: Option<Item>) -> Option<TypedTrade> {
     let mut cx = LanguageContext::everything();
     if let Some(item) = topic {
         let concept = lingua::concepts::from_mcl(crate::concepts::mcl_of_item(item))?;
-        cx.referents.push(lingua::english::Referent { id: 7, concept, person: false, name: None });
+        cx.referents.push(lingua::speech_plan::Referent { id: 7, concept, person: false, name: None });
     }
     let analysis = analysis_of(line, &cx);
     let reading = analysis.readings.first()?;
@@ -117,7 +118,7 @@ pub fn through_port() -> bool {
 }
 
 /// What the reader made of a typed line for this listener: through the port when switched on, else the engine itself.
-fn analysis_of(line: &str, cx: &LanguageContext) -> lingua::english::Analysis {
+fn analysis_of(line: &str, cx: &LanguageContext) -> lingua::speech_plan::Analysis {
     if !through_port() {
         return Engine.analyze(line, cx);
     }
@@ -168,7 +169,7 @@ pub fn classify_work(act: Act, content: Option<&Content>) -> Option<TypedWork> {
 pub fn read_work(line: &str, topic: Option<Item>) -> Option<TypedWork> {
     let mut cx = LanguageContext::everything();
     if let Some(concept) = topic.and_then(|i| lingua::concepts::from_mcl(crate::concepts::mcl_of_item(i))) {
-        cx.referents.push(lingua::english::Referent { id: 7, concept, person: false, name: None });
+        cx.referents.push(lingua::speech_plan::Referent { id: 7, concept, person: false, name: None });
     }
     let analysis = analysis_of(line, &cx);
     let reading = analysis.readings.first()?;

@@ -4,7 +4,8 @@ use crate::organic::SpeechTarget;
 use crate::speech::{Spoken, Utter, Volume};
 use crate::{Board, Ctx, Life};
 use kernel::{PlaceId, Unit};
-use lingua::english::{Engine, LanguageContext, LanguageEngine};
+use lingua::speech_plan::LanguageContext;
+use lingua::english::{Engine, LanguageEngine};
 use overmind::{Persona, Society};
 use sim::Sim;
 
