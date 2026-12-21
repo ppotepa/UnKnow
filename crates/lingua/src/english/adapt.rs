@@ -326,6 +326,13 @@ struct Rd<'a> {
     standin: bool,
 }
 
+/// Whether the plan of a message stands in for part of it (an event with no concept of the English side, joined statements):
+/// the message is then all it says.
+pub(crate) fn is_standin(m: &Message) -> bool {
+    super::speech::reducible(m).is_some()
+        || m.nodes.iter().any(|n| matches!(n, Node::Ev { concept, .. } if from_legend(*concept).is_none()))
+}
+
 /// The concept a plan holds for an event of the legend that the English side has no variant for: the general `Do`,
 /// when the lexicon has a verb of the event (a row of the lexicon names it); the exact event stays in the message the plan carries.
 fn standin(c: Concept) -> Option<EConcept> {
@@ -392,6 +399,8 @@ pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
         Node::Op { op: Op::And, args } if super::speech::reducible(m).is_some() => match rd.content(args[0]) {
             Some(c) => {
                 rd.standin = true;
+                // the plan names the first event alone: a caller that cannot have the message worded says one sentence each
+                rd.lose("joined");
                 Some(c)
             }
             None => return (None, Lost(rd.lost)),

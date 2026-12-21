@@ -36,6 +36,8 @@ mod old;
 pub use self::old::old_realizer_calls;
 use self::old::realize_inner;
 use self::old::greeting_for;
+#[cfg(test)]
+pub(in crate::english) use self::old::pruned;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Per {

@@ -27,7 +27,7 @@ const EVENTS: &[(&str, &str)] = &[
     ("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En D Wolf | n2 En K Deer", "A wolf hunts deer."),
     ("n0 Ev Owe agent:n1 recipient:n2 amount:n3 t:now a:state | n1 En speaker | n2 En name:0 | n3 Nu 14c | names Fana Haskley", "I owe Fana Haskley 14 coins."),
     ("n0 Ev Earn agent:n1 amount:n2 t:past | n1 En name:0 | n2 Nu 5c | names Kas Yarr", "Kas Yarr earned 5 coins."),
-    ("n0 Ev Wait agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En name:0 | names Vad", "I am waiting for Vad."),
+    ("n0 Ev Wait agent:n1 theme:n2 t:now a:ong | n1 En speaker | n2 En name:0 | names Vad", "I am awaiting Vad."),
     ("n0 Ev Hire agent:n1 patient:n2 t:past | n1 En D Smith given | n2 En D Helper", "The smith hired a helper."),
     ("n0 Ev Flee agent:n1 t:past | n1 En D Stranger given", "The stranger fled."),
     ("n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D Rest", "I am tired."),
@@ -134,4 +134,23 @@ fn up_to_three_values_of_one_role_are_one_sentence_and_a_difference_in_two_roles
         together(&[&hunt("Wolf", "Deer"), &hunt("Wolf", "Boar"), &hunt("Wolf", "Squirrel"), &hunt("Wolf", "Wolf")]),
         None
     );
+}
+
+#[test]
+fn what_a_visitor_types_with_wait_is_still_read_as_stay() {
+    for line in ["Wait here.", "Wait.", "Wait for me.", "Can you wait?", "I will wait."] {
+        let a = Engine.analyze(line, &LanguageContext::everything());
+        let r: Vec<String> = a.readings.iter().map(|r| speech::heard(r).0.spell()).collect();
+        assert!(r[0].contains("Ev Stay"), "{line}: {r:?}");
+    }
+}
+
+#[test]
+fn a_pruned_stand_in_plan_keeps_its_message() {
+    let m = message("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En K Wolf | n2 En K Deer");
+    let plan = speech::plan_of_message(&m, Register::Plain).unwrap();
+    let pruned = crate::english::realize::pruned(&plan, &[crate::speech_plan::Role::Patient]).unwrap();
+    assert_eq!(speech::said(&pruned).0, m);
+    let joined = speech::joined_values(&[message("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En K Wolf | n2 En K Deer"), message("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En K Wolf | n2 En K Boar")]).unwrap();
+    assert!(mcl_to_plan(&joined).1 .0.contains(&"joined"));
 }
