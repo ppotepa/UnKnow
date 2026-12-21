@@ -23,7 +23,9 @@ import sys
 from pathlib import Path
 
 CRATES = ("town", "phrase", "talk", "app-game", "app-headless")
-NEUTRAL = {"Act": "acts", "Wh": "acts", "Concept": "concepts", "Certainty": "marks", "Register": "marks", "Time": "marks", "Daypart": "marks", "Det": "marks", "Quality": "marks"}
+NEUTRAL = {"Act": "acts", "Wh": "acts", "Concept": "concepts", "Certainty": "marks", "Register": "marks", "Time": "marks", "Daypart": "marks", "Det": "marks", "Quality": "marks", "Say": "say", "Np": "say", "LinkSay": "say", "Arg": "say"}
+# Names that lingua::english also reaches as lingua::english::say::Name.
+SAY_NAMES = ("Say", "Np", "LinkSay", "Arg")
 NAMES = "|".join(NEUTRAL)
 LINE_LIMIT = 600
 
@@ -127,7 +129,7 @@ USE_START = re.compile(r"(?<!\w)((?:pub(?:\s*\([^)]*\))?\s+)?)use\s+")
 # lingua::english as the start of a use path, with the tail after it.
 MODULE_TAIL = re.compile(r"\s*(::\s*)?lingua\s*::\s*english\b\s*(.*)\Z", re.S)
 # A full path in code.
-PATH_RE = re.compile(r"(?<![\w:])(::)?lingua::english::(" + NAMES + r")(?!\w)")
+PATH_RE = re.compile(r"(?<![\w:])(::)?lingua::english::(?:say::)?(" + NAMES + r")(?!\w)")
 # Module-level uses of lingua::english that the script does not rewrite.
 MODULE_ODD_RE = re.compile(r"(?<![\w:])(?:::)?lingua::english::(\{|\*)")
 
@@ -236,6 +238,17 @@ def plan_item(body: str, vis: str) -> dict:
     if not tail.startswith("::"):
         return out
     rest = re.sub(r"\s+", " ", tail[2:]).strip()
+    if rest.startswith("say::"):
+        sub = rest[5:].strip()
+        if sub.startswith("{") and sub.endswith("}"):
+            ents = [re.sub(r"\s+", " ", e).strip() for e in split_top(sub[1:-1])]
+            ents = [e for e in ents if e]
+            if ents and all(re.fullmatch(r"(" + "|".join(SAY_NAMES) + r")(?: as \w+)?", e) for e in ents):
+                out["lines"] = [f"{vis}use {lead}lingua::say::{_group(ents)};"]
+            return out
+        if sub in SAY_NAMES or re.fullmatch(r"(" + "|".join(SAY_NAMES) + r") as \w+", sub):
+            out["lines"] = [f"{vis}use {lead}lingua::say::{sub};"]
+        return out
     if rest == "*":
         out["report"] = "glob import of lingua::english, left alone"
         return out

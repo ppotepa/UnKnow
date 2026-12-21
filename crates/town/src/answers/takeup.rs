@@ -4,11 +4,12 @@
 //! is `Accept`. A line that does not name a request the resident backs, or names the wrong one, is never agreed to: the
 //! resident says what they back, or that they know of nothing. Only what is true of the request book is said.
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register, Time};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 use world::Who;
 
 use crate::reply::Deed;

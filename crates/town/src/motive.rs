@@ -29,11 +29,12 @@ use kernel::{draw, draw_below, stream, Fx, GameTime, PersonId, PlaceId};
 use mind::heads::{at, Feats, HEADS};
 use know::other::{Claim as OtherClaim, TrustDomain};
 use know::state::{Stability, StateKey};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Daypart, Det, Quality, Time};
-use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine, SpeechPlan, PHRASES};
+use lingua::say::Arg;
+use lingua::english::{Engine, LanguageContext, LanguageEngine, SpeechPlan, PHRASES};
 use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 

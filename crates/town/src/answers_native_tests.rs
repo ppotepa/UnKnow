@@ -1,6 +1,6 @@
 //! 6S1c proof: every shape the answers build with `Say` is worded the same from its native message as
 //! from the plan the adapter would have made of it (the frame message cleared).
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality, Register, Time};

@@ -5,7 +5,7 @@
 use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, REST_MAX, THREAD_FOR};
 use crate::handle::Stand;
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::english::SpeechPlan;

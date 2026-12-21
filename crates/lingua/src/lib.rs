@@ -12,6 +12,7 @@ pub mod english;
 pub mod marks;
 pub mod mcl;
 pub mod plan;
+pub mod say;
 #[cfg(test)]
 pub(crate) mod testpar;
 

@@ -105,6 +105,7 @@ mod topics;
 #[cfg(test)]
 mod roles_tests;
 pub mod say;
+pub use crate::say::{Arg, LinkSay, Np, Say};
 pub mod segment;
 pub mod speech;
 pub mod verbgroup;
@@ -126,21 +127,6 @@ pub use worldread::{phrase, set_wording, set_worldgraph, take_question, worldgra
 /// The word for a quality, as said.
 pub fn quality_word(q: Quality) -> &'static str {
     analyze::quality_word(q)
-}
-
-/// One participant or thing in a clause.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Arg {
-    None,
-    Unknown,
-    Speaker,
-    Addressee,
-    /// 0 he, 1 she, 2 it, 3 they, 4 we.
-    Third(u8),
-    Name(String),
-    Thing { concept: Concept, det: Det, referent: Option<u32> },
-    /// The role a wh-question asks for.
-    Asked,
 }
 
 /// What is meant by a clause: a concept with its roles.

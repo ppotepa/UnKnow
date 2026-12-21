@@ -9,7 +9,7 @@
 //! no record is "I can't say", never "no"; and a resident with no task of its own gives no answer here, so the older path
 //! keeps every other "bring" and "pay".
 
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
 use lingua::marks::Certainty;

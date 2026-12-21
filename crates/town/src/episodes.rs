@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use kernel::{draw_below, stream, GameTime, Hash64, PersonId, PlaceId};
 use lingua::english::lead::{self, Asked, Known};
 use lingua::english::reference::Mention;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Time;
@@ -516,11 +516,11 @@ pub fn promise_said(p: &Promise) -> Option<String> {
 /// A promise a line makes of its speaker: the verb, the thing and the time ("I will bring bread tomorrow").
 pub fn promise_in(u: &lingua::english::Utterance) -> Option<(Concept, Concept, Time)> {
     let c = u.content.as_ref()?;
-    if u.act != Act::Promise || c.agent != lingua::english::Arg::Speaker || c.neg {
+    if u.act != Act::Promise || c.agent != lingua::say::Arg::Speaker || c.neg {
         return None;
     }
     match &c.thing {
-        lingua::english::Arg::Thing { concept, .. } => Some((c.pred, *concept, c.time.clone())),
+        lingua::say::Arg::Thing { concept, .. } => Some((c.pred, *concept, c.time.clone())),
         _ => None,
     }
 }

@@ -161,12 +161,12 @@ fn deferred_embedded_preference_keeps_its_topic_and_role_in_both_ports() {
         let (meaning, loss) = lingua::english::speech::heard(reading);
         assert!(loss.0.is_empty(), "{line}: {loss:?}");
         let content = reading.utt.content.as_ref().unwrap();
-        assert_eq!(content.agent, lingua::english::Arg::Addressee);
+        assert_eq!(content.agent, lingua::say::Arg::Addressee);
         let object = match &content.patient {
-            lingua::english::Arg::None => &content.thing,
+            lingua::say::Arg::None => &content.thing,
             patient => patient,
         };
-        let lingua::english::Arg::Thing { concept, referent, .. } = object else {
+        let lingua::say::Arg::Thing { concept, referent, .. } = object else {
             panic!("expected a thing as the object of liking: {content:?}");
         };
         assert_eq!(*concept, Concept::Bread);

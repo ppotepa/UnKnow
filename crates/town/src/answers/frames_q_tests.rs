@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::graph_view::fixture::fx;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::english::{Engine, LanguageContext, LanguageEngine};

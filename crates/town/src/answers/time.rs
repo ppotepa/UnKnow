@@ -20,11 +20,12 @@ use kernel::time::Weekday;
 use kernel::{GameTime, Season};
 use sim::weather::{weather_of, Weather};
 use super::Said;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality, Register};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 
 /// What the one asked is, and the moment.
 pub struct Ask {

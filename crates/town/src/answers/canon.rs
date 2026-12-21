@@ -6,11 +6,12 @@
 //! the ladder (`answers::fallback`) goes on to say that it does not know, or whom to ask. It never gives a direction or a
 //! name it does not hold. A tale of the canon is said as a tale ("I heard that ..."); a belief that a king exists, without the
 //! entry, is said as "There is a king." and no name follows.
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Ent, Message, Modality, Node, Role, Source as MSource, Tense};
 
 use super::query::{self, Query};

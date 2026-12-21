@@ -180,7 +180,7 @@ mod tests {
     use lingua::marks::Register as English;
 
     fn greet() -> Said {
-        let plan = lingua::english::say::Say::bare(Act::Greet).register(English::Warm).plan();
+        let plan = lingua::say::Say::bare(Act::Greet).register(English::Warm).plan();
         Said::of(plan, Some(2))
     }
 

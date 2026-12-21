@@ -10,7 +10,7 @@
 //! backs the request or holds its wish as a belief. The sources 2, 3 and 5 are not read yet (a belief becomes a message
 //! by `canon_claims`, and by nothing else here).
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};

@@ -8,7 +8,7 @@
 
 use crate::acts::{self, Row, Stance};
 use crate::chain::Reply;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act as EAct;
 use lingua::concepts::Concept;
 use lingua::marks::{Register, Time};

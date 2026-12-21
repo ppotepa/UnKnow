@@ -368,7 +368,7 @@ fn lacking_of(recipe: Recipe, me: PersonId, g: &Ground) -> Option<Vec<Kind>> {
 /// The plan of what a recipe needs: "You need flour." for one input, the statements linked with "and" for several (the
 /// message of the answer is a conjunction, which the adapter has no plan for, so the writer is given the statements).
 fn recipe_plan(recipe: Recipe, lacking: &[Kind], reg: Register) -> Option<SpeechPlan> {
-    use lingua::english::say::{Np, Say};
+    use lingua::say::{Np, Say};
     let mut says = Vec::new();
     for (k, _) in recipe_needs(recipe, lacking) {
         says.push(Say::new(lingua::acts::Act::Assert, lingua::concepts::Concept::Need)

@@ -412,7 +412,7 @@ fn a_closing_farewell_uses_the_name() {
 
 #[test]
 fn a_failed_deed_apology_is_a_said() {
-    let sorry = lingua::english::say::Say::bare(Act::Apologize).register(Register::Warm).plan();
+    let sorry = lingua::say::Say::bare(Act::Apologize).register(Register::Warm).plan();
     let was = answer::Said::of(sorry.clone(), Some(1));
     let said = apology(&sorry, Some(&was));
     assert!(matches!(said.op, lingua::mcl::Operation::Say { to: Some(1), .. }));

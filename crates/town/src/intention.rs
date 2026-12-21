@@ -21,7 +21,8 @@ use std::sync::OnceLock;
 
 use kernel::PersonId;
 use lingua::marks::Register;
-use lingua::english::{speech, Arg, Reading};
+use lingua::say::Arg;
+use lingua::english::{speech, Reading};
 use lingua::mcl::legend;
 use lingua::mcl::{Act, Attrs, Concept, Ent, Message, Modality, Node, NodeId, Role};
 

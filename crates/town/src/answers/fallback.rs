@@ -6,11 +6,12 @@
 //! worded by character. Repair names the trouble: "What is a pen?", "A what?", "Which one?", "Who?", "The
 //! bakery, you said?". Nothing is invented: a trade is named only when someone of it lives in the town.
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Register};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 
 use super::me::Me;
 use super::Said;

@@ -80,7 +80,7 @@ fn unresolved_roles_do_not_merge_when_the_projection_loses_them() {
         for reading in analysis.readings.iter_mut().chain(analysis.sentences.iter_mut()) {
             let content = reading.utt.content.as_mut().unwrap();
             content.frame = None;
-            content.thing = lingua::english::Arg::Third(pronoun);
+            content.thing = lingua::say::Arg::Third(pronoun);
         }
         Choice { analysis, ..choice(Dialogue::Ordinary, 100) }
     };

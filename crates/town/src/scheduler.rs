@@ -370,8 +370,8 @@ fn hash_act(h: &mut kernel::Hash64, a: lingua::acts::Act) {
     };
 }
 
-fn hash_arg(h: &mut kernel::Hash64, a: &lingua::english::Arg) {
-    use lingua::english::Arg;
+fn hash_arg(h: &mut kernel::Hash64, a: &lingua::say::Arg) {
+    use lingua::say::Arg;
     match a {
         Arg::None => h.u8(0),
         Arg::Unknown => h.u8(1),

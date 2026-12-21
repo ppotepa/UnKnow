@@ -346,7 +346,7 @@ mod tests {
     fn plan(act: Act, certainty: Certainty) -> SpeechPlan {
         let mut c = Content::new(Concept::Have);
         c.qty = Some(10);
-        lingua::english::say::Say::of_content(act, &c).certainty(certainty).plan()
+        lingua::say::Say::of_content(act, &c).certainty(certainty).plan()
     }
     fn say_ten() -> SpeechPlan { plan(Act::Assert, Certainty::Sure) }
     fn ten() -> Option<Claim> { Some(Claim { key: loaves(), value: Some(10) }) }

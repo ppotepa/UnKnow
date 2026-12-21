@@ -393,7 +393,8 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
 fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
     use crate::answers::projection::Theme;
     use lingua::acts::Act;
-    use lingua::english::{Arg, Content, Frame, Reading, Utterance};
+    use lingua::say::Arg;
+    use lingua::english::{Content, Frame, Reading, Utterance};
     let mut c = Content::new(Concept::Buy);
     c.agent = Arg::Addressee;
     // What is bought and how many, from the theme of the message when it names them: a reader of the analysis that looks at the

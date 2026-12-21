@@ -6,7 +6,8 @@
 
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Content, Engine, LanguageContext, LanguageEngine};
+use lingua::say::Arg;
+use lingua::english::{Content, Engine, LanguageContext, LanguageEngine};
 use overmind::Reply;
 use crate::item_words::ItemWords;
 use world::items::Item;

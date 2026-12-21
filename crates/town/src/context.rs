@@ -23,7 +23,7 @@ use lingua::acts::Act as EAct;
 use lingua::concepts::Concept as EConcept;
 use lingua::marks::Det;
 use lingua::english::{Analysis, Reading};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::mcl::context::MAX_RECORDS;
 use lingua::mcl::{legend, Concept, Context, Ent, Held, Message, Node, OpenKind, Record, Source};
 use overmind::affect::Channel;

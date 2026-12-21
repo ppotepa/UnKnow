@@ -10,11 +10,12 @@
 //! another, waits on a word, or lets a bed on a word) the answer is a refusal whose reason is real, or a plain
 //! statement of what is so; it never promises what the town does not do.
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::{Quality, Register};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 
 use super::me::Me;
 use super::Said;

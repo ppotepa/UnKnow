@@ -515,7 +515,7 @@ fn the_same_question_to_a_witness_an_uninformed_person_and_one_who_withholds_get
     assert_eq!(told_so, Telling::Told);
     let said = report.utt.content.as_ref().expect("a clause");
     assert_eq!((said.pred, said.neg), (lingua::concepts::Concept::Tell, false));
-    assert_ne!(said.agent, lingua::english::Arg::Speaker, "the teller is not the speaker");
+    assert_ne!(said.agent, lingua::say::Arg::Speaker, "the teller is not the speaker");
 }
 
 #[test]

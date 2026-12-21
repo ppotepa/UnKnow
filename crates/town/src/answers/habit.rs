@@ -21,7 +21,7 @@
 //! message ("I work at Woldley Farm every day.", "I do not go to the mill."); no wording is made here. The sentence after
 //! a no is left in `Answer::more`, for the part of the reply after the main one.
 use kernel::PlaceId;
-use lingua::english::say::Say;
+use lingua::say::Say;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Register};
 use lingua::english::{Content, SpeechPlan};

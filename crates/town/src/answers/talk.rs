@@ -9,11 +9,12 @@
 //! in plain words and without its reason (the shorter form of the same thing). "What did you say?" and "Could you
 //! repeat that?" are read as such and get the line again whole.
 use kernel::{GameTime, PersonId};
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality, Register};
-use lingua::english::{Arg, Content, SpeechPlan};
+use lingua::say::Arg;
+use lingua::english::{Content, SpeechPlan};
 
 use super::me::{draw, Me};
 use super::Said;

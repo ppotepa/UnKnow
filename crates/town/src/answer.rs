@@ -162,11 +162,12 @@ mod tests {
     }
     use super::*;
     use lingua::marks::Det;
-    use lingua::english::{Arg, Content};
+    use lingua::say::Arg;
+    use lingua::english::Content;
     use lingua::mcl::answer::Operation as Op;
 
     fn plan(act: Act, content: Option<Content>, register: English) -> SpeechPlan {
-        lingua::english::say::Say::of_clause(act, content.as_ref()).register(register).plan()
+        lingua::say::Say::of_clause(act, content.as_ref()).register(register).plan()
     }
 
     fn registers() -> [English; 4] {

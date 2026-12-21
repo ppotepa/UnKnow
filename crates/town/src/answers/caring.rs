@@ -6,7 +6,7 @@
 //! (`wellbeing::rest` is Unknown).
 
 use kernel::PersonId;
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
 use lingua::marks::Certainty;

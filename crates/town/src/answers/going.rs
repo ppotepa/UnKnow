@@ -4,7 +4,7 @@
 //! being allowed are three answers; here the question names one of them and the answer gives that one only.
 //! Evidence: `movement`, `reach`. Nothing here writes.
 
-use lingua::english::say::{Np, Say};
+use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
 use lingua::marks::Certainty;
