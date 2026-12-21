@@ -38,7 +38,7 @@
 //!   "Good night.". With `None` the wording is as before. Analysis reads all of
 //!   these as `Greet` or `Farewell` whatever the daypart.
 
-// The named word lists of the package (languages/en/function/lists.ron), as the macros `word_list!` and `pair_list!`.
+// The named word lists of the package (languages/en/function/lists-*.ron), as the macros `word_list!` and `pair_list!`.
 include!(concat!(env!("OUT_DIR"), "/word_lists.rs"));
 pub mod about_me;
 pub mod adapt;
