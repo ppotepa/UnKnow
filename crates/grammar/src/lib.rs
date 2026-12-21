@@ -22,6 +22,14 @@
 //! The `seq` is expanded into sequences (no sequence may be empty; at most 256 per alternative), each
 //! one a production of the rule `Line`, which the parser starts from.
 //!
+//! In a `seq` (not in a rule), `@NAME`, optionally labelled (`@aux-question:q`) and with `?` or `*`, stands for a complete
+//! parse of the construction `NAME` over a span of the line (the tree keeps it as a node whose `sym` is `NAME` and whose
+//! kids are its own; `Tree::capture` goes through it by its label). The inner parse runs in the same chart, so it is
+//! charged to the same `Meter`: one budget, one cause when it runs out. The construction's own `penalty` is added where
+//! it stands inside another; its `agree` lines are checked only when it is a root. At most `MAX_NESTING` constructions
+//! stand under one another; `NAME` must exist and no construction may name itself, directly or through others
+//! (compile errors with the line).
+//!
 //! A block may also carry `agree PATH ~ PATH : FEAT FEAT ...` (repeatable; a template's lines are copied into each
 //! instance like its other fields): the leaf readings at the two paths (labels joined by `.`, as in
 //! `Tree::capture`; a side may list alternatives `x|L`, the first that captures a node is used, and none captured
@@ -43,6 +51,9 @@ mod spec;
 pub use agree::{broken, AGREEMENT_PENALTY};
 #[cfg(test)]
 mod tests;
+
+/// The most constructions that may stand as `@NAME` under one another (a construction under a construction under one).
+pub const MAX_NESTING: usize = 2;
 
 /// A compiled grammar: its classes, features, rules, productions and constructions.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -340,6 +351,8 @@ struct Rule {
     name: String,
     prods: Vec<usize>,
     star: Option<Sym>,
+    /// For the rule that stands for `@NAME`: the construction `NAME`, whose penalty the rule adds where it completes.
+    nest: Option<usize>,
 }
 
 impl Grammar {

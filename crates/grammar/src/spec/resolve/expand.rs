@@ -74,6 +74,7 @@ impl<'a> Resolver<'a> {
             name: format!("_star{id}"),
             prods: vec![p1, p2],
             star: Some(star),
+            nest: None,
         });
         id
     }
