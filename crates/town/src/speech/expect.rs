@@ -6,7 +6,7 @@
 //! price, renews no offer and lets nobody act.
 
 use kernel::{GameTime, PersonId};
-use lingua::english::reference::{Asker, BackReference};
+use lingua::mentions::{Asker, BackReference};
 use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, Role, Source};
 
 use super::interpret::Anchor;
@@ -114,7 +114,7 @@ fn class_of(e: &Ent) -> Option<Class> {
 /// The reader gives such a line no reading of its own, because it means nothing without the question before it; the
 /// resident's own open question is that question. `None` for any other line.
 pub(super) fn nominal_fragment(line: &str) -> Option<Message> {
-    let Some(lingua::english::dialogue::Form::Nominal(item)) = lingua::english::dialogue::construction(line) else { return None };
+    let Some(lingua::asked::Form::Nominal(item)) = lingua::english::dialogue::construction(line) else { return None };
     Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D {}", legend::name_of(item.mcl()))).ok()
 }
 

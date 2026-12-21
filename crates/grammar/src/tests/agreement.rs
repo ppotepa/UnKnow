@@ -66,7 +66,7 @@ fn a_template_instance_copies_the_line_with_its_parameters_replaced() {
         "  agree A ~ B : 3s 3p",
         "construction c = t<S, L>",
     ]));
-    assert_eq!(g.constructions()[0].agreements()[0].left, ["S"]);
+    assert_eq!(g.constructions()[0].agreements()[0].left, [["S"]]);
     let toks = line(&g, &["3s"], &["3p"]);
     assert_eq!(broken_of(&g, &toks), [0]);
 }
@@ -103,4 +103,27 @@ fn a_bad_agree_line_is_an_error_with_its_line() {
     assert!(e.starts_with("line 6:"), "{e}");
     let e = Grammar::compile(&text(&["classes PRON V END", "features 3s", "construction c", "  seq PRON:S V:L END", "  means t", "  agree S L"])).unwrap_err();
     assert!(e.starts_with("line 6:"), "{e}");
+}
+
+#[test]
+fn a_side_names_alternatives_and_the_first_that_captures_a_node_is_used() {
+    let g = compile(&text(&[
+        "classes PRON MOD V END",
+        "features 3s 3p",
+        "construction c",
+        "  seq PRON:S MOD:x? V:L END",
+        "  means tell",
+        "  agree S ~ x|L : 3s 3p",
+    ]));
+    let v = |f: &[&str]| Token { text: "go".into(), lex: vec![lex(&g, "V", f, 0)] };
+    let he = Token { text: "he".into(), lex: vec![lex(&g, "PRON", &["3s"], 0)] };
+    let end = word(&g, ".", &["END"]);
+    // No modal: the verb is compared.
+    assert_eq!(broken_of(&g, &[he.clone(), v(&["3p"]), end.clone()]), [0]);
+    assert!(broken_of(&g, &[he.clone(), v(&["3s"]), end.clone()]).is_empty());
+    // A modal with no person: it is the one compared, so the verb's tag is not.
+    let modal = Token { text: "will".into(), lex: vec![lex(&g, "MOD", &[], 0)] };
+    assert!(broken_of(&g, &[he.clone(), modal, v(&["3p"]), end.clone()]).is_empty());
+    let bad = Token { text: "do".into(), lex: vec![lex(&g, "MOD", &["3p"], 0)] };
+    assert_eq!(broken_of(&g, &[he, bad, v(&["3s"]), end]), [0]);
 }

@@ -33,7 +33,8 @@
 //! Round R3 added two readers of entities for the dialogue recipes (the recipes of `constructions/turns-*.ron`, which give
 //! the lines of the turns by construction name and are compiled by `check_construction`):
 //! `: Lot` (a number and a noun: "three loaves") and `: Anaphor` or `Anaphor(CLASS)` (as `Ref`, and a lone "it", "that",
-//! "this" or "there" is the entity the talk gives, an unknown).
+//! "this" or "there" is the entity the talk gives, an unknown). Round W8 added `: Back(CLASS)` (a lone "it", "that" or "he"
+//! read as the thing, person or place already given: the port names the entity, `port/back.rs`).
 //!
 //! Round W6 added three readers of a phrase, in bind_money.rs: `: Coins` (a sum of coins), `: Name` (a name of up to three
 //! capitalised words) and `: Poss` (a possessor and its noun: the thing, and the owner it points to).
@@ -62,6 +63,7 @@ mod legacy;
 mod cache;
 #[allow(unused_imports)]
 pub(crate) use cache::{faults, recipe};
+pub(crate) use ent::generic;
 #[path = "bind_dialogue.rs"]
 pub(in crate::english) mod dialogue_read;
 #[path = "bind_speak.rs"]

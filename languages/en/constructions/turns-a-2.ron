@@ -5,8 +5,13 @@ GrammarFile(
     items: [
         Construction(
             name: "story-who",
-            seq: "\"who\" \"was\" Whole END",
+            seq: "\"who\" \"was\" Whole:subject END",
             means: "story-who",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                bind: [(role: "theme", from: "subject", read: "Back(Person)")],
+                fixed: [(role: "quality", value: "asked")],
+            ),
             examples: ["Who was that?"],
         ),
         Construction(
@@ -33,8 +38,13 @@ GrammarFile(
         ),
         Construction(
             name: "story-where",
-            seq: "\"where\" \"was\" Whole END",
+            seq: "\"where\" \"was\" Whole:subject END",
             means: "story-where",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                bind: [(role: "theme", from: "subject", read: "Back(Thing)")],
+                fixed: [(role: "place", value: "asked")],
+            ),
             examples: ["Where was that?"],
         ),
         // Questions the town answers from what it knows of the talk: closeness, waiting, leaving and the ways to goods.
@@ -239,6 +249,7 @@ GrammarFile(
             means: "jobs",
             meaning: (
                 head: "AskIf Exist t=now a=state",
+                direction: Both,
                 ignore: ["subject"],
                 fixed: [(role: "agent", value: "desc Job")],
             ),
@@ -265,6 +276,7 @@ GrammarFile(
             means: "jobs",
             meaning: (
                 head: "AskWh Find t=now m=can",
+                direction: Both,
                 ignore: ["location", "worker", "job"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job"), (role: "place", value: "asked")],
             ),
@@ -310,6 +322,7 @@ GrammarFile(
             means: "help",
             meaning: (
                 head: "AskIf Need t=now a=state",
+                direction: Both,
                 ignore: ["agent", "theme"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Help")],
             ),

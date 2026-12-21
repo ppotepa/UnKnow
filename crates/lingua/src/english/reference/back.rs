@@ -10,26 +10,7 @@ use super::super::token::{tokenize, TK};
 use super::*;
 use crate::mcl::{Ent, Message, Node};
 
-/// Who asked the question pointed back to, as the line says it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Asker {
-    /// "you asked": the one the line is said to.
-    Listener,
-    /// "I asked": the one who says the line.
-    Speaker,
-    /// "Back to the price": the line does not say.
-    Unsaid,
-}
-
-/// A line that points back to an earlier question.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct BackReference {
-    /// What the question was about: a thing of a concept ("the bread", "the price") or a name.
-    pub topic: Arg,
-    pub asker: Asker,
-    /// What follows the lead-in, as typed (the answer or the new line), when anything does.
-    pub rest: Option<String>,
-}
+pub use crate::mentions::{Asker, BackReference};
 
 /// The lead-in of a line, the line cut at the first mark of punctuation that something is said after, and what is said after it.
 fn cut(text: &str) -> (&str, Option<&str>) {

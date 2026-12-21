@@ -6,7 +6,7 @@
 //! with `Certainty::Think`: it is not a record of a talk.
 
 use kernel::{GameTime, PersonId};
-use lingua::english::lead::{Leaving, Response};
+use lingua::response::{Leaving, Response};
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;

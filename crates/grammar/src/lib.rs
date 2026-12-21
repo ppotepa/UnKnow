@@ -22,9 +22,18 @@
 //! The `seq` is expanded into sequences (no sequence may be empty; at most 256 per alternative), each
 //! one a production of the rule `Line`, which the parser starts from.
 //!
+//! In a `seq` (not in a rule), `@NAME`, optionally labelled (`@aux-question:q`) and with `?` or `*`, stands for a complete
+//! parse of the construction `NAME` over a span of the line (the tree keeps it as a node whose `sym` is `NAME` and whose
+//! kids are its own; `Tree::capture` goes through it by its label). The inner parse runs in the same chart, so it is
+//! charged to the same `Meter`: one budget, one cause when it runs out. The construction's own `penalty` is added where
+//! it stands inside another; its `agree` lines are checked only when it is a root. At most `MAX_NESTING` constructions
+//! stand under one another; `NAME` must exist and no construction may name itself, directly or through others
+//! (compile errors with the line).
+//!
 //! A block may also carry `agree PATH ~ PATH : FEAT FEAT ...` (repeatable; a template's lines are copied into each
-//! instance like its other fields): the leaf readings under the two paths (labels joined by `.`, as in
-//! `Tree::capture`) must share one of the listed features, or either side carries none of them. A parse whose
+//! instance like its other fields): the leaf readings at the two paths (labels joined by `.`, as in
+//! `Tree::capture`; a side may list alternatives `x|L`, the first that captures a node is used, and none captured
+//! means the agreement is not checked; a node that is not a leaf carries no features) must share one of the listed features, or either side carries none of them. A parse whose
 //! tree breaks an agreement still stands; it costs `AGREEMENT_PENALTY` more for each one it breaks (`broken`). The
 //! penalty is added after the tree is built, so a cheaper derivation of the same construction that agrees is not
 //! searched for (first version).
@@ -42,6 +51,9 @@ mod spec;
 pub use agree::{broken, AGREEMENT_PENALTY};
 #[cfg(test)]
 mod tests;
+
+/// The most constructions that may stand as `@NAME` under one another (a construction under a construction under one).
+pub const MAX_NESTING: usize = 2;
 
 /// A compiled grammar: its classes, features, rules, productions and constructions.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,9 +92,33 @@ pub struct Construction {
 /// An agreement between two slots of a construction: the paths (labels from the root) and the features compared.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Agreement {
-    pub left: Vec<String>,
-    pub right: Vec<String>,
+    /// The alternatives of each side (paths from the root); the first that captures a node is used.
+    pub left: Vec<Vec<String>>,
+    pub right: Vec<Vec<String>>,
     pub feats: u64,
+}
+
+impl Agreement {
+    /// The nodes the left side reaches in a tree: those of the first alternative that captures any.
+    pub fn left_nodes(&self, tree: &Tree) -> Vec<usize> {
+        reach(tree, &self.left)
+    }
+
+    /// The nodes the right side reaches in a tree.
+    pub fn right_nodes(&self, tree: &Tree) -> Vec<usize> {
+        reach(tree, &self.right)
+    }
+}
+
+fn reach(tree: &Tree, alternatives: &[Vec<String>]) -> Vec<usize> {
+    alternatives.iter().find_map(|path| {
+        let steps: Vec<&str> = path.iter().map(String::as_str).collect();
+        match tree.capture(0, &steps) {
+            Capture::Missing => None,
+            Capture::One(n) => Some(vec![n]),
+            Capture::Many(ns) => Some(ns),
+        }
+    }).unwrap_or_default()
 }
 
 impl Construction {
@@ -315,6 +351,8 @@ struct Rule {
     name: String,
     prods: Vec<usize>,
     star: Option<Sym>,
+    /// For the rule that stands for `@NAME`: the construction `NAME`, whose penalty the rule adds where it completes.
+    nest: Option<usize>,
 }
 
 impl Grammar {
@@ -351,6 +389,48 @@ impl Grammar {
             [Elem { sym: Sym::Lit(word), .. }] => Some(word.as_str()),
             _ => None,
         }).collect()
+    }
+
+    /// The word sequences of a rule whose every alternative is made of literals and of other such rules (`"how" "many"`,
+    /// `Can "i"`); none for any other rule, and at most 64 sequences.
+    pub fn literal_alternatives(&self, name: &str) -> Option<Vec<Vec<&str>>> {
+        let at = self.rules.iter().position(|rule| rule.name == name)?;
+        let out = self.expand(at, 4)?;
+        (!out.is_empty() && out.len() <= 64).then_some(out)
+    }
+
+    /// Whether every alternative of the rule has an item of the class (`NUM` in `NUM:count N:item`).
+    pub fn rule_uses_class(&self, name: &str, class: &str) -> bool {
+        let Some(id) = self.class(class) else { return false };
+        let prods: Vec<usize> = self.rules.iter().filter(|rule| rule.name == name).flat_map(|rule| rule.prods.iter().copied()).collect();
+        !prods.is_empty() && prods.iter().all(|&p| self.prods[p].items.iter().any(|e| matches!(e.sym, Sym::Class(c, _) if c == id)))
+    }
+
+    fn expand(&self, rule: usize, depth: u8) -> Option<Vec<Vec<&str>>> {
+        let rule = self.rules.get(rule)?;
+        if rule.prods.is_empty() || rule.star.is_some() || depth == 0 {
+            return None;
+        }
+        let mut out: Vec<Vec<&str>> = Vec::new();
+        for &id in &rule.prods {
+            let mut seqs: Vec<Vec<&str>> = vec![Vec::new()];
+            for elem in &self.prods[id].items {
+                let parts: Vec<Vec<&str>> = match &elem.sym {
+                    Sym::Lit(w) => vec![vec![w.as_str()]],
+                    Sym::Rule(r) => self.expand(*r, depth - 1)?,
+                    Sym::Class(..) => return None,
+                };
+                seqs = seqs.iter().flat_map(|s| parts.iter().map(move |p| s.iter().chain(p).copied().collect())).collect();
+                if seqs.len() > 64 {
+                    return None;
+                }
+            }
+            if seqs.iter().any(Vec::is_empty) {
+                return None;
+            }
+            out.extend(seqs);
+        }
+        Some(out)
     }
 
     /// The labels on the immediate children of a construction, across its productions.

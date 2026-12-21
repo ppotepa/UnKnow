@@ -50,7 +50,7 @@ fn a_resident_who_avoids_the_inn_makes_no_visit_to_it() {
 /// A resident who said it should go back to work walks there, unless it avoids the place; none sets out then.
 #[test]
 fn a_resident_told_to_go_back_does_not_walk_to_an_avoided_place() {
-    use lingua::english::lead::Leaving;
+    use lingua::response::Leaving;
     let mut f = Fix::new(&[]);
     let who = f.other;
     let work = f.sim.world().person(who).work;

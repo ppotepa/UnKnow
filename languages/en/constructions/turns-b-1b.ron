@@ -21,6 +21,7 @@ GrammarFile(
             means: "past-ask",
             meaning: (
                 head: "AskWh Ask t=past",
+                direction: Both,
                 ignore: ["question", "event", "recipient"],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee"), (role: "topic", value: "asked")],
             ),
@@ -59,6 +60,7 @@ GrammarFile(
             means: "past-pay",
             meaning: (
                 head: "AskIf Pay t=past",
+                direction: Both,
                 ignore: ["event", "recipient"],
                 bind: [(role: "time", from: "time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -71,6 +73,7 @@ GrammarFile(
             means: "past-meeting",
             meaning: (
                 head: "AskIf Meet t=past a=done",
+                direction: Both,
                 ignore: ["participants", "time"],
                 fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")],
             ),

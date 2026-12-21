@@ -90,7 +90,7 @@ pub(in crate::reply) fn respond_one(
     let committing = |a: Act| matches!(a, Act::Assert | Act::Request | Act::Offer | Act::Propose | Act::Promise | Act::Accept | Act::Refuse | Act::Exclaim | Act::Warn);
     let guessed = reading.is_some_and(|r| {
         let unknown_role = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
-        (whole && !heard.class_only.is_empty() && lingua::english::rests_on_class(r.utt.act)) || (unknown_role && !closes && committing(r.utt.act))
+        (whole && !heard.class_only.is_empty() && lingua::acts::rests_on_class(r.utt.act)) || (unknown_role && !closes && committing(r.utt.act))
     });
     // A question about what was seen, said, sold or talked of: answered from the memory when it is on. The reading of such a
     // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.
@@ -110,10 +110,10 @@ pub(in crate::reply) fn respond_one(
     // A habit of the one asked ("Do you work at the farm every day?", answers/habit.rs), with `peel` on: from its routine and
     // its trade, before the families too.
     let habit = message.as_ref().filter(|_| player && tr.intent && tr.peel && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none()).filter(|m| answers::habit::asks(m)).and_then(|m| {
-        answers::habit::answer(&answers::habit::Ask { me, asker, reg: direct(reg), g, tr }, m)
+        answers::habit::answer(&answers::habit::Ask { me, asker, reg: direct(reg), g, tr, tongue: crate::speech::default_tongue() }, m)
     });
     let family = message.as_ref().filter(|_| player && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none()).and_then(|m| {
-        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
+        let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
         families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
     });
     let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));

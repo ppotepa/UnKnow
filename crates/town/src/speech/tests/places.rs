@@ -87,7 +87,7 @@ fn a_repeated_stock_and_price_reports_both_facts_without_making_an_offer() {
         f.life.chat.convs[i].quote = None;
         f.life.set_lab(true);
         if alternate {
-            f.life.chat.language = Box::new(ReportLanguage);
+            f.life.chat.language = crate::test_tongue::over(ReportLanguage);
         }
         let quoted = only(tell_host(&mut f, line));
         let words = if alternate { "I already told you the stock and the price.".into() }

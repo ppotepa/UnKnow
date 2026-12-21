@@ -14,6 +14,7 @@ mod forms;
 mod game;
 mod general;
 mod morph;
+mod nesting;
 
 /// Every problem of the package; empty when it is sound. Never panics.
 pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
@@ -28,7 +29,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     forms::check(p, &mut out);
     morph::check(p, &mut out);
     general::check(p, legend, &mut out);
-    game::check(p, &mut out);
+    game::check(p, legend, &mut out);
     catalogue::check(p, &mut out);
     covers::check(p, &mut out);
     out
@@ -277,6 +278,7 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
     let mut seen_constructions: BTreeSet<&str> = BTreeSet::new();
     // The templates declared so far; one is used only after its own block.
     let mut templates: BTreeMap<&str, &Block> = BTreeMap::new();
+    let mut nests: Vec<nesting::Use<'_>> = Vec::new();
     for (rel, file) in &grammar.files {
         let mut cursor = Cursor::new(text_of(p, rel));
         for item in &file.items {
@@ -285,6 +287,9 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
                     let line = cursor.next(Some("name"), &rule.name);
                     if !seen_rules.insert(rule.name.as_str()) {
                         out.push(diag(p, rel, line, format!("grammar {emit}: rule {} is declared twice", rule.name)));
+                    }
+                    for alt in &rule.alts {
+                        nesting::in_rule(p, rel, line, &rule.name, alt, out);
                     }
                     if has_header {
                         for alt in &rule.alts {
@@ -315,12 +320,33 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
                     if !seen_constructions.insert(block.name.as_str()) {
                         out.push(diag(p, rel, line, format!("grammar {emit}: construction {} is declared twice", block.name)));
                     }
+                    nests.push(nesting::Use { rel, line: seq_line(block, line, &cursor), name: &block.name, seq: effective_seq(block, &templates) });
                     construction(p, rel, block, line, &mut cursor, &|s: &str| classes.contains(s) || rules.contains(s), has_header, &templates, out);
                     recipe(p, rel, line, block, out);
                     agree::check(p, rel, line, block, has_header.then_some(&features), &cursor, out);
                 }
             }
         }
+    }    nesting::check(p, &nests, out);
+}
+
+/// The `seq` of a construction: its own, or its template's with the arguments put in; empty when it has none.
+fn effective_seq(block: &Block, templates: &BTreeMap<&str, &Block>) -> String {
+    if let Some(seq) = &block.seq {
+        return seq.clone();
+    }
+    let Some(usage) = &block.template else { return String::new() };
+    match templates.get(usage.name.as_str()) {
+        Some(found) if found.params.len() == usage.args.len() => found.seq.as_deref().map_or_else(String::new, |seq| substitute(seq, &found.params, &usage.args)),
+        _ => String::new(),
+    }
+}
+
+/// The line of the construction's own `seq` in its file, or the line of the construction.
+fn seq_line(block: &Block, line: u32, cursor: &Cursor<'_>) -> u32 {
+    match block.seq.as_deref().map(|seq| cursor.clone().next(Some("seq"), seq)) {
+        Some(found) if found != 0 => found,
+        _ => line,
     }
 }
 

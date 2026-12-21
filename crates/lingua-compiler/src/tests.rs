@@ -439,6 +439,16 @@ fn grammar_construction_has_means_or_meaning() {
 }
 
 #[test]
+fn grammar_nested_constructions_are_named_and_never_cycle() {
+    let at = |seq: &str| found(&[("constructions/chart-2.ron", "Np? END", seq)]);
+    let ok = at("@i-v? END");
+    assert!(ok.is_empty(), "{ok:?}");
+    has(&at("@nope END"), "constructions/chart-2.ron", &["i-see", "@nope", "no construction"]);
+    has(&at("@i-see? END"), "constructions/chart-2.ron", &["i-see", "names itself"]);
+    has(&found(&[("constructions/chart-1.ron", "alts: [\"PRON:h\"]", "alts: [\"PRON:h @i-v\"]")]), "constructions/chart-1.ron", &["Np", "seq only"]);
+}
+
+#[test]
 fn grammar_agree_lines_have_paths_and_declared_features() {
     let with = |agree: &str| format!("seq: \"PRON:S \\\"see\\\" Np? END\", agree: [\"{agree}\"],");
     let edit = |agree: &str| found(&[("constructions/chart-2.ron", "seq: \"PRON:S \\\"see\\\" Np? END\",", with(agree).as_str())]);

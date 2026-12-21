@@ -9,7 +9,8 @@
 
 use crate::{join, num, Cx, MASS};
 use crate::face::Reading;
-use lingua::english::morph::{verb_form, VForm};
+use lingua::english::morph::verb_form;
+use lingua::voice::VerbForm as VForm;
 use lingua::english::noungroup::article_a;
 use world::{Feeling, Stance, Who, Facet, Stuff, Moment, Site};
 

@@ -138,7 +138,7 @@ fn bread_cue() -> Cue {
 
 #[test]
 fn recall_is_sure_of_a_fresh_clear_record_thinks_of_an_old_dim_one_and_finds_nothing_in_an_empty_memory() {
-    use lingua::english::lead::Recall;
+    use lingua::response::Recall;
     let (a, b, p) = (PersonId(3), PersonId(5), profile());
     let mut mem = Memory::new();
     mem.note(a, trade(a, b, true, "Bread", 2, 4, at(4, 600), &p).unwrap());
@@ -443,7 +443,7 @@ fn a_saved_line_that_reads_but_means_nothing_is_refused_and_the_old_records_stay
 
 #[test]
 fn recall_never_grows_with_age_and_reaches_nothing_at_the_retention_boundary_of_the_profile() {
-    use lingua::english::lead::Recall;
+    use lingua::response::Recall;
     let (a, b) = (PersonId(3), PersonId(5));
     // The boundary is `decay`'s end, in minutes of age scaled by what the holder keeps (60 + 8 * Wits percent).
     let (dull, sharp) = (Profile::of(&person("keeper", 0)), Profile::of(&person("keeper", 9)));

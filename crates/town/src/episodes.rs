@@ -17,8 +17,9 @@
 use std::collections::BTreeMap;
 
 use kernel::{draw_below, stream, GameTime, Hash64, PersonId, PlaceId};
-use lingua::english::lead::{self, Asked, Known};
-use lingua::english::reference::Mention;
+use lingua::english::lead;
+use lingua::response::{Asked, Known};
+use lingua::mentions::Mention;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;

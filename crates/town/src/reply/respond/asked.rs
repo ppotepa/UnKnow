@@ -111,7 +111,7 @@ pub(super) fn news_asked(a: &mut Arm) -> Out {
     let mut said = answers::news::reply(&ask, utt.act, content)?;
     // Work asked of one who knows of none is said so, not left a bare "I don't know.".
     if said.certainty == Certainty::DontKnow && answers::news::want(utt.act, content) == Some(answers::news::Want::Work) {
-        said = lingua::english::lead::Response::NoJobs.plan(reg);
+        said = lingua::response::Response::NoJobs.plan(reg);
     }
     if tr.ladder && said.certainty == Certainty::DontKnow && content.pred == Concept::Need {
         said = answers::fallback::nobody_needs(reg);

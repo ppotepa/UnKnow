@@ -5,8 +5,8 @@ use super::*;
 /// A surface variation never creates a price, commitment or stock report.
 /// Use only the actual plan and a standing offer between the two speakers.
 pub(super) fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &Ground, tr: &Trade)
-    -> Option<lingua::english::lead::Response> {
-    use lingua::english::lead::Response as R;
+    -> Option<lingua::response::Response> {
+    use lingua::response::Response as R;
     let c = plan.utt.content.as_ref()?;
     let [r] = heard.sentences.as_slice() else { return None };
     match (plan.utt.act, c.pred) {
@@ -101,8 +101,8 @@ pub(super) fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, ct
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, ctx: &Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
-    use lingua::english::dialogue::{Kin, Notice, Payment, Personal, Route};
-    use lingua::english::lead::Response as R;
+    use lingua::asked::{Kin, Notice, Payment, Personal, Route};
+    use lingua::response::Response as R;
     let (grudge, heated) = stance(me, asker, g, tr.suspicion);
     let willing = i16::from(willing_toward(me, asker, g)) + i16::from(bias) - tr.suspicion.clamp(0, 100) as i16 / 2;
     let reg = if heated || grudge || tr.listening.is_some_and(|l| l < 30) { Register::Curt } else { register_for(me, asker, g) };
@@ -133,7 +133,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::StockReason(c) => R::StockReason(c),
         Dialogue::Condition(query) => {
             use lingua::marks::Quality;
-            use lingua::english::dialogue::Condition;
+            use lingua::asked::Condition;
             let well = |p: &SpeechPlan| p.utt.act == Act::Assert && p.utt.content.as_ref().is_some_and(|c|
                 c.agent == Arg::Speaker && c.pred == Concept::Be && !c.neg &&
                 matches!(c.quality, Some(Quality::Well | Quality::Fine | Quality::Good)));
@@ -161,7 +161,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::WhichPlace => R::WhichPlace,
         Dialogue::Route { query, .. } | Dialogue::Site { query, .. } => {
             use answers::place::{self, NEAR, WALK};
-            use lingua::english::lead::Range;
+            use lingua::response::Range;
             let a = place::Ask { me, asker, now, reg, g };
             let from_home = query == Route::FromHome;
             let (destination, found) = match dialogue {
@@ -190,7 +190,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                 Kin::Housemates => Some(own::housemates(&a).map_or(R::Decline, R::Housemates)),
                 Kin::Partner => own::relative_names(&a, scope).and_then(|names| names.into_iter().next()).map(R::Spouse),
                 Kin::FamilyNear => own::family_distance(&a, scope).map(|tiles| {
-                    use lingua::english::lead::Range;
+                    use lingua::response::Range;
                     let range = if tiles <= answers::place::NEAR { Range::Near }
                         else if tiles <= answers::place::WALK { Range::Walk } else { Range::Far };
                     R::FamilyNear(range)
@@ -261,10 +261,10 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
             }
             if told.is_empty() { R::NoRecord } else { R::NothingMore }
         }
-        Dialogue::Story(lingua::english::dialogue::Story::Stop) => R::Agreed,
+        Dialogue::Story(lingua::asked::Story::Stop) => R::Agreed,
         Dialogue::Story(_) | Dialogue::StoryOf(_) => {
             use answers::telling::{about, Answer, Point};
-            use lingua::english::dialogue::Story;
+            use lingua::asked::Story;
             let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
             let (question, named) = match dialogue {
                 Dialogue::Story(question) => (question, None),
@@ -308,7 +308,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         }
         Dialogue::Family(question) => {
             use answers::families as family;
-            let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes };
+            let ask = family::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
             let found = family::choose(question.answer_family(), &tr.modes, tr.family_trace, || match question {
                 Family::Close(whom) => family::acquaintance(&ask, whom),
                 Family::Waiting(whom) => family::waiting(&ask, whom),

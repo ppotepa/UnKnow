@@ -31,7 +31,7 @@ pub(super) struct Conv {
     pub(super) refs: Vec<Referent>,
     pub(super) last: Option<Utterance>,
     /// What was spoken of in this exchange, newest first (packet 5L5).
-    pub(super) mentions: Vec<lingua::english::reference::Mention>,
+    pub(super) mentions: Vec<lingua::mentions::Mention>,
     pub(super) last_at: GameTime,
     pub(super) closed: bool,
     /// The newest line of each speaker here.
@@ -101,7 +101,7 @@ pub(super) struct Guess {
     pub(super) from: PersonId,
     /// When the guess was made. The question is the first line of `me` to `from` after it.
     pub(super) at: GameTime,
-    pub(super) hyp: lingua::english::learn::Hypothesis,
+    pub(super) hyp: lingua::learn_kinds::Hypothesis,
     /// The speech of the line of the new form: the thread. The answer is a later line.
     pub(super) thread: u64,
     /// The talk it was made in.
@@ -111,10 +111,10 @@ pub(super) struct Guess {
 /// What learning makes of a line, before it is answered as any other.
 pub(super) enum Step {
     /// A fixed answer instead of the usual reply.
-    Reply(lingua::english::lead::Response),
+    Reply(lingua::response::Response),
     /// The question about a line of a new form, and the guess it asks about. The guess is kept only once the question
     /// is to be said (`Chat::speak`): a question that is cancelled is not one anyone heard, so a later "yes" confirms nothing.
-    Asking(lingua::english::lead::Response, Guess),
+    Asking(lingua::response::Response, Guess),
     /// The line is answered as another line: the reading and the text of the line it was taken to mean.
     Reread(Analysis, String),
     /// A word the player taught, asked about: what was told, in words, and what that rests on (`answers::coined`).

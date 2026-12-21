@@ -132,6 +132,7 @@ GrammarFile(
             means: "near",
             meaning: (
                 head: "AskIf Be t=now a=state",
+                direction: Both,
                 ignore: ["distance"],
                 bind: [(role: "theme", from: "destination", read: "Ref(Place)")],
                 fixed: [(role: "quality", value: "desc Near")],
@@ -142,6 +143,12 @@ GrammarFile(
             name: "near-it",
             seq: "\"is\" \"it\":pronoun Nearby:distance END",
             means: "near",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                ignore: ["distance"],
+                bind: [(role: "theme", from: "pronoun", read: "Back(Place)")],
+                fixed: [(role: "quality", value: "desc Near")],
+            ),
             examples: ["Is it close by?"],
         ),
         Rule(name: "Home", alts: ["\"your\" \"home\"", "\"your\" \"house\""]),
@@ -276,6 +283,7 @@ GrammarFile(
             // Work
             meaning: (
                 head: "AskIf Own t=now a=state",
+                direction: Both,
                 ignore: ["here", "owner"],
                 bind: [(role: "theme", from: "place", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -380,6 +388,7 @@ GrammarFile(
             means: "hours",
             meaning: (
                 head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
                 bind: [(role: "theme", from: "workplace", read: "Ref(Place)")],
                 require: [(at: "time", words: ["now"], opt: true)],
             ),
@@ -391,6 +400,7 @@ GrammarFile(
             means: "hours-there",
             meaning: (
                 head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
                 ignore: ["workplace"],
                 fixed: [(role: "theme", value: "unknown")],
                 require: [(at: "time", words: ["now"], opt: true)],
@@ -418,6 +428,7 @@ GrammarFile(
             means: "named-manager",
             meaning: (
                 head: "AskWh Labour t=now",
+                direction: Both,
                 ignore: ["person", "role"],
                 bind: [(role: "place", from: "label", read: "Name")],
                 fixed: [(role: "agent", value: "asked")],
@@ -441,6 +452,7 @@ GrammarFile(
             means: "named-opens",
             meaning: (
                 head: "AskWh BusinessOpen t=now",
+                direction: Both,
                 ignore: ["time"],
                 bind: [(role: "theme", from: "label", read: "Name")],
                 fixed: [(role: "time", value: "asked")],
@@ -466,6 +478,7 @@ GrammarFile(
             means: "start-of-work",
             meaning: (
                 head: "AskWh BusinessOpen t=now",
+                direction: Both,
                 ignore: ["time", "worker"],
                 fixed: [(role: "theme", value: "addressee"), (role: "time", value: "asked")],
             ),
@@ -490,6 +503,7 @@ GrammarFile(
             means: "open-up",
             meaning: (
                 head: "Request Open t=fut",
+                direction: Both,
                 ignore: ["Can", "worker"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown")],
             ),
@@ -556,6 +570,7 @@ GrammarFile(
             means: "day-account",
             meaning: (
                 head: "AskWh Do t=past",
+                direction: Both,
                 ignore: ["theme", "agent"],
                 bind: [(role: "time", from: "day", read: "Word(Time)")],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],

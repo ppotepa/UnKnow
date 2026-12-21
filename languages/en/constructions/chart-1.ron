@@ -387,6 +387,7 @@ GrammarFile(
         Construction(
             name: "to-infinitive-statement",
             seq: "Np:S MOD:x? NOT:neg? ADV? V:L Np:o? \"to\" V(base):L2 Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             level: A2,
             covers: ["a2.verb.want-followed-by-to"],
@@ -395,6 +396,7 @@ GrammarFile(
         Construction(
             name: "to-infinitive-question",
             seq: "Aux:x Np:S V(base):L \"to\" V(base):L2 Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             level: A2,
             examples: ["Do you want to buy my wood?"],
@@ -418,6 +420,7 @@ GrammarFile(
         Construction(
             name: "how-many-do",
             seq: "\"how\" QUANT Np:o? Aux:x Np:S V:L Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskWh Have t=@x a=state",
@@ -477,6 +480,7 @@ GrammarFile(
         Construction(
             name: "fronted-time-statement",
             seq: "TIME:t Np:S MOD:x? NOT:neg? ADV? V:L Rest* END",
+            agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             level: B1,
             examples: ["Tomorrow I'll bring the wood."],
@@ -536,6 +540,7 @@ GrammarFile(
             means: "as Can I have {o}?",
             meaning: (
                 head: "Request Have t=now m=can",
+                direction: Both,
                 bind: [(role: "theme", from: "o", read: "Thing|Material")],
                 fixed: [(role: "agent", value: "speaker")],
             ),

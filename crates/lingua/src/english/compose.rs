@@ -35,12 +35,7 @@ use super::order::{clause_words, shared_subject_words, subject_agreement};
 use super::plan::{Clause, ClauseType, Function, Join, Number, Person};
 use crate::mcl::Manner;
 
-/// How the text is written. Later packets add fields (manner, register).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Style {
-    /// Whether speech contractions are written: "don't", "I'm", "they've".
-    pub contract: bool,
-}
+pub use crate::voice::{Style};
 
 /// A clause plan as finished text: "Does she know the smith?", "I don't know.", "Give me the bread.",
 /// "I went to the mill, but it was shut.". The plan is checked first; its words, then its joined

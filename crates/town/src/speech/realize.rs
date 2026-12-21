@@ -6,7 +6,7 @@ use super::*;
 /// The words of a reply and what was decided while wording it.
 pub(super) struct Realized {
     pub cx: LanguageContext,
-    pub var: lingua::english::Variation,
+    pub var: lingua::voice::Variation,
     pub lv: LineVar,
     /// The part that is the main answer.
     pub at: usize,
@@ -125,7 +125,7 @@ impl Chat {
                     let lingua::mcl::Operation::Say { message, manner, .. } = &answer.op else { return None };
                     Some((
                         message,
-                        lingua::mcl::Manner { register: manner.register, ..lingua::english::manner::WHOLE },
+                        lingua::mcl::Manner { register: manner.register, ..lingua::voice::WHOLE },
                     ))
                 });
                 wording::Part {
@@ -169,7 +169,7 @@ impl Chat {
     /// A greeting the player opened with, worded in front of the reply. Gives the number of parts the text then has and the
     /// meaning of the greeting, if it was delivered whole.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn prefix_greeting(&self, p: &Pending, plan: &SpeechPlan, cx: &LanguageContext, var: lingua::english::Variation,
+    pub(super) fn prefix_greeting(&self, p: &Pending, plan: &SpeechPlan, cx: &LanguageContext, var: lingua::voice::Variation,
         repaired: bool, text: &mut String, parts_len: usize) -> Option<(usize, lingua::mcl::Message)> {
         let mut delivered_greeting = None;
         if p.before.greet && !repaired && !text.trim().is_empty() {
@@ -177,7 +177,7 @@ impl Chat {
             let (meaning, _) = lingua::english::speech::said(&greeting);
             let manner = lingua::mcl::Manner {
                 register: greeting.register,
-                ..lingua::english::manner::WHOLE
+                ..lingua::voice::WHOLE
             };
             let part = wording::Part { id: 0, plan: &greeting, words: None, can_quote: false, native: Some((&meaning, manner)), link: lingua::plan::Link::First };
             let compatible = lingua::english::port::English::new(cx).with_variation(var);
@@ -239,7 +239,7 @@ impl Chat {
                 haggled,
                 open_promise,
                 // asked "again" (docs/lingua.md 22.18): the asker says themself that they asked before, so nobody reminds them of it
-                corrected: p.before.denies || p.heard.marks.iter().any(|m| m.kind == lingua::english::peel::Kind::Again),
+                corrected: p.before.denies || p.heard.marks.iter().any(|m| m.kind == lingua::peel_kinds::Kind::Again),
                 name: cx.addressee_name.as_deref(),
                 key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&lingua::english::speech::heard(r).0))).flatten(),
                 reply,

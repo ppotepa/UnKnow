@@ -10,14 +10,7 @@ const CALLS: [&str; 16] = word_list!(VOCATIVE_CALLS);
 /// Most words of an address.
 const MAX_WORDS: usize = 5;
 
-/// One candidate address found in a line.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Vocative {
-    /// The name or description as written, without the call or the punctuation.
-    pub phrase: String,
-    /// At the start of its sentence (else at the end).
-    pub at_start: bool,
-}
+pub use crate::voice::{Vocative};
 
 fn words_of(s: &str) -> Vec<&str> {
     s.split_whitespace().map(|w| w.trim_matches(|c: char| !(c.is_alphanumeric() || c == '-' || c == '\''))).filter(|w| !w.is_empty()).collect()

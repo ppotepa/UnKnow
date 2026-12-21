@@ -36,7 +36,7 @@ impl Chat {
     /// fixed. The arms that take `taught`, `told_word` or `framed` are guarded by their being set.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn plan_turn(&self, p: &Pending, repair: Option<lingua::plan::ClarificationWords>, hush: bool,
-        taught: &mut Option<lingua::english::lead::Response>, told_word: &mut Option<(String, crate::basis::Basis)>,
+        taught: &mut Option<lingua::response::Response>, told_word: &mut Option<(String, crate::basis::Basis)>,
         framed: &mut Option<(SpeechPlan, crate::basis::Basis)>, said: &mut Option<String>, ctx: &mut Context,
         g2: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>, seed: u64, mend: Option<&Mended>) -> Option<reply::Turn> {
         let clarify = |content: bool| if content { Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).plan() } else { Say::bare(Act::Clarify).plan() };

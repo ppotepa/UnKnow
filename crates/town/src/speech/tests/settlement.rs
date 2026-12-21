@@ -468,7 +468,7 @@ fn who_told_by(f: &Fix, me: PersonId, claim: &know::claim::Claim, suspicion: i32
     let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
     let tr = crate::reply::Trade { suspicion, ..crate::reply::Trade::OLD };
     let now = f.sim.now();
-    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: lingua::marks::Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
+    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: lingua::marks::Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None, tongue: crate::test_tongue::tongue() };
     let decision = crate::answers::sources::telling(&ask, claim);
     (decision, crate::answers::sources::who_says(&ask, claim).expect("an answer to who told").plan)
 }

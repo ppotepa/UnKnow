@@ -45,7 +45,7 @@ fn explicit_goods_questions_share_stock_and_price_policy_when_embedded() {
         f.life.set_organic(conversation_on());
         f.life.set_lab(true);
         if let Some(words) = alternate {
-            f.life.chat.language = Box::new(Alternate { words });
+            f.life.chat.language = crate::test_tongue::over(Alternate { words });
         }
         let spoken = only(tell_host(&mut f, line));
         assert!(!spoken.delivered_parts.is_empty(), "{}", spoken.utter.text);
@@ -422,7 +422,7 @@ fn a_referral_requires_the_trade_of_the_delivered_suggestion() {
 fn a_negative_kin_answer_cannot_supply_a_group_to_a_residence_question() {
     let negative = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Child)).no().plan();
     let anchor = interpret::Anchor::delivered(interpret::Anchor::None,
-        reply::Dialogue::Kin(lingua::english::dialogue::Kin::Children, Concept::Child),
+        reply::Dialogue::Kin(lingua::asked::Kin::Children, Concept::Child),
         &negative, false, None);
     assert_eq!(anchor, interpret::Anchor::AbsentKin(Concept::Child));
 }

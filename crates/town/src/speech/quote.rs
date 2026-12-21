@@ -40,7 +40,7 @@ impl Chat {
             let (report, words) = match quote {
                 Some(quote) => quote,
                 None => (Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan(),
-                    lingua::english::lead::Response::NoRecord.words()),
+                    lingua::response::Response::NoRecord.words()),
             };
             let print = turn.print;
             *turn = reply::Turn::of(vec![report], 0, None, turn.latency);

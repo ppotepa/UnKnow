@@ -10,6 +10,7 @@ mod expectations;
 mod search;
 mod semantics;
 mod agreement;
+mod nesting;
 
 /// A grammar's text from its lines.
 fn text(lines: &[&str]) -> String {

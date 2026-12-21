@@ -21,6 +21,7 @@ GrammarFile(
             means: "credit",
             meaning: (
                 head: "AskIf Pay t=fut m=can",
+                direction: Both,
                 ignore: ["May"],
                 bind: [(role: "time", from: "time", read: "Word(Time)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -33,6 +34,7 @@ GrammarFile(
             means: "cannot-pay",
             meaning: (
                 head: "Assert Pay neg t=now m=can",
+                direction: Both,
                 ignore: ["negative"],
                 bind: [(role: "time", from: "time", read: "Word(Time)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -47,6 +49,7 @@ GrammarFile(
             means: "news",
             meaning: (
                 head: "AskIf Exist t=now a=state",
+                direction: Both,
                 ignore: ["topic", "Around"],
                 fixed: [(role: "agent", value: "desc News")],
             ),

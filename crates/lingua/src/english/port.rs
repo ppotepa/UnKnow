@@ -5,6 +5,7 @@ use crate::plan::{without_roles, Candidate, Clarification, ClarificationStyle, C
 
 use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
 
+mod back;
 mod listener;
 pub use listener::{listener_facts, losses, taught, Loss};
 
@@ -388,7 +389,12 @@ impl LanguagePort for English<'_> {
     }
 
     fn read(&self, text: &str, context: &Context) -> Readings {
-        readings_of(text, &Engine.analyze(text, &self.context(context)))
+        let mut readings = readings_of(text, &Engine.analyze(text, &self.context(context)));
+        // a pronoun the reading left open takes the entity the conversation names
+        for candidate in &mut readings.candidates {
+            candidate.meaning = back::resolve(&candidate.meaning, context);
+        }
+        readings
     }
 
     fn read_turn(&self, text: &str, context: &Context) -> TurnReadings {

@@ -1,6 +1,7 @@
 //! Resolve a player's turn once, in the listener's context before learning it.
 use super::*;
-use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
+use lingua::english::{dialogue, moves, read, reference};
+use lingua::asked::{Form, Goods, Kin, Notice, Payment, Personal, Route};
 use reply::{Dialogue, Family, Known};
 
 mod exchange;

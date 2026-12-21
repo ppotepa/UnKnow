@@ -59,7 +59,8 @@ impl Chat {
     /// a late answer, a refusal read as agreement, or a line that is more than a plain answer confirms nothing: the guess is
     /// spent. A guess whose line does not read whole teaches nothing and upgrades no reading.
     pub(super) fn learn_step(&mut self, p: &Pending, ci: usize, now: GameTime, gm: &mut GroundMut) -> Option<Step> {
-        use lingua::english::{learn, lead::Response};
+        use lingua::english::learn;
+        use lingua::response::Response;
         if self.mode != SpeechMode::Organic || !self.organic.learning || p.looking {
             return None;
         }
@@ -171,9 +172,10 @@ impl Chat {
     /// no two facts tell it apart, when the words are a name already taken (a person, a place, one of its own) and when a fact
     /// is not its own. A name that is made is `who`'s own entry: taught by itself, in the speech `speech`, grounded because it
     /// knows the referent. Its first public use names the referent in ordinary words, so a listener needs no new word.
-    pub fn coin_name(&mut self, who: PersonId, subject: &lingua::english::learn::Known, nearby: &[lingua::english::learn::Known], referent: u32,
-        g: &Ground, now: GameTime, speech: u64) -> Result<String, lingua::english::learn::Refusal> {
-        use lingua::english::learn::{describe, Refusal};
+    pub fn coin_name(&mut self, who: PersonId, subject: &lingua::learn_kinds::Known, nearby: &[lingua::learn_kinds::Known], referent: u32,
+        g: &Ground, now: GameTime, speech: u64) -> Result<String, lingua::learn_kinds::Refusal> {
+        use lingua::english::learn::describe;
+        use lingua::learn_kinds::Refusal;
         let (knows, says) = self.words(who, g);
         let cx = LanguageContext { knows, says, coined: self.names_of(who), ..LanguageContext::everything() };
         let world = g.sim.world();

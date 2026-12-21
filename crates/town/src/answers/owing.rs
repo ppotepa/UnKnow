@@ -6,7 +6,7 @@
 //! no word for owing on its side.
 //! Evidence: the slice of `Debt` the caller fills, and `holdings::own`.
 
-use lingua::english::lead::Response;
+use lingua::response::Response;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;

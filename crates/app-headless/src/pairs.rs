@@ -24,8 +24,9 @@ use std::fs::File;
 use std::io::{self, BufWriter, Write};
 
 use lingua::english::speech::heard as reading_to_mcl;
-use lingua::english::compose::Style;
-use lingua::english::constructions::{nobody, say_set, Setting};
+use lingua::voice::Style;
+use lingua::english::constructions::say_set;
+use lingua::voice::{nobody, Setting};
 use lingua::marks::{Daypart, Register};
 use lingua::speech_plan::{LanguageContext, Repair};
 use lingua::english::{repair, Engine, LanguageEngine};
@@ -310,7 +311,7 @@ pub fn composer_pairs(seed: u64, day: u32) -> (Vec<Pair>, usize) {
         let set = setting(&mut rng);
         let reg = register(&mut rng);
         let style = Style { contract: rng.below(2) == 0 };
-        let who = lingua::english::constructions::Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
+        let who = lingua::voice::Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &parity, name: &nobody };
         let text = match say_set(&msg, &who, style, reg, &set) {
             Ok(t) => t,
             Err(_) => {

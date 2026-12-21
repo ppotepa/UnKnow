@@ -8,7 +8,8 @@ use lingua::english::port::English;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine, Variation};
+use lingua::english::{Engine, LanguageEngine};
+use lingua::voice::Variation;
 use lingua::mcl::{Context, Manner, Message, Role};
 use lingua::plan::{
     Attachment, Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView,
@@ -214,7 +215,7 @@ fn live(answer: Option<Answer>) -> Live {
     f.life.set_lab(true);
     let tally = answer.map(|answer| {
         let (probe, tally) = Probe::new(answer);
-        f.life.chat.language = Box::new(probe);
+        f.life.chat.language = crate::test_tongue::over(probe);
         tally
     });
     let before = holdings(&mut f);
@@ -367,7 +368,7 @@ fn two_listeners(without_bread: Option<usize>, order: [usize; 2]) -> [(Act, Opti
     let without: Vec<Concept> = all.iter().copied().filter(|c| *c != Concept::Bread).collect();
     assert_eq!(without.len() + 1, all.len(), "bread is one of the words");
     let (probe, tally) = Probe::new(Answer::Normal);
-    let mut chat = Chat::with_language(Box::new(probe));
+    let mut chat = Chat::with_language(crate::test_tongue::over(probe));
     for (i, &w) in who.iter().enumerate() {
         let words = if without_bread == Some(i) { &without } else { &all };
         chat.set_vocab(w, words, words);
@@ -448,7 +449,7 @@ mod wording_fails {
         let meaning = lingua::english::speech::said(plan).0;
         let part = wordings::Part {
             id: 0, plan, words, can_quote: true,
-            native: Some((&meaning, lingua::english::manner::WHOLE)), link: Link::First,
+            native: Some((&meaning, lingua::voice::WHOLE)), link: Link::First,
         };
         let cx = LanguageContext::everything();
         wordings::realise([part], adapter, adapter, &cx, Variation::default(), (PersonId(1), PersonId(2)), None)
