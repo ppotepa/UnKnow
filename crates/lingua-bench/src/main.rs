@@ -5,6 +5,8 @@
 //! `--slowest [N]` prints the N slowest items (default 20) of three lists, by wall time, in microseconds; it
 //! writes and checks no report.
 //!
+//! `--shadow OUT_DIR [--switch NAME]...` lists what each newer route of the English engine would change (`shadow.rs`).
+//!
 //! The time goes to stderr only, so the reports stay stable.
 
 use lingua_bench::{cases_report, check, failing_cases, gate_full, gate_report, gate_strict, probe, reports, slowest, DEFAULT_SLOWEST, write_reports, GATE_READS_BACK_AT_LEAST};
@@ -51,6 +53,27 @@ fn main() -> ExitCode {
                 return match lingua_bench::dump::write_dump(&kind, Path::new(&file)) {
                     Ok(line) => {
                         println!("{line}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("lingua-bench: {e}");
+                        ExitCode::from(2)
+                    }
+                };
+            }
+            "--shadow" => {
+                let Some(out) = args.next() else { return usage() };
+                let mut names = Vec::new();
+                while let Some(flag) = args.next() {
+                    match (flag.as_str(), args.next()) {
+                        ("--switch", Some(name)) => names.push(name),
+                        _ => return usage(),
+                    }
+                }
+                let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+                return match lingua_bench::shadow::run(&root, Path::new(&out), &names) {
+                    Ok(text) => {
+                        print!("{text}");
                         ExitCode::SUCCESS
                     }
                     Err(e) => {
@@ -133,6 +156,6 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N] | --dump KIND FILE]");
+    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N] | --dump KIND FILE | --shadow OUT_DIR [--switch NAME]...]");
     ExitCode::from(2)
 }
