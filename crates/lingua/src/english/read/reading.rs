@@ -2,8 +2,9 @@
 
 use super::*;
 
-/// The readers of a line in their order, and which of them read it.
-pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
+/// The older readers of a line in their order, and which of them read it ([`super::first::read_line`] puts the chart before them
+/// when the graph is first).
+pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'static str) {
     // A name the listener knows (the speaker's or the addressee's) is the name however it is typed: "hello wina".
     // The line is read with the name written as it is held; the length of every word stays, so the places stay.
     if let Some(fixed) = with_names_written(text, cx) {
@@ -235,6 +236,12 @@ pub(super) fn apply(p: &Peeled, a: &mut Analysis) {
         }
     }
     a.marks = p.marks.clone();
+    // A focus, a time or a place taken off the line is a loss the reading carries (the marks above say which): what the
+    // line said with it is not what was read, so the reading is held below a confidence that a deed rests on. How often
+    // and a tag are not lost: they are put on the reading above.
+    if p.losses().iter().any(|m| !matches!(m.kind, Kind::Often | Kind::Tag)) {
+        hold_back(a);
+    }
 }
 
 /// Whether the chart reads a line as a told lack with no holder (the recipe of the grammar's existential, docs/lingua.md 22.22): a negated event of the

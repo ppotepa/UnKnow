@@ -24,6 +24,13 @@ impl Chat {
         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None }, refused)
         };
+        // The form of a line of goods, place or work read from the move's message, when the route is on: the same
+        // handlers as the form of the English construction, reached by the roles of the message (`lift.rs`).
+        if lift::message_route() && !refused {
+            if let Some(form) = lift::form_of_turn(graph) {
+                return single(text, question, None, None, Some(&form));
+            }
+        }
         if let Some(projected) = lingua::english::speech::direct_question(
             &*self.language, text, &lingua::mcl::Context::default(),
         ) {

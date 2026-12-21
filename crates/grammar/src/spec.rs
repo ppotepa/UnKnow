@@ -341,17 +341,9 @@ impl Source {
         };
         let has_meaning = fields.semantics.iter().any(|(_, v)| split_word(v).0 == "meaning");
         let means = match (fields.means.clone(), has_meaning) {
-            (Some(_), true) => {
-                let at = fields
-                    .semantics
-                    .iter()
-                    .find(|(_, v)| split_word(v).0 == "meaning")
-                    .map_or(line, |(l, _)| *l);
-                return Err(format!(
-                    "line {at}: construction {name} has both means and meaning"
-                ));
-            }
-            (Some(m), false) => m,
+            // A recipe and a `means` together: the recipe reads what it matches, the `means` reads the rest (lingua.md
+            // 22.22). The crate keeps both and reads neither.
+            (Some(m), _) => m,
             (None, true) => String::new(),
             (None, false) => {
                 return Err(format!("line {line}: construction {name} has no means"));

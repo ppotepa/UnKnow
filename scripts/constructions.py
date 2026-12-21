@@ -10,8 +10,11 @@ Exit: 0 ok; 1 problem, drift or refusal; 2 tool error. Every answer says "eviden
   validate                      the grammar texts and their include paths, the semantic inputs, and two constructions
                                 of one group with the same sequence: different meanings are a conflict, the same a note (read-only)
   inventory [--source STEM] [--group meaning|direction]
-                                one object per construction: ID, file, line, means and recipe lines, direction,
-                                examples; --group adds `groups`: the IDs under each value of meaning or direction (read-only)
+                                one object per construction: ID, file, line, means tag, recipe (true when it has a
+                                `meaning` line), direction, examples, handler_anchors (`path:line` of the arms that dispatch
+                                on the means tag, or UNKNOWN); --group adds `groups`: the IDs under each value (read-only)
+  ledger --out PATH             the ledger draft, one tab-separated row per construction from inventory; none_class and
+                                dialogue_class come from none-rows.tsv and dialogue-tags.tsv beside PATH, when present (writes PATH)
   impact ID                     what refers to one construction: its means tag, recipe, template, prerequisites, rules,
                                 and the lines of crates/ and docs/dialogs that name it; UNKNOWN where it cannot tell (read-only)
   audit --missing-proofs [--none-rows PATH]
@@ -35,9 +38,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -I` leaves the script folder off the path
-from constructions_kit import audit, draft, relations  # noqa: E402
+from constructions_kit import anchors, audit, draft, ledger, relations  # noqa: E402
 from constructions_kit.grammar import (GrammarError, ToolError, check_words, construction_digest,  # noqa: E402
-                                       parse_grammar, read_text, requires_of, resolve, rule_warnings)
+                                       has_recipe, parse_grammar, read_text, requires_of, resolve, rule_warnings)
 from constructions_kit.sources import (LAB_FILE, affected_tests, discover, grammar_groups, load_groups,  # noqa: E402
                                        primary_of, qualified_id, source_digest, split_qualified)
 
@@ -47,7 +50,7 @@ CHECKED = [  # as crates/grammar/src/spec.rs reads them, plus include paths, pre
     "syntax, blocks, templates, names, duplicates, unknown symbols and features, empty sequences, 256 sequences, per text",
     "include paths of every bundled text (inside the root, present); unknown targets and cycles of requires, per group",
     "a group's texts are joined in runtime order and checked as one text (turns.txt, then turns-2.txt)",
-    "a construction has `means` or `meaning` lines, not both; the recipe lines have the shape of CONTRACTS C1",
+    "a construction has `means` or a `meaning` recipe, or both (both is information on the inventory item); the recipe lines have the shape of CONTRACTS C1",
     "one `direction` line at most; a construction name is unique within its group (the same name in two groups is legal)",
 ]
 UNCHECKED = [
@@ -183,32 +186,60 @@ def cmd_context(root, ident):
     }, (1 if problems else 0)
 
 
+def collect(root, sources, problems, source=None):
+    """The constructions of the compiled groups (or of one group) as inventory items, with their recipe field and handler
+    anchors, and the input digest. Grammar problems are added to `problems`."""
+    groups = load_groups(sources, problems)
+    problems.extend(p for g in groups.values() for p in g.problems())
+    handlers = anchors.Handlers(root)
+    items = []
+    for name, group in groups.items():
+        if source is not None and name != source:
+            continue
+        for c in group.grammar.constructions:
+            items.append({"id": qualified_id(name, c["name"]), "file": c["path"], "line": c["file_line"], "means": c["means"],
+                          "recipe": has_recipe(c), "both_means": c["both_means"] is not None, "semantics": c["semantics"],
+                          "direction": direction_of(c) or "unverified",
+                          "examples": len(c["examples"]), "handler_anchors": handlers.anchors(c["means"])})
+    return items, source_digest(sources)[0]
+
+
 def cmd_inventory(root, source, group_key):
     sources, problems = discover(root)
     present = grammar_groups(sources)
     if source is not None and source not in present:
         return {"ok": False, "command": "inventory", "contract": INVENTORY_CONTRACT, "source": source,
                 "problems": [{"kind": "unknown_source", "message": f"no grammar text {source}: {sorted(present)}"}]}, 1
-    groups = load_groups(sources, problems)
-    problems += [p for g in groups.values() for p in g.problems()]
-    items, by_key = [], {}
-    for name, group in groups.items():
-        if source is not None and name != source:
-            continue
-        for c in group.grammar.constructions:
-            is_recipe = any(line.split(" ", 1)[0] == "meaning" for line in c["semantics"])
-            direction = direction_of(c) or "unverified"
-            item = {"id": qualified_id(name, c["name"]), "file": c["path"], "line": c["file_line"], "means": c["means"],
-                    "semantics": c["semantics"], "direction": direction, "examples": len(c["examples"])}
-            items.append(item)
-            if group_key is not None:
-                key = ("recipe" if is_recipe else "means") if group_key == "meaning" else direction
-                by_key.setdefault(key, []).append(item["id"])
-    digest, _ = source_digest(sources)
+    items, digest = collect(root, sources, problems, source)
+    by_key = {}
+    if group_key is not None:
+        for item in items:
+            key = ("recipe" if item["recipe"] else "means") if group_key == "meaning" else item["direction"]
+            by_key.setdefault(key, []).append(item["id"])
     return {"ok": not problems, "command": "inventory", "contract": INVENTORY_CONTRACT, "evidence": "source-text",
             "input_digest": digest, "source": source, "group": group_key, "count": len(items),
             "groups": by_key if group_key is not None else None, "constructions": items,
             "problems": problems}, (1 if problems else 0)
+
+
+def cmd_ledger(root, out_path):
+    """Write the ledger draft (one row per construction) to out_path. The rows are written even when the grammar has a
+    problem, so that the draft covers every construction; the problems are listed and the exit is 1."""
+    sources, problems = discover(root)
+    items, _ = collect(root, sources, problems)
+    folder = Path(out_path).resolve().parent
+    none_rows, dialogue, side = ledger.side_files(folder)
+    problems += side
+    table = ledger.rows(items, none_rows, dialogue)
+    with open(out_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(ledger.tsv(table))
+    unknown = sum(1 for row in table if row["handler_anchors"] == anchors.UNKNOWN)
+    head = {"command": "ledger", "contract": INVENTORY_CONTRACT, "evidence": "source-text", "out": out_path}
+    return {"ok": not problems, **head, "written": True, "rows": len(table),
+            "recipe_true": sum(1 for row in table if row["recipe"] == "true"),
+            "recipe_false": sum(1 for row in table if row["recipe"] == "false"),
+            "handler_anchors_found": len(table) - unknown, "handler_anchors_unknown": unknown,
+            "none_rows_read": bool(none_rows), "dialogue_tags_read": bool(dialogue), "problems": problems}, (1 if problems else 0)
 
 
 def cmd_register_check(root, index_path):
@@ -253,6 +284,8 @@ def build_parser():
     inv.add_argument("--group", default=None, choices=("meaning", "direction"), help="also list the IDs under each value")
     imp = sub.add_parser("impact", help="what refers to one construction (read-only)")
     imp.add_argument("id")
+    led = sub.add_parser("ledger", help="write the ledger draft, one row per construction (writes --out only)")
+    led.add_argument("--out", required=True, help="the TSV file to write; none-rows.tsv and dialogue-tags.tsv beside it are read when present")
     aud = sub.add_parser("audit", help="--missing-proofs: constructions without a proof of their meaning (read-only)")
     aud.add_argument("--missing-proofs", action="store_true", required=True, help="no example, no recipe, or means none unclassified")
     aud.add_argument("--none-rows", default=None, help="tab-separated rows classifying the means none constructions")
@@ -283,6 +316,8 @@ def main(argv=None, out=sys.stdout):
             result, code = cmd_impact(root, args.id)
         elif args.command == "audit":
             result, code = cmd_audit(root, args.none_rows)
+        elif args.command == "ledger":
+            result, code = cmd_ledger(root, args.out)
         elif args.command == "new":
             result, code = draft.cmd_new(root, args.id, args.requires, args.view, args.dry_run)
         elif args.check:

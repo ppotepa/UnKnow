@@ -95,6 +95,52 @@ pub struct Slot {
     pub source: Range<usize>,
 }
 
+/// What a line puts first. MCL has no focus, so it is kept beside the meaning, never in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum FocusKind {
+    /// "only X".
+    Only,
+    /// "still X".
+    Still,
+    /// "even X".
+    Even,
+    /// "It was X who ...", "What I need is X": the clause is plain and X was put forward.
+    Cleft,
+}
+
+/// A focus on one node of the move's message. A move has at most one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Focus {
+    pub kind: FocusKind,
+    pub node: NodeId,
+}
+
+/// What a move carries beside its meaning and its slots. All of it is optional and bounded: one focus, one lost focus,
+/// at most one lost role of each kind (`Role::ALL`). Nothing here is part of a [`Message`], a codec or a save.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Marks {
+    /// What the line put forward, when the reader placed it on a node.
+    pub focus: Option<Focus>,
+    /// A focus the reader saw and could not place: said openly, not dropped.
+    pub focus_lost: Option<FocusKind>,
+    /// The roles the wording of this move could not say (a move built from a part that was really said).
+    pub lost: Vec<Role>,
+}
+
+/// The terms of a deal: the amount (a quantity or a price), the time it holds for and the deadline.
+pub const DEAL_TERMS: [Role; 3] = [Role::Amount, Role::Time, Role::Until];
+
+/// Whether an act proposes or settles something for the speaker.
+fn settles(act: Act) -> bool {
+    matches!(act, Act::Request | Act::Order | Act::Offer | Act::Promise | Act::Propose | Act::Accept | Act::Refuse | Act::Cancel)
+}
+
+/// Whether wording a message without the `lost` roles drops a term of a deal that its act proposes or settles: what is
+/// said then is no longer the deal that was meant, and nothing may be done on it.
+pub fn loses_deal(message: &Message, lost: &[Role]) -> bool {
+    settles(message.act) && lost.iter().any(|role| DEAL_TERMS.contains(role))
+}
+
 /// One thing done with the line.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Move {
@@ -102,21 +148,25 @@ pub struct Move {
     pub scope: Scope,
     pub meaning: Message,
     pub slots: Vec<Slot>,
+    pub marks: Marks,
 }
 
 impl Move {
+    /// A move with no marks.
+    pub fn plain(source: Range<usize>, scope: Scope, meaning: Message, slots: Vec<Slot>) -> Move {
+        Move { source, scope, meaning, slots, marks: Marks::default() }
+    }
+
     /// Whether the move could lead to a deed once the listener has bound and checked it: said for
-    /// itself, by an act that proposes or settles something, with no role open. "I will buy
-    /// something" is understood and still settles nothing, so an indefinite role counts as open here.
+    /// itself, by an act that proposes or settles something, with no role open and no term of a deal lost in the
+    /// wording. "I will buy something" is understood and still settles nothing, so an indefinite role counts as open here.
     pub fn can_act(&self) -> bool {
-        self.proposes() && self.slots.is_empty()
+        self.proposes() && self.slots.is_empty() && !loses_deal(&self.meaning, &self.marks.lost)
     }
 
     /// Whether the speaker proposes or settles something for itself here, whatever roles are still open.
     pub fn proposes(&self) -> bool {
-        self.scope == Scope::Direct
-            && matches!(self.meaning.act, Act::Request | Act::Order | Act::Offer | Act::Promise | Act::Propose
-                | Act::Accept | Act::Refuse | Act::Cancel)
+        self.scope == Scope::Direct && settles(self.meaning.act)
     }
 }
 
@@ -183,6 +233,13 @@ impl Turn {
             }
             if m.slots.iter().any(|s| s.event.0 as usize >= m.meaning.nodes.len()) {
                 return Err("slot");
+            }
+            let focus_outside = m.marks.focus.is_some_and(|f| f.node.0 as usize >= m.meaning.nodes.len());
+            if focus_outside || (m.marks.focus.is_some() && m.marks.focus_lost.is_some()) {
+                return Err("focus");
+            }
+            if m.marks.lost.len() > Role::ALL.len() {
+                return Err("marks");
             }
         }
         Ok(())
@@ -271,7 +328,7 @@ impl TurnReadings {
         let declined = readings.candidates.is_empty() && readings.gaps.is_empty();
         let truncated = readings.candidates.len() > MAX_TURNS;
         let mut turns: Vec<Turn> = readings.candidates.into_iter().map(|c| Turn {
-            moves: vec![Move { source: c.source, scope: Scope::of(&c.meaning), meaning: c.meaning, slots: Vec::new() }],
+            moves: vec![Move { source: c.source, scope: Scope::of(&c.meaning), meaning: c.meaning, slots: Vec::new(), marks: Default::default() }],
             links: Vec::new(),
             confidence: c.confidence.min(100),
         }).collect();
@@ -359,7 +416,7 @@ mod tests {
     #[test]
     fn only_a_settled_direct_move_can_act() {
         let offer = message("mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Flour | n3 En addressee");
-        let direct = Move { source: 0..9, scope: Scope::Direct, meaning: offer, slots: Vec::new() };
+        let direct = Move { source: 0..9, scope: Scope::Direct, meaning: offer, slots: Vec::new(), marks: Default::default() };
         assert!(direct.can_act());
         for scope in [Scope::Asked, Scope::Reported, Scope::Supposed, Scope::Quoted] {
             assert!(!Move { scope, ..direct.clone() }.can_act(), "{scope:?}");
@@ -371,7 +428,7 @@ mod tests {
     #[test]
     fn only_a_single_complete_actionable_reading_can_reach_deed_checks() {
         let offer = message("mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Flour | n3 En addressee");
-        let direct = Move { source: 0..4, scope: Scope::Direct, meaning: offer, slots: Vec::new() };
+        let direct = Move { source: 0..4, scope: Scope::Direct, meaning: offer, slots: Vec::new(), marks: Default::default() };
         let read = |moves| {
             TurnReadings { turns: vec![Turn { moves, links: Vec::new(), confidence: 80 }], gaps: Vec::new(), declined: false, truncated: false }
         };
@@ -392,7 +449,7 @@ mod tests {
 
     #[test]
     fn a_turn_with_a_dangling_link_or_slot_is_refused() {
-        let one = Move { source: 0..4, scope: Scope::Direct, meaning: wish(), slots: Vec::new() };
+        let one = Move { source: 0..4, scope: Scope::Direct, meaning: wish(), slots: Vec::new(), marks: Default::default() };
         let turn = Turn { moves: vec![one.clone(), one.clone()], links: vec![Link { from: 0, to: 1, bond: Bond::Restates, explicit: true }], confidence: 80 };
         assert_eq!(turn.validate(), Ok(()));
         let mut dangling = turn.clone();

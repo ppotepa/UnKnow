@@ -15,7 +15,7 @@ fn readings(text: &str, nodes: &str, act: &str, indefinite: bool) -> TurnReading
     } else {
         Vec::new()
     };
-    let turn = Turn { moves: vec![Move { source: 0..text.len(), scope: Scope::Direct, meaning: m, slots }], links: Vec::new(), confidence: 80 };
+    let turn = Turn { moves: vec![Move::plain(0..text.len(), Scope::Direct, m, slots)], links: Vec::new(), confidence: 80 };
     TurnReadings { turns: vec![turn], ..TurnReadings::default() }
 }
 

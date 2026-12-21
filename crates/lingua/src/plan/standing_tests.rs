@@ -18,11 +18,11 @@ fn question() -> Message {
 }
 
 fn turn_of(meaning: Message, source: std::ops::Range<usize>, confidence: u8) -> Turn {
-    Turn { moves: vec![Move { source, scope: Scope::Direct, meaning, slots: Vec::new() }], links: Vec::new(), confidence }
+    Turn { moves: vec![Move { source, scope: Scope::Direct, meaning, slots: Vec::new(), marks: Default::default() }], links: Vec::new(), confidence }
 }
 
 fn broken() -> Turn {
-    let one = Move { source: 0..4, scope: Scope::Direct, meaning: offer(), slots: Vec::new() };
+    let one = Move { source: 0..4, scope: Scope::Direct, meaning: offer(), slots: Vec::new(), marks: Default::default() };
     Turn { moves: vec![one; MAX_MOVES + 1], links: Vec::new(), confidence: 99 }
 }
 

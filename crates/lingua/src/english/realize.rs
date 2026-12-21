@@ -24,6 +24,8 @@ use self::composer::note_composer;
 pub use self::composer::composer_stats;
 pub use self::composer::set_composer;
 pub use self::composer::composer_on;
+pub use self::composer::set_from_grammar;
+pub use self::composer::from_grammar;
 pub(super) use self::composer::composed;
 pub(super) use self::composer::realize_with;
 pub(super) use self::composer::realize_by;

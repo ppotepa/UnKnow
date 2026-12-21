@@ -30,9 +30,12 @@ class RealTree(unittest.TestCase):
         self.assertEqual([s["path"] for s in sources if s["group"] is None],
                          ["languages/en/families.txt", "languages/en/verbs.txt"])
 
-    def test_inventory_lists_272_constructions_on_the_checkout(self):
+    def test_inventory_lists_272_constructions_with_no_problem_and_flags_the_45_blocks_that_keep_both_means_and_meaning(self):
+        # The R2 texts keep `means` beside a `meaning` recipe in 45 blocks: allowed (lead decision, R3), flagged as information.
         code, out = run(REPO, "inventory")
-        self.assertEqual((code, out["ok"], out["contract"]), (0, True, "constructions-2"), out.get("problems"))
+        self.assertEqual(out["contract"], "constructions-2")
+        self.assertEqual((code, out["problems"]), (0, []), out["problems"])
+        self.assertEqual(sum(1 for c in out["constructions"] if c["both_means"]), 45)
         self.assertEqual(out["count"], 272, "45 grammar + 38 questions + 6 complex + 98 turns + 85 turns-2")
         self.assertEqual(len(out["constructions"]), 272)
         turns2 = [c for c in out["constructions"] if c["file"] == "languages/en/turns-2.txt"]
@@ -82,11 +85,14 @@ class Groups(WriteCase):
         self.put(VERBS_TXT, "verb walk walk walked\nverb run run ran\n")
         self.assertNotEqual(run(self.root, "context", "i-see")[1]["input_digest"], before, "the verbs file is an input")
 
-    def test_a_block_with_both_means_and_meaning_is_refused(self):
+    def test_a_block_with_both_means_and_meaning_is_accepted_and_flagged_on_the_inventory_item(self):
         self.append_construction("\nconstruction both-ways\n  seq PRON:S END\n  means none\n  meaning Assert Have\n")
         code, out = run(self.root, "validate")
-        self.assertEqual(code, 1)
-        self.assertTrue(any("has both means and meaning" in m for m in self.messages(out)), out)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["problems"], [])
+        code, out = run(self.root, "inventory")
+        item = {c["id"]: c for c in out["constructions"]}["en/grammar:both-ways"]
+        self.assertTrue(item["both_means"] and item["recipe"], item)
 
     def test_recipe_lines_are_accepted_and_context_shows_them_with_their_own_lines(self):
         self.append_construction(RECIPE_BLOCK)

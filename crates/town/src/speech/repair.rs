@@ -95,6 +95,9 @@ impl Chat {
             let bare = |m: &lingua::mcl::Message| matches!(m.nodes.as_slice(), [lingua::mcl::Node::En(_)]);
             let read = p.heard.readings.first().map(|r| (lingua::english::speech::heard(r).0, r.confidence));
             let from_line = || expect::nominal_fragment(&p.line);
+            // A reading marked as a correction changes one role of the visitor's earlier question; the call is guarded by
+            // the act of the typed reading (`mcl::Act::Correct`), which no reader marks yet.
+            let correction = marked(read.as_ref());
             let taken = match read {
                 Some((m, c)) if bare(&m) => Some((m, c, true)),
                 Some((m, c)) => Some(from_line().map_or((m, c, true), |f| (f, c, true))),
@@ -129,6 +132,16 @@ impl Chat {
                     }
                     if let Some(rest) = rest {
                         fragment = rest;
+                    }
+                }
+                if let (None, Some(fix)) = (&resumed, &correction) {
+                    match corrected(self.convs[ci].asked.as_ref(), fix, None) {
+                        Corrected::Move(full) => resumed = Some(full),
+                        Corrected::Ask => {
+                            p.dialogue = reply::Dialogue::WhichQuestion;
+                            why = BindWhy::Ambiguous;
+                        }
+                        Corrected::Nothing => {}
                     }
                 }
                 let bound = match resumed {
@@ -260,7 +273,6 @@ pub(super) enum Corrected {
 
 /// A correction ("Two, sorry, three loaves", "I meant five coins, not five loaves") applied to the earlier move: one role
 /// changes, the others are kept (`know::context::amend`). `wrong` is the value taken back, when the line says it.
-#[allow(dead_code)] // read by the lead's hook in `bind_fragment` once the reader marks a line as a correction
 pub(super) fn corrected(earlier: Option<&lingua::mcl::Message>, fix: &lingua::mcl::Message, wrong: Option<&lingua::mcl::Message>) -> Corrected {
     let Some(earlier) = earlier else { return Corrected::Nothing };
     match know::context::amend(earlier, fix, wrong) {
@@ -269,9 +281,23 @@ pub(super) fn corrected(earlier: Option<&lingua::mcl::Message>, fix: &lingua::mc
     }
 }
 
+/// The message of a reading that marks a correction by its act, and none for any other reading.
+fn marked(read: Option<&(lingua::mcl::Message, u8)>) -> Option<lingua::mcl::Message> {
+    read.filter(|(m, _)| m.act == lingua::mcl::Act::Correct).map(|(m, _)| m.clone())
+}
+
 #[cfg(test)]
 mod corrected_tests {
     use super::*;
+
+    #[test]
+    fn only_a_reading_marked_with_the_act_of_correction_is_taken_as_one() {
+        let mut said = earlier();
+        assert_eq!(marked(Some(&(said.clone(), 90))), None, "an assertion is no correction");
+        said.act = lingua::mcl::Act::Correct;
+        assert_eq!(marked(Some(&(said.clone(), 90))), Some(said));
+        assert_eq!(marked(None), None);
+    }
 
     fn earlier() -> lingua::mcl::Message {
         lingua::mcl::Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Bread x2 | n3 Nu 4c").expect("fixture")

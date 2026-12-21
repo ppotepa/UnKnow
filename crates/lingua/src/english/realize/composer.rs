@@ -46,6 +46,22 @@ pub fn composer_on() -> bool {
     COMPOSER.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+thread_local! {
+    static FROM_GRAMMAR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The switch of this thread (off by default): a message is first said from a row of the grammar whose recipe says
+/// `direction both` or `direction output` and fits it (`constructions::spoken`); with it off only the table of
+/// constructions speaks.
+pub fn set_from_grammar(on: bool) {
+    FROM_GRAMMAR.with(|f| f.set(on));
+}
+
+/// Whether the rows of the grammar speak first (they do not, by default).
+pub fn from_grammar() -> bool {
+    FROM_GRAMMAR.with(|f| f.get())
+}
+
 /// What the composer says of a plan: the plan as a message, then the construction of it.
 pub(in super::super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
     use super::constructions::{say_set, Setting, Who};

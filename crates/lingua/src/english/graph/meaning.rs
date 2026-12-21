@@ -279,6 +279,16 @@ fn stands(m: &Message, cx: &LanguageContext) -> bool {
     m.validate().is_ok() && frame::message_known(m, cx)
 }
 
+/// The meaning of a message that a recipe of another grammar gave (the dialogue's, round R3): a reading with the message,
+/// when the listener knows every concept of it; none otherwise.
+pub(super) fn of_message(m: Message, words: &[Word], cx: &LanguageContext) -> Option<Meaning> {
+    if !stands(&m, cx) {
+        return None;
+    }
+    let no_frame = Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None };
+    Some(Meaning::Reading(reading_of(&m, &no_frame, words), m))
+}
+
 /// A checked MCL message as the reading returned by the chart.
 fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     if let Some(plan) = speech::plan_of_message(m, Register::Plain) {

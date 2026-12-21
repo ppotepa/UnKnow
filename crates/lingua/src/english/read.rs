@@ -25,9 +25,12 @@ pub(super) use self::lines::stock_line;
 use self::lines::stand_for;
 pub use self::lines::analyze_piece;
 use self::lines::adopt;
+use self::lines::hold_back;
 pub use self::lines::expletive_it;
 mod reading;
-use self::reading::read_line;
+mod first;
+use self::first::read_line;
+pub use self::first::{graph_fallbacks, graph_first, reset_graph_fallbacks, set_graph_first};
 pub use self::reading::is_habit;
 use self::reading::apply;
 

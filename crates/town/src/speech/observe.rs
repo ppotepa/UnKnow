@@ -123,7 +123,7 @@ mod tests {
         let mut last = first.clone();
         last.act = lingua::mcl::Act::Assert;
         let moves = [first.clone(), last.clone()].into_iter().enumerate().map(|(i, meaning)|
-            Move { source: i..i+1, meaning, slots: Vec::new(), scope: Scope::Direct }).collect();
+            Move::plain(i..i+1, Scope::Direct, meaning, Vec::new())).collect();
         let mut read = TurnReadings { turns: vec![Turn { moves, links: Vec::new(), confidence: 90 }], ..Default::default() };
         assert_eq!(verdict(&read, Some(&[first, last.clone()])), Verdict::Same);
         assert_eq!(verdict(&read, Some(&[last.clone(), last.clone()])), Verdict::Differs);
@@ -134,7 +134,7 @@ mod tests {
     }
 
     fn turn_of(m: &Message, confidence: u8) -> Turn {
-        Turn { moves: vec![Move { source: 0..1, meaning: m.clone(), slots: Vec::new(), scope: Scope::Direct }], links: Vec::new(), confidence }
+        Turn { moves: vec![Move::plain(0..1, Scope::Direct, m.clone(), Vec::new())], links: Vec::new(), confidence }
     }
 
     /// The facts the /why view needs without asking the language again: the observer's moves apart from the used

@@ -3,7 +3,8 @@
 Moved out of scripts/constructions.py (B03F, write half) so that the tool stays under 600 lines: the reader of the text
 (`parse_grammar`), the checks of names and sequences (`resolve`, `check_words`), the graph of prerequisites
 (`graph_problems`) and the digests of a construction. It reads the recipe lines of CONTRACTS C1 (`meaning`, `bind`,
-`fixed`, `require`, `direction`) as raw text in order, and refuses a block with both `means` and `meaning`. Nothing here
+`fixed`, `require`, `direction`) as raw text in order. A block may keep `means` beside a `meaning` recipe (the recipe reads the match, `means` the rest).
+Nothing here
 touches a file except `read_text`.
 """
 import hashlib
@@ -84,10 +85,14 @@ def substitute(text, params, args):
 
 # CONTRACTS C1: the meaning recipe lines of a construction. Their names (acts, events, roles, classes, values) are the
 # compiler's and the legend's to check; here only the shape is read, and the lines are kept in order as raw text.
+# The R2 forms (crates/lingua/src/english/graph/bind.rs, its module comment) are shapes too: the attributes of an event,
+# a view `@PATH:FAMILY:base`, a graph in MCL text (the text is read by the compiler only), `Ref(CLASS)` and `Word(CLASS)`
+# in a bind, and `desc CONCEPT [given]` in a fixed role.
+CLASS_SHAPE = r"[A-Za-z0-9_-]+(\([A-Za-z0-9_-]+\))?"
 RECIPE = {
-    "meaning": re.compile(r"[A-Za-z]+\s+[A-Za-z]+(\s+neg)?"),  # ACT EVENT [neg]
-    "bind": re.compile(r"[a-z]+\s+<-\s+[A-Za-z0-9_.-]+\s*:\s*[A-Za-z0-9_-]+(\|[A-Za-z0-9_-]+)*(\s+opt)?"),
-    "fixed": re.compile(r"[a-z]+\s*=\s*(unknown|speaker|addressee|asked)"),
+    "meaning": re.compile(r"[A-Za-z]+\s+(graph\s+\S.*|@\S+|[A-Za-z]+)(\s+(neg|t=\S+|a=\S+|m=\S+))*"),  # ACT EVENT [neg] [attrs]
+    "bind": re.compile(r"[a-z]+\s+<-\s+[A-Za-z0-9_.-]+\s*:\s*" + CLASS_SHAPE + r"(\|" + CLASS_SHAPE + r")*(\s+opt)?"),
+    "fixed": re.compile(r"[a-z]+\s*=\s*(unknown|speaker|addressee|asked|desc\s+[A-Za-z0-9_-]+(\s+given)?)"),
     # PATH = "word" as C1 says; the live grammar text also has alternatives and `opt`: PATH = "at"|"in" opt
     "require": re.compile(r'[A-Za-z0-9_.-]+\s*=\s*"[^"]*"(\s*\|\s*"[^"]*")*(\s+opt)?'),
     "direction": re.compile(r"(input|output|both|lossy)(\s+\S.*)?"),  # direction WORD [REASON-WORDS]
@@ -239,14 +244,14 @@ class Grammar:
             raise GrammarError(line, f"construction {name} is declared twice")
         if fields.seq is None:
             raise GrammarError(line, f"construction {name} has no seq")
-        has_meaning = any(key == "meaning" for _, key, _ in fields.recipe)
-        if fields.means is not None and has_meaning:
-            raise GrammarError(line, f"construction {name} has both means and meaning")
-        if fields.means is None and not has_meaning:
+        meaning_lines = [line_no for line_no, key, _ in fields.recipe if key == "meaning"]
+        if fields.means is None and not meaning_lines:
             raise GrammarError(line, f"construction {name} has no means")
+        # A block may keep both: the recipe reads what it matches and `means` reads the rest (lead decision, R3).
+        both = meaning_lines[0] if fields.means is not None and meaning_lines else None
         self.constructions.append({
             "name": name, "line": line, "template": block["template"], "seq": fields.seq[1],
-            "seq_line": fields.seq[0], "means": fields.means, "level": fields.level or "",
+            "seq_line": fields.seq[0], "means": fields.means, "both_means": both, "level": fields.level or "",
             "penalty": fields.penalty or 0, "examples": fields.examples, "other": fields.other,
             "semantics": [f"{key} {value}" for _, key, value in fields.recipe],
             "semantics_lines": [line_no for line_no, _, _ in fields.recipe],
@@ -410,6 +415,12 @@ def construction_digest(g, c):
         tpl = next(t for t in g.templates if t["name"] == c["template"])
         text += f"\n@template {tpl['name']}\n" + block_text(g, tpl["start"], tpl["end"])
     return sha(text.encode("utf-8"))
+
+
+def has_recipe(c):
+    """Whether a construction states its meaning as a `meaning` recipe line (CONTRACTS C1), not as a `means` tag.
+    A block may also keep a `means` tag (see close())."""
+    return any(line.split(" ", 1)[0] == "meaning" for line in c["semantics"])
 
 
 def read_text(path):

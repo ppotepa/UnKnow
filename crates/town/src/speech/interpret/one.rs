@@ -89,7 +89,9 @@ impl Chat {
         // A past speech event calls for participants even when an older
         // parser gave high confidence to a present request on the same noun.
         let recall = |a: &Analysis| turn.recall(a);
-        let personal = !native && !refusal && dialogue::personal_ask(text);
+        // A form read from the move's message needs no second look at the words of the line.
+        let by_message = projected_form.is_some_and(|(name, _)| name == lift::LABEL);
+        let personal = !native && !refusal && !by_message && dialogue::personal_ask(text);
         let paths = if native || refusal || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
         let parsed = projected_form.is_some() || !paths.is_empty();
         let candidate = dialogue::choose(paths);

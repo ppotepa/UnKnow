@@ -466,7 +466,7 @@ impl<'a> B<'a> {
     }
 
     /// The verb group from the attributes of the event and the act.
-    pub(super) fn verb_group(
+    pub(in super::super) fn verb_group(
         &self,
         lemma: &'static str,
         attrs: &crate::mcl::Attrs,

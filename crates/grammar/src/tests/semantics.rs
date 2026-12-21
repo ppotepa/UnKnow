@@ -33,16 +33,17 @@ fn recipe_lines_are_kept_verbatim_in_order_with_their_lines() {
 }
 
 #[test]
-fn a_construction_with_means_and_meaning_is_refused_with_the_line() {
-    let e = Grammar::compile(&text(&[
+fn a_construction_with_means_and_meaning_keeps_both() {
+    let g = compile(&text(&[
         "classes N",
         "construction c",
         "  seq N",
         "  means none",
         "  meaning Assert Have",
-    ]))
-    .unwrap_err();
-    assert!(e.contains("line 5") && e.contains("both means and meaning"), "{e}");
+    ]));
+    let c = g.constructions().iter().find(|c| c.name == "c").expect("c is a construction");
+    assert_eq!(c.means, "none");
+    assert_eq!(c.semantics, ["meaning Assert Have"]);
 }
 
 #[test]

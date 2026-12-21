@@ -17,6 +17,11 @@ pub(super) enum Reader {
     Ref(Option<Class>),
     /// `Word(CLASS)`: the word names a concept of the legend, and the concept is of the class ("hungry").
     Word(Class),
+    /// `Lot`: a number and a noun, the noun counted ("three loaves").
+    Lot,
+    /// `Anaphor` or `Anaphor(CLASS)`: as `Ref`, and a lone pronoun that points back to the talk ("it", "that", "there")
+    /// is the entity the talk gives, read as unknown.
+    Anaphor(Option<Class>),
 }
 
 /// The reader a class token names, when it names one.
@@ -25,6 +30,12 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
     let class = |name: &str| class_of(name).ok_or_else(|| format!("unknown class '{name}'"));
     if token == "Ref" {
         Ok(Some(Reader::Ref(None)))
+    } else if token == "Lot" {
+        Ok(Some(Reader::Lot))
+    } else if token == "Anaphor" {
+        Ok(Some(Reader::Anaphor(None)))
+    } else if let Some(t) = token.strip_prefix("Anaphor(") {
+        Ok(Some(Reader::Anaphor(Some(class(inner(t)?)?))))
     } else if let Some(t) = token.strip_prefix("Ref(") {
         Ok(Some(Reader::Ref(Some(class(inner(t)?)?))))
     } else if let Some(t) = token.strip_prefix("Word(") {
@@ -81,6 +92,16 @@ fn named(words: &[Word], class: Class) -> Option<Ent> {
     (legend::get(concept)?.class == class).then(|| desc(concept, false))
 }
 
+/// A counted noun: a number word or digits, then the noun ("three loaves"); the entity carries the count.
+fn lot(words: &[Word]) -> Option<Ent> {
+    let [count, noun] = words else { return None };
+    let n = lexicon::number_word(&count.text).or_else(|| count.text.parse().ok()).filter(|n| *n > 0)?;
+    let (concept, _) = lexicon::lookup(&noun.text).noun?;
+    let concept = concept.mcl();
+    legend::get(concept).filter(|e| e.class != Class::Event)?;
+    Some(Ent::Desc { concept, count: Some(u16::try_from(n).ok()?), qualities: Vec::new(), of: None, given: false })
+}
+
 /// What reading a path gave.
 pub(super) enum Read {
     Got(Ent),
@@ -109,6 +130,14 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
     };
     match reader {
         Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
+        Reader::Lot => lot(w).map_or(Read::No, Read::Got),
+        Reader::Anaphor(class) => match w {
+            [only] if matches!(only.text.as_str(), "it" | "that" | "this" | "there") => Read::Got(Ent::Unknown),
+            _ => match entity(w, names) {
+                Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
+                _ => Read::No,
+            },
+        },
         Reader::Ref(class) => match entity(w, names) {
             Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
             _ => Read::No,

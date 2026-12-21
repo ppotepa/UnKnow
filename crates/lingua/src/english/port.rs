@@ -1,7 +1,7 @@
 //! English implementation of the language-neutral MCL port.
 
 use crate::mcl::{self, Context, Manner, Message, Record};
-use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView, Readings, TurnPart, TurnReadings, Wording};
+use crate::plan::{without_roles, Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView, Readings, Said, TurnPart, TurnReadings, Wording};
 
 use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
 
@@ -219,16 +219,6 @@ fn pronoun_for(content: &mut super::Content, earlier: &[super::Concept]) {
     }
 }
 
-/// The message without the roles of its event that a language cannot say, or none when it is no longer valid.
-fn without_roles(message: &Message, lost: &[mcl::Role]) -> Option<Message> {
-    let mut out = message.clone();
-    let Some(mcl::Node::Ev { roles, .. }) = out.nodes.first_mut() else { return None };
-    roles.retain(|(r, _)| !lost.contains(r));
-    let out = out.canonical();
-    out.validate().ok()?;
-    Some(out)
-}
-
 /// The text of a part said with its link in words. A link is said only when it is given.
 fn linked(text: &str, link: Link, names: &[String]) -> String {
     let lead = match link {
@@ -425,20 +415,25 @@ impl LanguagePort for English<'_> {
     }
 
     fn word_turn(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Wording>> {
+        Some(self.word_turn_said(parts, context, manner)?.into_iter().map(|said| said.wording).collect())
+    }
+
+    /// The parts of a turn as they are really said. A part whose wording drops roles is said as the shorter plain
+    /// sentence, and what the listener is told and remembers is the graph of that sentence (`Said::said`), never the one
+    /// planned. If what was dropped is a price, a quantity, a time or a deadline of a deal, the part carries no deed.
+    fn word_turn_said(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Said>> {
         self.settings?;
-        let mut said: Vec<Wording> = Vec::with_capacity(parts.len());
+        let mut said: Vec<Said> = Vec::with_capacity(parts.len());
         // the things named in the parts so far
         let mut named: Vec<super::Concept> = Vec::new();
         for part in parts {
             let mut wording = self.word_with(part.message, context, manner, &named)?;
-            let mut expressed = part.message;
-            let shorter;
+            let mut expressed = part.message.clone();
             if !wording.lost.is_empty() {
                 // the shorter plain sentence that says what can be said; a part that cannot be said is none for the turn
                 let lost = wording.lost.clone();
-                shorter = without_roles(part.message, &lost)?;
-                expressed = &shorter;
-                wording = self.word_with(&shorter, context, manner, &named)?;
+                expressed = without_roles(part.message, &lost)?;
+                wording = self.word_with(&expressed, context, manner, &named)?;
                 if !wording.lost.is_empty() {
                     return None;
                 }
@@ -446,138 +441,17 @@ impl LanguagePort for English<'_> {
             }
             wording.text = linked(&wording.text, part.link, &part.message.names);
             // Only a noun actually said may license a pronoun in a later move.
-            for concept in things_of(expressed) {
+            for concept in things_of(&expressed) {
                 if !named.contains(&concept) {
                     named.push(concept);
                 }
             }
-            said.push(wording);
+            let deed = !crate::plan::turn::loses_deal(part.message, &wording.lost);
+            said.push(Said { wording, said: expressed, deed });
         }
         Some(said)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn listener_and_turn_share_the_same_vocabulary_and_source() {
-        let adapter = English::without_settings();
-        let context = Context::default();
-        let mut listener = LanguageContext::everything();
-        let line = "Do you have bread?";
-        let full = adapter.read_english(line, &context, &listener);
-        assert_eq!(full.0, adapter.read_turn(line, &context));
-        listener.knows.clear();
-        let limited = adapter.read_english(line, &context, &listener);
-        assert_eq!(limited.1, Engine.analyze(line, &listener));
-        assert_eq!(limited.0, English::new(&listener).read_turn(line, &context));
-        assert_ne!(limited.1, full.1);
-    }
-
-    struct Alternate;
-
-    fn greeting() -> Message {
-        Message::parse("mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown").unwrap()
-    }
-
-    impl LanguagePort for Alternate {
-        fn read(&self, text: &str, _: &Context) -> Readings {
-            if text == "Friend, hail." {
-                Readings {
-                    candidates: vec![Candidate { source: 0..text.len(), meaning: greeting(), confidence: 100 }],
-                    gaps: Vec::new(),
-                }
-            } else {
-                Readings { candidates: Vec::new(), gaps: vec![Gap::Unsupported(0..text.len())] }
-            }
-        }
-
-        fn word(&self, message: &Message, _: &Context, _: Manner) -> Option<Wording> {
-            (message == &greeting()).then(|| Wording { text: "Friend, hail.".into(), lost: Vec::new() })
-        }
-    }
-
-    #[test]
-    fn two_adapters_expose_the_same_greeting_without_sharing_syntax() {
-        let settings = LanguageContext::everything();
-        let english = English::new(&settings);
-        let context = Context::default();
-        for (port, line) in [(&english as &dyn LanguagePort, "Hello."), (&Alternate, "Friend, hail.")] {
-            let result = port.read(line, &context);
-            assert!(result.gaps.is_empty(), "{result:?}");
-            let candidate = &result.candidates[0];
-            assert_eq!(candidate.meaning, greeting());
-            assert_eq!(line.get(candidate.source.clone()), Some(line));
-            let said = port.word(&candidate.meaning, &context, super::super::manner::WHOLE).unwrap();
-            assert!(said.lost.is_empty(), "{said:?}");
-            assert_eq!(port.read(&said.text, &context).candidates[0].meaning, candidate.meaning);
-        }
-    }
-
-    #[test]
-    fn graph_participants_survive_wording_or_defer_the_line() {
-        let mut settings = LanguageContext::everything();
-        settings.says = super::super::Concept::every();
-        settings.says.sort();
-        let english = English::new(&settings);
-        let context = Context::default();
-        for (event, object, kind, role, phrase, named_phrase) in [
-            ("Buy", "theme", "Bread", "beneficiary", "for you", "for john"),
-            ("Fight", "patient", "Wolf", "side", "on your side", "on the side of john"),
-        ] {
-            let line = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev {event} agent:n1 {object}:n2 {role}:n3 | n1 En speaker | n2 En D {kind} | n3 En addressee");
-            let message = Message::parse(&line).unwrap();
-            let manner = super::super::manner::WHOLE;
-            let said = english.word(&message, &context, manner).unwrap_or_else(|| panic!("no wording for {event}"));
-            assert!(said.text.to_lowercase().contains(phrase), "{said:?}");
-            assert!(said.lost.is_empty());
-            let named = Message::parse(&line.replace("n3 En addressee", "n3 En name:0 | names John")).unwrap();
-            let said = english.word(&named, &context, manner).unwrap();
-            assert!(said.text.to_lowercase().contains(named_phrase), "{said:?}");
-            let missing = Message::parse(&line.replace("n3 En addressee", "n3 En unknown")).unwrap();
-            assert!(english.word(&missing, &context, manner).is_none());
-            assert!(english.word(&message, &context, Manner { cut_off: true, ..manner }).is_none());
-        }
-    }
-
-    #[test]
-    fn the_neutral_port_preserves_age_and_honours_brevity() {
-        let context = Context::default();
-        let settings = LanguageContext::everything();
-        let english = English::new(&settings);
-        let plan = super::super::speech::age_plan(47, true, Register::Plain);
-        let (meaning, brevity) = super::super::speech::age_wording_request(&plan).unwrap();
-        let long = super::super::manner::WHOLE;
-        let brief = Manner { brevity, ..long };
-        assert_eq!(english.word(&meaning, &context, brief).unwrap().text, "I am 47.");
-        assert_eq!(english.word(&meaning, &context, long).unwrap().text, "I am 47 years old.");
-    }
-
-    #[test]
-    fn a_named_availability_graph_keeps_the_polar_question() {
-        let context = Context::default();
-        let language = English::without_settings();
-        let availability = language.read_direct("Do you have bread?", &context);
-        let quantity = language.read_direct("How many hammers do you have?", &context);
-        assert_eq!(availability.candidates.len(), 1);
-        assert_eq!(quantity.candidates.len(), 1);
-        assert_eq!(availability.candidates[0].meaning.act, crate::mcl::Act::AskIf);
-        assert_eq!(quantity.candidates[0].meaning.act, crate::mcl::Act::AskWh);
-        assert_eq!(availability.candidates[0].source, 0..18);
-    }
-
-    #[test]
-    fn recognising_a_ware_does_not_decide_whether_to_deny_stock() {
-        let line = "Do you have cheese?";
-        let stock = Clarification::Word { start: 12, end: 18, class_only: false };
-        let language = English::without_settings();
-        assert!(language.unmodelled_goods(line, stock));
-        let question = language.clarify(line, stock, ClarificationStyle::NameGap { variant: 0 }).unwrap();
-        assert!(question.asks);
-        let denial = language.clarify(line, stock, ClarificationStyle::NoStock).unwrap();
-        assert!(!denial.asks);
-        assert_eq!(denial.text, "I don't have cheese.");
-    }
-}
+mod tests;

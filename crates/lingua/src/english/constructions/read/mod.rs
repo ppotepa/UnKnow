@@ -24,7 +24,7 @@
 //! construction, gives no reading of the whole. Words the parts do not know are the whole's unknown
 //! words, found again in the line.
 
-mod cleft;
+pub(in crate::english) mod cleft;
 mod conditional;
 mod hedge;
 mod joined;
@@ -37,8 +37,11 @@ mod tense;
 #[cfg(test)]
 mod distribute_tests;
 #[cfg(test)]
+mod plain_tests;
+#[cfg(test)]
 mod tests;
 
+use super::super::peel::Sort;
 use super::super::segment::{segment, Inversion, Link, Segment, Segmentation};
 use super::super::token::tokenize;
 use super::super::{read, Analysis, Certainty, Content, Reading, Utterance};
@@ -48,31 +51,71 @@ use super::super::plan::{ClauseType, Number, Person, VerbGroup};
 use super::super::verbgroup::verb_words;
 use crate::mcl::{Manner, Register};
 
-/// Adverbs a frame has no place for: left out, the clause says the same to it.
-const FILLERS: [&str; 10] = ["still", "really", "just", "quite", "actually", "simply", "also", "else", "only", "ever"];
+/// Words a frame has no place for, with their sort (`peel::Sort`): left out, the clause says the same to it. A filler is
+/// left out silently; a focus or a time that goes is a loss the line reports ([`plain_read`]).
+const FILLERS: [(&str, Sort); 10] = [
+    ("still", Sort::Time),
+    ("really", Sort::Filler),
+    ("just", Sort::Focus),
+    ("quite", Sort::Filler),
+    ("actually", Sort::Filler),
+    ("simply", Sort::Filler),
+    ("also", Sort::Focus),
+    ("else", Sort::Focus),
+    ("only", Sort::Focus),
+    ("ever", Sort::Time),
+];
 
-/// Phrases a frame has no place for either.
-const PHRASES: [&str; 4] = ["for a living", "on me", "right now", "at the moment"];
+/// Phrases a frame has no place for either, with their sort. "right now" and "at the moment" are said as "now", which keeps
+/// the time, so they are no loss.
+const PHRASES: [(&str, Sort); 4] = [("for a living", Sort::Focus), ("on me", Sort::Focus), ("right now", Sort::Time), ("at the moment", Sort::Time)];
 
-/// A line without its fillers and phrases ("right now" and "at the moment" are said as "now").
+/// A word of a line the reader does not carry on: a focus, a time or a place, as typed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Loss {
+    pub word: String,
+    pub sort: Sort,
+}
+
+/// A line without its fillers and phrases, and the losses of what came off or changed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Plain {
+    pub text: String,
+    pub losses: Vec<Loss>,
+}
+
+/// A line without its fillers and phrases, as text (the callers that read only the text).
 pub(super) fn plain(text: &str) -> String {
+    plain_read(text).text
+}
+
+/// A line without its fillers and phrases, with the losses: a focus or a time word taken off, and a "there" after the first
+/// word changed to "here" (a place the frame holds in one form only; the place stays, and the change is reported).
+pub(super) fn plain_read(text: &str) -> Plain {
     let split = |w: &str| -> (String, String) {
         let end = w.trim_end_matches(|c: char| ",.!?;:".contains(c)).len();
         (w[..end].to_string(), w[end..].to_string())
     };
+    let mut losses: Vec<Loss> = Vec::new();
     let mut words: Vec<(String, String)> = text.split_whitespace().map(split).collect();
-    for p in PHRASES {
+    for (p, sort) in PHRASES {
         let want: Vec<&str> = p.split(' ').collect();
         let mut i = 0;
         while i + want.len() <= words.len() {
             if (0..want.len()).all(|k| words[i + k].0.to_lowercase() == want[k]) {
                 let mark = words[i + want.len() - 1].1.clone();
+                let typed = words[i..i + want.len()].iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" ");
                 words.drain(i..i + want.len());
                 if p == "right now" || p == "at the moment" {
                     words.insert(i, ("now".to_string(), mark));
                     i += 1;
-                } else if !mark.is_empty() && i > 0 {
-                    words[i - 1].1 = mark;
+                } else {
+                    if sort.is_loss() {
+                        losses.push(Loss { word: typed, sort });
+                    }
+                    if !mark.is_empty() && i > 0 {
+                        words[i - 1].1 = mark;
+                    }
                 }
             } else {
                 i += 1;
@@ -82,12 +125,16 @@ pub(super) fn plain(text: &str) -> String {
     // "there" after the first word is a place, as "here" is: the frame holds neither exactly
     for (i, (w, _)) in words.iter_mut().enumerate() {
         if i > 0 && w.to_lowercase() == "there" {
+            losses.push(Loss { word: w.clone(), sort: Sort::Place });
             *w = "here".to_string();
         }
     }
     let mut out: Vec<(String, String)> = Vec::new();
     for (w, mark) in words {
-        if FILLERS.contains(&w.to_lowercase().as_str()) {
+        if let Some(&(_, sort)) = FILLERS.iter().find(|(f, _)| *f == w.to_lowercase().as_str()) {
+            if sort.is_loss() {
+                losses.push(Loss { word: w.clone(), sort });
+            }
             if !mark.is_empty() {
                 if let Some(l) = out.last_mut() {
                     l.1 = mark;
@@ -97,7 +144,8 @@ pub(super) fn plain(text: &str) -> String {
         }
         out.push((w, mark));
     }
-    out.iter().map(|(w, m)| format!("{w}{m}")).collect::<Vec<_>>().join(" ")
+    let text = out.iter().map(|(w, m)| format!("{w}{m}")).collect::<Vec<_>>().join(" ");
+    Plain { text, losses }
 }
 
 /// A reading made by a construction, with what is said about how it was said.
@@ -112,6 +160,9 @@ pub struct Built {
     pub unknown: Vec<(usize, usize)>,
     /// Spans, in the line, of words known only by their class.
     pub class_only: Vec<(usize, usize)>,
+    /// The focus, time and place words the reading lost by taking them off a part of the line ([`Loss`]); none when
+    /// every part was read as typed.
+    pub losses: Vec<Loss>,
 }
 
 /// The kinds of construction, in the order the reader tries them.
@@ -127,6 +178,7 @@ pub(super) struct Sub {
     pub reading: Reading,
     pub unknown: Vec<(usize, usize)>,
     pub class_only: Vec<(usize, usize)>,
+    pub losses: Vec<Loss>,
 }
 
 impl Sub {
@@ -157,18 +209,19 @@ impl<'a> Ctx<'a> {
     /// the reader does not read is tried again without the words and phrases a frame has no
     /// place for ([`plain`]).
     pub fn sub(&self, part: &str) -> Option<Sub> {
-        let mut tries = vec![part.to_string()];
-        let stripped = plain(part);
-        if stripped != part {
-            tries.push(stripped);
+        // the part as typed first; the stripped text only when that does not read, and then its losses are the reading's
+        let mut tries: Vec<(String, Vec<Loss>)> = vec![(part.to_string(), Vec::new())];
+        let stripped = plain_read(part);
+        if stripped.text != part {
+            tries.push((stripped.text, stripped.losses));
         }
-        for p in tries {
+        for (p, losses) in tries {
             let a: Analysis = read::base(&p, self.cx);
             if a.unsupported.is_some() {
                 continue;
             }
             let Some(reading) = a.readings.first().cloned() else { continue };
-            return Some(Sub { reading, unknown: self.find(&p, &a.unknown), class_only: self.find(&p, &a.class_only) });
+            return Some(Sub { reading, unknown: self.find(&p, &a.unknown), class_only: self.find(&p, &a.class_only), losses });
         }
         None
     }
@@ -360,6 +413,7 @@ pub(super) fn built(kind: &'static str, utt: Utterance, certainty: Certainty, pa
     let confidence = parts.iter().map(|p| p.reading.confidence).min().unwrap_or(80);
     let mut unknown: Vec<(usize, usize)> = parts.iter().flat_map(|p| p.unknown.iter().copied()).collect();
     let mut class_only: Vec<(usize, usize)> = parts.iter().flat_map(|p| p.class_only.iter().copied()).collect();
+    let losses: Vec<Loss> = parts.iter().flat_map(|p| p.losses.iter().cloned()).collect();
     unknown.sort_unstable();
     unknown.dedup();
     class_only.sort_unstable();
@@ -370,6 +424,7 @@ pub(super) fn built(kind: &'static str, utt: Utterance, certainty: Certainty, pa
         manner: manner(Register::Plain),
         unknown,
         class_only,
+        losses,
     }
 }
 
@@ -438,6 +493,7 @@ pub fn read(text: &str, cx: &LanguageContext) -> Option<Built> {
                     manner: manner(Register::Plain),
                     unknown: find_in(&rest, &rest, &a.unknown),
                     class_only: find_in(&rest, &rest, &a.class_only),
+                    losses: Vec::new(),
                 })
             }
             _ => kinds(&rest, cx).or_else(|| kinds(text, cx)),

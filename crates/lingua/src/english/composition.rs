@@ -14,6 +14,7 @@ use std::sync::OnceLock;
 
 mod children;
 mod expect;
+mod nested;
 mod overflow;
 mod preferences;
 mod repair;
@@ -24,6 +25,7 @@ pub use self::expect::{expectations, Predictions};
 #[cfg(test)]
 use self::expect::expectations_with;
 pub use self::overflow::overflow;
+pub use self::nested::MAX_NESTING;
 pub use self::types::{ChildState, Question, Turn};
 use self::types::QuestionChild;
 pub(crate) use self::repair::repaired_line;
@@ -107,6 +109,8 @@ pub fn parses(text: &str) -> Vec<Turn> {
 
 fn parses_with(composition: &Composition, text: &str) -> Vec<Turn> {
     const MAX_TURNS: usize = 64;
+    // one level deeper for as long as this composition is being read: a child that is itself a composition counts it
+    let _level = nested::Level::enter();
     let words = classify(text);
     if words.len() > graph::MAX_WORDS + 1 || !dialogue::single_turn(text, &words) {
         return Vec::new();
@@ -124,16 +128,20 @@ fn parses_with(composition: &Composition, text: &str) -> Vec<Turn> {
     let mut turns = Vec::new();
     for parse in parses {
         let is_embedded = embedded(&parse);
-        if let Some(candidates) = turn_of(parse, &words, &tokens, text, is_embedded, MAX_TURNS - turns.len(), alternatives.incomplete) {
+        if let Some(candidates) = turn_of(composition, parse, &words, &tokens, text, is_embedded, MAX_TURNS - turns.len(), alternatives.incomplete) {
             let incomplete = candidates.iter().any(Turn::is_incomplete);
             turns.extend(candidates);
             if incomplete { break; }
         }
     }
+    // the children of children share the turn's own limit: the moves of one turn
+    for turn in &mut turns {
+        nested::limit(turn);
+    }
     turns
 }
 
-fn turn_of(parse: Parse, words: &[Word], tokens: &[Token], text: &str, embedded: bool, remaining: usize, incomplete: bool) -> Option<Vec<Turn>> {
+fn turn_of(composition: &Composition, parse: Parse, words: &[Word], tokens: &[Token], text: &str, embedded: bool, remaining: usize, incomplete: bool) -> Option<Vec<Turn>> {
     let tree = &parse.tree;
     let greeting = tree.find("greeting").is_some();
     let denial = tree.find("denies").map(|id| span(tree, words, id));
@@ -143,13 +151,13 @@ fn turn_of(parse: Parse, words: &[Word], tokens: &[Token], text: &str, embedded:
         text[i..j].to_owned()
     });
     if incomplete || remaining == 0 {
-        return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new() }]);
+        return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new(), over: None }]);
     }
     let mut combinations = vec![Vec::new()];
     for id in std::iter::once(tree.kid(0, "first")?).chain(tree.kid(0, "second")).chain(tree.kid(0, "third")) {
-        let alternatives = questions_of(tree, words, tokens, id, text)?;
+        let alternatives = questions_of(composition, tree, words, tokens, id, text)?;
         if combinations.len() * alternatives.len() > remaining {
-            return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new() }]);
+            return Some(vec![Turn { parse, embedded, incomplete: true, greeting, denies, denial, listener, questions: Vec::new(), over: None }]);
         }
         combinations = combinations.into_iter().flat_map(|previous| {
             alternatives.iter().map(move |next| {
@@ -160,7 +168,7 @@ fn turn_of(parse: Parse, words: &[Word], tokens: &[Token], text: &str, embedded:
         }).collect();
     }
     Some(combinations.into_iter().map(|questions| Turn {
-        parse: parse.clone(), embedded, incomplete, greeting, denies, denial, listener: listener.clone(), questions,
+        parse: parse.clone(), embedded, incomplete, greeting, denies, denial, listener: listener.clone(), questions, over: None,
     }).collect())
 }
 

@@ -111,6 +111,7 @@ pub use record::ChoiceRecord;
 mod timeline;
 mod marks;
 mod life_chat;
+pub use life_chat::Confirmed;
 mod life_digest;
 mod life_setup;
 mod life_weigh;

@@ -27,7 +27,13 @@
 //! - `ignore` names a label, or the symbol of an item with no label (`Can`, `Do`); a literal word of a rule that no path
 //!   reads is a word of the pattern and is covered.
 //! A construction may keep its `means` beside the recipe: the older reader serves it when the native switch is off or the
-//! recipe does not match.
+//! recipe does not match. This loosens contract C1 of the lingua-graph batch, which said a construction has `means` OR
+//! `meaning`: the two sit together, and the `means` is the fallback (R2).
+//!
+//! Round R3 added two readers of entities for the dialogue recipes (`languages/en/turns-meaning.txt`, which gives the
+//! lines of `turns.txt` and `turns-2.txt` by construction name and is compiled by `check_construction`):
+//! `: Lot` (a number and a noun: "three loaves") and `: Anaphor` or `Anaphor(CLASS)` (as `Ref`, and a lone "it", "that",
+//! "this" or "there" is the entity the talk gives, an unknown).
 
 use std::cell::Cell;
 
@@ -44,6 +50,11 @@ mod ent;
 mod graphs;
 #[path = "bind_legacy.rs"]
 mod legacy;
+#[path = "bind_dialogue.rs"]
+pub(in crate::english) mod dialogue_read;
+#[path = "bind_speak.rs"]
+mod speak;
+pub(in crate::english) use speak::{spoken, Fix, Spoken, TenseSpec};
 #[cfg(test)]
 #[path = "bind_tests.rs"]
 mod tests;
@@ -53,6 +64,9 @@ mod questions_tests;
 #[cfg(test)]
 #[path = "bind_none_tests.rs"]
 mod none_tests;
+#[cfg(test)]
+#[path = "bind_dialogue_tests.rs"]
+mod dialogue_tests;
 
 thread_local! {
     /// Whether this thread reads constructions by their recipes (it does, by default).
@@ -350,17 +364,24 @@ fn seq_names(seq: &str) -> Vec<String> {
 /// item of the construction's `seq`; the deeper steps are met at lowering (the grammar crate gives no rule listing).
 pub(crate) fn check(g: &Grammar) -> Result<(), String> {
     for c in g.constructions() {
-        let Some(r) = compile(c)? else { continue };
-        let names = seq_names(&c.seq);
-        let line_of = |what: &str| c.semantics.iter().position(|l| l.contains(what)).and_then(|i| c.semantics_lines.get(i)).copied().unwrap_or(0);
-        let firsts = r.paths().into_iter().map(|p| &p[0]).chain(r.ignore.iter());
-        for first in firsts {
-            if !names.contains(first) {
-                return Err(format!("{}: line {}: '{first}' is no item of `seq {}`", c.name, line_of(first), c.seq));
-            }
-        }
+        check_construction(c)?;
     }
     Ok(())
+}
+
+/// [`check`] for one construction (the dialogue grammar gives its recipes from a data file of its own, round R3): the
+/// recipe it compiles to, none when it has no `meaning` line; the first path step of every line must name a seq item.
+pub(crate) fn check_construction(c: &Construction) -> Result<Option<Recipe>, String> {
+    let Some(r) = compile(c)? else { return Ok(None) };
+    let names = seq_names(&c.seq);
+    let line_of = |what: &str| c.semantics.iter().position(|l| l.contains(what)).and_then(|i| c.semantics_lines.get(i)).copied().unwrap_or(0);
+    let firsts = r.paths().into_iter().map(|p| &p[0]).chain(r.ignore.iter());
+    for first in firsts {
+        if !names.contains(first) {
+            return Err(format!("{}: line {}: '{first}' is no item of `seq {}`", c.name, line_of(first), c.seq));
+        }
+    }
+    Ok(Some(r))
 }
 
 /// The nodes a capture found.

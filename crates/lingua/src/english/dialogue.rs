@@ -3,11 +3,32 @@
 use super::{graph::{self, classes::{classify, Word}}, lexicon, token::tokenize, Act, Concept};
 use crate::mcl::legend::{self, Class};
 use crate::mcl::Aspect;
+use crate::mcl::Message;
 use grammar::{Grammar, Parse};
+use std::cell::Cell;
 use std::sync::OnceLock;
 
 mod meaning;
+mod recipes;
 use self::meaning::meaning;
+
+thread_local! {
+    /// Whether this thread's dialogue read gives the message of a recipe beside the form: off for the town, on in the
+    /// tests of this crate.
+    static MESSAGES: Cell<bool> = const { Cell::new(cfg!(test)) };
+}
+
+/// The switch of this thread: with it on, [`meant`] gives each candidate the message of its recipe
+/// (`languages/en/turns-meaning.txt`) and the graph reader takes the dialogue's own reading
+/// (`graph::bind::dialogue_read`). The forms are the same either way.
+pub fn set_message(on: bool) {
+    MESSAGES.with(|m| m.set(on));
+}
+
+/// Whether the dialogue read gives messages (it does not, by default, outside the tests of this crate).
+pub fn message_on() -> bool {
+    MESSAGES.with(|m| m.get())
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Form {
@@ -271,14 +292,29 @@ pub(super) fn grammar() -> &'static Grammar {
 /// Parse a whole addressed turn. A quoted or coordinated sentence cannot
 /// masquerade as an invitation or commitment when punctuation is discarded.
 pub fn candidates(text: &str) -> Vec<Candidate> {
+    let Some((words, unfinished)) = prepared(text) else { return Vec::new() };
+    candidates_of(&words, unfinished)
+}
+
+/// [`candidates`], each with the message of its construction's recipe: none for a construction with no recipe, a tree that
+/// is not its shape, or the switch off ([`set_message`]). The forms are those of `candidates`.
+pub fn meant(text: &str) -> Vec<(Candidate, Option<Message>)> {
+    let Some((words, unfinished)) = prepared(text) else { return Vec::new() };
+    let g = grammar();
+    let parses = graph::parse_noted(g, &words, &graph::tokens(g, &words)).outcome.parses;
+    meant_from_parses(g, &words, parses, unfinished)
+}
+
+/// The words of a whole addressed turn, and whether it trails off; none for a line that is not one turn or is too long.
+fn prepared(text: &str) -> Option<(Vec<Word>, bool)> {
     let text = text.trim();
     let unfinished = text.strip_suffix("...").or_else(|| text.strip_suffix('…'));
     let line = unfinished.unwrap_or(text);
     let words = classify(line);
     if words.len() > graph::MAX_WORDS + 1 || !single_turn(line, &words) {
-        return Vec::new();
+        return None;
     }
-    candidates_of(&words, unfinished.is_some())
+    Some((words, unfinished.is_some()))
 }
 
 pub(super) fn candidates_of(words: &[Word], unfinished: bool) -> Vec<Candidate> {
@@ -294,11 +330,15 @@ pub(super) fn child_candidates(words: &[Word]) -> Option<Vec<Candidate>> {
 }
 
 fn candidates_from_parses(g: &Grammar, words: &[Word], parses: Vec<Parse>, unfinished: bool) -> Vec<Candidate> {
+    meant_from_parses(g, words, parses, unfinished).into_iter().map(|(candidate, _)| candidate).collect()
+}
+
+fn meant_from_parses(g: &Grammar, words: &[Word], parses: Vec<Parse>, unfinished: bool) -> Vec<(Candidate, Option<Message>)> {
     parses.into_iter().filter_map(|parse| {
         let spec = &g.constructions()[parse.construction].means;
         if unfinished && spec != "rephrase" { return None; }
-        let form = meaning(spec, &parse, words)?;
-        Some(Candidate { form, parse })
+        let (form, message) = meaning(spec, &parse, words)?;
+        Some((Candidate { form, parse }, message))
     }).collect()
 }
 
@@ -433,3 +473,5 @@ mod streams {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod meaning_tests;

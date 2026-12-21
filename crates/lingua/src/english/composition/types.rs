@@ -33,6 +33,10 @@ pub(super) enum QuestionChild {
     Shaped(Box<english::Reading>, Option<Box<str>>),
     Compatibility(String),
     Unresolved,
+    /// The child is itself a composition of questions (see `nested`), read within the turn's limits.
+    Composed(Box<Turn>),
+    /// A composition inside a composition deeper than `MAX_NESTING` allows: named, and nothing is made of it.
+    Beyond,
 }
 
 impl Question {
@@ -41,7 +45,17 @@ impl Question {
         match &self.child {
             QuestionChild::Projected(..) => ChildState::Projected,
             QuestionChild::Shaped(..) | QuestionChild::Compatibility(_) => ChildState::Compatibility,
-            QuestionChild::Unresolved => ChildState::Unresolved,
+            QuestionChild::Unresolved | QuestionChild::Beyond => ChildState::Unresolved,
+            // a composition is as well read as its worst child
+            QuestionChild::Composed(turn) => turn.questions.iter().map(Question::state).max().unwrap_or(ChildState::Unresolved),
+        }
+    }
+
+    /// The composition this child is, when it is one.
+    pub fn inner(&self) -> Option<&Turn> {
+        match &self.child {
+            QuestionChild::Composed(turn) => Some(turn),
+            _ => None,
         }
     }
 
@@ -53,15 +67,15 @@ impl Question {
     pub fn reading(&self) -> Option<&english::Reading> {
         match &self.child {
             QuestionChild::Projected(reading, _) | QuestionChild::Shaped(reading, _) => Some(reading),
-            QuestionChild::Compatibility(_) | QuestionChild::Unresolved => None,
+            QuestionChild::Compatibility(_) | QuestionChild::Unresolved | QuestionChild::Beyond | QuestionChild::Composed(_) => None,
         }
     }
 
     pub fn surface<'a>(&'a self, original: &'a str) -> Option<&'a str> {
         match &self.child {
-            QuestionChild::Projected(..) | QuestionChild::Shaped(..) => original.get(self.span.0..self.span.1),
+            QuestionChild::Projected(..) | QuestionChild::Shaped(..) | QuestionChild::Composed(_) => original.get(self.span.0..self.span.1),
             QuestionChild::Compatibility(line) => Some(line),
-            QuestionChild::Unresolved => None,
+            QuestionChild::Unresolved | QuestionChild::Beyond => None,
         }
     }
 
@@ -74,7 +88,7 @@ impl Question {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Turn {
     pub(super) parse: Parse,
     pub(super) embedded: bool,
@@ -86,6 +100,8 @@ pub struct Turn {
     pub(super) denial: Option<(usize, usize)>,
     pub listener: Option<String>,
     pub questions: Vec<Question>,
+    /// The bytes of the questions past the move limit of the whole turn, children of children included.
+    pub(super) over: Option<(usize, usize)>,
 }
 
 impl Turn {
@@ -107,6 +123,54 @@ impl Turn {
     /// How many of the children were read in this state.
     pub fn count(&self, state: ChildState) -> usize {
         self.questions.iter().filter(|q| q.state() == state).count()
+    }
+
+    /// The questions that are read as such, in the order said: the children, and the children of a child that is itself a
+    /// composition, in its place.
+    pub fn leaves(&self) -> Vec<&Question> {
+        let mut out = Vec::new();
+        for question in &self.questions {
+            match question.inner() {
+                Some(inner) => out.extend(inner.leaves()),
+                None => out.push(question),
+            }
+        }
+        out
+    }
+
+    /// How many compositions stand in one another here: one for a turn of plain questions.
+    pub fn depth(&self) -> usize {
+        1 + self.questions.iter().filter_map(Question::inner).map(Turn::depth).max().unwrap_or(0)
+    }
+
+    /// The bytes the turn does not hold because they lie past a limit: a composition deeper than `MAX_NESTING`, or more
+    /// questions than a turn has moves. The listener names them as a gap, never drops them in silence.
+    pub fn beyond_limit(&self) -> Option<(usize, usize)> {
+        self.over.or_else(|| {
+            self.questions.iter().find_map(|q| match (&q.child, q.inner()) {
+                (QuestionChild::Beyond, _) => Some(q.span),
+                (_, Some(inner)) => inner.beyond_limit(),
+                _ => None,
+            })
+        })
+    }
+
+    /// The turn with every span moved `by` bytes on: a composition read from a part of a line stands in the line.
+    pub(super) fn shifted(mut self, by: usize) -> Turn {
+        self.shift(by);
+        self
+    }
+
+    fn shift(&mut self, by: usize) {
+        let moved = |(from, to): (usize, usize)| (from + by, to + by);
+        self.denial = self.denial.map(moved);
+        self.over = self.over.map(moved);
+        for question in &mut self.questions {
+            question.span = moved(question.span);
+            if let QuestionChild::Composed(inner) = &mut question.child {
+                inner.shift(by);
+            }
+        }
     }
 
     pub fn rank(&self) -> (bool, u32) {

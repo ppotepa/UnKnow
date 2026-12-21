@@ -206,7 +206,7 @@ pub(super) fn led_parts(text: &str, span: (usize, usize), settings: &LanguageCon
                     l.from = if l.from == BEFORE { BEFORE } else { l.from + 1 };
                     l.to += 1;
                 }
-                moves.insert(0, Move { source: words.clone(), scope: Scope::Direct, meaning, slots: Vec::new() });
+                moves.insert(0, Move { source: words.clone(), scope: Scope::Direct, meaning, slots: Vec::new(), marks: Default::default() });
                 links.insert(0, Link { from: 0, to: 1, bond: Bond::Restates, explicit: true });
             }
         }

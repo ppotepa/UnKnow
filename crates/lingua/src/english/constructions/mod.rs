@@ -22,6 +22,7 @@ pub(crate) mod joined;
 pub mod read;
 mod register;
 mod simple;
+pub mod spoken;
 mod voice;
 pub mod errors;
 
@@ -106,7 +107,9 @@ const fn cons(id: &'static str, act: Act, level: &'static str, example: &'static
 }
 
 /// One construction for each act, in the order of `Act::ALL`; then the joined constructions (packet
-/// 4L8), each with the act it is said under.
+/// 4L8), each with the act it is said under. With the switch `realize::set_from_grammar` on, a row of the
+/// grammar with `direction both|output` speaks its meaning first; the entries of this table that no such row
+/// covers are `spoken::without_row()`, and they stay the only speaker of those messages.
 pub const CONSTRUCTIONS: &[Construction] = &[
     cons("greet", Act::Greet, "A1", "Hello."),
     cons("farewell", Act::Farewell, "A1", "Goodbye."),
@@ -278,6 +281,13 @@ pub fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piece>, Gap
 
 /// The pieces of a message in a register (packet 4L9). Only the wording changes, never the meaning.
 pub fn construct_in(m: &Message, who: &Who, style: Style, reg: Register) -> Result<Vec<Piece>, Gap> {
+    // A row of the grammar that says `direction both|output` and fits the message speaks first, when the switch is on
+    // (`realize::set_from_grammar`, off by default); [`CONSTRUCTIONS`] and `simple` say whatever has no such row.
+    if super::realize::from_grammar() {
+        if let Some(pieces) = spoken::construct(m, who, style, reg) {
+            return Ok(pieces);
+        }
+    }
     simple::construct(m, who, style, reg)
 }
 

@@ -195,7 +195,7 @@ struct Live {
 
 /// Bread and money, which no line of this card may move: every loaf in the town, and the coins of the asker, the
 /// host and the inn.
-fn holdings(f: &mut Fix) -> (u32, [u64; 3]) {
+pub(super) fn holdings(f: &mut Fix) -> (u32, [u64; 3]) {
     use crate::ledger::Account;
     let (visitor, host, inn) = (f.visitor, f.host, f.inn);
     let l = f.things();

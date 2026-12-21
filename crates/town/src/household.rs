@@ -303,7 +303,10 @@ impl Winter {
             condition,
             contributions,
         };
-        if next_ledger.accept(&mut next_goods, offer).is_err() {
+        // The terms put are the ones the guest chose (`route`), taken at `now`: a term that has passed or terms that
+        // differ from the consent are refused by the ledger itself (`accept_at`).
+        let agreed = offer.clone();
+        if next_ledger.accept_at(&mut next_goods, offer, now, &agreed).is_err() {
             return false;
         }
         goods.copy_from_slice(&next_goods);

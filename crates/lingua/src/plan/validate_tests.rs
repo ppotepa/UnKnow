@@ -14,7 +14,7 @@ fn offer() -> Message {
 }
 
 fn one(source: std::ops::Range<usize>) -> Move {
-    Move { source, scope: Scope::Direct, meaning: offer(), slots: Vec::new() }
+    Move { source, scope: Scope::Direct, meaning: offer(), slots: Vec::new(), marks: Default::default() }
 }
 
 fn turn(confidence: u8) -> Turn {

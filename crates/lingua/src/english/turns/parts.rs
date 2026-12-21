@@ -191,7 +191,32 @@ fn read_turn_noted_at(text: &str, settings: &LanguageContext, leads: u8) -> (Tur
     let watch = graph::Watching::open();
     let (read, analysis) = read_turn_unnoted(text, settings, leads);
     let notes = watch.notes();
-    (noted(read, &notes, text), analysis, notes)
+    (with_focus(noted(read, &notes, text), text, settings), analysis, notes)
+}
+
+/// What each move's words put first, kept beside its meaning (`Marks::focus`), or the explicit loss of it: a cleft is
+/// read as its plain clause and the words it put forward are placed on a node of the clause's event. A line is searched
+/// for a cleft once for each distinct span, not once for each move.
+fn with_focus(mut read: TurnReadings, text: &str, settings: &LanguageContext) -> TurnReadings {
+    use super::super::constructions::read::cleft::{detect, place, Cleft};
+    let mut seen: Vec<(Range<usize>, Option<Cleft>)> = Vec::new();
+    for turn in &mut read.turns {
+        for mv in &mut turn.moves {
+            let at = match seen.iter().position(|(span, _)| *span == mv.source) {
+                Some(at) => at,
+                None => {
+                    seen.push((mv.source.clone(), text.get(mv.source.clone()).and_then(|words| detect(words, settings))));
+                    seen.len() - 1
+                }
+            };
+            if let Some(cleft) = &seen[at].1 {
+                let marks = place(cleft, settings, &mv.meaning);
+                mv.marks.focus = marks.focus;
+                mv.marks.focus_lost = marks.focus_lost;
+            }
+        }
+    }
+    read
 }
 
 /// The turns of a line as the notes of its chart searches change them. A search cut short leaves no unique winner: the

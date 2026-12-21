@@ -167,7 +167,7 @@ fn pronoun_arg(p: Pronoun) -> Arg {
 }
 
 /// The lemma of a verb concept: the first verb of the lexicon that has it.
-fn verb_lemma(c: Concept) -> Option<&'static str> {
+pub(super) fn verb_lemma(c: Concept) -> Option<&'static str> {
     ENTRIES.iter().find(|e| e.cat == Cat::Verb && e.concept == Some(c)).map(|e| e.lemma)
 }
 

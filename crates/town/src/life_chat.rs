@@ -2,6 +2,17 @@
 
 use super::*;
 
+/// What settling a deal confirmed in the trade window came to (`Life::settle_confirmed`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Confirmed {
+    /// The outcome on the one receipt of the deal.
+    pub outcome: speech::DeedOutcome,
+    /// False when the deal had been settled already: nothing was done this time.
+    pub fresh: bool,
+    /// The thing that changed hands, if any.
+    pub sold: Option<world::things::ThingId>,
+}
+
 impl Life {
     /// Everyone who has a body: the townsfolk, then the visitors.
     pub(crate) fn chat_stands(&self, sim: &Sim) -> Vec<handle::Stand> {
@@ -58,6 +69,19 @@ impl Life {
             cx.soc.minds.hear_held(who, held, now);
         }
         out
+    }
+
+    /// Settles a sale the player confirmed in the trade window through the same settlement as a sale said in a line, under
+    /// one receipt for `key` (`Chat::settle_confirmed`): a second call with the same key does nothing and says so
+    /// (`fresh` false). The purse is kept whole before and after, as for a line.
+    pub fn settle_confirmed(&mut self, deed: &reply::Deed, key: speech::OrderId, cx: &mut Ctx) -> Confirmed {
+        self.one_purse(cx.soc);
+        let stands = self.chat_stands(cx.sim);
+        self.chat.set_mode(self.speech_mode);
+        let mut gm = speech::GroundMut { sim: &*cx.sim, soc: &*cx.soc, living: self.living.as_mut(), projects: &self.projects, requests: &self.requests, stands, minds: self.minds.as_mut() };
+        let settled = self.chat.settle_confirmed(deed, key, &mut gm);
+        self.one_purse(cx.soc);
+        Confirmed { outcome: settled.outcome, fresh: settled.fresh, sold: settled.sold }
     }
 
     /// Sets who stands among the townsfolk without being one of them (the

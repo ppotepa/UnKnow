@@ -11,9 +11,11 @@
 //! The line is read left to right and the longest row wins, in the order of the file, so the result is the same on every
 //! run. At least two words always stay. Nothing here reads a meaning: this file knows words and commas only, and uses
 //! nothing of the crate, so `tools/peel-probe` builds it alone.
+//!
+//! Each row has a [`Sort`] in the file: a filler or a hedge comes off silently, and a focus, a time or a place that comes off
+//! is a loss the reader can see ([`Peeled::losses`]). The rows themselves are read in `peel/table.rs`.
 
 use std::cell::Cell;
-use std::sync::OnceLock;
 
 const DATA: &str = include_str!("../../../../languages/en/peel.txt");
 
@@ -48,6 +50,29 @@ pub enum Place {
     End,
 }
 
+/// The sort of a word of talk, the first word of each row of the file: noise and softening come off silently, and a
+/// restriction, a time, or a place that comes off is a loss the reader reports ([`Peeled::losses`]).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sort {
+    /// No effect on what the line says: "so", "well", "actually", "really".
+    Filler,
+    /// A softening or a courtesy of the speaker: "please", "may I ask", "I was wondering".
+    Hedge,
+    /// A restriction, contrast or emphasis: "exactly", "just", "and", a tag question.
+    Focus,
+    /// A time or how often: "then", "again", "usually".
+    Time,
+    /// A place: "over here".
+    Place,
+}
+
+impl Sort {
+    /// Whether taking it off is a loss the reader reports.
+    pub fn is_loss(self) -> bool {
+        matches!(self, Sort::Focus | Sort::Time | Sort::Place)
+    }
+}
+
 /// A wording of courtesy, for the reader of classes (`intents.rs`), which takes them off with this layer on or off.
 pub struct Courtesy {
     /// The wording, as a line of the file.
@@ -67,6 +92,8 @@ pub struct Mark {
     pub span: (usize, usize),
     /// How often, 0 to 100, for [`Kind::Often`].
     pub grade: Option<u8>,
+    /// The sort of the row the words came from.
+    pub sort: Sort,
 }
 
 /// A line without its words of talk.
@@ -81,6 +108,11 @@ pub struct Peeled {
 impl Peeled {
     pub fn has(&self, kind: Kind) -> bool {
         self.marks.iter().any(|m| m.kind == kind)
+    }
+
+    /// The marks whose taking off is a loss the reader reports (a focus, a time, a place); fillers and hedges are not.
+    pub fn losses(&self) -> Vec<&Mark> {
+        self.marks.iter().filter(|m| m.sort.is_loss()).collect()
     }
 }
 
@@ -129,121 +161,12 @@ const AGAIN_IS_TIME: [&str; 18] = [
     "when", "why", "will", "would", "can", "could", "shall", "should", "may", "might", "must", "see", "meet", "come", "go", "visit", "back", "try",
 ];
 
-struct Row {
-    kind: Kind,
-    words: Vec<String>,
-    question: bool,
-    comma: bool,
-    comma_or_question: bool,
-    not_past: bool,
-    after_wh: bool,
-    free: bool,
-    not_before: Vec<String>,
-    not_after: Vec<String>,
-    grade: Option<u8>,
-    /// A row of `[soft]` that is said at the end of a line.
-    last: bool,
-}
-
-/// The file: what this layer takes off, the longest first within the order of the file, and the courtesies in their order.
-struct Lists {
-    rows: Vec<Row>,
-    soft: Vec<Courtesy>,
-}
-
-fn file() -> &'static Lists {
-    static L: OnceLock<Lists> = OnceLock::new();
-    L.get_or_init(|| parse(DATA))
-}
-
-fn rows() -> &'static [Row] {
-    &file().rows
-}
-
-/// The wordings of courtesy, in the order of the file.
-pub fn courtesies() -> &'static [Courtesy] {
-    &file().soft
-}
-
-/// Whether a word that ends a sentence is who it is said to ("..., mate") and no part of it, by the list of addresses: for the
-/// reader of one sentence, which also reads parts of lines this layer never sees. `before` is the word in front of it.
-pub fn addresses(word: &str, before: &str, comma: bool) -> bool {
-    let fits = |r: &Row| r.kind == Kind::Address && matches!(r.words.as_slice(), [w] if w == word);
-    rows().iter().any(|r| fits(r) && (comma || (r.free && !NO_ADDRESS_AFTER.contains(&before) && !before.contains(is_apostrophe))))
-}
-
-fn parse(src: &str) -> Lists {
-    let mut out: Vec<Row> = Vec::new();
-    let mut soft: Vec<Courtesy> = Vec::new();
-    let mut kind = None;
-    for raw in src.lines() {
-        let line = raw.split('#').next().unwrap_or("").trim();
-        if line.is_empty() {
-            continue;
-        }
-        if let Some(h) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            kind = Some(match h {
-                "open" => Kind::Open,
-                "greet" => Kind::Greet,
-                "address" => Kind::Address,
-                "tail" => Kind::Tail,
-                "again" => Kind::Again,
-                "tag" => Kind::Tag,
-                "middle" => Kind::Middle,
-                "often" => Kind::Often,
-                "soft" => Kind::Soft,
-                other => panic!("peel.txt: section `{other}`"),
-            });
-            continue;
-        }
-        let kind = kind.unwrap_or_else(|| panic!("peel.txt: row `{line}` before a section"));
-        let mut row = Row {
-            kind, words: Vec::new(), question: false, comma: false, comma_or_question: false, not_past: false, after_wh: false, free: false,
-            not_before: Vec::new(), not_after: Vec::new(), grade: None, last: false,
-        };
-        let (mut place, mut before_wh) = (None, false);
-        // which list a plain word goes to: the wording, the words it may not stand before, or after, or the grade
-        let mut into = ' ';
-        for w in line.split_whitespace() {
-            match w {
-                "!" | "<" | "=" => into = w.chars().next().unwrap_or(' '),
-                "~q" => row.question = true,
-                "~c" => row.comma = true,
-                "~p" => row.comma_or_question = true,
-                "~now" => row.not_past = true,
-                "~wh" => row.after_wh = true,
-                "~free" => row.free = true,
-                "~start" => place = Some(Place::Start),
-                "~any" => place = Some(Place::Any),
-                "~end" => place = Some(Place::End),
-                "~ask" => before_wh = true,
-                _ if w.starts_with('~') => panic!("peel.txt: condition `{w}` in `{line}`"),
-                _ => match into {
-                    '!' => row.not_before.push(w.to_string()),
-                    '<' => row.not_after.push(w.to_string()),
-                    '=' => row.grade = Some(w.parse().unwrap_or_else(|_| panic!("peel.txt: grade in `{line}`"))),
-                    _ => row.words.push(w.to_string()),
-                },
-            }
-        }
-        assert!(!row.words.is_empty() && (kind == Kind::Often) == row.grade.is_some(), "peel.txt: row `{line}`");
-        assert!((kind == Kind::Soft) == place.is_some(), "peel.txt: place in `{line}`");
-        if let Some(place) = place {
-            soft.push(Courtesy { words: row.words.join(" "), place, before_wh });
-            // A word said at any place is left to the reader of classes. The others come off as noise does: before a
-            // question or a comma, and at the end after a comma ("Who says thanks?").
-            if place == Place::Any {
-                continue;
-            }
-            row.last = place == Place::End;
-            row.comma = row.last;
-            row.comma_or_question = !row.last;
-        }
-        out.push(row);
-    }
-    out.sort_by_key(|r| std::cmp::Reverse(r.words.len()));
-    Lists { rows: out, soft }
-}
+#[path = "peel/table.rs"]
+mod table;
+pub use table::{addresses, courtesies};
+#[cfg(test)]
+pub(crate) use table::lists;
+use table::{rows, Row};
 
 /// A word of the line: how it compares (lower case, no apostrophes) and where it stands.
 struct Tok {
@@ -365,10 +288,10 @@ impl Work<'_> {
         self.names_at(at, names) == left || rows().iter().any(|r| r.kind == Kind::Address && r.words.len() == left && self.fits(r, at))
     }
 
-    fn take(&mut self, kind: Kind, at: usize, n: usize, grade: Option<u8>) {
+    fn take(&mut self, kind: Kind, sort: Sort, at: usize, n: usize, grade: Option<u8>) {
         let (a, b) = (self.keep[at], self.keep[at + n - 1]);
         let span = (self.toks[a].s, self.toks[b].e);
-        self.marks.push(Mark { kind, text: self.text[span.0..span.1].to_string(), span, grade });
+        self.marks.push(Mark { kind, text: self.text[span.0..span.1].to_string(), span, grade, sort });
         self.keep.drain(at..at + n);
     }
 
@@ -393,13 +316,13 @@ impl Work<'_> {
                     .then_some(n),
             };
             if let Some(words) = words {
-                self.take(r.kind, 0, words, None);
+                self.take(r.kind, r.sort, 0, words, None);
                 return true;
             }
         }
         let n = self.names_at(0, names);
         if n > 0 && self.keep.len() >= n + 2 && (self.comma(n - 1) || is_wh(self.t(n))) {
-            self.take(Kind::Address, 0, n, None);
+            self.take(Kind::Address, Sort::Filler, 0, n, None);
             return true;
         }
         false
@@ -426,14 +349,14 @@ impl Work<'_> {
                 }
             };
             if ok {
-                self.take(r.kind, at, n, None);
+                self.take(r.kind, r.sort, at, n, None);
                 return true;
             }
         }
         // A name at the end is an address only after a comma: "Where is Alta?" asks about her.
         let n = self.keep.iter().rev().take_while(|&&i| has(names, &self.toks[i].t)).count();
         if n > 0 && len >= n + 2 && self.comma(len - n - 1) {
-            self.take(Kind::Address, len - n, n, None);
+            self.take(Kind::Address, Sort::Filler, len - n, n, None);
             return true;
         }
         false
@@ -456,7 +379,7 @@ impl Work<'_> {
                 let commas = !r.comma || (at > 0 && self.comma(at - 1) && self.comma(at + n - 1));
                 let wh = !r.after_wh || (at == 1 && is_wh(before));
                 if place && commas && wh && !has(&r.not_after, before) && !has(&r.not_before, after) {
-                    self.take(r.kind, at, n, r.grade);
+                    self.take(r.kind, r.sort, at, n, r.grade);
                     return true;
                 }
             }
@@ -560,12 +483,7 @@ fn sentences(text: &str) -> Vec<(usize, usize)> {
     out
 }
 
-/// Whether the file has this wording, whatever its conditions (for the tests that keep the lists of the readers in step).
-#[cfg(test)]
-pub(crate) fn lists(wording: &str) -> bool {
-    let ws: Vec<&str> = wording.split_whitespace().collect();
-    rows().iter().any(|r| r.words.iter().map(String::as_str).eq(ws.iter().copied()))
-}
-
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod loss_tests;

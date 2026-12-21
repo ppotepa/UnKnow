@@ -198,7 +198,7 @@ pub(super) fn move_in(meaning: Message, source: &Range<usize>, scope: Scope, unk
         .map(|w| w.1..w.2)
         .collect();
     let slots = slots_of(&meaning, source, unknown, &pronouns);
-    Move { source: source.clone(), scope, meaning, slots }
+    Move { source: source.clone(), scope, meaning, slots, marks: Default::default() }
 }
 
 pub(super) fn add_gap(gaps: &mut Vec<Gap>, gap: Gap) {
@@ -224,12 +224,13 @@ pub(super) fn composed_part(turn: &composition::Turn, text: &str, by: isize, set
     let first_question = usize::from(turn.denies);
     if let Some(range) = turn.denial() {
         if let Some(meaning) = denial() {
-            part.moves.push(Move { source: shift(&range, by), scope: Scope::Direct, meaning, slots: Vec::new() });
+            part.moves.push(Move { source: shift(&range, by), scope: Scope::Direct, meaning, slots: Vec::new(), marks: Default::default() });
         }
     }
     let scope = if turn.is_embedded() { Scope::Asked } else { Scope::Direct };
     let mut unread: Option<Gap> = None;
-    for question in &turn.questions {
+    // the questions of a child that is itself a composition stand in its place, in the order said
+    for question in turn.leaves() {
         let local = question.span.0..question.span.1;
         let source = shift(&local, by);
         let reading: Option<Reading> = match question.reading() {
@@ -279,6 +280,10 @@ pub(super) fn composed_parts(text: &str, by: isize, settings: &LanguageContext, 
     let complete: Vec<&composition::Turn> = parses.iter().filter(|t| !t.is_incomplete()).collect();
     if parses.len() > complete.len() {
         *truncated = true;
+    }
+    // a composition inside a composition past the limit, or more questions than a turn has moves, is named, not dropped
+    for (from, to) in parses.iter().filter_map(composition::Turn::beyond_limit) {
+        add_gap(gaps, Gap::Unsupported(shift(&(from..to), by)));
     }
     let Some(best) = complete.iter().map(|t| t.rank()).min() else { return Vec::new() };
     let mut parts = Vec::new();

@@ -13,6 +13,8 @@ mod contract_tests;
 #[cfg(test)]
 mod fixture_tests;
 #[cfg(test)]
+mod marks_tests;
+#[cfg(test)]
 mod standing_tests;
 #[cfg(test)]
 mod validate_tests;
@@ -71,6 +73,42 @@ pub struct Readings {
 pub struct Wording {
     pub text: String,
     pub lost: Vec<Role>,
+}
+
+/// A part of a turn as it was really said: the wording, the graph that wording carries and whether it may still lead to a
+/// deed. When the wording drops roles (`Wording::lost`), what the listener is told and remembers is `said`, never the
+/// message that was planned; and when what was dropped is a term of a deal (a price, a quantity, a time, a deadline) of an
+/// act that proposes or settles something, `deed` is false: the part carries no deed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Said {
+    pub wording: Wording,
+    /// The graph the words say.
+    pub said: Message,
+    pub deed: bool,
+}
+
+impl Said {
+    /// The part as a move of the turn the listener hears, said for itself, with what the wording dropped marked on it
+    /// (`turn::Marks::lost`), so that `TurnReadings::protects_deeds` refuses a deal that lost a term.
+    pub fn as_move(&self, source: std::ops::Range<usize>) -> turn::Move {
+        turn::Move {
+            source,
+            scope: turn::Scope::Direct,
+            meaning: self.said.clone(),
+            slots: Vec::new(),
+            marks: turn::Marks { lost: self.wording.lost.clone(), ..turn::Marks::default() },
+        }
+    }
+}
+
+/// The message without the roles of its event that a language cannot say, or none when it is no longer valid.
+pub fn without_roles(message: &Message, lost: &[Role]) -> Option<Message> {
+    let mut out = message.clone();
+    let Some(crate::mcl::Node::Ev { roles, .. }) = out.nodes.first_mut() else { return None };
+    roles.retain(|(r, _)| !lost.contains(r));
+    let out = out.canonical();
+    out.validate().ok()?;
+    Some(out)
 }
 
 /// What a part of a reply is to the part before it. It is given by the caller: a language never guesses it
@@ -144,6 +182,22 @@ pub trait LanguagePort {
     /// words each part by itself.
     fn word_turn(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Wording>> {
         parts.iter().map(|part| self.word_in_turn(part.message, context, manner)).collect()
+    }
+
+    /// [`LanguagePort::word_turn`], with for each part the graph that was really said and whether it may still lead to a
+    /// deed ([`Said`]). The default takes the wordings as they are: a part whose wording lost roles is said as the message
+    /// without them (none when that is no valid message), and a deal that lost a term carries no deed.
+    fn word_turn_said(&self, parts: &[TurnPart<'_>], context: &Context, manner: Manner) -> Option<Vec<Said>> {
+        let words = self.word_turn(parts, context, manner)?;
+        parts
+            .iter()
+            .zip(words)
+            .map(|(part, wording)| {
+                let said = if wording.lost.is_empty() { part.message.clone() } else { without_roles(part.message, &wording.lost)? };
+                let deed = !turn::loses_deal(part.message, &wording.lost);
+                Some(Said { wording, said, deed })
+            })
+            .collect()
     }
 
     /// The text of a part led by what the part is to the part before, for a part that was worded by itself. `names`

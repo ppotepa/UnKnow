@@ -7,6 +7,7 @@ mod exchange;
 mod further;
 mod goods;
 mod history;
+mod lift;
 mod one;
 mod outcome;
 mod place;
@@ -16,6 +17,7 @@ mod topic;
 #[cfg(test)]
 use select::{same_answer_issue, same_questions, select_questions};
 use one::OneTurn;
+pub(crate) use lift::{message_route, set_message_route};
 use exchange::ExchangeView;
 
 /// A location that the completed reply licenses a follow-up to ask about.

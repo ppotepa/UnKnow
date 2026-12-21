@@ -2,7 +2,15 @@
 
 use super::*;
 
-pub(super) fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
+/// The form of a parse, and with the message switch on ([`super::set_message`]) the message its recipe gives beside it
+/// (contract C6): none when the construction has no recipe or the tree is not its shape. The form is the same either way.
+pub(super) fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<(Form, Option<crate::mcl::Message>)> {
+    let form = form(spec, p, words)?;
+    let message = if super::message_on() { super::recipes::message(p.construction, &p.tree, words) } else { None };
+    Some((form, message))
+}
+
+fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
     let t = &p.tree;
     let has = |role| t.find(role).is_some();
     let word = |role: &str| {

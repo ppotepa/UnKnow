@@ -95,7 +95,7 @@ fn graph_questions(tree: &Tree, words: &[Word], tokens: &[Token], id: usize, at:
     }).collect())
 }
 
-pub(super) fn questions_of(tree: &Tree, words: &[Word], tokens: &[Token], id: usize, text: &str) -> Option<Vec<Question>> {
+pub(super) fn questions_of(composition: &Composition, tree: &Tree, words: &[Word], tokens: &[Token], id: usize, text: &str) -> Option<Vec<Question>> {
     let n = &tree.nodes[id];
     if n.to - n.from < 2 {
         return None;
@@ -103,6 +103,15 @@ pub(super) fn questions_of(tree: &Tree, words: &[Word], tokens: &[Token], id: us
     let forms = local_questions(tree, words, id).or_else(|| goods_questions(tree, words, id));
     let at = span(tree, words, id);
     let unresolved = || vec![Question { span: at, child: QuestionChild::Unresolved, form: None }];
+    // A child that holds a composition of its own (a connector of the grammar among its words) is read as one, in the
+    // limits of `nested`; a child with no connector is not looked at twice.
+    if words[n.from..n.to].iter().any(|word| composition.connector(&word.text)) {
+        match nested::nest(composition, text, at) {
+            nested::Nest::Inside(turn) => return Some(vec![Question { span: at, child: QuestionChild::Composed(turn), form: None }]),
+            nested::Nest::Beyond => return Some(vec![Question { span: at, child: QuestionChild::Beyond, form: None }]),
+            nested::Nest::No => {}
+        }
+    }
     if let Some(forms) = forms {
         let Ok(forms) = forms else { return Some(unresolved()); };
         return forms.into_iter().map(|form| {

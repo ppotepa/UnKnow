@@ -248,7 +248,7 @@ struct Scripted {
 fn question_turn(concept: &str, confidence: u8) -> Turn {
     let text = format!("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D {concept}");
     let meaning = Message::parse(&text).unwrap();
-    Turn { moves: vec![Move { source: 0..QUESTION.len(), scope: Scope::Direct, meaning, slots: Vec::new() }], links: Vec::new(), confidence }
+    Turn { moves: vec![Move { source: 0..QUESTION.len(), scope: Scope::Direct, meaning, slots: Vec::new(), marks: Default::default() }], links: Vec::new(), confidence }
 }
 
 impl LanguagePort for Scripted {

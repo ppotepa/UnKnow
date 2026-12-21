@@ -158,7 +158,8 @@ fn read_lines(text: &str, cx: &LanguageContext) -> Analysis {
     // A construction's reading stands in the place of one the line did not give, or gave with a
     // construction it does not read, or with words not understood that the construction's parts understand.
     if a.readings.is_empty() || a.unsupported.is_some() || (b.unknown.len() < a.unknown.len()) {
-        return Analysis {
+        let losses = b.losses.clone();
+        let mut made = Analysis {
             class_only: b.class_only.clone(),
             readings: vec![b.reading.clone()],
             unknown: b.unknown.clone(),
@@ -170,8 +171,44 @@ fn read_lines(text: &str, cx: &LanguageContext) -> Analysis {
             seq: Default::default(),
             marks: Vec::new(),
         };
+        carry_losses(&mut made, text, &losses);
+        return made;
     }
     a
+}
+
+/// The most confidence a reading keeps when a focus, a time or a place was taken off the line to read it: below the 50 of a
+/// reading that a deed may rest on.
+pub(super) const LOSS_CONFIDENCE: u8 = 49;
+
+/// Holds the readings of an analysis back, as a reading that lost words of the line is held.
+pub(super) fn hold_back(a: &mut Analysis) {
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()).chain(a.alternatives.iter_mut()) {
+        r.confidence = r.confidence.min(LOSS_CONFIDENCE);
+    }
+    for r in a.seq.messages.iter_mut().filter_map(|m| m.reading.as_mut()) {
+        r.confidence = r.confidence.min(LOSS_CONFIDENCE);
+    }
+}
+
+/// The losses of a construction's parts ([`super::super::constructions::read::Loss`]) on the analysis: each is a mark of
+/// the words as typed (the sort says what was lost), and the readings are held back ([`hold_back`]).
+fn carry_losses(a: &mut Analysis, text: &str, losses: &[super::constructions::read::Loss]) {
+    if losses.is_empty() {
+        return;
+    }
+    let low = text.to_lowercase();
+    for l in losses {
+        let start = low.find(&l.word.to_lowercase()).unwrap_or(0);
+        a.marks.push(super::peel::Mark {
+            kind: super::peel::Kind::Middle,
+            text: l.word.clone(),
+            span: (start, start + l.word.len()),
+            grade: None,
+            sort: l.sort,
+        });
+    }
+    hold_back(a);
 }
 
 /// Whether the "it" of a clause is the empty "it" of time, weather and the hour ("What time is it?",
