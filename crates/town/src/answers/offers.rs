@@ -73,8 +73,17 @@ pub(crate) fn need_line(q: &Query, op: &Opportunity) -> Option<Say> {
     Some(Say::new(Act::Assert, Concept::Need).agent(issuer).thing(thing.0).qty_if(thing.1))
 }
 
+/// Offers are told to a visitor only: the list is shown by the game for the player's talk, so a talk between two residents
+/// must not depend on it.
+fn visitor(q: &Query) -> bool {
+    q.asker.index() >= q.g.sim.bodies().len()
+}
+
 /// The first offer that stands open and that the one asked may tell to the asker: not their own.
 pub(crate) fn first_to_tell<'a>(q: &'a Query) -> Option<&'a Opportunity> {
+    if !visitor(q) {
+        return None;
+    }
     told(q, q.tr.offers).find(|op| op.status == OpportunityStatus::Open && op.issuer != q.asker)
 }
 
@@ -129,6 +138,9 @@ fn lines(q: &Query, op: &Opportunity, need: bool) -> Vec<Say> {
 /// The facts of the offers the one asked may tell, as messages bound to the world's ids.
 pub(crate) fn facts(q: &Query) -> Vec<Found> {
     let mut out = Vec::new();
+    if !visitor(q) {
+        return out;
+    }
     for op in told(q, q.tr.offers) {
         // A request says its wish as the book of requests does.
         let wish = match op.origin {

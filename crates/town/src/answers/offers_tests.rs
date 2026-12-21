@@ -140,6 +140,19 @@ fn who_took_the_job_is_told_and_the_one_who_took_it_is_not_pointed_to_the_issuer
 }
 
 #[test]
+fn a_resident_asker_gets_nothing() {
+    let t = town();
+    let bread = offer(Origin::Shift, 3, None, Vec::new(), 4, Channels::BOARD);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
+    let offers = [bread];
+    let tr = Trade { offers: &offers, ..Trade::OLD };
+    let q = Query { me: PersonId(5), asker: PersonId(6), now: GameTime(70 * 86_400 + 40_000), g: &g, tr: &tr };
+    assert!(facts(&q).is_empty() && first_to_tell(&q).is_none());
+    let q = Query { asker: asker(&t), ..q };
+    assert!(!facts(&q).is_empty() && first_to_tell(&q).is_some());
+}
+
+#[test]
 fn with_no_offers_nothing_is_found() {
     let t = town();
     assert!(found(&t, &[], 5, &where_is_the_job()).is_empty());

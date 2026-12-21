@@ -161,7 +161,6 @@ pub(crate) fn pulse(g: &mut Game) {
         return;
     }
     g.sync_stand();
-    g.life.show_offers(g.opportunities());
     if g.life.chat().waiting() && !g.sim.now().0.is_multiple_of(60) {
         g.town_tick();
     }
