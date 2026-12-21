@@ -6,6 +6,7 @@
 //! a reading stands only when the composer, saying the message read, says the line again.
 
 use super::*;
+use crate::english::analyze::shape::shape;
 
 /// The line's clause texts, each ended with a full stop, for the simple-clause reader.
 fn clauses_text(part: &str) -> String {
@@ -88,13 +89,13 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
         }
     }
     cores.into_iter().find_map(|core| {
-        conditional(core, text, cx)
-            .or_else(|| attitude(core, text, cx))
-            .or_else(|| indirect(core, text, cx))
-            .or_else(|| concession(core, text, cx))
-            .or_else(|| trailing(core, text, cx))
-            .or_else(|| tagged(core, text, cx))
-            .or_else(|| causative(core, text, cx))
+        shape!("frame/conditional", conditional(core, text, cx))
+            .or_else(|| shape!("frame/attitude", attitude(core, text, cx)))
+            .or_else(|| shape!("frame/indirect", indirect(core, text, cx)))
+            .or_else(|| shape!("frame/concession", concession(core, text, cx)))
+            .or_else(|| shape!("frame/trailing", trailing(core, text, cx)))
+            .or_else(|| shape!("frame/tagged", tagged(core, text, cx)))
+            .or_else(|| shape!("frame/causative", causative(core, text, cx)))
     })
 }
 

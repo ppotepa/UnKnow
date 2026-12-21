@@ -1,6 +1,7 @@
 //! The lines about people: who was where, who came in, kinds and the reasons given.
 
 use super::*;
+use crate::english::analyze::shape::shape;
 
 /// The line as a clause, asking or not: "Did we talk yesterday?", "What did I ask you?", "We talked yesterday.",
 /// or, after "do you remember", "when we talked".
@@ -376,24 +377,24 @@ pub fn read(text: &str) -> Option<Reading> {
 /// (`LanguageContext::here`).
 pub fn read_in(text: &str, here: Option<u32>) -> Option<Reading> {
     let l = line_of(text)?;
-    if let Some((m, c)) = who_was_at(&l) {
+    if let Some((m, c)) = shape!("recall/who_was_at", who_was_at(&l)) {
         return Some(reading(m, c, Act::AskWh(super::super::Wh::Who)));
     }
-    if let Some((m, c)) = remember_person(&l) {
+    if let Some((m, c)) = shape!("recall/remember_person", remember_person(&l)) {
         return Some(reading(m, c, Act::AskIf));
     }
-    if let Some((m, c)) = come_in(&l, here) {
+    if let Some((m, c)) = shape!("recall/come_in", come_in(&l, here)) {
         let act = if m.act == mcl::Act::AskWh { Act::AskWh(super::super::Wh::Who) } else { Act::AskIf };
         return Some(reading(m, c, act));
     }
-    if let Some((m, c)) = been_here(&l, here) {
+    if let Some((m, c)) = shape!("recall/been_here", been_here(&l, here)) {
         let act = if m.act == mcl::Act::AskWh { Act::AskWh(super::super::Wh::When) } else { Act::AskIf };
         return Some(reading(m, c, act));
     }
-    if let Some((m, c, act)) = people_line(&l) {
+    if let Some((m, c, act)) = shape!("recall/people_line", people_line(&l)) {
         return Some(reading(m, c, act));
     }
-    if let Some((m, c, act)) = kind_line(&l) {
+    if let Some((m, c, act)) = shape!("recall/kind_line", kind_line(&l)) {
         return Some(reading(m, c, act));
     }
     let remembering = l.w.len() > 3 && l.w[..3] == ["do", "you", "remember"] && l.mark == '?';
@@ -403,7 +404,7 @@ pub fn read_in(text: &str, here: Option<u32>) -> Option<Reading> {
     }
     let rest = rest_of(&l, clause.from, clause.to, clause.verb.names_persons(), false)?;
     let (m, c) = message_of(&l, &clause, act, rest)?;
-    Some(reading(m, c, old))
+    shape!("recall/clause", Some(reading(m, c, old)))
 }
 
 /// The generic reader skips these modifiers. In a check of a specific past
@@ -440,7 +441,7 @@ pub(in super::super) fn implicit_recall(text: &str) -> Option<Analysis> {
     rest.dangling_about = false;
     let (message, content) = message_of(&l, &clause, act, rest)?;
     message.validate().ok()?;
-    Some(Analysis::from_reading(reading(message, content, old)))
+    shape!("recall/implicit_recall", Some(Analysis::from_reading(reading(message, content, old))))
 }
 
 /// The analysis of a line of the shapes of this file, when it is one of them, in a talk held at the place `here`.

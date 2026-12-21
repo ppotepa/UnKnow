@@ -31,7 +31,7 @@ impl<'a> P<'a> {
         self.i += 1;
         if (w0 == "what" || w0 == "how") && self.t(0) == "about" {
             self.i += 1;
-            return self.follow_up_about();
+            return shape!("analyze/follow_up_about", self.follow_up_about());
         }
         let wh = match w0.as_str() {
             "who" => Wh::Who,

@@ -1,6 +1,7 @@
 //! The improvement of a frame reading and its probe of the town.
 
 use super::*;
+use crate::english::analyze::shape::shape;
 
 /// Whether the older reading gives the speaker's name (a `Name` owned by the speaker, with the name as its thing) and
 /// the frame reading is a bare `Be`: no agent, patient, thing, owner or place, or only an unknown word in one of them.
@@ -25,6 +26,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     } else {
         None
     };
+    let own = shape!("frame/formula", own);
     if let Some(message) = own {
         if let Some(mut first) = a.readings.first().cloned() {
             if let Some(c) = first.utt.content.as_mut() {
