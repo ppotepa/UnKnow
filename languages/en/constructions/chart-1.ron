@@ -4,11 +4,6 @@
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 GrammarFile(
-    header: (
-        classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "PREP", "ADV", "TIME", "QUANT", "THERE", "NOT", "PLEASE", "YES", "END", "SITESTART", "SITEMIDDLE", "SITEHEAD"],
-        features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p"],
-        open: ["N", "V", "ADJ"],
-    ),
     items: [
         Rule(name: "SiteName", alts: ["SITESTART SITEMIDDLE SITEHEAD"]),
         Rule(name: "Np", alts: ["PRON:h", "NAME:h NAME?", "DET:d? NUM:n? ADJ:q* N:m? N:h", "POSS:d ADJ:q* N:h", "NUM:h", "DET:d? SiteName:h"]),

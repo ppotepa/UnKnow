@@ -1,0 +1,28 @@
+// Constructions from grammar.txt, part 0: a paraphrase read before the general shapes of part 1 (docs/lingua.md 22.22).
+// The chart takes the first of equal parses, so a specific wording of a known meaning stands ahead of the general question shape.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    header: (
+        classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "PREP", "ADV", "TIME", "QUANT", "THERE", "NOT", "PLEASE", "YES", "END", "SITESTART", "SITEMIDDLE", "SITEHEAD"],
+        features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p"],
+        open: ["N", "V", "ADJ"],
+    ),
+    items: [
+        // "What would you take for the bread?" asks the price as "How much is the bread?" does (the same message).
+        Construction(
+            name: "what-would-you-take-for",
+            seq: "\"what\" \"would\" Np:S \"take\" \"for\" Np:T END",
+            means: "none",
+            meaning: (
+                head: "AskWh Cost t=now a=state",
+                direction: Both,
+                bind: [(role: "theme", from: "T", read: "Thing|Material")],
+                fixed: [(role: "amount", value: "asked")],
+            ),
+            level: B1,
+            covers: ["a1.question.how-much-is-the-price"],
+            examples: ["What would you take for the bread?"],
+        ),
+    ],
+)

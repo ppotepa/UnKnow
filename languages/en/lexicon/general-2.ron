@@ -64,7 +64,7 @@ General(classes: [
             "oil", "syrup", "jam", "jelly", "pickle", "nut", "almond", "walnut", "acorn", "berry", "cherry",
             "plum", "pear", "grape", "peach", "lemon", "orange", "melon", "mushroom", "chestnut", "raisin",
             "fig", "olive", "curd", "crumble", "custard", "broth", "gravy", "sauce", "ration", "dish",
-            "snack",
+            "snack", "quince",
         ],
         own: [
             (word: "oats", forms: ["oats"]),
@@ -368,7 +368,7 @@ General(classes: [
     ),
     (
         name: "wood noun", cat: Noun, concept: "Wood", reading: "Thing",
-        plain: ["bark", "log", "post", "pole", "stick", "stake", "sawdust"],
+        plain: ["bark", "log", "post", "pole", "stick", "stake", "sawdust", "lumber"],
     ),
     (
         name: "weather noun", cat: Noun, concept: "Weather", reading: "Weather",
