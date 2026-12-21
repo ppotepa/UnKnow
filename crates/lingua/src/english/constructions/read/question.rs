@@ -12,43 +12,9 @@ use super::super::super::Act;
 use super::*;
 
 /// What the asking clause may be, as its own words.
-const ASKERS: [&str; 30] = [
-    "do you know",
-    "would you know",
-    "do you happen to know",
-    "do you have any idea",
-    "can you tell me",
-    "could you tell me",
-    "would you tell me",
-    "will you tell me",
-    "can you show me",
-    "could you show me",
-    "can you let me know",
-    "could you let me know",
-    "would you let me know",
-    "could you explain",
-    "i wonder",
-    "i was wondering",
-    "i am wondering",
-    "i would like to know",
-    "i want to know",
-    "i need to know",
-    "i have to know",
-    "i would be glad to know",
-    "tell me",
-    "show me",
-    "let me know",
-    "please tell me",
-    "i would like you to tell me",
-    "i would love to know",
-    "do you remember",
-    "i do not know",
-];
+const ASKERS: [&str; 30] = word_list!(QUESTION_ASKERS);
 
-const OPERATORS: [&str; 21] = [
-    "cannot", "do", "does", "did", "is", "are", "am", "was", "were", "have", "has", "had", "will", "would", "shall",
-    "should", "can", "could", "may", "might", "must",
-];
+const OPERATORS: [&str; 21] = word_list!(QUESTION_OPERATORS);
 
 /// The clause that follows the asking, put in the order of a question.
 fn direct(s: &Segmentation, kid: usize) -> Option<String> {

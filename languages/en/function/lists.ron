@@ -220,6 +220,197 @@ Lists(
         (name: "UNITS", words: [
             "notice board", "notice boards", "these days",
         ]),
+        (name: "ROLES_AUX", words: [
+            "do", "does", "did", "is", "are", "am", "was", "were",
+            "have", "has", "had", "will", "would", "can", "could", "may",
+            "might", "must", "should", "shall", "be", "been",
+        ]),
+        (name: "ROLES_PRON", words: [
+            "i", "you", "he", "she", "it", "we", "they", "there",
+            "this", "that", "someone", "somebody", "anyone", "anybody",
+        ]),
+        (name: "ROLES_DET", words: [
+            "the", "a", "an", "my", "your", "his", "her", "its",
+            "our", "their", "this", "that", "these", "those", "some",
+        ]),
+        (name: "ROLES_PREP", words: [
+            "alongside", "against", "in", "at", "on", "to", "for", "from",
+            "with", "about", "of", "by", "into",
+        ]),
+        (name: "ROLES_ADV_PLACE", words: [
+            "here", "there", "nearby",
+        ]),
+        (name: "ROLES_ADV_TIME", words: [
+            "now", "today", "tomorrow", "yesterday", "tonight", "later", "these days", "lately",
+            "recently",
+        ]),
+        (name: "ROLES_WEATHER_VERBS", words: [
+            "rain", "snow",
+        ]),
+        (name: "ROLES_SEASON_WORDS", words: [
+            "season", "spring", "summer", "autumn", "winter",
+        ]),
+        (name: "ROLES_OTHER_NOUNS", words: [
+            "weather", "rain", "snow", "time", "family", "way", "kind", "sort",
+            "day",
+        ]),
+        (name: "SEQUENCE_SUBJECTS", words: [
+            "i", "you", "he", "she", "we", "they", "it", "then",
+            "there",
+        ]),
+        (name: "SEQUENCE_SUBORDINATORS", words: [
+            "because", "if", "unless", "before", "after", "while", "although", "though",
+        ]),
+        (name: "SEQUENCE_PREPS_WITH", words: [
+            "with",
+        ]),
+        (name: "SEQUENCE_PREPS_PLACE", words: [
+            "in", "on", "at", "near", "by", "behind",
+        ]),
+        (name: "SEQUENCE_DETS", words: [
+            "a", "an", "the", "his", "her", "my", "your", "their",
+        ]),
+        (name: "SEQUENCE_HOMOGRAPHS", words: [
+            "duck", "watch", "drink", "fish", "wave", "walk",
+        ]),
+        (name: "PEEL_WH", words: [
+            "what", "who", "whom", "whose", "where", "when", "why", "which",
+            "how", "wat",
+        ]),
+        (name: "PEEL_AUX", words: [
+            "do", "does", "did", "is", "are", "am", "was", "were",
+            "have", "has", "had", "can", "could", "will", "would", "shall",
+            "should", "may", "might", "must", "dont", "doesnt", "didnt", "isnt",
+        ]),
+        (name: "PEEL_NO_ADDRESS_AFTER", words: [
+            "a", "an", "the", "my", "your", "his", "her", "its",
+            "our", "their", "this", "that", "these", "those", "some", "any",
+            "no", "every", "each", "one", "of", "to", "for", "with",
+            "from", "by", "in", "on", "at", "about", "like", "as",
+            "and", "or", "but", "good", "best", "old", "new", "dear",
+            "true", "is", "are", "be", "am", "was", "only", "close",
+            "real", "great", "little", "fellow", "other", "another", "own", "special",
+            "loyal", "faithful", "trusted", "bad", "kind", "same", "such", "what",
+            "which", "whose", "first", "last",
+        ]),
+        (name: "PEEL_SUBJECT", words: [
+            "the", "a", "an", "my", "your", "his", "her", "its",
+            "our", "their", "this", "that", "these", "those", "i", "you",
+            "he", "she", "it", "we", "they", "there",
+        ]),
+        (name: "PEEL_PAST", words: [
+            "did", "didnt", "was", "wasnt", "had", "went", "came", "said",
+            "saw", "got", "gave", "took", "made", "found", "told", "left",
+            "met", "sold", "bought", "brought", "knew", "thought", "heard", "lost",
+            "ate", "slept", "kept", "began",
+        ]),
+        (name: "PEEL_AGAIN_IS_TIME", words: [
+            "when", "why", "will", "would", "can", "could", "shall", "should",
+            "may", "might", "must", "see", "meet", "come", "go", "visit",
+            "back", "try",
+        ]),
+        (name: "ANALYZE_BE", words: [
+            "am", "is", "are", "was", "were", "be", "been", "being",
+        ]),
+        (name: "ANALYZE_IGNORE", words: [
+            "please", "very", "really", "just", "also", "too", "here", "again",
+            "still", "even", "indeed",
+        ]),
+        (name: "ANALYZE_PREPS", words: [
+            "against", "alongside", "to", "for", "from", "with", "about", "at",
+            "in", "on", "near", "through", "under", "over", "into", "behind",
+            "beside", "across", "by",
+        ]),
+        (name: "ANALYZE_STOP", words: [
+            "and", "or", "but", "if", "then", "which", "while", "although",
+            "unless",
+        ]),
+        (name: "ANALYZE_PRONOUNS", words: [
+            "i", "me", "you", "he", "him", "she", "her", "it",
+            "they", "them", "we", "us", "someone", "somebody", "anyone", "something",
+            "anything",
+        ]),
+        (name: "ANALYZE_DETS", words: [
+            "the", "a", "an", "this", "that", "these", "those", "my",
+            "your", "his", "their", "our", "its",
+        ]),
+        (name: "FRAME_PREPS", words: [
+            "alongside", "against", "in", "at", "on", "to", "for", "from",
+            "with", "about",
+        ]),
+        (name: "FRAME_DETS", words: [
+            "the", "a", "an", "this", "that", "some", "any",
+        ]),
+        (name: "FRAME_POSS", words: [
+            "my", "your", "his", "our", "their",
+        ]),
+        (name: "FRAME_DAY_WORDS", words: [
+            "today", "yesterday", "tomorrow", "tonight",
+        ]),
+        (name: "FRAME_PRONOUNS", words: [
+            "i", "me", "you", "he", "him", "she", "her", "it",
+            "we", "us", "they", "them", "myself", "something", "anything", "someone",
+            "there", "here",
+        ]),
+        (name: "FRAME_B_TWO_ASKERS", words: [
+            "could you tell me", "can you tell me", "would you tell me", "do you know", "do you remember", "do you happen to know",
+        ]),
+        (name: "FRAME_B_TWO_LINKERS", words: [
+            "however", "moreover", "besides", "anyway", "instead", "otherwise",
+        ]),
+        (name: "LINES_STOCK_PLACES", words: [
+            "here", "there", "anywhere", "around here", "in town", "in the town",
+        ]),
+        (name: "VERDICT_WANTS", words: [
+            "want", "wants", "wanted", "like", "need", "needs", "have", "has",
+            "going", "try", "trying", "hope", "plan",
+        ]),
+        (name: "BIND_LEGACY_PLACES", words: [
+            "at", "in",
+        ]),
+        (name: "ERRORS_PREPOSITIONS", words: [
+            "in", "at", "on", "to", "from", "into", "of", "for",
+            "with", "by",
+        ]),
+        (name: "ERRORS_MODALS", words: [
+            "can", "will", "would", "should", "must", "may", "might", "could",
+            "shall",
+        ]),
+        (name: "ERRORS_NOT_NAMES", words: [
+            "the", "a", "an", "this", "that", "my", "your", "his",
+            "her", "our", "their", "i", "we", "you", "they", "there",
+            "what", "who", "where", "when", "how", "why",
+        ]),
+        (name: "HEDGE_OPENERS", words: [
+            "would you mind", "could you possibly", "would you be so kind", "i was wondering if", "would it be possible", "do you think you could", "i'd appreciate it if",
+        ]),
+        (name: "QUESTION_ASKERS", words: [
+            "do you know", "would you know", "do you happen to know", "do you have any idea", "can you tell me", "could you tell me", "would you tell me", "will you tell me",
+            "can you show me", "could you show me", "can you let me know", "could you let me know", "would you let me know", "could you explain", "i wonder", "i was wondering",
+            "i am wondering", "i would like to know", "i want to know", "i need to know", "i have to know", "i would be glad to know", "tell me", "show me",
+            "let me know", "please tell me", "i would like you to tell me", "i would love to know", "do you remember", "i do not know",
+        ]),
+        (name: "QUESTION_OPERATORS", words: [
+            "cannot", "do", "does", "did", "is", "are", "am", "was",
+            "were", "have", "has", "had", "will", "would", "shall", "should",
+            "can", "could", "may", "might", "must",
+        ]),
+        (name: "SIMPLE_DAY_WORDS", words: [
+            "on day zero", "on day one", "on day two", "on day three", "on day four", "on day five", "on day six", "on day seven",
+            "on day eight", "on day nine", "on day ten", "on day eleven", "on day twelve",
+        ]),
+        (name: "VOICE_YES", words: [
+            "yes", "sure", "of course", "certainly", "agreed",
+        ]),
+        (name: "VOICE_NO", words: [
+            "no", "nope", "no thanks", "no way", "not really",
+        ]),
+        (name: "VOICE_THANKS", words: [
+            "thank you", "thanks", "thanks a lot", "thank you kindly", "many thanks",
+        ]),
+        (name: "VOICE_FAREWELLS", words: [
+            "goodbye", "bye", "take care", "farewell", "see you", "so long",
+        ]),
     ],
     pairs: [
         (name: "QUALITY_WORDS", rows: [

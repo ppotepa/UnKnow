@@ -171,12 +171,9 @@ pub fn key_of(text: &str) -> u64 {
     Hash64::new().bytes(text.as_bytes()).finish()
 }
 
-const PREPOSITIONS: [&str; 10] = ["in", "at", "on", "to", "from", "into", "of", "for", "with", "by"];
-const MODALS: [&str; 9] = ["can", "will", "would", "should", "must", "may", "might", "could", "shall"];
-const NOT_NAMES: [&str; 22] = [
-    "the", "a", "an", "this", "that", "my", "your", "his", "her", "our", "their", "i", "we", "you", "they", "there", "what", "who",
-    "where", "when", "how", "why",
-];
+const PREPOSITIONS: [&str; 10] = word_list!(ERRORS_PREPOSITIONS);
+const MODALS: [&str; 9] = word_list!(ERRORS_MODALS);
+const NOT_NAMES: [&str; 22] = word_list!(ERRORS_NOT_NAMES);
 
 /// The line with one slip undone, for each kind that has a place (packet 6L4, the reader's side), the cheapest
 /// first and at most eight: a regularised past made irregular again ("goed" to "went"), a base form after he,

@@ -133,33 +133,17 @@ pub fn peel_enabled() -> bool {
 /// The most words of a line this layer looks at.
 const MAX_WORDS: usize = 24;
 
-const WH: [&str; 10] = ["what", "who", "whom", "whose", "where", "when", "why", "which", "how", "wat"];
-const AUX: [&str; 24] = [
-    "do", "does", "did", "is", "are", "am", "was", "were", "have", "has", "had", "can", "could", "will", "would", "shall", "should", "may", "might",
-    "must", "dont", "doesnt", "didnt", "isnt",
-];
+const WH: [&str; 10] = word_list!(PEEL_WH);
+const AUX: [&str; 24] = word_list!(PEEL_AUX);
 /// Words after which a single word at the end is no address but a part of the line ("Who is my friend?").
-const NO_ADDRESS_AFTER: [&str; 68] = [
-    "a", "an", "the", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "some", "any", "no", "every", "each", "one",
-    "of", "to", "for", "with", "from", "by", "in", "on", "at", "about", "like", "as", "and", "or", "but", "good", "best", "old", "new", "dear", "true",
-    "is", "are", "be", "am", "was",
-    // "He is a close friend.", "Tom is my only friend.": a word that describes the noun after it
-    "only", "close", "real", "great", "little", "fellow", "other", "another", "own", "special", "loyal", "faithful", "trusted", "bad", "kind", "same",
-    "such", "what", "which", "whose", "first", "last",
-];
+// "He is a close friend.", "Tom is my only friend.": a word that describes the noun after it
+const NO_ADDRESS_AFTER: [&str; 68] = word_list!(PEEL_NO_ADDRESS_AFTER);
 /// Words that begin a subject: after a question word they make the question one that is told ("Tell me where the inn is.").
-const SUBJECT: [&str; 22] = [
-    "the", "a", "an", "my", "your", "his", "her", "its", "our", "their", "this", "that", "these", "those", "i", "you", "he", "she", "it", "we", "they", "there",
-];
+const SUBJECT: [&str; 22] = word_list!(PEEL_SUBJECT);
 /// Past forms that end the sense of "then" as a word of talk, beside "did", "was", "had" and the words in "-ed".
-const PAST: [&str; 28] = [
-    "did", "didnt", "was", "wasnt", "had", "went", "came", "said", "saw", "got", "gave", "took", "made", "found", "told", "left", "met", "sold", "bought",
-    "brought", "knew", "thought", "heard", "lost", "ate", "slept", "kept", "began",
-];
+const PAST: [&str; 28] = word_list!(PEEL_PAST);
 /// Words with which "again" is a time and not a question put again ("When will you come again?").
-const AGAIN_IS_TIME: [&str; 18] = [
-    "when", "why", "will", "would", "can", "could", "shall", "should", "may", "might", "must", "see", "meet", "come", "go", "visit", "back", "try",
-];
+const AGAIN_IS_TIME: [&str; 18] = word_list!(PEEL_AGAIN_IS_TIME);
 
 #[path = "peel/table.rs"]
 mod table;

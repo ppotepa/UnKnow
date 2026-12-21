@@ -82,16 +82,14 @@ pub(super) use self::direct::shifted;
 mod improve;
 pub use self::improve::improve;
 
-const PREPS: [&str; 10] = ["alongside", "against", "in", "at", "on", "to", "for", "from", "with", "about"];
-const DETS: [&str; 7] = ["the", "a", "an", "this", "that", "some", "any"];
+const PREPS: [&str; 10] = word_list!(FRAME_PREPS);
+const DETS: [&str; 7] = word_list!(FRAME_DETS);
 /// The possessive determiners the reader takes as the holder of a thing ("my axe": `Desc.of`, 6L7). "her" is
 /// a pronoun first and is not read as one.
-const POSS: [&str; 5] = ["my", "your", "his", "our", "their"];
+const POSS: [&str; 5] = word_list!(FRAME_POSS);
 /// Words that name a day: they end a noun group before them ("the bread today").
-const DAY_WORDS: [&str; 4] = ["today", "yesterday", "tomorrow", "tonight"];
-const PRONOUNS: [&str; 18] = [
-    "i", "me", "you", "he", "him", "she", "her", "it", "we", "us", "they", "them", "myself", "something", "anything", "someone", "there", "here",
-];
+const DAY_WORDS: [&str; 4] = word_list!(FRAME_DAY_WORDS);
+const PRONOUNS: [&str; 18] = word_list!(FRAME_PRONOUNS);
 
 fn lower(w: &str) -> String {
     w.to_lowercase()

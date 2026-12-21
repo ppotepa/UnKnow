@@ -50,10 +50,10 @@ pub struct Idiom {
 pub const IDIOM_SIZES: [u8; 6] = [5, 5, 5, 5, 6, 2];
 
 const OPENERS: [&str; 5] = ["", "well", "hm", "um", "er"];
-const YES: [&str; 5] = ["yes", "sure", "of course", "certainly", "agreed"];
-const NO: [&str; 5] = ["no", "nope", "no thanks", "no way", "not really"];
-const THANKS: [&str; 5] = ["thank you", "thanks", "thanks a lot", "thank you kindly", "many thanks"];
-const FAREWELLS: [&str; 6] = ["goodbye", "bye", "take care", "farewell", "see you", "so long"];
+const YES: [&str; 5] = word_list!(VOICE_YES);
+const NO: [&str; 5] = word_list!(VOICE_NO);
+const THANKS: [&str; 5] = word_list!(VOICE_THANKS);
+const FAREWELLS: [&str; 6] = word_list!(VOICE_FAREWELLS);
 
 impl Idiom {
     /// The filler said before a statement, if the speaker has one.
