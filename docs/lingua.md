@@ -3391,3 +3391,23 @@ The shortage pilot starts with the existing existential parse. Its typed binding
 - **Families both ways.** `families/binding.rs` rows bind roles for reading and wording alike; "to" and "from" with a place or goods bind Goal and Source and keep the flat place.
 - **Learning.** `learn::describe` makes a local name from the namer's own facts and refuses an unneeded, ambiguous, colliding or invented one; `learn::bind` ties a taught question form to a safe family and changes only its filler, never polarity, modality, role order or quantity.
 - **Measured and untested.** Measured once, on 1d4e71f5: 4230 of 4333 tests passed; reader, grammar and form coverage was not measured separately. Written and unverified (R5.1): tests for search budget edges, the standing table, partial turns, past and modal tense in short rules, the open participant of a said line, word variants (gotten, lain, learnt, proven) and repair requests. Untested claims: that "See you later!" is read as a farewell again, that "who runs it" gives the keeper (data missing), that "Who asked you?" is answered.
+
+### 22.22 Meaning of a construction as data (design and code, 2026-12-21; not compiled and tested)
+
+A construction states what it means in the grammar text, so a new wording of a known meaning is data and a test. The grammar crate keeps the lines as text; the English adapter compiles them once, when the grammar is loaded, and checks roles, classes and capture paths against the MCL legend. `means` stays for rows not yet converted.
+
+```
+meaning  ACT EVENT [neg]                 the act and the root event of the message
+bind     ROLE <- PATH : CLASS[|CLASS] [opt]   a role filled from a capture; PATH is labels from the construction's root
+fixed    ROLE = unknown|speaker|addressee|asked
+require  PATH = "word"                   a word the capture must be
+direction input|output|both|lossy REASON
+```
+
+- **Captures.** `Tree::capture(of, path)` follows labels from the owning node and returns missing, one or many; no first match anywhere in the tree.
+- **Result.** Lowering gives a meaning, no match, a conflict between materially different meanings, an incomplete meaning with its open roles, or a refusal. A conflict never picks the first candidate.
+- **One budget per turn.** Every search of one listener turn, children of a composition included, debits one account; the first stop is kept.
+- **Selectors.** `mcl::select` reads the root event, a role and a wish over an event; Town projections (`Purchase`, `Issuer`) are built from them and from no English.
+- **Switches.** The new routes sit behind thread switches (`graph::bind::set_native`, `read::set_graph_first`, `answers::projection::set_native`); the older readers, `Form` and the composer's own table stay as named bridges until a shadow comparison retires them.
+- **Data.** The lexicon and the valency are text files (`languages/en/lexicon.txt`, `valency.txt`) that `build.rs` turns into the same constant tables; words of the world packs overlay them.
+- **Focus.** "only", "still" and a cleft are kept as focus of the move, not in MCL; where nothing keeps them the loss is reported.
