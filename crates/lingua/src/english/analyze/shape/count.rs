@@ -87,3 +87,12 @@ fn shape_count() {
     }
     std::fs::write(out, text).unwrap();
 }
+
+#[test]
+#[ignore = "a probe: PROBE lines split by |"]
+fn turn_probe() {
+    let cx = LanguageContext::everything();
+    for l in std::env::var("PROBE").unwrap_or_default().split('|') {
+        println!("TP {l:?} => {:?}", super::turn_message(l, &cx).map(|m| m.spell()));
+    }
+}
