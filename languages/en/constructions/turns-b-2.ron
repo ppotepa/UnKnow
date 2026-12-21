@@ -7,6 +7,12 @@ GrammarFile(
             name: "met-resident",
             seq: "MeetSomeone:event NamedPerson:patient MeetingTime:time? END",
             means: "met-person",
+            meaning: (
+                head: "AskIf Meet",
+                bind: [(role: "patient", from: "patient", read: "Name"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["event"],
+            ),
             examples: ["Have you met Rila?", "Did you meet Rila Wold yesterday?"],
         ),
         Construction(
@@ -122,12 +128,22 @@ GrammarFile(
             name: "change-profession",
             seq: "\"actually\":link \"what\" \"do\" \"you\":worker \"do\" END",
             means: "ask-occupation",
+            meaning: (
+                head: "AskWh Do",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["link", "worker"],
+            ),
             examples: ["Actually, what do you do?"],
         ),
         Construction(
             name: "another-name",
             seq: "\"and\":link? \"your\" \"name\":topic END(q)",
             means: "ask-name",
+            meaning: (
+                head: "AskWh Have",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["link", "topic"],
+            ),
             examples: ["And your name?", "Your name?"],
         ),
         Construction(
@@ -146,6 +162,11 @@ GrammarFile(
             name: "need-help",
             seq: "\"is\" \"anyone\":person Trouble:state END",
             means: "ask-who-needs-help",
+            meaning: (
+                head: "AskIf Need",
+                fixed: [(role: "agent", value: "desc Person"), (role: "theme", value: "desc Help")],
+                ignore: ["person", "state"],
+            ),
             examples: ["Is anyone in trouble?"],
         ),
         Construction(
@@ -158,6 +179,11 @@ GrammarFile(
             name: "calendar-day",
             seq: "\"what\" \"is\" \"today\":day \"'s\" \"date\":topic END",
             means: "ask-calendar",
+            meaning: (
+                head: "AskWh Be",
+                fixed: [(role: "theme", value: "desc Day given"), (role: "quality", value: "asked")],
+                ignore: ["day", "topic"],
+            ),
             examples: ["What is today's date?"],
         ),
         Construction(
@@ -175,6 +201,12 @@ GrammarFile(
             name: "topic-knowledge",
             seq: "\"what\" \"do\" \"you\":knower \"know\" \"about\" Ware:topic END",
             means: "knowledge",
+            meaning: (
+                head: "Request Tell",
+                bind: [(role: "topic", from: "topic", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
+                ignore: ["knower"],
+            ),
             examples: ["What do you know about iron?"],
         ),
         // Only the final detail can be proposed as a spelling repair. The

@@ -1,0 +1,83 @@
+// Constructions from turns-2.txt, part 1 (continued: what was given, paid and asked before).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Construction(
+            name: "memory-ask",
+            seq: "PastAsk:event \"you\":recipient? AskTopic:subject RelativeDay:time? END",
+            means: "past-ask",
+            meaning: (
+                head: "AskIf Ask t=past",
+                ignore: ["event", "recipient"],
+                bind: [(role: "topic", from: "subject.topic", read: "Ref"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["Did I ask about bread yesterday?"],
+        ),
+        Construction(
+            name: "memory-ask-what",
+            seq: "\"what\":question PastAsk:event \"you\":recipient? \"about\" END",
+            means: "past-ask",
+            meaning: (
+                head: "AskWh Ask t=past",
+                ignore: ["question", "event", "recipient"],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee"), (role: "topic", value: "asked")],
+            ),
+            examples: ["What did I ask about?"],
+        ),
+        Rule(name: "PastGive", alts: ["\"did\" \"not\":negative? \"i\":agent \"give\"", "\"have\" \"not\":negative? \"i\":agent \"given\""]),
+        Construction(
+            name: "memory-give",
+            seq: "PastGive:event \"you\":recipient \"any\"? Ware:goods \"yet\"? END",
+            means: "past-give",
+            meaning: (
+                head: "AskIf Give t=past",
+                bind: [(role: "theme", from: "goods", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+                ignore: ["event", "recipient"],
+            ),
+            examples: ["Have I given you any wood yet?", "Haven't I given you any wood yet?"],
+        ),
+        Rule(name: "PastLoan", alts: ["\"did\" \"you\":agent \"lend\"", "\"have\" \"you\":agent \"lent\""]),
+        Construction(
+            name: "memory-loan",
+            seq: "PastLoan:event \"me\":recipient Ware:goods RelativeDay:time? END",
+            means: "past-loan",
+            meaning: (
+                head: "AskIf Lend t=past",
+                ignore: ["event", "recipient"],
+                bind: [(role: "theme", from: "goods", read: "Ref"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
+            ),
+            examples: ["Did you lend me a hammer today?"],
+        ),
+        Rule(name: "PastPay", alts: ["\"did\" \"i\":agent \"pay\"", "\"have\" \"i\":agent \"paid\""]),
+        Construction(
+            name: "memory-pay",
+            seq: "PastPay:event \"you\":recipient RelativeDay:time? END",
+            means: "past-pay",
+            meaning: (
+                head: "AskIf Pay t=past",
+                ignore: ["event", "recipient"],
+                bind: [(role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["Did I pay you?"],
+        ),
+        Construction(
+            name: "previous-meeting",
+            seq: "\"have\" \"we\":participants \"met\" \"before\":time? END",
+            means: "past-meeting",
+            meaning: (
+                head: "AskIf Meet t=past a=done",
+                ignore: ["participants", "time"],
+                fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")],
+            ),
+            examples: ["Have we met before?"],
+        ),
+        Rule(name: "MeetSomeone", alts: ["\"have\" \"you\":agent \"ever\"? \"met\"", "\"did\" \"you\":agent \"meet\""]),
+        Rule(name: "MeetingTime", alts: ["\"before\"", "\"today\":today", "\"yesterday\":yesterday"]),
+        Rule(name: "NamedPerson", alts: ["NAME NAME?"]),
+    ],
+)

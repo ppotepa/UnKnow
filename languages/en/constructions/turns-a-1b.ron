@@ -1,0 +1,119 @@
+// Constructions from turns.txt, part 1 (continued: refusals, deferrals, news, the story).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "NoDeal", alts: ["\"no\" Thanks", "\"no\" \"deal\"", "\"never\" \"mind\" \"then\""]),
+        Construction(
+            name: "withdraw",
+            seq: "NoDeal:refusal END",
+            means: "withdraw",
+            meaning: (
+                head: "Refuse graph n0 En unknown",
+                ignore: ["refusal"],
+            ),
+            examples: ["No, thanks."],
+        ),
+        Rule(name: "Deferral", alts: ["\"tomorrow\"", "\"later\""]),
+        Construction(
+            name: "deferred-pay",
+            seq: "May \"pay\" \"you\"? Deferral:time END",
+            means: "credit",
+            meaning: (
+                head: "AskIf Pay t=fut m=can",
+                ignore: ["May"],
+                bind: [(role: "time", from: "time", read: "Word(Time)")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["Can I pay tomorrow?"],
+        ),
+        Construction(
+            name: "cannot-pay",
+            seq: "\"i\" \"can\" \"not\":negative \"pay\" \"today\":time END",
+            means: "cannot-pay",
+            meaning: (
+                head: "Assert Pay neg t=now m=can",
+                ignore: ["negative"],
+                bind: [(role: "time", from: "time", read: "Word(Time)")],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            examples: ["I can't pay today."],
+        ),
+        // Requests for another report only range over reports the listener can make.
+        Rule(name: "Talk", alts: ["\"news\"", "\"gossip\"", "\"rumours\"", "\"rumors\""]),
+        Construction(
+            name: "news-in-town",
+            seq: "\"any\" Talk:topic Around? END",
+            means: "news",
+            meaning: (
+                head: "AskIf Exist t=now a=state",
+                ignore: ["topic", "Around"],
+                fixed: [(role: "agent", value: "desc News")],
+            ),
+            examples: ["Any gossip around here?"],
+        ),
+        Construction(
+            name: "continue-report",
+            seq: "\"tell\" \"me\" \"more\" END",
+            means: "continue",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+            ),
+            examples: ["Tell me more."],
+        ),
+        // Short questions about a story told earlier in the talk. Each needs that story; none has a subject of its own.
+        Rule(name: "Whole", alts: ["\"that\"", "\"it\""]),
+        Construction(
+            name: "story-and-then",
+            seq: "\"and\" \"then\" END",
+            means: "story-next",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+            ),
+            examples: ["And then?"],
+        ),
+        Construction(
+            name: "story-what-next",
+            seq: "\"what\" \"happened\" \"next\" END",
+            means: "story-next",
+            meaning: (
+                head: "AskWh graph n0 Ev Happen topic:n1 t:past | n1 En asked",
+            ),
+            examples: ["What happened next?"],
+        ),
+        Construction(
+            name: "story-go-on",
+            seq: "\"go\" \"on\" END",
+            means: "story-next",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+            ),
+            examples: ["Go on."],
+        ),
+        Construction(
+            name: "story-what-else",
+            seq: "\"what\" \"else\" END",
+            means: "story-next",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+            ),
+            examples: ["What else?"],
+        ),
+        Construction(
+            name: "story-first",
+            seq: "\"what\" \"was\" \"the\" \"first\" \"thing\" END",
+            means: "story-first",
+            meaning: (
+                head: "AskWh Be",
+                fixed: [(role: "theme", value: "desc Thing given"), (role: "quality", value: "asked")],
+            ),
+            examples: ["What was the first thing?"],
+        ),
+        Construction(
+            name: "story-last",
+            seq: "\"what\" \"was\" \"the\" \"last\" \"thing\" END",
+            means: "story-last",
+            examples: ["What was the last thing?"],
+        ),
+    ],
+)
