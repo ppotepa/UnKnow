@@ -112,6 +112,15 @@ fn make_word(t: &Tok, cx: &LanguageContext) -> W {
     w.vb = hit.verb.filter(|(c, _)| known(*c));
     let in_lexicon = hit.noun.is_some() || hit.verb.is_some();
     w.cls = by_class && !w.fw && (w.nn.is_some() || w.vb.is_some());
+    // A noun that is a word of an entry of the world's files is no word known by its class: the entry says what it is, and the
+    // reader of clauses reads it as that entry (`worldread::read_noun`); this parser has no place for an entry, so the word
+    // stays unread here and the reading of the clause replaces the line's reading.
+    if w.cls && w.vb.is_none() && super::worldread::entry_noun(&t.t) {
+        w.cls = false;
+        w.nn = None;
+        w.unk = true;
+        return w;
+    }
     if !w.fw {
         if in_lexicon {
             w.unk = w.nn.is_none() && w.vb.is_none();

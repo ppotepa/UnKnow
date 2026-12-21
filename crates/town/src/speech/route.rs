@@ -175,13 +175,12 @@ impl Chat {
             // A plausible first reading may still need a role or a choice of referent.
             let understood = clear && !blurred && a.missing.is_empty() && !a.ambiguous_ref && a.seq.tie().is_none();
             if player && self.organic.turns && self.turns.walking(s.who, u.speaker, now) {
-                // One who has said it must go still answers a line put to it once ("Another time, perhaps."), never silence.
-                let put_to_it = a.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskIf | Act::AskWh(_) | Act::Request));
-                if addressed && understood && (reading.independent || put_to_it || matches!(reading.dialogue, reply::Dialogue::Invite { .. })) {
-                    self.turns.decline_once(s.who, u.speaker, now, u.id);
-                } else if addressed && understood {
-                    if let Some(act @ (Act::Farewell | Act::Thank)) = a.readings.first().map(|r| r.utt.act) {
-                        self.turns.part_once(s.who, u.speaker, now, u.id, act == Act::Thank);
+                // One who has said it must go still answers each line put to it, once and shortly: a thanks or a
+                // farewell with its courtesy, any other line with the acknowledgement of one it cannot stay for.
+                if addressed {
+                    match a.readings.first().map(|r| r.utt.act).filter(|act| understood && matches!(act, Act::Farewell | Act::Thank)) {
+                        Some(act) => self.turns.part_once(s.who, u.speaker, now, u.id, act == Act::Thank),
+                        None => self.turns.decline_once(s.who, u.speaker, now, u.id),
                     }
                 }
                 out.push(Delivery { listener: s.who, reach: Reach::Ignored, understood: false, heard: text });

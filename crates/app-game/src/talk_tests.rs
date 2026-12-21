@@ -59,7 +59,8 @@ fn a_greeting_typed_in_the_tavern_is_kept_byte_for_byte_and_answered_in_time() {
     assert_eq!(said_line.2.as_bytes(), words.as_bytes());
     let fresh = |g: &Game| thread(g).into_iter().filter(|l| !before.contains(l)).collect::<Vec<_>>();
     let mut answered = None;
-    for _ in 0..120 {
+    // The view holds a reply back by up to `HOLD_MAX` frames before it shows in the thread.
+    for _ in 0..12 + crate::bubbles::HOLD_MAX {
         if fresh(&g).iter().any(|l| l.0 == Source::Heard) {
             answered = Some(g.sim.now().since(said_at));
             break;
@@ -67,7 +68,7 @@ fn a_greeting_typed_in_the_tavern_is_kept_byte_for_byte_and_answered_in_time() {
         g.step();
     }
     let waited = answered.expect("nobody answered within two game minutes");
-    assert!(waited <= 12, "the reply took {waited} game seconds");
+    assert!(waited <= 12 + crate::bubbles::HOLD_MAX, "the reply took {waited} game seconds");
     // Every reply is by someone in the room, and nothing but words and what can be seen is in the thread.
     for (source, who, text) in fresh(&g).iter().filter(|l| l.0 != Source::Said).cloned() {
         assert!(matches!(source, Source::Heard | Source::Saw), "{source:?}");

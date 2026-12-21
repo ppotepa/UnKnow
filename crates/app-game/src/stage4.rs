@@ -37,7 +37,7 @@ fn the_store_keeper_is_a_target_indoors_and_sells() {
     let (x, y) = g.feet(keeper);
     (g.x, g.y) = (x, y + g.tile);
     assert_eq!(g.target(), Some(Target::Person(keeper)));
-    assert_eq!(g.offers(Target::Person(keeper)), vec![Offer::Talk, Offer::Trade, Offer::GiveBread]);
+    assert_eq!(g.offers(Target::Person(keeper)), vec![Offer::Talk, Offer::Trade, Offer::GiveBread, Offer::GiveHide]);
     g.begin_trade(keeper);
     let (item, _) = g.soc.goods[keeper.index()].items()[0];
     let had = g.soc.goods[g.player.index()].count(item);

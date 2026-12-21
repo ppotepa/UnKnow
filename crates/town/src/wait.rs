@@ -23,13 +23,13 @@ use crate::{Ctx, Life};
 /// sixth of the walking pace, where a desk second is a game minute. The coordinator's
 /// provisional answer to an open question of `docs/gameplay.md`.
 pub const DESK_SECOND: u32 = 10;
-/// The shortest and the longest wait, in game seconds (6 and 60 desk seconds).
-pub const FLOOR: u32 = 6 * DESK_SECOND;
+/// The shortest and the longest wait, in game seconds (12 and 60 desk seconds).
+pub const FLOOR: u32 = 12 * DESK_SECOND;
 pub const CEILING: u32 = 60 * DESK_SECOND;
 /// Restlessness shows at this share, in percent, of the current wait.
 pub const RESTLESS_AT: u32 = 60;
 /// Each line the player says shortens the next wait to this percent (never below `FLOOR`).
-pub const SHRINK: u32 = 85;
+pub const SHRINK: u32 = 92;
 
 /// What the formula reads about the person addressed, in the prototype's ranges.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -87,7 +87,7 @@ impl Person {
 /// openness, discipline, familiarity and trust, and a tenth of liking (liking and trust
 /// count against when below zero). Take away an eighth of irritability, a tenth of
 /// anxiety, a twelfth of suspicion and a twentieth of neuroticism. A busy person keeps two
-/// thirds. Held between 6 and 60, then times `DESK_SECOND`.
+/// thirds. Held between 12 and 60, then times `DESK_SECOND`.
 pub fn patience(p: &Person) -> u32 {
     let mut s: i32 = 20;
     s += p.sociability as i32 / 10;
@@ -104,7 +104,7 @@ pub fn patience(p: &Person) -> u32 {
     if p.busy {
         s = s * 2 / 3;
     }
-    s.clamp(6, 60) as u32 * DESK_SECOND
+    s.clamp((FLOOR / DESK_SECOND) as i32, 60) as u32 * DESK_SECOND
 }
 
 /// How the person addressed is, as the player can see it.
@@ -212,6 +212,15 @@ impl Wait {
         self.lines += 1;
     }
 
+    /// The player is typing a line: the wait starts again at its present length.
+    fn held(&mut self, now: GameTime) {
+        if self.mood == Mood::Leaving {
+            return;
+        }
+        self.since = now;
+        self.mood = Mood::Attending;
+    }
+
     fn hash_into(&self, h: &mut Hash64) {
         h.bytes(b"wait").u32(self.who.0).u32(self.with.0).u32(self.length).u64(self.since.0).u64(self.began.0);
         h.u8(self.mood as u8).u32(self.lines);
@@ -249,6 +258,16 @@ impl Life {
         if let Some(w) = self.wait.as_mut() {
             w.spoke(now);
         }
+    }
+
+    /// The player typed a character in the box of the talk: the wait of the person held starts again at
+    /// its present length, and what a resident owes the player of its own question (a prompt, a closing)
+    /// is put off, so that a line being typed is not met with "Well?". An input like a line said.
+    pub fn talk_typing(&mut self, player: PersonId, now: GameTime) {
+        if let Some(w) = self.wait.as_mut() {
+            w.held(now);
+        }
+        self.chat.typing(player, now);
     }
 
     /// Looks at the wait now: the town may have called the person away, or the wait may
@@ -360,10 +379,10 @@ mod tests {
     }
 
     #[test]
-    fn each_line_shortens_the_next_wait_to_85_percent_down_to_the_floor() {
+    fn each_line_shortens_the_next_wait_to_92_percent_down_to_the_floor() {
         let mut w = Wait { who: PersonId(1), with: PersonId(9), length: CEILING, since: GameTime(0), began: GameTime(0), mood: Mood::Restless, lines: 0 };
         w.spoke(GameTime(400));
-        assert_eq!((w.length, w.since, w.mood, w.lines), (CEILING * 85 / 100, GameTime(400), Mood::Attending, 1));
+        assert_eq!((w.length, w.since, w.mood, w.lines), (CEILING * SHRINK / 100, GameTime(400), Mood::Attending, 1));
         for _ in 0..40 {
             w.spoke(GameTime(400));
         }

@@ -30,6 +30,12 @@ impl crate::bridge::Speaking for crate::english::port::English<'_> {
         lead::leaving(why)
     }
     fn trouble_question(&self, t: &Trouble, line: &str) -> Option<String> {
+        // A word asked about is a whole word of the line as typed: a span that cuts one names nothing.
+        if let crate::english::graph::verdict::Kind::Unknown { span, .. } = &t.kind {
+            if !crate::english::clarify::on_boundaries(line, *span) {
+                return None;
+            }
+        }
         crate::english::graph::verdict::question(t, line)
     }
 }

@@ -165,7 +165,7 @@ impl Chat {
                 self.convs[ci].members.iter().find(|m| m.who == p.me).map_or(100, |m| m.engagement)
             });
             let debts = self.debts_between(p.me, p.speaker, now, g.living);
-            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), prev_name: self.facts.superseded_name(p.me, p.speaker, p.heard_at), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, peel: organic && self.organic.peel, trace: stage_trace.as_ref() };
+            let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), prev_name: self.facts.superseded_name(p.me, p.speaker, p.heard_at), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, peel: organic && self.organic.peel, offers: &self.offers, trace: stage_trace.as_ref() };
             // Only the reply to the line itself is traced, not the answers owed to its earlier questions.
             let tr_earlier = tr.without_stage_trace();
             let seed = g.sim.world().params.seed;
@@ -259,14 +259,19 @@ impl Chat {
             Some(d) => self.settle_deed(&p, d, key, now, gm, &mut plan, &mut parts, main),
             None => None,
         };
-        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival } =
+        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival, hesitation } =
             self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete, mend.as_ref().map(|m| m.meta));
         if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
             done.push("text", text.clone());
             lab.trace = Some(done);
         }
         let direct = plain && recalled.is_none() && p.report == Report::None && deed.is_none();
+        let unled = text.clone();
         let episode = self.word_episode(&p, ci, now, gm, from, &plan, &cx, &mut text, direct, worded);
+        // One hesitation, before the first sentence of a statement, and none where a lead-in (a repeat, a memory) stands first.
+        if text == unled && !p.before.greet && !repaired && !worded && parts.first().is_some_and(|part| part.said.plan.utt.act == Act::Assert && part.said.plan.register != lingua::marks::Register::Curt) {
+            text = self.language.hesitated(&hesitation, &text);
+        }
         // A report changes only the wording. Replaying a price as the current plan would issue a new quote.
         let mut recalled_question = quoted_pair;
         if let Some(line) = recalled.filter(|_| plain) {

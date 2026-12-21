@@ -15,6 +15,27 @@ use world::{Activity, Kin};
 use super::me::Me;
 use crate::speech::Ground;
 
+mod fears;
+mod feelings;
+mod day;
+mod likes;
+mod people;
+mod safety;
+pub(crate) mod wants;
+#[cfg(test)]
+mod tests;
+
+/// What each kind of fact reads: who answers, who asks, when, the town, and how the one who answers is (`Me`).
+struct Cx<'a> {
+    me: PersonId,
+    asker: PersonId,
+    now: GameTime,
+    g: &'a Ground<'a>,
+    state: &'a Me,
+    /// Reserved and hardly knowing the asker: feelings, fears, people and likes are kept to oneself.
+    private: bool,
+}
+
 /// Keeps a line when its message says all of it and is valid, with the speaker and the asker bound to their ids.
 fn keep(out: &mut Vec<Message>, say: Say, me: PersonId, asker: PersonId) {
     if !say.lossless() {
@@ -72,5 +93,13 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
         };
         keep(&mut out, Say::new(Act::Assert, pred).agent(Np::Speaker).ongoing().place(site(slot.place)), me, asker);
     }
+    let cx = Cx { me, asker, now, g, state: &state, private };
+    wants::add(&mut out, &cx);
+    feelings::add(&mut out, &cx);
+    fears::add(&mut out, &cx);
+    people::add(&mut out, &cx);
+    day::add(&mut out, &cx);
+    safety::add(&mut out, &cx);
+    likes::add(&mut out, &cx);
     out
 }

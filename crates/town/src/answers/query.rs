@@ -424,6 +424,7 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
         held::held(q, question, &mut found);
     }
     requested(q, question, &mut found);
+    for f in super::offers::facts(q) { if matches(q, question, &f.message) { push(&mut found, 3, f); } }
     found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
     found.into_iter().map(|(_, _, _, f)| f).collect()
 }

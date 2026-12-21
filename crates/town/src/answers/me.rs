@@ -9,6 +9,14 @@ use world::Activity;
 
 use crate::speech::Ground;
 
+/// Sadness, anger and fear (percent) from which one is sad, angry or afraid. `own::feel` and the facts of
+/// `selfmodel` read the same bar.
+pub const FEELING_AT: u8 = 40;
+/// Anxiety (percent) from which one is uneasy; below it, with no anger or fear, one is calm.
+pub const UNEASY_AT: u8 = 50;
+/// Taking chances (`Character::risk`) below which one is fearful: the middle of the scale is 50 and changes nothing.
+pub const FEARFUL_RISK_BELOW: u8 = 35;
+
 /// The facts of one resident at one moment, read once.
 pub struct Me {
     pub hour: u32,
@@ -80,6 +88,38 @@ impl Me {
     /// Past the hour when one is about (the same bar `how_i_am` uses for "I want to sleep").
     pub fn late(&self) -> bool {
         !(5..22).contains(&self.hour)
+    }
+
+    pub fn sad(&self) -> bool {
+        self.sadness >= FEELING_AT
+    }
+
+    pub fn angry(&self) -> bool {
+        self.anger >= FEELING_AT
+    }
+
+    pub fn afraid(&self) -> bool {
+        self.fear >= FEELING_AT
+    }
+
+    /// Uneasy in mind: fear or anxiety over the bar.
+    pub fn uneasy(&self) -> bool {
+        self.afraid() || self.anxiety >= UNEASY_AT
+    }
+
+    /// No worry, anger or fear over the bars.
+    pub fn calm(&self) -> bool {
+        self.anxiety < UNEASY_AT && self.anger < FEELING_AT && self.fear < FEELING_AT
+    }
+
+    /// Glad: calm, fed and not past the hour.
+    pub fn glad(&self) -> bool {
+        self.calm() && !self.hungry() && !self.late()
+    }
+
+    /// One who takes few chances is afraid of what is dangerous even when nothing frightens them now.
+    pub fn fearful(&self) -> bool {
+        self.character.risk < FEARFUL_RISK_BELOW
     }
 
     /// A reserved person: wary, or one who goes alone. Private questions get less from them.
