@@ -275,6 +275,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Cost t=@x a=state",
+                direction: Both,
                 bind: [(role: "theme", from: "S", read: "Thing|Material")],
                 fixed: [(role: "amount", value: "asked")],
                 require: [(at: "QUANT", words: ["much"])],

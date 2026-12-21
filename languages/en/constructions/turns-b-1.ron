@@ -30,6 +30,7 @@ GrammarFile(
             means: "glad",
             meaning: (
                 head: "Assert Feel t=now a=state",
+                direction: Both,
                 fixed: [(role: "agent", value: "speaker"), (role: "quality", value: "desc Happy")],
             ),
             examples: ["Glad to hear it."],
@@ -157,6 +158,7 @@ GrammarFile(
             means: "duration",
             meaning: (
                 head: "AskWh Go t=now",
+                direction: Both,
                 bind: [(role: "goal", from: "destination", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "time", value: "asked")],
             ),
@@ -403,6 +405,7 @@ GrammarFile(
             means: "hours",
             meaning: (
                 head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
                 ignore: ["worker"],
                 fixed: [(role: "theme", value: "addressee")],
                 require: [(at: "time", words: ["now"], opt: true)],

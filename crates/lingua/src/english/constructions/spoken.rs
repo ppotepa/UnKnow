@@ -100,22 +100,140 @@ struct Row {
     spec: Spoken,
 }
 
-/// Whether the construction's recipe lines say `direction both` or `direction output`.
+thread_local! {
+    /// A construction the check of speaking treats as if its recipe said `direction both` (see [`say_forced`]).
+    static FORCED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Whether the construction's recipe lines say `direction both` or `direction output`, or the check forces it.
 fn says(c: &Construction) -> bool {
-    c.semantics.iter().any(|line| {
+    forced(c) || c.semantics.iter().any(|line| {
         let mut words = line.split_whitespace();
         words.next() == Some("direction") && matches!(words.next(), Some("both" | "output"))
     })
 }
 
+/// Whether the check of speaking forces this construction to say `direction both`.
+fn forced(c: &Construction) -> bool {
+    FORCED.with(|f| f.borrow().as_deref() == Some(c.name.as_str()))
+}
+
 fn row_of(c: &Construction) -> Option<Row> {
-    let recipe = bind::compile(c).ok()??;
+    let recipe = if forced(c) {
+        // the recipe as if its lines said `direction both` (a line already there is replaced)
+        let mut t = c.clone();
+        let lines: Vec<(String, usize)> = t.semantics.iter().cloned().zip(t.semantics_lines.iter().copied().chain(std::iter::repeat(0))).filter(|(l, _)| l.split_whitespace().next() != Some("direction")).collect();
+        (t.semantics, t.semantics_lines) = lines.into_iter().unzip();
+        t.semantics.push("direction both".to_string());
+        t.semantics_lines.push(0);
+        bind::compile(&t).ok()??
+    } else {
+        bind::compile(c).ok()??
+    };
     Some(Row { id: c.name.clone(), items: items(&c.seq)?, spec: bind::spoken(&recipe)? })
 }
 
 /// The rows of the loaded grammar that can be said, in the order of the text.
 fn rows() -> Vec<Row> {
     graph::with_grammar(|g| g.constructions().iter().filter(|c| says(c)).filter_map(row_of).collect()).unwrap_or_default()
+}
+
+/// What the rows said of a message when one construction was forced to say `direction both`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Spoke {
+    /// The text and the construction that gave it.
+    Text(String, String),
+    /// A row met the message and could not be filled: the construction and the item.
+    Unfilled(String, String),
+    /// No row met the message (or the forced row has no recipe that can be said): the reason.
+    NoRow(String),
+}
+
+const CHART: &str = include_str!(concat!(env!("OUT_DIR"), "/en/grammar.txt"));
+const QUESTIONS: &str = include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"));
+const TURNS: &str = include_str!(concat!(env!("OUT_DIR"), "/en/turns.txt"));
+const TURNS_MEANING: &str = include_str!(concat!(env!("OUT_DIR"), "/en/turns-meaning.txt"));
+
+/// The grammar texts that hold constructions with recipes, as the chart reads them: the chart, the family questions, and the
+/// dialogue grammar with its recipe blocks (`turns-meaning.txt`) joined to its constructions. For the check of speaking.
+pub fn grammar_sources() -> Vec<(&'static str, String)> {
+    let mut recipes: Vec<(&str, Vec<&str>)> = Vec::new();
+    for line in TURNS_MEANING.lines() {
+        match line.strip_prefix("recipe ") {
+            Some(name) => recipes.push((name.trim(), Vec::new())),
+            None => {
+                if let Some((_, lines)) = recipes.last_mut() {
+                    lines.push(line);
+                }
+            }
+        }
+    }
+    let mut turns = String::new();
+    let mut open: Option<&str> = None;
+    let close = |turns: &mut String, name: Option<&str>| {
+        if let Some((_, lines)) = name.and_then(|n| recipes.iter().find(|(r, _)| *r == n)) {
+            for l in lines {
+                turns.push_str(l);
+                turns.push('\n');
+            }
+        }
+    };
+    for line in TURNS.lines() {
+        if !line.starts_with(' ') {
+            close(&mut turns, open.take());
+            open = line.strip_prefix("construction ").map(str::trim);
+        }
+        turns.push_str(line);
+        turns.push('\n');
+    }
+    close(&mut turns, open);
+    vec![("grammar.txt", CHART.to_string()), ("questions.txt", QUESTIONS.to_string()), ("turns.txt", turns)]
+}
+
+/// Runs `f` with the grammar text as the one this thread reads with, and gives the thread its own grammar back after.
+pub fn with_text<R>(text: &str, f: impl FnOnce() -> R) -> Result<R, String> {
+    graph::install(Some(graph::prepare(text)?));
+    let got = f();
+    graph::install(None);
+    Ok(got)
+}
+
+/// The constructions with a recipe that have examples and are not made from a template: name and examples, in the order
+/// of the text.
+pub fn recipe_examples() -> Vec<(String, Vec<String>)> {
+    graph::with_grammar(|g| {
+        g.constructions()
+            .iter()
+            .filter(|c| c.template.is_none() && !c.examples.is_empty() && c.semantics.iter().any(|l| l.starts_with("meaning")))
+            .map(|c| (c.name.clone(), c.examples.clone()))
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// Says the message from the rows that say `direction both|output` and from the construction `forced`, as if its recipe
+/// said `direction both`; the first row of the text that fits and can be filled wins, as in [`construct`].
+pub fn say_forced(m: &Message, who: &Who, forced: &str) -> Spoke {
+    FORCED.with(|f| *f.borrow_mut() = Some(forced.to_string()));
+    let all = rows();
+    FORCED.with(|f| *f.borrow_mut() = None);
+    if !all.iter().any(|r| r.id == forced) {
+        return Spoke::NoRow("the recipe cannot be said".to_string());
+    }
+    let b = B { m, who };
+    let mut unfilled: Option<(String, String)> = None;
+    for row in &all {
+        let Some(hit) = meets(&row.spec, m) else { continue };
+        match fill(row, &b, &hit) {
+            Ok(t) => return Spoke::Text(t, row.id.clone()),
+            Err(why) if unfilled.is_none() || row.id == forced => unfilled = Some((row.id.clone(), why)),
+            Err(_) => {}
+        }
+    }
+    match unfilled {
+        Some((row, why)) => Spoke::Unfilled(row, why),
+        None => Spoke::NoRow("no row meets the message".to_string()),
+    }
 }
 
 /// The ids of the rows that can be said.
@@ -207,10 +325,10 @@ fn said(b: &B, id: NodeId, case: Case) -> Option<(Vec<String>, Person, Number)> 
     }
 }
 
-/// The text of the row for the message, when every element of its seq can be filled.
-fn fill(row: &Row, b: &B, hit: &Hit) -> Option<String> {
+/// The text of the row for the message, or the item that could not be filled.
+fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     let (spec, items) = (&row.spec, &row.items);
-    let Some(Node::Ev { attrs, .. }) = b.m.nodes.get(usize::from(hit.ev.0)) else { return None };
+    let Some(Node::Ev { attrs, .. }) = b.m.nodes.get(usize::from(hit.ev.0)) else { return Err("the message has no event".into()) };
     let aux_at = items.iter().position(|i| i.lit.is_none() && AUX.contains(&i.sym.as_str()));
     let verb_at = items.iter().position(|i| i.lit.is_none() && i.sym == "V");
     let subject_role = spec
@@ -231,28 +349,28 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Option<String> {
     // The verb: the event's own when the row has a verb item; the copula when only an auxiliary carries it.
     let be_like = matches!(legend::name_of(spec.event), "Be" | "Cost");
     let (lemma, group_attrs) = match verb_at {
-        Some(_) if !be_like => (super::simple::verb_lemma(spec.event)?, *attrs),
+        Some(_) if !be_like => (super::simple::verb_lemma(spec.event).ok_or("the verb has no lemma")?, *attrs),
         _ => ("be", crate::mcl::Attrs { aspect: None, modality: crate::mcl::Modality::None, ..*attrs }),
     };
     let only_aux = verb_at.is_none() && aux_at.is_some();
     if only_aux && !be_like && (attrs.modality != crate::mcl::Modality::None || spec.aspect.is_some_and(|a| a != crate::mcl::Aspect::State && a != crate::mcl::Aspect::Ongoing)) {
-        return None;
+        return Err("an auxiliary alone cannot carry this modality or aspect".into());
     }
-    let group = b.verb_group(lemma, &group_attrs, spec.negative, &shape(spec.act, "", "", Kind::Statement), false).ok()?;
-    let said_verb = if aux_at.is_some() || verb_at.is_some() { Some(verb_words(&group, person, number, &kind).ok()?) } else { None };
+    let group = b.verb_group(lemma, &group_attrs, spec.negative, &shape(spec.act, "", "", Kind::Statement), false).map_err(|_| "the verb group cannot be built")?;
+    let said_verb = if aux_at.is_some() || verb_at.is_some() { Some(verb_words(&group, person, number, &kind).map_err(|_| "the verb words cannot be built")?) } else { None };
     // The words of the auxiliary and of the verb.
     let (aux_words, verb_part): (Vec<String>, Vec<String>) = match (&said_verb, aux_at, verb_at) {
         (None, ..) => (Vec::new(), Vec::new()),
         (Some(v), Some(_), Some(_)) => {
-            let at = if question { v.subject_after } else { v.words.len().checked_sub(1)? };
+            let at = if question { v.subject_after } else { v.words.len().checked_sub(1).ok_or("the verb group is empty")? };
             if at == 0 || at >= v.words.len() {
-                return None;
+                return Err("the verb group has no auxiliary to split off".into());
             }
             (v.words[..at].to_vec(), v.words[at..].to_vec())
         }
         (Some(v), Some(_), None) => {
             if question && v.subject_after != v.words.len() {
-                return None;
+                return Err("the verb group has a word after the subject".into());
             }
             (v.words.clone(), Vec::new())
         }
@@ -298,33 +416,36 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Option<String> {
             [] => {
                 if let Some(q) = spec.requires.iter().position(|(p, _)| p.len() == 1 && p[0] == key) {
                     used_requires[q] = true;
-                    out.push(spec.requires[q].1.first()?.clone());
+                    out.push(spec.requires[q].1.first().ok_or("a require holds no word")?.clone());
                 } else if !(item.opt || item.star) {
-                    return None;
+                    return Err(format!("item {key} is bound to no role and no require"));
                 }
             }
             [(role, path, _)] => {
                 let Some(id) = node_of(*role) else { continue };
                 let case = if Some(*role) == subject_role { Case::Subject } else { Case::Object };
-                let (words, ..) = said(b, id, case)?;
+                let (words, ..) = said(b, id, case).ok_or_else(|| format!("item {key}: the filler of {role:?} cannot be said"))?;
                 if path.len() > 2 || (path.len() == 2 && path[1] != "h") {
                     // a phrase: the preposition is the one the row requires at the same place
                     let mut prep = path[..path.len() - 1].to_vec();
                     prep.push("p".to_string());
-                    let q = spec.requires.iter().position(|(p, _)| *p == prep)?;
+                    let q = spec.requires.iter().position(|(p, _)| *p == prep).ok_or_else(|| format!("item {key}: no preposition is required for the phrase"))?;
                     used_requires[q] = true;
-                    out.push(spec.requires[q].1.first()?.clone());
+                    out.push(spec.requires[q].1.first().ok_or("a require holds no word")?.clone());
                 }
                 out.extend(words);
                 used_roles.push(*role);
             }
-            _ => return None,
+            _ => return Err(format!("item {key} is bound to more than one role")),
         }
     }
     // every role the message holds was said, every `require` was met or is optional by being a preposition not needed
     let held_bound: Vec<Role> = hit.roles.iter().map(|(r, _)| *r).filter(|r| spec.binds.iter().any(|(k, _, _)| k == r)).collect();
-    if held_bound.iter().any(|r| !used_roles.contains(r)) || !prepositions_only(spec, &used_requires, hit) {
-        return None;
+    if let Some(r) = held_bound.iter().find(|r| !used_roles.contains(r)) {
+        return Err(format!("the role {r:?} of the message is in no item of the row"));
+    }
+    if !prepositions_only(spec, &used_requires, hit) {
+        return Err("a require was not consumed".into());
     }
     let mark = match (end, spec.act) {
         ('.', Act::AskIf | Act::AskWh) => '?',
@@ -333,7 +454,7 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Option<String> {
     let mut text = out.join(" ");
     let mut chars = text.chars();
     text = chars.next().map(|f| f.to_uppercase().chain(chars).collect()).unwrap_or_default();
-    Some(format!("{text}{mark}"))
+    Ok(format!("{text}{mark}"))
 }
 
 /// Whether every `require` nothing consumed is the preposition of a phrase whose role the message does not hold.
@@ -354,7 +475,7 @@ pub(super) fn construct(m: &Message, who: &Who, _style: Style, reg: Register) ->
     let b = B { m, who };
     rows().iter().find_map(|row| {
         let hit = meets(&row.spec, m)?;
-        fill(row, &b, &hit).map(|t| vec![Piece::Text(t)])
+        fill(row, &b, &hit).ok().map(|t| vec![Piece::Text(t)])
     })
 }
 

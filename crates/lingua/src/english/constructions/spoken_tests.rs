@@ -12,11 +12,17 @@ use crate::mcl::{select, Message};
 const QUESTIONS: &str = include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"));
 const ON: Style = Style { contract: true };
 
+/// The question grammar as it only reads: the rows that say a direction in the package lose that line, so that these tests
+/// choose the speaking rows themselves.
+fn reading_only() -> String {
+    QUESTIONS.lines().filter(|l| !l.trim().starts_with("direction ")).map(|l| format!("{l}\n")).collect()
+}
+
 /// The question grammar with `direction both` under the named construction.
 fn grammar_saying(name: &str) -> String {
     let mut out = String::new();
     let mut inside = false;
-    for line in QUESTIONS.lines() {
+    for line in reading_only().lines() {
         out.push_str(line);
         out.push('\n');
         let t = line.trim();
@@ -81,7 +87,7 @@ fn the_row_says_the_tense_and_the_person_of_the_message() {
 
 #[test]
 fn a_row_that_only_reads_does_not_speak_and_leaves_the_table_whole() {
-    graph::load(QUESTIONS).unwrap();
+    graph::load(&reading_only()).unwrap();
     assert!(spoken_rows().is_empty());
     assert!(text_of(&going("now", "addressee")).is_none());
     assert_eq!(without_row().len(), CONSTRUCTIONS.len());

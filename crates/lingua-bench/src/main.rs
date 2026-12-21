@@ -7,6 +7,8 @@
 //!
 //! `--shadow OUT_DIR [--switch NAME]...` lists what each newer route of the English engine would change (`shadow.rs`).
 //!
+//! `--speak-check [DIR]` says the example of each construction from its own row and writes `speak-check.tsv` (`speak.rs`).
+//!
 //! The time goes to stderr only, so the reports stay stable.
 
 use lingua_bench::{cases_report, check, failing_cases, gate_full, gate_report, gate_strict, probe, reports, slowest, DEFAULT_SLOWEST, write_reports, GATE_READS_BACK_AT_LEAST};
@@ -53,6 +55,19 @@ fn main() -> ExitCode {
                 return match lingua_bench::dump::write_dump(&kind, Path::new(&file)) {
                     Ok(line) => {
                         println!("{line}");
+                        ExitCode::SUCCESS
+                    }
+                    Err(e) => {
+                        eprintln!("lingua-bench: {e}");
+                        ExitCode::from(2)
+                    }
+                };
+            }
+            "--speak-check" => {
+                let out = args.next().unwrap_or_else(|| ".".to_string());
+                return match lingua_bench::speak::run(Path::new(&out)) {
+                    Ok(text) => {
+                        print!("{text}");
                         ExitCode::SUCCESS
                     }
                     Err(e) => {
@@ -156,6 +171,6 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N] | --dump KIND FILE | --shadow OUT_DIR [--switch NAME]...]");
+    eprintln!("usage: lingua-bench [--check | --gate-full | --gate-strict | --probe \"line|line\" | --slowest [N] | --dump KIND FILE | --shadow OUT_DIR [--switch NAME]... | --speak-check [DIR]]");
     ExitCode::from(2)
 }
