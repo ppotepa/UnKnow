@@ -335,6 +335,13 @@ pub(super) enum Form {
 /// The family a view names when it takes the event of whatever verb stands at the path.
 const ANY_VERB: &str = "verb";
 
+/// The family of a verb of the lexicon that names no event of the legend ("dream", "trust"): the event it stands for is the plainest,
+/// `Do`, so that a question about it is read as a question and not left to a reader that takes its words for a statement.
+const UNNAMED_VERB: &str = "unnamed";
+
+/// The family of a verb of the lexicon, whether or not it names an event: the event of the verb when it has one, else `Do`.
+const VERB_OR_DO: &str = "verb-or-do";
+
 /// An event taken from a verb (`@PATH:FAMILY:past|base|any` as the event of the meaning line): the verb at the path, in
 /// the form asked. A named family takes the verb whose view is of the family, and the view must carry the roles. The family
 /// `verb` takes any verb of the lexicon that names an event: its roles must fit one pattern of its valency, or the roles of
@@ -398,8 +405,16 @@ impl View {
                 return None;
             }
             let view = table.view_of(reading.lemma);
+            if self.family == UNNAMED_VERB {
+                return event_of(reading.lemma, view).is_none().then(|| legend::concept("Do")).flatten().filter(|_| roles.iter().all(|r| matches!(r, Role::Agent | Role::Theme | Role::Time)));
+            }
+            if self.family == VERB_OR_DO {
+                return match event_of(reading.lemma, view) {
+                    Some(event) => Some(event).filter(|_| carries(reading.lemma, view, roles)),
+                    None => legend::concept("Do").filter(|_| roles.iter().all(|r| matches!(r, Role::Agent | Role::Theme | Role::Time))),
+                };
+            }
             if self.family == ANY_VERB {
-                return event_of(reading.lemma, view).filter(|_| carries(reading.lemma, view, roles));
             }
             let view = view?;
             (table.family_name(view) == self.family && roles.iter().all(|r| table.carried(view, *r).is_some())).then(|| table.concept(view))

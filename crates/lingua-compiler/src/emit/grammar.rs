@@ -63,6 +63,9 @@ fn block(out: &mut String, kind: &str, b: &Block, with_recipe: bool) {
     if let Some(penalty) = b.penalty {
         field(out, "penalty", &penalty.to_string());
     }
+    if b.first {
+        field(out, "first", "yes");
+    }
     for example in &b.examples {
         field(out, "example", example);
     }

@@ -342,8 +342,11 @@ fn a_line_of_ordinary_talk_is_not_asked_about() {
         let asked = trouble(line, &heard).and_then(|t| question(&t, line));
         assert_eq!(asked, None, "{line}");
     }
-    // "How" asks for no role the clause builder knows, so the chart gives no message rather than a wrong one.
-    assert!(read("How is the harvest?", &cx()).is_none());
+    // "How is X?" asks the quality of the thing (`how-is-thing` of chart-0.ron).
+    let how = read("How is the harvest?", &cx()).expect("how is the harvest is read");
+    let m = crate::english::speech::heard(&how.readings[0]).0;
+    assert!(matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { concept, .. }) if crate::mcl::legend::name_of(*concept) == "Be"), "{}", m.spell());
+    assert_eq!(m.act, crate::mcl::Act::AskWh);
 }
 
 #[test]

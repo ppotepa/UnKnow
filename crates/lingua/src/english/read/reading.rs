@@ -54,6 +54,11 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         a.seq.choices.retain(|c| c.alternatives.iter().all(|x| matches!(x.feature, super::sequence::Feature::Force(_))));
         return (a, "lead");
     }
+    // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
+    if let Some(mut a) = super::graph::read_first(text, cx) {
+        a.seq = super::sequence::read(text, &a, cx);
+        return (a, "shape");
+    }
     let direct = analyze_plain(text, cx);
     // The paraphrase classes (`languages/en/paraphrase/intents-*.ron`): a line of a class is read as the class's own line,
     // and the line as typed stays the one that is quoted. A line of no class reads as it did, except
