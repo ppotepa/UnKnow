@@ -5,7 +5,7 @@ use super::equip::{self, Grip};
 use super::figure::scarf;
 use super::head::{self, Head, View};
 use super::layers::{behind, Canvas, Layer};
-use super::{torso, Accessory, Age, Build, HeadWear, Held, Person};
+use super::{features, outfit, torso, Accessory, Age, Build, HeadWear, Held, Outfit, Person};
 use crate::cell::{tier, Cell, Dice, Pen, CLEAR};
 use present::palette as p;
 
@@ -36,7 +36,7 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
         (_, Build::Average) => 26,
         (_, Build::Stocky) => 30,
     };
-    let g = Head { cx: 32, cy, r, view: View::Front };
+    let g = Head { cx: 32, cy, r, view: View::Front, size };
     let rp = r * size / GRID;
     let mut d = Dice::new(seed, 41);
     let region = torso::Region { cx: 32, y0: cy + r, y1: 74, hw, flare: 0 };
@@ -55,6 +55,7 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
             head::beard(&mut pen, person, &g);
         }
         head::face(&mut pen, person, &g, rp, &mut d);
+        features::facial(&mut pen, person, &g, rp);
     }
 
     let mut expression = cv.cell();
@@ -69,7 +70,11 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
     }
 
     let mut clothing = cv.cell();
-    torso::garment(&mut cv.pen(&mut clothing), person, &region, View::Front);
+    {
+        let mut pen = cv.pen(&mut clothing);
+        torso::garment(&mut pen, person, &region, View::Front);
+        outfit::over(&mut pen, person, &region, View::Front);
+    }
 
     let mut armour = cv.cell();
     torso::armour(&mut cv.pen(&mut armour), person, &region, View::Front);
@@ -83,10 +88,17 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
     {
         let mut pen = cv.pen(&mut headwear);
         match person.head {
-            HeadWear::Bare => {}
+            HeadWear::Bare => {
+                if person.outfit == Outfit::StrawHat {
+                    outfit::straw_hat(&mut pen, &g, rp);
+                }
+            }
             HeadWear::Hat => head::hat(&mut pen, person, &g, rp),
             HeadWear::Helmet => head::helmet(&mut pen, &g, rp),
             HeadWear::Hood => head::hood(&mut pen, person, &g, false),
+        }
+        if person.bandage {
+            features::bandage(&mut pen, &g, rp);
         }
     }
 

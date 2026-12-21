@@ -33,11 +33,17 @@ pub(super) fn sprites(g: &Game, first: (i32, i32), count: (i32, i32)) -> Vec<Lay
 /// A building's picture. Its facade reads the residents' purses and the rooms, so it is worked out once an hour of
 /// game time and a change of the lit places, not every frame.
 fn building(g: &Game, place: &world::Place, t: i32, lit: &[&world::Place]) -> Placed {
+    let facade = facade_cached(g, place, lit);
+    crate::facade::sprite_of(place, facade, t)
+}
+
+/// The facade of a building, worked out once an hour of game time and a change of its light.
+fn facade_cached(g: &Game, place: &world::Place, lit: &[&world::Place]) -> art::buildings::FacadeArt {
     let now = g.sim.now();
     let hour = now.day() * 24 + now.hour() as u64;
     let is_lit = lit.iter().any(|p| p.id == place.id);
     let key = (place.id.0, hour, is_lit);
-    let facade = FACADES.with(|f| {
+    FACADES.with(|f| {
         let mut f = f.borrow_mut();
         if let Some(a) = f.get(&key) {
             return *a;
@@ -48,8 +54,7 @@ fn building(g: &Game, place: &world::Place, t: i32, lit: &[&world::Place]) -> Pl
         let a = crate::facade::facade_of(g, place, lit);
         f.insert(key, a);
         a
-    });
-    crate::facade::sprite_of(place, facade, t)
+    })
 }
 
 thread_local! {
@@ -108,4 +113,67 @@ fn copy_clipped(c: &mut present::canvas::Canvas, v: pane::Rect, at: (i32, i32), 
             c.pixel(x, y, cell.px[row + (x - at.0) as usize]);
         }
     }
+}
+
+/// Foam and the glints of lit lamps and windows on the water (view/water.rs), over the ground and under the figures.
+pub(super) fn water(
+    c: &mut present::canvas::Canvas,
+    g: &Game,
+    v: pane::Rect,
+    cam: (i32, i32),
+    view: ((i32, i32), (i32, i32)),
+    windows: &[present::light::Source],
+    lamps: &[(present::light::Source, std::rc::Rc<present::light::Grid>)],
+) {
+    let lights: Vec<(i32, i32)> = windows.iter().map(|s| (s.x, s.y)).chain(lamps.iter().map(|(s, _)| (s.x, s.y))).collect();
+    super::water::water_over(c, g, v, cam, view.0, view.1, &lights);
+}
+
+/// What lies over the whole scene outdoors: the night's darkness away from the light (view/night.rs, decision
+/// 318), then the weather and the chimneys' smoke (view/weather.rs).
+pub(super) fn air(c: &mut present::canvas::Canvas, g: &Game, v: pane::Rect, cam: (i32, i32), first: (i32, i32), n: (i32, i32)) {
+    use present::light;
+    let t = g.tile;
+    let now = g.sim.now();
+    let minute = now.hour() * 60 + now.minute();
+    let lit = super::lighting::lit_places(g);
+    if light::fade(minute) > 0 {
+        let windows = super::lighting::light_sources(g, &lit);
+        let lamps = super::lights::lamp_sources(g, first, n);
+        let fade = light::fade(minute);
+        // Which tiles any light reaches at all, so that a dark pixel costs one look-up.
+        let (w, h) = (n.0 + 2, n.1 + 2);
+        let mut reach = vec![false; (w * h) as usize];
+        for s in windows.iter().chain(lamps.iter().map(|(s, _)| s)) {
+            for y in s.y - s.reach..=s.y + s.reach {
+                for x in s.x - s.reach..=s.x + s.reach {
+                    let (i, j) = (x - first.0 + 1, y - first.1 + 1);
+                    if (0..w).contains(&i) && (0..h).contains(&j) {
+                        reach[(j * w + i) as usize] = true;
+                    }
+                }
+            }
+        }
+        let lit_at = |wx: i32, wy: i32| {
+            let (i, j) = (wx.div_euclid(t) - first.0 + 1, wy.div_euclid(t) - first.1 + 1);
+            if !(0..w).contains(&i) || !(0..h).contains(&j) || !reach[(j * w + i) as usize] {
+                return 0;
+            }
+            light::intensity_at(&windows, t, wx, wy).max(light::intensity_with(lamps.iter(), t, wx, wy)) * fade / light::FULL
+        };
+        super::night::darkness(c, v, cam, t, minute, now.moon(), lit_at);
+    }
+    let chimneys: Vec<(i32, i32)> = g
+        .sim
+        .world()
+        .places
+        .iter()
+        .filter(|p| p.indoor && p.width > 0 && p.height > 0)
+        .filter_map(|p| {
+            let f = facade_cached(g, p, &lit);
+            let col = f.chimney.filter(|_| f.smoke)?;
+            Some(((p.corner.x + col as i32) * t + t / 2, p.corner.y * t - t / 2))
+        })
+        .collect();
+    super::weather::weather(c, g, v, cam, &chimneys);
 }

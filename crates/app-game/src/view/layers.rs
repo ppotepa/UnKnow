@@ -129,16 +129,26 @@ pub(super) fn tile_here(c: &mut Canvas, x: i32, y: i32, t: i32, tile: Tile, vari
     }
     // Roads, rivers and shores: the art crate's joint cell by the neighbour mask, over the flat tile.
     match tile {
-        Tile::Path => joint_over(c, x, y, art::joint::draw(art::joint::Kind::Road, mask & 15, variant as u64, t), false),
+        Tile::Path => joint_over(c, x, y, &joint(art::joint::Kind::Road, mask & 15, variant as u64, t), false),
         Tile::Water => {
             let m = mask & 15;
             // A channel (two sides joined or fewer) is a river; wider water has a shore.
             let kind = if m.count_ones() <= 2 { art::joint::Kind::River } else { art::joint::Kind::Shore };
             // The water keeps its ripples: the cell's water pixels are not painted, its banks and land are.
-            joint_over(c, x, y, art::joint::draw(kind, m, variant as u64, t), true);
+            joint_over(c, x, y, &joint(kind, m, variant as u64, t), true);
         }
         _ => {}
     }
+}
+
+thread_local! {
+    /// The joint cells drawn so far, by key: a joint is drawn once, then its cell is reused.
+    static JOINTS: std::cell::RefCell<art::joint::JointCache> = std::cell::RefCell::new(art::joint::JointCache::new());
+}
+
+/// The joint cell of a kind, mask, seed and size, from the cache (`art::joint::JointCache`).
+fn joint(kind: art::joint::Kind, mask: u8, seed: u64, size: i32) -> std::rc::Rc<art::Cell> {
+    JOINTS.with(|j| j.borrow_mut().get(kind, mask, seed, size))
 }
 
 /// An art `Cell` over the canvas with its top left at (x, y), see-through where it is clear.
@@ -154,7 +164,7 @@ pub(crate) fn cell_over(c: &mut Canvas, x: i32, y: i32, cell: &art::Cell) {
 }
 
 /// An art `Cell` over the canvas at (x, y); with `keep_water` its water pixels are left to the tile under it.
-pub(super) fn joint_over(c: &mut Canvas, x: i32, y: i32, cell: art::Cell, keep_water: bool) {
+pub(super) fn joint_over(c: &mut Canvas, x: i32, y: i32, cell: &art::Cell, keep_water: bool) {
     for j in 0..cell.h {
         for i in 0..cell.w {
             let v = cell.px[(j * cell.w + i) as usize];

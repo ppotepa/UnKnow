@@ -1,6 +1,7 @@
 //! The light of the town: the places that glow, the shade of the sun, and the lifted tiles near a window or a door.
 
 use super::*;
+use std::rc::Rc;
 
 /// The buildings that show a light: those with someone inside who is awake, and a public place
 /// while it is open (the inn at its hours). Their windows take the warm colour from the palette,
@@ -181,17 +182,44 @@ pub(super) fn lift_tile(
     c: &mut Canvas,
     v: pane::Rect,
     sources: &[light::Source],
-    lamps: &[(light::Source, light::Grid)],
+    lamps: &[(light::Source, Rc<light::Grid>)],
     map: &world::Map,
     tile: (i32, i32),
     at: (i32, i32),
     t: i32,
     fade: u32,
 ) {
-    let seen = light::seen_by(sources, tile, |x, y| stops_light(map, x, y));
-    // The lamps that light this tile at all: their grids say so for the tile itself.
-    let near: Vec<(light::Source, light::Grid)> = lamps.iter().filter(|(_, g)| g.lit(tile.0, tile.1) > 0).cloned().collect();
-    if seen.is_empty() && near.is_empty() {
+    // Up to this many windows and lamps that reach the tile are kept on the stack; more take the
+    // slower path below, with the same result. A tile so crowded is rare, so no tile allocates.
+    const NEAR: usize = 16;
+    let blocks = |x: i32, y: i32| stops_light(map, x, y);
+    let mut windows = [light::Source { x: 0, y: 0, reach: 0 }; NEAR];
+    let mut n_windows = 0;
+    let mut more_windows: Vec<light::Source> = Vec::new();
+    for s in sources.iter().filter(|s| light::sees_tile(s, tile, &blocks)) {
+        if n_windows < NEAR {
+            windows[n_windows] = *s;
+            n_windows += 1;
+        } else {
+            more_windows.push(*s);
+        }
+    }
+    let mut lamp_at = [0usize; NEAR];
+    let mut n_lamps = 0;
+    let mut more_lamps = false;
+    for (i, (s, g)) in lamps.iter().enumerate() {
+        // The square of a lamp is checked before its grid is read.
+        if (tile.0 - s.x).abs() > s.reach || (tile.1 - s.y).abs() > s.reach || g.lit(tile.0, tile.1) == 0 {
+            continue;
+        }
+        if n_lamps == NEAR {
+            more_lamps = true;
+            break;
+        }
+        lamp_at[n_lamps] = i;
+        n_lamps += 1;
+    }
+    if n_windows == 0 && more_windows.is_empty() && n_lamps == 0 && !more_lamps {
         return;
     }
     for py in 0..t {
@@ -203,7 +231,13 @@ pub(super) fn lift_tile(
             let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
             // Windows light the ground in front of them; lamps light all round (`lights.rs`). The
             // stronger of the two lifts the pixel.
-            let f = light::intensity_at(&seen, t, wx, wy).max(light::intensity_with(&near, t, wx, wy)) * fade / light::FULL;
+            let window = light::intensity_at(&windows[..n_windows], t, wx, wy).max(light::intensity_at(&more_windows, t, wx, wy));
+            let lamp = if more_lamps {
+                light::intensity_with(lamps.iter(), t, wx, wy)
+            } else {
+                light::intensity_with(lamp_at[..n_lamps].iter().map(move |&i| &lamps[i]), t, wx, wy)
+            };
+            let f = window.max(lamp) * fade / light::FULL;
             if f == 0 || !art::lighting::lit_pixel(f, wx, wy) {
                 continue;
             }

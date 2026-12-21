@@ -1,8 +1,8 @@
 //! Tree species: a drawing per species, growth stage, season and sway, on see-through cells.
-//! The crown is drawn on its own layer, so the season can recolour it and sway can move its top
-//! third; the trunk and the ground shadow never move.
+//! The crown is drawn on its own layer, so sway can move its top third; the trunk and the ground
+//! shadow never move. Every lump of a crown is one solid colour with a lit rim on its upper left,
+//! a dark step along its lower edge, and the whole crown has a one-pixel outline in the darkest colour.
 
-use super::lumps;
 use crate::cell::{tier, Cell, Dice, Pen, CLEAR};
 use present::palette as p;
 
@@ -40,13 +40,58 @@ const HEIGHT_PCT: [i32; 5] = [25, 45, 65, 85, 100];
 /// Horizontal shift in pixels of the crown's top third, by sway 0..=3.
 const SWAY_DX: [i32; 4] = [0, 1, 0, -1];
 
-/// The cell size of a tree at a native tile size.
+/// The colours of a crown's shading: the lit rim on the upper-left edge of each lump, the dark step
+/// along the lower edge, and the outline round the crown (the darkest colour of its ramp).
+#[derive(Clone, Copy)]
+struct Ramp {
+    rim: u8,
+    under: u8,
+    outline: u8,
+}
+
+const RAMP_SUMMER: Ramp = Ramp { rim: p::GRASS_ALT, under: p::LEAF, outline: p::LEAF };
+const RAMP_SPRING: Ramp = Ramp { rim: p::GRASS, under: p::LEAF_ALT, outline: p::LEAF };
+const RAMP_AUTUMN: Ramp = Ramp { rim: p::CROP, under: p::LEAF_AUTUMN + 1, outline: p::LEAF_AUTUMN + 1 };
+const RAMP_BIRCH: Ramp = Ramp { rim: p::GRASS_ALT, under: p::LEAF_BIRCH, outline: p::LEAF_BIRCH };
+const RAMP_PINE: Ramp = Ramp { rim: p::PINE + 2, under: p::PINE, outline: p::PINE };
+const RAMP_PINE_WINTER: Ramp = Ramp { rim: p::SNOW, under: p::PINE, outline: p::PINE };
+
+/// The shading of a crown in a species and season.
+fn ramp_of(species: Species, season: u8) -> Ramp {
+    match (species, season) {
+        (Species::Birch, _) => RAMP_BIRCH,
+        (Species::Pine, WINTER) => RAMP_PINE_WINTER,
+        (Species::Pine, _) => RAMP_PINE,
+        (_, AUTUMN) => RAMP_AUTUMN,
+        (_, SPRING) => RAMP_SPRING,
+        _ => RAMP_SUMMER,
+    }
+}
+
+/// The body colour of lump `i`. Autumn lumps alternate between yellow and rust, one colour per lump.
+fn body_of(species: Species, season: u8, i: usize) -> u8 {
+    match (species, season) {
+        (Species::Birch, _) => BIRCH_MID,
+        (Species::Pine, _) => p::PINE + 1,
+        (_, AUTUMN) if i % 2 == 0 => p::LEAF_AUTUMN,
+        (_, AUTUMN) => p::LEAF_AUTUMN + 1,
+        (_, SPRING) => p::GRASS_ALT,
+        _ => p::LEAF_ALT,
+    }
+}
+
+/// The cell size of a tree at a native tile size, at growth 4.
+fn full_size(species: Species, size: i32) -> (i32, i32) {
+    match species {
+        Species::Oak | Species::Old => (size * 8 / 5, size * 5 / 2),
+        Species::Birch | Species::Pine => (size * 5 / 4, size * 11 / 4),
+        Species::Fruit => (size * 7 / 5, size * 2),
+    }
+}
+
+/// The cell size of a tree at a native tile size and growth.
 fn dims(spec: &TreeSpec, size: i32) -> (i32, i32) {
-    let (fw, fh) = match spec.species {
-        Species::Oak | Species::Old => (size * 2, size * 3),
-        Species::Birch | Species::Pine => (size * 3 / 2, size * 3),
-        Species::Fruit => (size * 3 / 2, size * 2),
-    };
+    let (fw, fh) = full_size(spec.species, size);
     let g = spec.growth.min(4) as usize;
     ((fw * WIDTH_PCT[g] / 100).max(3), (fh * HEIGHT_PCT[g] / 100).max(5))
 }
@@ -82,7 +127,7 @@ pub fn tree_of(spec: &TreeSpec, size: i32) -> Cell {
             cell.set(x, h - 1, if e.chance(1, 2) { p::LEAF_AUTUMN } else { p::LEAF_AUTUMN + 1 });
         }
     }
-    let crown = sway_layer(&season_layer(&crown, spec.season, spec.seed), spec.sway);
+    let crown = sway_layer(&crown, spec.sway);
     cell.blit(&crown, 0, 0);
     cell
 }
@@ -151,22 +196,52 @@ fn broad(d: &mut Dice, n: i32, r0: i32) -> Vec<(i32, i32, i32)> {
     c
 }
 
-/// Birch leaves: a dark outer layer and a lighter core on each lump.
-fn birch(pen: &mut Pen, c: &[(i32, i32, i32)]) {
-    for &(x, y, r) in c {
-        pen.ellipse(x, y, r + 1, r + 1, p::LEAF_BIRCH);
-    }
-    for &(x, y, r) in c {
-        pen.ellipse(x - 1, y - 2, r, r, BIRCH_MID);
+/// One lump of a crown: centre (cx, cy) and radii (rx, ry) in units. Each pixel is the body colour,
+/// except the pixels on the lower edge (the dark step) and on the upper-left edge (the lit rim).
+/// Edges are read from pixel centres, so the lump is solid: no pixel alternates with its neighbours.
+fn lump(pen: &mut Pen, (cx, cy, rx, ry): (i32, i32, i32, i32), body: u8, ramp: Ramp) {
+    let (px, py) = (pen.x(cx), pen.y(cy));
+    let (prx, pry) = (pen.wpx(rx).max(1) as i64, pen.y(ry).max(1) as i64);
+    let inside = |x: i32, y: i32| {
+        let (dx, dy) = ((2 * x + 1 - 2 * px) as i64, (2 * y + 1 - 2 * py) as i64);
+        dx * dx * pry * pry + dy * dy * prx * prx <= 4 * prx * prx * pry * pry
+    };
+    for y in py - pry as i32 - 1..=py + pry as i32 + 1 {
+        for x in px - prx as i32 - 1..=px + prx as i32 + 1 {
+            if !inside(x, y) {
+                continue;
+            }
+            let col = if !inside(x, y + 1) {
+                ramp.under
+            } else if !inside(x - 1, y) || !inside(x, y - 1) {
+                ramp.rim
+            } else {
+                body
+            };
+            pen.cell.set(x, y, col);
+        }
     }
 }
 
-/// One pine tier: dark at the bottom, light at the top, snow on the top in winter.
-fn pine_tier(pen: &mut Pen, cy: i32, rx: i32, ry: i32, winter: bool) {
-    pen.ellipse(48, cy, rx, ry, p::PINE + 1);
-    pen.ellipse_between(48, cy, rx, ry, p::PINE, cy, cy + ry);
-    let top = if winter { p::SNOW } else { p::PINE + 2 };
-    pen.ellipse_between(48, cy, rx, ry, top, cy - ry, cy - ry / 3);
+/// Closes a crown: where nothing lies below a pixel it steps dark, and a one-pixel outline in the
+/// darkest colour goes round the whole crown, so that overlapping trees separate.
+fn finish(c: &mut Cell, ramp: Ramp) {
+    for y in 0..c.h {
+        for x in 0..c.w {
+            if c.get(x, y) != CLEAR && c.get(x, y + 1) == CLEAR {
+                c.set(x, y, ramp.under);
+            }
+        }
+    }
+    c.outline(ramp.outline);
+}
+
+/// A crown of broad lumps, each in its own colour, then closed.
+fn draw_lumps(pen: &mut Pen, lumps: &[(i32, i32, i32)], species: Species, season: u8) {
+    for (i, &l) in lumps.iter().enumerate() {
+        lump(pen, (l.0, l.1, l.2, l.2), body_of(species, season, i), ramp_of(species, season));
+    }
+    finish(&mut *pen.cell, ramp_of(species, season));
 }
 
 /// Twigs from the trunk up into the bare crown.
@@ -200,18 +275,19 @@ fn scaled(n: i32, g: i32) -> i32 {
 /// The crown of a grown tree; in winter the deciduous ones show only twigs.
 fn grown_crown(pen: &mut Pen, spec: &TreeSpec, t: u8, d: &mut Dice) {
     let g = spec.growth.min(4) as i32;
-    if spec.season == WINTER && spec.species != Species::Pine {
+    let season = spec.season;
+    if season == WINTER && spec.species != Species::Pine {
         branches(pen, spec.species, 4 + d.below(4), d);
         return;
     }
     match spec.species {
         Species::Oak => {
             let n = scaled(8 + d.below(4), g);
-            lumps(pen, &broad(d, n, 30), t);
+            draw_lumps(pen, &broad(d, n, 30), spec.species, season);
         }
         Species::Old => {
             let n = scaled((8 + d.below(4)) / 2, g);
-            lumps(pen, &broad(d, n, 18), t);
+            draw_lumps(pen, &broad(d, n, 18), spec.species, season);
             for i in 0..(2 + d.below(2)) {
                 let x = if i % 2 == 0 { 18 + d.below(18) } else { 60 + d.below(18) };
                 pen.line(48, 80, x, 14 + d.below(34), 3, WOOD_MID);
@@ -225,15 +301,16 @@ fn grown_crown(pen: &mut Pen, spec: &TreeSpec, t: u8, d: &mut Dice) {
                 let y = 14 + d.below(64);
                 c.push((x, y, 8 + d.below(4)));
             }
-            birch(pen, &c);
+            draw_lumps(pen, &c, spec.species, season);
         }
         Species::Pine => {
             let n = scaled(4 + d.below(3), g);
             for i in 0..n {
                 let cy = 20 + i * 72 / (n - 1);
                 let rx = 12 + i * 28 / (n - 1);
-                pine_tier(pen, cy, rx, 6 + rx / 3, spec.season == WINTER);
+                lump(pen, (48, cy, rx, 6 + rx / 3), body_of(spec.species, season, i as usize), ramp_of(spec.species, season));
             }
+            finish(&mut *pen.cell, ramp_of(spec.species, season));
         }
         Species::Fruit => {
             let n = scaled(6 + d.below(3), g);
@@ -243,14 +320,22 @@ fn grown_crown(pen: &mut Pen, spec: &TreeSpec, t: u8, d: &mut Dice) {
                 let y = 60 + d.below(16) - 8;
                 c.push((x, y, 14 + d.below(7)));
             }
-            lumps(pen, &c, t);
-            let (colour, count) = if spec.season == SPRING {
-                (p::PLASTER + 3, 6)
-            } else {
-                (p::ACCENT, 4 + 3 * t as u32)
-            };
+            draw_lumps(pen, &c, spec.species, season);
+            let (colour, count) = if season == SPRING { (p::PLASTER + 3, 6) } else { (p::ACCENT, 4 + 3 * t as u32) };
             dots(pen, d, colour, count);
         }
+    }
+}
+
+/// The two colours of a sapling's leaf discs: the dark one and the lit core.
+fn sapling_pair(species: Species, season: u8) -> (u8, u8) {
+    match (species, season) {
+        (Species::Pine, WINTER) => (p::PINE, p::SNOW),
+        (Species::Pine, _) => (p::PINE, p::PINE + 2),
+        (Species::Birch, _) => (p::LEAF_BIRCH, BIRCH_MID),
+        (_, AUTUMN) => (p::LEAF_AUTUMN + 1, p::LEAF_AUTUMN),
+        (_, SPRING) => (p::LEAF_ALT, p::GRASS_ALT),
+        _ => (p::LEAF, p::LEAF_ALT),
     }
 }
 
@@ -264,11 +349,7 @@ fn sapling_crown(pen: &mut Pen, spec: &TreeSpec, d: &mut Dice) {
     }
     let (w, h) = (pen.cell.w, pen.cell.h);
     let (cx, r) = (w / 2, (w / 4).max(2));
-    let (dark, light) = match spec.species {
-        Species::Pine => (p::PINE, if winter { p::SNOW } else { p::PINE + 2 }),
-        Species::Birch => (p::LEAF_BIRCH, BIRCH_MID),
-        _ => (p::LEAF, p::LEAF_ALT),
-    };
+    let (dark, light) = sapling_pair(spec.species, spec.season);
     for (x, y) in [(cx - w / 5, h * 55 / 100), (cx + w / 5, h * 48 / 100), (cx, h * 34 / 100)] {
         disc(&mut *pen.cell, x, y, r, dark);
         disc(&mut *pen.cell, x, y - 1, r - 1, light);
@@ -284,43 +365,6 @@ fn disc(c: &mut Cell, x: i32, y: i32, r: i32, col: u8) {
             }
         }
     }
-}
-
-/// The colour a crown pixel takes in a season. Spring lightens the leaves; autumn turns them
-/// yellow or rust, mixed in blocks by seed. Summer, and every other colour, stays.
-fn season_colour(c: u8, season: u8, x: i32, y: i32, seed: u64) -> u8 {
-    let light = matches!(c, p::GRASS | p::GRASS_ALT);
-    let dark = matches!(c, p::LEAF | p::LEAF_ALT | p::LEAF_BIRCH | BIRCH_MID);
-    match season {
-        SPRING => match c {
-            p::GRASS_ALT => p::GRASS,
-            p::LEAF_ALT | BIRCH_MID => p::GRASS_ALT,
-            _ => c,
-        },
-        AUTUMN if light || dark => {
-            let swap = (x / 4 + y / 4 + (seed % 3) as i32) % 3 == 0;
-            if light != swap {
-                p::LEAF_AUTUMN
-            } else {
-                p::LEAF_AUTUMN + 1
-            }
-        }
-        _ => c,
-    }
-}
-
-/// The crown with its colours taken for the season.
-fn season_layer(crown: &Cell, season: u8, seed: u64) -> Cell {
-    let mut out = Cell::new(crown.w, crown.h);
-    for y in 0..crown.h {
-        for x in 0..crown.w {
-            let c = crown.get(x, y);
-            if c != CLEAR {
-                out.set(x, y, season_colour(c, season, x, y, seed));
-            }
-        }
-    }
-    out
 }
 
 /// The crown with its top third moved sideways by the sway; the rest stays.

@@ -7,7 +7,7 @@
 use super::layers::{self, behind, shifted, Canvas, Layer};
 use super::equip::{self, Grip};
 use super::head::{self, Head, View};
-use super::{torso, Accessory, Age, BodyWear, Build, Clothing, Facing, HeadWear, Person};
+use super::{features, outfit, torso, Accessory, Age, BodyWear, Build, Clothing, Facing, HeadWear, Outfit, Person, Posture};
 use crate::cell::{tier, Cell, Dice, Pen};
 use present::palette as p;
 
@@ -111,14 +111,17 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     let t = tier(size);
     // The upper body sways a pixel down on a stride or a blow and rises a pixel when the person breathes in.
     let bob = pose::bob(person, step) - person.breath as i32;
-    let stoop = if person.age == Age::Old { 2 } else { 0 };
-    let g = Head { cx: 32 + if side { stoop } else { 0 }, cy: sh.head_cy + stoop + pose::nod(person, step), r: sh.head_r, view };
+    // A stooped body leans its head forward (a side view) and lowers it; a swaying one moves a pixel to
+    // each side, a stride to a stride.
+    let stoop = if person.posture == Posture::Stooped { 2 } else { 0 };
+    let sway = if person.posture == Posture::Swaying { [0, 1, 0, -1][(step % 4) as usize] } else { 0 };
+    let g = Head { cx: 32 + sway + if side { stoop } else { 0 }, cy: sh.head_cy + stoop + pose::nod(person, step), r: sh.head_r, view, size: w };
     let rp = g.r * w / GRID.0;
     let arms = arms(person, &sh, view, step);
     let hand = held_hand(&arms, side);
     let mut d = Dice::new(seed, 41);
     let hw = if side { sh.hw * 85 / 100 } else { sh.hw };
-    let region = torso::Region { cx: 32, y0: sh.shoulder, y1: sh.hem, hw, flare: if matches!(person.clothing, Clothing::Dress | Clothing::Robe) { 0 } else { 1 } };
+    let region = torso::Region { cx: 32 + sway, y0: sh.shoulder, y1: sh.hem, hw, flare: if matches!(person.clothing, Clothing::Dress | Clothing::Robe) { 0 } else { 1 } };
 
     // Skin: the neck, the bare arms and hands, the head.
     let mut skin = cv.cell();
@@ -140,6 +143,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         }
         if view != View::Back {
             head::face(&mut pen, person, &g, rp, &mut d);
+            features::facial(&mut pen, person, &g, rp);
         }
     }
 
@@ -172,6 +176,7 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
                 sleeve(&mut pen, person, &arms[0], side);
             }
             torso::garment(&mut pen, person, &region, view);
+            outfit::over(&mut pen, person, &region, view);
             let in_front = if side { &arms[1..] } else { &arms[..] };
             for a in in_front {
                 sleeve(&mut pen, person, a, side);
@@ -202,10 +207,17 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     {
         let mut pen = cv.pen(&mut headwear);
         match person.head {
-            HeadWear::Bare => {}
+            HeadWear::Bare => {
+                if person.outfit == Outfit::StrawHat {
+                    outfit::straw_hat(&mut pen, &g, rp);
+                }
+            }
             HeadWear::Hat => head::hat(&mut pen, person, &g, rp),
             HeadWear::Helmet => head::helmet(&mut pen, &g, rp),
             HeadWear::Hood => head::hood(&mut pen, person, &g, false),
+        }
+        if person.bandage && view != View::Back {
+            features::bandage(&mut pen, &g, rp);
         }
     }
 
@@ -313,13 +325,22 @@ fn legs(pen: &mut Pen, person: &Person, sh: &Shape, view: View, step: u8) {
     let (reach, hop) = if person.action == super::Action::Run { (10, 5) } else { (7, 3) };
     let lw = (sh.hw * 6 / 11).max(4);
     if view == View::Side {
-        leg(pen, 32 + far * reach, sh, lw, 0, trouser(person), p::DOOR);
-        leg(pen, 32 + near * reach, sh, lw, 0, trouser(person), p::TRUNK);
+        leg(pen, 32 + far * reach, sh, lw, 0, trouser(person), boot(person, p::DOOR));
+        leg(pen, 32 + near * reach, sh, lw, 0, trouser(person), boot(person, p::TRUNK));
     } else {
         for (s, lift) in [(-1, if near > 0 { hop } else { 0 }), (1, if near < 0 { hop } else { 0 })] {
             let x = 32 + s * (sh.hw * 5 / 11 + 1);
-            leg(pen, x, sh, lw, lift, trouser(person), p::TRUNK);
+            leg(pen, x, sh, lw, lift, trouser(person), boot(person, p::TRUNK));
         }
+    }
+}
+
+/// The colour of a boot, or the skin's colour for bare feet.
+fn boot(person: &Person, boot: u8) -> u8 {
+    if person.barefoot {
+        person.skin_color()
+    } else {
+        boot
     }
 }
 
@@ -384,7 +405,9 @@ fn arms(person: &Person, sh: &Shape, view: View, step: u8) -> Vec<Arm> {
 
 /// How a pose moves the body, from the person's action and the frame (`step`, 0 to 3), in the
 /// figure's units. Every function is pure: the same action and frame give the same pose.
+mod lying;
 mod pose;
+use lying::lying;
 
 /// Dazed stars going round above the head, at row `y`: two bright dots on opposite sides, a quarter turn per frame.
 fn stars(pen: &mut Pen, y: i32, step: u8) {
@@ -395,131 +418,6 @@ fn stars(pen: &mut Pen, y: i32, step: u8) {
     for k in [a, b] {
         pen.rect(32 + xs[k] - 1, y + ys[k] - 1, 32 + xs[k] + 2, y + ys[k] + 2, p::ACCENT);
     }
-}
-
-/// The figure lying on the ground (asleep or dead): the head at the left, the body along the ground to the
-/// right (a facing to the right is the mirror), seen from above and aside, in the same layers as a standing figure. A
-/// sleeper's chest rises and falls over the frames; the dead lie still with the arms flung out.
-fn lying(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -> Vec<(Layer, Cell)> {
-    if facing == Facing::Right {
-        return lying(person, Facing::Down, step, seed, size).into_iter().map(|(l, c)| (l, c.mirrored())).collect();
-    }
-    let (w, h) = super::figure_size(size);
-    let cv = Canvas { w, h, uw: GRID.0, uh: GRID.1 };
-    let sh = shape(person, size);
-    let back = facing == Facing::Up;
-    let dead = person.action == super::Action::Death;
-    // The eyes are shut and the face is still; nothing else of the mood shows.
-    let who = Person { blink: true, mood: super::Mood::Neutral, ..*person };
-    let r = sh.head_r;
-    let ry = r * 11 / 10;
-    let g = Head { cx: 6 + r, cy: FOOT - ry - 1, r, view: if back { View::Back } else { View::Front } };
-    let rp = g.r * w / GRID.0;
-    let breath = (!dead && step % 4 >= 2) as i32;
-    let th = ((sh.hw * 4 / 3).max(11)) + breath;
-    let body_x0 = g.cx + r - 2;
-    let leg_x0 = 44;
-    let lt = (th * 2 / 3).max(7);
-    let mut d = Dice::new(seed, 41);
-
-    let mut skin = cv.cell();
-    {
-        let mut pen = cv.pen(&mut skin);
-        pen.rect(g.cx + r - 4, FOOT - 7, g.cx + r + 1, FOOT - 1, person.skin_shade());
-        head::skin(&mut pen, &who, &g);
-    }
-    let mut face = cv.cell();
-    let mut expression = cv.cell();
-    if !back {
-        head::face(&mut cv.pen(&mut face), &who, &g, rp, &mut d);
-        head::expression(&mut cv.pen(&mut expression), &who, &g, rp, false);
-        if who.beard {
-            head::beard(&mut cv.pen(&mut face), &who, &g);
-        }
-    }
-    let mut hair = cv.cell();
-    if who.head != HeadWear::Hood {
-        let mut behind_cell = cv.cell();
-        head::hair_behind(&mut cv.pen(&mut behind_cell), &who, &g);
-        behind(&mut hair, &behind_cell, &skin);
-        head::hair_front(&mut cv.pen(&mut hair), &who, &g, rp, &mut d);
-    }
-    let mut clothing = cv.cell();
-    {
-        let mut pen = cv.pen(&mut clothing);
-        let long = matches!(person.clothing, Clothing::Dress | Clothing::Robe);
-        // The legs, with the boots at the far end, then the garment over the trunk.
-        if long {
-            pen.rect(leg_x0, FOOT - th + 2, 56, FOOT - 1, person.cloth_color());
-        } else {
-            pen.rect(leg_x0, FOOT - lt - 1, 58, FOOT - 1, trouser(person));
-        }
-        pen.rect(57, FOOT - lt, 62, FOOT - 1, p::DOOR);
-        pen.rect(57, FOOT - 3, 63, FOOT - 1, p::INK);
-        pen.rect(body_x0, FOOT - th, leg_x0 + 3, FOOT - 1, person.cloth_color());
-        pen.rect(body_x0, FOOT - th, leg_x0 + 3, FOOT - th + 1, person.cloth_shade());
-        pen.rect(leg_x0 - 1, FOOT - th + 1, leg_x0 + 2, FOOT - 1, person.cloth_shade());
-    }
-    let mut armour = cv.cell();
-    match person.body {
-        BodyWear::Nothing => {}
-        BodyWear::Jerkin => cv.pen(&mut armour).rect(body_x0 + 2, FOOT - th, leg_x0 - 2, FOOT - 1, p::DOOR),
-        BodyWear::Mail => cv.pen(&mut armour).rect(body_x0 + 2, FOOT - th, leg_x0 - 2, FOOT - 1, p::ROCK),
-    }
-    let mut headwear = cv.cell();
-    if who.head == HeadWear::Hood {
-        let mut back_cell = cv.cell();
-        head::hood(&mut cv.pen(&mut back_cell), &who, &g, true);
-        behind(&mut headwear, &back_cell, &skin);
-    }
-    {
-        let mut pen = cv.pen(&mut headwear);
-        match who.head {
-            HeadWear::Bare => {}
-            HeadWear::Hat => head::hat(&mut pen, &who, &g, rp),
-            HeadWear::Helmet => head::helmet(&mut pen, &g, rp),
-            HeadWear::Hood => head::hood(&mut pen, &who, &g, false),
-        }
-    }
-    let mut accessory = cv.cell();
-    if person.accessory == Accessory::Scarf {
-        cv.pen(&mut accessory).rect(g.cx + r - 1, FOOT - th, g.cx + r + 3, FOOT - 1, p::ACCENT);
-    }
-    // The hands are the last thing drawn: folded on the chest, or flung out beside the head of the dead.
-    let mut held = cv.cell();
-    {
-        let mut pen = cv.pen(&mut held);
-        let col = person.skin_color();
-        if dead {
-            pen.ellipse(g.cx + r + 5, FOOT - th - 3, 3, 3, col);
-            pen.ellipse(g.cx + r + 15, FOOT - 3, 3, 2, col);
-            pen.rect(body_x0 + 6, FOOT - th + 3, body_x0 + 9, FOOT - th + 6, p::ACCENT);
-        } else {
-            pen.ellipse(body_x0 + 8, FOOT - th + 1, 4, 3, col);
-            pen.ellipse(body_x0 + 14, FOOT - th + 2, 4, 3, col);
-        }
-    }
-    let mut parts = vec![
-        (Layer::Skin, skin),
-        (Layer::Face, face),
-        (Layer::Expression, expression),
-        (Layer::Hair, hair),
-        (Layer::Clothing, clothing),
-        (Layer::Armour, armour),
-        (Layer::Headwear, headwear),
-        (Layer::Accessory, accessory),
-        (Layer::Held, held),
-    ];
-    // Nothing hangs below the ground (long hair would).
-    let ground = foot_row(h);
-    for (_, cell) in parts.iter_mut() {
-        for y in ground + 1..h {
-            for x in 0..w {
-                cell.set(x, y, crate::cell::CLEAR);
-            }
-        }
-    }
-    parts
 }
 
 /// The point of the item in the hand: the near (right) hand, from the front or the side.

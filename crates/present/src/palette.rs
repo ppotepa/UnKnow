@@ -194,6 +194,43 @@ pub fn lifted(index: u8) -> Option<u8> {
     }
 }
 
+/// The people's ramps: the first index of each and how many shades it has.
+const SHADE_RAMPS: [(u8, u8); 9] = [
+    (SKIN, 4),
+    (SKIN2, 4),
+    (HAIR, 8),
+    (HAIR_AGE, 4),
+    (CLOTH, 8),
+    (CLOTH_DARK, 8),
+    (TRIM, 8),
+    (WOOD, 4),
+    (PLASTER, 4),
+];
+
+/// The shade `level` steps lighter in the same ramp, ranked by the day luma of the shades (not by
+/// index: some ramps are hues). Level 0 is the index itself; 1 and 2 step up (2 is the most),
+/// clamped at the lightest shade of the ramp. Indexes outside the people's ramps are unchanged.
+pub fn lit_index(i: u8, level: u8) -> u8 {
+    let ramp = SHADE_RAMPS.iter().find(|&&(first, len)| i >= first && i < first + len);
+    let (first, len) = match ramp {
+        Some(&r) => r,
+        None => return i,
+    };
+    let steps = level.min(2) as usize;
+    if steps == 0 {
+        return i;
+    }
+    let mut order = [(0i32, 0u8); 8];
+    for (k, slot) in order.iter_mut().take(len as usize).enumerate() {
+        let idx = first + k as u8;
+        *slot = (luma_of(DAYLIGHT[idx as usize]), idx);
+    }
+    let order = &mut order[..len as usize];
+    order.sort_unstable();
+    let pos = order.iter().position(|&(_, idx)| idx == i).unwrap_or(0);
+    order[(pos + steps).min(len as usize - 1)].1
+}
+
 /// The shadow index of a ground index: the step darker that a figure's shadow takes on that ground,
 /// lifted ground (a window's light) included, or none for ground that has no shadow of its own.
 pub fn shaded(index: u8) -> Option<u8> {
@@ -206,19 +243,31 @@ pub fn shaded(index: u8) -> Option<u8> {
     }
 }
 
-/// Sets the four lifted ground colours from the ground beneath each and `WINDOW_LIT`: 32 of 256 of
-/// the way from the ground to the window's colour.
-const fn lift_all(mut out: [Rgb; 128]) -> [Rgb; 128] {
-    let pairs = [(LIT_GRASS, GRASS), (LIT_DIRT, DIRT), (LIT_PATH, PATH), (LIT_FIELD, FIELD)];
-    let w = out[WINDOW_LIT as usize];
-    let mut k = 0;
-    while k < 4 {
-        let (to, from) = (pairs[k].0 as usize, pairs[k].1 as usize);
-        let g = out[from];
-        out[to] = Rgb { r: mix256(g.r, w.r, 32), g: mix256(g.g, w.g, 32), b: mix256(g.b, w.b, 32) };
-        k += 1;
+/// The lifted ground, its ground, and the other ground that lifts to the same index (the grass
+/// and its alternate). The lamp light of a lifted ground may not pass either ground by day.
+const LAMP_GROUNDS: [(u8, u8, u8); 4] = [(LIT_GRASS, GRASS, GRASS_ALT), (LIT_DIRT, DIRT, DIRT), (LIT_PATH, PATH, PATH), (LIT_FIELD, FIELD, FIELD)];
+
+/// The warm lamp light of a lifted ground: its night colour with red times 1.6, green times 1.35
+/// and blue times 0.9, each channel kept at 255. Never brighter than `day_cap`, the luma of the
+/// darker ground by day, so the lit ground stays under the same ground by day.
+fn lamp_of(night: Rgb, day_cap: i32) -> Rgb {
+    let w = Rgb {
+        r: (night.r as i32 * 16 / 10).min(255) as u8,
+        g: (night.g as i32 * 135 / 100).min(255) as u8,
+        b: (night.b as i32 * 9 / 10).min(255) as u8,
+    };
+    if luma_of(w) > day_cap {
+        let grey = day_cap.clamp(0, 255) as u8;
+        keep_luma(w, Rgb { r: grey, g: grey, b: grey })
+    } else {
+        w
     }
-    out
+}
+
+/// Whether an index is one of the four lifted grounds, which take the lamp light and no sky,
+/// season or moon.
+const fn is_lamp(i: usize) -> bool {
+    i >= LIT_GRASS as usize && i <= LIT_FIELD as usize
 }
 
 /// The palettes: daylight, dusk, six-shade monochrome, then night, before dawn and dawn.
@@ -364,8 +413,9 @@ fn season_shift(i: usize, season: u8) -> Option<((u8, u8, u8), i32)> {
 /// season `season` (0 spring, 1 summer, 2 autumn, 3 winter).
 ///
 /// The night palette, the day palette and the dusk palette are blended in whole steps of 1/256
-/// by `daylight` and `warmth`; the lifted ground follows the local light; then the season shifts
-/// the greens and the field, the sky tints the terrain and things; then, when it is not day,
+/// by `daylight` and `warmth`; the lifted ground takes the warm lamp light of its night colour, by
+/// the fade of the light, and no sky, season or moon; then the season shifts the greens and the
+/// field, the sky tints the terrain and things; then, when it is not day,
 /// every colour that is not emissive and not a spare leans towards the moonlight, keeping its luma, by
 /// `moon * (256 - daylight) / 256 / 8`, half of that under clouds, rain or fog.
 pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
@@ -377,13 +427,18 @@ pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
         let b = Rgb { r: mix256(n.r, d.r, day), g: mix256(n.g, d.g, day), b: mix256(n.b, d.b, day) };
         *slot = Rgb { r: mix256(b.r, u.r, warm), g: mix256(b.g, u.g, warm), b: mix256(b.b, u.b, warm) };
     }
-    let lift = crate::light::fade(minute) as i32;
-    let mut lifted = lift_all(colors);
-    for i in [LIT_GRASS, LIT_DIRT, LIT_PATH, LIT_FIELD] {
-        let c = lifted[i as usize];
-        lifted[i as usize] = Rgb { r: mix256(0, c.r, lift), g: mix256(0, c.g, lift), b: mix256(0, c.b, lift) };
+    let fade = crate::light::fade(minute) as i32;
+    let mut lifted = colors;
+    for (lit, ground, other) in LAMP_GROUNDS {
+        let cap = luma_of(DAYLIGHT[ground as usize]).min(luma_of(DAYLIGHT[other as usize]));
+        let lamp = lamp_of(colors[ground as usize], cap);
+        let l = &mut lifted[lit as usize];
+        *l = Rgb { r: mix256(0, lamp.r, fade), g: mix256(0, lamp.g, fade), b: mix256(0, lamp.b, fade) };
     }
     for (i, slot) in lifted.iter_mut().enumerate() {
+        if is_lamp(i) {
+            continue;
+        }
         let mut c = *slot;
         if let Some((target, w)) = season_shift(i, season) {
             c = keep_luma(toward(c, target, w), c);
@@ -401,7 +456,7 @@ pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
         t = t.min(MOON_CAP);
         for (i, c) in lifted.iter_mut().enumerate().skip(5) {
             let spare = c.r == 0 && c.g == 0 && c.b == 0;
-            if !emissive(i as u8) && !spare {
+            if !emissive(i as u8) && !spare && !is_lamp(i) {
                 let moonlit = (MOONLIGHT.r, MOONLIGHT.g, MOONLIGHT.b);
                 *c = keep_luma(toward(*c, moonlit, t), *c);
             }
@@ -410,7 +465,7 @@ pub fn light_with(minute: u32, moon: u32, sky: Sky, season: u8) -> Palette {
         let factor = MOONLESS + moon.min(256) as i32 * MOONLIGHT_UP / 256;
         let e = (256 * day + factor * (256 - day)) / 256;
         for (i, c) in lifted.iter_mut().enumerate() {
-            if takes_sky(i, *c) {
+            if takes_sky(i, *c) && !is_lamp(i) {
                 *c = scaled(*c, e);
             }
         }

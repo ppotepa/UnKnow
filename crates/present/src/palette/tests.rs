@@ -394,3 +394,39 @@ fn every_shadow_is_a_step_darker_than_its_ground() {
         assert_ne!(shaded(GRASS), shaded(PATH));
     }
 }
+
+#[test]
+fn lamp_light_ignores_sky_season_and_moon() {
+    for lit in [LIT_GRASS, LIT_DIRT, LIT_PATH, LIT_FIELD] {
+        let want = light_with(2 * 60, 256, Sky::Clear, 1).colors[lit as usize];
+        for sky in [Sky::Clear, Sky::Cloudy, Sky::Rain, Sky::Snow, Sky::Fog] {
+            for season in 0..4 {
+                for moon in [0, 128, 256] {
+                    let got = light_with(2 * 60, moon, sky, season).colors[lit as usize];
+                    assert!(got == want, "lit {lit} under {sky:?}, season {season}, moon {moon}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn lit_index_stays_in_its_ramp() {
+    let ramps = [(SKIN, 4), (SKIN2, 4), (HAIR, 8), (HAIR_AGE, 4), (CLOTH, 8), (CLOTH_DARK, 8), (TRIM, 8), (WOOD, 4), (PLASTER, 4)];
+    for (first, len) in ramps {
+        let shades = first..first + len;
+        let top = shades.clone().max_by_key(|&k| (luma(DAYLIGHT[k as usize]), k)).expect("a ramp has shades");
+        for i in shades.clone() {
+            assert_eq!(lit_index(i, 0), i, "level 0 keeps {i}");
+            for level in 1..=2u8 {
+                let j = lit_index(i, level);
+                assert!(shades.contains(&j), "index {i} at level {level} leaves its ramp: {j}");
+                assert!(luma(DAYLIGHT[j as usize]) >= luma(DAYLIGHT[i as usize]), "index {i} at level {level} gives darker {j}");
+            }
+            assert_eq!(lit_index(top, 2), top, "the lightest shade of {first} stays");
+        }
+    }
+    for i in [0, GRASS, WINDOW_LIT, FIRE, 127] {
+        assert_eq!(lit_index(i, 2), i, "index {i} is not a people's shade");
+    }
+}

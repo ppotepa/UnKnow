@@ -12,25 +12,30 @@ use world::{rooms, Place, PlaceKind};
 
 /// The wealth of a building's people, from the mean coins of those who live or work in it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Wealth {
+pub(crate) enum Wealth {
     Poor,
     Middling,
     Wealthy,
 }
 
-/// Mean coins below 10 is poor, 10 to 40 middling, above 40 wealthy. With no one in or at it, middling.
+/// The band of an amount of coins: below 10 is poor, 10 to 40 middling, above 40 wealthy. Used for a
+/// place's mean and for a person's own coins (the figures' clothes).
+pub(crate) fn of_coins(coins: u64) -> Wealth {
+    match coins {
+        0..=9 => Wealth::Poor,
+        10..=40 => Wealth::Middling,
+        _ => Wealth::Wealthy,
+    }
+}
+
+/// Mean coins of the people who live or work in the place; with no one in or at it, middling.
 fn wealth_of(g: &Game, place: &Place) -> Wealth {
     let (mut sum, mut n) = (0u64, 0u64);
     for p in g.sim.world().people.iter().filter(|p| p.home == place.id || p.work == place.id) {
         sum += u64::from(g.soc.goods.get(p.id.index()).map_or(0, |h| h.coins));
         n += 1;
     }
-    let mean = if n == 0 { 20 } else { sum / n };
-    match mean {
-        0..=9 => Wealth::Poor,
-        10..=40 => Wealth::Middling,
-        _ => Wealth::Wealthy,
-    }
+    of_coins(if n == 0 { 20 } else { sum / n })
 }
 
 /// The trade that stands for a kind of place when no one works there.

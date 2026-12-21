@@ -71,24 +71,6 @@ pub(crate) fn mark(expression: Expression) -> Option<&'static [u8; 8]> {
     }
 }
 
-/// The figure of a person for the world: their description, the way they face and the frame of
-/// their walk (0 stands; 1 to 4 round a step).
-fn dress(g: &Game, who: PersonId, facing: sim::Facing, stride: u32) -> crate::figures::Dress {
-    let action = crate::figures::action_of(g, who, stride > 0);
-    dress_for(g, who, facing, stride, action)
-}
-
-/// The figure of a person doing `action`, whatever the game says they do: the same description, with
-/// the walk's step from `stride` for a walk or a run and the clock's for every other action.
-pub(crate) fn dress_for(g: &Game, who: PersonId, facing: sim::Facing, stride: u32, action: art::people::Action) -> crate::figures::Dress {
-    let mut person = crate::figures::of(g, who);
-    person.action = action;
-    person.carrying = crate::figures::carrying_of(g, who);
-    crate::figures::alive(&mut person, g.anim, who, action == art::people::Action::Idle);
-    let step = if action.strides() { stride.saturating_sub(1) as u8 } else { crate::figures::pose_step(g.anim, who) };
-    crate::figures::Dress { who: person, seed: crate::figures::seed_of(who), facing: crate::figures::facing_of(facing), step }
-}
-
 /// The step frame, 1 to 4, of a walker: a new frame every six frames, people out of step by id.
 fn stride(age: u64, who: u32) -> u32 {
     ((age / 6 + who as u64) % 4 + 1) as u32
@@ -118,6 +100,13 @@ mod trees;
 mod ground_cache;
 mod props;
 mod scene;
+mod dress;
+#[cfg(test)]
+pub(crate) use dress::dress_for;
+use dress::dress;
+mod water;
+mod weather;
+mod night;
 pub(crate) use camera::{ZOOM_MAX, Cam};
 #[cfg(test)]
 use camera::{CAM_STEP, LEAD_HOLD};
@@ -215,6 +204,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 }
             }
         }
+        scene::water(c, g, v, (cam_x, cam_y), ((first_x, first_y), (nx, ny)), &sources, &lamps);
     }
 
     // What was dropped lies on its tile, under the figures.
@@ -279,6 +269,9 @@ pub fn game(c: &mut Canvas, g: &Game) {
     let ring_at = ring_point(g).map(|(x, y)| (x + cam_x, y + cam_y));
     paint_scene(c, g.room.is_some(), ring_at, list, (cam_x, cam_y), t);
     crate::combat::draw(c, g, (cam_x, cam_y));
+    if g.room.is_none() {
+        scene::air(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny));
+    }
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).
     crate::hover::marks(c, g, (cam_x, cam_y));

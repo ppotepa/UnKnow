@@ -7,6 +7,7 @@ use super::lighting::{cast_height, light_sources, lit_places, stops_light};
 use super::*;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use world::lamps::{lamp_kind, lamp_lit, LampKind};
 
 /// How far a lamp's light reaches, in tiles: a lantern and a post 5, a brazier 4.
@@ -31,7 +32,7 @@ fn near_place(p: &world::Place, pos: world::Pos) -> bool {
 /// when it was cast. `builds` counts the casts.
 #[derive(Default)]
 struct LampCache {
-    cells: BTreeMap<(i32, i32, i32), (u64, light::Grid)>,
+    cells: BTreeMap<(i32, i32, i32), (u64, Rc<light::Grid>)>,
     builds: u32,
 }
 
@@ -54,19 +55,19 @@ fn blockers_hash(map: &world::Map, pos: (i32, i32), reach: i32) -> u64 {
 
 /// The grid of the light of a lamp at `pos`, reaching `reach` tiles. It is cast once and kept
 /// until the tiles round the lamp that block light change.
-pub(super) fn lamp_grid(map: &world::Map, pos: (i32, i32), reach: i32) -> light::Grid {
+pub(super) fn lamp_grid(map: &world::Map, pos: (i32, i32), reach: i32) -> Rc<light::Grid> {
     let hash = blockers_hash(map, pos, reach);
     LAMPS.with(|cache| {
         let mut cache = cache.borrow_mut();
         let key = (pos.0, pos.1, reach);
         if let Some((h, grid)) = cache.cells.get(&key) {
             if *h == hash {
-                return grid.clone();
+                return Rc::clone(grid);
             }
         }
-        let grid = light::lit_grid(pos, reach, |x, y| (x, y) != pos && lamp_blocks(map, x, y));
+        let grid = Rc::new(light::lit_grid(pos, reach, |x, y| (x, y) != pos && lamp_blocks(map, x, y)));
         cache.builds += 1;
-        cache.cells.insert(key, (hash, grid.clone()));
+        cache.cells.insert(key, (hash, Rc::clone(&grid)));
         grid
     })
 }
@@ -87,7 +88,7 @@ pub(super) fn lamps_in(
     open: impl Fn(kernel::PlaceId) -> bool,
     first: (i32, i32),
     n: (i32, i32),
-) -> Vec<(light::Source, light::Grid)> {
+) -> Vec<(light::Source, Rc<light::Grid>)> {
     let mut out = Vec::new();
     for y in first.1 - 8..first.1 + n.1 + 8 {
         for x in first.0 - 8..first.0 + n.0 + 8 {
@@ -108,7 +109,7 @@ pub(super) fn lamps_in(
 }
 
 /// The lamps lit now in and near a range of tiles, from the game (see `lamps_in`).
-pub(super) fn lamp_sources(g: &Game, first: (i32, i32), n: (i32, i32)) -> Vec<(light::Source, light::Grid)> {
+pub(super) fn lamp_sources(g: &Game, first: (i32, i32), n: (i32, i32)) -> Vec<(light::Source, Rc<light::Grid>)> {
     let now = g.sim.now();
     let world = g.sim.world();
     lamps_in(&world.map, &world.places, now.hour() * 60 + now.minute(), |id| g.public_open(id), first, n)
@@ -117,8 +118,6 @@ pub(super) fn lamp_sources(g: &Game, first: (i32, i32), n: (i32, i32)) -> Vec<(l
 /// The local light at the world pixel (wx, wy) at this minute, 0 to `FULL`, for the figures: the
 /// windows that see the pixel and the lamps, the stronger of the two, faded as `lift_tile` fades
 /// it. None by day.
-// Read by the figures' light in round 3 of the fidelity work.
-#[allow(dead_code)]
 pub(crate) fn light_on(g: &Game, wx: i32, wy: i32) -> u32 {
     let now = g.sim.now();
     let fade = light::fade(now.hour() * 60 + now.minute());
@@ -131,7 +130,7 @@ pub(crate) fn light_on(g: &Game, wx: i32, wy: i32) -> u32 {
     let windows = light_sources(g, &lit_places(g));
     let seen = light::seen_by(&windows, tile, |x, y| stops_light(&world.map, x, y));
     let lamps = lamp_sources(g, tile, (1, 1));
-    let lit = light::intensity_at(&seen, t, wx, wy).max(light::intensity_with(&lamps, t, wx, wy));
+    let lit = light::intensity_at(&seen, t, wx, wy).max(light::intensity_with(lamps.iter(), t, wx, wy));
     (lit * fade / light::FULL).min(light::FULL)
 }
 
@@ -184,7 +183,7 @@ mod tests {
         assert_eq!(g.lit(6, 6), 2, "the open ground beside the wall is lit");
         assert_eq!(g.lit(5, 10), 0, "the far side of the wall is in shadow");
         let lamp = [(light::Source { x: 5, y: 5, reach: 5 }, g.clone())];
-        assert_eq!(light::intensity_with(&lamp, 16, 5 * 16 + 8, 10 * 16 + 8), 0, "and gives it no light");
+        assert_eq!(light::intensity_with(lamp.iter(), 16, 5 * 16 + 8, 10 * 16 + 8), 0, "and gives it no light");
     }
 
     #[test]
@@ -193,7 +192,7 @@ mod tests {
         map.set(world::Pos::new(5, 5), world::Tile::Lamp);
         let at_night = lamps_in(&map, &[], 23 * 60, |_| false, (0, 0), (12, 12));
         assert_eq!(at_night.len(), 1, "the post is lit at night");
-        let beside = light::intensity_with(&at_night, 16, 6 * 16 + 8, 5 * 16 + 8);
+        let beside = light::intensity_with(at_night.iter(), 16, 6 * 16 + 8, 5 * 16 + 8);
         assert!(beside > 0, "the tile beside the lamp is lit at night");
         let by_day = lamps_in(&map, &[], 12 * 60, |_| false, (0, 0), (12, 12));
         assert!(by_day.is_empty(), "no lamp is lit at noon, so nothing is lit beside it");

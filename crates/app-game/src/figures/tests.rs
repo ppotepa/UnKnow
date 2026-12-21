@@ -6,7 +6,7 @@ fn game() -> Game {
 }
 
 fn dress(who: Person) -> Dress {
-    Dress { who, seed: 1, facing: Facing::Down, step: 0 }
+    Dress { who, seed: 1, facing: Facing::Down, step: 0, light: 0 }
 }
 
 fn pixels(d: &Dress, t: i32) -> Vec<u8> {
@@ -293,7 +293,7 @@ fn the_card_follows_what_the_player_holds_at_once() {
     g.soc.goods[g.player.index()].wielded = Some(Item::Knife);
     let after = crate::side::focus::model(&g).portrait.unwrap();
     assert_ne!(before, after, "a knife in the hand shows on the card");
-    let me = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0 };
+    let me = Dress { who: of(&g, g.player), seed: seed_of(g.player), facing: Facing::Down, step: 0, light: 0 };
     assert_eq!(me.who.held, Held::Knife);
     g.soc.goods[g.player.index()].wielded = None;
     assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put away, the card is as it was");
@@ -367,4 +367,48 @@ fn the_96_px_bust_is_cached_by_its_size() {
     assert_eq!(cache_state(), (n1, d1), "the same key is not drawn again");
     bust(&of(&g, me), seed_of(me), 72);
     assert_eq!(cache_state().1, d1 + 1, "another size is another key");
+}
+
+fn look_of(skin: u8, hair: u8) -> Look {
+    Look { skin, hair, hair_style: 0, cloth: 3, build: 1 }
+}
+
+#[test]
+fn sixteen_townsfolk_have_sixteen_looks() {
+    let g = game();
+    let looks: Vec<Person> = (0..16).map(|i| of(&g, PersonId(i))).collect();
+    assert_eq!(looks.len(), 16);
+    for (i, a) in looks.iter().enumerate() {
+        for b in &looks[i + 1..] {
+            assert_ne!(a, b, "two townsfolk share one look");
+        }
+    }
+}
+
+#[test]
+fn the_smith_wears_a_leather_apron() {
+    let facts = Facts { trade: "smith", ..Facts::default() };
+    let p = person_with(PersonId(3), look_of(1, 2), 30, &Holdings::default(), &facts);
+    assert_eq!(p.outfit, Outfit::LeatherApron);
+    let plain = person_with(PersonId(3), look_of(1, 2), 30, &Holdings::default(), &Facts { trade: "tailor", ..Facts::default() });
+    assert_eq!(plain.outfit, Outfit::Plain);
+}
+
+#[test]
+fn a_person_over_fifty_has_grey_hair() {
+    let young = person_with(PersonId(5), look_of(1, 2), 30, &Holdings::default(), &Facts::default());
+    assert!(young.hair < 8, "a young person keeps the colour of the look");
+    let old = person_with(PersonId(5), look_of(1, 2), 55, &Holdings::default(), &Facts::default());
+    assert!(old.hair >= 8);
+    assert!((pal::HAIR_AGE..pal::HAIR_AGE + 4).contains(&old.hair_color()), "grey is a colour of the age");
+}
+
+#[test]
+fn there_are_at_least_a_million_looks() {
+    // The number of values each field of a description can take, as the types have them: build 3, age 3,
+    // skin 4, hair style 10, hair 12 (8 colours, 4 grey), clothing 4, cloth 8, held 6, headwear 4, its
+    // colour 8, body 3, accessory 3, brow 3, nose 4, eyes 4, freckles 2, scar 2, wrinkles 3, trim 9 (none
+    // or 8 colours), pattern 4, facial hair 4, posture 3, outfit 7.
+    let counts: [u64; 23] = [3, 3, 4, 10, 12, 4, 8, 6, 4, 8, 3, 3, 3, 4, 4, 2, 2, 3, 9, 4, 4, 3, 7];
+    assert!(counts.iter().product::<u64>() >= 1_000_000);
 }

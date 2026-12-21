@@ -87,6 +87,33 @@ fn a_broadleaf_has_fewer_leaf_pixels_in_winter_than_in_summer() {
 }
 
 #[test]
+fn no_crown_has_a_checker() {
+    // A two-by-two block of two colours laid in a checker: the pattern the per-pixel autumn mix made.
+    for species in SPECIES {
+        for season in 0..=2 {
+            let c = tree_of(&spec(species, 4, season, 0, 21), 32);
+            for y in 0..c.h - 1 {
+                for x in 0..c.w - 1 {
+                    let (a, b, d, e) = (c.get(x, y), c.get(x + 1, y), c.get(x, y + 1), c.get(x + 1, y + 1));
+                    let whole = [a, b, d, e].iter().all(|&v| v != CLEAR);
+                    assert!(!(whole && a == e && b == d && a != b), "{:?} season {} checkers at {},{}", species, season, x, y);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_crown_has_a_dark_outline() {
+    // The outline is the darkest colour of the ramp, and it goes round the top of the crown: the highest
+    // drawn row of an oak in summer holds it.
+    let c = tree_of(&spec(Species::Oak, 4, 1, 0, 5), 32);
+    let top = (0..c.h).find(|&y| (0..c.w).any(|x| c.get(x, y) != CLEAR)).expect("the tree draws something");
+    assert!((0..c.w).any(|x| c.get(x, top) == p::LEAF), "no outline on the top row {}", top);
+    assert!(c.count(p::LEAF) > 0);
+}
+
+#[test]
 fn the_foot_lies_at_the_bottom_middle() {
     for species in SPECIES {
         let s = spec(species, 4, 1, 0, 11);

@@ -16,6 +16,8 @@ mod cast;
 
 pub use cast::{lit_grid, Grid};
 
+use std::borrow::Borrow;
+
 /// Full intensity: a fraction of 256.
 pub const FULL: u32 = 256;
 
@@ -58,8 +60,14 @@ pub fn seen_by(sources: &[Source], tile: (i32, i32), blocks: impl Fn(i32, i32) -
     sources
         .iter()
         .copied()
-        .filter(|s| tile.1 > s.y && (s.x - tile.0).abs().max((s.y - tile.1).abs()) <= s.reach && sees((s.x, s.y), tile, &blocks))
+        .filter(|s| sees_tile(s, tile, &blocks))
         .collect()
+}
+
+/// Whether one source sees a tile: the test `seen_by` makes of each source (in front of it, within
+/// its reach, and with no blocking tile on the line between them).
+pub fn sees_tile(s: &Source, tile: (i32, i32), blocks: impl Fn(i32, i32) -> bool) -> bool {
+    tile.1 > s.y && (s.x - tile.0).abs().max((s.y - tile.1).abs()) <= s.reach && sees((s.x, s.y), tile, &blocks)
 }
 
 /// Whether the tile `to` is seen from `from`: a Bresenham line on the tile grid crosses no
@@ -104,21 +112,25 @@ pub fn intensity_at(seen: &[Source], t: i32, wx: i32, wy: i32) -> u32 {
 /// The intensity at the world pixel (wx, wy) with each source's own grid of what it lights (see
 /// `lit_grid`): a fully lit tile gives the falloff, a penumbra tile half of it, a shadow none. The
 /// strongest source counts, as in `intensity_at`; capped at `FULL`. `t` is the pixels to a tile.
+/// The grids are read through `Borrow`, so a shared `Rc<Grid>` costs nothing to pass.
 /// The grids light all round their source (right for lamps). `intensity_at` lights only the
 /// tiles in front, so a window's source must only be asked for tiles south of it: the caller
 /// filters them (`seen_by`).
-pub fn intensity_with(grids: &[(Source, Grid)], t: i32, wx: i32, wy: i32) -> u32 {
+pub fn intensity_with<'a, G: Borrow<Grid> + 'a>(grids: impl Iterator<Item = &'a (Source, G)>, t: i32, wx: i32, wy: i32) -> u32 {
     if t <= 0 {
         return 0;
     }
     let (tx, ty) = (wx.div_euclid(t), wy.div_euclid(t));
     let t64 = i64::from(t);
     grids
-        .iter()
         .map(|(s, g)| {
+            // Outside its square a grid lights nothing: that is checked before the grid is read.
+            if (tx - s.x).abs() > s.reach || (ty - s.y).abs() > s.reach {
+                return 0;
+            }
             let (cx, cy) = (i64::from(s.x) * t64 + t64 / 2, i64::from(s.y) * t64 + t64 / 2);
             let full = falloff(i64::from(wx) - cx, i64::from(wy) - cy, i64::from(s.reach) * t64);
-            match g.lit(tx, ty) {
+            match Borrow::<Grid>::borrow(g).lit(tx, ty) {
                 2 => full,
                 1 => full / 2,
                 _ => 0,
@@ -332,12 +344,12 @@ mod tests {
         let pixels: [(i32, i32); 7] = [(80, 56), (90, 50), (95, 60), (120, 56), (88, 72), (85, 70), (118, 58)];
         for (wx, wy) in pixels {
             let seen = seen_by(&sources, (wx.div_euclid(16), wy.div_euclid(16)), &open);
-            assert_eq!(intensity_with(&grids, 16, wx, wy), intensity_at(&seen, 16, wx, wy), "at ({wx}, {wy})");
+            assert_eq!(intensity_with(grids.iter(), 16, wx, wy), intensity_at(&seen, 16, wx, wy), "at ({wx}, {wy})");
         }
-        assert!(intensity_with(&grids, 16, 80, 56) > 0, "the light is not zero there");
+        assert!(intensity_with(grids.iter(), 16, 80, 56) > 0, "the light is not zero there");
         // Above a source the grid lights all round, while the front-only `seen_by` does not: this
         // pixel is kept out of the comparison above and checked on its own.
-        assert!(intensity_with(&grids, 16, 88, 24) > 0, "lit above the source by the grid");
+        assert!(intensity_with(grids.iter(), 16, 88, 24) > 0, "lit above the source by the grid");
         assert_eq!(intensity_at(&seen_by(&sources, (5, 1), &open), 16, 88, 24), 0, "not in front: the front-only path is dark");
     }
 

@@ -39,18 +39,65 @@ pub fn cell_size(size: i32) -> (i32, i32) {
     (size * 3 / 2, size)
 }
 
-/// Draws one frame of a beast: `step` 0 to 3 moves the legs.
+/// What a seed makes of one animal: its age and its coat.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Traits {
+    /// 0 young (drawn at three quarters of the size), 1 grown, 2 old (full antlers, a boar's scar).
+    pub age: u8,
+    /// 0 the species' coat, 1 its other shade (the body and the dark swap).
+    pub coat: u8,
+}
+
+/// The traits of the animal of `seed`: a quarter young, half grown, a quarter old; two coats.
+pub fn traits(seed: u64) -> Traits {
+    let mut d = Dice::new(seed, 31);
+    let age = match d.below(4) {
+        0 => 0,
+        3 => 2,
+        _ => 1,
+    };
+    Traits { age, coat: d.below(2) as u8 }
+}
+
+/// Draws one frame of a beast: `step` 0 to 3 moves the legs. A young one stands on the same
+/// ground at three quarters of the size.
 pub fn draw(beast: Beast, seed: u64, step: u8, size: i32) -> Cell {
+    let t = traits(seed);
+    if t.age != 0 {
+        return drawn(beast, seed, t, step, size);
+    }
+    let (w, h) = cell_size(size);
+    let young = drawn(beast, seed, t, step, size * 3 / 4);
+    let mut cell = Cell::new(w, h);
+    cell.blit(&young, (w - young.w) / 2, h - young.h);
+    cell
+}
+
+/// One animal of the given traits, drawn at `size` with its outline.
+fn drawn(beast: Beast, seed: u64, t: Traits, step: u8, size: i32) -> Cell {
     let (w, h) = cell_size(size);
     let mut cell = Cell::new(w, h);
-    let (t, l, mut d) = (tier(size), look(beast), Dice::new(seed, 30));
+    let (tr, l, mut d) = (tier(size), coat(look(beast), t.coat), Dice::new(seed, 30));
     let mut pen = Pen::new(&mut cell, 96, 64);
     pen.ellipse(46, 60, 32, 4, p::LEAF_ALT);
-    legs(&mut pen, &l, t, step);
-    body(&mut pen, &l, beast, t, &mut d);
-    head(&mut pen, &l, beast, t);
+    legs(&mut pen, &l, tr, step);
+    body(&mut pen, &l, beast, tr, &mut d);
+    if beast == Beast::Boar && t.age == 2 {
+        let cy = 52 - l.leg;
+        pen.line(54, cy - 6, 60, cy + 2, 2, p::SKIN + 2);
+    }
+    head(&mut pen, &l, beast, tr, t.age);
     cell.outline(p::INK);
     cell
+}
+
+/// The coat of a species: its other shade swaps the body colour and the dark.
+fn coat(l: Look, c: u8) -> Look {
+    if c == 0 {
+        l
+    } else {
+        Look { body: l.dark, dark: l.body, ..l }
+    }
 }
 
 /// Four legs; in the walk the diagonal pairs swing together.
@@ -92,7 +139,7 @@ fn body(pen: &mut Pen, l: &Look, b: Beast, t: u8, d: &mut Dice) {
 }
 
 /// Head with snout, ear, eye and the mark of its kind: tusks, a long muzzle or antlers.
-fn head(pen: &mut Pen, l: &Look, b: Beast, t: u8) {
+fn head(pen: &mut Pen, l: &Look, b: Beast, t: u8, age: u8) {
     let cy = 52 - l.leg - 2 - if b == Beast::Deer { 8 } else { 0 };
     let hx = 74;
     if b == Beast::Deer {
@@ -111,7 +158,7 @@ fn head(pen: &mut Pen, l: &Look, b: Beast, t: u8) {
         match b {
             Beast::Boar => pen.line(hx + 6, cy + 9, hx + 9, cy + 3, 2, p::PAPER),
             Beast::Wolf => pen.rect(hx + 5, cy + 8, hx + 4 + l.nose, cy + 10, p::PAPER),
-            Beast::Deer => antlers(pen, hx, cy, t),
+            Beast::Deer => antlers(pen, hx, cy, t, age),
         }
         pen.dot(hx + 3, cy - 1, p::PAPER);
     }
@@ -120,12 +167,39 @@ fn head(pen: &mut Pen, l: &Look, b: Beast, t: u8) {
     }
 }
 
-/// Branching antlers above the head.
-fn antlers(pen: &mut Pen, hx: i32, cy: i32, t: u8) {
+/// Antlers above the head by age: none while young, two short spikes, then the full pair (with
+/// the extra points at the largest detail).
+fn antlers(pen: &mut Pen, hx: i32, cy: i32, t: u8, age: u8) {
+    if age == 0 {
+        return;
+    }
+    if age == 1 {
+        pen.line(hx - 2, cy - 4, hx - 4, cy - 11, 2, p::TRUNK);
+        pen.line(hx + 2, cy - 5, hx + 4, cy - 12, 2, p::TRUNK);
+        return;
+    }
     pen.line(hx - 2, cy - 4, hx - 4, cy - 18, 2, p::TRUNK);
     pen.line(hx - 4, cy - 12, hx + 3, cy - 16, 2, p::TRUNK);
     if t >= 3 {
         pen.line(hx - 3, cy - 18, hx + 2, cy - 22, 2, p::TRUNK);
         pen.line(hx - 4, cy - 8, hx - 10, cy - 12, 2, p::TRUNK);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Ten boars from ten seeds give at least five different drawings.
+    #[test]
+    fn ten_boars_give_at_least_five_looks() {
+        let mut looks: Vec<Cell> = Vec::new();
+        for seed in 0..10 {
+            let c = draw(Beast::Boar, seed, 1, 32);
+            if !looks.contains(&c) {
+                looks.push(c);
+            }
+        }
+        assert!(looks.len() >= 5, "ten boars gave {} looks", looks.len());
     }
 }

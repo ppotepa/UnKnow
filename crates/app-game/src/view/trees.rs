@@ -1,11 +1,14 @@
 //! The trees in view. Each tree is a picture of its own from the art crate, drawn once per shape and kept
 //! (`sprites`), placed by its foot at the bottom middle of its tile. The species follows from the world seed
 //! and the tile, and from the town: far from every building a pine, near a home or farm some fruit trees.
+//! Inside a forest, where all eight neighbours are trees too, every tree is full grown and its foot is
+//! lifted by a seeded 0..=2 pixels, so the rows do not line up.
 
 use super::sprites::{sprite, Placed, SpriteKey};
 use crate::game::Game;
 use art::plants::{Species, TreeSpec};
 use kernel::Season;
+use std::collections::BTreeSet;
 use world::{PlaceKind, Pos, Tile};
 
 /// A place for the species rules: its footprint in tiles (`x0..x1` by `y0..y1`, the far edges excluded),
@@ -19,12 +22,13 @@ pub(crate) struct Site {
     pub home_or_farm: bool,
 }
 
-/// What the trees of a view are made from: the world seed, the trees as (x, y, size 0..=4) in tiles,
-/// the places, the season (0 spring .. 3 winter), whether it rains or snows, the animation counter and the
-/// tile size in pixels.
+/// What the trees of a view are made from: the world seed, the trees as (x, y, size 0..=4) in tiles, the
+/// tiles of the forest interior (trees with eight tree neighbours), the places, the season (0 spring .. 3
+/// winter), whether it rains or snows, the animation counter and the tile size in pixels.
 pub(crate) struct Gather {
     pub seed: u64,
     pub trees: Vec<(i32, i32, u8)>,
+    pub deep: BTreeSet<(i32, i32)>,
     pub sites: Vec<Site>,
     pub season: u8,
     pub wet: bool,
@@ -60,7 +64,7 @@ fn reach(s: &Site, x: i32, y: i32) -> i32 {
 
 /// The species and sway of each tree, with its tile. Pine when more than 12 tiles from every building;
 /// fruit within 3 tiles of a home or farm, for a third of the trees there; old for one in 25; else oak or birch.
-/// Trees sway only in rain or snow, each by its own phase.
+/// Trees sway only in rain or snow, each by its own phase. A tree in the forest interior is full grown.
 pub(crate) fn specs(input: &Gather) -> Vec<(TreeSpec, i32, i32)> {
     input
         .trees
@@ -80,8 +84,9 @@ pub(crate) fn specs(input: &Gather) -> Vec<(TreeSpec, i32, i32)> {
             } else {
                 Species::Birch
             };
+            let growth = if input.deep.contains(&(x, y)) { 4 } else { size.min(4) };
             let sway = if input.wet { ((input.anim / 8).wrapping_add(h) % 4) as u8 } else { 0 };
-            (TreeSpec { species, growth: size.min(4), season: input.season, sway, seed: h }, x, y)
+            (TreeSpec { species, growth, season: input.season, sway, seed: h }, x, y)
         })
         .collect()
 }
@@ -94,7 +99,8 @@ pub(crate) fn lay(input: &Gather) -> Vec<Placed> {
         .map(|(spec, x, y)| {
             let cell = sprite(SpriteKey::Tree(spec, t), || art::plants::tree_of(&spec, t));
             let (fx, fy) = art::plants::tree_foot(&spec, t);
-            Placed { x: x * t + t / 2, y: y * t + t - 1, cell, fx, fy }
+            let lift = if input.deep.contains(&(x, y)) { ((spec.seed >> 7) % 3) as i32 } else { 0 };
+            Placed { x: x * t + t / 2, y: y * t + t - 1 - lift, cell, fx, fy }
         })
         .collect()
 }
@@ -125,6 +131,12 @@ pub(crate) fn trees(g: &Game, first: (i32, i32), count: (i32, i32)) -> Vec<Place
             }
         }
     }
+    let all: BTreeSet<(i32, i32)> = list.iter().map(|&(x, y, _)| (x, y)).collect();
+    let deep = all
+        .iter()
+        .filter(|&&(x, y)| (-1..=1).all(|dy| (-1..=1).all(|dx| (dx, dy) == (0, 0) || all.contains(&(x + dx, y + dy)))))
+        .copied()
+        .collect();
     let sites = world
         .places
         .iter()
@@ -141,6 +153,7 @@ pub(crate) fn trees(g: &Game, first: (i32, i32), count: (i32, i32)) -> Vec<Place
     lay(&Gather {
         seed: world.params.seed,
         trees: list,
+        deep,
         sites,
         season: season_index(g.sim.now().season()),
         wet,
@@ -158,7 +171,7 @@ mod tests {
     }
 
     fn input(trees: Vec<(i32, i32, u8)>, sites: Vec<Site>) -> Gather {
-        Gather { seed: 42, trees, sites, season: 1, wet: false, anim: 0, t: 16 }
+        Gather { seed: 42, trees, deep: BTreeSet::new(), sites, season: 1, wet: false, anim: 0, t: 16 }
     }
 
     #[test]
