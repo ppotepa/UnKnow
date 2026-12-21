@@ -13,6 +13,7 @@ use world::Evidence;
 
 use super::*;
 use crate::answers::people::{tells, Tells};
+use crate::answers::Said as _;
 use crate::player_facts::{Fact, Kind as FactKind};
 
 const HELD: u8 = 3;
@@ -23,50 +24,59 @@ fn about_role(r: Role) -> bool {
     matches!(r, Role::Agent | Role::Patient | Role::Theme | Role::Topic)
 }
 
-/// Whether the person is the one a name gives: the full name, or the first name when no other resident has it or the one
-/// asked has met this person (a name is not guessed between two).
+/// Whether the person is the one a name gives: the full name, or the first name when this is the only person the resident knows
+/// (met, or held of) by it: a name is not guessed between two.
 pub(super) fn is_named(q: &Query, person: u32, name: &str) -> bool {
     let people = &q.g.sim.world().people;
     let first = |n: &str| n.split_whitespace().next().unwrap_or("").to_string();
     let hit = |n: &str| n == name || first(n) == name;
     let Some(p) = people.get(person as usize).filter(|p| hit(&p.name)) else { return false };
-    p.name == name || people.iter().filter(|x| hit(&x.name)).count() == 1 || q.g.soc.minds.relation(q.me, p.id).familiarity > 0
-}
-
-/// Whether a belief is kept back from the asker: the resident's own wrong, and what is held of a third person to one the
-/// resident does not trust enough.
-fn kept_back(q: &Query, h: &Held) -> bool {
-    let c = &h.claim;
-    if c.doer() == Some(q.me) && c.is_deed() && c.wrong() {
+    if p.name == name {
         return true;
     }
-    if h.teller == Some(q.asker) || c.involves(q.me) || c.involves(q.asker) || (c.doer().is_none() && c.done_to().is_none()) {
+    let knows = |x: &world::Person| {
+        x.id == q.me || x.id == q.asker || q.g.soc.minds.relation(q.me, x.id).familiarity > 0 || q.g.soc.minds.held_of(q.me).iter().any(|h| h.claim.involves(x.id))
+    };
+    knows(p) && people.iter().filter(|x| x.id != p.id && hit(&x.name) && knows(x)).count() == 0
+}
+
+/// Whether the resident tells this belief to the asker: what the asker told, what concerns the two who talk, what "Any news?"
+/// would tell (a held deed the news can word), and what `answers::people::tells` lets be told of the third person. The one
+/// resident's own wrong is told to nobody (`overmind::own_wrong`). The one rule of the query and of its refusal.
+pub(crate) fn may_tell(q: &Query, h: &Held) -> bool {
+    let c = &h.claim;
+    if overmind::own_wrong(q.me, c) {
         return false;
     }
-    // Guarded tells what is held, as the answers about people do of a deed; only one the resident will not speak to is told nothing.
-    tells(q.g.soc.minds.relation(q.me, q.asker).trust) == Tells::Not
+    if h.teller == Some(q.asker) || c.involves(q.me) || c.involves(q.asker) || (c.doer().is_none() && c.done_to().is_none()) {
+        return true;
+    }
+    let news = crate::answers::news::Ask { me: q.me, asker: q.asker, now: q.now, reg: Register::Plain, g: q.g, mentioned: &[] };
+    let as_news = u32::from(h.confidence.0) * 100 / 65_535 >= crate::answers::news::HELD_AT && crate::answers::news::event(&news, c.gist()).is_some();
+    as_news || tells(q.g.soc.minds.relation(q.me, q.asker).trust) == Tells::Openly
 }
 
-/// The beliefs of the one asked that are about this town and may be told to the asker.
-fn beliefs<'a>(q: &'a Query) -> impl Iterator<Item = &'a Held> + 'a {
-    q.g.soc.minds.held_of(q.me).iter().filter(move |h| !h.claim.beyond() && h.claim.asserts() && !kept_back(q, h))
+/// The beliefs of the one asked that are about this town: those it tells the asker, or with `open` all but its own wrong.
+fn beliefs<'a>(q: &'a Query, open: bool) -> impl Iterator<Item = &'a Held> + 'a {
+    q.g.soc.minds.held_of(q.me).iter().filter(move |h| {
+        !h.claim.beyond() && h.claim.asserts() && if open { !overmind::own_wrong(q.me, &h.claim) } else { may_tell(q, h) }
+    })
 }
 
-/// Whether the claim is of a time before now: a deed, an event that is no state, or a thing of an earlier day.
-fn past_of(c: &Claim, concept: MConcept, today: u32) -> bool {
-    c.is_deed() || (c.is_wide() && !is_state(concept)) || c.day().is_some_and(|d| d < today)
+/// Whether the claim is of a time before now: dated (a thing that happened on a day) or a deed. An undated claim is a state or
+/// a standing fact, of now.
+fn past_of(c: &Claim) -> bool {
+    c.day().is_some() || c.is_deed()
 }
 
-/// Whether the claim may answer a question of this tense: a past question wants a thing that was and is not later than
-/// today, a present one any belief but the resident's own past deed (a reader gives "What did Kas give you?" the present), a
-/// future one none.
-fn fits_tense(q: &Query, attrs: &lingua::mcl::Attrs, c: &Claim, concept: MConcept) -> bool {
+/// Whether the claim may answer a question of this tense: a dated claim answers a past question only, an undated one a
+/// present question only, none a future one.
+fn fits_tense(q: &Query, attrs: &lingua::mcl::Attrs, c: &Claim) -> bool {
     let today = q.now.day() as u32;
     match tense(attrs) {
         Tense::Future => false,
-        // A present question is of the state of things: what the resident did itself is for its own arms to say.
-        Tense::Now => !(past_of(c, concept, today) && c.doer() == Some(q.me)),
-        Tense::Past => past_of(c, concept, today) && c.day().is_none_or(|d| d <= today),
+        Tense::Now => !past_of(c),
+        Tense::Past => past_of(c) && c.day().is_none_or(|d| d <= today),
     }
 }
 
@@ -122,7 +132,7 @@ pub(super) fn named(q: &Query, m: &mut Message) {
 /// telling, its teller.
 fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
     let mut message = h.claim.message().clone();
-    let past = past_of(&h.claim, concept, q.now.day() as u32);
+    let past = past_of(&h.claim);
     if let Some(Node::Ev { attrs, .. }) = message.nodes.first_mut() {
         attrs.tense = Some((if past { Tense::Past } else { Tense::Now }, None));
         if !past && is_state(concept) {
@@ -142,37 +152,45 @@ fn found_of(q: &Query, h: &Held, concept: MConcept) -> Found {
 }
 
 /// The beliefs that answer role for role.
-fn strict(q: &Query, question: &Message, found: &mut Vec<Cand>) {
+fn strict(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
     let Some((_, _, qattrs)) = event(question) else { return };
-    for h in beliefs(q) {
+    for h in beliefs(q, open) {
         let record = h.claim.message();
         let Some((concept, _, _)) = event(record) else { continue };
         // The day a question gives is no role of a belief: its time is judged from the claim.
-        if fits_tense(q, qattrs, &h.claim, concept) && roles_agree(q, question, record, &|r| r != Role::Time) {
+        if fits_tense(q, qattrs, &h.claim) && roles_agree(q, question, record, &|r| r != Role::Time) {
             push(found, HELD, found_of(q, h, concept));
         }
     }
 }
 
-/// A yes-or-no question no record agrees with: the record of the same event whose every role agrees but the agent and the
-/// place, which the question gave and the record names otherwise, answers it with what is held instead.
-fn instead(q: &Query, question: &Message, found: &mut Vec<Cand>) {
-    let Some((_, qroles, qattrs)) = event(question) else { return };
-    let gave_who_or_where = qroles.iter().any(|(r, id)| {
-        matches!(r, Role::Agent | Role::Place) && matches!(node(question, *id), Some(Node::En(e)) if who(q, question, e) != Who::Open)
-    });
-    if !gave_who_or_where {
-        return;
-    }
-    let other = |r: Role| !matches!(r, Role::Agent | Role::Place | Role::Time);
-    for h in beliefs(q) {
-        let record = h.claim.message();
-        let Some((concept, rroles, _)) = event(record) else { continue };
-        let names_another = rroles.iter().any(|(r, id)| {
-            matches!(r, Role::Agent | Role::Place) && matches!(node(record, *id), Some(Node::En(e)) if who(q, record, e) != Who::Open)
-        });
-        if names_another && fits_tense(q, qattrs, &h.claim, concept) && roles_agree(q, question, record, &other) {
-            push(found, HELD, found_of(q, h, concept));
+/// The value of a role of an event, as the node it points to.
+fn role_node<'a>(m: &'a Message, role: Role) -> Option<&'a Node> {
+    let (_, roles, _) = event(m)?;
+    roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| node(m, *id))
+}
+
+/// A yes-or-no question no record agrees with: the record of the same event that differs in the one role the question gave,
+/// the agent (when the question gives the patient or theme, and they agree) or the place (when the agent agrees), says what
+/// is held instead, as a record and with its certainty; it never says no.
+fn instead(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
+    let Some((_, _, qattrs)) = event(question) else { return };
+    let object = role_node(question, Role::Patient).or_else(|| role_node(question, Role::Theme)).is_some();
+    for (differs, needs_object) in [(Role::Agent, true), (Role::Place, false)] {
+        let Some(Node::En(given)) = role_node(question, differs) else { continue };
+        let given = who(q, question, given);
+        if given == Who::Open || (needs_object && !object) {
+            continue;
+        }
+        let used = |r: Role| r != differs && r != Role::Time;
+        for h in beliefs(q, open) {
+            let record = h.claim.message();
+            let Some((concept, _, _)) = event(record) else { continue };
+            let Some(Node::En(other)) = role_node(record, differs) else { continue };
+            let other = who(q, record, other);
+            if other != Who::Open && !agrees(q, &given, &other) && fits_tense(q, qattrs, &h.claim) && roles_agree(q, question, record, &used) {
+                push(found, HELD, found_of(q, h, concept));
+            }
         }
     }
 }
@@ -194,17 +212,19 @@ fn asked_after(q: &Query, question: &Message) -> Vec<Who> {
 /// What is held about the thing asked after, when no record answers role for role: the beliefs that name it as their agent,
 /// patient, theme or topic and fill the asked role, the resident's own sight first, then a sight told, then what is a state,
 /// then the rest; then by certainty, then by text.
-fn about(q: &Query, question: &Message, found: &mut Vec<Cand>) {
-    let Some((_, _, qattrs)) = event(question) else { return };
-    if tense(qattrs) != Tense::Now {
+fn about(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
+    let Some((qconcept, _, qattrs)) = event(question) else { return };
+    // Only an open question about the subject: a yes-or-no one asks of an event or a quality, which this pass does not know.
+    if tense(qattrs) != Tense::Now || question.act != MAct::AskWh {
         return;
     }
+    let topical = matches!(lingua::mcl::legend::name_of(qconcept), "Know" | "Tell" | "Say" | "Hear");
     let after = asked_after(q, question);
     if after.is_empty() {
         return;
     }
     let asked = asked_role(question);
-    for h in beliefs(q) {
+    for h in beliefs(q, open) {
         let record = h.claim.message();
         let Some((concept, rroles, _)) = event(record) else { continue };
         let value = |role: Role| rroles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| node(record, *id));
@@ -226,6 +246,11 @@ fn about(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         let own_sight = h.evidence >= Evidence::Witnessed && h.teller.is_none();
         let told_sight = h.teller.is_some() && !is_state(concept);
         let class: u8 = if own_sight { 0 } else if told_sight { 1 } else if !h.claim.is_deed() { 2 } else { 3 };
+        // A dated thing is of the past: it answers a present question only as a sight, or when the question asks what is known.
+        let sight = lingua::mcl::legend::name_of(concept) == "See";
+        if past_of(&h.claim) && !(sight || topical) {
+            continue;
+        }
         let f = found_of(q, h, concept);
         let key = class * 8 + rank(f.certainty);
         found.push((key, HELD, f.message.spell(), f));
@@ -270,18 +295,35 @@ pub(super) fn unsaid(question: &Message) -> bool {
 }
 
 /// The beliefs and the visitor's facts as sources of the query. When no record answers role for role, a yes-or-no question
-/// is answered by the record that names another agent or place, and any question by what is held of the thing it asks after.
+/// is answered by the record that differs in one role, and an open question by what is held of the thing it asks after.
 pub(super) fn held(q: &Query, question: &Message, found: &mut Vec<Cand>) {
+    run(q, question, found, false);
+}
+
+fn run(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
     if !unsaid(question) {
-        strict(q, question, found);
-        visitor(q, question, found);
+        strict(q, question, found, open);
+        if !open {
+            visitor(q, question, found);
+        }
         if found.is_empty() && question.act == MAct::AskIf {
-            instead(q, question, found);
+            instead(q, question, found, open);
         }
     }
     if found.is_empty() {
-        about(q, question, found);
+        about(q, question, found, open);
     }
+}
+
+/// The refusal that says a belief answers the question but the resident does not tell it to this asker (never "I don't know.").
+pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
+    let mut found = Vec::new();
+    if !q.tr.basis || (asked_role(question).is_none() && question.act != MAct::AskIf) {
+        return None;
+    }
+    run(q, question, &mut found, true);
+    let plan = Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
+    (!found.is_empty()).then(|| Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
 }
 
 #[cfg(test)]

@@ -18,7 +18,11 @@ struct Town {
 }
 
 fn town() -> Town {
-    let sim = Sim::new(genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() }));
+    town_of(genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() }))
+}
+
+fn town_of(world: world::World) -> Town {
+    let sim = Sim::new(world);
     let h = Unit::HALF;
     let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
     let mut soc = Society::from_world(sim.world(), persona, sim.now());
@@ -122,14 +126,27 @@ fn a_yes_or_no_question_is_answered_by_the_other_agent_held() {
 }
 
 #[test]
-fn what_is_held_of_a_third_person_follows_the_trust() {
+fn what_is_held_of_a_third_person_is_told_as_news_or_as_far_as_the_trust_allows() {
     let mut t = town();
     let me = p(1);
+    // a deed held firmly is the news: told to a stranger, and to one the resident will not speak to
     hold(&mut t, me, attack(3, 4, 56), 94);
-    // a stranger is told what is held, one the resident will not speak to is told nothing
     assert_eq!(answers(&t, me, &who_attacked(&t, p(4))).len(), 1);
     trust(&mut t, me, -60);
-    assert!(answers(&t, me, &who_attacked(&t, p(4))).is_empty());
+    assert_eq!(answers(&t, me, &who_attacked(&t, p(4))).len(), 1);
+    // a deed held weakly is no news: a stranger is told nothing of it, and is refused, not told "I don't know."
+    let mut t = town();
+    hold(&mut t, me, attack(3, 4, 56), 20);
+    let q = who_attacked(&t, p(4));
+    assert!(answers(&t, me, &q).is_empty());
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tr = Trade { basis: true, ..Trade::OLD };
+    let qy = Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &tr };
+    let turn = answer(&qy, &q, Register::Plain).expect("a refusal");
+    assert_eq!(turn.parts[0].said.plan.utt.act, Act::Refuse);
+    // one it trusts is told it
+    trust(&mut t, me, 60);
+    assert_eq!(answers(&t, me, &who_attacked(&t, p(4))).len(), 1);
 }
 
 #[test]
@@ -138,6 +155,7 @@ fn a_resident_does_not_offer_its_own_wrong() {
     let me = p(1);
     hold(&mut t, me, attack(1, 4, 56), 100);
     trust(&mut t, me, 60);
+    assert!(overmind::own_wrong(me, &attack(1, 4, 56)));
     assert!(answers(&t, me, &who_attacked(&t, p(4))).is_empty());
     assert!(answers(&t, me, &did_attack(&t, me, p(4))).is_empty());
 }
@@ -214,4 +232,96 @@ fn an_entry_of_the_world_is_no_open_slot() {
     assert!(!agrees(&qy, &who(&qy, &q, &Ent::Entry(7)), &Who::Place(1)));
     assert!(agrees(&qy, &Who::Entry(7), &who(&qy, &q, &Ent::Entry(7))));
     assert!(!agrees(&qy, &Who::Entry(7), &Who::Entry(8)));
+}
+
+fn attack_q(act: Act, tense: Tense, by: Np, victim: Np) -> Message {
+    Say::new(act, Concept::Attack).agent(by).patient(victim).verb_group(Some(tense), None, Modality::None).message()
+}
+
+#[test]
+fn a_dated_deed_answers_a_past_question_only() {
+    let mut t = town();
+    let me = p(1);
+    hold(&mut t, me, attack(3, 4, 56), 94);
+    trust(&mut t, me, 60);
+    let victim = Np::Name(name(&t, p(4)));
+    let ask_wh = |tense| attack_q(Act::AskWh(Wh::Who), tense, Np::Asked, victim.clone());
+    assert_eq!(answers(&t, me, &ask_wh(Tense::Past)).len(), 1);
+    assert!(answers(&t, me, &ask_wh(Tense::Now)).is_empty(), "a past deed answers no present question");
+    // not even when the agent is the one asked, the two who talk, or another
+    for by in [Np::Addressee, Np::Speaker, Np::Name(name(&t, p(3)))] {
+        assert!(answers(&t, me, &attack_q(Act::AskIf, Tense::Now, by.clone(), victim.clone())).is_empty());
+    }
+    let yes = attack_q(Act::AskIf, Tense::Past, Np::Name(name(&t, p(3))), victim);
+    assert_eq!(answers(&t, me, &yes).len(), 1);
+}
+
+#[test]
+fn an_undated_claim_answers_a_present_question_only() {
+    let mut t = town();
+    let me = p(1);
+    let a = asker(&t);
+    let said = Say::new(Act::Assert, Concept::Live).agent(Np::Speaker).place(Np::A(Concept::Home)).message();
+    let mut bound = said.clone();
+    for n in &mut bound.nodes {
+        if *n == Node::En(Ent::Speaker) {
+            *n = Node::En(Ent::Person(p(3).0));
+        }
+    }
+    let claim = Claim::try_from_message_wide(&bound).expect("a home is a claim");
+    assert!(claim.day().is_none());
+    hold_told(&mut t, me, a, claim);
+    let q = |tense| Say::new(Act::AskWh(Wh::Who), Concept::Live).agent(Np::Asked).place(Np::A(Concept::Home)).verb_group(Some(tense), None, Modality::None).message();
+    assert_eq!(answers(&t, me, &q(Tense::Now)).len(), 1);
+    assert!(answers(&t, me, &q(Tense::Past)).is_empty());
+}
+
+#[test]
+fn the_pass_by_subject_never_answers_a_yes_or_no_of_a_quality() {
+    let mut t = town();
+    let me = p(1);
+    hold(&mut t, me, attack(3, 4, 56), 94);
+    trust(&mut t, me, 60);
+    let is_it = Say::new(Act::AskIf, Concept::Be).agent(Np::Name(name(&t, p(3)))).message();
+    assert!(answers(&t, me, &is_it).is_empty());
+}
+
+#[test]
+fn the_same_deed_elsewhere_differs_in_one_role_only() {
+    let mut t = town();
+    let me = p(1);
+    hold(&mut t, me, attack(3, 4, 56), 94);
+    trust(&mut t, me, 60);
+    let place = |id: u32| t.sim.world().places.iter().find(|x| x.id.0 == id).map(|x| x.name.clone()).unwrap();
+    let at = |by: u32, id: u32| {
+        Say::new(Act::AskIf, Concept::Attack).agent(Np::Name(name(&t, p(by)))).patient(Np::Name(name(&t, p(4)))).place(Np::Name(place(id)))
+            .verb_group(Some(Tense::Past), None, Modality::None).message()
+    };
+    // the same agent at another place is answered by the place held
+    assert_eq!(answers(&t, me, &at(3, 2)).len(), 1);
+    // another agent at another place differs in two roles: nothing
+    assert!(answers(&t, me, &at(6, 2)).is_empty());
+    // another agent where it happened is answered by the agent held
+    assert_eq!(answers(&t, me, &at(6, 1)).len(), 1);
+}
+
+#[test]
+fn a_first_name_of_two_known_residents_matches_neither() {
+    let first = "Zebulon".to_string();
+    let attacked = |twin: bool| {
+        let mut world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
+        world.people[4].name = format!("{first} Harlan");
+        if twin {
+            world.people[6].name = format!("{first} Quillon");
+        }
+        let mut t = town_of(world);
+        let me = p(1);
+        hold(&mut t, me, attack(3, 4, 56), 94);
+        trust(&mut t, me, 60);
+        let by_first = attack_q(Act::AskWh(Wh::Who), Tense::Past, Np::Asked, Np::Name(first.clone()));
+        let full = answers(&t, me, &who_attacked(&t, p(4))).len();
+        (answers(&t, me, &by_first).len(), full)
+    };
+    assert_eq!(attacked(false), (1, 1), "one bearer of the name");
+    assert_eq!(attacked(true), (0, 1), "two known bearers of the name: the first name matches neither, the full name does");
 }
