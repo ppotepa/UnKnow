@@ -13,7 +13,7 @@ pub enum Class { Event, Thing, Trade, Place, Feeling, Time, Quality, Person, Ski
 pub struct Entry {
     pub name: &'static str,
     pub class: Class,
-    /// Roles needed, then in brackets roles allowed besides; `a|b` needs one of the two.
+    /// Roles needed (`:p` types the absent one as a proposition), then in brackets roles allowed besides; `a|b` needs one of the two.
     pub signature: &'static str,
     /// The codes of the rest of the game the concept joins (documentation).
     pub joins: &'static str,
@@ -46,6 +46,8 @@ pub struct Signature {
     pub needs: Vec<Vec<Role>>,
     /// Roles allowed besides. `time` and `place` are allowed on every event (lingua.md 15, item 2).
     pub may: Vec<Role>,
+    /// Needs written `role:p` (or `first|second:p`, the first alternative is the one built): when absent they are an empty proposition (`Say`, `Promise`), not an unknown entity.
+    pub proposition: Vec<Role>,
 }
 
 /// The parsed signature of a concept.
@@ -54,17 +56,29 @@ pub fn signature(c: Concept) -> Signature {
     let (needs_part, may_part) = split_signature(sig);
     let needs = needs_part
         .split_whitespace()
-        .map(|tok| tok.split('|').filter_map(Role::from_name).collect::<Vec<_>>())
+        .map(|tok| plain(tok).split('|').filter_map(Role::from_name).collect::<Vec<_>>())
         .filter(|v| !v.is_empty())
         .collect();
     let may = may_part.split_whitespace().filter_map(Role::from_name).collect();
-    Signature { needs, may }
+    let proposition = needs_part
+        .split_whitespace()
+        .filter_map(|tok| tok.strip_suffix(PROPOSITION)?.split('|').next().and_then(Role::from_name))
+        .collect();
+    Signature { needs, may, proposition }
 }
 
 /// The needs as written, one `a|b` word each, for error messages.
 pub(super) fn need_words(c: Concept) -> Vec<&'static str> {
     let sig = get(c).map_or("", |e| e.signature);
-    split_signature(sig).0.split_whitespace().filter(|t| *t != "-").collect()
+    split_signature(sig).0.split_whitespace().filter(|t| *t != "-").map(plain).collect()
+}
+
+/// The marker after a role name that types its absence as a proposition.
+const PROPOSITION: &str = ":p";
+
+/// A need word without its type marker.
+fn plain(word: &str) -> &str {
+    word.strip_suffix(PROPOSITION).unwrap_or(word)
 }
 
 fn split_signature(sig: &'static str) -> (&'static str, &'static str) {
