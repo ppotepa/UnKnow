@@ -324,7 +324,7 @@ fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_ow
     f.life.chat.set_mode(crate::organic::SpeechMode::Organic);
     let me = f.host;
     let axe = |attrs: Vec<Attr>| Known { kind: Concept::Axe, attrs };
-    let (mine, other) = (axe(vec![Attr::Quality(lingua::english::Quality::Red)]), axe(vec![]));
+    let (mine, other) = (axe(vec![Attr::Quality(lingua::marks::Quality::Red)]), axe(vec![]));
     let now = f.sim.now();
     let made = {
         let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: &f.life.projects, stands: Vec::new(), quote: None, requests: &[] };

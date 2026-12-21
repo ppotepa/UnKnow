@@ -7,7 +7,7 @@
 //!
 //! `Say::new(act, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Wheat)).qty(3).plan()`
 //! is "I have 3 wheat.". `.message()` is the message alone.
-use super::adapt::{desc, is_day_word, mcl_act, mcl_certainty, nx, quality_concept, to_legend};
+use super::adapt::{desc, is_day_word, mcl_act, nx, quality_concept, to_legend};
 use super::lexicon;
 use super::{Wh, Act, Arg, Certainty, Concept as EConcept, Content, Det, Frame, Quality, Register, SpeechPlan, Time, Utterance};
 use crate::mcl::legend::{self, Class};
@@ -320,7 +320,7 @@ impl Say {
                 b.lost = true;
             }
         }
-        let m = Message { act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: mcl_certainty(self.certainty), source, nodes: b.nodes, names: b.names }.canonical();
+        let m = Message { act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: self.certainty, source, nodes: b.nodes, names: b.names }.canonical();
         (m, b.lost)
     }
 

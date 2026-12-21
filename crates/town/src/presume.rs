@@ -14,7 +14,8 @@ use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Register, SpeechPlan};
+use lingua::marks::Register;
+use lingua::english::SpeechPlan;
 use world::things::{At, Kind, Owner, ThingId};
 
 use crate::deceit::{in_sight, Og};

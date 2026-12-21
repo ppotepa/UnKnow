@@ -2,7 +2,8 @@
 
 use super::*;
 use kernel::Unit;
-use lingua::english::{Engine, LanguageContext, LanguageEngine, Time};
+use lingua::marks::Time;
+use lingua::english::{Engine, LanguageContext, LanguageEngine};
 use overmind::{Persona, Society};
 use world::things::Stand;
 use world::{Evidence, Params, Pos, Sheet, Skill, Temperament};

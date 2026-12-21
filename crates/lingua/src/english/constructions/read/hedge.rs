@@ -6,7 +6,6 @@
 use super::super::super::formula::{Does, Kind};
 use super::super::super::Certainty;
 use super::super::super::Register;
-use crate::mcl::Certainty as MC;
 
 /// A line with its hedges and softeners taken off.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,16 +13,6 @@ pub struct Peeled {
     pub rest: String,
     pub certainty: Option<Certainty>,
     pub polite: bool,
-}
-
-pub(super) fn certainty(c: MC) -> Certainty {
-    match c {
-        MC::Sure => Certainty::Sure,
-        MC::Think => Certainty::Think,
-        MC::Heard => Certainty::Heard,
-        MC::Guess => Certainty::Guess,
-        MC::DontKnow => Certainty::DontKnow,
-    }
 }
 
 /// The words of a line with their byte spans, the marks on their ends left out of the span.
@@ -90,7 +79,7 @@ fn table() -> &'static std::collections::HashMap<String, Entry> {
             }
             match (f.kind, f.does) {
                 (_, Does::Certainty(c)) => {
-                    m.insert(key_of(f.text), (Some(certainty(c)), false));
+                    m.insert(key_of(f.text), (Some(c), false));
                 }
                 (Kind::Softener, Does::Register(Register::Polite)) => {
                     m.insert(key_of(f.text), (None, true));

@@ -60,11 +60,11 @@ pub(super) fn cue_of(a: &Ask, w: &Want) -> Cue {
     // The days of a time word are those of the hour it was heard (`when::day_range`), so a question heard before
     // midnight and answered after it keeps its day. "Yesterday" on day 0 is the empty range: no day before.
     let heard_day = a.heard.day() as u32;
-    let days = |t: lingua::english::Time| super::super::when::day_range(&t, a.heard);
+    let days = |t: lingua::marks::Time| super::super::when::day_range(&t, a.heard);
     let mut cue = Cue { mentions: w.mentions.iter().map(|c| legend::name_of(*c)).collect(), ..Cue::default() };
     match w.time {
-        Some(Named::Today) => cue.days = Some(days(lingua::english::Time::Today)),
-        Some(Named::Yesterday) => cue.days = Some(days(lingua::english::Time::Yesterday)),
+        Some(Named::Today) => cue.days = Some(days(lingua::marks::Time::Today)),
+        Some(Named::Yesterday) => cue.days = Some(days(lingua::marks::Time::Yesterday)),
         Some(Named::Part(lo, hi)) => {
             cue.days = Some((heard_day, heard_day));
             cue.minutes = Some((lo, hi));

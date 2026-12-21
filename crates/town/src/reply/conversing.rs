@@ -132,7 +132,8 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::WaresReason => R::NoRecord,
         Dialogue::StockReason(c) => R::StockReason(c),
         Dialogue::Condition(query) => {
-            use lingua::english::{dialogue::Condition, Quality};
+            use lingua::marks::Quality;
+            use lingua::english::dialogue::Condition;
             let well = |p: &SpeechPlan| p.utt.act == Act::Assert && p.utt.content.as_ref().is_some_and(|c|
                 c.agent == Arg::Speaker && c.pred == Concept::Be && !c.neg &&
                 matches!(c.quality, Some(Quality::Well | Quality::Fine | Quality::Good)));

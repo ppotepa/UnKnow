@@ -15,7 +15,7 @@ fn bread(pred: Concept) -> Content {
 fn ready() -> Content {
     let mut c = Content::new(Concept::Be);
     c.agent = Arg::Thing { concept: Concept::Bread, det: Det::The, referent: None };
-    c.quality = Some(lingua::english::Quality::Ready);
+    c.quality = Some(lingua::marks::Quality::Ready);
     c
 }
 

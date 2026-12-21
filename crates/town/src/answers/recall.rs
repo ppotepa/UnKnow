@@ -17,7 +17,8 @@ use kernel::{GameTime, PersonId, PlaceId};
 use lingua::english::lead::{self, Recall};
 use lingua::english::say::Say;
 use lingua::acts::Act;
-use lingua::english::{Certainty, Engine, LanguageContext, LanguageEngine, Register, SpeechPlan};
+use lingua::marks::{Certainty, Register};
+use lingua::english::{Engine, LanguageContext, LanguageEngine, SpeechPlan};
 use lingua::mcl::{legend, Act as MAct, Concept as MConcept, Ent, Message, Node, NodeId, Role};
 
 use super::Said;

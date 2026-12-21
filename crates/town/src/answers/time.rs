@@ -23,7 +23,8 @@ use super::Said;
 use lingua::english::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Content, Quality, Register, SpeechPlan};
+use lingua::marks::{Certainty, Quality, Register};
+use lingua::english::{Arg, Content, SpeechPlan};
 
 /// What the one asked is, and the moment.
 pub struct Ask {
@@ -189,7 +190,8 @@ pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{Det, Engine, LanguageContext, LanguageEngine};
+    use lingua::marks::Det;
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
     use sim::Sim;
     use world::Params;
 

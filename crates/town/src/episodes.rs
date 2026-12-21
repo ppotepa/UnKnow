@@ -22,7 +22,7 @@ use lingua::english::reference::Mention;
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::Time;
+use lingua::marks::Time;
 
 use crate::speech::Quote;
 

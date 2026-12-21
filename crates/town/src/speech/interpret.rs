@@ -381,7 +381,7 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
         // What the Choice needs comes from the move's message; the message is not worded and read back.
         purchase_analysis(m, turn.confidence)
     } else {
-        let plan = lingua::english::speech::plan_of_message(m, lingua::english::Register::Plain)?;
+        let plan = lingua::english::speech::plan_of_message(m, lingua::marks::Register::Plain)?;
         Analysis::from_reading(lingua::english::Reading { utt: plan.utt, certainty: plan.certainty, confidence: turn.confidence })
     };
     Some(Choice { analysis, reading: Reading { reader: Some("turn"), dialogue: Dialogue::AskedToBuy,
@@ -393,7 +393,7 @@ pub(super) fn purchase_inquiry(read: &lingua::plan::TurnReadings, text: &str, pr
 fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
     use crate::answers::projection::Theme;
     use lingua::acts::Act;
-    use lingua::english::{Arg, Certainty, Content, Frame, Reading, Utterance};
+    use lingua::english::{Arg, Content, Frame, Reading, Utterance};
     let mut c = Content::new(Concept::Buy);
     c.agent = Arg::Addressee;
     // What is bought and how many, from the theme of the message when it names them: a reader of the analysis that looks at the
@@ -402,20 +402,14 @@ fn purchase_analysis(m: &lingua::mcl::Message, confidence: u8) -> Analysis {
         if let Some(lingua::mcl::Node::En(lingua::mcl::Ent::Desc { concept, count, .. })) = lingua::mcl::select::role(m, ev, lingua::mcl::Role::Theme) {
             if let Some(Theme::Named(_)) = crate::answers::projection::purchase(m, false).map(|p| p.theme) {
                 if let Some(item) = lingua::concepts::from_mcl(*concept) {
-                    c.thing = Arg::Thing { concept: item, det: lingua::english::Det::The, referent: None };
+                    c.thing = Arg::Thing { concept: item, det: lingua::marks::Det::The, referent: None };
                 }
                 c.qty = count.map(u32::from);
             }
         }
     }
     c.frame = Some(Frame { tense: None, aspect: None, modality: lingua::mcl::Modality::None, act: None, message: Some(Box::new(m.clone())) });
-    let certainty = match m.certainty {
-        lingua::mcl::Certainty::Sure => Certainty::Sure,
-        lingua::mcl::Certainty::Think => Certainty::Think,
-        lingua::mcl::Certainty::Heard => Certainty::Heard,
-        lingua::mcl::Certainty::Guess => Certainty::Guess,
-        lingua::mcl::Certainty::DontKnow => Certainty::DontKnow,
-    };
+    let certainty = m.certainty;
     Analysis::from_reading(Reading { utt: Utterance { act: Act::AskIf, content: Some(c), cue: None }, certainty, confidence })
 }
 

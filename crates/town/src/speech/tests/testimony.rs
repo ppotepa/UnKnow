@@ -30,7 +30,8 @@ fn seen(f: &Fix, who: PersonId, claim: &Claim) -> Seen {
 
 /// The reply of `me` to "Who told you?" about the claim, as words.
 fn who_told(f: &Fix, me: PersonId, claim: &Claim) -> String {
-    use lingua::english::{Engine, LanguageContext, LanguageEngine, Register};
+    use lingua::marks::Register;
+    use lingua::english::{Engine, LanguageContext, LanguageEngine};
     let _ = crate::answer::old_composer();
     let g = ground(f);
     let tr = crate::reply::Trade::OLD;

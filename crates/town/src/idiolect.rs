@@ -10,7 +10,7 @@
 use crate::reply::Mood;
 use kernel::{draw_below, stream, PersonId};
 use lingua::english::constructions::{Idiom, IDIOM_SIZES};
-use lingua::english::Register;
+use lingua::marks::Register;
 use world::Person;
 
 const SALT: u64 = 0x1D10_1EC7;
@@ -149,7 +149,7 @@ pub fn toward(base: Idiom, register: Register) -> Idiom {
 /// it is. Which word the person says for yes and for no, and the hedge, are the voice and stay in every mood: they are as
 /// short as the plain words.
 pub fn in_mood(base: Idiom, mood: &Mood) -> Idiom {
-    if mood.manner(lingua::english::Register::Plain).brevity == 0 {
+    if mood.manner(lingua::marks::Register::Plain).brevity == 0 {
         return base;
     }
     Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), ..base }
@@ -221,7 +221,8 @@ mod tests {
     }
 
     fn said(i: Idiom, act: lingua::acts::Act, with: Option<lingua::english::Content>) -> String {
-        use lingua::english::{Certainty, Engine, LanguageContext, Register, SpeechPlan, Utterance, Variation};
+        use lingua::marks::{Certainty, Register};
+        use lingua::english::{Engine, LanguageContext, SpeechPlan, Utterance, Variation};
         let _ = crate::answer::old_composer();
         let plan = SpeechPlan { utt: Utterance { act, content: with, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
         Engine.realize_varied(&plan, &LanguageContext::everything(), Variation { idiom: i, ..Default::default() }).text
@@ -255,7 +256,7 @@ mod tests {
 
     #[test]
     fn two_speakers_keep_their_own_voice_toward_two_relations_calm_or_upset() {
-        use lingua::english::Register;
+        use lingua::marks::Register;
         let people = folk(1);
         let profiles: Vec<Idiom> = people.iter().map(|p| profile(1, p.id, p)).collect();
         let (a, b) = (profiles[0], *profiles.iter().find(|i| voice(i) != voice(&profiles[0])).expect("a second voice in the town"));
@@ -274,7 +275,7 @@ mod tests {
 
     #[test]
     fn the_relation_shortens_the_courtesies_and_the_mood_decides_over_it_then_the_calm_returns() {
-        use lingua::english::Register;
+        use lingua::marks::Register;
         let people = folk(1);
         let wordy = people.iter().map(|p| profile(1, p.id, p)).find(|i| i.opener > 0 || i.thanks > 1 || i.farewell > 1).expect("someone with courtesies");
         let curt = style(wordy, Register::Curt, &Mood::CALM);

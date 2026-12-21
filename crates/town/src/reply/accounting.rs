@@ -20,7 +20,8 @@ use std::cmp::Reverse;
 
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, SpeechPlan};
+use lingua::marks::Certainty;
+use lingua::english::{Arg, SpeechPlan};
 use world::Evidence;
 
 use super::{ReplyPart, Role, Turn};

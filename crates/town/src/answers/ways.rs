@@ -8,7 +8,7 @@
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
-use lingua::english::Certainty;
+use lingua::marks::Certainty;
 use lingua::mcl::{IfKind, Message, Modality, Node, Op, Role};
 
 use super::exchange::{self, Standing};

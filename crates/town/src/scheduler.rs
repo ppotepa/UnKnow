@@ -390,8 +390,8 @@ fn hash_arg(h: &mut kernel::Hash64, a: &lingua::english::Arg) {
     };
 }
 
-fn hash_time(h: &mut kernel::Hash64, t: &lingua::english::Time) {
-    use lingua::english::Time;
+fn hash_time(h: &mut kernel::Hash64, t: &lingua::marks::Time) {
+    use lingua::marks::Time;
     match t {
         Time::None => h.u8(0),
         Time::Now => h.u8(1),

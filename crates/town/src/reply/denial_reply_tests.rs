@@ -1,6 +1,7 @@
 use super::*;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Time, Content, Engine, LanguageContext, LanguageEngine, Register, SpeechPlan};
+use lingua::marks::{Time, Register};
+use lingua::english::{Arg, Content, Engine, LanguageContext, LanguageEngine, SpeechPlan};
 
 fn said(plan: &SpeechPlan) -> String {
     Engine.realize(plan, &LanguageContext::everything()).text
@@ -57,7 +58,7 @@ fn a_denial_with_another_time_or_more_roles_gets_the_plain_acknowledgement() {
     c.place = Arg::Third(2);
     assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
     let mut c = by_speaker(Concept::Steal, true);
-    c.thing = Arg::Thing { concept: Concept::Bread, det: lingua::english::Det::The, referent: None };
+    c.thing = Arg::Thing { concept: Concept::Bread, det: lingua::marks::Det::The, referent: None };
     assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
     let mut c = by_speaker(Concept::Steal, true);
     c.reason = Some(Box::new(by_speaker(Concept::Be, false)));

@@ -22,7 +22,8 @@ use know::state::{StateKey, StateView};
 use know::Minds;
 use kernel::{GameTime, PersonId, PlaceId};
 use lingua::acts::Act;
-use lingua::english::{Certainty, SpeechPlan};
+use lingua::marks::Certainty;
+use lingua::english::SpeechPlan;
 use world::things::{At, Kind, Things};
 use world::Evidence;
 

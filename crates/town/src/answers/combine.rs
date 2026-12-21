@@ -11,7 +11,8 @@ use lingua::english::say::{Np, Say};
 use lingua::english::speech::{heard as reading_to_mcl, plan_of_message};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept as EngConcept;
-use lingua::english::{Arg, Certainty, Det, Reading, Register, SpeechPlan};
+use lingua::marks::{Certainty, Det, Register};
+use lingua::english::{Arg, Reading, SpeechPlan};
 use lingua::mcl::dict::{self, Rel};
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Node, NodeId, Op, Role, Source};
@@ -52,16 +53,6 @@ fn np_for_good(c: EngConcept, given: bool) -> Np {
         Np::Bare(c)
     } else {
         Np::A(c)
-    }
-}
-
-fn mcl_certainty(c: Certainty) -> mcl::Certainty {
-    match c {
-        Certainty::Sure => mcl::Certainty::Sure,
-        Certainty::Think => mcl::Certainty::Think,
-        Certainty::Guess => mcl::Certainty::Guess,
-        Certainty::Heard => mcl::Certainty::Heard,
-        Certainty::DontKnow => mcl::Certainty::DontKnow,
     }
 }
 

@@ -6,7 +6,8 @@
 //! What was spoken of before never fills goods the speaker left open.
 use kernel::{GameTime, PersonId};
 use lingua::concepts::Concept;
-use lingua::english::{Register, SpeechPlan};
+use lingua::marks::Register;
+use lingua::english::SpeechPlan;
 use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;

@@ -140,7 +140,7 @@ pub(in crate::reply) fn status(me: PersonId, c: &Content, g: &Ground, reg: Regis
         return Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(kind)).no().register(direct(reg)).plan();
     };
     let (done, all) = (p.done as u32, p.plan.len() as u32);
-    let ready = || Say::new(Act::Assert, Concept::Be).agent(Np::The(kind)).quality(lingua::english::Quality::Ready);
+    let ready = || Say::new(Act::Assert, Concept::Be).agent(Np::The(kind)).quality(lingua::marks::Quality::Ready);
     let say = if let project::State::Stalled(why) = p.state {
         let mut r = Say::new(Act::Assert, Concept::Have).agent(Np::They).no();
         if let project::Stall::NoTool(t) = why {

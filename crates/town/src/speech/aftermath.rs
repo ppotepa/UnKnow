@@ -291,7 +291,7 @@ impl Chat {
                 let Some(c) = part.utt.content.as_ref() else { continue };
                 if c.pred == Concept::Have && c.agent == Arg::Speaker {
                     let count = match (c.neg, c.qty) {
-                        (true, None) if part.certainty == lingua::english::Certainty::Sure => Some(0),
+                        (true, None) if part.certainty == lingua::marks::Certainty::Sure => Some(0),
                         (false, qty) => qty,
                         _ => None,
                     };

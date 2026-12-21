@@ -7,7 +7,8 @@ use kernel::PersonId;
 use lingua::english::say::Say;
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Content, Det, Quality, Register, SpeechPlan};
+use lingua::marks::{Certainty, Det, Quality, Register};
+use lingua::english::{Arg, Content, SpeechPlan};
 
 use crate::answers;
 use crate::reply::Trade;

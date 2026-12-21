@@ -81,8 +81,9 @@ use self::engine_impl::askable;
 use self::engine_impl::repair_word_is_non_noun;
 pub use self::engine_impl::repair_question;
 
-mod quality_def;
-pub use self::quality_def::Quality;
+pub use crate::marks::{Daypart, Det, Quality, Time};
+pub use crate::mcl::answer::Register;
+pub use crate::mcl::Certainty;
 pub mod morph;
 pub mod noungroup;
 pub mod order;
@@ -140,43 +141,6 @@ pub enum Arg {
     Thing { concept: Concept, det: Det, referent: Option<u32> },
     /// The role a wh-question asks for.
     Asked,
-}
-
-/// A determiner.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Det {
-    Bare,
-    A,
-    The,
-    This,
-    That,
-    My,
-    Your,
-    His,
-    Her,
-    Their,
-    Some,
-    /// "something", "someone": a thing or a person left open on purpose, said by the realizer only.
-    /// The reader keeps `Some` for these words and the adapter tells them from a plural said.
-    Open,
-}
-
-/// When.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Time {
-    None,
-    Now,
-    Today,
-    Tonight,
-    Tomorrow,
-    Yesterday,
-    Day(u32),
-    /// A day of the week: "on Monday" (the concept is one of `Monday`..`Sunday`).
-    Weekday(Concept),
-    Later,
-    /// Before now, no day given: "earlier", "last week", "last year".
-    Earlier,
-    Until(Box<Time>),
 }
 
 /// What is meant by a clause: a concept with its roles.
@@ -314,25 +278,6 @@ pub struct Utterance {
     pub cue: Option<Cue>,
 }
 
-/// How firmly the speaker holds what is said.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Certainty {
-    Sure,
-    Think,
-    Heard,
-    Guess,
-    DontKnow,
-}
-
-/// How it is worded, never what it means.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Register {
-    Plain,
-    Warm,
-    Curt,
-    Polite,
-}
-
 /// What a speaker means to say.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct SpeechPlan {
@@ -349,15 +294,6 @@ pub struct Referent {
     pub concept: Concept,
     pub person: bool,
     pub name: Option<String>,
-}
-
-/// The part of the day, for greetings and farewells.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Daypart {
-    Morning,
-    Day,
-    Evening,
-    Night,
 }
 
 /// What a person can understand and say, and what was just spoken of.

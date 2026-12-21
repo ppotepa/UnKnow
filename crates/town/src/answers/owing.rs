@@ -10,7 +10,7 @@ use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
-use lingua::english::{Certainty, Quality};
+use lingua::marks::{Certainty, Quality};
 use lingua::mcl::{Aspect, Modality, Op, Role, Tense};
 
 use super::families::{cannot_say, np_person, Ask, Debt, DebtKind, DebtState, Event, Reply, Who};

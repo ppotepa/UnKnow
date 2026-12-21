@@ -137,8 +137,8 @@ pub(super) fn given_name(r: Option<&Utterance>) -> Option<String> {
 }
 
 /// The part of the day a greeting or a farewell is worded for.
-pub(super) fn daypart(now: GameTime) -> lingua::english::Daypart {
-    use lingua::english::Daypart;
+pub(super) fn daypart(now: GameTime) -> lingua::marks::Daypart {
+    use lingua::marks::Daypart;
     match (now.0 % GameTime::DAY) / GameTime::HOUR {
         5..=10 => Daypart::Morning,
         11..=16 => Daypart::Day,

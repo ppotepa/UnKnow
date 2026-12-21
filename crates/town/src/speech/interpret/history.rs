@@ -8,7 +8,7 @@ impl OneTurn<'_> {
         let recall = |a: &Analysis| self.recall(a);
         match form {
             Form::Acquaintance { name, when } => {
-                let dated = when != lingua::english::Time::Earlier;
+                let dated = when != lingua::marks::Time::Earlier;
                 let question = moves::acquaintance(name, when);
                 let action = if dated && (!chat.organic.memory || !recall(&question)) {
                     Dialogue::UnresolvedRecall

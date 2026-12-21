@@ -23,7 +23,8 @@
 use kernel::PlaceId;
 use lingua::english::say::Say;
 use lingua::acts::Act;
-use lingua::english::{Certainty, Content, Register, SpeechPlan};
+use lingua::marks::{Certainty, Register};
+use lingua::english::{Content, SpeechPlan};
 use lingua::mcl::legend;
 use lingua::mcl::{Act as MAct, Aspect, Attrs, Certainty as MCertainty, Ent, Message, Node, NodeId, Role, Source as MSource};
 use world::{Activity, PlaceKind};

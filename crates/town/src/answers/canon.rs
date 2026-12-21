@@ -9,7 +9,8 @@
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Content, Register, SpeechPlan};
+use lingua::marks::{Certainty, Register};
+use lingua::english::{Arg, Content, SpeechPlan};
 use lingua::mcl::{Act as MAct, Certainty as MCertainty, Ent, Message, Modality, Node, Role, Source as MSource, Tense};
 
 use super::query::{self, Query};

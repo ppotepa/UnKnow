@@ -3,7 +3,7 @@
 use super::*;
 
 /// "I am sorry to hear that." (`Bad`) or "I am glad." (`Good`): the acknowledgement of a feeling.
-pub(super) fn acknowledge(quality: lingua::english::Quality, reg: Register) -> SpeechPlan {
+pub(super) fn acknowledge(quality: lingua::marks::Quality, reg: Register) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::Be).agent(Np::Dummy).quality(quality).register(reg).plan()
 }
 
@@ -77,7 +77,7 @@ pub(super) fn acknowledgement(c: Option<&Content>, reg: Register) -> SpeechPlan 
 pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, g: &Ground, reg: Register, latency: u32, tr: &Trade) -> Turn {
     // A statement is acknowledged, never accepted (the acceptance answers a request): a loss or a harm
     // to the speaker is met with sympathy, a liking or a good thing with gladness, any other fact with "I see".
-    use lingua::english::Quality;
+    use lingua::marks::Quality;
     if let Some(c) = c {
         if let Some((p, d, l)) = meet_wish(me, asker, c, ctx, g, reg, latency, tr) {
             return Turn::one(p, d, l);

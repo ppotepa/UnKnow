@@ -16,7 +16,7 @@ use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
-use lingua::english::Certainty;
+use lingua::marks::Certainty;
 use lingua::mcl::{Ent, Modality, Node, Op, Tense};
 use world::{Evidence, PlaceKind};
 

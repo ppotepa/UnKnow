@@ -13,7 +13,8 @@ use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Content, Quality, Register, SpeechPlan};
+use lingua::marks::{Quality, Register};
+use lingua::english::{Arg, Content, SpeechPlan};
 
 use super::me::Me;
 use super::Said;
@@ -291,7 +292,7 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>
             what.thing = Arg::Asked;
             let ask = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
             match super::news::reply(&ask, Act::AskWh(lingua::acts::Wh::What), &what) {
-                Some(p) if p.utt.act != Act::Clarify && p.certainty != lingua::english::Certainty::DontKnow => (p, None),
+                Some(p) if p.utt.act != Act::Clarify && p.certainty != lingua::marks::Certainty::DontKnow => (p, None),
                 _ => (said(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::News)).no()), None),
             }
         }

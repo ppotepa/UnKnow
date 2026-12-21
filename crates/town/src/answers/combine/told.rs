@@ -78,7 +78,7 @@ pub(super) fn reply_told_about_asker(
             act: mcl::Act::Assert,
             speaker: Ent::Speaker,
             addressee: Ent::Addressee,
-            certainty: mcl_certainty(cert),
+            certainty: cert,
             source: Source::None,
             nodes: vec![
                 Node::Ev {
@@ -131,7 +131,7 @@ pub(super) fn reply_told_about_asker(
             act: mcl::Act::Assert,
             speaker: Ent::Speaker,
             addressee: Ent::Addressee,
-            certainty: mcl_certainty(cert),
+            certainty: cert,
             source: Source::None,
             nodes: vec![
                 Node::Ev {
@@ -200,7 +200,7 @@ pub(super) fn reply_told_about_asker(
                     act: mcl::Act::Assert,
                     speaker: Ent::Speaker,
                     addressee: Ent::Addressee,
-                    certainty: mcl_certainty(cert),
+                    certainty: cert,
                     source: Source::None,
                     nodes: vec![
                         Node::Ev {
@@ -226,7 +226,7 @@ pub(super) fn reply_told_about_asker(
                     act: mcl::Act::Assert,
                     speaker: Ent::Speaker,
                     addressee: Ent::Addressee,
-                    certainty: mcl_certainty(cert),
+                    certainty: cert,
                     source: Source::None,
                     nodes: vec![
                         Node::Ev {

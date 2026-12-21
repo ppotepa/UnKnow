@@ -229,7 +229,7 @@ fn word_age(
         }
     };
     let manner = lingua::mcl::Manner {
-        register: crate::answer::manner_register(plan.register),
+        register: plan.register,
         brevity,
         broken: false,
         cut_off: false,
@@ -247,7 +247,8 @@ fn complete_words(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lingua::english::{say::Say, Register};
+    use lingua::marks::Register;
+    use lingua::english::say::Say;
 
     struct Alternate;
 

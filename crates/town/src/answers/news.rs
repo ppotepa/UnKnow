@@ -32,7 +32,8 @@ use super::Said;
 use lingua::english::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Certainty, Content, Det, Register, SpeechPlan, Time};
+use lingua::marks::{Certainty, Det, Register, Time};
+use lingua::english::{Arg, Content, SpeechPlan};
 use world::{Evidence, Gist, Who, Stuff, Moment, Site};
 
 use crate::speech::Ground;
@@ -77,7 +78,7 @@ pub fn want(act: Act, c: &Content) -> Option<Want> {
     match (act, c.pred) {
         // "What's new in town?", "What is the news?": the thing asked, new or news.
         (Act::AskWh(Wh::What), Concept::Be) if c.thing == Arg::Asked && !c.neg => {
-            if c.quality == Some(lingua::english::Quality::New) && matches!(c.agent, Arg::Unknown | Arg::None) || is_thing(&c.agent, &[Concept::News]) {
+            if c.quality == Some(lingua::marks::Quality::New) && matches!(c.agent, Arg::Unknown | Arg::None) || is_thing(&c.agent, &[Concept::News]) {
                 Some(Want::News)
             } else {
                 None

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Take the neutral lingua types from their own modules instead of lingua::english (packet B14-H4).
 
-Act and Wh live in lingua::acts, Concept in lingua::concepts; lingua::english only passes them on.
+Act and Wh live in lingua::acts, Concept in lingua::concepts, Certainty, Register, Time, Daypart, Det and Quality in lingua::marks; lingua::english only passes them on.
 This script rewrites, in the .rs files under the game crates' src folders and outside comments and
 string literals:
 
@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 CRATES = ("town", "phrase", "talk", "app-game", "app-headless")
-NEUTRAL = {"Act": "acts", "Wh": "acts", "Concept": "concepts"}
+NEUTRAL = {"Act": "acts", "Wh": "acts", "Concept": "concepts", "Certainty": "marks", "Register": "marks", "Time": "marks", "Daypart": "marks", "Det": "marks", "Quality": "marks"}
 NAMES = "|".join(NEUTRAL)
 LINE_LIMIT = 600
 

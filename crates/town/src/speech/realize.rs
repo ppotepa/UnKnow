@@ -176,7 +176,7 @@ impl Chat {
             let greeting = Say::bare(Act::Greet).register(plan.register).plan();
             let (meaning, _) = lingua::english::speech::said(&greeting);
             let manner = lingua::mcl::Manner {
-                register: crate::answer::manner_register(greeting.register),
+                register: greeting.register,
                 ..lingua::english::manner::WHOLE
             };
             let part = wording::Part { id: 0, plan: &greeting, words: None, can_quote: false, native: Some((&meaning, manner)), link: lingua::plan::Link::First };

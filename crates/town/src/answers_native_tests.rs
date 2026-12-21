@@ -3,7 +3,8 @@
 use lingua::english::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Certainty, Engine, LanguageContext, Quality, Register, Time, Variation};
+use lingua::marks::{Certainty, Quality, Register, Time};
+use lingua::english::{Engine, LanguageContext, Variation};
 
 fn shapes() -> Vec<Say> {
     let name = || Np::Name("Mill Lane".to_string());

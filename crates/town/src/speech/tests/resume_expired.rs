@@ -8,7 +8,8 @@ use kernel::{GameTime, PersonId};
 use lingua::english::reference::back_reference;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
-use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine, Register, Time};
+use lingua::marks::{Register, Time};
+use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine};
 use lingua::mcl::Message;
 
 const ME: PersonId = PersonId(3);
