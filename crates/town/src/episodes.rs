@@ -10,14 +10,13 @@
 //! question asked before is known as asked before, an open promise of the other is recalled once,
 //! and the topics of the last episode are given back to the reader when the talk reopens within
 //! the day, so that "the cheaper one" still resolves. The words come from the composer
-//! (`lingua::english::lead`, `Say`); nothing here words a line itself.
+//! (`Hearing::greeting_known` and its kin, `Say`); nothing here words a line itself.
 //!
 //! The state is kept and hashed only while the switch is on (`speech.rs` calls in only then), and
 //! no rule draws a number or reads the clock: the time is the game's.
 use std::collections::BTreeMap;
 
 use kernel::{draw_below, stream, GameTime, Hash64, PersonId, PlaceId};
-use lingua::english::lead;
 use lingua::response::{Asked, Known};
 use lingua::mentions::Mention;
 use lingua::say::{Np, Say};
@@ -363,7 +362,7 @@ impl Episodes {
                     if let Some(e) = prior.and_then(|l| l.last_mut().map(|e| (e.end, e))).map(|x| x.1) {
                         let since = t.now.since(e.end);
                         let how = if day_of(t.now) != day_of(e.end) || since > GameTime::DAY / 2 { Known::Warm } else if since <= GameTime::HOUR { Known::Again } else { Known::Soon };
-                        text = lead::greeting_known(how, t.name, v);
+                        text = crate::speech::default_tongue().greeting_known(how, t.name, v);
                     }
                     if t.open_promise {
                         if let Some(list) = self.done.get_mut(&(t.me.0, t.other.0)) {
@@ -395,7 +394,7 @@ impl Episodes {
                             Some(Asked::Before)
                         };
                         if let Some(how) = how {
-                            text = lead::asked_before(how, &bare, v);
+                            text = crate::speech::default_tongue().asked_before(how, &bare, v);
                         }
                     }
                 }
@@ -405,7 +404,7 @@ impl Episodes {
         let d = &mut self.drafts[at];
         let mut reminded = text != bare;
         if let Some((_, previous)) = d.shared.filter(|(key, _)| Some(*key) == t.reply && d.with == t.other && !t.corrected) {
-            text = lead::asked_before(if previous { Asked::LikeSaid } else { Asked::AsSaid }, &bare, v);
+            text = crate::speech::default_tongue().asked_before(if previous { Asked::LikeSaid } else { Asked::AsSaid }, &bare, v);
             reminded = !previous;
         }
         d.last = t.now;
@@ -507,11 +506,11 @@ fn feed(h: &mut Hash64, topics: &[Mention], asked: &[Ask], promises: &[Promise])
 /// "You said you would bring bread.": the composer words the promise as the one who made it would, and the lead
 /// turns it to the recalling.
 pub fn promise_said(p: &Promise) -> Option<String> {
-    let engine = lingua::english::Engine;
+    let tongue = crate::speech::default_tongue();
     let cx = lingua::speech_plan::LanguageContext::everything();
-    let plan = Say::new(Act::Promise, p.pred).agent(Np::Speaker).thing(Np::Bare(p.thing)).plan();
-    let words = lingua::english::LanguageEngine::realize(&engine, &plan, &cx).text;
-    lead::promise_recalled(p.by_other, &words)
+    let plan = tongue.say_plan(&Say::new(Act::Promise, p.pred).agent(Np::Speaker).thing(Np::Bare(p.thing)));
+    let words = tongue.realize(&plan, &cx).text;
+    tongue.promise_recalled(p.by_other, &words)
 }
 
 /// A promise a line makes of its speaker: the verb, the thing and the time ("I will bring bread tomorrow").

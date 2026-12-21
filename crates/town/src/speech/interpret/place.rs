@@ -24,31 +24,31 @@ impl OneTurn<'_> {
                     },
                 }.map(|id| id.0);
                 if reference != Residence::Where && place.is_none() {
-                    (moves::fragment(), Dialogue::WhichPlace)
-                } else { (moves::residence(place), Dialogue::Residence(place)) }
+                    (lingua::voice::fragment(), Dialogue::WhichPlace)
+                } else { (self.chat.tongue().move_residence(place), Dialogue::Residence(place)) }
             }
             Form::Work(dialogue::Work::Open(None)) => {
                 let anchor = bind(&analysis);
                 let query = dialogue::Work::Open(anchor.site());
-                (moves::work(query), Dialogue::Work(query, anchor.site_id()))
+                (self.chat.tongue().move_work(query), Dialogue::Work(query, anchor.site_id()))
             }
             Form::NamedWork { label, query } => {
                 let a = crate::answers::place::Ask { me: listener, asker: u.speaker, g, now, reg: Register::Plain };
                 let mut sites = crate::answers::place::known_places(&a).into_iter().filter(|id|
                     g.sim.world().places.get(id.index()).is_some_and(|p| p.name.eq_ignore_ascii_case(&label)));
                 let site = sites.next().filter(|_| sites.next().is_none()).map(|id| id.0);
-                (moves::work_about(query, Some(label)), Dialogue::Work(query, site))
+                (self.chat.tongue().move_work_about(query, Some(label)), Dialogue::Work(query, site))
             }
             Form::Work(dialogue::Work::Hours { place: None, when }) => {
                 let query = dialogue::Work::Hours { place: Some(Concept::Work), when };
-                (moves::work(query), Dialogue::Work(query, None))
+                (self.chat.tongue().move_work(query), Dialogue::Work(query, None))
             }
-            Form::Work(query) => (moves::work(query), Dialogue::Work(query, None)),
+            Form::Work(query) => (self.chat.tongue().move_work(query), Dialogue::Work(query, None)),
             Form::SiteOwner => {
                 let anchor = local_site.unwrap_or_else(|| bind(&analysis));
                 if let Some(place) = anchor.site() {
                     let query = dialogue::Work::Owner(place);
-                    (moves::work(query), Dialogue::Work(query, anchor.site_id()))
+                    (self.chat.tongue().move_work(query), Dialogue::Work(query, anchor.site_id()))
                 } else {
                     *source = Source::Direct;
                     (analysis, Dialogue::Ordinary)
@@ -59,10 +59,10 @@ impl OneTurn<'_> {
                 match anchor.site() {
                     Some(place) => {
                         let query = dialogue::Work::Hours { place: Some(place), when };
-                        let bound = if native && local_site.is_some() { analysis } else { moves::work(query) };
+                        let bound = if native && local_site.is_some() { analysis } else { self.chat.tongue().move_work(query) };
                         (bound, Dialogue::Work(query, anchor.site_id()))
                     }
-                    None => (moves::fragment(), Dialogue::WhichPlace),
+                    None => (lingua::voice::fragment(), Dialogue::WhichPlace),
                 }
             }
             Form::Route { query, destination } => {
@@ -81,25 +81,25 @@ impl OneTurn<'_> {
                 };
                 match (kind, destination.or_else(|| last.map(|(place, _)| place))) {
                     (Some(query), Some(destination)) =>
-                        (if projected_local { analysis } else { moves::route(query, destination) }, match exact {
+                        (if projected_local { analysis } else { self.chat.tongue().move_route(query, destination) }, match exact {
                             Some(id) => Dialogue::Site { id, kind: destination, query },
                             None => Dialogue::Route { destination, query },
                         }),
                     (None, Some(destination)) if matches!(anchor, Anchor::Work(..)) => {
                         let Anchor::Work(work, _) = anchor else { unreachable!() };
                         let query = work.about(destination).expect("a workplace question with a site");
-                        (moves::work(query), Dialogue::Work(query, None))
+                        (self.chat.tongue().move_work(query), Dialogue::Work(query, None))
                     }
                     (None, _) => {
                         *source = Source::Direct;
                         (analysis, Dialogue::Ordinary)
                     }
-                    _ => (moves::fragment(), Dialogue::WhichPlace),
+                    _ => (lingua::voice::fragment(), Dialogue::WhichPlace),
                 }
             }
             Form::Where => {
                 let topic = current.and_then(|c| c.location_topic(listener, u.speaker));
-                let work = moves::work_location();
+                let work = self.chat.tongue().move_work_location();
                 let world = g.sim.world();
                 match topic {
                     Some(LocationTopic::OwnWork(place)) if addressed && attention(&work) >= TRACK_REFERENCE &&

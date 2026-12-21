@@ -25,7 +25,7 @@ fn persona() -> Persona {
 }
 
 fn read_line(text: &str) -> Reading {
-    Engine
+    crate::test_tongue::tongue()
         .analyze(text, &LanguageContext::everything())
         .readings
         .into_iter()
@@ -424,6 +424,6 @@ fn attentive_host_doubts_you_have_no_bread_when_holding_loaves() {
     let neg_reading = read_line(&format!("{first_a} does not give {first_b} the bread today."));
     let plan = doubt_reply(host, player, &neg_reading, 75, true, &g, sim.now(), Register::Plain)
         .expect("witnessed belief contradicts incoming denial");
-    let realized = Engine.realize(&plan, &LanguageContext::everything()).text;
+    let realized = crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text;
     assert!(!realized.trim().is_empty() && realized != "I see.", "{realized}");
 }

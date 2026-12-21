@@ -16,6 +16,7 @@ use super::kindly;
 use crate::concepts::Concept;
 
 pub use crate::learn_kinds::{Attr, Known, Refusal};
+pub use crate::turn_parts::LocalName;
 
 impl Attr {
     fn same(&self, other: &Attr) -> bool {
@@ -32,14 +33,6 @@ impl Known {
     }
 }
 
-/// A name made of ordinary words: the phrase, the kind of thing it names (its parent in the entry the town keeps) and the facts it
-/// says of it.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct LocalName {
-    pub phrase: String,
-    pub kind: Concept,
-    pub told: Vec<Attr>,
-}
 
 /// The most facts a name says: a longer description is no name.
 pub const MOST_FACTS: usize = 2;

@@ -2,7 +2,7 @@ use super::*;
 
 fn choice(dialogue: Dialogue, attention: u8) -> Choice {
     Choice {
-        analysis: moves::fragment(),
+        analysis: lingua::voice::fragment(),
         reading: Reading { dialogue, before: Before { attention, ..Before::default() }, ..Reading::default() },
         trace: None,
     }
@@ -35,11 +35,11 @@ fn attention_selects_the_place_bound_within_each_candidate() {
         let bind = |destination, attention| chat.bind_questions(&turn, listener, Profile::default(), ground, |question, site| {
             if question.span == first.span {
                 assert!(site.is_none());
-                return Some(response(moves::route(Route::Location, destination), route(destination), attention));
+                return Some(response(crate::test_tongue::tongue().move_route(Route::Location, destination), route(destination), attention));
             }
             assert_eq!(question.span, second.span);
             let query = hours(site.and_then(Anchor::site).expect("first child's site"));
-            Some(response(moves::work(query), Dialogue::Work(query, None), 96))
+            Some(response(crate::test_tongue::tongue().move_work(query), Dialogue::Work(query, None), 96))
         }).unwrap();
         let select = |inn, shrine| select_questions(vec![bind(Concept::Inn, inn), bind(Concept::Shrine, shrine)]);
         for (inn, shrine, place) in [(96, 72, Concept::Inn), (72, 96, Concept::Shrine)] {
@@ -102,7 +102,7 @@ fn question_identity_ignores_paraphrasing_and_keeps_time_and_participants() {
     assert!(!same_answer_issue(&age, &question("How old am I?")));
     let today = question("Did I ask you this morning about bread?");
     let same = Choice {
-        analysis: read::implicit_recall("Did I ask this morning about bread?", &context).unwrap(),
+        analysis: crate::test_tongue::tongue().implicit_recall("Did I ask this morning about bread?", &context).unwrap(),
         ..choice(Dialogue::Ordinary, 100)
     };
     let yesterday = question("Did I ask you about bread yesterday?");
@@ -164,7 +164,7 @@ fn every_leaf_of_a_turn_is_bound_in_the_order_said() {
         let mut seen = Vec::new();
         let bound = chat.bind_questions(&turn, listener, Profile::default(), ground, |question, _| {
             seen.push(question.span);
-            Some(Choice { analysis: moves::route(Route::Location, Concept::Inn), reading: Reading { dialogue: Dialogue::Route { destination: Concept::Inn, query: Route::Location }, level: Some(90), ..Reading::default() }, trace: Some(String::new()) })
+            Some(Choice { analysis: crate::test_tongue::tongue().move_route(Route::Location, Concept::Inn), reading: Reading { dialogue: Dialogue::Route { destination: Concept::Inn, query: Route::Location }, level: Some(90), ..Reading::default() }, trace: Some(String::new()) })
         });
         assert_eq!(seen, leaves);
         assert_eq!(bound.map(|c| c.reading.before.spans), Some(leaves));

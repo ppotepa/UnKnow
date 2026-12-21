@@ -5,7 +5,6 @@
 use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use know::Held;
-use lingua::english::speech::heard as reading_to_mcl;
 use lingua::acts::Act;
 use lingua::marks::{Certainty, Time};
 use lingua::say::Arg;
@@ -14,6 +13,11 @@ use know::Minds;
 use lingua::mcl::legend::{self, Class};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
 use world::Evidence;
+
+/// What the listener's language makes of a reading as a message.
+fn reading_to_mcl(r: &Reading) -> (Message, lingua::speech_plan::Lost) {
+    crate::speech::default_tongue().heard(r)
+}
 
 /// Every reason a line is refused. A refusal changes nothing: the line is understood, and
 /// answered or not as before. The last nine are `try_from_message`'s own reasons (lingua's
@@ -402,7 +406,7 @@ pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, 
     asked.utt.act = Act::Assert;
     // The question is asked by its roles: the tense its words carry (a past with no day) is no day to look for.
     if let Some(c) = asked.utt.content.as_mut() {
-        if lingua::english::speech::frame_only() {
+        if crate::speech::default_tongue().switches().frame_only == Some(true) {
             // the frame reader's message of the question, asserted and with the tense of its event left out
             if let Some(m) = c.frame.as_mut().and_then(|f| f.message.as_mut()) {
                 m.act = mcl::Act::Assert;
