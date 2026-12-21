@@ -22,31 +22,7 @@ use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person, T
 use super::verbgroup::verb_words;
 use crate::mcl::{Manner, Message};
 
-/// The four forms of a manner.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Speech {
-    Whole,
-    Short,
-    Broken,
-    Cut,
-}
-
-/// The form a manner asks for. Cut off beats broken (restarted), and broken beats short, which beats
-/// whole: a manner that is both cut off and broken is cut off.
-pub fn speech(m: Manner) -> Speech {
-    if m.cut_off {
-        Speech::Cut
-    } else if m.broken {
-        Speech::Broken
-    } else if m.brevity > 0 {
-        Speech::Short
-    } else {
-        Speech::Whole
-    }
-}
-
-/// The whole manner: brevity 0, not broken, not cut off. Its register is set by the caller.
-pub const WHOLE: Manner = Manner { register: crate::mcl::Register::Plain, brevity: 0, broken: false, cut_off: false };
+pub use crate::voice::{speech, Speech, WHOLE};
 
 /// Whether the clause's subject is the speaker: a first person singular pronoun.
 pub fn speaker_subject(c: &Clause) -> bool {

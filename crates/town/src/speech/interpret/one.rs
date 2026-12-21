@@ -54,7 +54,7 @@ impl Chat {
         // A request to mend the talk is read by the chart before any ordinary reader (`reference::repair_request`): "Pardon?" asks to
         // hear the last line again, whole; "I don't follow." asks for the same thing said plainer (`answers::talk::Meta`).
         if let Some(request) = lingua::english::reference::repair_request(text, cx) {
-            use lingua::english::reference::RepairRequest;
+            use lingua::mentions::RepairRequest;
             let analysis = match request {
                 RepairRequest::Repeat => moves::repeat(),
                 RepairRequest::Reword => moves::fragment(),

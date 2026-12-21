@@ -8,7 +8,8 @@ use lingua::english::port::English;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
-use lingua::english::{Engine, LanguageEngine, Variation};
+use lingua::english::{Engine, LanguageEngine};
+use lingua::voice::Variation;
 use lingua::mcl::{Context, Manner, Message, Role};
 use lingua::plan::{
     Attachment, Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView,
@@ -448,7 +449,7 @@ mod wording_fails {
         let meaning = lingua::english::speech::said(plan).0;
         let part = wordings::Part {
             id: 0, plan, words, can_quote: true,
-            native: Some((&meaning, lingua::english::manner::WHOLE)), link: Link::First,
+            native: Some((&meaning, lingua::voice::WHOLE)), link: Link::First,
         };
         let cx = LanguageContext::everything();
         wordings::realise([part], adapter, adapter, &cx, Variation::default(), (PersonId(1), PersonId(2)), None)

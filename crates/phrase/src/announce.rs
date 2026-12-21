@@ -113,7 +113,7 @@ pub fn notice(n: &Notice, today: u32, names: &dyn Namer, seed: u64) -> String {
         }
         Notice::Fact(c) => cx.clause(&face(c), false, false),
         Notice::Talk(c) => format!("{}: {}", ["It is said", "Talk in the town has it"][k as usize], cx.clause(&face(c), false, false)),
-        &Notice::Quarrel { a, b, day } => format!("{} and {} {} {}", names.person(a), names.person(b), lingua::english::morph::verb_form("quarrel", lingua::english::morph::VForm::Past), cx.when(day)),
+        &Notice::Quarrel { a, b, day } => format!("{} and {} {} {}", names.person(a), names.person(b), lingua::english::morph::verb_form("quarrel", lingua::voice::VerbForm::Past), cx.when(day)),
         &Notice::Price { item, place, before, now } => {
             let (way, article) = (if now > before { "up" } else { "down" }, lingua::english::noungroup::article_a(item));
             format!("{article} {item} costs {} at {}, {way} from {}", coins(now), names.place(place), num(before))

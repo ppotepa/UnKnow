@@ -12,7 +12,7 @@
 
 use kernel::PersonId;
 use know::claim::Claim;
-use lingua::english::lead::Response;
+use lingua::response::Response;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;

@@ -211,7 +211,7 @@ impl Chat {
                     r.utt.content.as_ref().is_some_and(|c| {
                         let mut cs = Vec::new();
                         concepts_of(c, &mut cs);
-                        cs.iter().any(|k| lingua::english::Variation::item_varies(*k))
+                        cs.iter().any(|k| lingua::voice::Variation::item_varies(*k))
                     })
                 });
                 if let Some(v) = lv.greeting.filter(|_| greeted) {

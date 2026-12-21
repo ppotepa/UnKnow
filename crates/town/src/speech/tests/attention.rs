@@ -321,7 +321,7 @@ mod back_reference {
         Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En P3").expect("a fragment")
     }
 
-    fn pointer(line: &str) -> lingua::english::reference::BackReference {
+    fn pointer(line: &str) -> lingua::mentions::BackReference {
         back_reference(line, &LanguageContext::everything()).expect("a pointer back")
     }
 

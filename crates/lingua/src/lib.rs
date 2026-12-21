@@ -7,13 +7,20 @@
 #![forbid(unsafe_code)]
 
 pub mod acts;
+pub mod asked;
 pub mod concepts;
 pub mod english;
+pub mod learn_kinds;
 pub mod marks;
+pub mod mentions;
 pub mod mcl;
+pub mod peel_kinds;
 pub mod plan;
+pub mod response;
 pub mod say;
 pub mod speech_plan;
+pub mod verdict;
+pub mod voice;
 #[cfg(test)]
 pub(crate) mod testpar;
 

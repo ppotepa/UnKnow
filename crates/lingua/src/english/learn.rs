@@ -31,20 +31,7 @@ pub struct Definition {
     pub parent: Concept,
 }
 
-/// A guess at what a new form of question means.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Hypothesis {
-    /// The new word, in lower case.
-    pub head: String,
-    /// The form, as a rule of `intents::match_extra` takes it: `fancy {x}`.
-    pub pattern: String,
-    /// The line it is read as: `Do you want {x}?`.
-    pub canonical: String,
-    /// The canonical line with the noun group of the line put in: `Do you want a drink?`.
-    pub line: String,
-    /// The noun group of the line, as typed: `a drink`; the group the rule is taught with (`bind`).
-    pub group: String,
-}
+pub use crate::learn_kinds::{Hypothesis};
 
 /// The words of a line, each as (lower case, as typed); numbers, marks and cues are not words.
 fn words_of(text: &str) -> Vec<(String, String)> {

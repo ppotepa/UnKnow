@@ -256,7 +256,7 @@ impl Chat {
                 it.kind = Kind::Leave(why);
             }
             let text = match it.kind {
-                Kind::Decline if !asleep && self.turns.walking(it.me, it.to, now) => lingua::english::lead::Response::Later.words(),
+                Kind::Decline if !asleep && self.turns.walking(it.me, it.to, now) => lingua::response::Response::Later.words(),
                 Kind::Parting { thanks } if !asleep && self.turns.walking(it.me, it.to, now) =>
                     lingua::english::lead::parting(thanks).to_owned(),
                 Kind::Decline | Kind::Parting { .. } => continue,

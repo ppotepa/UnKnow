@@ -111,14 +111,14 @@ impl Said {
     /// composer can say the message in it; none otherwise (the whole text then stands). Joined
     /// clauses and formulas stay whole; no word of the message is added or changed.
     pub fn mannered(&self) -> Option<String> {
-        use lingua::english::constructions::{nobody, Who};
+        use lingua::voice::{nobody, Who};
         let Operation::Say { message, manner, .. } = &self.op else { return None };
-        if lingua::english::manner::speech(*manner) == lingua::english::manner::Speech::Whole {
+        if lingua::voice::speech(*manner) == lingua::voice::Speech::Whole {
             return None;
         }
         let sex = |_: &lingua::mcl::Ent| None;
         let who = Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &sex, name: &nobody };
-        let style = lingua::english::compose::Style { contract: manner.register != English::Curt };
+        let style = lingua::voice::Style { contract: manner.register != English::Curt };
         lingua::english::manner::say_manner(message, &who, style, *manner).ok().filter(|t| !t.trim().is_empty())
     }
 

@@ -89,7 +89,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         }
         // What is said on a condition binds nobody: no sale, loan, debt or pledge comes of it.
         if supposed(heard) && t.deed().is_some_and(|d| !matches!(d, Deed::Leave)) {
-            let response = lingua::english::lead::Response::WhenItComes;
+            let response = lingua::response::Response::WhenItComes;
             let reg = t.plan().register;
             let mut open = Turn::one(response.plan(reg), None, t.latency);
             open.parts[open.main].response = Some(response.into());
@@ -357,7 +357,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
                     .filter(|held| rule == crate::plausible::CONTRADICTS_OWN && held.evidence >= world::Evidence::Witnessed);
                 let (doubt, words) = match contrary {
                     Some(held) => (crate::listening::plan_for_contrary_held(held, me, asker, g, reg), None),
-                    None => (lingua::english::lead::Response::Doubtful.plan(reg), Some(lingua::english::lead::Response::Doubtful)),
+                    None => (lingua::response::Response::Doubtful.plan(reg), Some(lingua::response::Response::Doubtful)),
                 };
                 if let Some(out) = tr.beside {
                     *out.borrow_mut() = Some(answers::families::Beside { words, basis: crate::basis::Basis::Inferred(rule), ..Default::default() });

@@ -1,5 +1,5 @@
 use super::*;
-use lingua::english::dialogue::{Form, Goods, Hours, Notice, Residence, Route, Work};
+use lingua::asked::{Form, Goods, Hours, Notice, Residence, Route, Work};
 use lingua::mcl::Message;
 use lingua::plan::{Candidate, Gap, Readings, TurnReadings};
 
