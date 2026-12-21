@@ -13,8 +13,8 @@ pub(crate) enum What {
     Ring,
     /// The board post; its base is the bottom of its tile.
     Post,
-    /// A beast, with its age for the animation; its base is the bottom of its tile.
-    Beast(overmind::Beast, crate::beasts::BeastPose, u64),
+    /// A beast, with its age for the animation and its seed for its look; its base is the bottom of its tile.
+    Beast(overmind::Beast, crate::beasts::BeastPose, u64, u64),
     /// A figure and the sign over its head (rows, ink, eighths grown), drawn with it.
     Person(crate::figures::Dress, Option<Sign>),
     /// A picture that may reach past its tile (a tree, a building, a prop, a lamp; decision 315): the cell and the
@@ -46,7 +46,8 @@ impl Layer {
             What::Tile(..) => (self.x, self.base - t, t, t),
             What::Ring => (self.x - 6 * u, self.base - 2 * u, 12 * u, 4 * u),
             // The boar's snout is a pixel left of its tile.
-            What::Beast(..) => (self.x - u, self.base - t, t + u, t),
+            // The sign over a beast reaches 2u + 4 pixels above its tile.
+            What::Beast(..) => (self.x - u, self.base - t - (2 * u + 4), t + u, t + 2 * u + 4),
             What::Sprite(ref cell, fx, fy) => (self.x - fx, self.base - fy, cell.w, cell.h),
         }
     }
@@ -110,7 +111,7 @@ pub(crate) fn paint(c: &mut Canvas, mut list: Vec<Layer>, cam: (i32, i32), t: i3
             }
             What::Ring => ring(c, x, y, u),
             What::Post => crate::beasts::board_post(c, x, y - t, t),
-            What::Beast(b, pose, age) => crate::beasts::posed(c, *b, *pose, x, y - t, t, *age),
+            What::Beast(b, pose, age, seed) => crate::beasts::posed(c, *b, *pose, *seed, x, y - t, t, *age),
             What::Tile(tile, variant, mask, top) => upright_again(c, *tile, x, top - cam.1, t, *variant, *mask),
             What::Sprite(cell, fx, fy) => cell_over(c, x - fx, y - fy, cell),
         }

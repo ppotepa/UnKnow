@@ -10,7 +10,8 @@
 //! the source, to nothing at the reach. The whole light fades in from 18:00 to 19:00 and out from
 //! 05:00 to 06:00, and is none by day.
 //! The light is cast tile by tile (decision 317): `lit_grid` says, per tile, whether a source lights
-//! it fully, in penumbra or not at all, and `intensity_with` sums what each source lights.
+//! it fully, in penumbra or not at all, and `intensity_with` sums what each source lights. Where a lit tile meets a shadow, the light
+//! fades across the lit tile (`edge`), so a shadow edge is a gradient of one tile, not a step.
 
 mod cast;
 
@@ -130,8 +131,9 @@ pub fn intensity_with<'a, G: Borrow<Grid> + 'a>(grids: impl Iterator<Item = &'a 
             }
             let (cx, cy) = (i64::from(s.x) * t64 + t64 / 2, i64::from(s.y) * t64 + t64 / 2);
             let full = falloff(i64::from(wx) - cx, i64::from(wy) - cy, i64::from(s.reach) * t64);
-            match Borrow::<Grid>::borrow(g).lit(tx, ty) {
-                2 => full,
+            let grid = Borrow::<Grid>::borrow(g);
+            match grid.lit(tx, ty) {
+                2 => full * edge(grid, t, (tx, ty), (wx.rem_euclid(t), wy.rem_euclid(t))) / FULL,
                 1 => full / 2,
                 _ => 0,
             }
@@ -139,6 +141,30 @@ pub fn intensity_with<'a, G: Borrow<Grid> + 'a>(grids: impl Iterator<Item = &'a 
         .max()
         .unwrap_or(0)
         .min(FULL)
+}
+
+/// The share of full light, out of `FULL`, that the pixel (px, py) of a lit tile keeps for the shadow
+/// or penumbra of the neighbours it faces. In each direction the nearer neighbour (left or right,
+/// above or below) fades the light from its own level at its edge to full light at the tile's middle,
+/// so a shadow edge is a gradient of one tile. The far half of a tile keeps full light, so only the
+/// half nearer a shadow fades. Diagonal neighbours are not read: where two edges meet, the lower share
+/// applies.
+fn edge(grid: &Grid, t: i32, (tx, ty): (i32, i32), (px, py): (i32, i32)) -> u32 {
+    let level = |x: i32, y: i32| match grid.lit(x, y) {
+        2 => FULL,
+        1 => FULL / 2,
+        _ => 0,
+    };
+    let (nx, dx) = if 2 * px < t { (tx - 1, px) } else { (tx + 1, t - px) };
+    let (ny, dy) = if 2 * py < t { (ty - 1, py) } else { (ty + 1, t - py) };
+    let mut share = FULL;
+    for (l, d) in [(level(nx, ty), dx), (level(tx, ny), dy)] {
+        if l < FULL {
+            let reach = (2 * d).min(t) as u32;
+            share = share.min(l + (FULL - l) * reach / t as u32);
+        }
+    }
+    share
 }
 
 /// The sun's shadow at a minute: the direction and length of the shadow of something one tile
@@ -399,5 +425,29 @@ mod tests {
         assert_eq!(g.lit(0, 0), 2, "the origin is lit");
         assert_eq!(g.lit(1, 0), 2, "the tile before the pillar is lit");
         assert_ne!(g.lit(3, 0), 2, "the tile behind the pillar is not fully lit");
+    }
+
+    #[test]
+    fn a_pool_edge_is_a_gradient() {
+        // A wall at (2, 0) throws its shadow on (3, 0) for a source at (0, 0); the wall's face is lit.
+        let grid = lit_grid((0, 0), 4, |x, y| (x, y) == (2, 0));
+        assert_eq!(grid.lit(2, 0), 2, "the wall's face is lit");
+        assert!(grid.lit(3, 0) < 2, "the tile behind the wall is not lit");
+        let grids = [(Source { x: 0, y: 0, reach: 4 }, grid)];
+        let t = 8;
+        let row = t / 2;
+        // The light without any shadow: the source's falloff at the pixel.
+        let unshaded = |px: i32| falloff(i64::from(2 * t + px - t / 2), 0, i64::from(4 * t));
+        let at = |px: i32| intensity_with(grids.iter(), t, 2 * t + px, row);
+        assert!(unshaded(t / 2) > 0, "the middle of the wall's tile is lit");
+        assert_eq!(at(t / 2), unshaded(t / 2), "the middle of the tile keeps its full light");
+        assert_eq!(at(0), unshaded(0), "the side towards the source keeps its light");
+        assert!(at(t - 1) < unshaded(t - 1), "the edge fades into the shadow: {} of {}", at(t - 1), unshaded(t - 1));
+        let mut last = at(t / 2);
+        for px in t / 2 + 1..t {
+            let v = at(px);
+            assert!(v <= last, "the light falls from the middle to the shadow at pixel {px}: {v} after {last}");
+            last = v;
+        }
     }
 }

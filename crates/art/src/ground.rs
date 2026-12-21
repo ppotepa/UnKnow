@@ -48,7 +48,8 @@ fn grass(seed: u64, s: i32) -> Cell {
         stroke(&mut c, x, y, blade, p::GRASS_ALT);
     }
     if t >= 1 {
-        for _ in 0..s * s / 60 {
+        // The darkest speckles, halved: at night they read as noise under the darkness dither.
+        for _ in 0..s * s / 120 {
             let (x, y) = (d.below(s as u32), d.below(s as u32));
             stroke(&mut c, x, y, 1 + blade / 2, p::LEAF_ALT);
         }
@@ -100,7 +101,8 @@ fn water(seed: u64, s: i32) -> Cell {
 /// Bare earth with stones and scuffs.
 fn soil(seed: u64, s: i32) -> Cell {
     let (mut c, mut d, t) = (Cell::filled(s, s, p::DIRT), Dice::new(seed, 3), tier(s));
-    for _ in 0..s * s / 30 {
+    // The darkest specks, halved: at night they read as noise under the darkness dither.
+    for _ in 0..s * s / 60 {
         let (x, y) = (d.below(s as u32), d.below(s as u32));
         c.set(x, y, p::TRUNK);
     }

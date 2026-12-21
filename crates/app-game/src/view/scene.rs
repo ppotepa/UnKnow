@@ -131,37 +131,15 @@ pub(super) fn water(
 
 /// What lies over the whole scene outdoors: the night's darkness away from the light (view/night.rs, decision
 /// 318), then the weather and the chimneys' smoke (view/weather.rs).
-pub(super) fn air(c: &mut present::canvas::Canvas, g: &Game, v: pane::Rect, cam: (i32, i32), first: (i32, i32), n: (i32, i32)) {
+pub(super) fn air(c: &mut present::canvas::Canvas, g: &Game, v: pane::Rect, cam: (i32, i32), local: &super::lights::Lights) {
     use present::light;
     let t = g.tile;
     let now = g.sim.now();
     let minute = now.hour() * 60 + now.minute();
     let lit = super::lighting::lit_places(g);
     if light::fade(minute) > 0 {
-        let windows = super::lighting::light_sources(g, &lit);
-        let lamps = super::lights::lamp_sources(g, first, n);
-        let fade = light::fade(minute);
-        // Which tiles any light reaches at all, so that a dark pixel costs one look-up.
-        let (w, h) = (n.0 + 2, n.1 + 2);
-        let mut reach = vec![false; (w * h) as usize];
-        for s in windows.iter().chain(lamps.iter().map(|(s, _)| s)) {
-            for y in s.y - s.reach..=s.y + s.reach {
-                for x in s.x - s.reach..=s.x + s.reach {
-                    let (i, j) = (x - first.0 + 1, y - first.1 + 1);
-                    if (0..w).contains(&i) && (0..h).contains(&j) {
-                        reach[(j * w + i) as usize] = true;
-                    }
-                }
-            }
-        }
-        let lit_at = |wx: i32, wy: i32| {
-            let (i, j) = (wx.div_euclid(t) - first.0 + 1, wy.div_euclid(t) - first.1 + 1);
-            if !(0..w).contains(&i) || !(0..h).contains(&j) || !reach[(j * w + i) as usize] {
-                return 0;
-            }
-            light::intensity_at(&windows, t, wx, wy).max(light::intensity_with(lamps.iter(), t, wx, wy)) * fade / light::FULL
-        };
-        super::night::darkness(c, v, cam, t, minute, now.moon(), lit_at);
+        let map = &g.sim.world().map;
+        super::night::darkness(c, v, cam, t, minute, now.moon(), |wx, wy| local.at(map, t, wx, wy));
     }
     let chimneys: Vec<(i32, i32)> = g
         .sim

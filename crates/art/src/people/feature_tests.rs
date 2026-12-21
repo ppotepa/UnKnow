@@ -2,9 +2,36 @@
 //! pattern, facial hair, posture and mark, in each facing, at 16 and 32 pixels, and in the portrait at 48.
 
 use super::figure;
-use super::{FacialHair, HairStyle, Outfit, Pattern, Person, Posture};
-use crate::cell::CLEAR;
-use super::Facing;
+use super::{Accessory, BodyWear, Clothing, FacialHair, Facing, Held, HairStyle, HeadWear, Outfit, Pattern, Person, Posture};
+use crate::cell::{Cell, CLEAR};
+
+/// How many pixels of two cells of one size differ.
+fn differing(a: &Cell, b: &Cell) -> usize {
+    a.px.iter().zip(&b.px).filter(|(x, y)| x != y).count()
+}
+
+#[test]
+fn every_outfit_is_seen_at_tile_32() {
+    // A bare head and no armour, accessory or load, so that nothing over the garment hides the outfit.
+    for seed in 1..=4u64 {
+        let base = Person {
+            head: HeadWear::Bare,
+            body: BodyWear::Nothing,
+            accessory: Accessory::Nothing,
+            held: Held::Nothing,
+            clothing: Clothing::Tunic,
+            carrying: false,
+            outfit: Outfit::Plain,
+            ..Person::from_seed(seed)
+        };
+        let plain = figure::draw(&base, Facing::Down, 0, seed, 32);
+        for outfit in [Outfit::Apron, Outfit::LeatherApron, Outfit::StrawHat, Outfit::Hood, Outfit::Tabard, Outfit::Smock] {
+            let worn = figure::draw(&Person { outfit, ..base }, Facing::Down, 0, seed, 32);
+            let n = differing(&plain, &worn);
+            assert!(n >= 12, "{outfit:?} differs from plain in {n} pixels at 32 (seed {seed})");
+        }
+    }
+}
 
 fn drawn(p: &Person, facing: Facing, size: i32) -> bool {
     let c = figure::draw(p, facing, 1, 9, size);

@@ -4,14 +4,14 @@ use super::*;
 
 /// The figure of a person for the world: their description, the way they face and the frame of
 /// their walk (0 stands; 1 to 4 round a step).
-pub(super) fn dress(g: &Game, who: PersonId, facing: sim::Facing, stride: u32) -> crate::figures::Dress {
+pub(super) fn dress(g: &Game, local: &lights::Lights, who: PersonId, facing: sim::Facing, stride: u32) -> crate::figures::Dress {
     let action = crate::figures::action_of(g, who, stride > 0);
     let mut d = dress_for(g, who, facing, stride, action);
     // A figure in the light of a lamp or a window takes one or two steps lighter of its own colours.
     if g.room.is_none() {
         // The player is not among the simulation's bodies; their feet are the game's own.
         let (x, y) = if who == g.player { (g.x, g.y) } else { g.feet(who) };
-        let lit = lights::light_on(g, x, y - g.tile / 2);
+        let lit = local.at(&g.sim.world().map, g.tile, x, y - g.tile / 2);
         d.light = if lit >= light::FULL * 2 / 3 { 2 } else { u8::from(lit >= light::FULL / 4) };
     }
     d

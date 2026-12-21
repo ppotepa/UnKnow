@@ -2,6 +2,9 @@
 //! a stump where a tree was felled. The pictures are cached by `sprites`; where they stand is worked out
 //! here from the state, so the same state always gives the same list.
 
+use std::cell::RefCell;
+#[cfg(test)]
+use std::cell::Cell;
 use std::collections::BTreeSet;
 
 use art::things::{prop, prop_foot, Prop};
@@ -19,9 +22,79 @@ pub(crate) struct Spot {
     pub seed: u64,
 }
 
+/// What the list of props is worked out from: the hour, the world's seed and map size, the tile size, the
+/// terrain's stumps and changes, and the people with the wood their carpenters hold. Equal keys give equal lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Key {
+    hour: u64,
+    seed: u64,
+    size: i32,
+    tile: i32,
+    stumps: (usize, u64),
+    rev: u32,
+    people: u64,
+}
+
+thread_local! {
+    /// The last list and the key it was made for: the list is worked out again only when the key changes.
+    static LAST: RefCell<Option<(Key, Vec<Placed>)>> = const { RefCell::new(None) };
+}
+
+#[cfg(test)]
+thread_local! {
+    static BUILDS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Folds one number into a running fingerprint.
+fn fold(h: u64, v: u64) -> u64 {
+    (h ^ v).wrapping_mul(0x0000_0100_0000_01B3).rotate_left(7)
+}
+
+/// The key of the state now.
+fn key_of(g: &Game) -> Key {
+    let now = g.sim.now();
+    let world = g.sim.world();
+    let (stumps, rev): (&[(Pos, u32)], u32) = match g.life.living() {
+        Some(living) => (living.terrain.stumps(), living.terrain.rev()),
+        None => (&[], 0),
+    };
+    let people = world.people.iter().fold(0, |h, p| {
+        let held = if p.trade == "carpenter" { wood_pile(g.soc.goods[p.id.index()].count(Item::Wood)) as u64 } else { 0 };
+        let h = fold(fold(fold(h, p.id.index() as u64), p.work.0 as u64), held);
+        p.trade.bytes().fold(h, |h, b| fold(h, b as u64))
+    });
+    Key {
+        hour: now.day() * 24 + now.hour() as u64,
+        seed: world.params.seed,
+        size: world.map.size(),
+        tile: g.tile,
+        stumps: (stumps.len(), stumps.iter().fold(0, |h, &(p, _)| fold(fold(h, p.x as u64), p.y as u64))),
+        rev,
+        people,
+    }
+}
+
 /// The yard props in view as pictures set in the world: each one's foot in world pixels and the
-/// cell with its foot pixel.
+/// cell with its foot pixel. The list is kept until its key changes (the hour, the terrain, the people).
 pub(crate) fn props(g: &Game) -> Vec<Placed> {
+    let key = key_of(g);
+    LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        if let Some((k, list)) = last.as_ref() {
+            if *k == key {
+                return list.clone();
+            }
+        }
+        let list = build(g);
+        *last = Some((key, list.clone()));
+        list
+    })
+}
+
+/// The props worked out from the state now: each one's picture and where it stands.
+fn build(g: &Game) -> Vec<Placed> {
+    #[cfg(test)]
+    BUILDS.with(|b| b.set(b.get() + 1));
     let t = g.tile;
     plan(g)
         .into_iter()
@@ -242,6 +315,32 @@ mod tests {
 
     fn pictures(g: &Game) -> Vec<(i32, i32, i32, i32, art::Cell)> {
         props(g).into_iter().map(|p| (p.x, p.y, p.fx, p.fy, (*p.cell).clone())).collect()
+    }
+
+    /// Empties the kept list and the build count, so a test counts its own builds.
+    fn forget() {
+        LAST.with(|l| *l.borrow_mut() = None);
+        BUILDS.with(|b| b.set(0));
+    }
+
+    fn builds() -> u32 {
+        BUILDS.with(|b| b.get())
+    }
+
+    #[test]
+    fn props_are_cached_until_the_hour_changes() {
+        let mut g = game(1);
+        fell_one(&mut g);
+        forget();
+        let first = pictures(&g);
+        assert_eq!(builds(), 1, "the first ask works the list out");
+        assert_eq!(pictures(&g), first, "the same state gives the same list");
+        assert_eq!(builds(), 1, "within the hour the kept list is used");
+        g.sim.advance(3600);
+        let later = pictures(&g);
+        assert_eq!(builds(), 2, "a new hour works the list out again");
+        let fresh: Vec<_> = build(&g).into_iter().map(|p| (p.x, p.y, p.fx, p.fy, (*p.cell).clone())).collect();
+        assert_eq!(later, fresh, "the kept list is what a fresh plan gives");
     }
 
     #[test]

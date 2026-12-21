@@ -5,6 +5,7 @@
 
 use super::lighting::{cast_height, light_sources, lit_places, stops_light};
 use super::*;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -115,9 +116,114 @@ pub(super) fn lamp_sources(g: &Game, first: (i32, i32), n: (i32, i32)) -> Vec<(l
     lamps_in(&world.map, &world.places, now.hour() * 60 + now.minute(), |id| g.public_open(id), first, n)
 }
 
-/// The local light at the world pixel (wx, wy) at this minute, 0 to `FULL`, for the figures: the
-/// windows that see the pixel and the lamps, the stronger of the two, faded as `lift_tile` fades
-/// it. None by day.
+/// The sources of local light that reach one tile, cast at this minute: the windows that see it and
+/// the lamps (by their index in `Lights::lamps`) whose grid lights it.
+#[derive(Clone, Default)]
+pub(super) struct Near {
+    windows: Vec<light::Source>,
+    lamps: Vec<usize>,
+}
+
+impl Near {
+    /// Whether no light reaches the tile.
+    pub(super) fn is_empty(&self) -> bool {
+        self.windows.is_empty() && self.lamps.is_empty()
+    }
+}
+
+/// The local light of one frame, built once by `lights` and read by the ground (`lighting::lift_tile`),
+/// the night's darkness (`scene::air`) and the figures (`dress`). It holds the windows and lamps lit at
+/// this minute, and for each tile of the frame with a tile round it the sources that reach that tile.
+pub(crate) struct Lights {
+    fade: u32,
+    windows: Vec<light::Source>,
+    lamps: Vec<(light::Source, Rc<light::Grid>)>,
+    origin: (i32, i32),
+    w: i32,
+    h: i32,
+    near: Vec<Near>,
+}
+
+/// The local light of the frame whose tiles are `first` to `first + n`, with a tile round them. None
+/// by day, and nothing is built then.
+pub(crate) fn lights(g: &Game, first: (i32, i32), n: (i32, i32)) -> Lights {
+    let now = g.sim.now();
+    let minute = now.hour() * 60 + now.minute();
+    let fade = light::fade(minute);
+    let origin = (first.0 - 1, first.1 - 1);
+    let (w, h) = (n.0 + 2, n.1 + 2);
+    if fade == 0 {
+        return Lights { fade, windows: Vec::new(), lamps: Vec::new(), origin, w, h, near: Vec::new() };
+    }
+    let world = g.sim.world();
+    let windows = light_sources(g, &lit_places(g));
+    let lamps = lamp_sources(g, first, n);
+    let mut out = Lights { fade, windows, lamps, origin, w, h, near: Vec::new() };
+    let mut near = Vec::with_capacity((w * h) as usize);
+    for y in origin.1..origin.1 + h {
+        for x in origin.0..origin.0 + w {
+            near.push(out.cast(&world.map, (x, y)));
+        }
+    }
+    out.near = near;
+    out
+}
+
+impl Lights {
+    /// The windows lit at this minute, as the water's glints take them (`scene::water`).
+    pub(super) fn windows(&self) -> &[light::Source] {
+        &self.windows
+    }
+
+    /// The lamps lit at this minute, as the water's glints take them (`scene::water`).
+    pub(super) fn lamps(&self) -> &[(light::Source, Rc<light::Grid>)] {
+        &self.lamps
+    }
+
+    /// The sources that reach a tile: the windows that see it, and the lamps whose grid lights it.
+    fn cast(&self, map: &world::Map, tile: (i32, i32)) -> Near {
+        let blocks = |x: i32, y: i32| stops_light(map, x, y);
+        let windows = self.windows.iter().copied().filter(|s| light::sees_tile(s, tile, &blocks)).collect();
+        let lamps = self
+            .lamps
+            .iter()
+            .enumerate()
+            .filter(|(_, (s, g))| (tile.0 - s.x).abs() <= s.reach && (tile.1 - s.y).abs() <= s.reach && g.lit(tile.0, tile.1) != 0)
+            .map(|(i, _)| i)
+            .collect();
+        Near { windows, lamps }
+    }
+
+    /// The sources that reach a tile: from the frame's list when the tile is in the frame, else cast.
+    pub(super) fn near_of(&self, map: &world::Map, tile: (i32, i32)) -> Cow<'_, Near> {
+        let (i, j) = (tile.0 - self.origin.0, tile.1 - self.origin.1);
+        if (0..self.w).contains(&i) && (0..self.h).contains(&j) {
+            if let Some(near) = self.near.get((j * self.w + i) as usize) {
+                return Cow::Borrowed(near);
+            }
+        }
+        Cow::Owned(self.cast(map, tile))
+    }
+
+    /// The local light at a pixel, 0 to `FULL`, from the sources of its tile `near`, faded as the minute says.
+    pub(super) fn value(&self, near: &Near, t: i32, wx: i32, wy: i32) -> u32 {
+        let lit = light::intensity_at(&near.windows, t, wx, wy).max(light::intensity_with(near.lamps.iter().map(|&i| &self.lamps[i]), t, wx, wy));
+        (lit * self.fade / light::FULL).min(light::FULL)
+    }
+
+    /// The local light at the world pixel (wx, wy), 0 to `FULL`: for the night's darkness and the figures.
+    pub(crate) fn at(&self, map: &world::Map, t: i32, wx: i32, wy: i32) -> u32 {
+        if self.fade == 0 || t <= 0 {
+            return 0;
+        }
+        let near = self.near_of(map, (wx.div_euclid(t), wy.div_euclid(t)));
+        self.value(&near, t, wx, wy)
+    }
+}
+
+/// The local light at the world pixel (wx, wy) by a direct walk over the town, for the tests: the
+/// reference that `Lights::at` must match.
+#[cfg(test)]
 pub(crate) fn light_on(g: &Game, wx: i32, wy: i32) -> u32 {
     let now = g.sim.now();
     let fade = light::fade(now.hour() * 60 + now.minute());
@@ -223,5 +329,30 @@ mod tests {
         assert_eq!(lamp_grid_builds() - before, 2, "cast again once the map changed");
         assert_ne!(a, c, "the wall changes the grid");
         assert_eq!(c.lit(5, 7), 2, "the wall's face is lit");
+    }
+
+    /// The clock set to an hour of the day, as the view tests set it.
+    fn clock_at(g: &mut Game, hour: u64) {
+        let now = g.sim.now().0 % kernel::GameTime::DAY;
+        let want = hour * kernel::GameTime::HOUR;
+        g.sim.advance(((want + kernel::GameTime::DAY - now) % kernel::GameTime::DAY) as u32);
+    }
+
+    #[test]
+    fn lights_at_matches_light_on() {
+        let mut g = Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
+        for hour in [12, 23] {
+            clock_at(&mut g, hour);
+            let t = g.tile;
+            let (cx, cy) = (g.x.div_euclid(t), g.y.div_euclid(t));
+            let (first, n) = ((cx - 6, cy - 6), (12, 12));
+            let local = lights(&g, first, n);
+            let map = &g.sim.world().map;
+            for wy in ((first.1 * t)..((first.1 + n.1) * t)).step_by(9) {
+                for wx in ((first.0 * t)..((first.0 + n.0) * t)).step_by(9) {
+                    assert_eq!(local.at(map, t, wx, wy), light_on(&g, wx, wy), "at {wx},{wy} at {hour}h");
+                }
+            }
+        }
     }
 }

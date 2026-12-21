@@ -42,13 +42,13 @@ pub fn over(pen: &mut Pen, person: &Person, r: &Region, view: View) {
             pen.rect(r.cx - r.hw / 2, r.y0 + len * 55 / 100, r.cx + r.hw / 2 + 1, r.y0 + len * 55 / 100 + 2, col);
         }
         Outfit::Smock => {
-            pen.rect(r.cx - r.hw + 1, r.y0 + 1, r.cx + r.hw, r.y0 + 2 + r.hw / 3, p::PLASTER);
+            pen.rect(r.cx - r.hw + 1, r.y0 + 1, r.cx + r.hw, r.y0 + r.hw * 3 / 4, p::PLASTER);
             if front {
                 pen.rect(r.cx - 2, r.y0, r.cx + 3, r.y0 + 2, p::PAPER);
             }
         }
         Outfit::Hood => {
-            pen.rect(r.cx - r.hw, r.y0 + 1, r.cx + r.hw + 1, r.y0 + 3, person.cloth_shade());
+            pen.rect(r.cx - r.hw, r.y0, r.cx + r.hw + 1, r.y0 + 6, person.cloth_shade());
         }
         Outfit::Apron | Outfit::LeatherApron | Outfit::Tabard => {}
     }

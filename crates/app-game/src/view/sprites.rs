@@ -1,6 +1,6 @@
 //! The pictures of the depth list (decision 315), drawn once and kept: a key names what is drawn and at what tile
-//! size, the cell is shared by every frame that shows it. The cache is bounded; when full the oldest half is dropped,
-//! by the order of first use, so what is in view is drawn again at most once.
+//! size, the cell is shared by every frame that shows it. The cache is bounded; when full the half used least
+//! recently is dropped, so what is in view (used every frame) is kept and drawn again at most once.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -40,12 +40,15 @@ thread_local! {
     static STORE: RefCell<Store> = const { RefCell::new(Store { cells: BTreeMap::new(), next: 0 }) };
 }
 
-/// The picture for `key`, drawn by `draw` the first time.
+/// The picture for `key`, drawn by `draw` the first time. Each ask counts as a use of the picture.
 pub(crate) fn sprite(key: SpriteKey, draw: impl FnOnce() -> art::Cell) -> Rc<art::Cell> {
     STORE.with(|s| {
         let mut s = s.borrow_mut();
-        if let Some((_, cell)) = s.cells.get(&key) {
-            return cell.clone();
+        let age = s.next;
+        s.next += 1;
+        if let Some(entry) = s.cells.get_mut(&key) {
+            entry.0 = age;
+            return entry.1.clone();
         }
         if s.cells.len() >= LIMIT {
             let mut ages: Vec<u64> = s.cells.values().map(|v| v.0).collect();
@@ -54,12 +57,11 @@ pub(crate) fn sprite(key: SpriteKey, draw: impl FnOnce() -> art::Cell) -> Rc<art
             s.cells.retain(|_, v| v.0 >= cut);
         }
         let cell = Rc::new(draw());
-        let age = s.next;
-        s.next += 1;
         s.cells.insert(key, (age, cell.clone()));
         cell
     })
 }
+
 
 #[cfg(test)]
 mod tests {

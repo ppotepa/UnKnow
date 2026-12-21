@@ -125,6 +125,53 @@ fn the_foot_lies_at_the_bottom_middle() {
     }
 }
 
+/// Number of separate groups (4-connected) of pixels of one colour.
+fn groups_of(c: &Cell, colour: u8) -> usize {
+    let mut seen = vec![false; (c.w * c.h) as usize];
+    let mut groups = 0;
+    for y in 0..c.h {
+        for x in 0..c.w {
+            let start = (y * c.w + x) as usize;
+            if seen[start] || c.get(x, y) != colour {
+                continue;
+            }
+            groups += 1;
+            seen[start] = true;
+            let mut stack = vec![(x, y)];
+            while let Some((sx, sy)) = stack.pop() {
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let (nx, ny) = (sx + dx, sy + dy);
+                    let i = (ny * c.w + nx) as usize;
+                    if nx >= 0 && ny >= 0 && nx < c.w && ny < c.h && !seen[i] && c.get(nx, ny) == colour {
+                        seen[i] = true;
+                        stack.push((nx, ny));
+                    }
+                }
+            }
+        }
+    }
+    groups
+}
+
+#[test]
+fn a_crowd_of_pines_shows_every_tip() {
+    // Twenty-five grown pines on a 5x5 grid, one tile (32 px) apart, drawn in foot order (back rows first).
+    // A tip is the lit top of a pine's top tier. The tier sits about 7 px below the crown top, and the crown
+    // of the pine in front starts about 25 px lower, so no later pine covers a tip. Neighbours are 32 px away,
+    // wider than a top tier, so the tips stay apart.
+    let size = 32;
+    let mut canvas = Cell::new(256, 240);
+    for row in 0..5 {
+        for col in 0..5 {
+            let s = spec(Species::Pine, 4, 1, 0, (row * 5 + col) as u64);
+            let tree = tree_of(&s, size);
+            let (fx, fy) = tree_foot(&s, size);
+            canvas.blit(&tree, 64 + col * 32 - fx, 96 + row * 32 - fy);
+        }
+    }
+    assert_eq!(groups_of(&canvas, p::PINE + 3), 25);
+}
+
 #[test]
 fn sway_moves_the_crown_but_not_the_trunk() {
     let still = tree_of(&spec(Species::Oak, 4, 1, 0, 5), 32);

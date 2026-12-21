@@ -197,22 +197,29 @@ fn broad(d: &mut Dice, n: i32, r0: i32) -> Vec<(i32, i32, i32)> {
 }
 
 /// One lump of a crown: centre (cx, cy) and radii (rx, ry) in units. Each pixel is the body colour,
-/// except the pixels on the lower edge (the dark step) and on the upper-left edge (the lit rim).
-/// Edges are read from pixel centres, so the lump is solid: no pixel alternates with its neighbours.
-fn lump(pen: &mut Pen, (cx, cy, rx, ry): (i32, i32, i32, i32), body: u8, ramp: Ramp) {
+/// except the pixels on the lower edge (the dark step), the first two pixel rows (`caps`: the tip) and
+/// the upper-left edge (the lit rim), in that order of priority. Edges are read from pixel centres, so
+/// the lump is solid: no pixel alternates with its neighbours.
+fn lump(pen: &mut Pen, (cx, cy, rx, ry): (i32, i32, i32, i32), body: u8, ramp: Ramp, caps: (u8, u8)) {
     let (px, py) = (pen.x(cx), pen.y(cy));
     let (prx, pry) = (pen.wpx(rx).max(1) as i64, pen.y(ry).max(1) as i64);
     let inside = |x: i32, y: i32| {
         let (dx, dy) = ((2 * x + 1 - 2 * px) as i64, (2 * y + 1 - 2 * py) as i64);
         dx * dx * pry * pry + dy * dy * prx * prx <= 4 * prx * prx * pry * pry
     };
-    for y in py - pry as i32 - 1..=py + pry as i32 + 1 {
-        for x in px - prx as i32 - 1..=px + prx as i32 + 1 {
+    let (xs, ys) = (px - prx as i32 - 1..=px + prx as i32 + 1, py - pry as i32 - 1..=py + pry as i32 + 1);
+    let top = ys.clone().find(|&y| xs.clone().any(|x| inside(x, y))).unwrap_or(py);
+    for y in ys {
+        for x in xs.clone() {
             if !inside(x, y) {
                 continue;
             }
             let col = if !inside(x, y + 1) {
                 ramp.under
+            } else if y == top {
+                caps.0
+            } else if y == top + 1 {
+                caps.1
             } else if !inside(x - 1, y) || !inside(x, y - 1) {
                 ramp.rim
             } else {
@@ -239,7 +246,8 @@ fn finish(c: &mut Cell, ramp: Ramp) {
 /// A crown of broad lumps, each in its own colour, then closed.
 fn draw_lumps(pen: &mut Pen, lumps: &[(i32, i32, i32)], species: Species, season: u8) {
     for (i, &l) in lumps.iter().enumerate() {
-        lump(pen, (l.0, l.1, l.2, l.2), body_of(species, season, i), ramp_of(species, season));
+        let (body, ramp) = (body_of(species, season, i), ramp_of(species, season));
+        lump(pen, (l.0, l.1, l.2, l.2), body, ramp, (ramp.rim, body));
     }
     finish(&mut *pen.cell, ramp_of(species, season));
 }
@@ -308,7 +316,15 @@ fn grown_crown(pen: &mut Pen, spec: &TreeSpec, t: u8, d: &mut Dice) {
             for i in 0..n {
                 let cy = 20 + i * 72 / (n - 1);
                 let rx = 12 + i * 28 / (n - 1);
-                lump(pen, (48, cy, rx, 6 + rx / 3), body_of(spec.species, season, i as usize), ramp_of(spec.species, season));
+                // Each tier's top row is a dark gap under the tier above; the top tier's top two rows are its lit
+                // tip, and in winter every tier is capped with snow.
+                let body = body_of(spec.species, season, i as usize);
+                let caps = match (season, i) {
+                    (WINTER, _) => (p::SNOW, p::SNOW),
+                    (_, 0) => (p::PINE + 3, p::PINE + 2),
+                    _ => (p::PINE, body),
+                };
+                lump(pen, (48, cy, rx, 6 + rx / 3), body, ramp_of(spec.species, season), caps);
             }
             finish(&mut *pen.cell, ramp_of(spec.species, season));
         }

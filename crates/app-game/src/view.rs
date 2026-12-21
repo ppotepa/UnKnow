@@ -85,10 +85,10 @@ mod layers;
 pub(crate) use layers::{What, Layer, paint_scene};
 #[cfg(test)]
 pub(crate) use layers::paint;
-use layers::{overlaps, pile, tile_here};
+use layers::{overlaps, pile, tile_here, upright_again};
 mod lighting;
 pub(crate) use lighting::{ShadeCache};
-use lighting::{lit_places, in_footprint, light_sources, shade_for, shade_tile, lift_tile};
+use lighting::{lit_places, in_footprint, shade_for, shade_tile, lift_tile};
 #[cfg(test)]
 use lighting::{cast_height, SUN_STEP, stepped_sun};
 mod camera;
@@ -161,15 +161,14 @@ pub fn game(c: &mut Canvas, g: &Game) {
     let (cam_x, cam_y) = g.camera();
     let (nx, ny) = (v.w / t + 2, v.h / t + 2);
     let (first_x, first_y) = ((cam_x + v.x).div_euclid(t), (cam_y + v.y).div_euclid(t));
+    // The local light of this frame (lamps and lit windows), built once and read by the ground, the figures and the night.
+    let local = lights::lights(g, (first_x, first_y), (nx, ny));
     if let Some(r) = &g.room {
-        crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things));
+        crate::interior::room_with(c, r, (cam_x, cam_y), t, crate::screen::tuple(v), g.life.living().map(|l| &l.things), g.anim);
     } else {
         let lit = lit_places(g);
         // The local light at this minute: none by day (`light::fade`), its sources from the lit places.
         let now = g.sim.now();
-        let fade = light::fade(now.hour() * 60 + now.minute());
-        let sources = if fade > 0 { light_sources(g, &lit) } else { Vec::new() };
-        let lamps = if fade > 0 { lights::lamp_sources(g, (first_x, first_y), (nx, ny)) } else { Vec::new() };
         let shade = shade_for(&g.shade, now.hour() * 60 + now.minute(), &world.map, (first_x, first_y), (nx, ny), t);
         // The side of a standing tile away from the sun (lights::shade_upright).
         let sun_side = light::sun(now.hour() * 60 + now.minute()).map_or(0, |s| -s.dx.signum());
@@ -188,23 +187,27 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 let at = (tx * t - cam_x, ty * t - cam_y);
                 let by_sprite = scene::drawn_by_sprite(g, tx, ty, here);
                 if !scene::in_chunk(here) && !by_sprite {
-                    tile_here(c, at.0, at.1, t, here, variant, g.anim, mask);
+                    // A tile that stands on grass keeps the chunk's grass round its standing part.
+                    if ground(here).is_empty() {
+                        tile_here(c, at.0, at.1, t, here, variant, g.anim, mask);
+                    } else {
+                        upright_again(c, here, at.0, at.1, t, variant, mask);
+                    }
                 }
                 if tall(here) > 0 && !by_sprite {
                     uprights.push((tx, ty, here, variant, mask));
                     if shade.is_some() {
                         lights::shade_upright(c, v, at, (tx, ty), t, sun_side);
                     }
-                } else if !sources.is_empty() || !lamps.is_empty() {
-                    lift_tile(c, v, &sources, &lamps, &world.map, (tx, ty), at, t, fade);
                 } else {
+                    lift_tile(c, v, &local, &world.map, (tx, ty), at, t);
                     if let Some(shade) = &shade {
                         shade_tile(c, v, shade.tile(tx, ty), (tx * t - cam_x, ty * t - cam_y), t);
                     }
                 }
             }
         }
-        scene::water(c, g, v, (cam_x, cam_y), ((first_x, first_y), (nx, ny)), &sources, &lamps);
+        scene::water(c, g, v, (cam_x, cam_y), ((first_x, first_y), (nx, ny)), local.windows(), local.lamps());
     }
 
     // What was dropped lies on its tile, under the figures.
@@ -226,12 +229,12 @@ pub fn game(c: &mut Canvas, g: &Game) {
         }
         let expression = g.sim.tension(who).expression();
         let (turn, walking) = if g.room.is_some() { (sim::Facing::Down, false) } else { (body.facing, body.moving) };
-        let figure = dress(g, who, turn, if walking { stride(g.anim, who.0) } else { 0 });
+        let figure = dress(g, &local, who, turn, if walking { stride(g.anim, who.0) } else { 0 });
         let heard = g.marks.iter().any(|m| m.0 == who);
         actors.push((y, x, figure, kind_of(expression, heard), who));
     }
     let step = if g.walked > 0 { (g.walked / (6 * g.speeds.of(crate::speeds::Rate::Animation))) % 4 + 1 } else { 0 };
-    actors.push((g.y, g.x, dress(g, g.player, g.facing, step), 0, g.player));
+    actors.push((g.y, g.x, dress(g, &local, g.player, g.facing, step), 0, g.player));
     actors.sort_by_key(|a| (a.0, a.1));
     // One list, from the back of the scene to the front, by the base of each thing: a figure
     // north of a tall tile is under its standing part, a figure south of it is over it.
@@ -251,7 +254,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
             if !b.alive && pose != crate::beasts::BeastPose::Dead {
                 continue;
             }
-            let what = What::Beast(b.beast, pose, g.anim + 31 * i as u64);
+            let what = What::Beast(b.beast, pose, g.anim + 31 * i as u64, crate::beasts::seed_of(g, i));
             let (kx, ky) = crate::combat::knock(g, i);
             list.push(Layer { base: b.at.y * t + t + ky, rank: 2, x: b.at.x * t + kx, what });
         }
@@ -270,7 +273,7 @@ pub fn game(c: &mut Canvas, g: &Game) {
     paint_scene(c, g.room.is_some(), ring_at, list, (cam_x, cam_y), t);
     crate::combat::draw(c, g, (cam_x, cam_y));
     if g.room.is_none() {
-        scene::air(c, g, v, (cam_x, cam_y), (first_x, first_y), (nx, ny));
+        scene::air(c, g, v, (cam_x, cam_y), &local);
     }
 
     // The marks of what can be acted on: in reach, chosen, walked to, done or failed (hover.rs).

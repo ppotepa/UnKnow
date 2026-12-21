@@ -412,3 +412,25 @@ fn there_are_at_least_a_million_looks() {
     let counts: [u64; 23] = [3, 3, 4, 10, 12, 4, 8, 6, 4, 8, 3, 3, 3, 4, 4, 2, 2, 3, 9, 4, 4, 3, 7];
     assert!(counts.iter().product::<u64>() >= 1_000_000);
 }
+
+#[test]
+fn a_sheet_of_trades_differs_pairwise() {
+    let trades = ["smith", "carpenter", "farmer", "cook", "keeper", "priest", "hunter", "clerk"];
+    let goods = Holdings::default();
+    let sheet: Vec<(Person, Vec<u8>)> = trades
+        .iter()
+        .enumerate()
+        .map(|(i, &trade)| {
+            let facts = Facts { trade, ..Facts::default() };
+            let who = person_with(PersonId(i as u32), look_of(i as u8 % 4, i as u8), 30, &goods, &facts);
+            let picture = pixels(&dress(who), 32);
+            (who, picture)
+        })
+        .collect();
+    for (i, (a, pa)) in sheet.iter().enumerate() {
+        for (b, pb) in &sheet[i + 1..] {
+            assert_ne!(a, b, "two trades have one record");
+            assert_ne!(pa, pb, "two trades draw one figure");
+        }
+    }
+}

@@ -1,7 +1,7 @@
 //! The light of the town: the places that glow, the shade of the sun, and the lifted tiles near a window or a door.
 
 use super::*;
-use std::rc::Rc;
+use super::lights::Lights;
 
 /// The buildings that show a light: those with someone inside who is awake, and a public place
 /// while it is open (the inn at its hours). Their windows take the warm colour from the palette,
@@ -48,13 +48,15 @@ pub(super) fn light_sources(g: &Game, lit: &[&world::Place]) -> Vec<light::Sourc
 }
 
 /// How tall a tile stands for the shadow it throws, in 16ths of a tile: buildings 20, trees 14,
-/// the well, the stall and the lamp 12, rocks 6; fences and flat ground cast none. The tiles with a
+/// the well and the stall 12, rocks 6; lamps, fences and flat ground cast none. The tiles with a
 /// height block the light of a lamp (`lights::lamp_grid`).
 pub(super) fn cast_height(tile: Tile) -> u32 {
     match tile {
         Tile::Wall | Tile::Roof | Tile::Door => 20,
         Tile::Tree => 14,
-        Tile::Well | Tile::Stall | Tile::Lamp => 12,
+        Tile::Well | Tile::Stall => 12,
+        // A lamp is a slim post: it throws no tile of shadow and lets other lamps' light past.
+        Tile::Lamp => 0,
         Tile::Rock => 6,
         _ => 0,
     }
@@ -174,52 +176,12 @@ pub(super) fn stops_light(map: &world::Map, x: i32, y: i32) -> bool {
 }
 
 /// Lifts the ground of one flat tile at its place on the screen `at`, `t` pixels a tile, where the
-/// local light reaches it: the intensity from the sources that see the tile, scaled by the fade of
-/// the minute, decides by a dither (`art::lighting::lit_pixel`) which pixels take the lifted colour of
-/// their ground (`palette::lifted`). The pattern is fixed to the world, not the camera.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn lift_tile(
-    c: &mut Canvas,
-    v: pane::Rect,
-    sources: &[light::Source],
-    lamps: &[(light::Source, Rc<light::Grid>)],
-    map: &world::Map,
-    tile: (i32, i32),
-    at: (i32, i32),
-    t: i32,
-    fade: u32,
-) {
-    // Up to this many windows and lamps that reach the tile are kept on the stack; more take the
-    // slower path below, with the same result. A tile so crowded is rare, so no tile allocates.
-    const NEAR: usize = 16;
-    let blocks = |x: i32, y: i32| stops_light(map, x, y);
-    let mut windows = [light::Source { x: 0, y: 0, reach: 0 }; NEAR];
-    let mut n_windows = 0;
-    let mut more_windows: Vec<light::Source> = Vec::new();
-    for s in sources.iter().filter(|s| light::sees_tile(s, tile, &blocks)) {
-        if n_windows < NEAR {
-            windows[n_windows] = *s;
-            n_windows += 1;
-        } else {
-            more_windows.push(*s);
-        }
-    }
-    let mut lamp_at = [0usize; NEAR];
-    let mut n_lamps = 0;
-    let mut more_lamps = false;
-    for (i, (s, g)) in lamps.iter().enumerate() {
-        // The square of a lamp is checked before its grid is read.
-        if (tile.0 - s.x).abs() > s.reach || (tile.1 - s.y).abs() > s.reach || g.lit(tile.0, tile.1) == 0 {
-            continue;
-        }
-        if n_lamps == NEAR {
-            more_lamps = true;
-            break;
-        }
-        lamp_at[n_lamps] = i;
-        n_lamps += 1;
-    }
-    if n_windows == 0 && more_windows.is_empty() && n_lamps == 0 && !more_lamps {
+/// local light of the frame (`lights::Lights`) reaches it: the light of each pixel decides by a dither
+/// (`art::lighting::lit_pixel`) which pixels take the lifted colour of their ground (`palette::lifted`).
+/// The pattern is fixed to the world, not the camera.
+pub(super) fn lift_tile(c: &mut Canvas, v: pane::Rect, local: &Lights, map: &world::Map, tile: (i32, i32), at: (i32, i32), t: i32) {
+    let near = local.near_of(map, tile);
+    if near.is_empty() {
         return;
     }
     for py in 0..t {
@@ -229,15 +191,8 @@ pub(super) fn lift_tile(
                 continue;
             }
             let (wx, wy) = (tile.0 * t + px, tile.1 * t + py);
-            // Windows light the ground in front of them; lamps light all round (`lights.rs`). The
-            // stronger of the two lifts the pixel.
-            let window = light::intensity_at(&windows[..n_windows], t, wx, wy).max(light::intensity_at(&more_windows, t, wx, wy));
-            let lamp = if more_lamps {
-                light::intensity_with(lamps.iter(), t, wx, wy)
-            } else {
-                light::intensity_with(lamp_at[..n_lamps].iter().map(move |&i| &lamps[i]), t, wx, wy)
-            };
-            let f = window.max(lamp) * fade / light::FULL;
+            // Windows light the ground in front of them; lamps light all round (`lights.rs`).
+            let f = local.value(&near, t, wx, wy);
             if f == 0 || !art::lighting::lit_pixel(f, wx, wy) {
                 continue;
             }
