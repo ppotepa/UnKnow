@@ -48,6 +48,9 @@ impl Plans for English<'_> {
     fn asserted_together(&self, ps: &[SpeechPlan]) -> Option<Message> {
         speech::asserted_together(ps)
     }
+    fn joined_values(&self, ms: &[Message]) -> Option<Message> {
+        speech::joined_values(ms)
+    }
     fn said_back(&self, m: &Message) -> Option<String> {
         speech::said_back(m)
     }

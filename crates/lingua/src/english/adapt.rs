@@ -321,7 +321,8 @@ struct Rd<'a> {
     asked: Option<Wh>,
     /// The amount of the description `thing_arg` read last.
     count: Option<u16>,
-    /// An event of the message has no concept of the English side and stands in the plan as the general `Do`.
+    /// The plan holds no word for a part of the message (an event with no concept of the English side, which stands as the general
+    /// `Do`, a kind said as what a thing is, joined statements) and so carries the message beside it.
     standin: bool,
 }
 
@@ -384,6 +385,15 @@ pub fn mcl_to_plan(m: &Message) -> (Option<SpeechPlan>, Lost) {
         }
         Node::Ev { .. } => match rd.content(NodeId(0)) {
             Some(c) => Some(c),
+            None => return (None, Lost(rd.lost)),
+        },
+        // Statements of one event that differ in the filler of one role, joined (`speech::joined_values`): the plan holds the
+        // first event and carries the message, from which the one clause of the fillers is worded.
+        Node::Op { op: Op::And, args } if super::speech::reducible(m).is_some() => match rd.content(args[0]) {
+            Some(c) => {
+                rd.standin = true;
+                Some(c)
+            }
             None => return (None, Lost(rd.lost)),
         },
         Node::Op { op: Op::Wants, .. } => match rd.content(NodeId(0)) {

@@ -103,3 +103,35 @@ fn what_a_thing_is_is_said_as_an_entry_or_a_kind_affirmed_and_denied() {
         println!("READBACK {} {line}", if read_back(line, &m) { "same" } else { "not " });
     }
 }
+
+fn statement(body: &str) -> Message {
+    message(body)
+}
+
+/// The line of several statements that differ in one role: the joined message, worded.
+fn together(bodies: &[&str]) -> Option<String> {
+    let ms: Vec<Message> = bodies.iter().map(|b| statement(b)).collect();
+    speech::joined_values(&ms).and_then(|m| said(&m))
+}
+
+#[test]
+fn up_to_three_values_of_one_role_are_one_sentence_and_a_difference_in_two_roles_is_none() {
+    let hunt = |who: &str, what: &str| format!("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En K {who} | n2 En K {what}");
+    assert_eq!(together(&[&hunt("Wolf", "Deer"), &hunt("Wolf", "Boar")]).as_deref(), Some("Wolves hunt boars and deer."));
+    let both = speech::joined_values(&[message(&hunt("Wolf", "Deer")), message(&hunt("Wolf", "Boar"))]).unwrap();
+    println!("READBACK {} Wolves hunt boars and deer.", if read_back("Wolves hunt boars and deer.", &both) { "same" } else { "not " });
+    let sell = |what: &str| format!("n0 Ev Sell agent:n1 theme:n2 t:now a:hab | n1 En K Host | n2 En D {what}");
+    assert_eq!(together(&[&sell("Bread"), &sell("Meat"), &sell("Milk")]).as_deref(), Some("Hosts sell bread, meat and milk."));
+    // the subject is the role that differs: the verb agrees with all of them
+    let live = |who: &str| format!("n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En K {who} | n2 En D Forest given");
+    assert_eq!(together(&[&live("Wolf"), &live("Boar")]).as_deref(), Some("Boars and wolves live in the forest."));
+    // two roles differ, or an event, a tense or a number of values is not the same: none
+    assert_eq!(together(&[&hunt("Wolf", "Deer"), &hunt("Boar", "Boar")]), None);
+    assert_eq!(together(&[&hunt("Wolf", "Deer"), &hunt("Wolf", "Deer")]), None);
+    assert_eq!(together(&[&hunt("Wolf", "Deer"), &hunt("Wolf", "Boar").replace("t:now", "t:past")]), None);
+    assert_eq!(together(&[&hunt("Wolf", "Deer")]), None);
+    assert_eq!(
+        together(&[&hunt("Wolf", "Deer"), &hunt("Wolf", "Boar"), &hunt("Wolf", "Squirrel"), &hunt("Wolf", "Wolf")]),
+        None
+    );
+}

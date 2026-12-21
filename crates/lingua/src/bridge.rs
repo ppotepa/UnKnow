@@ -64,6 +64,9 @@ pub trait Plans {
     fn realize_many(&self, ps: &[SpeechPlan], cx: &LanguageContext, v: Variation) -> Realization;
     fn realize_message(&self, m: &Message, reg: Register, cx: &LanguageContext, v: Variation, phrase: u32) -> Option<Realization>;
     fn asserted_together(&self, ps: &[SpeechPlan]) -> Option<Message>;
+    /// Two or three assertions of one event that differ in the filler of one role, as the one statement that is worded with the
+    /// fillers joined ("Wolves hunt sheep and deer."); none when they differ in more.
+    fn joined_values(&self, ms: &[Message]) -> Option<Message>;
     fn said_back(&self, m: &Message) -> Option<String>;
     fn preserves_plan(&self, m: &Message, p: &SpeechPlan) -> bool;
     fn age_plan(&self, years: u8, brief: bool, reg: Register) -> SpeechPlan;
