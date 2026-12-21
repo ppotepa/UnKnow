@@ -257,7 +257,8 @@ fn generate(rng: &mut Rng) -> Option<Message> {
 
 fn setting(rng: &mut Rng) -> Setting {
     Setting {
-        greeting: rng.below(4) as u8,
+        // 0 is the usual greeting of the part of the day; 1 and on number the greetings of the package.
+        greeting: rng.below(lingua::voice::GREETINGS.len() + 1) as u8,
         item: rng.below(2) as u8,
         daypart: [None, Some(Daypart::Morning), Some(Daypart::Day), Some(Daypart::Evening)][rng.below(4)],
         addressee: if rng.below(2) == 0 { None } else { Some("Ana".to_string()) },

@@ -26,7 +26,7 @@ const LEXICON: &str = r#"Lexicon(words: [
 fn sound() -> String {
     r#"Wording(greetings: ["hello"], openers: ["", "well", "hm", "um", "er"], hedges: ["I think", "I believe"],
 item_synonyms: [(concept: "Thing", lemma: "wood", word: "timber")],
-safe_synonyms: [("wood", "timber")])"#
+safe_synonyms: [(primary: "wood", alternatives: ["timber"])])"#
         .to_string()
 }
 
@@ -73,7 +73,7 @@ fn a_sound_wording_has_no_problem() {
 
 #[test]
 fn a_synonym_of_another_concept_is_an_error() {
-    let text = sound().replace(r#"("wood", "timber")"#, r#"("wood", "inn")"#);
+    let text = sound().replace(r#"alternatives: ["timber"]"#, r#"alternatives: ["inn"]"#);
     let found = problems(&package(&text));
     assert_eq!(found.len(), 1);
     assert!(found[0].message.contains("wood / inn"));

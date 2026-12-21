@@ -50,7 +50,8 @@ pub(super) fn synonym(c: &'static str) -> Option<&'static str> {
 /// - First, if `set.item % 2 == 1` and `synonym(lemma)` is `Some(w)`, keep returning `w` (backward compatibility).
 /// - Else, if `set.profile.seed != 0` and `set.profile.vocabulary >= 600` (B1+ / native speakers):
 ///   compute a pure deterministic hash of `(set.profile.seed, lemma.as_bytes())` (`kernel::Hash64`),
-///   and ~35% of speakers (`hash % 100 < 35`) consistently pick the `alt` word from `SAFE_SYNONYMS` for that concept.
+///   and ~35% of speakers (`hash % 100 < 35`) consistently pick one of the alternatives of `SAFE_SYNONYMS` for that
+///   concept: the hash's hundreds pick it over the list's length (a list of one word always gives that word).
 /// - When `set.profile.seed == 0` (the default `Setting::default()`), returns `lemma` unchanged so zero existing golden/bench lines move.
 pub fn speaker_word(lemma: &'static str, set: &Setting) -> &'static str {
     if set.item % 2 == 1 {
@@ -59,14 +60,21 @@ pub fn speaker_word(lemma: &'static str, set: &Setting) -> &'static str {
         }
     }
     if set.profile.seed != 0 && set.profile.vocabulary >= 600 {
-        if let Some((_, alt)) = SAFE_SYNONYMS.iter().find(|(p, _)| *p == lemma) {
+        if let Some((_, alts)) = SAFE_SYNONYMS.iter().find(|(p, _)| *p == lemma) {
             let h = kernel::Hash64::new().u64(set.profile.seed).bytes(lemma.as_bytes()).finish();
             if h % 100 < 35 {
-                return alt;
+                let pick = (h / 100) as usize % alts.len().max(1);
+                return alts.get(pick).copied().unwrap_or(lemma);
             }
         }
     }
     lemma
+}
+
+/// Every primary noun of `SAFE_SYNONYMS` with each of its alternatives, one pair a line.
+#[cfg(test)]
+fn synonym_pairs() -> impl Iterator<Item = (&'static str, &'static str)> {
+    SAFE_SYNONYMS.iter().flat_map(|&(primary, alts)| alts.iter().map(move |&alt| (primary, alt)))
 }
 
 /// A number as digits with a life as long as the program: a few distinct prices are ever met.
@@ -226,7 +234,7 @@ mod tests {
     #[test]
     fn default_seed_zero_changes_no_word() {
         let def = Setting::default();
-        for &(primary, _) in SAFE_SYNONYMS {
+        for (primary, _) in synonym_pairs() {
             assert_eq!(speaker_word(primary, &def), primary);
         }
         // Legacy `item % 2 == 1` behavior is preserved when `seed == 0`.
@@ -239,7 +247,7 @@ mod tests {
 
     #[test]
     fn personal_synonym_is_stable_for_one_speaker_and_varies_across_speakers() {
-        for &(primary, alt) in SAFE_SYNONYMS {
+        for (primary, alt) in synonym_pairs() {
             let mut saw_primary = false;
             let mut saw_alt = false;
             for seed in 1..=50u64 {
@@ -290,7 +298,7 @@ mod tests {
     fn every_personal_synonym_singular_and_plural_reads_back_to_same_mcl() {
         let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &|_| None, name: &nobody };
         let style = Style { contract: true };
-        for &(primary, alt) in SAFE_SYNONYMS {
+        for (primary, alt) in synonym_pairs() {
             let (e_concept, is_plural) = lexicon::lookup(primary)
                 .noun
                 .unwrap_or_else(|| panic!("{primary} missing from LEX"));
