@@ -1157,7 +1157,7 @@ On 2026-12-20 the direct, complete inquiry about the listener wanting to buy uns
 
 The owner ordered the code first and every build and test at the end. "Written" means committed and read by the coordinator, and neither compiled nor tested.
 
-P37 reports the live reader and answer-family decisions as separate fields. Family counts use event views from the English package. Pairing compares stages in order on matching inputs, reports absent observations and retains the replay case ID. The blind review samples paired turns with family coverage and puts the build labels in a separate key.
+P37 reports the live reader and answer-family decisions as separate fields. Family counts use event views from the English package. Pairing compares stages in order on matching inputs, reports absent observations and retains the replay case ID. The blind review samples paired turns with family coverage and puts the build labels in a separate key. The release mode of `dialogue_score.py` (`dialogue_release.py`) needs identity, scenarios, units and an evidence root and exits 3 on a gap; exploratory scoring is unchanged.
 
 | ID | Requires | Delivery | Carries | State |
 |---|---|---|---|---|
@@ -1198,9 +1198,9 @@ P37 reports the live reader and answer-family decisions as separate fields. Fami
 | P34 | P33 | Gathering, production, food, rest, care, incidents | A10.10 | written |
 | P35 | P34 | Projects, assignments, civic work | A10.10 | written |
 | P36 M | P35 | Social, epistemic, attention, departure, narrative | A10.10, N12 | written |
-| P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | tooling written; paired replay and blind review pending |
+| P37 M | P36 | Full paired replay and blind semantic review | N13, A10.11 | tooling written (release scoring, evidence cross-checks, pair refusals; R5.1, uncompiled and not run); no paired replay and no blind review done |
 | P38 M | P37 | Repairs, retirement of old routes, rollback | A10.12 | open |
-| P39 M | P38 | Frozen candidate, unseen set once, records | N14 | open |
+| P39 M | P38 | Frozen candidate, unseen set once, records | N14 | open; held-out set unopened |
 
 ### 10 Repair wave 2026-12-20
 

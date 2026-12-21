@@ -98,9 +98,9 @@ fn the_graph_keeps_each_meaning_on_its_own_concept_exactly_as_written() {
 #[test]
 fn every_concept_with_hints_is_a_node_the_hinted_words_lead_to() {
     let g = worldgraph::load(Some(&["core"])).unwrap_or_else(|e| panic!("{e}"));
-    let told_nodes: BTreeSet<u32> = HINTS.iter().flat_map(|p| told(p)).map(|(c, _)| g.look(c).unwrap_or_else(|| panic!("no node for {c}"))).collect();
+    let told_nodes: BTreeSet<u16> = HINTS.iter().flat_map(|p| told(p)).map(|(c, _)| g.look(c).unwrap_or_else(|| panic!("no node for {c}"))).collect();
     assert!(!told_nodes.is_empty());
-    let hinted: BTreeSet<u32> = g.hinted.values().flatten().copied().collect();
+    let hinted: BTreeSet<u16> = g.hinted.values().flatten().copied().collect();
     assert!(hinted.is_subset(&told_nodes), "a word leads to a concept no line of hints names");
 }
 

@@ -26,7 +26,7 @@ fn no_two_names_of_the_core_share_a_number_and_each_number_leads_to_its_own_conc
             if let Some(other) = by_key.insert(key(name), name) {
                 assert_eq!(other, name, "`{other}` and `{name}` share a number");
             }
-            assert_eq!(g.keys.get(&key(name)).copied(), Some(i as u32), "the number of `{name}` does not lead to concept {i}");
+            assert_eq!(g.keys.get(&key(name)).copied(), Some(i as u16), "the number of `{name}` does not lead to concept {i}");
         }
     }
 }

@@ -34,9 +34,9 @@ fn a_zero_budget_stops_every_counter_at_its_first_unit_and_does_no_more_than_tha
         assert!(cut.outcome.parses.is_empty(), "{cause:?}: a cut chart names no winner");
         assert!(cut.work.edge_visits <= 1 && cut.work.insertions <= 1, "{cause:?}: at most the one unit that was refused: {:?}", cut.work);
         // `Meter::charge` never counts the unit it refuses, so the counter of the cause stays at zero; the peak is zero
-        // when the first insertion was the unit refused (an edge visit comes only after an insertion was kept)
+        // when the first insertion was the unit refused; the edge it came from was charged first (chart.rs add)
         match cause {
-            Exhausted::Insertions => assert_eq!((cut.work.insertions, cut.work.edge_visits, cut.work.peak_items), (0, 0, 0), "{cause:?}: nothing was done"),
+            Exhausted::Insertions => assert_eq!((cut.work.insertions, cut.work.edge_visits, cut.work.peak_items), (0, 1, 0), "{cause:?}: only the edge charged before the refused insertion"),
             Exhausted::EdgeVisits => assert!(cut.work.edge_visits == 0 && cut.work.peak_items <= cut.work.insertions, "{cause:?}: {:?}", cut.work),
             _ => assert_eq!(cut.work.peak_items, 0, "{cause:?}: nothing was retained"),
         }
