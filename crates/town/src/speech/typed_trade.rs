@@ -93,9 +93,36 @@ pub fn read_line(line: &str, topic: Option<Item>) -> Option<TypedTrade> {
         let concept = lingua::concepts::from_mcl(crate::concepts::mcl_of_item(item))?;
         cx.referents.push(lingua::english::Referent { id: 7, concept, person: false, name: None });
     }
-    let analysis = Engine.analyze(line, &cx);
+    let analysis = analysis_of(line, &cx);
     let reading = analysis.readings.first()?;
     classify(reading.utt.act, reading.utt.content.as_ref())
+}
+
+thread_local! {
+    static THROUGH_PORT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Reads typed trade and work lines through the language port, as `route.rs` reads a line (`read_for_listener`, then
+/// `compat::analysis_for`), instead of calling the English engine directly. Per thread, off by default; tests switch it on.
+pub fn set_through_port(on: bool) {
+    THROUGH_PORT.with(|s| s.set(on));
+}
+
+/// Whether typed lines are read through the language port.
+pub fn through_port() -> bool {
+    THROUGH_PORT.with(std::cell::Cell::get)
+}
+
+/// What the reader made of a typed line for this listener: through the port when switched on, else the engine itself.
+fn analysis_of(line: &str, cx: &LanguageContext) -> lingua::english::Analysis {
+    if !through_port() {
+        return Engine.analyze(line, cx);
+    }
+    use lingua::plan::LanguagePort;
+    let port = lingua::english::port::English::new(cx);
+    let facts = lingua::english::listener_facts(cx);
+    let read = port.read_for_listener(line, &lingua::mcl::Context::default(), &facts.view());
+    lingua::english::compat::analysis_for(&read, line, cx)
 }
 
 /// One thing a player does about work, by typing (packet L3, G09): the same acts the menu's work rows do.
@@ -140,7 +167,7 @@ pub fn read_work(line: &str, topic: Option<Item>) -> Option<TypedWork> {
     if let Some(concept) = topic.and_then(|i| lingua::concepts::from_mcl(crate::concepts::mcl_of_item(i))) {
         cx.referents.push(lingua::english::Referent { id: 7, concept, person: false, name: None });
     }
-    let analysis = Engine.analyze(line, &cx);
+    let analysis = analysis_of(line, &cx);
     let reading = analysis.readings.first()?;
     classify_work(reading.utt.act, reading.utt.content.as_ref())
 }
@@ -230,5 +257,25 @@ mod tests {
         assert_eq!(said(Reply::Counter(20)), said(Reply::Counter(20)));
         assert!(said(Reply::Counter(20)).contains("20"), "{}", said(Reply::Counter(20)));
         assert_ne!(said(Reply::Refuse), said(Reply::Accept(20)));
+    }
+
+    #[test]
+    fn typed_lines_read_through_the_language_port_give_the_same_acts_as_the_engine() {
+        let lines = ["Hi, do you have any spears?", "How much for the spear?", "I'll take two.", "I'll give you eighteen.", "Deal."];
+        let direct: Vec<_> = lines.iter().map(|l| (read(l), read_work(l, None))).collect();
+        set_through_port(true);
+        let ported: Vec<_> = lines.iter().map(|l| (read(l), read_work(l, None))).collect();
+        set_through_port(false);
+        assert_eq!(direct, ported, "the port route reads what the engine route reads");
+        assert!(!through_port());
+    }
+
+    #[test]
+    fn the_port_route_is_the_one_a_replacement_adapter_would_change() {
+        // The switch is per thread and off by default: only a caller that turns it on reads through `read_for_listener`.
+        assert!(!through_port());
+        set_through_port(true);
+        assert!(through_port());
+        set_through_port(false);
     }
 }

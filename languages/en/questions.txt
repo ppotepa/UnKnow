@@ -1,7 +1,8 @@
 # Questions about the families of events the town has evidence for (packet P32b): moving and seeing, owing and
 # holding, making and caring, common work, talk and leaving, and ways and suppositions. Each construction stands for a
-# kind of question; the people, places and goods stand in slots, and the message is built from the slot by
-# english/questions.rs (its templates are named by `means`). A line the older readers read keeps their reading:
+# kind of question; the people, places and goods stand in slots, and the message is the recipe of the construction
+# (docs/lingua.md 22.22; `Ref` reads a slot, graph text has holes), compiled once by graph/bind.rs. The templates of
+# english/questions.rs, named by `means`, are the older route and serve the lines when the native switch is off. A line the older readers read keeps their reading:
 # these constructions read only what they leave unread.
 classes WH COP DO MOD HAVE PRON NAME DET POSS NUM ADJ N V PREP ADV TIME QUANT THERE NOT PLEASE YES END
 features base third past part ing fin obj pres q stop bang 1s 2s 3s 1p 2p 3p
@@ -17,146 +18,262 @@ rule State := "hungry" | "busy" | "tired" | "hurt" | "ill" | "afraid" | "angry" 
 construction q-go-where
   seq "where" Be:x Ref:a "going" END
   means go-where
+  meaning AskWh Go t=@x a=ong
+  bind    agent <- a : Ref
+  fixed   goal = asked
   example Where are you going?
 construction q-go-where-next
   seq "where" Be:x Ref:a "going" "next" END
   means go-where-next
+  meaning AskWh Go t=fut a=ong
+  ignore  x
+  bind    agent <- a : Ref
+  fixed   goal = asked
   example Where are you going next?
 construction q-go-to
   seq Be:x Ref:a "going" "to" Ref:g END
   means go-to
+  meaning AskIf Go t=@x a=ong
+  bind    agent <- a : Ref
+  bind    goal <- g : Ref(Place)
   example Are you going to the mill?
 construction q-see-where
   seq "where" "did" Ref:a "last"? "see" Ref:b END
   means see-where
+  meaning AskWh See t=past
+  bind    agent <- a : Ref
+  bind    theme <- b : Ref
+  fixed   place = asked
   example Where did you last see Yora?
 construction q-be-here
   seq Be:x Ref:b "here" END
   means be-here
+  meaning AskIf Be t=@x a=state
+  bind    theme <- b : Ref
+  fixed   place = desc Place given
   example Is Yora here?
 construction q-can-see-from
   seq Can Ref:a "see" Ref:b "from" "here" END
   means can-see-from
+  meaning AskIf See m=can
+  ignore  Can
+  bind    agent <- a : Ref
+  bind    theme <- b : Ref
+  fixed   place = desc Place given
   example Can you see the chest from here?
 construction q-can-reach
   seq Can Ref:a "reach" Ref:b END
   means can-reach
+  meaning AskIf Take m=can
+  ignore  Can
+  bind    agent <- a : Ref
+  bind    theme <- b : Ref
   example Can you reach the axe?
 construction q-open-state
   seq Be:x Ref:b "open" END
   means open-state
+  meaning AskIf graph n0 Op Not n1 | n1 Ev Be theme:n2 quality:n3 t:@x a:state | n2 ?b | n3 En D Shut
   example Is the chest open?
 
 # Obligations and holdings
 construction q-owe-any
   seq Do Ref:a "owe" Ref:b "anything" END
   means owe-any
+  meaning AskIf Owe t=now a=state
+  ignore  Do
+  bind    agent <- a : Ref
+  bind    recipient <- b : Ref
+  fixed   theme = desc Thing
   example Do you owe me anything?
 construction q-owe-what
   seq "what" Do Ref:a "owe" Ref:b END
   means owe-what
+  meaning AskWh Owe t=now a=state
+  ignore  Do
+  bind    agent <- a : Ref
+  bind    recipient <- b : Ref
+  fixed   theme = asked
   example What do I owe you?
 construction q-give-back-when
   seq "when" Do Ref:a "have" "to" "give" Ref:b "back" END
   means give-back-when
+  meaning AskWh Give t=fut m=must
+  ignore  Do
+  bind    agent <- a : Ref
+  bind    theme <- b : Ref
+  fixed   recipient = unknown
+  fixed   time = asked
   example When do I have to give the axe back?
 construction q-keep-promise
   seq "did" Ref:a "keep" "my" "promise" END
   means keep-promise
+  meaning AskIf graph n0 Op Not n1 | n1 Ev BreakPromise agent:n2 recipient:n3 topic:n4 t:past | n2 ?a | n3 En unknown | n4 Nx 0+0
   example Did I keep my promise?
 construction q-carrying
   seq "what" Be:x Ref:a "carrying" END
   means carrying
+  meaning AskWh Have t=now a=ong
+  ignore  x
+  bind    agent <- a : Ref
+  fixed   theme = asked
   example What are you carrying?
 
 # Making and care
 construction q-making
   seq "what" Be:x Ref:a "making" END
   means making
+  meaning AskWh Make t=now a=ong
+  ignore  x
+  bind    agent <- a : Ref
+  fixed   theme = asked
   example What are you making?
 construction q-working-on
   seq "what" Be:x Ref:a "working" "on" END
   means working-on
+  meaning AskWh Labour t=now a=ong
+  ignore  x
+  bind    agent <- a : Ref
+  fixed   theme = asked
   example What are you working on?
 construction q-can-make
   seq Can Ref:a "make" Ref:b END
   means can-make
+  meaning AskIf Make m=can
+  ignore  Can
+  bind    agent <- a : Ref
+  bind    theme <- b : Ref
   example Can you make bread?
 construction q-need-to-make
   seq "what" Do Ref:a "need" "to" "make" Ref:b END
   means need-to-make
+  meaning AskWh Make m=must
+  ignore  Do
+  bind    agent <- a : Ref
+  bind    theme <- b : Ref
+  fixed   source = asked
   example What do you need to make bread?
 construction q-make-anything
   seq "did" Ref:a "make" "anything" "today" END
   means make-anything
+  meaning AskIf Make t=past
+  bind    agent <- a : Ref
+  fixed   theme = desc Thing
+  fixed   time = desc Today
   example Did you make anything today?
 construction q-state
   seq Be:x Ref:a State:q END
   means state
+  meaning AskIf Be t=@x a=state
+  bind    theme <- a : Ref
+  bind    quality <- q : Word(Quality)
   example Are you hungry?
   example Were you hurt?
   example Are you busy?
 construction q-last-eat
   seq "when" "did" Ref:a "last" "eat" END
   means last-eat
+  meaning AskWh Eat t=past
+  bind    agent <- a : Ref
+  fixed   theme = unknown
+  fixed   time = asked
   example When did you last eat?
 construction q-look-after
   seq "who" Do Ref:a "look" "after" END
   means look-after
+  meaning AskWh Aid t=now a=hab
+  ignore  Do
+  bind    agent <- a : Ref
+  fixed   recipient = asked
   example Who do you look after?
 
 # Common work and tasks
 construction q-being-built
   seq "what" "is" "being" "built" END
   means being-built
+  meaning AskWh Build t=now a=ong
+  fixed   agent = unknown
+  fixed   theme = asked
   example What is being built?
 construction q-who-working
   seq "who" Be:x "working" "on" Ref:b END
   means who-working
+  meaning AskWh Labour t=now a=ong
+  ignore  x
+  fixed   agent = asked
+  bind    theme <- b : Ref
   example Who is working on the road?
 construction q-still-need
   seq "what" Do Ref:a "still" "need" END
   means still-need
+  meaning AskWh Need t=now a=state
+  ignore  Do
+  bind    agent <- a : Ref
+  fixed   theme = asked
   example What does the road still need?
 construction q-helping-with
   seq Be:x Ref:a "helping" "with" Ref:b END
   means helping-with
+  meaning AskIf Aid t=now a=ong
+  ignore  x
+  bind    agent <- a : Ref
+  fixed   recipient = unknown
+  bind    place <- b : Ref
   example Are you helping with the road?
 construction q-gave-order
   seq "who" "gave" "that" "order" END
   means gave-order
+  meaning AskWh Tell t=past
+  fixed   agent = asked
+  fixed   recipient = unknown
+  fixed   topic = desc Job given
   example Who gave that order?
 construction q-when-done
   seq "when" "must" "it" "be" "done" END
   means when-done
+  meaning AskWh Do t=fut m=must
+  fixed   agent = unknown
+  fixed   theme = desc Thing given
+  fixed   time = asked
   example When must it be done?
 
 # People, talk and leaving
 construction q-trust
   seq Do Ref:a "trust" Ref:b END
   means trust
+  meaning AskIf graph n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 ?a | n2 En D Trust of:n3 | n3 ?b
+  ignore  Do
   example Do you trust Yora?
 construction q-have-to-go
   seq Do Ref:a "have" "to" "go" END
   means have-to-go
+  meaning AskIf Go t=now m=must
+  ignore  Do
+  bind    agent <- a : Ref
+  fixed   goal = unknown
   example Do you have to go?
 construction q-talking-to
   seq "who" Be:x Ref:a "talking" "to" END
   means talking-to
+  meaning AskWh Talk t=@x a=ong
+  bind    agent <- a : Ref
+  fixed   recipient = asked
   example Who were you talking to?
 
 # Suppositions
 construction q-conditional-delivery
   seq "if" Ref:a "bought" "it" "would" Ref:b "deliver" "it" END
   means conditional-delivery
+  meaning AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 ?a | n4 En unknown | n5 ?b | n6 En unknown
   example If I bought it, would you deliver it?
 construction q-conditional-goods
   seq "if" Ref:a "bought" Ref:g "would" Ref:b "deliver" "it" END
   means conditional-goods
+  meaning AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 ?a | n4 ?g | n5 ?b | n6 En unknown
   example If I bought flour, would you deliver it?
 construction q-what-if-sold
   seq "what" "if" Ref:a "sold" Ref:r Ref:g END
   means what-if-sold
+  meaning AskWh graph n0 Op If.open n1 n2 | n1 Ev Sell agent:n3 theme:n4 recipient:n5 | n2 Ev Happen topic:n6 t:fut | n3 ?a | n4 ?g | n5 ?r | n6 En asked
   example What if I sold you flour?
 
 # Questions over a verb whose view is of the family Conflict (fight, attack, quarrel, argue): the verb, its roles and
@@ -164,6 +281,9 @@ construction q-what-if-sold
 construction q-fam-did
   seq "did" Ref:a V:v Ref:b END
   means fam-did
+  meaning AskIf @v:Conflict:base t=past
+  bind    agent <- a : Ref
+  bind    patient <- b : Ref
   example Did you fight anyone?
   example Did Yora fight Mara?
 construction q-fam-did-prep
@@ -174,12 +294,21 @@ construction q-fam-did-prep
 construction q-fam-who-subject
   seq "who" V:v Ref:b END
   means fam-who-subject
+  meaning AskWh @v:Conflict:past t=past
+  fixed   agent = asked
+  bind    patient <- b : Ref
   example Who attacked Yora?
 construction q-fam-who-object
   seq "who" "did" Ref:a V:v END
   means fam-who-object
+  meaning AskWh @v:Conflict:base t=past
+  bind    agent <- a : Ref
+  fixed   patient = asked
   example Who did you fight?
 construction q-fam-passive
   seq Be:x Ref:b V:v END
   means fam-passive
+  meaning AskIf @v:Conflict:past t=@x
+  fixed   agent = unknown
+  bind    patient <- b : Ref
   example Were you attacked?

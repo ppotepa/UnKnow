@@ -29,8 +29,8 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
         return None;
     }
     let ongoing = e.attrs.aspect == Some(Aspect::Ongoing);
-    let theme = e.who(a, Role::Theme);
-    let agent = e.who(a, Role::Agent);
+    let theme = projection::who(a, e, Role::Theme);
+    let agent = projection::who(a, e, Role::Agent);
     // Row 26. Look-alike: "What is Yora building?" has a named agent, and "What did you build?" is the one asked's own.
     if e.is("Build") && ongoing && agent == Who::Other && theme == Who::Asked {
         return being_built(a);
@@ -44,7 +44,7 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
         return still_needs(a);
     }
     // Row 30. Look-alike: "Are you helping Yora?" has a person as recipient.
-    if e.is("Aid") && agent == Who::Me && ongoing && e.who(a, Role::Recipient) == Who::Other && kind_is(&e.who(a, Role::Place), "Road") {
+    if e.is("Aid") && agent == Who::Me && ongoing && projection::who(a, e, Role::Recipient) == Who::Other && kind_is(&projection::who(a, e, Role::Place), "Road") {
         return helping(a);
     }
     // Rows 31 and 35, by `projection::issuer`. Look-alikes: "Who told you that?" has a person or a record as topic, not a
@@ -56,11 +56,11 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
         None => {}
     }
     // Row 34. Look-alike: "Did you bring me bread?" has a recipient: that is a sale, not an errand.
-    if e.is("Bring") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent == Who::Me && e.who(a, Role::Recipient) == Who::Other {
+    if e.is("Bring") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent == Who::Me && projection::who(a, e, Role::Recipient) == Who::Other {
         return delivery(a);
     }
     // Row 33. Look-alike: "When did you do it?" is past and has an agent.
-    if e.is("Do") && e.future() && e.attrs.modality == Modality::Must && agent == Who::Other && e.who(a, Role::Time) == Who::Asked {
+    if e.is("Do") && e.future() && e.attrs.modality == Modality::Must && agent == Who::Other && projection::who(a, e, Role::Time) == Who::Asked {
         return deadline(a);
     }
     None
@@ -231,12 +231,12 @@ fn deadline(a: &Ask) -> Option<Reply> {
 pub(super) fn mine(e: &Event) -> bool {
     !e.negated
         && (e.is("Build")
-            || (e.is("Labour") && e.asks(Role::Agent))
-            || (e.is("Need") && e.asks(Role::Theme) && !e.is_me(Role::Agent))
-            || (e.is("Aid") && e.is_me(Role::Agent) && e.has(Role::Place))
-            || (e.is("Tell") && e.asks(Role::Agent))
-            || (e.is("Ask") && e.asks(Role::Agent) && (e.is_me(Role::Patient) || e.is_me(Role::Recipient)))
-            || (e.is("Bring") && e.is_me(Role::Agent) && !e.has(Role::Recipient))
-            || (e.is("Pay") && !e.is_me(Role::Agent) && (e.is_me(Role::Recipient) || e.is_me(Role::Patient)))
-            || (e.is("Do") && e.future() && e.asks(Role::Time)))
+            || (e.is("Labour") && projection::asks(e, Role::Agent))
+            || (e.is("Need") && projection::asks(e, Role::Theme) && !projection::is_me(e, Role::Agent))
+            || (e.is("Aid") && projection::is_me(e, Role::Agent) && projection::has(e, Role::Place))
+            || (e.is("Tell") && projection::asks(e, Role::Agent))
+            || (e.is("Ask") && projection::asks(e, Role::Agent) && (projection::is_me(e, Role::Patient) || projection::is_me(e, Role::Recipient)))
+            || (e.is("Bring") && projection::is_me(e, Role::Agent) && !projection::has(e, Role::Recipient))
+            || (e.is("Pay") && !projection::is_me(e, Role::Agent) && (projection::is_me(e, Role::Recipient) || projection::is_me(e, Role::Patient)))
+            || (e.is("Do") && e.future() && projection::asks(e, Role::Time)))
 }

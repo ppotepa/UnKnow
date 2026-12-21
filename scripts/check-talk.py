@@ -4,7 +4,8 @@
 Use a new --out directory per run. A clean mechanical check still needs a reading
 of replies.txt in context. /parse and /why are read-only diagnostic commands.
 --suite exchange replays docs/dialogs/exchange-controls.txt (the exchange questions of
-brief section 10), where a scenario may set its own seed and clock time. Its state lines
+brief section 10); --suite graph-controls and graph-controls-complex replay the graph-reading controls in the same
+format (lingua.md 22.22). A controls suite may set its own seed and clock time. Its state lines
 (hunger, mood, knows, wait, coins, believe, place) are chat-lab commands said before the
 line that follows them, and `silence` says that the next line must get no answer.
 A `#` line with a misspelled directive word and a turn index is an error, not a comment.
@@ -46,6 +47,12 @@ FIXTURE = Path(__file__).resolve().parents[1] / "docs/dialogs/conversations-50.t
 COMPLEX = FIXTURE.with_name("complex-50.txt")
 EXCHANGE = FIXTURE.with_name("exchange-controls.txt")
 EXCHANGE_HEADER = "suite exchange-controls"
+GRAPH_CONTROLS = FIXTURE.with_name("graph-controls.txt")
+GRAPH_CONTROLS_COMPLEX = FIXTURE.with_name("graph-controls-complex.txt")
+# The controls suites, by their --suite name: (file, header). Each uses the controls format of the exchange suite.
+CONTROLS = {"exchange": (EXCHANGE, EXCHANGE_HEADER),
+            "graph-controls": (GRAPH_CONTROLS, "suite graph-controls"),
+            "graph-controls-complex": (GRAPH_CONTROLS_COMPLEX, "suite graph-controls-complex")}
 EFFECTS = ("change", "counterpart", "obligations")
 TRACE_CHECKS = ("reader", "delivered_parts", "open_question", "deeds")
 CHECK_KINDS = ("projection", "mcl", "expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
@@ -88,11 +95,12 @@ def _state_command(key, value, line_number):
     raise fail
 
 
-def cases(text, *, complex_inputs=False, exchange=False):
+def cases(text, *, complex_inputs=False, exchange=False, header=EXCHANGE_HEADER):
     """Accept only the scenario subset that maps one to one to chat commands.
 
     The exchange suite has its own header, may give a seed or a clock time to a scenario,
     takes one to ten turns, and asks for wording only where a turn has an expect line.
+    `header` is the controls suite's own header line (the exchange suite's by default).
     """
     if exchange and complex_inputs:
         raise ValueError("the exchange suite is not a complex-input suite")
@@ -103,8 +111,8 @@ def cases(text, *, complex_inputs=False, exchange=False):
     for line_number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if exchange and line.startswith("suite"):
-            if line != EXCHANGE_HEADER or headed or case is not None:
-                raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} once, before its scenarios")
+            if line != header or headed or case is not None:
+                raise ValueError(f"line {line_number}: the exchange suite needs the header {header!r} once, before its scenarios")
             headed = True
             continue
         if not line or (not exchange and line in ("suite complex-50" if complex_inputs else "suite conversations-50",
@@ -112,7 +120,7 @@ def cases(text, *, complex_inputs=False, exchange=False):
             continue
         key, _, value = re.sub(r"^#\s+", "# ", line).partition(" ")
         if key == "scenario" and exchange and not headed:
-            raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} first")
+            raise ValueError(f"line {line_number}: the exchange suite needs the header {header!r} first")
         if key == "scenario" and re.fullmatch(r"[a-z]\d\d[a-z]?", value) and value not in found:
             if silent_next:
                 raise ValueError(f"line {line_number}: silence needs a line before the next scenario")
@@ -197,7 +205,7 @@ def cases(text, *, complex_inputs=False, exchange=False):
     if silent_next:
         raise ValueError("silence needs a line after it")
     if not headed:
-        raise ValueError(f"the exchange suite needs the header {EXCHANGE_HEADER!r}")
+        raise ValueError(f"the exchange suite needs the header {header!r}")
     unique = {tuple(c["lines"]) for c in found.values()}
     if exchange:
         # Exchange controls deliberately repeat the same question after changing
@@ -441,7 +449,8 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--cases", nargs="+", help="scenario IDs, default all fifty")
     parser.add_argument("--complex", action="store_true", help="run the fifty complex inputs in separate sessions")
-    parser.add_argument("--suite", choices=["exchange"], help="run the exchange-controls suite instead of the fifty")
+    parser.add_argument("--suite", choices=list(CONTROLS),
+                        help="run a controls suite instead of the fifty: exchange, graph-controls or graph-controls-complex")
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--lint-attrs", action="store_true",
                         help="list per suite fixture the mcl directives that name no polarity or no tense; runs alone, exit 0")
@@ -455,10 +464,12 @@ def main():
     if args.suite and args.complex:
         parser.error("--suite and --complex are different suites")
     start = time.monotonic()
-    exchange = args.suite == "exchange"
-    fixture = EXCHANGE if exchange else COMPLEX if args.complex else FIXTURE
+    exchange = args.suite is not None
+    fixture, header = CONTROLS[args.suite] if exchange else (COMPLEX if args.complex else FIXTURE, EXCHANGE_HEADER)
+    if not fixture.is_file():
+        parser.error(f"the suite file {fixture.name} is missing")
     data = fixture.read_bytes()
-    suite = cases(data.decode("utf-8-sig"), complex_inputs=args.complex, exchange=exchange)
+    suite = cases(data.decode("utf-8-sig"), complex_inputs=args.complex, exchange=exchange, header=header)
     chosen = [suite[k] for k in args.cases] if args.cases else list(suite.values())
     if not args.engine.is_file() or args.jobs < 1 or len({c["id"] for c in chosen}) != len(chosen):
         parser.error("check the engine, job count and scenario IDs")

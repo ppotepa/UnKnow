@@ -1,0 +1,238 @@
+//! What a recipe reads from words rather than from a legend class (docs/lingua.md 22.22): an entity of the talk (a
+//! pronoun, a name, a noun with its article), a word that names a quality, the tense and aspect and modality of the
+//! event, and the event of a verb taken from its family sense. Pure functions of the tree and the words; no string of the
+//! recipe is substituted into message text.
+
+use super::{class_of, path_of, steps, token_of, Found};
+use crate::english::graph::classes::Word;
+use crate::english::{families, lexicon, morph};
+use crate::mcl::legend::{self, Class};
+use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Role, Tense};
+use grammar::{Capture, Tree};
+
+/// What the class of a `bind` stands for when it is no legend class.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Reader {
+    /// `Ref` or `Ref(CLASS)`: the entity the words say; with a class, the entity must be of it.
+    Ref(Option<Class>),
+    /// `Word(CLASS)`: the word names a concept of the legend, and the concept is of the class ("hungry").
+    Word(Class),
+}
+
+/// The reader a class token names, when it names one.
+pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
+    let inner = |t: &str| t.strip_suffix(')').ok_or_else(|| format!("'{token}' lacks its closing bracket"));
+    let class = |name: &str| class_of(name).ok_or_else(|| format!("unknown class '{name}'"));
+    if token == "Ref" {
+        Ok(Some(Reader::Ref(None)))
+    } else if let Some(t) = token.strip_prefix("Ref(") {
+        Ok(Some(Reader::Ref(Some(class(inner(t)?)?))))
+    } else if let Some(t) = token.strip_prefix("Word(") {
+        Ok(Some(Reader::Word(class(inner(t)?)?)))
+    } else {
+        Ok(None)
+    }
+}
+
+fn desc(concept: Concept, given: bool) -> Ent {
+    Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given }
+}
+
+/// The entity a slot of words stands for, and the class of what it is (none for a pronoun of the talk).
+pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Option<Class>)> {
+    let spelled: Vec<&str> = words.iter().map(|w| w.text.as_str()).collect();
+    match spelled.as_slice() {
+        ["you"] => return Some((Ent::Addressee, None)),
+        ["i"] | ["me"] => return Some((Ent::Speaker, None)),
+        ["anyone"] | ["someone"] | ["somebody"] => return Some((desc(legend::concept("Person")?, false), Some(Class::Person))),
+        _ => {}
+    }
+    if let [only] = words {
+        if lexicon::lookup(&only.text).noun.is_none() && only.cap {
+            let name = only.orig.clone();
+            if !crate::mcl::good_name(&name) {
+                return None;
+            }
+            let k = names.iter().position(|n| *n == name).unwrap_or_else(|| {
+                names.push(name);
+                names.len() - 1
+            });
+            return Some((Ent::Name(u8::try_from(k).ok()?), Some(Class::Person)));
+        }
+    }
+    let (last, before) = words.split_last()?;
+    let (concept, _) = lexicon::lookup(&last.text).noun?;
+    let concept = concept.mcl();
+    let class = legend::get(concept)?.class;
+    let given = match before {
+        [] => false,
+        [article] => matches!(article.text.as_str(), "the" | "this" | "that"),
+        _ => return None,
+    };
+    Some((desc(concept, given), Some(class)))
+}
+
+/// The concept a word names in the legend (its spelling with a capital), when it is of the class.
+fn named(words: &[Word], class: Class) -> Option<Ent> {
+    let [word] = words else { return None };
+    let mut chars = word.text.chars();
+    let name: String = chars.next()?.to_uppercase().chain(chars).collect();
+    let concept = legend::concept(&name)?;
+    (legend::get(concept)?.class == class).then(|| desc(concept, false))
+}
+
+/// What reading a path gave.
+pub(super) enum Read {
+    Got(Ent),
+    Missing,
+    No,
+}
+
+/// The words under the node a path reaches.
+pub(super) fn words_at<'a>(path: &[String], tree: &Tree, words: &'a [Word]) -> Found<'a> {
+    match tree.capture(0, &steps(path)) {
+        Capture::Missing => Found::Missing,
+        Capture::One(n) => match words.get(tree.nodes[n].from..tree.nodes[n].to) {
+            Some(w) if !w.is_empty() => Found::Words(w),
+            _ => Found::No,
+        },
+        Capture::Many(_) => Found::No,
+    }
+}
+
+/// An entity of the words under a path, by the reader the bind names.
+pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word], names: &mut Vec<String>) -> Read {
+    let w = match words_at(path, tree, words) {
+        Found::Words(w) => w,
+        Found::Missing => return Read::Missing,
+        Found::No => return Read::No,
+    };
+    match reader {
+        Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
+        Reader::Ref(class) => match entity(w, names) {
+            Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
+            _ => Read::No,
+        },
+    }
+}
+
+/// Where the tense of an event comes from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Told {
+    Is(Tense),
+    /// The auxiliary at a path: a form that is past gives the past, any other the present.
+    Aux(Vec<String>),
+}
+
+/// The tense, aspect and modality a recipe gives its event (`t=past|now|fut|@PATH a=state|ong|done|hab|doneong
+/// m=may|can|must|should|intend` on the `meaning` line).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct AttrSpec {
+    pub tense: Option<Told>,
+    pub aspect: Option<Aspect>,
+    pub modality: Option<Modality>,
+}
+
+impl AttrSpec {
+    /// One `key=value` word of the meaning line.
+    pub(super) fn word(&mut self, word: &str) -> Result<(), String> {
+        let (key, val) = word.split_once('=').ok_or_else(|| format!("unexpected '{word}' after the event"))?;
+        let bad = || format!("'{val}' is no value of {key}");
+        match key {
+            "t" => {
+                self.tense = Some(match val {
+                    "past" => Told::Is(Tense::Past),
+                    "now" => Told::Is(Tense::Now),
+                    "fut" => Told::Is(Tense::Future),
+                    _ => Told::Aux(path_of(val.strip_prefix('@').ok_or_else(bad)?)?),
+                })
+            }
+            "a" => {
+                self.aspect = Some(match val {
+                    "state" => Aspect::State,
+                    "ong" => Aspect::Ongoing,
+                    "done" => Aspect::Done,
+                    "hab" => Aspect::Habit,
+                    "doneong" => Aspect::DoneOngoing,
+                    _ => return Err(bad()),
+                })
+            }
+            "m" => {
+                self.modality = Some(match val {
+                    "may" => Modality::May,
+                    "can" => Modality::Can,
+                    "must" => Modality::Must,
+                    "should" => Modality::Should,
+                    "intend" => Modality::Intend,
+                    _ => return Err(bad()),
+                })
+            }
+            _ => return Err(format!("unexpected '{word}' after the event")),
+        }
+        Ok(())
+    }
+
+    /// The path of the auxiliary whose form gives the tense, if any.
+    pub(super) fn aux(&self) -> Option<&[String]> {
+        match &self.tense {
+            Some(Told::Aux(path)) => Some(path),
+            _ => None,
+        }
+    }
+
+    /// The attributes of the event of a parse; none when the auxiliary of the tense is not there.
+    pub(super) fn resolve(&self, negative: bool, tree: &Tree, words: &[Word]) -> Option<Attrs> {
+        let tense = match &self.tense {
+            None => None,
+            Some(Told::Is(t)) => Some((*t, None)),
+            Some(Told::Aux(path)) => Some((aux_tense(path, tree, words)?, None)),
+        };
+        Some(Attrs { tense, aspect: self.aspect, negative, modality: self.modality.unwrap_or(Modality::None) })
+    }
+}
+
+/// The tense of the auxiliary under a path, by the `past` feature of its word.
+pub(super) fn aux_tense(path: &[String], tree: &Tree, words: &[Word]) -> Option<Tense> {
+    let Capture::One(n) = tree.capture(0, &steps(path)) else { return None };
+    let past = tree.leaves(n).into_iter().filter_map(|l| token_of(tree, l)).any(|t| words[t].cls.iter().any(|c| c.feats.contains(&"past")));
+    Some(if past { Tense::Past } else { Tense::Now })
+}
+
+/// An event taken from the family sense of a verb (`@PATH:FAMILY:past|base` as the event of the meaning line): the
+/// verb at the path, in the form asked, whose view is of the family. The signature of the view must carry the roles.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct View {
+    pub path: Vec<String>,
+    pub family: String,
+    pub past: bool,
+}
+
+impl View {
+    pub(super) fn parse(text: &str) -> Result<View, String> {
+        let mut it = text.split(':');
+        let (Some(path), Some(family), Some(form), None) = (it.next(), it.next(), it.next(), it.next()) else {
+            return Err("an event of a verb is @PATH:FAMILY:past|base".to_string());
+        };
+        let past = match form {
+            "past" => true,
+            "base" => false,
+            _ => return Err(format!("'{form}' is not past or base")),
+        };
+        Ok(View { path: path_of(path)?, family: family.to_string(), past })
+    }
+
+    /// The concept of the view's event, when the verb is a form of a lemma of the family and the view carries every role.
+    pub(super) fn event(&self, roles: &[Role], tree: &Tree, words: &[Word]) -> Option<Concept> {
+        let Found::Words([verb]) = words_at(&self.path, tree, words) else { return None };
+        let table = families::families();
+        morph::analyse(&verb.text).into_iter().find_map(|reading| {
+            let right = match reading.features {
+                morph::Features::Verb(morph::VForm::Base) => !self.past,
+                morph::Features::Verb(morph::VForm::Past | morph::VForm::Participle) => self.past,
+                _ => false,
+            };
+            let view = table.view_of(reading.lemma).filter(|_| right && reading.cat == morph::Cat::Verb)?;
+            (table.family_name(view) == self.family && roles.iter().all(|r| table.carried(view, *r).is_some())).then(|| table.concept(view))
+        })
+    }
+}

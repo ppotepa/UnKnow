@@ -4,6 +4,8 @@ use crate::claim::Claim;
 use kernel::{Hash64, PersonId, PlaceId};
 use lingua::mcl::legend::Class as MclClass;
 use lingua::mcl::{self, Act as MclAct, Concept as MclConcept, Ent, Message, Node, NodeId, Role as MclRole};
+mod amend;
+pub use amend::{amend, Amend};
 mod reasons;
 pub use reasons::{Reasons, Reconsider, reconsider};
 mod ranking;

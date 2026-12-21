@@ -507,5 +507,17 @@ class FixtureTooling(unittest.TestCase):
                          dict(directives=3, no_polarity=2, no_tense=3, without_event=1))
 
 
+class GraphControlsSuite(unittest.TestCase):
+    def test_each_controls_suite_needs_its_own_header_and_the_graph_controls_file_parses(self):
+        file, header = checker["CONTROLS"]["graph-controls"]
+        self.assertEqual(file.name, "graph-controls.txt")
+        scenarios = checker["cases"](file.read_text(encoding="utf-8-sig"), exchange=True, header=header)
+        self.assertEqual(len(scenarios), 18)
+        with self.assertRaises(ValueError):
+            checker["cases"](EXCHANGE_TEXT, exchange=True, header=header)
+        with self.assertRaises(ValueError):
+            checker["cases"](file.read_text(encoding="utf-8-sig"), exchange=True)
+
+
 if __name__ == "__main__":
     unittest.main()

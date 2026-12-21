@@ -2,44 +2,14 @@
 
 use super::*;
 
-/// Join validated assertions. Indices in a message are local, including
-/// those in its header. Intern names before checking who said what.
-pub(in super::super) fn conjoin(mut parts: Vec<mcl::Message>) -> Option<mcl::Message> {
+/// Join validated assertions. Indices in a message are local, including those in its header; names are interned
+/// before who said what is compared. The one checked join of `mcl::graft` (shared header, names interned).
+pub(in super::super) fn conjoin(parts: Vec<mcl::Message>) -> Option<mcl::Message> {
+    use mcl::graft::{graft, Graft, Header};
     if !(2..=4).contains(&parts.len()) { return None; }
-    let mut names = Vec::new();
-    let mut args = Vec::new();
-    let mut nodes = vec![Node::En(Ent::Unknown)];
-    for part in &mut parts {
-        part.validate().ok()?;
-        let mut map = Vec::new();
-        for name in part.names.drain(..) {
-            let k = names.iter().position(|n| n == &name).unwrap_or_else(|| {
-                names.push(name);
-                names.len() - 1
-            });
-            if k >= mcl::MAX_NAMES { return None; }
-            map.push(k as u8);
-        }
-        let reindex = |entity: &mut Ent| {
-            if let Ent::Name(k) = entity { *k = map[*k as usize]; }
-        };
-        reindex(&mut part.speaker);
-        reindex(&mut part.addressee);
-        if let mcl::Source::Told(e) = &mut part.source { reindex(e); }
-        for node in &mut part.nodes {
-            if let Node::En(e) = node { reindex(e); }
-        }
-        let base = nodes.len() as u8;
-        args.push(NodeId(base));
-        nodes.extend(shifted(part, base));
-    }
-    let mut group = parts.into_iter();
-    let head = group.next()?;
-    if group.any(|p| p.speaker != head.speaker || p.addressee != head.addressee
-        || p.certainty != head.certainty || p.source != head.source) { return None; }
-    nodes[0] = Node::Op { op: Op::And, args };
-    let joined = b2::one_speaker(mcl::Message { nodes, names, ..head });
-    joined.validate().ok().map(|_| joined)
+    if parts.iter().any(|part| part.validate().is_err()) { return None; }
+    let refs: Vec<&mcl::Message> = parts.iter().collect();
+    graft(&Graft { op: Op::And, holder: None, holder_names: Vec::new(), parts: &refs, header: Header::Shared, intern: true, one_speaker: true }).ok()
 }
 
 /// The openings the composer puts before a clause.

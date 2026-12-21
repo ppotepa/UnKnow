@@ -246,3 +246,48 @@ impl Chat {
         RepairRead { repair, hush, gap, vague }
     }
 }
+
+/// What a correction of an earlier move came to for the listener.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub(super) enum Corrected {
+    /// The earlier move with only the addressed role changed; the rest of it stands.
+    Move(lingua::mcl::Message),
+    /// The correction fits no one role by type (or two): ask which is meant, change nothing.
+    Ask,
+    /// There is no earlier move to correct.
+    Nothing,
+}
+
+/// A correction ("Two, sorry, three loaves", "I meant five coins, not five loaves") applied to the earlier move: one role
+/// changes, the others are kept (`know::context::amend`). `wrong` is the value taken back, when the line says it.
+#[allow(dead_code)] // read by the lead's hook in `bind_fragment` once the reader marks a line as a correction
+pub(super) fn corrected(earlier: Option<&lingua::mcl::Message>, fix: &lingua::mcl::Message, wrong: Option<&lingua::mcl::Message>) -> Corrected {
+    let Some(earlier) = earlier else { return Corrected::Nothing };
+    match know::context::amend(earlier, fix, wrong) {
+        know::context::Amend::Changed(m) => Corrected::Move(m),
+        know::context::Amend::Ask => Corrected::Ask,
+    }
+}
+
+#[cfg(test)]
+mod corrected_tests {
+    use super::*;
+
+    fn earlier() -> lingua::mcl::Message {
+        lingua::mcl::Message::parse("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Bread x2 | n3 Nu 4c").expect("fixture")
+    }
+
+    #[test]
+    fn a_count_correction_keeps_the_price_and_the_buyer() {
+        let mut fix = earlier();
+        fix.nodes = vec![lingua::mcl::Node::Nu { n: 3, coins: false }];
+        let Corrected::Move(m) = corrected(Some(&earlier()), &fix, None) else { panic!("the count is the addressed role") };
+        assert!(m.nodes.contains(&lingua::mcl::Node::Nu { n: 4, coins: true }));
+        assert!(m.nodes.iter().any(|n| matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { count: Some(3), .. }))));
+    }
+
+    #[test]
+    fn a_correction_with_nothing_to_correct_changes_nothing() {
+        assert_eq!(corrected(None, &earlier(), None), Corrected::Nothing);
+    }
+}

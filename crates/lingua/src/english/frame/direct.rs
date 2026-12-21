@@ -268,24 +268,13 @@ pub(super) fn seg_clauses(s: &super::super::segment::Segmentation, i: usize) -> 
 
 /// A message of a clause alone, with its nodes put behind `base` others.
 pub(in super::super) fn shifted(m: &Message, base: u8) -> Vec<Node> {
-    shifted_n(m, base, 0)
+    crate::mcl::graft::rebase(m, base, 0)
 }
 
 /// As [`shifted`], the names put behind `noff` others.
+#[allow(dead_code)] // `frame.rs` still imports it; `mcl::graft::rebase` is the one implementation
 pub(super) fn shifted_n(m: &Message, base: u8, noff: u8) -> Vec<Node> {
-    let sh = |id: NodeId| NodeId(id.0 + base);
-    m.nodes
-        .iter()
-        .map(|n| match n {
-            Node::Ev { concept, roles, attrs } => Node::Ev { concept: *concept, roles: roles.iter().map(|(r, id)| (*r, sh(*id))).collect(), attrs: *attrs },
-            Node::Op { op, args } => Node::Op { op: *op, args: args.iter().map(|a| sh(*a)).collect() },
-            Node::En(Ent::Desc { concept, count, qualities, of, given }) => {
-                Node::En(Ent::Desc { concept: *concept, count: *count, qualities: qualities.clone(), of: of.map(sh), given: *given })
-            }
-            Node::En(Ent::Name(k)) => Node::En(Ent::Name(*k + noff)),
-            other => other.clone(),
-        })
-        .collect()
+    crate::mcl::graft::rebase(m, base, noff)
 }
 
 /// A line of two clauses joined by and, or, because, so that, before, after or while.
@@ -322,14 +311,13 @@ pub(super) fn direct_joined(core: &str, text: &str, cx: &LanguageContext) -> Opt
                         // the composer puts the clauses in its own order (a negated one after the others): both orders
                         for swap in [false, true] {
                             let (first, second) = if swap { (&ms, &mm) } else { (&mm, &ms) };
-                            let mut nodes = vec![Node::Op { op, args: vec![NodeId(1), NodeId(1 + first.nodes.len() as u8)] }];
-                            nodes.extend(shifted(first, 1));
-                            nodes.extend(shifted(second, 1 + first.nodes.len() as u8));
                             // the entities of the clauses as they are (each its own node: "you ... from you"), then
-                            // the speaker and the addressee as one node each
-                            let apart = Message { nodes, ..mm.clone() };
-                            for m in [apart.clone(), b2::one_speaker(apart)] {
-                                if m.validate().is_err() || !message_known(&m, cx) {
+                            // the speaker and the addressee as one node each: the one checked join of `mcl::graft`
+                            for share in [false, true] {
+                                let spec = crate::mcl::graft::Graft { op, holder: None, holder_names: Vec::new(), parts: &[first, second],
+                                    header: crate::mcl::graft::Header::Like(&mm), intern: false, one_speaker: share };
+                                let Ok(m) = crate::mcl::graft::graft(&spec) else { continue };
+                                if !message_known(&m, cx) {
                                     continue;
                                 }
                                 if let Some(r) = found(&m, &main, text, &fm) {

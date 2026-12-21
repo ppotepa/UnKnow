@@ -269,6 +269,13 @@ pub(super) fn composed_part(turn: &composition::Turn, text: &str, by: isize, set
 /// line. Empty when the composition does not cover it.
 pub(super) fn composed_parts(text: &str, by: isize, settings: &LanguageContext, gaps: &mut Vec<Gap>, truncated: &mut bool) -> Vec<Part> {
     let parses = composition::parses(text);
+    // more questions than the composition holds are named, never dropped in silence
+    if parses.is_empty() {
+        if let Some((from, to)) = composition::overflow(text) {
+            add_gap(gaps, Gap::Unsupported(shift(&(from..to), by)));
+            *truncated = true;
+        }
+    }
     let complete: Vec<&composition::Turn> = parses.iter().filter(|t| !t.is_incomplete()).collect();
     if parses.len() > complete.len() {
         *truncated = true;

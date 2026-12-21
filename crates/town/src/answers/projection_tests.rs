@@ -155,3 +155,21 @@ fn who_asked_you_without_an_order_held_gets_no_answer() {
     let m = msg("AskWh", "n0 Ev Ask agent:n1 patient:n2 t:past | n1 En asked | n2 En addressee");
     assert_eq!(issuer_of(&m), (Some(IssuerQuery::Asked), false));
 }
+
+#[test]
+fn the_role_selectors_read_the_root_event_through_select_and_agree_with_the_event() {
+    use super::projection::{asks, filler, has, is_me};
+    use lingua::mcl::{Node, Role};
+    // "Who is working on the road?" and a negated root: the event is found under the `Not` as `Event::of` takes it.
+    let m = msg("AskWh", "n0 Ev Labour agent:n1 place:n2 t:now a:ongoing | n1 En asked | n2 En D Road");
+    let e = Event::of(&m).expect("an event");
+    assert!(asks(&e, Role::Agent) && has(&e, Role::Place) && !has(&e, Role::Recipient) && !is_me(&e, Role::Agent));
+    assert_eq!(filler(&e, Role::Agent), e.node(Role::Agent));
+    let m = msg("AskIf", "n0 Op Not n1 | n1 Ev Pay agent:n2 recipient:n3 t:past | n2 En addressee | n3 En speaker");
+    let e = Event::of(&m).expect("an event under a Not");
+    assert!(e.negated && is_me(&e, Role::Agent) && matches!(filler(&e, Role::Recipient), Some(Node::En(_))));
+    // An event inside a wish is not the root event: the selector does not take it for one, and the event's own roles answer.
+    let m = msg("AskIf", "n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing");
+    let e = Event::at(&m, 2).expect("the wished event");
+    assert!(is_me(&e, Role::Agent) && has(&e, Role::Theme));
+}

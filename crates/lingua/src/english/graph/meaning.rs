@@ -30,6 +30,30 @@ pub(super) enum Fail {
     Needs { verb: &'static str, need: &'static str, bare: Bare, obj: bool },
     /// No message the clause builder can make of the words.
     NoMeaning,
+    /// Messages that differ in what they say, each with the reading that says it: the line is a tie for the caller, which
+    /// asks or keeps all of them. Never given with the native switch off.
+    Conflict(Vec<(Reading, Message)>),
+}
+
+/// What the candidates of a clause come to.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Choice {
+    /// No candidate.
+    Nothing,
+    /// The candidate at the index: the one the composer words as the line among the equal ones, else the first.
+    One(usize),
+    /// Candidates that do not say the same (their messages differ in canonical form): none is picked.
+    Conflict,
+}
+
+/// The candidate a clause is read as. The wording of the line (`worded_as`) chooses only among candidates whose
+/// messages are equal; with the native switch on, candidates that differ in meaning are a conflict, never the first.
+pub(super) fn choose(cands: &[(Message, Frame)], text: &str, native: bool) -> Choice {
+    let Some((first, _)) = cands.first() else { return Choice::Nothing };
+    if native && cands.iter().any(|(m, _)| m != first) {
+        return Choice::Conflict;
+    }
+    Choice::One(cands.iter().position(|(m, _)| frame::worded_as(m, text)).unwrap_or(0))
 }
 
 /// What follows the verb of a clause that lacks a role.
@@ -291,23 +315,27 @@ pub(super) fn of_with_alternatives(
     }
     let c = &g.constructions()[p.construction];
     // A construction with a recipe (docs/lingua.md 22.22) means what its lines say. NoMatch is a line that is not the
-    // recipe's shape: grammatical, no message. Conflict, Incomplete and Refused read as no meaning for now.
+    // recipe's shape: grammatical, no message. A construction that keeps a `means` besides its recipe (`as`, `age`, `none`)
+    // is read by the `means` when the recipe is off, does not match, or does not compile. Conflict, Incomplete and Refused
+    // read as no meaning for now.
+    let kept = !matches!(c.means.trim(), "");
     if !c.semantics.is_empty() {
-        let recipe = match bind::compile(c) {
-            Ok(recipe) => recipe,
-            Err(_) => return Err(Fail::NoMeaning),
-        };
-        if let Some(recipe) = recipe {
-            let no_frame = Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None };
-            let told = |m: Message| Meaning::Reading(reading_of(&m, &no_frame, words), m);
-            if !bind::native() {
-                return Ok(bind::legacy_lack(tree, words).map_or(Meaning::Nothing, told));
+        match bind::compile(c) {
+            Err(_) if !kept => return Err(Fail::NoMeaning),
+            Ok(Some(recipe)) if bind::native() || !kept => {
+                let no_frame = Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None };
+                let told = |m: Message| Meaning::Reading(reading_of(&m, &no_frame, words), m);
+                if !bind::native() {
+                    return Ok(bind::legacy_lack(tree, words).map_or(Meaning::Nothing, told));
+                }
+                match bind::lower(&recipe, tree, words) {
+                    bind::Lowered::Meaning(m) => return Ok(told(m)),
+                    bind::Lowered::NoMatch if !kept => return Ok(Meaning::Nothing),
+                    _ if !kept => return Err(Fail::NoMeaning),
+                    _ => {}
+                }
             }
-            return match bind::lower(&recipe, tree, words) {
-                bind::Lowered::Meaning(m) => Ok(told(m)),
-                bind::Lowered::NoMatch => Ok(Meaning::Nothing),
-                _ => Err(Fail::NoMeaning),
-            };
+            _ => {}
         }
     }
     let means = c.means.trim();
@@ -481,7 +509,14 @@ pub(super) fn of_with_alternatives(
         }
     }
 
-    let chosen = cands.iter().find(|(m, _)| frame::worded_as(m, text)).or(cands.first());
+    // The caller that collects the ties (`alternatives`) gets them as before; the callers that take one reading get a conflict.
+    let chosen = match choose(&cands, text, bind::native() && alternatives.is_none()) {
+        Choice::One(i) => cands.get(i),
+        Choice::Conflict => {
+            return Err(Fail::Conflict(cands.iter().map(|(m, f)| (reading_of(m, f, words), m.clone())).collect()));
+        }
+        Choice::Nothing => None,
+    };
     let Some((m, f)) = chosen else {
         return Err(match need {
             Some(need) => {
@@ -531,3 +566,7 @@ pub(super) fn slips(p: &Parse, words: &[Word], m: &Message) -> Vec<Slip> {
     }
     out
 }
+
+#[cfg(test)]
+#[path = "meaning_tests.rs"]
+mod tests;

@@ -73,10 +73,13 @@ construction not-followed-get
 # (one concept to a lemma, so "I run to the inn" stays motion), and the sense of keeping is a construction of its own: the
 # line is read as the ownership question it asks. The thing is "it" or "the" and a noun, so "Who runs this shop?" keeps
 # its manager reading (turns-2.txt, manage-workplace). This stands before subject-question: a tie goes to the file order.
-rule KeptThing := PRON | "the" N
+rule KeptThing := PRON:h | "the" N:h
 construction keeper-question
   seq     "who" "runs" KeptThing:o END
   means   as Who owns {o}?
+  meaning AskWh Own t=now a=state
+  bind    theme <- o.h : Thing|Place|Material
+  fixed   agent = asked
   level   A2
   example Who runs the mill?
   example Who runs it?
@@ -198,11 +201,22 @@ construction to-infinitive-question
 construction how-much-is
   seq     "how" QUANT COP:x Np:S Rest* END
   means   none
+  meaning AskWh Cost t=@x a=state
+  bind    theme <- S : Thing|Material
+  fixed   amount = asked
+  require QUANT = "much"
   level   A1
   example How much is the bread?
 construction how-many-do
   seq     "how" QUANT Np:o? Aux:x Np:S V:L Rest* END
   means   none
+  meaning AskWh Have t=@x a=state
+  bind    agent <- S : Ref
+  bind    theme <- o : Thing|Material opt
+  fixed   amount = asked
+  require QUANT = "many"|"much"
+  require L = "have"
+  require x = "do"|"does"|"did"
   level   A2
   example How many lamps do you have?
   example How much do you want?
@@ -231,6 +245,11 @@ construction there-is
 construction is-there
   seq     COP:x "there" Np:S Rest* END
   means   none
+  meaning AskIf Have t=@x
+  bind    theme <- S : Thing|Material
+  bind    place <- Rest.Pp.o : Place opt
+  fixed   agent = unknown
+  require Rest.Pp.p = "at"|"in" opt
   level   A2
   example Is there a room for the night?
 construction lets
@@ -263,23 +282,37 @@ construction too-much
 construction how-much-fragment
   seq     Np:o "how" "much" END
   means   as How much is {o}?
+  meaning AskWh Cost t=now a=state
+  bind    theme <- o : Thing|Material
+  fixed   amount = asked
   level   A1
   example One loaf, how much?
 rule AgeDegree := "how" "old"
 construction how-old
   seq     AgeDegree:degree COP:x Np:S END
   means   age
+  meaning AskWh Have t=@x a=state
+  bind    agent <- S : Ref
+  fixed   theme = desc Year
+  fixed   amount = asked
+  ignore  degree
   level   A1
   example How old are you?
 construction please-fragment
   seq     Np:o PLEASE END
   means   as Can I have {o}?
+  meaning AskIf Have m=can
+  fixed   agent = speaker
+  bind    theme <- o : Thing|Material
   level   A1
   example Bread, please.
   example Two loaves, please.
 construction any-chance
   seq     "any" "chance" "of" Np:o END
   means   as Can I have {o}?
+  meaning AskIf Have m=can
+  fixed   agent = speaker
+  bind    theme <- o : Thing|Material
   level   B1
   example Any chance of some bread?
 # A pointer back to an earlier question, before what is said of it: "About the bread you asked, it costs two coins.", "Back to

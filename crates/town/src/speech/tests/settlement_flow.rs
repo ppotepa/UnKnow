@@ -64,3 +64,32 @@ fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by
         assert!(cut.partial.contains(&turn.parts[last].id) && !cut.arrived(turn.parts[last].id), "{order:?}");
     }
 }
+
+/// The trade window and the chat settle one deal through one receipt: confirming the same deal twice moves goods and coins once.
+#[test]
+fn a_deal_confirmed_twice_gives_one_receipt_and_moves_the_goods_once() {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
+    let (host, visitor) = (f.host, f.visitor);
+    let quote = f.life.chat.convs.iter().flat_map(|c| c.open.iter().chain(c.quote.iter())).copied().next().expect("a price is open");
+    let deed = Deed::Sell { thing: quote.thing, qty: quote.qty, coins: quote.coins };
+    let key = (9_000, host.0, visitor.0);
+    let stands = vec![f.host_stand(), f.visitor_stand()];
+    let coins = |f: &mut Fix| f.things().ledger.coins(crate::ledger::Account::Person(visitor));
+    let before = coins(&mut f);
+    let sales = f.life.chat.counters.sales;
+    let settle = |f: &mut Fix| {
+        let mut gm = GroundMut { sim: &f.sim, soc: &f.soc, living: f.life.living.as_mut(), projects: &f.life.projects, requests: &[], stands: stands.clone(), minds: None };
+        f.life.chat.settle_confirmed(&deed, key, &mut gm)
+    };
+    let first = settle(&mut f);
+    let after_first = coins(&mut f);
+    let second = settle(&mut f);
+    assert!(first.fresh && !second.fresh, "the second confirmation does nothing");
+    assert_eq!(first.outcome, DeedOutcome::Applied);
+    assert_eq!(second.outcome, first.outcome, "it reports the receipt of the first");
+    assert_eq!((before - after_first, coins(&mut f)), (quote.coins, after_first), "the coins moved once");
+    assert_eq!(f.life.chat.receipts.len(), 1);
+    assert_eq!(f.life.chat.counters.sales - sales, 1);
+}

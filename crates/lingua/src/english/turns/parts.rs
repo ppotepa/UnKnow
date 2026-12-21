@@ -3,62 +3,11 @@
 use super::*;
 
 /// A message of two events that stand side by side: the one conjunction `op` over both, with the header of the
-/// first. None when the headers differ or the result is not valid.
+/// first. None when the headers differ or the result is not valid. The one checked join of `mcl::graft` (shared
+/// header, names interned, the speaker and the addressee left as the parts have them).
 pub(super) fn conjoin(a: &Message, b: &Message, op: Op) -> Option<Message> {
-    if a.act != b.act || a.speaker != b.speaker || a.addressee != b.addressee || a.certainty != b.certainty || a.source != b.source {
-        return None;
-    }
-    if a.nodes.len() + b.nodes.len() + 1 >= 255 {
-        return None;
-    }
-    let first = 1u8;
-    let second = 1 + a.nodes.len() as u8;
-    let mut names = a.names.clone();
-    let mut by_name: Vec<u8> = Vec::new();
-    for name in &b.names {
-        let k = match names.iter().position(|n| n == name) {
-            Some(k) => k,
-            None => {
-                names.push(name.clone());
-                names.len() - 1
-            }
-        };
-        by_name.push(u8::try_from(k).ok()?);
-    }
-    let moved = |node: &Node, by: u8, renamed: Option<&Vec<u8>>| -> Option<Node> {
-        let id = |n: &NodeId| NodeId(n.0 + by);
-        Some(match node {
-            Node::Ev { concept, roles, attrs } => Node::Ev { concept: *concept, roles: roles.iter().map(|(r, n)| (*r, id(n))).collect(), attrs: *attrs },
-            Node::Op { op, args } => Node::Op { op: *op, args: args.iter().map(id).collect() },
-            Node::En(Ent::Name(k)) => match renamed {
-                Some(map) => Node::En(Ent::Name(*map.get(usize::from(*k))?)),
-                None => node.clone(),
-            },
-            Node::En(Ent::Desc { concept, count, qualities, of, given }) => {
-                Node::En(Ent::Desc { concept: *concept, count: *count, qualities: qualities.clone(), of: of.as_ref().map(id), given: *given })
-            }
-            other => other.clone(),
-        })
-    };
-    let mut nodes = vec![Node::Op { op, args: vec![NodeId(first), NodeId(second)] }];
-    for node in &a.nodes {
-        nodes.push(moved(node, first, None)?);
-    }
-    for node in &b.nodes {
-        nodes.push(moved(node, second, Some(&by_name))?);
-    }
-    let joined = Message {
-        act: a.act,
-        speaker: a.speaker.clone(),
-        addressee: a.addressee.clone(),
-        certainty: a.certainty,
-        source: a.source.clone(),
-        nodes,
-        names,
-    }
-    .canonical();
-    joined.validate().ok()?;
-    Some(joined)
+    use crate::mcl::graft::{graft, Graft, Header};
+    graft(&Graft { op, holder: None, holder_names: Vec::new(), parts: &[a, b], header: Header::Shared, intern: true, one_speaker: false }).ok()
 }
 
 /// The one move of a line that reads as one, whole and with nothing left over.
@@ -162,6 +111,9 @@ pub(super) fn sentence_parts(
     }
     let (mut base, places, ties) = message_part(text, indices, messages, gaps);
     link_clauses(text, span, indices, messages, &places, &mut base);
+    // a clause under a condition, the clause a condition hangs on and a relative clause are not said for themselves,
+    // whether or not the clause beside them became a move
+    scope_by_clause(text, span, indices, messages, &places, &mut base);
     let mut parts = vec![base.clone()];
     // a clause whose prepositions may hang two ways gives the other ways as turns of their own
     for (at, others) in ties {

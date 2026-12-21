@@ -1,6 +1,7 @@
 """Where the grammar texts of the chart reader live, and what is known of them without reading the Rust (B03F).
 
-The bundled files are found from the `include_str!` lines of the files that bundle them. A grammar text has a group: its
+The bundled files are found from the `include_str!` lines of the files that bundle them, and the semantic inputs
+read at build time from the string constants of crates/lingua/build.rs. A grammar text has a group: its
 file stem, with the part after `-` dropped, so turns.txt and turns-2.txt are the group `turns`. The texts of a group are
 joined in runtime order, as dialogue.rs joins them (`TURNS_TEXT.concat()`); every construction keeps its own file and
 its own line. The semantic inputs (families.txt, verbs.txt) have no group: they are hashed, not parsed. Every source,
@@ -21,7 +22,9 @@ INLINE_INCLUDES = (  # (file under english/ that includes texts, the texts it in
     ("questions.rs", ("questions.txt",), "question grammar (bundled)", True),
     ("dialogue.rs", ("turns.txt", "turns-2.txt"), "dialogue grammar (bundled; the two texts are one grammar)", True),
     ("families.rs", ("families.txt",), "semantic input (families)", False),
-    ("entry/overlay.rs", ("verbs.txt",), "semantic input (verbs)", False),
+)
+BUILD_READS = (  # (file that reads a text by a string constant at build time, its inputs, role, grammar?)
+    ("crates/lingua/build.rs", ("verbs.txt",), "semantic input (verbs, read by build.rs)", False),
 )
 LAB_FILE, TESTS_ROOT = "crates/lingua/src/english/graph/mod.rs", "crates/lingua"
 ENGLISH = "crates/lingua/src/english/"
@@ -91,6 +94,17 @@ def discover(root):
         for match in includes:
             add_source(consumer, Path(match.group(1)).stem, role,
                        group_of(match.group(1)) if grammar else None, text, match.start(), match.group(1))
+    for consumer, expected, role, grammar in BUILD_READS:
+        cpath = root / consumer
+        if not cpath.is_file():
+            continue
+        text = read_text(cpath)
+        reads = [m for m in re.finditer(r'const\s+\w+\s*:\s*&str\s*=\s*"([^"]+)"\s*;', text)
+                 if Path(m.group(1)).name in expected]
+        if tuple(Path(m.group(1)).name for m in reads) != expected:
+            raise ToolError(f"unexpected build-time inputs in {consumer}; expected {', '.join(expected)} in order")
+        for m in reads:
+            add_source(consumer, Path(m.group(1)).stem, role, None, text, m.start(), m.group(1))
     return sources, problems
 
 

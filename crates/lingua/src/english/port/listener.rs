@@ -11,7 +11,7 @@ use crate::concepts::Concept;
 use crate::english::reference::{Kind, Mention};
 use crate::english::{Analysis, Daypart, LanguageContext, Quality, Referent, Utterance};
 use crate::mcl::Context;
-use crate::plan::{Attachment, ListenerFacts, ListenerReading, ListenerView, MentionKind, PartOfDay, TurnReadings, ViewMention, ViewReferent};
+use crate::plan::{Attachment, Gap, ListenerFacts, ListenerReading, ListenerView, MentionKind, PartOfDay, SearchStop, TurnReadings, ViewMention, ViewReferent};
 
 use super::English;
 
@@ -205,11 +205,30 @@ impl English<'_> {
     /// vocabulary and referents govern both. A listener who has no place of its own stands where the context's own
     /// `SelfRec` record says. The compatibility form of `LanguagePort::read_for_listener`.
     pub(crate) fn read_english(&self, text: &str, context: &Context, listener: &LanguageContext) -> (TurnReadings, Analysis) {
-        if listener.here.is_none() && !context.records.is_empty() {
-            return crate::english::turns::read_turn(text, &English::new(listener).context(context));
+        // the one primary read of a listener's turn: its whole read (every composition child, completion and repair)
+        // debits one account when the switch is on, and the first stop met refuses any deed
+        let ((mut turns, analysis), stop) = crate::english::graph::listener_turn(|| {
+            if listener.here.is_none() && !context.records.is_empty() {
+                return crate::english::turns::read_turn(text, &English::new(listener).context(context));
+            }
+            crate::english::turns::read_turn(text, listener)
+        });
+        if let Some(stop) = stop {
+            refuse_deeds(&mut turns, text, stop);
         }
-        crate::english::turns::read_turn(text, listener)
+        (turns, analysis)
     }
+}
+
+/// A turn whose account ran out: no turn is kept (a search that was cut leaves no unique winner, and nothing may be
+/// done from half a reading), and the first stop is named over the whole line.
+fn refuse_deeds(read: &mut TurnReadings, text: &str, stop: SearchStop) {
+    let whole = (text.len() - text.trim_start().len())..text.trim_end().len();
+    read.turns.clear();
+    read.truncated = true;
+    read.declined = false;
+    read.gaps.retain(|gap| !matches!(gap, Gap::SearchLimit(..)));
+    read.gaps.insert(0, Gap::SearchLimit(whole, stop));
 }
 
 /// The neutral reading of one English read: graph, hints and the analysis, all from the same pass.

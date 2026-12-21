@@ -4,6 +4,17 @@
 
 use super::*;
 
+/// What settling a deal confirmed in the trade window came to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct Settled {
+    /// The outcome on the one receipt of the deal.
+    pub outcome: DeedOutcome,
+    /// False when the deal had been settled already: nothing was done this time.
+    pub fresh: bool,
+    /// The thing that changed hands, if any.
+    pub sold: Option<ThingId>,
+}
+
 impl Chat {
     /// The game reports whether the terms of a request (`Deed::TakeUp`, `Deed::Accept`) were written. Only a `Queued`
     /// receipt of one of those deeds changes, once; any other id or deed changes nothing and returns false.
@@ -90,9 +101,7 @@ impl Chat {
                 // The price that stands is this pair's, for this lot: one said to another, or none still open, sells nothing.
                 let standing = self.convs.iter().find(|c| c.id == p.conv).is_some_and(|c|
                     c.open.iter().chain(c.quote.iter()).any(|q| q.me == p.me && q.asker == p.speaker && q.thing == *thing));
-                let stock = standing && reply::in_stock(&gm.ground(), p.me, *thing, *qty);
-                let funds = gm.living.as_deref().map(|l|
-                    l.ledger.coins(crate::ledger::Account::Person(p.speaker)) >= *coins);
+                let (stock, funds) = Self::sale_ground(gm, p.me, p.speaker, *thing, *qty, *coins, standing);
                 let consent = p.understood && p.me != p.speaker && p.heard.readings.first().is_some_and(|r| {
                     let c = r.utt.content.as_ref();
                     if c.is_some_and(|c| c.neg || c.link.is_some()) { return false; }
@@ -109,14 +118,7 @@ impl Chat {
             _ => true,
         };
         let applied = authorized && self.apply(d, p.me, p.speaker, key, gm);
-        if let Some(record) = self.receipts.get_mut(&key) {
-            // A gift of meat is only queued here: the game settles it (`Chat::settle_meat`).
-            record.outcome = match (applied, d) {
-                (false, _) => DeedOutcome::Rejected,
-                (true, Deed::TakeMeat | Deed::TakeUp { .. } | Deed::Accept { .. }) => DeedOutcome::Queued,
-                (true, _) => DeedOutcome::Applied,
-            };
-        }
+        self.record_outcome(key, d, applied);
         if applied {
             if let Deed::Sell { thing, .. } | Deed::Gift { thing, .. } = d {
                 sold = Some(*thing);
@@ -133,6 +135,51 @@ impl Chat {
             *parts = vec![reply::ReplyPart::main(apology(plan, parts.get(main).map(|part| &part.said)))];
         }
         sold
+    }
+
+    /// The outcome of a deed on its receipt. A gift of meat is only queued here: the game settles it (`Chat::settle_meat`).
+    fn record_outcome(&mut self, key: OrderId, d: &Deed, applied: bool) {
+        if let Some(record) = self.receipts.get_mut(&key) {
+            record.outcome = match (applied, d) {
+                (false, _) => DeedOutcome::Rejected,
+                (true, Deed::TakeMeat | Deed::TakeUp { .. } | Deed::Accept { .. }) => DeedOutcome::Queued,
+                (true, _) => DeedOutcome::Applied,
+            };
+        }
+    }
+
+    /// A sale the buyer confirmed outside the chat, in the trade window ("Confirm"): it settles through the same checks and
+    /// the same `apply` as a sale said in a line, under one receipt for `key`. Stock and funds are checked as for a line;
+    /// the consent is the confirmation itself, and no quote of a talk need stand. A second confirmation of the same `key`
+    /// does nothing and gives the receipt of the first (`fresh` false). Only a sale can be settled here.
+    pub(crate) fn settle_confirmed(&mut self, d: &Deed, key: OrderId, gm: &mut GroundMut) -> Settled {
+        let (me, buyer) = (PersonId(key.1), PersonId(key.2));
+        let std::collections::btree_map::Entry::Vacant(slot) = self.receipts.entry(key) else {
+            let outcome = self.receipts.get(&key).map_or(DeedOutcome::Rejected, |r| r.outcome);
+            return Settled { outcome, fresh: false, sold: None };
+        };
+        slot.insert(DeedTrace { trigger: key.0, actor: me, addressee: buyer, deed: d.clone(), outcome: DeedOutcome::Suppressed, why: None, understood: None });
+        let authorized = match d {
+            Deed::Sell { thing, qty, coins } => {
+                let (stock, funds) = Self::sale_ground(gm, me, buyer, *thing, *qty, *coins, true);
+                sale_contract(stock, funds, true)
+            }
+            _ => false,
+        };
+        let applied = authorized && self.apply(d, me, buyer, key, gm);
+        self.record_outcome(key, d, applied);
+        let sold = match d {
+            Deed::Sell { thing, .. } if applied => Some(*thing),
+            _ => None,
+        };
+        Settled { outcome: self.receipts.get(&key).map_or(DeedOutcome::Rejected, |r| r.outcome), fresh: true, sold }
+    }
+
+    /// Whether the lot is in stock and whether the buyer holds the coins; `standing` says the price of the lot stands.
+    fn sale_ground(gm: &GroundMut, me: PersonId, buyer: PersonId, thing: ThingId, qty: u16, coins: u32, standing: bool) -> (bool, Option<bool>) {
+        let stock = standing && reply::in_stock(&gm.ground(), me, thing, qty);
+        let funds = gm.living.as_deref().map(|l| l.ledger.coins(crate::ledger::Account::Person(buyer)) >= coins);
+        (stock, funds)
     }
 
     /// Does a reply's deed, through the ledger or the handling rules.

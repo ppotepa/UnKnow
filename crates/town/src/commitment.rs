@@ -95,6 +95,10 @@ pub enum Error {
     TooLate,
     Insufficient,
     Overflow,
+    /// The offer's term had already passed when it was accepted.
+    Expired,
+    /// The terms put to accept differ from the ones consented to: fresh consent is needed.
+    Changed,
 }
 
 /// Ordered agreements. IDs are never reused, including after settlement.
@@ -104,6 +108,19 @@ pub struct Ledger {
 }
 
 impl Ledger {
+    /// `accept` for an answer given at `now` to the terms `agreed` to: an offer whose term has passed cannot be taken, and
+    /// terms that differ from the ones consented to (price, assets, condition, parties) need fresh consent. Nothing changes
+    /// on refusal.
+    pub fn accept_at(&mut self, holdings: &mut [Holdings], offer: Offer, now: GameTime, agreed: &Offer) -> Result<(), Error> {
+        if now > offer.condition.deadline() {
+            return Err(Error::Expired);
+        }
+        if offer != *agreed {
+            return Err(Error::Changed);
+        }
+        self.accept(holdings, offer)
+    }
+
     /// Holds every contribution and reserves the home's unique active slot.
     pub fn accept(&mut self, holdings: &mut [Holdings], offer: Offer) -> Result<(), Error> {
         if offer.guest.index() >= holdings.len() || offer.host.index() >= holdings.len()

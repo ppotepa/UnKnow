@@ -5,6 +5,9 @@
 //! slots put in. Another person or thing in a slot gives that person's message, never the listener's. This reader
 //! is a fallback: the turn reader asks it only for a sentence no older reader read.
 //!
+//! Since round R2 each construction also carries its message as a recipe (docs/lingua.md 22.22, `questions/native.rs`):
+//! with the native switch of `graph::bind` on, the recipe reads the line and the templates below are the older route.
+//!
 //! A slot is a pronoun of the talk ("you", "i", "me"), a name or a noun with its article. A noun of the lexicon
 //! is a description of its concept, known when the article is "the", "this" or "that".
 
@@ -18,6 +21,8 @@ use super::families::{self, Kind};
 use super::morph::{self, Cat, Features, VForm};
 use super::graph::{self, classes::{classify, Word}};
 use super::lexicon;
+
+mod native;
 use crate::mcl::legend::{self, Class};
 use crate::mcl::Message;
 
@@ -318,7 +323,10 @@ pub(super) fn read(text: &str) -> Vec<Said> {
     let mut out: Vec<Said> = Vec::new();
     for parse in parses.iter().filter(|p| p.penalty == best) {
         let means = &g.constructions()[parse.construction].means;
-        let found = if means.starts_with("fam-") {
+        // The recipe of the construction, when it has one and the native switch is on; else the template of `means`.
+        let found = if let Some(found) = native::said(g, parse, &words) {
+            found
+        } else if means.starts_with("fam-") {
             family_messages(means, parse, &words)
         } else {
             message_of(means, parse, &words).map(|message| Said { message, unsaid: Vec::new() }).into_iter().collect()

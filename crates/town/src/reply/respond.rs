@@ -10,6 +10,7 @@ mod manner;
 mod asked;
 mod facts;
 mod dealing;
+mod confirm;
 mod rest;
 
 pub use entry::*;

@@ -7,7 +7,7 @@ use std::cell::Cell;
 use lingua::mcl::select;
 use lingua::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Op, Role};
 
-use super::families::{Ask, Event, Who};
+use super::families::{who_ent, Ask, Event, Who};
 
 thread_local! {
     static NATIVE: Cell<bool> = const { Cell::new(false) };
@@ -115,10 +115,10 @@ pub(crate) enum IssuerQuery {
 /// The issuer question the event is, from its roles and tense alone. Whether the one asked holds an order
 /// (`last_order`) is a precondition of the domain and is kept by the caller.
 pub(crate) fn issuer(a: &Ask, e: &Event) -> Option<IssuerQuery> {
-    let agent = e.who(a, Role::Agent);
-    let me = |r| e.who(a, r) == Who::Me;
+    let agent = who(a, e, Role::Agent);
+    let me = |r| who(a, e, r) == Who::Me;
     // "Who told you that?" has a person or a record as topic, not a job.
-    if e.is("Tell") && e.past() && agent == Who::Asked && matches!(e.who(a, Role::Topic), Who::Kind(c) if legend::name_of(c) == "Job") {
+    if e.is("Tell") && e.past() && agent == Who::Asked && matches!(who(a, e, Role::Topic), Who::Kind(c) if legend::name_of(c) == "Job") {
         return Some(IssuerQuery::Told);
     }
     if e.is("Ask") && e.past() && agent == Who::Asked && (me(Role::Patient) || me(Role::Recipient)) {
@@ -133,4 +133,36 @@ pub(crate) fn issuer(a: &Ask, e: &Event) -> Option<IssuerQuery> {
 
 fn m_asks_if(e: &Event) -> bool {
     matches!(e.m.act, Act::AskIf)
+}
+
+/// The node that fills a role of the event, by `select::role` on the event the message holds at its root (under a `Not`
+/// or alone, as `Event::of` takes it). An event taken at another node (`Event::at`) is read from its own roles.
+pub(crate) fn filler<'m>(e: &Event<'m>, r: Role) -> Option<&'m Node> {
+    match select::root_event(e.m) {
+        Some((ev, None | Some(Op::Not))) if select::event_concept(e.m, ev) == Some(e.concept) => select::role(e.m, ev, r),
+        _ => e.node(r),
+    }
+}
+
+/// The slot as `Who`; `Other` when the role is empty.
+pub(crate) fn who(a: &Ask, e: &Event, r: Role) -> Who {
+    match filler(e, r) {
+        Some(Node::En(ent)) => who_ent(a, e.m, ent),
+        _ => Who::Other,
+    }
+}
+
+/// Whether the role is filled.
+pub(crate) fn has(e: &Event, r: Role) -> bool {
+    filler(e, r).is_some()
+}
+
+/// Whether the role is what the question asks for.
+pub(crate) fn asks(e: &Event, r: Role) -> bool {
+    matches!(filler(e, r), Some(Node::En(Ent::Asked)))
+}
+
+/// Whether the role holds the one asked, as the message says it (`addressee`).
+pub(crate) fn is_me(e: &Event, r: Role) -> bool {
+    matches!(filler(e, r), Some(Node::En(Ent::Addressee)))
 }

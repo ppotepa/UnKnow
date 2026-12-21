@@ -66,52 +66,17 @@ fn over_in(op: Op, holder: Option<Node>, parts: &[&Message], like: &Message, mer
     over_named(op, holder, Vec::new(), parts, like, merge)
 }
 
-/// As [`over_in`], the holder's names first, then each part's, which the parts' name nodes are put behind.
-fn over_named(op: Op, holder: Option<Node>, mut names: Vec<String>, parts: &[&Message], like: &Message, merge: bool) -> Option<Message> {
-    let mut nodes = vec![Node::Op { op, args: Vec::new() }];
-    let mut args = Vec::new();
-    if let Some(h) = holder {
-        nodes.push(h);
-        args.push(NodeId(1));
-    }
-    for p in parts {
-        let at = nodes.len() as u8;
-        args.push(NodeId(at));
-        nodes.extend(shifted_n(p, at, names.len() as u8));
-        names.extend(p.names.iter().cloned());
-    }
-    nodes[0] = Node::Op { op, args };
-    let m = Message { nodes, names, ..like.clone() };
-    let m = if merge { one_speaker(m) } else { m.canonical() };
-    m.validate().ok().map(|_| m)
+/// As [`over_in`], the holder's names first, then each part's, which the parts' name nodes are put behind: the one
+/// checked join of `mcl::graft` (names appended, the header of `like`).
+fn over_named(op: Op, holder: Option<Node>, names: Vec<String>, parts: &[&Message], like: &Message, merge: bool) -> Option<Message> {
+    use crate::mcl::graft::{graft, Graft, Header};
+    graft(&Graft { op, holder, holder_names: names, parts, header: Header::Like(like), intern: false, one_speaker: merge }).ok()
 }
 
-/// The speaker and the addressee are one node each, however many clauses name them (a message that
-/// says "I" twice has one speaker), so that two readings of the same words are the same message.
-pub(super) fn one_speaker(mut m: Message) -> Message {
-    let mut first: [Option<u8>; 2] = [None, None];
-    let mut to: Vec<u8> = (0..m.nodes.len() as u8).collect();
-    for (i, n) in m.nodes.iter().enumerate() {
-        let k = match n {
-            Node::En(Ent::Speaker) => 0,
-            Node::En(Ent::Addressee) => 1,
-            _ => continue,
-        };
-        match first[k] {
-            None => first[k] = Some(i as u8),
-            Some(f) => to[i] = f,
-        }
-    }
-    let at = |id: NodeId| NodeId(to[id.0 as usize]);
-    for n in &mut m.nodes {
-        match n {
-            Node::Ev { roles, .. } => roles.iter_mut().for_each(|(_, id)| *id = at(*id)),
-            Node::Op { args, .. } => args.iter_mut().for_each(|id| *id = at(*id)),
-            Node::En(Ent::Desc { of: Some(id), .. }) => *id = at(*id),
-            _ => {}
-        }
-    }
-    m.canonical()
+/// The speaker and the addressee are one node each, however many clauses name them (a message that says "I" twice has
+/// one speaker), so that two readings of the same words are the same message.
+pub(super) fn one_speaker(m: Message) -> Message {
+    crate::mcl::graft::one_speaker(m)
 }
 
 /// The reading of a line as one of these constructions, or none.

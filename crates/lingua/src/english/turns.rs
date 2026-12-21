@@ -31,6 +31,8 @@ use self::links::composed_parts;
 use self::links::messages_of;
 use self::links::message_part;
 mod quotes;
+mod scope;
+use self::scope::scope_by_clause;
 use self::quotes::quoted_part;
 use self::quotes::wrapper_parts;
 pub(super) use self::quotes::asks_truth;
@@ -316,6 +318,15 @@ fn a_second_request_that_is_not_read_is_named_and_the_first_is_kept() {
             "the second request is neither a move nor a gap: {read:?}"
         );
     }
+}
+
+#[test]
+fn a_fourth_coordinated_question_is_a_gap_over_its_words_and_never_dropped_in_silence() {
+    let line = "Where is the inn and who works at the inn and is the mill open and where is the mill?";
+    let from = line.find("where is the mill").expect("the fourth question");
+    let (read, _) = read_turn(line, &LanguageContext::everything());
+    assert!(read.gaps.iter().any(|g| matches!(g, Gap::Unsupported(r) if r.start == from && r.end <= line.len())), "{read:?}");
+    assert!(read.truncated, "{read:?}");
 }
 
 fn event_name(message: &Message) -> Option<&'static str> { event_name_at(message, NodeId(0)) }

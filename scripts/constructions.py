@@ -7,10 +7,15 @@ Exit: 0 ok; 1 problem, drift or refusal; 2 tool error. Every answer says "eviden
   context ID                    one construction of the grammar texts, its digests, tests and state          (read-only)
                                 ID is `en/GROUP:NAME` (turns.txt and turns-2.txt are group `turns`) or a bare NAME;
                                 a bare NAME that several groups have is refused with the qualified IDs
-  validate                      the grammar texts and their include paths, and the semantic inputs            (read-only)
+  validate                      the grammar texts and their include paths, the semantic inputs, and two constructions
+                                of one group with the same sequence: different meanings are a conflict, the same a note (read-only)
   inventory [--source STEM] [--group meaning|direction]
                                 one object per construction: ID, file, line, means and recipe lines, direction,
                                 examples; --group adds `groups`: the IDs under each value of meaning or direction (read-only)
+  impact ID                     what refers to one construction: its means tag, recipe, template, prerequisites, rules,
+                                and the lines of crates/ and docs/dialogs that name it; UNKNOWN where it cannot tell (read-only)
+  audit --missing-proofs [--none-rows PATH]
+                                constructions with no example, no recipe, or `means none` not classified in PATH (read-only)
   register --check [--index P]  compare a derived index with the chart grammar (bare IDs)                     (read-only)
   new ID [--requires A,B] [--view TEXT] [--dry-run]
                                 write languages/en/drafts/ID.txt and nothing else; --dry-run prints it        (writes)
@@ -30,7 +35,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # `python -I` leaves the script folder off the path
-from constructions_kit import draft  # noqa: E402
+from constructions_kit import audit, draft, relations  # noqa: E402
 from constructions_kit.grammar import (GrammarError, ToolError, check_words, construction_digest,  # noqa: E402
                                        parse_grammar, read_text, requires_of, resolve, rule_warnings)
 from constructions_kit.sources import (LAB_FILE, affected_tests, discover, grammar_groups, load_groups,  # noqa: E402
@@ -82,12 +87,49 @@ def cmd_validate(root):
         warnings += [f"en/{g.name}: recursive rules {w}" for w in rule_warnings(g.refs)]
         for c in g.grammar.constructions:
             count[c["path"]] = count.get(c["path"], 0) + 1
+    conflicts, notes = relations.same_sequence(groups)
+    problems += conflicts
     for s in sources:
         report.append({"path": s["path"], "role": s["role"], "include_line": s["line"], "group": s["group"],
                        "constructions": count.get(s["path"], 0)})
     return {"ok": not problems, "command": "validate", "contract": CONTRACT, "evidence": "source-text",
-            "sources": report, "problems": problems, "warnings": warnings,
+            "sources": report, "problems": problems, "warnings": warnings, "notes": notes,
             "checked": CHECKED, "unchecked": UNCHECKED}, (1 if problems else 0)
+
+
+def cmd_impact(root, ident):
+    sources, problems = discover(root)
+    groups = load_groups(sources, problems)
+    problems += [p for g in groups.values() for p in g.problems()]
+    found = find(groups, ident)
+    head = {"command": "impact", "contract": INVENTORY_CONTRACT, "evidence": "source-text", "requested": ident}
+    if not found:
+        return {"ok": False, **head, "error": f"unknown construction ID {ident}", "problems": problems}, 1
+    if len(found) > 1:
+        return {"ok": False, **head, "error": f"construction name {ident} is in {len(found)} grammar groups: use one qualified ID",
+                "candidates": [qid for qid, _, _ in found], "problems": problems}, 1
+    qid, group, c = found[0]
+    return {"ok": not problems, **head, "id": qid, **relations.impact(root, groups, qid, group, c),
+            "problems": problems}, (1 if problems else 0)
+
+
+def cmd_audit(root, none_rows):
+    sources, problems = discover(root)
+    groups = load_groups(sources, problems)
+    problems += [p for g in groups.values() for p in g.problems()]
+    rows = None
+    if none_rows is not None and Path(none_rows).is_file():
+        rows = audit.read_none_rows(Path(none_rows))
+    findings, summary, count, unused = audit.missing_proofs(groups, rows)
+    notes = []
+    if none_rows is None:
+        notes.append("means none is not classified: no --none-rows file was given")
+    elif rows is None:
+        notes.append(f"means none is not classified: {none_rows} does not exist")
+    return {"ok": not findings and not problems, "command": "audit", "contract": INVENTORY_CONTRACT, "evidence": "source-text",
+            "check": "missing-proofs", "constructions": count, "summary": summary, "findings": findings,
+            "none_rows": none_rows, "none_rows_checked": rows is not None, "none_rows_unused": unused,
+            "notes": notes, "problems": problems}, (1 if findings or problems else 0)
 
 
 def cmd_context(root, ident):
@@ -209,6 +251,11 @@ def build_parser():
     inv = sub.add_parser("inventory", help="one object per construction, as JSON (read-only)")
     inv.add_argument("--source", default=None, help="only the grammar text of this stem (grammar, complex, questions, turns)")
     inv.add_argument("--group", default=None, choices=("meaning", "direction"), help="also list the IDs under each value")
+    imp = sub.add_parser("impact", help="what refers to one construction (read-only)")
+    imp.add_argument("id")
+    aud = sub.add_parser("audit", help="--missing-proofs: constructions without a proof of their meaning (read-only)")
+    aud.add_argument("--missing-proofs", action="store_true", required=True, help="no example, no recipe, or means none unclassified")
+    aud.add_argument("--none-rows", default=None, help="tab-separated rows classifying the means none constructions")
     new = sub.add_parser("new", help="write the draft languages/en/drafts/ID.txt (nothing else)")
     new.add_argument("id")
     new.add_argument("--requires", default="", help="comma-separated IDs of constructions this one needs")
@@ -232,6 +279,10 @@ def main(argv=None, out=sys.stdout):
             result, code = cmd_validate(root)
         elif args.command == "inventory":
             result, code = cmd_inventory(root, args.source, args.group)
+        elif args.command == "impact":
+            result, code = cmd_impact(root, args.id)
+        elif args.command == "audit":
+            result, code = cmd_audit(root, args.none_rows)
         elif args.command == "new":
             result, code = draft.cmd_new(root, args.id, args.requires, args.view, args.dry_run)
         elif args.check:

@@ -68,3 +68,72 @@ fn a_replacement_grammar_with_an_invalid_recipe_keeps_the_previous_grammar() {
     assert_eq!(load(ok), Ok(1));
     assert_eq!(with_grammar(|g| g.constructions().len()), Some(1));
 }
+
+/// Switches the one account per listener turn on for a test and off again after it.
+struct Account;
+impl Account {
+    fn on() -> Account {
+        super::search::set_turn_account(true);
+        Account
+    }
+}
+impl Drop for Account {
+    fn drop(&mut self) {
+        super::search::set_turn_account(false);
+    }
+}
+
+#[test]
+fn a_listener_turn_opens_one_account_only_when_the_switch_is_on() {
+    let (_, stop) = super::search::listener_turn(|| assert_eq!(turn_left(), None));
+    assert_eq!(stop, None, "off: one budget per search, as before");
+    let _on = Account::on();
+    let (_, stop) = super::search::listener_turn(|| assert!(turn_left().is_some(), "on: the read runs inside one account"));
+    assert_eq!(stop, None);
+    assert_eq!(turn_left(), None, "the account closes with the read");
+}
+
+#[test]
+fn a_listener_turn_gives_back_the_first_stop_of_its_account() {
+    let _on = Account::on();
+    let cut = SearchBudget { insertions: 1, ..SearchBudget::DEFAULT };
+    let (_, stop) = with_budget(cut, || {
+        super::search::listener_turn(|| {
+            let _ = read(LINE, &LanguageContext::everything());
+            let _ = read(LINE, &LanguageContext::everything());
+        })
+    });
+    assert_eq!(stop, Some(SearchStop::Insertions));
+}
+
+/// The reading taken must not depend on a watch: the readings noted beside the winner are searched as a diagnostic,
+/// which spends none of the turn's account (B03D). With the old code the watched run paid for them, and a later read of the
+/// same turn found the account empty.
+#[test]
+fn the_reading_taken_is_the_same_with_the_watch_on_and_off() {
+    let (first, _) = cost();
+    let b = SearchBudget { insertions: 2 * first.insertions + 1, ..SearchBudget::DEFAULT };
+    let cx = LanguageContext::everything();
+    let twice = |watched: bool| {
+        let watch = watched.then(Watching::open);
+        let out = turn(b, || (read(LINE, &cx), read(LINE, &cx), turn_stop()));
+        drop(watch);
+        out
+    };
+    let (quiet, watched) = (twice(false), twice(true));
+    assert!(quiet.0.is_some() && quiet.1.is_some(), "the account holds two reads");
+    assert_eq!(quiet, watched, "tracing only observes");
+}
+
+#[test]
+fn a_diagnostic_search_debits_nothing_from_the_turn() {
+    let b = SearchBudget::DEFAULT;
+    turn(b, || {
+        super::search::diagnostic(|| {
+            cost();
+        });
+        assert_eq!(turn_left(), Some(b), "observing is free");
+        cost();
+        assert_ne!(turn_left(), Some(b), "a semantic search pays");
+    });
+}

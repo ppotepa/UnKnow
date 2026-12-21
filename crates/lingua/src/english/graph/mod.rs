@@ -22,7 +22,7 @@ mod complete;
 mod meaning;
 mod noted;
 mod search;
-mod bind;
+pub(in crate::english) mod bind;
 
 pub use complete::complete;
 pub(super) use complete::near;
@@ -31,7 +31,7 @@ pub(super) use search::{tie_of, Watching};
 #[cfg(test)]
 pub(super) use search::with_budget;
 #[allow(unused_imports)]
-pub(crate) use search::{turn, turn_stop};
+pub(crate) use search::{listener_turn, set_turn_account, turn, turn_account, turn_stop};
 use noted::{run, run_alternatives};
 pub(in crate::english) use noted::{alternatives_noted, expectation_noted, parse_noted};
 use search::{budget, note, spend, watched};
@@ -253,6 +253,11 @@ pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<sup
 /// Notes the other readings the chart gives at the cost of the reading `read_with_gaps` takes, and the cause when it
 /// cannot list them all. The reading taken stays the same: only what stood beside it is no longer lost.
 fn note_ties(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winner: &Parse, reading: &Reading, message: &Message) {
+    // a diagnostic: it spends none of the turn's account, so the reading taken is the same with or without a watch
+    search::diagnostic(|| note_ties_in(g, text, words, cx, winner, reading, message));
+}
+
+fn note_ties_in(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winner: &Parse, reading: &Reading, message: &Message) {
     let out = run_alternatives(g, text, words);
     let (mut alts, _) = collect(g, &out.parses, words, text, cx, true);
     alts.retain(|alt| alt.cost == winner.penalty);
@@ -379,6 +384,8 @@ pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
                     }
                 }
                 Err(meaning::Fail::NoMeaning) => {}
+                // Readings that differ in meaning are a tie for the caller, not trouble of the line.
+                Err(meaning::Fail::Conflict(_)) => {}
             }
         }
         // A word is asked about only when the reader does not know it either and it is the only one: the chart's own

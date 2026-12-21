@@ -12,19 +12,47 @@
 //! meaning does not keep, such as the copula `x`), `require PATH = "a"|"b" [opt]` (alternatives; `opt` lets a missing
 //! path pass). Everything under a path the recipe walks must be covered by a `bind`, a `require` or an `ignore`; what
 //! is not covered makes the line no match, so a recipe reads exactly the shape it names.
+//!
+//! Round R2 added, still on the five keys the grammar crate keeps (`meaning bind fixed require ignore`):
+//! - `meaning ACT EVENT [neg] [t=past|now|fut|@PATH] [a=state|ong|done|hab|doneong] [m=may|can|must|should|intend]`:
+//!   the tense, aspect and modality of the event; `t=@x` takes the tense from the auxiliary under `x` (a form with the
+//!   feature `past` gives the past, any other the present).
+//! - `bind ROLE <- PATH : Ref` or `Ref(CLASS)`: the entity the words under the path say (a pronoun of the talk, a name, a
+//!   noun with its article), of the class when one is given; `: Word(CLASS)`: the word names a concept of that class.
+//! - `fixed ROLE = desc CONCEPT [given]`: a description for a filler ("somewhere known", "a thing", "the shut state").
+//! - `meaning ACT @PATH:FAMILY:past|base`: the event is that of the verb under the path, in that form, when its view is of
+//!   the family and carries every role of the recipe (the families table, `families.txt`).
+//! - `meaning ACT graph TEXT`: the MCL text of the nodes (`n0 Op Not n1 | n1 Ev ...`) with holes `n3 ?a`, `n3 ?g:Place`,
+//!   `n3 ?q:Quality` and `t:@x`, compiled once with the text parser of MCL and filled from captures (see bind_graph.rs).
+//! - `ignore` names a label, or the symbol of an item with no label (`Can`, `Do`); a literal word of a rule that no path
+//!   reads is a word of the pattern and is covered.
+//! A construction may keep its `means` beside the recipe: the older reader serves it when the native switch is off or the
+//! recipe does not match.
 
 use std::cell::Cell;
 
 use super::classes::Word;
 use crate::mcl::legend::{self, Class};
-use crate::mcl::{Act, Attrs, Certainty, Concept, Ent, Message, Node, NodeId, Role, Source};
+use crate::mcl::{Act, Certainty, Concept, Ent, Message, Node, NodeId, Role, Source};
+use ent::{AttrSpec, Reader, View};
+use graphs::GraphSpec;
 use grammar::{Capture, Construction, Grammar, Tree};
 
+#[path = "bind_ent.rs"]
+mod ent;
+#[path = "bind_graph.rs"]
+mod graphs;
 #[path = "bind_legacy.rs"]
 mod legacy;
 #[cfg(test)]
 #[path = "bind_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "bind_questions_tests.rs"]
+mod questions_tests;
+#[cfg(test)]
+#[path = "bind_none_tests.rs"]
+mod none_tests;
 
 thread_local! {
     /// Whether this thread reads constructions by their recipes (it does, by default).
@@ -67,6 +95,13 @@ pub(crate) enum Direction {
     Lossy,
 }
 
+/// What a path found in the words of a line.
+enum Found<'a> {
+    Missing,
+    No,
+    Words(&'a [Word]),
+}
+
 /// A role no capture fills.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Fixed {
@@ -74,6 +109,8 @@ enum Fixed {
     Speaker,
     Addressee,
     Asked,
+    /// A description of a concept, known to the hearer or not.
+    Desc(Concept, bool),
 }
 
 #[derive(Clone, Debug)]
@@ -81,6 +118,8 @@ struct Bind {
     role: Role,
     path: Vec<String>,
     classes: Vec<Class>,
+    /// A reader of words instead of a legend class: the bind says `Ref`, `Ref(CLASS)` or `Word(CLASS)`.
+    reader: Option<Reader>,
     opt: bool,
 }
 
@@ -95,13 +134,28 @@ struct Require {
 #[derive(Clone, Debug)]
 pub(crate) struct Recipe {
     act: Act,
-    event: Concept,
+    /// The event of the message; none when a view or a graph gives it.
+    event: Option<Concept>,
+    attrs: AttrSpec,
+    view: Option<View>,
+    graph: Option<GraphSpec>,
     negative: bool,
     fixed: Vec<(Role, Fixed)>,
     binds: Vec<Bind>,
     requires: Vec<Require>,
     ignore: Vec<String>,
     direction: Direction,
+}
+
+impl Recipe {
+    /// Every path the recipe reads: binds, requires, the auxiliary of a tense, a view and the holes of a graph.
+    fn paths(&self) -> Vec<&[String]> {
+        let mut out: Vec<&[String]> = self.binds.iter().map(|b| b.path.as_slice()).chain(self.requires.iter().map(|q| q.path.as_slice())).collect();
+        out.extend(self.attrs.aux());
+        out.extend(self.view.iter().map(|v| v.path.as_slice()));
+        out.extend(self.graph.iter().flat_map(|g| g.paths()));
+        out
+    }
 }
 
 const CLASSES: [Class; 13] = [
@@ -151,11 +205,15 @@ fn line_into(r: &mut Recipe, line: &str) -> Result<(), String> {
                 Some("opt") if it.next().is_none() => true,
                 Some(other) => return Err(format!("unexpected '{other}' after the classes")),
             };
-            let classes = names.split('|').map(|n| class_of(n).ok_or_else(|| format!("unknown class '{n}'"))).collect::<Result<Vec<_>, _>>()?;
+            let reader = ent::reader_of(names)?;
+            let classes = match reader {
+                Some(_) => Vec::new(),
+                None => names.split('|').map(|n| class_of(n).ok_or_else(|| format!("unknown class '{n}'"))).collect::<Result<Vec<_>, _>>()?,
+            };
             if r.binds.iter().any(|b| b.role == role) || r.fixed.iter().any(|(f, _)| *f == role) {
                 return Err(format!("role {} is filled twice", role.name()));
             }
-            r.binds.push(Bind { role, path: path_of(path)?, classes, opt });
+            r.binds.push(Bind { role, path: path_of(path)?, classes, reader, opt });
         }
         "fixed" => {
             let (role, what) = rest.split_once('=').ok_or("fixed needs 'ROLE = unknown|speaker|addressee|asked'")?;
@@ -165,7 +223,18 @@ fn line_into(r: &mut Recipe, line: &str) -> Result<(), String> {
                 "speaker" => Fixed::Speaker,
                 "addressee" => Fixed::Addressee,
                 "asked" => Fixed::Asked,
-                other => return Err(format!("'{other}' is not unknown, speaker, addressee or asked")),
+                other => {
+                    let mut it = other.split_whitespace();
+                    let (Some("desc"), Some(name)) = (it.next(), it.next()) else {
+                        return Err(format!("'{other}' is not unknown, speaker, addressee, asked or desc CONCEPT [given]"));
+                    };
+                    let concept = legend::concept(name).ok_or_else(|| format!("'{name}' is not a concept of the legend"))?;
+                    match it.next() {
+                        None => Fixed::Desc(concept, false),
+                        Some("given") if it.next().is_none() => Fixed::Desc(concept, true),
+                        Some(extra) => return Err(format!("unexpected '{extra}' after the description")),
+                    }
+                }
             };
             if r.binds.iter().any(|b| b.role == role) || r.fixed.iter().any(|(f, _)| *f == role) {
                 return Err(format!("role {} is filled twice", role.name()));
@@ -219,19 +288,35 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     if heads.len() > 1 {
         return Err(fault(heads[1], "a construction has one `meaning` line".to_string()));
     }
-    if !matches!(c.means.trim(), "" | "none") {
-        return Err(fault(head, format!("has `means {}` and `meaning`: a construction has one of them", c.means.trim())));
-    }
-    let mut words = c.semantics[head].split_whitespace().skip(1);
+    let line = c.semantics[head].trim();
+    let rest = line.strip_prefix("meaning").unwrap_or(line).trim();
+    let mut words = rest.split_whitespace();
     let act = words.next().and_then(Act::from_name).ok_or_else(|| fault(head, "meaning needs an act of MCL".to_string()))?;
     let name = words.next().ok_or_else(|| fault(head, "meaning needs an event".to_string()))?;
-    let event = legend::concept(name).filter(|e| legend::get(*e).is_some_and(|e| e.class == Class::Event)).ok_or_else(|| fault(head, format!("'{name}' is not an event of the legend")))?;
-    let negative = match words.next() {
-        None => false,
-        Some("neg") if words.next().is_none() => true,
-        Some(other) => return Err(fault(head, format!("unexpected '{other}' after the event"))),
+    let mut r = Recipe {
+        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false,
+        fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input,
     };
-    let mut r = Recipe { act, event, negative, fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input };
+    let mut tail: Vec<&str> = words.collect();
+    if name == "graph" {
+        let text = rest.split_once("graph").map_or("", |(_, t)| t).trim();
+        let graph = GraphSpec::compile(text, act).map_err(|why| fault(head, why))?;
+        r.graph = Some(graph);
+        tail.clear();
+    } else if let Some(view) = name.strip_prefix('@') {
+        r.view = Some(View::parse(view).map_err(|why| fault(head, why))?);
+    } else {
+        r.event = Some(legend::concept(name).filter(|e| legend::get(*e).is_some_and(|e| e.class == Class::Event)).ok_or_else(|| fault(head, format!("'{name}' is not an event of the legend")))?);
+    }
+    for word in tail {
+        match word {
+            "neg" => r.negative = true,
+            other => r.attrs.word(other).map_err(|why| fault(head, why))?,
+        }
+    }
+    if r.graph.is_some() && r.negative {
+        return Err(fault(head, "a graph says its own negation".to_string()));
+    }
     for (i, line) in c.semantics.iter().enumerate() {
         line_into(&mut r, line.trim()).map_err(|why| fault(i, why))?;
     }
@@ -268,7 +353,7 @@ pub(crate) fn check(g: &Grammar) -> Result<(), String> {
         let Some(r) = compile(c)? else { continue };
         let names = seq_names(&c.seq);
         let line_of = |what: &str| c.semantics.iter().position(|l| l.contains(what)).and_then(|i| c.semantics_lines.get(i)).copied().unwrap_or(0);
-        let firsts = r.binds.iter().map(|b| &b.path[0]).chain(r.requires.iter().map(|q| &q.path[0])).chain(r.ignore.iter());
+        let firsts = r.paths().into_iter().map(|p| &p[0]).chain(r.ignore.iter());
         for first in firsts {
             if !names.contains(first) {
                 return Err(format!("{}: line {}: '{first}' is no item of `seq {}`", c.name, line_of(first), c.seq));
@@ -291,8 +376,24 @@ fn token_of(tree: &Tree, n: usize) -> Option<usize> {
     tree.nodes.get(n)?.leaf.as_ref().map(|l| l.token)
 }
 
+/// The token of a leaf, or of the one leaf under a rule node (`Aux:x`); none for a node of several words.
+fn sole_token(tree: &Tree, n: usize) -> Option<usize> {
+    match tree.leaves(n).as_slice() {
+        [leaf] => token_of(tree, *leaf),
+        _ => None,
+    }
+}
+
 fn steps(path: &[String]) -> Vec<&str> {
     path.iter().map(String::as_str).collect()
+}
+
+/// The word of a literal of the pattern (a leaf that stands for no class and is no unknown word, such as the "the" of
+/// `"the" N:h`), when node `n` is one.
+fn literal_of<'a>(tree: &Tree, n: usize, words: &'a [Word]) -> Option<&'a str> {
+    let node = tree.nodes.get(n)?;
+    let leaf = node.leaf.as_ref().filter(|l| l.lex.is_none() && !l.unknown)?;
+    (node.label.is_none()).then(|| words[leaf.token].text.as_str())
 }
 
 /// A noun phrase a bind reaches: its concept and whether the hearer is held to know it.
@@ -314,7 +415,7 @@ fn phrase(b: &Bind, tree: &Tree, words: &[Word], at: usize) -> Option<Phrase> {
         };
         (at, owner)
     } else {
-        if tree.nodes[at].kids.iter().any(|&k| !matches!(tree.nodes[k].label.as_deref(), Some("h" | "d"))) {
+        if tree.nodes[at].kids.iter().any(|&k| !matches!(tree.nodes[k].label.as_deref(), Some("h" | "d")) && literal_of(tree, k, words).is_none()) {
             return None;
         }
         (tree.kid(at, "h")?, at)
@@ -324,16 +425,15 @@ fn phrase(b: &Bind, tree: &Tree, words: &[Word], at: usize) -> Option<Phrase> {
     if !b.classes.contains(&legend::get(concept)?.class) {
         return None;
     }
-    let det = tree.kid(owner, "d").and_then(|d| token_of(tree, d)).map(|t| words[t].text.as_str());
+    let det = tree.kid(owner, "d").and_then(|d| token_of(tree, d)).map(|t| words[t].text.as_str()).or_else(|| tree.nodes[owner].kids.iter().find_map(|&k| literal_of(tree, k, words)));
     Some(Phrase { concept, given: matches!(det, Some("the" | "that" | "this")) })
 }
 
 /// Whether every kid of every node the recipe walks through is named by it: a bind, a require, an ignore, or (under
 /// the root only) a leaf that is no item of its own (the words of the pattern, the end of the line).
-fn covered(r: &Recipe, tree: &Tree) -> bool {
-    let paths = r.binds.iter().map(|b| &b.path).chain(r.requires.iter().map(|q| &q.path));
+fn covered(r: &Recipe, tree: &Tree, words: &[Word]) -> bool {
     let (mut closed, mut named) = (vec![0usize], Vec::new());
-    for path in paths {
+    for path in r.paths() {
         for k in 1..=path.len() {
             let nodes = found(tree.capture(0, &steps(&path[..k])));
             if k < path.len() {
@@ -345,7 +445,9 @@ fn covered(r: &Recipe, tree: &Tree) -> bool {
     closed.iter().all(|&n| {
         tree.nodes[n].kids.iter().all(|&k| {
             let label = tree.nodes[k].label.as_deref();
-            named.contains(&k) || label.is_some_and(|l| r.ignore.iter().any(|i| i == l)) || (n == 0 && label.is_none() && tree.nodes[k].leaf.is_some())
+            let by_symbol = label.is_none() && r.ignore.iter().any(|i| *i == tree.nodes[k].sym);
+            named.contains(&k) || label.is_some_and(|l| r.ignore.iter().any(|i| i == l)) || by_symbol
+                || (n == 0 && label.is_none() && tree.nodes[k].leaf.is_some()) || literal_of(tree, k, words).is_some()
         })
     })
 }
@@ -356,19 +458,23 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     if r.direction == Direction::Output {
         return Lowered::Refused;
     }
-    if !covered(r, tree) {
+    if !covered(r, tree, words) {
         return Lowered::NoMatch;
     }
     for q in &r.requires {
         match tree.capture(0, &steps(&q.path)) {
             Capture::Missing if q.opt => {}
-            Capture::One(n) => match token_of(tree, n) {
+            Capture::One(n) => match sole_token(tree, n) {
                 Some(t) if q.words.iter().any(|w| *w == words[t].text) => {}
                 _ => return Lowered::NoMatch,
             },
             _ => return Lowered::NoMatch,
         }
     }
+    if let Some(g) = &r.graph {
+        return g.fill(tree, words);
+    }
+    let mut names: Vec<String> = Vec::new();
     let mut ents: Vec<Node> = Vec::new();
     let mut roles: Vec<(Role, NodeId)> = Vec::new();
     let mut lacking: Vec<Role> = Vec::new();
@@ -382,10 +488,20 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
             Fixed::Speaker => Ent::Speaker,
             Fixed::Addressee => Ent::Addressee,
             Fixed::Asked => Ent::Asked,
+            Fixed::Desc(concept, given) => Ent::Desc { concept: *concept, count: None, qualities: Vec::new(), of: None, given: *given },
         };
         push(*role, Node::En(ent), &mut ents);
     }
     for b in &r.binds {
+        if let Some(reader) = b.reader {
+            match ent::read(reader, &b.path, tree, words, &mut names) {
+                ent::Read::Got(e) => push(b.role, Node::En(e), &mut ents),
+                ent::Read::Missing if b.opt => {}
+                ent::Read::Missing => lacking.push(b.role),
+                ent::Read::No => return Lowered::NoMatch,
+            }
+            continue;
+        }
         match tree.capture(0, &steps(&b.path)) {
             Capture::Missing if b.opt => {}
             Capture::Missing => lacking.push(b.role),
@@ -401,10 +517,20 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
         return Lowered::Incomplete(lacking);
     }
     roles.sort_by_key(|(role, _)| *role);
-    let attrs = Attrs { negative: r.negative, ..Attrs::NONE };
-    let mut nodes = vec![Node::Ev { concept: r.event, roles, attrs }];
+    let used: Vec<Role> = roles.iter().map(|(role, _)| *role).collect();
+    let concept = match (r.event, &r.view) {
+        (Some(concept), _) => concept,
+        (None, Some(view)) => match view.event(&used, tree, words) {
+            Some(concept) => concept,
+            None => return Lowered::NoMatch,
+        },
+        (None, None) => return Lowered::NoMatch,
+    };
+    let Some(attrs) = r.attrs.resolve(r.negative, tree, words) else { return Lowered::NoMatch };
+    let mut nodes = vec![Node::Ev { concept, roles, attrs }];
     nodes.extend(ents);
-    let m = Message { act: r.act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty: Certainty::Sure, source: Source::None, nodes, names: Vec::new() };
+    let certainty = if matches!(r.act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else { Certainty::Sure };
+    let m = Message { act: r.act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty, source: Source::None, nodes, names };
     if m.validate().is_ok() {
         Lowered::Meaning(m.canonical())
     } else {

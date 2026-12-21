@@ -134,3 +134,33 @@ fn a_place_given_wins_over_the_place_of_the_context_and_none_leaves_it_to_the_co
         assert_eq!(read, expected, "the place of the listener is {settled}");
     }
 }
+
+/// Switches the one account per listener turn on for a test and off again after it.
+struct Account;
+impl Account {
+    fn on() -> Account {
+        crate::english::graph::set_turn_account(true);
+        Account
+    }
+}
+impl Drop for Account {
+    fn drop(&mut self) {
+        crate::english::graph::set_turn_account(false);
+    }
+}
+
+#[test]
+fn a_read_whose_turn_account_ran_out_keeps_no_turn_and_names_the_first_stop() {
+    use crate::english::graph::{with_budget, SearchBudget};
+    use crate::plan::{Gap, SearchStop, Standing};
+    let line = "I want to buy bread.";
+    let adapter = English::without_settings();
+    let cx = LanguageContext::everything();
+    let _on = Account::on();
+    let cut = SearchBudget { insertions: 1, ..SearchBudget::DEFAULT };
+    let (turns, _) = with_budget(cut, || adapter.read_english(line, &Context::default(), &cx));
+    assert!(turns.turns.is_empty(), "no deed from a read that ran out: {turns:?}");
+    assert_eq!(turns.gaps.first(), Some(&Gap::SearchLimit(0..line.len(), SearchStop::Insertions)), "{turns:?}");
+    assert!(turns.truncated);
+    assert_eq!(turns.standing(), Standing::Refused);
+}

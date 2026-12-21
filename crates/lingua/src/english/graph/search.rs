@@ -14,6 +14,10 @@ thread_local! {
     static BUDGET: Cell<SearchBudget> = const { Cell::new(SearchBudget::DEFAULT) };
     /// The account of the open [`turn`], if any: what is left for its searches, and the first stop met.
     static TURN: RefCell<Option<TurnBudget>> = const { RefCell::new(None) };
+    /// Whether a listener's read opens one account for the whole turn (see [`listener_turn`]); off keeps one budget per search.
+    static TURN_ACCOUNT: Cell<bool> = const { Cell::new(false) };
+    /// How many diagnostic scopes are open: a search made inside one observes, and spends none of the turn's account.
+    static DIAGNOSTIC: Cell<u32> = const { Cell::new(0) };
     /// What the searches of this thread noted while a [`Watching`] is open.
     static WATCH: RefCell<Watch> = const { RefCell::new(Watch { depth: 0, notes: Vec::new() }) };
 }
@@ -163,7 +167,6 @@ impl TurnBudget {
 /// Runs `f` with one shared account of work under `b`: every search started through `graph` inside it debits the
 /// account, a later search gets only what is left, and the first exhaustion is kept ([`turn_stop`]). Nested turns
 /// share the account of the outermost. Outside a turn each search has the thread's budget, as before.
-#[allow(dead_code)] // wired by the callers of a listener's turn
 pub(crate) fn turn<R>(b: SearchBudget, f: impl FnOnce() -> R) -> R {
     struct Close(bool);
     impl Drop for Close {
@@ -186,7 +189,6 @@ pub(crate) fn turn<R>(b: SearchBudget, f: impl FnOnce() -> R) -> R {
 }
 
 /// The first stop a search of the open turn met, when a turn is open and one search was cut.
-#[allow(dead_code)]
 pub(crate) fn turn_stop() -> Option<SearchStop> {
     TURN.with(|t| t.borrow().and_then(|t| t.stop))
 }
@@ -199,16 +201,66 @@ pub(super) fn turn_left() -> Option<SearchBudget> {
 
 /// The budgets of this thread's next search: what is left of the turn's account inside a turn, else the thread's own.
 pub(super) fn budget() -> SearchBudget {
+    if diagnostic_open() {
+        return BUDGET.with(Cell::get);
+    }
     TURN.with(|t| t.borrow().map(|t| t.left)).unwrap_or_else(|| BUDGET.with(Cell::get))
 }
 
 /// Debits the work of a finished search from the open turn's account (nothing outside a turn).
 pub(super) fn spend(work: SearchWork, cause: Option<Exhausted>) {
+    if diagnostic_open() {
+        return;
+    }
     TURN.with(|t| {
         if let Some(t) = t.borrow_mut().as_mut() {
             t.debit(work, cause);
         }
     });
+}
+
+fn diagnostic_open() -> bool {
+    DIAGNOSTIC.with(|d| d.get() > 0)
+}
+
+/// Runs `f` as a diagnostic: the searches it makes (the readings that stood beside the winner, for a watch) run under
+/// the thread's own budget and debit nothing from the turn's account, so that what the reader chooses does not depend
+/// on whether anybody watches (B03D). What they find is noted for the watch, never used to choose.
+pub(super) fn diagnostic<R>(f: impl FnOnce() -> R) -> R {
+    struct Close;
+    impl Drop for Close {
+        fn drop(&mut self) {
+            DIAGNOSTIC.with(|d| d.set(d.get().saturating_sub(1)));
+        }
+    }
+    DIAGNOSTIC.with(|d| d.set(d.get() + 1));
+    let _close = Close;
+    f()
+}
+
+/// Switches the one account per listener turn on or off for this thread (default off: one budget per search).
+pub(crate) fn set_turn_account(on: bool) {
+    TURN_ACCOUNT.with(|c| c.set(on));
+}
+
+/// Whether this thread opens one account per listener turn.
+pub(crate) fn turn_account() -> bool {
+    TURN_ACCOUNT.with(Cell::get)
+}
+
+/// Runs the primary read of a listener's turn. With [`set_turn_account`] on, every search of the read (the sentence
+/// chart, each composition child, completion and repair) debits one account that starts as the thread's budget, and
+/// the first stop met comes back with the result; the caller refuses any deed then. Off, `f` runs as it always did and
+/// there is no stop.
+pub(crate) fn listener_turn<R>(f: impl FnOnce() -> R) -> (R, Option<SearchStop>) {
+    if !turn_account() {
+        return (f(), None);
+    }
+    let b = BUDGET.with(Cell::get);
+    turn(b, || {
+        let out = f();
+        (out, turn_stop())
+    })
 }
 
 /// Runs `f` with the chart searching under `b` on this thread (a test injects a limit this way).

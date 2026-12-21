@@ -204,3 +204,28 @@ fn a_kept_promise_builds_trust_and_with_affect_off_nothing_happens() {
     let active = Pact { status: Status::Accepted, ..pact };
     assert!(!feel_pact(&mut cx, &active), "a pact still running is nothing to feel");
 }
+
+#[test]
+fn an_expired_offer_cannot_be_accepted_and_changes_nothing() {
+    let mut h = holdings();
+    let mut ledger = Ledger::default();
+    let o = offer(1);
+    assert_eq!(ledger.accept_at(&mut h, o.clone(), GameTime(101), &o), Err(Error::Expired));
+    assert_eq!((h[0].coins, ledger.pacts().len()), (20, 0), "no coin was held and no slot taken");
+    ledger.accept_at(&mut h, o.clone(), GameTime(100), &o).unwrap();
+    assert_eq!(h[0].coins, 10);
+}
+
+#[test]
+fn changed_terms_need_fresh_consent() {
+    let mut h = holdings();
+    let mut ledger = Ledger::default();
+    let agreed = offer(1);
+    let mut dearer = agreed.clone();
+    dearer.contributions = vec![Contribution { payer: PersonId(0), asset: Asset::Coins(15) }];
+    assert_eq!(ledger.accept_at(&mut h, dearer.clone(), GameTime(10), &agreed), Err(Error::Changed));
+    assert_eq!((h[0].coins, ledger.pacts().len()), (20, 0));
+    // Consent to the new terms is consent to those: they go through.
+    ledger.accept_at(&mut h, dearer.clone(), GameTime(10), &dearer).unwrap();
+    assert_eq!(h[0].coins, 5);
+}

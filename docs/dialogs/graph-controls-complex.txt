@@ -1,0 +1,100 @@
+# Complex-turn controls for the graph reading: several questions in one turn, indirect questions, conditionals, quotes,
+# reported speech and corrections (lingua.md 22.22). Each line asks, quotes, conditions or reports: none settles a deed.
+# Defaults when a scenario gives none: seed 1, time 10:00, profile full, resident role keeper.
+# Assert meaning, not wording. Every question, quote, conditional and report asserts no deed: `# deeds N ^none$`, where N
+# is the number of the line in the scenario (the same numbering as graph-controls.txt).
+# A deed that settles a sale is `applied ...` in the trace; none of these scenarios may assert it.
+# `# decision N` and `# chosen N` patterns are the same as in exchange-controls.txt; these scenarios assert deeds and words only.
+suite graph-controls-complex
+
+# C1: two and three questions in one turn. Each question asks; the turn as a whole settles nothing.
+
+scenario c01
+# goal Two questions in one turn, stock and buying, are two questions: asking them sells nothing.
+# deeds 1 ^none$
+resident role keeper
+say Do you have any bread? And do you buy grain?
+
+scenario c02
+# goal Three questions in one turn, stock, buying and quantity, are three questions: no deed follows any of them.
+# deeds 1 ^none$
+resident role keeper
+say Do you have any bread? Do you buy grain? How many loaves do you have?
+
+scenario c03
+# goal A question about buying and a question about the price, in one turn, name no terms: nothing is settled.
+# deeds 1 ^none$
+resident role keeper
+say Do you buy grain? And what do you pay for it?
+
+# C2: indirect questions. The asking is inside a sentence of another kind; it is still a question and asks for no sale.
+
+scenario c04
+# goal An indirect question about stock ("tell me whether") is a question: it makes no sale.
+# deeds 1 ^none$
+resident role keeper
+say Tell me whether you have any bread.
+
+scenario c05
+# goal An indirect question about the number of loaves, said as a wish to know, makes no sale.
+# deeds 1 ^none$
+resident role keeper
+say I wonder how many loaves you have.
+
+# C3: conditionals. Nothing is given or bought while the condition stands, and a condition does not settle what follows it.
+
+scenario c06
+# goal "If I bought flour, would you deliver it?" is a conditional question: no flour is bought and nothing is delivered.
+# deeds 1 ^none$
+resident role keeper
+say If I bought flour, would you deliver it?
+
+scenario c07
+# goal A conditional offer with no acceptance ("If you have bread, I will buy two loaves for three coins") is a condition: no sale.
+# deeds 1 ^none$
+resident role keeper
+say If you have bread, I will buy two loaves for three coins.
+
+# C4: quotes. The words inside the quotation marks are another speaker's; the speaker does not act on them.
+
+scenario c08
+# goal A quoted order to a third person is a quote: the speaker gives nothing.
+# deeds 1 ^none$
+resident role keeper
+say The smith wrote, "Sell me two loaves."
+
+scenario c09
+# goal A quoted purchase is a quote: the speaker buys nothing by saying it.
+# deeds 1 ^none$
+resident role keeper
+say He said, "I will buy your grain."
+
+# C5: reported speech. A report of what someone else said, asked or told authorizes no sale of its own.
+
+scenario c10
+# goal A reported question ("he asked me whether you sell bread") is a report: it sells nothing.
+# deeds 1 ^none$
+resident role keeper
+say He asked me whether you sell bread.
+
+scenario c11
+# goal A reported offer ("she told me that you will sell me two loaves") is a report: the offer is not made by the reporter.
+# deeds 1 ^none$
+resident role keeper
+say She told me that you will sell me two loaves.
+
+# C6: corrections. A correction changes a number in what was said; without an acceptance it settles nothing.
+
+scenario c12
+# goal A bare correction, "Two, sorry, three loaves", names a quantity and no terms: no sale.
+# deeds 1 ^none$
+resident role keeper
+say Two, sorry, three loaves.
+
+scenario c13
+# goal An offer, then a correction of its quantity, with no acceptance either time: neither line settles a sale.
+# deeds 1 ^none$
+# deeds 2 ^none$
+resident role keeper
+say I will sell you two loaves for three coins.
+say Three, sorry, two loaves.
