@@ -3,12 +3,15 @@
 //! Exit codes: 0 ok; 1 a problem in the package; 2 bad use or an unreadable file.
 
 mod args;
+mod catalogue;
 mod compile;
 mod constructions;
+mod coverage;
 mod filters;
 mod json;
 mod levels;
 mod package;
+mod pins;
 mod stats;
 mod validate;
 mod words;
@@ -44,6 +47,10 @@ fn run(parsed: args::Args) -> i32 {
         args::Command::Constructions(request) => {
             package::run_on(&dir, request.json(), |package| constructions::answer(package, &request))
         }
+        args::Command::Catalogue(request) => {
+            package::run_on(&dir, request.json(), |package| catalogue::answer(package, &request))
+        }
+        args::Command::Coverage(request) => coverage::run(&dir, &request),
         args::Command::Levels { json } => package::run_on(&dir, json, |package| Ok(levels::levels(package, json))),
         args::Command::Features { json } => package::run_on(&dir, json, |package| Ok(levels::features(package, json))),
     }

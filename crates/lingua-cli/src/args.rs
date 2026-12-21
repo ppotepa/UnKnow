@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
+use crate::catalogue;
 use crate::constructions;
+use crate::coverage;
 use crate::filters;
 use crate::words;
 
@@ -13,6 +15,9 @@ pub const USAGE: &str = concat!(
     "       LANG words show LEMMA | LANG words search TEXT                     (each with [--json])\n",
     "       LANG constructions list [--grammar NAME] [--level L] [--missing-meaning] [--missing-level] [--direction D]\n",
     "       LANG constructions show NAME                                       (each with [--json])\n",
+    "       LANG catalogue list [--level L] [--area A] [--mark read|written|composed=yes|no]\n",
+    "       LANG catalogue show ID                                             (each with [--json])\n",
+    "       LANG coverage [--level L] [--pins FILE] [--strict]                 (with [--json])\n",
     "       LANG levels [--json] | LANG features [--json]"
 );
 
@@ -28,6 +33,10 @@ pub enum Command {
     Words(words::Request),
     /// `constructions list|show`: the constructions of the grammars.
     Constructions(constructions::Request),
+    /// `catalogue list|show`: the rows of the catalogue of constructions.
+    Catalogue(catalogue::Request),
+    /// `coverage`: the catalogue's hand marks against the engine's recorded answers.
+    Coverage(coverage::Request),
     /// `levels`: the words and constructions at each level.
     Levels { json: bool },
     /// `features`: the classes, features and open classes of each grammar.
@@ -64,6 +73,8 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
         "stats" => Command::Stats { json: filters::json_only(options, "stats")? },
         "words" => Command::Words(words::parse(options)?),
         "constructions" => Command::Constructions(constructions::parse(options)?),
+        "catalogue" => Command::Catalogue(catalogue::parse(options)?),
+        "coverage" => Command::Coverage(coverage::parse(options)?),
         "levels" => Command::Levels { json: filters::json_only(options, "levels")? },
         "features" => Command::Features { json: filters::json_only(options, "features")? },
         other => return Err(format!("unknown command {other}")),
@@ -138,6 +149,17 @@ mod tests {
         assert!(parse(&argv(&["en", "constructions", "show"])).is_err());
         assert_eq!(parse(&argv(&["en", "levels", "--json"])).unwrap().command, Command::Levels { json: true });
         assert!(parse(&argv(&["en", "features", "--pos", "x"])).is_err());
+    }
+
+    #[test]
+    fn the_catalogue_and_coverage_commands_parse() {
+        let args = parse(&argv(&["en", "catalogue", "list", "--mark", "read=yes"])).unwrap();
+        assert!(matches!(args.command, Command::Catalogue(catalogue::Request::List { .. })));
+        assert!(parse(&argv(&["en", "catalogue"])).is_err());
+        assert!(parse(&argv(&["en", "catalogue", "show"])).is_err());
+        let args = parse(&argv(&["en", "coverage", "--strict"])).unwrap();
+        assert!(matches!(args.command, Command::Coverage(coverage::Request { strict: true, .. })));
+        assert!(parse(&argv(&["en", "coverage", "--pins"])).is_err());
     }
 
     #[test]
