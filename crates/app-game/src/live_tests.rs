@@ -124,7 +124,7 @@ fn a_quick_player_gets_an_answer_and_the_next_wait_is_shorter() {
     assert!(c.reply.is_some_and(|a| a != talk::Act::Refuse), "{:?}", c.reply);
     let w = g.life.waiting().unwrap();
     assert_eq!((w.lines, w.mood), (1, Mood::Attending));
-    assert_eq!(w.length, (length * 85 / 100).max(town::wait::FLOOR));
+    assert_eq!(w.length, (length * town::wait::SHRINK / 100).max(town::wait::FLOOR));
 }
 
 #[test]

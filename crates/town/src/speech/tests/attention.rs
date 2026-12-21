@@ -6,6 +6,10 @@ fn focus_helps_the_next_turn_and_memory_keeps_that_turns_attention() {
     let run = |focus| {
         let mut f = at_the_counter(1);
         f.life.set_organic(crate::features::Organic { focus, listening: true, ..memory_on() });
+        // A host at the counter serves, so it is not busy; an anxious one keeps the level off the ceiling.
+        let mut tension = f.sim.tension(f.host);
+        tension.anxiety = kernel::Unit(65535);
+        f.sim.set_tension(f.host, tension);
         let _ = asked(&mut f, "Do you have bread?");
         let first = f.life.chat.engagement_of(f.host, f.visitor).unwrap();
         let _ = asked(&mut f, "How much is the bread?");
@@ -24,6 +28,7 @@ fn focus_helps_the_next_turn_and_memory_keeps_that_turns_attention() {
 fn a_recent_understood_topic_returns_to_attention_after_an_interruption() {
     let mut f = at_the_counter(1);
     f.life.set_organic(crate::features::Organic { focus: false, ..conversation_on() });
+    f.life.living_mut().expect("living").set_hunger(f.host, 75);
     let bread = "Do you have bread?";
     assert!(asked(&mut f, bread).contains("bread") || f.life.chat.memory.of(f.host).iter().any(|r| r.kind == crate::memory::Kind::Move));
     assert!(asked(&mut f, "Where is the well?").contains("well"));
