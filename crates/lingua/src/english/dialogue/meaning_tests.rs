@@ -179,7 +179,7 @@ fn the_recipes_of_the_dialogue_grammar_compile_and_name_real_constructions() {
     let done = recipes::all();
     assert!(done.faults.is_empty(), "every recipe of the turns is sound: {:#?}", done.faults);
     assert_eq!(done.recipes.len(), grammar().constructions().len());
-    assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 140);
+    assert_eq!(done.recipes.iter().filter(|r| r.is_some()).count(), 144);
 }
 
 #[test]
