@@ -146,7 +146,7 @@ fn no_trade_or_job_act_exists_only_in_the_interface() {
         let typed = match kind {
             K::BrowseWares => matches!(read_line("Do you have any spears?", None), Some(TypedTrade::Wares { .. })),
             K::Trade => matches!(read_line("I'll take three loaves.", None), Some(TypedTrade::Buy { count: 3, .. })),
-            K::OfferItem => matches!(read_line("I will sell this hide.", None), Some(TypedTrade::Sell { .. })),
+            K::OfferItem => matches!(read_line("I would like to sell this hide.", None), Some(TypedTrade::Sell { .. })),
             K::AskForWork => read_work("Do you have any jobs for me?", None) == Some(TypedWork::Ask),
             K::Talk => !lingua::english::LanguageEngine::analyze(&lingua::english::Engine, "Hello.", &lingua::english::LanguageContext::everything()).readings.is_empty(),
             K::Inspect => !lingua::english::LanguageEngine::analyze(&lingua::english::Engine, "Show me what you carry.", &lingua::english::LanguageContext::everything()).readings.is_empty(),

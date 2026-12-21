@@ -50,7 +50,7 @@ pub use said::claim_from;
 pub use society::{hears, Exchange, Flow, Moment, Persona, Situation, Society};
 pub use taste::{kind_of, suspicion_score, GiftAppraisal, GiftContext, Reason, TasteKind, Tastes, MAX_TASTES};
 pub use town::{impression, Rumour, Town};
-pub use trade::{ask, ask_lot, bid, bid_lot, coins_due, give_way, settle_lot, Deal, Haggle, Lot, Refusal, Reply, DISTRUST, LOT_LINES};
+pub use trade::{ask, ask_lot, bid, bid_lot, coins_due, give_way, lot_floor, settle_lot, Deal, Haggle, Lot, Refusal, Reply, DISTRUST, LOT_LINES};
 
 /// A mind that decides. `Rules` is the hand-written one; a trained network can
 /// stand behind the same trait later.

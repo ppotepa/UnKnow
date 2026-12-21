@@ -113,19 +113,28 @@ fn percent_of(sum: u64, pct: u32) -> u32 {
     ((sum * pct as u64 + 50) / 100).clamp(1, u32::MAX as u64) as u32
 }
 
-/// The keeper's asking price for a lot: the sum of `ask` per line, less the lot discount (3 to 4
-/// units 95%, 5 or more 90%, rounded half up). `None` if the lines do not make a lot or any line is refused.
+/// The keeper's asking price for a lot: the sum of `ask` per line, with no discount. This is the
+/// price the exchange (`Rules`' `trade`) accepts line by line, so it is the price shown by default.
+/// `None` if the lines do not make a lot or any line is refused.
 pub fn ask_lot(lines: &[(Item, u16)], held: &Holdings, toward: Relation, mood: Tension) -> Option<u32> {
     if !lines_fit(lines, false) {
         return None;
     }
     let mut sum = 0u64;
-    let mut units = 0u32;
     for &(item, n) in lines {
         sum += ask(item, n, held.count(item), toward, mood)? as u64;
-        units += n as u32;
     }
-    Some(percent_of(sum, lot_discount(units)))
+    Some(sum.clamp(1, u32::MAX as u64) as u32)
+}
+
+/// The lowest price a keeper may concede for a lot through the haggle: `ask_lot` less the lot
+/// discount (3 to 4 units 95%, 5 or more 90%, rounded half up, never under one coin, never above
+/// the ask). A concession, not a price on show: a lot sells under its asks only by this floor, which
+/// the haggle (`Haggle`) reaches and the exchange has the last word over. `None` as `ask_lot`.
+pub fn lot_floor(lines: &[(Item, u16)], held: &Holdings, toward: Relation, mood: Tension) -> Option<u32> {
+    let ask = ask_lot(lines, held, toward, mood)?;
+    let units: u32 = lines.iter().map(|&(_, n)| n as u32).sum();
+    Some(percent_of(ask as u64, lot_discount(units)).min(ask))
 }
 
 /// The bid for a lot the keeper buys: the sum of `bid` per line, no discount. `None` if the lines
@@ -282,17 +291,19 @@ mod tests {
     }
 
     #[test]
-    fn a_lot_of_three_costs_five_percent_less_than_three_singles() {
+    fn a_lot_is_asked_at_the_sum_and_conceded_at_the_floor() {
         let (r, calm) = (Relation::STRANGER, Tension::ZERO);
         let stock = held(&[(Item::Spear, 6)], 0);
         let sum = ask(Item::Spear, 3, 6, r, calm).unwrap() as u64;
-        let lot3 = ask_lot(&[(Item::Spear, 3)], &stock, r, calm).unwrap();
-        assert_eq!(lot3, ((sum * 95 + 50) / 100).max(1) as u32);
-        assert!(lot3 <= sum as u32, "{lot3} {sum}");
-        // One or two units pay the sum, five or more a tenth less.
-        assert_eq!(ask_lot(&[(Item::Spear, 2)], &stock, r, calm), ask(Item::Spear, 2, 6, r, calm));
+        assert_eq!(ask_lot(&[(Item::Spear, 3)], &stock, r, calm), Some(sum as u32), "no discount on show");
+        let floor3 = lot_floor(&[(Item::Spear, 3)], &stock, r, calm).unwrap();
+        assert_eq!(floor3, ((sum * 95 + 50) / 100).max(1) as u32);
+        assert!(floor3 <= sum as u32, "{floor3} {sum}");
+        // One or two units concede nothing, five or more a tenth.
+        assert_eq!(lot_floor(&[(Item::Spear, 2)], &stock, r, calm), ask(Item::Spear, 2, 6, r, calm));
         let five = ask(Item::Spear, 5, 6, r, calm).unwrap() as u64;
-        assert_eq!(ask_lot(&[(Item::Spear, 5)], &stock, r, calm), Some(((five * 90 + 50) / 100).max(1) as u32));
+        assert_eq!(lot_floor(&[(Item::Spear, 5)], &stock, r, calm), Some(((five * 90 + 50) / 100).max(1) as u32));
+        assert_eq!(lot_floor(&[], &stock, r, calm), None);
     }
 
     #[test]

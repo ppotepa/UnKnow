@@ -70,6 +70,13 @@ pub fn classify(act: Act, content: Option<&Content>) -> Option<TypedTrade> {
         }
         // "I would like to sell this hide."
         (Act::Assert | Act::Request | Act::Offer | Act::Promise, Concept::Sell) if c.agent == Arg::Speaker => Some(TypedTrade::Sell { item: kind_in(c) }),
+        // "I would like to sell this hide.", "I want to sell this hide.": a wish of the speaker whose wished deed is selling
+        // (the reader puts the deed in `thing` and the goods in `patient`) is the offer to sell.
+        (Act::Assert | Act::Request, Concept::Want | Concept::Need)
+            if c.agent == Arg::Speaker && c.inner_agent == Arg::None && matches!(&c.thing, Arg::Thing { concept: Concept::Sell, .. }) =>
+        {
+            Some(TypedTrade::Sell { item: item_of(&c.patient) })
+        }
         // "I'll give you eighteen.", "Can you do fifteen?", "Make it fifteen.": a sum the speaker would pay.
         (Act::Promise | Act::Offer | Act::Propose, Concept::Give | Concept::Pay) if c.agent == Arg::Speaker => c.coins.map(|coins| TypedTrade::Sum { coins }),
         // "Too dear.": the price of a thing the speaker would buy is refused.
@@ -197,6 +204,17 @@ mod tests {
     fn a_wrong_item_is_asked_again_not_guessed() {
         // "the zorbleberries" is no kind of item: the act is read, the kind is none, and the game asks which.
         assert!(matches!(read_line("I'll take the zorbleberries.", None), Some(TypedTrade::Buy { item: None, .. }) | None));
+    }
+
+    #[test]
+    fn a_wish_to_sell_is_the_offer_to_sell() {
+        let hide = Some(TypedTrade::Sell { item: Some(Item::Hide) });
+        assert_eq!(read("I would like to sell this hide."), hide);
+        assert_eq!(read("I want to sell this hide."), hide);
+        assert_eq!(read("I will sell this hide."), hide);
+        // a wish to buy, or another's wish to sell, is no offer to sell
+        assert_ne!(read("I want to buy this hide."), hide);
+        assert_eq!(read("I don't want to sell this hide."), None);
     }
 
     #[test]

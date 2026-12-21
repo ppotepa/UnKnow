@@ -28,21 +28,61 @@ fn count(g: &mut Game, n: u16) {
 }
 
 #[test]
-fn the_window_cart_prices_a_lot_with_the_lot_discount() {
+fn the_window_cart_prices_a_lot_at_the_asks_and_the_discount_is_the_haggle_floor() {
     let (mut g, keeper) = market(&[(Item::Bread, 6), (Item::Hide, 6)]);
     g.choose(Pick::Ware(Item::Bread, false));
     count(&mut g, 3);
     assert_eq!(g.lot_lines(), vec![(Item::Bread, 3)]);
     let (toward, _) = g.soc.standing(keeper, g.player);
     let sum = ask(Item::Bread, 3, 6, toward, g.sim.mood()).unwrap() as u64;
-    let lot = g.lot_fair(keeper, &g.lot_lines(), false).unwrap();
-    assert_eq!(lot, ((sum * 95 + 50) / 100).max(1) as u32, "three units cost five percent less");
-    // A second line joins the cart and the lot is priced whole, under the sum of its lines.
+    assert_eq!(g.lot_fair(keeper, &g.lot_lines(), false), Some(sum as u32), "no discount on show");
+    assert_eq!(g.lot_floor_of(keeper, &g.lot_lines()), Some(((sum * 95 + 50) / 100).max(1) as u32), "three units concede five percent");
+    // A second line joins the cart and the lot is priced at the sum of its lines.
     assert!(g.lot_add());
     g.choose(Pick::Ware(Item::Hide, false));
     assert_eq!(g.lot_lines().len(), 2);
     let alone = g.lot_fair(keeper, &[(Item::Hide, 1)], false).unwrap() + g.lot_fair(keeper, &[(Item::Bread, 3)], false).unwrap();
-    assert!(g.lot_total() <= alone, "{} against {alone}", g.lot_total());
+    assert_eq!(g.lot_total(), alone);
+    // The haggle can reach under it, by the floor, no further than the discount allows.
+    let h = g.new_haggle(keeper, alone, g.lot_floor_of(keeper, &g.lot_lines()).unwrap());
+    assert!(h.floor <= alone && h.floor >= g.lot_floor_of(keeper, &g.lot_lines()).unwrap().min(h.floor));
+}
+
+#[test]
+fn a_lot_split_puts_the_whole_difference_on_the_dearest_line() {
+    let (mut g, keeper) = market(&[(Item::Bread, 6), (Item::Hide, 6)]);
+    g.choose(Pick::Ware(Item::Bread, false));
+    count(&mut g, 3);
+    assert!(g.lot_add());
+    g.choose(Pick::Ware(Item::Hide, false));
+    let lines = g.lot_lines();
+    let asks: Vec<u32> = lines.iter().map(|&(i, n)| g.lot_fair(keeper, &[(i, n)], false).unwrap()).collect();
+    let sum: u32 = asks.iter().sum();
+    let (parts, lead) = g.lot_split(keeper, &lines, sum - 1, false);
+    assert_eq!(parts.iter().sum::<u32>(), sum - 1);
+    for (i, (&p, &a)) in parts.iter().zip(&asks).enumerate() {
+        assert!(i == lead || p == a, "line {i}: {p} against {a}");
+    }
+    assert_eq!(asks[lead], *asks.iter().max().unwrap());
+}
+
+#[test]
+fn a_lot_the_exchange_refuses_on_price_moves_nothing() {
+    let (mut g, keeper) = market(&[(Item::Bread, 6), (Item::Hide, 6)]);
+    g.choose(Pick::Ware(Item::Bread, false));
+    count(&mut g, 3);
+    assert!(g.lot_add());
+    g.choose(Pick::Ware(Item::Hide, false));
+    let total = g.lot_total();
+    let (purse, mine, theirs) = (g.life.coins(&g.soc, g.player), g.soc.goods[g.player.index()], g.soc.goods[keeper.index()]);
+    // A price far under the asks: the lead line is refused first, or the whole lot goes through; never a part.
+    g.bargain(total / 3, false);
+    let moved = g.soc.goods[g.player.index()] != mine;
+    if moved {
+        assert!(g.conv.as_ref().is_none_or(|c| c.cart == Cart::default()));
+    } else {
+        assert_eq!((g.life.coins(&g.soc, g.player), g.soc.goods[keeper.index()]), (purse, theirs));
+    }
 }
 
 #[test]
@@ -98,13 +138,6 @@ fn buying_moves_goods_and_coins_in_the_ledger() {
     assert_eq!(g.life.coins(&g.soc, g.player), purse - total);
     assert_eq!(g.soc.goods[keeper.index()].count(Item::Bread), 2);
     assert!(g.conv.as_ref().unwrap().cart == Cart::default());
-}
-
-#[test]
-fn an_apportioned_total_adds_up_and_keeps_each_line_under_its_weight() {
-    assert_eq!(apportion(9, &[6, 4]).iter().sum::<u32>(), 9);
-    assert!(apportion(9, &[6, 4]).iter().zip([6, 4]).all(|(a, w)| *a <= w));
-    assert_eq!(apportion(10, &[5]), vec![10]);
 }
 
 #[test]

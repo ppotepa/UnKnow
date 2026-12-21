@@ -1,33 +1,17 @@
 //! The lot on the table in a trade: the lines of the cart, the price of the whole, the goods the player
 //! gives in part payment, the haggle over the price, and how the lot is carried out. The engine's exchange
 //! carries one item for one price (`overmind::Deal`), so a lot of several lines is checked whole first
-//! (`overmind::settle_lot` on copies of the holdings) and then run as one exchange for each line, the
-//! swap first.
+//! (`overmind::settle_lot` on copies of the holdings) and then run as one exchange for each line.
+//! The price on show is the sum of the keeper's asks, the one the exchange accepts line by line; the lot
+//! discount (`overmind::lot_floor`) is a concession reached only by the haggle. Whatever differs from the
+//! sum is laid on one lead line, put first, so that if the exchange refuses it nothing has moved.
 
 use super::*;
 use crate::converse::{Cart, Stage};
-use overmind::{ask_lot, bid_lot, coins_due, give_way, settle_lot, Haggle, Refusal, Reply, LOT_LINES};
+use overmind::{ask_lot, bid_lot, coins_due, give_way, lot_floor, settle_lot, Haggle, Refusal, Reply, LOT_LINES};
 use town::commerce::reserved;
 use world::items::Holdings;
 use world::Skill;
-
-/// `total` shared among lines in proportion to `weights`, in whole coins that add up to `total`. A line
-/// is filled up to its own weight before any line is made to take more, so a total at or under the
-/// sum of the weights never puts a line above its weight.
-pub(crate) fn apportion(total: u32, weights: &[u32]) -> Vec<u32> {
-    let sum: u64 = weights.iter().map(|&w| w as u64).sum::<u64>().max(1);
-    let mut out: Vec<u32> = weights.iter().map(|&w| (total as u64 * w as u64 / sum) as u32).collect();
-    let mut rest = total - out.iter().sum::<u32>();
-    for (o, &w) in out.iter_mut().zip(weights) {
-        let add = rest.min(w.saturating_sub(*o));
-        *o += add;
-        rest -= add;
-    }
-    if let Some(last) = out.last_mut() {
-        *last += rest;
-    }
-    out
-}
 
 /// What the player reads when a lot cannot be settled.
 pub(crate) fn lot_refusal(r: Refusal) -> String {
@@ -82,7 +66,8 @@ impl Game {
         lines
     }
 
-    /// What the keeper wants for the lines, with the lot discount (what they pay, when the player sells).
+    /// What the keeper wants for the lines, the sum of their asks with no discount (what they pay, when the
+    /// player sells).
     pub(crate) fn lot_fair(&self, keeper: PersonId, lines: &[(Item, u16)], selling: bool) -> Option<u32> {
         let (toward, _) = self.soc.standing(keeper, self.player);
         let mood = self.sim.mood();
@@ -95,8 +80,14 @@ impl Game {
         }
     }
 
+    /// The lowest the keeper may come down to for the lines, the lot discount (buying only).
+    pub(crate) fn lot_floor_of(&self, keeper: PersonId, lines: &[(Item, u16)]) -> Option<u32> {
+        let (toward, _) = self.soc.standing(keeper, self.player);
+        lot_floor(lines, &self.shown_stock(keeper), toward, self.sim.mood())
+    }
+
     /// The coins offered for the whole lot: the line being edited at its own offer, the other lines at
-    /// what the keeper asks for them with the discount.
+    /// what the keeper asks for them.
     pub(crate) fn lot_total(&self) -> u32 {
         let Some(c) = &self.conv else { return 0 };
         let line = c.deal.filter(|_| open(c));
@@ -138,21 +129,29 @@ impl Game {
         swap.iter().map(|&(i, n)| self.swap_coins(keeper, i, n).unwrap_or(0)).fold(0, u32::saturating_add)
     }
 
-    /// The lot's total split among its lines in proportion to what each would fetch alone.
-    fn lot_split(&self, keeper: PersonId, lines: &[(Item, u16)], total: u32, selling: bool) -> Vec<u32> {
+    /// The lot's total split among its lines: every line but the lead at exactly what the keeper asks (or
+    /// bids) for it alone, which the exchange cannot refuse on price, and the lead, the dearest line, at
+    /// what is left. Returns the parts and the lead's index; the lead's part is 0 when the total does not
+    /// cover the others.
+    fn lot_split(&self, keeper: PersonId, lines: &[(Item, u16)], total: u32, selling: bool) -> (Vec<u32>, usize) {
         let (toward, _) = self.soc.standing(keeper, self.player);
         let mood = self.sim.mood();
         let held = &self.soc.goods[keeper.index()];
         let stock = self.shown_stock(keeper);
         let trade = &self.soc.trades[keeper.index()];
-        let weights: Vec<u32> = lines
+        let mut parts: Vec<u32> = lines
             .iter()
             .map(|&(item, n)| {
                 let w = if selling { bid(item, n, held.count(item), wanted_by(trade, item), toward, mood) } else { ask(item, n, stock.count(item), toward, mood) };
                 w.unwrap_or(item.base() * n as u32).max(1)
             })
             .collect();
-        apportion(total, &weights)
+        let lead = (0..parts.len()).rev().max_by_key(|&i| parts[i]).unwrap_or(0);
+        let rest: u64 = parts.iter().enumerate().filter(|&(i, _)| i != lead).map(|(_, &p)| p as u64).sum();
+        if let Some(p) = parts.get_mut(lead) {
+            *p = (total as u64).saturating_sub(rest).min(u32::MAX as u64) as u32;
+        }
+        (parts, lead)
     }
 
     /// Checks the lot against both holdings, the swap and the purse, changing nothing.
@@ -241,10 +240,11 @@ impl Game {
         }
     }
 
-    /// A haggle for a lot the keeper asks `fair` for. How far the keeper gives way is estimated from the
+    /// A haggle for a lot the keeper asks `fair` for. The lot discount is the keeper's concession, so the
+    /// floor is the lower of the contest's and `lot_floor`. How far the keeper gives way is estimated from the
     /// player's charm against the keeper's wits (the exchange's own contest is not known beforehand); their
     /// patience, three to six offers, from their steadiness. The exchange still has the last word.
-    fn new_haggle(&self, keeper: PersonId, fair: u32) -> Haggle {
+    fn new_haggle(&self, keeper: PersonId, fair: u32, lot_floor: u32) -> Haggle {
         let (me, them) = (self.soc.people[self.player.index()].sheet, self.soc.people[keeper.index()].sheet);
         let edge = me.skill(Skill::Charm) as i32 - them.attribute(Attribute::Wits) as i32 * 5;
         let outcome = if edge >= 25 {
@@ -255,7 +255,9 @@ impl Game {
             talk::Outcome::Holds
         };
         let patience = 3 + (them.attribute(Attribute::Nerve).min(9) as u32 * 3 / 9) as u8;
-        Haggle::new(fair, give_way(outcome), patience)
+        let mut h = Haggle::new(fair, give_way(outcome), patience);
+        h.floor = h.floor.min(lot_floor.max(1)).min(fair);
+        h
     }
 
     /// The player puts the lot to the keeper for `total` coins. As a haggle (buying), the keeper's haggle
@@ -281,7 +283,7 @@ impl Game {
             }
             return;
         };
-        let mut h = self.conv.as_ref().and_then(|c| c.haggle).unwrap_or_else(|| self.new_haggle(keeper, fair));
+        let mut h = self.conv.as_ref().and_then(|c| c.haggle).unwrap_or_else(|| self.new_haggle(keeper, fair, self.lot_floor_of(keeper, &lines).unwrap_or(fair)));
         let reply = h.respond(total);
         if let Reply::Counter(k) = reply {
             self.lot_set_total(k);
@@ -306,8 +308,9 @@ impl Game {
     }
 
     /// Carries out the lot on the table at its total, after checking the whole of it: one exchange for each
-    /// line (the swap first, which the keeper pays for at their bid). A line the exchange refuses stops the
-    /// rest, and the toast says that only part was settled. True when every line went through.
+    /// line, the lead line first (see `lot_split`), the swap paid for at the keeper's bid. A refused lead line
+    /// leaves the lot on the table with nothing moved; any other refusal stops the rest and the toast says
+    /// that only part was settled. True when every line went through.
     pub(crate) fn settle_bargain(&mut self, tone: Tone) -> bool {
         self.lot_promote();
         let Some((keeper, deal)) = self.conv.as_ref().and_then(|c| c.deal.map(|d| (c.who, d))) else { return false };
@@ -319,21 +322,31 @@ impl Game {
             self.say_toast(lot_refusal(r));
             return false;
         }
-        let parts = self.lot_split(keeper, &lines, total, selling);
-        if lines.len() > 1 && parts.contains(&0) {
+        let (parts, lead) = self.lot_split(keeper, &lines, total, selling);
+        if parts.get(lead) == Some(&0) || (lines.len() > 1 && parts.contains(&0)) {
             self.say_toast("That is too little for the lot.".to_string());
             return false;
         }
-        let mut steps: Vec<Deal> = Vec::new();
+        let (seller, buyer) = if selling { (self.player, keeper) } else { (keeper, self.player) };
+        let line = |i: usize| Deal { seller, buyer, item: lines[i].0, count: lines[i].1, coins: parts[i] };
+        let mut swaps: Vec<Deal> = Vec::new();
         for &(item, n) in &swap {
             if let Some(coins) = self.swap_coins(keeper, item, n) {
-                steps.push(Deal { seller: self.player, buyer: keeper, item, count: n, coins });
+                swaps.push(Deal { seller: self.player, buyer: keeper, item, count: n, coins });
             }
         }
-        let (seller, buyer) = if selling { (self.player, keeper) } else { (keeper, self.player) };
-        for (&(item, count), &coins) in lines.iter().zip(&parts) {
-            steps.push(Deal { seller, buyer, item, count, coins });
+        // The lead line carries every coin by which the lot differs from the asks, so the exchange can refuse
+        // only it: it goes first, before anything has moved, unless the purse needs the swap's coins.
+        let needs_swap = !selling && !swaps.is_empty() && self.life.coins(&self.soc, self.player) < parts[lead];
+        let mut steps: Vec<Deal> = Vec::new();
+        if needs_swap {
+            steps.extend(swaps.iter().copied());
         }
+        steps.push(line(lead));
+        if !needs_swap {
+            steps.extend(swaps.iter().copied());
+        }
+        steps.extend((0..lines.len()).filter(|&i| i != lead).map(line));
         let all = steps.len();
         let mut done = 0;
         for step in steps {
@@ -345,6 +358,13 @@ impl Game {
             let made = self.make_offer(step, tone);
             let moved = if step.buyer == self.player { mine(self) > before } else { mine(self) < before };
             if !(made && moved) {
+                if done == 0 && step == line(lead) && !needs_swap {
+                    // Nothing moved: the lot stays on the table.
+                    if self.conv.as_ref().is_some_and(|c| c.stage != Stage::Over) {
+                        self.say_toast("They will not take that for the lot.".to_string());
+                    }
+                    return false;
+                }
                 break;
             }
             done += 1;
