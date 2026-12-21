@@ -1,0 +1,76 @@
+//! What the one who answers is afraid of: a kind of beast it holds a belief of harm by while it is uneasy
+//! (`Me::uneasy`), and a kind the world's files call dangerous when its character is fearful (`Me::fearful`).
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::mcl::{edit, legend, Ent, Node};
+use lingua::say::{Np, Say};
+use world::Stuff;
+use worldgraph::{graph, Named};
+
+use super::{keep, Cx};
+
+/// The weight of `danger:dangerous` in the world's files from which a kind is dangerous.
+pub(super) const DANGEROUS_AT: u8 = 60;
+
+/// The concept of the beast of a world code (`world::social::beast`), when the language has it.
+fn beast_concept(code: u8) -> Option<Concept> {
+    match edit::beast(code) {
+        edit::Val::Node(Node::En(Ent::Desc { concept, count: None, .. })) => lingua::concepts::from_mcl(concept),
+        _ => None,
+    }
+}
+
+/// How dangerous the world's files make a kind: the weight of `danger:dangerous` of its entry (`legend <Name> = <entry>`).
+fn danger_of(kind: Concept) -> u8 {
+    let g = graph();
+    match g.named("legend", legend::name_of(kind.mcl())) {
+        Some(Named::Concept(entry)) => g.w(entry, "danger:dangerous"),
+        _ => 0,
+    }
+}
+
+/// The kind of beast a held belief says harmed someone or something: a deed of the beast, or its ruin of the fields or the stores.
+pub(super) fn harm_by(h: &know::Held) -> Option<u8> {
+    let gist = h.claim.gist();
+    let world::Who::Beast(code) = gist.agent else { return None };
+    (gist.mode == world::Stance::Fact && (h.claim.gravity() > 0 || matches!(gist.thing, Stuff::Fields | Stuff::Stores))).then_some(code)
+}
+
+/// The codes of the beasts the language names, in the world's order: a code past the named ones is a counted boar.
+fn beast_codes() -> impl Iterator<Item = u8> {
+    (0..=u8::MAX).take_while(|&code| matches!(edit::beast(code), edit::Val::Node(Node::En(Ent::Desc { count: None, .. }))))
+}
+
+/// How dangerous the beast of a code is by the world's files.
+pub(super) fn danger_of_code(code: u8) -> Option<u8> {
+    beast_concept(code).map(danger_of)
+}
+
+/// The kinds it fears, in the order of the world's codes.
+fn feared(cx: &Cx) -> Vec<Concept> {
+    let mut codes: Vec<u8> = Vec::new();
+    if cx.state.uneasy() {
+        codes.extend(cx.g.soc.minds.held_of(cx.me).iter().filter_map(harm_by));
+    }
+    if cx.state.fearful() {
+        codes.extend(beast_codes().filter(|&code| danger_of_code(code).is_some_and(|d| d >= DANGEROUS_AT)));
+    }
+    codes.sort_unstable();
+    codes.dedup();
+    codes.into_iter().filter_map(beast_concept).collect()
+}
+
+pub(super) fn add(out: &mut Vec<lingua::mcl::Message>, cx: &Cx) {
+    if cx.private {
+        return;
+    }
+    for kind in feared(cx) {
+        keep(out, fear_of(kind), cx.me, cx.asker);
+    }
+}
+
+/// "Wolves frighten me.": the legend has no event that says what one is afraid of (`Afraid` is a quality, `Fear` a feeling,
+/// and `Be` takes no object), so the fear of a kind is said by the kind that frightens.
+fn fear_of(kind: Concept) -> Say {
+    Say::new(Act::Assert, Concept::Frighten).agent(Np::Bare(kind)).patient(Np::Speaker)
+}
