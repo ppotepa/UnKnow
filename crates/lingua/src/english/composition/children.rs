@@ -7,9 +7,9 @@ use super::super as english;
 use std::cell::Cell;
 
 thread_local! {
-    /// Whether this thread reads a child through the chart reader before any shape of words (default off: the shapes
-    /// stay first, as they were; the shapes are then kept only for children the chart does not read).
-    static GRAPH_FIRST: Cell<bool> = const { Cell::new(false) };
+    /// Whether this thread reads a child through the chart reader before any shape of words (default on; with it off the
+    /// shapes stay first and the chart reads only children no shape reads).
+    static GRAPH_FIRST: Cell<bool> = const { Cell::new(true) };
 }
 
 /// Switches the graph-first reading of children on or off for this thread.
@@ -108,6 +108,11 @@ fn graph_questions(tree: &Tree, words: &[Word], tokens: &[Token], id: usize, at:
     }
     let readings = graph::child_readings(&surface, &english::LanguageContext::everything())?;
     if readings.is_empty() {
+        return None;
+    }
+    // A child that holds a pronoun of the listener's mention list ("whether you like it") is read in that context by the
+    // listener, so it stays deferred; the chart reading of the clause alone would lose the referent.
+    if readings.iter().any(|reading| english::reference::needs_mentions(&reading.utt)) {
         return None;
     }
     Some(readings.into_iter().map(|reading| Question {

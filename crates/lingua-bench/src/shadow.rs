@@ -22,12 +22,12 @@ use super::{dev_corpus, DEV_CORPUS, READ_AT};
 pub use kind::Keyed;
 use kind::classify;
 use reader::Route;
-use lingua::english::composition::set_graph_children;
-use lingua::english::graph::set_native;
-use lingua::english::dialogue::set_message;
+use lingua::english::composition::{graph_children, set_graph_children};
+use lingua::english::dialogue::{message_on, set_message};
+use lingua::english::graph::{native, set_native};
 use lingua::english::port::English;
-use lingua::english::read::set_graph_first;
-use lingua::english::{composer_on, set_composer, set_from_grammar, set_scope_pass, Analysis, Engine, LanguageContext, LanguageEngine};
+use lingua::english::read::{graph_first, set_graph_first};
+use lingua::english::{composer_on, from_grammar, scope_pass, set_composer, set_from_grammar, set_scope_pass, Analysis, Engine, LanguageContext, LanguageEngine};
 use lingua::mcl::{Context, Manner, Message, Register};
 use lingua::plan::{LanguagePort, Standing};
 use std::collections::BTreeSet;
@@ -60,6 +60,18 @@ impl Switch {
 
     pub fn parse(name: &str) -> Option<Switch> {
         NAMES.iter().position(|n| *n == name).map(|i| ALL[i])
+    }
+
+    /// Where the switch stands now on this thread: a switch that is on by default reads on here.
+    fn get(self) -> bool {
+        match self {
+            Switch::GraphFirst => graph_first(),
+            Switch::GraphChildren => graph_children(),
+            Switch::Message => message_on(),
+            Switch::FromGrammar => from_grammar(),
+            Switch::Native => native(),
+            Switch::Scope => scope_pass(),
+        }
     }
 
     fn set(self, on: bool) {
@@ -184,26 +196,31 @@ fn read_line(line: &str, cx: &LanguageContext) -> Read {
     Read { read, text: one_line(&text), message, route, analysis, turns: keyed }
 }
 
-/// Runs `f` with the given switches on, restoring them after, whatever the engine does.
-fn with_on<R>(on: &[Switch], f: impl FnOnce() -> R) -> Option<R> {
+/// Runs `f` with the switches of `on` on and those of `off` off, and puts every one of them back where it stood after,
+/// whatever the engine does. A switch that is on by default is therefore really off on the off side.
+fn with_set<R>(on: &[Switch], off: &[Switch], f: impl FnOnce() -> R) -> Option<R> {
+    let was: Vec<(Switch, bool)> = off.iter().chain(on).map(|s| (*s, s.get())).collect();
+    for s in off {
+        s.set(false);
+    }
     for s in on {
         s.set(true);
     }
     let got = catch_unwind(AssertUnwindSafe(f));
-    for s in on {
-        s.set(false);
+    for (s, value) in was.into_iter().rev() {
+        s.set(value);
     }
     got.ok()
 }
 
-fn read_with(on: &[Switch], line: &str, cx: &LanguageContext) -> Read {
-    with_on(on, || read_line(line, cx)).unwrap_or_else(Read::failed)
+fn read_with(on: &[Switch], off: &[Switch], line: &str, cx: &LanguageContext) -> Read {
+    with_set(on, off, || read_line(line, cx)).unwrap_or_else(Read::failed)
 }
 
 /// The wording of a message through the port, with the switches given on.
-fn word_with(on: &[Switch], message: &Message, cx: &LanguageContext) -> Option<String> {
+fn word_with(on: &[Switch], off: &[Switch], message: &Message, cx: &LanguageContext) -> Option<String> {
     let manner = Manner { register: Register::Plain, brevity: 0, broken: false, cut_off: false };
-    let got = with_on(on, || English::new(cx).word(message, &Context::default(), manner));
+    let got = with_set(on, off, || English::new(cx).word(message, &Context::default(), manner));
     got.flatten().map(|w| one_line(&format!("{}{}", w.text, if w.lost.is_empty() { String::new() } else { format!(" lost: {:?}", w.lost) })))
 }
 
@@ -235,7 +252,8 @@ static COMPOSER_LOCK: Mutex<()> = Mutex::new(());
 /// The tables, one for each of the `switches` alone and (when more than one is given) one for all of them together.
 pub fn tables(lines: &[Line], switches: &[Switch]) -> Vec<Table> {
     let cx = LanguageContext::everything();
-    let off: Vec<Read> = lines.iter().map(|l| read_with(&[], &l.text, &cx)).collect();
+    // the off side has every switch under test really off, whatever its default
+    let off: Vec<Read> = lines.iter().map(|l| read_with(&[], &switches, &l.text, &cx)).collect();
     let mut off_reader: Vec<Option<String>> = vec![None; lines.len()];
     let mut sets: Vec<(String, Vec<Switch>)> = switches.iter().map(|s| (s.name().to_string(), vec![*s])).collect();
     if switches.len() > 1 {
@@ -255,7 +273,7 @@ pub fn tables(lines: &[Line], switches: &[Switch]) -> Vec<Table> {
                 (verdict, kind) = words_verdict(&wa, &wb);
                 (a, b) = (wa.unwrap_or_else(|| "-".to_string()), wb.unwrap_or_else(|| "-".to_string()));
             } else {
-                let after = read_with(&reads, &line.text, &cx);
+                let after = read_with(&reads, &switches, &line.text, &cx);
                 (verdict, kind) = compare(before, &after);
                 (a, b) = (before.text.clone(), after.text.clone());
                 route_on = after.route;
@@ -271,9 +289,9 @@ pub fn tables(lines: &[Line], switches: &[Switch]) -> Vec<Table> {
             }
             let (mut reader_off, mut reader_on) = ("-".to_string(), "-".to_string());
             if verdict == "differs" {
-                let cached = off_reader[i].get_or_insert_with(|| with_on(&[], || reader::name(before.route, &line.text, &cx)).unwrap_or_else(|| "-".to_string()));
+                let cached = off_reader[i].get_or_insert_with(|| with_set(&[], &switches, || reader::name(before.route, &line.text, &cx)).unwrap_or_else(|| "-".to_string()));
                 reader_off = cached.clone();
-                reader_on = with_on(&reads, || reader::name(route_on, &line.text, &cx)).unwrap_or_else(|| "-".to_string());
+                reader_on = with_set(&reads, &switches, || reader::name(route_on, &line.text, &cx)).unwrap_or_else(|| "-".to_string());
             }
             rows.push(Row { source: line.source.clone(), line: one_line(&line.text), verdict, off: a, on: b, kind, reader_off, reader_on });
         }
@@ -298,8 +316,8 @@ fn speech(read: &Read, cx: &LanguageContext) -> (Option<String>, Option<String>)
     let _lock = COMPOSER_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let was = composer_on();
     set_composer(true);
-    let a = word_with(&[], m, cx);
-    let b = word_with(&[Switch::FromGrammar], m, cx);
+    let a = word_with(&[], &[Switch::FromGrammar], m, cx);
+    let b = word_with(&[Switch::FromGrammar], &[], m, cx);
     set_composer(was);
     (a, b)
 }
@@ -308,7 +326,7 @@ fn speech(read: &Read, cx: &LanguageContext) -> (Option<String>, Option<String>)
 /// the line is read and nothing of it is lost.
 pub(crate) fn graph_message(line: &str, cx: &LanguageContext) -> Option<Message> {
     let reads: Vec<Switch> = ALL.iter().copied().filter(|s| *s != Switch::FromGrammar).collect();
-    let got = read_with(&reads, line, cx);
+    let got = read_with(&reads, &[], line, cx);
     got.message.filter(|_| got.read)
 }
 

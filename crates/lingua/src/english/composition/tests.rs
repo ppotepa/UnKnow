@@ -70,6 +70,8 @@ fn expletive_it_keeps_its_ordinary_reading_without_a_site() {
 
 #[test]
 fn normalized_questions_without_dialogue_forms_keep_their_child_readings() {
+    // these pin the shapes of words that read a child before the chart does
+    set_graph_children(false);
     use super::super::{speech, Concept};
 
     for (input, child, completion, expected) in [
@@ -89,6 +91,8 @@ fn normalized_questions_without_dialogue_forms_keep_their_child_readings() {
 
 #[test]
 fn normalized_child_forms_keep_selected_roles_and_compatibility_wording() {
+    // these pin the shapes of words that read a child before the chart does
+    set_graph_children(false);
     use super::super::speech;
     let cases = [
         ("Good morning, ", "do you have any bread", "Do you have any bread?", "stock-available", "AskIf", 80,
@@ -154,6 +158,8 @@ fn normalized_words_reclassify_names_lexical_units_and_contractions() {
 
 #[test]
 fn normalized_contextual_forms_remain_compatibility_children() {
+    // these pin the shapes of words that read a child before the chart does
+    set_graph_children(false);
     use dialogue::{Form, Residence};
     for (input, surface, form) in [
         ("Could you tell me whether you live here?", "Do you live here?", Form::Residence(Residence::Here)),
