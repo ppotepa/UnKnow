@@ -81,9 +81,9 @@ mod none_tests;
 mod dialogue_tests;
 
 thread_local! {
-    /// Whether this thread reads constructions by their recipes: off for the town (the older readers run as before, rule 10
-    /// of the batch), on in the tests of this crate.
-    static NATIVE: Cell<bool> = const { Cell::new(cfg!(test)) };
+    /// Whether this thread reads constructions by their recipes: on by default since the shadow report of wave 6 (3 of 1849
+    /// lines differ, all the same meaning); off only where a test or the lab compares with the older readers.
+    static NATIVE: Cell<bool> = const { Cell::new(true) };
 }
 
 /// The switch of this thread: with it off a construction that has a recipe is read by the older readers (`means`, and for
@@ -93,7 +93,7 @@ pub fn set_native(on: bool) {
     NATIVE.with(|n| n.set(on));
 }
 
-/// Whether recipes read constructions (not by default, except in the tests of this crate).
+/// Whether recipes read constructions (the default).
 pub fn native() -> bool {
     NATIVE.with(|n| n.get())
 }
