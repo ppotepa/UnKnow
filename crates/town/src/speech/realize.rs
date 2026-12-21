@@ -83,8 +83,14 @@ impl Chat {
         // state); the words of the main part are set in it when it is worded by itself.
         if self.mode == SpeechMode::Organic && said.is_none() && !plainer {
             let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
+            // A stammer ("I - I need help.") is once in a turn: the first part that is said as a clause takes it, the later
+            // parts are said whole (the rest of the manner, short or cut off, stays on every part).
+            let mut stammered = false;
             for part in parts.iter_mut() {
-                part.said = part.said.clone().in_manner(manner);
+                let clause = matches!(part.said.op, lingua::mcl::Operation::Say { .. }) && part.said.lost.is_empty();
+                let own = if manner.broken && stammered { lingua::mcl::Manner { broken: false, ..manner } } else { manner };
+                stammered |= manner.broken && clause;
+                part.said = part.said.clone().in_manner(own);
             }
         }
         let sources: Vec<_> = parts.iter().map(|part| {

@@ -75,3 +75,29 @@ fn sayable(m: &Message, register: Register) -> bool {
     let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex, name: &nobody };
     super::super::constructions::say_in(m, &who, Style { contract: true }, register).is_ok_and(|t| !t.trim().is_empty())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::EConcept as C;
+
+    fn text(s: Say) -> Option<String> {
+        let plan = s.not_known()?;
+        let m = plan.utt.content.as_ref()?.frame.as_ref()?.message.as_ref()?.clone();
+        use crate::voice::{nobody, Style, Who};
+        let sex = |_: &Ent| None;
+        let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex, name: &nobody };
+        super::super::super::constructions::say_in(&m, &who, Style { contract: true }, Register::Plain).ok()
+    }
+
+    #[test]
+    fn an_asked_time_is_named_when_another_role_stays() {
+        let ask = Say::new(Act::AskWh(Wh::When), C::Attack).agent(Np::Addressee).patient(Np::Speaker).time(Time::Earlier);
+        assert_eq!(text(ask).as_deref(), Some("I don't know when you attacked me."));
+    }
+
+    #[test]
+    fn a_question_that_asks_only_for_a_time_stays_bare() {
+        assert_eq!(text(Say::new(Act::AskWh(Wh::When), C::Be)), None);
+    }
+}

@@ -233,17 +233,11 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
 }
 
 /// Whether a kind of thing is one a person can hold or buy: a thing or a material of the legend, never a person, an animal, a
-/// place, a time, a feeling or a trade ("Do you want the wolf?" is no question). A kind of no class the legend knows is had
-/// where the dictionary says it is sold, made or found somewhere.
+/// place, a time, a feeling or a trade ("Do you want the wolf?" is no question). Every concept has a legend class, so the
+/// class alone decides.
 fn can_be_had(k: Concept) -> bool {
-    use lingua::mcl::dict::{related, Rel};
     use lingua::mcl::legend::{get, Class};
-    let m = k.mcl();
-    match get(m).map(|e| e.class) {
-        Some(Class::Thing | Class::Material) => true,
-        Some(_) => false,
-        None => [Rel::SoldBy, Rel::MadeAt, Rel::FoundAt].into_iter().any(|r| !related(m, r).is_empty()),
-    }
+    matches!(get(k.mcl()).map(|e| e.class), Some(Class::Thing | Class::Material))
 }
 
 /// "I don't know where the boar is.": the question under a denial of knowing, said as the speaker is wont to say it. None for a
@@ -357,6 +351,12 @@ mod tests {
         let boar = Arg::Thing { concept: Concept::Boar, det: lingua::marks::Det::The, referent: None };
         let where_boar = asked(Concept::Be, boar, Arg::Asked);
         assert_eq!(say(&t, me, Act::AskWh(Wh::Where), Some(&where_boar), None), "I don't know where the boar is.");
+        // a time asked for is named as any other role; a "when" with nothing else stays bare
+        let mut attack = asked(Concept::Attack, Arg::Addressee, Arg::None);
+        attack.patient = Arg::Speaker;
+        attack.time = lingua::english::Time::Earlier;
+        assert_eq!(say(&t, me, Act::AskWh(Wh::When), Some(&attack), None), "I don't know when you attacked me.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::When), None, None), "I don't know.");
         // a kind that cannot be had is not asked back about
         let mut wolf = about(Concept::Wolf);
         wolf.pred = Concept::Be;

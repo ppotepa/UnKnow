@@ -182,7 +182,11 @@ pub(in super::super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: V
 /// its own.
 pub(super) fn with_opener(w: &str, text: &str) -> String {
     let first = text.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
-    let plain = matches!(first, "The" | "There" | "It" | "We" | "You" | "They" | "This" | "That" | "These" | "Those" | "He" | "She" | "Not" | "No" | "Nothing" | "Nobody" | "Everyone" | "Some" | "A" | "An" | "My" | "Your" | "Our");
+    // A word of the lexicon or a function word is a common word and loses its capital after the filler; "I" and any word the
+    // lexicon does not hold (a name) keep it.
+    let lower = first.to_lowercase();
+    let known = super::super::lexicon::lookup(&lower);
+    let plain = first != "I" && !first.starts_with("I'") && (known.noun.is_some() || known.verb.is_some() || super::super::lexicon::is_function(&lower));
     let mut chars = text.chars();
     let head = cap_first(w);
     if plain {
@@ -221,4 +225,19 @@ pub(in super::super) fn realize_composed(plan: &SpeechPlan, cx: &LanguageContext
 
 pub(in super::super) fn realize(plan: &SpeechPlan, cx: &LanguageContext) -> Realization {
     realize_with(plan, cx, Variation::default(), 0)
+}
+
+#[cfg(test)]
+mod opener_tests {
+    use super::with_opener;
+
+    #[test]
+    fn the_word_after_a_filler_keeps_its_capital_only_as_a_name_or_i() {
+        assert_eq!(with_opener("er", "Bread costs three coins."), "Er, bread costs three coins.");
+        assert_eq!(with_opener("er", "Wood is dear."), "Er, wood is dear.");
+        assert_eq!(with_opener("er", "Kana Brantham needs help."), "Er, Kana Brantham needs help.");
+        assert_eq!(with_opener("er", "I am a host."), "Er, I am a host.");
+        assert_eq!(with_opener("well", "I'm well."), "Well, I'm well.");
+        assert_eq!(with_opener("well", "The inn is near."), "Well, the inn is near.");
+    }
 }
