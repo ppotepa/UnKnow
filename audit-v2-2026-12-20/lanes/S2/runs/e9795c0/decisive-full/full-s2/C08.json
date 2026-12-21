@@ -1,0 +1,113 @@
+{
+ "id": "C08",
+ "kit": "C08",
+ "profile": "full",
+ "seed": 2,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s2\\C08.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 2.07,
+ "script": "C08.chat",
+ "transcript": "C08.txt",
+ "transcript_sha256": "ec2592c4002a719802608934ccd4ab8c001485a0ea0ec10a06413e38717adae5",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I believe he left.",
+   "replies": [
+    {
+     "who": "Cara",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "I believe he left.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En unknown | n2 En unknown",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En unknown | n2 En unknown",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "differs: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "unread",
+    "kept": "refused: lost",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "4faf5b8d02999f94",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "39",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En unknown | n2 En unknown",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En unknown | n2 En unknown",
+   "turn_graph": "none",
+   "turns": "differs: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "believe: V",
+     "he: PRON",
+     "left: V V N ADJ",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "believe: V",
+     "he: PRON",
+     "left: V V N ADJ",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

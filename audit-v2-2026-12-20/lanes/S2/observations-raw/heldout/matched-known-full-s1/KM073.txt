@@ -1,0 +1,58 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Why don't we build a road through the forest?
+  (info) Why: WH NAME
+  (info) do: DO V
+  (info) not: NOT
+  (info) we: PRON
+  (info) build: V
+  (info) a: DET
+  (info) road: N
+  (info) through: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Why don't we build a road through the forest?
+Wina: I need a road because I go to the forest.
+> /why
+  read: Propose, confidence 92
+  heard_text: Why don't we build a road through the forest?
+  reader: legacy
+  chosen: mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Road | n3 En D Forest given
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Road | n3 En D Forest given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Road | n4 Ev Go agent:n5 goal:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Forest given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Road | n4 Ev Go agent:n5 goal:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Forest given
+  worded_text: I need a road because I go to the forest.
+  input_fingerprint: 8cbc589ebb450016
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Road | n4 Ev Go agent:n5 goal:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Forest given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Road
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Road | n3 En D Forest given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: I need a road because I go to the forest.

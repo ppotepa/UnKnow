@@ -1,0 +1,187 @@
+> /seed 3
+> /profile full
+> /leader neurotic
+> /chainwatch
+  (info) chainwatch day 60 stores 148
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 0
+  (info) last -
+> /wait next day
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Well?
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Sara: Well?
+Sara: Never mind.
+Ulric: Hello.
+Ulric: I don't have timber.
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch day 61 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 2
+  (info) last LEADER day:61 holder:24 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Rivin: Hello.
+Kan: Hello.
+Vavin: Welcome back, Bes Nesk.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch day 62 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 45, evidence: Told, age: 2 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 3
+  (info) last LEADER day:62 holder:24 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Sara: Welcome back, Vavin Garrham.
+Vavin: Welcome back, Rivin Garrham.
+  (info) waited next day; now d4 10:00
+> /chainwatch
+  (info) chainwatch day 63 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 35, evidence: Told, age: 3 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 4
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }
+  (info) last LEADER day:63 holder:24 kind:neurotic tasks:1 open:1 taken:0 done:0 stores:14 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Rivin: Nice to see you again, Vavin Garrham.
+Kan: Nice to see you again, Rivin Garrham.
+  (info) waited next day; now d5 10:00
+> /chainwatch
+  (info) chainwatch day 64 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 25, evidence: Told, age: 4 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 90, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 5
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Lapsed(CauseGone) }
+  (info) last LEADER day:64 holder:24 kind:neurotic tasks:1 open:0 taken:0 done:0 stores:14 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Vavin: Hello.
+Sara: Welcome back, Vavin Garrham.
+Kan: Welcome back, Rivin Garrham.
+  (info) waited next day; now d6 10:00
+> /chainwatch
+  (info) chainwatch day 65 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 15, evidence: Told, age: 5 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 6
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Lapsed(CauseGone) }
+  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 65 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 3, deadline: 68, made_on: 65, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }
+  (info) last LEADER day:65 holder:24 kind:neurotic tasks:2 open:1 taken:0 done:0 stores:20 tax:0 carried:0
+> /wait next day
+Vavin: ...
+Vavin: Never mind.
+Sara: Well?
+Sara: ... mind.
+Yoric: Welcome ... ... ...
+Bes: Well?
+Bes: Never mind.
+Fan: Well?
+Fan: ... ...
+Hera: Well?
+Hera: Never mind.
+Rivin: ...
+Rivin: Never ...
+Cata: Well?
+Vamon: Well?
+Vad: Well?
+Belin: Well?
+Belin: ... ...
+Ormon: Well?
+  (info) waited next day; now d7 10:00
+> /chainwatch
+  (info) chainwatch day 66 stores 148
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 7
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Lapsed(CauseGone) }
+  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 65 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 3, deadline: 68, made_on: 65, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Taken(PersonId(13)) }
+  (info) errand Errand { task: 2, hand: PersonId(13), goods: None, due: 67 }
+  (info) log day 66 Answered { task: 2, who: PersonId(8), reply: Refuse }
+  (info) log day 66 Volunteered { task: 2, who: PersonId(13) }
+  (info) last LEADER day:66 holder:24 kind:neurotic tasks:2 open:0 taken:1 done:0 stores:20 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Vavin: Good to see you again, Bes Nesk.
+Sara: Nice to see you again, Vavin Garrham.
+Kan: Welcome back, Rivin Garrham.
+  (info) waited next day; now d8 10:00
+> /chainwatch
+  (info) chainwatch day 67 stores 148
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 8
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Lapsed(CauseGone) }
+  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 65 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 3, deadline: 68, made_on: 65, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Taken(PersonId(13)) }
+  (info) log day 66 Answered { task: 2, who: PersonId(8), reply: Refuse }
+  (info) log day 66 Volunteered { task: 2, who: PersonId(13) }
+  (info) log day 67 Done { task: 2, who: PersonId(13) }
+  (info) last LEADER day:67 holder:24 kind:neurotic tasks:2 open:0 taken:1 done:0 stores:23 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Vavin: Nice to see you again, Bes Nesk.
+Vavin: Welcome back, Kan Drayham.
+Sara: Welcome back, Vavin Garrham.
+Vavin: Welcome back, Rivin Garrham.
+  (info) waited next day; now d9 10:00
+> /chainwatch
+  (info) chainwatch day 68 stores 148
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 9
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Lapsed(CauseGone) }
+  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 65 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 3, deadline: 68, made_on: 65, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Done }
+  (info) log day 66 Answered { task: 2, who: PersonId(8), reply: Refuse }
+  (info) log day 66 Volunteered { task: 2, who: PersonId(13) }
+  (info) log day 67 Done { task: 2, who: PersonId(13) }
+  (info) last LEADER day:68 holder:24 kind:neurotic tasks:2 open:0 taken:0 done:1 stores:20 tax:0 carried:0

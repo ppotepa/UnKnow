@@ -1,0 +1,65 @@
+# Follow-ups found during waves (lead queue)
+- W2/B01B: `speech/records.rs` Kept::Refused could carry `hear::Why` (now `&str`) -> wave 2 W2.
+- W2/B01B: `overhear::keep` normalises only the first reading, same flaw as hear_player -> wave 2 W2.
+- W2/B01B: withheld vs uninformed reply needs typed reply reasons in `answers` (O05.02) -> wave 2/3 W4.
+- W5/B02E: rules_kit `tests` exits 0 on empty selection; non-UTF-8 manifest raises UnicodeDecodeError (pinned by expectedFailure) -> wave 2 W5 (add rules_kit to allowlist, then drop expectedFailure).
+- W5/B00C: Fast now fails on migration growth of text debt; decision 306 wording + gate doc -> lead, wave 6 docs.
+- W4/B04A: remember_talk stores reconstructed bind_fragment as Ev::Heard; needs `Pending.reconstructed` flag (conv.rs/repair.rs) -> wave 2 W4 (B04C owns conv/repair).
+- H1/B02E-fix: other read_text calls in rules_kit (mod.rs, candidates.rs, index, tests_info) still unguarded for non-UTF-8 -> low priority, wave 2 W5.
+- W3/B01A: test copies the selected-cause rule from Chain::reports -> B01C must expose a pure selected-cause helper and switch g7 trial to it (wave 2 W3).
+- W3/B01A: needs moves per task + `awaiting` wage list observable (B01D), neutral per-resident task-knowledge read (answers::tasks::known is pub(crate)) (B06B).
+- W3/B01A: predicted first loss dev-talk no-bread arm at claim refused:stock (hear::is_stock narrow mode) — verify at wave 6.
+- W1/B02B: town/src/memory.rs (~186-194) calls Message::parse on saved memory lines without validate -> wave 2 W4.
+- W1/B02A: english/frame/heads.rs (~82) silently drops a count above 65535; adapters narrow `nodes.len() as u8` -> wave 2 W1 (O01.08 overflow refusal).
+- W1/B02A: canon.rs now orders equal-shape And/Or args by sharing -> canonical spellings/hashes of such messages may move; check goldens at wave 6.
+- H2/B01B-overhear: keep returns first claim, extra clauses go via Log::hold/take_waiting; a cleaner multi-claim return needs route.rs:223 change -> wave 3 W2. Multi-clause overheard lines move hashes.
+- W2/w2: integration edits pending (after W1 wave 2 report): engage.rs refused Vec<Why>; long_line_tests.rs:92 view arg; interpret/select.rs + one.rs take refusal from graph; lib.rs `pub use hear::Why`. W2 calls `english::listener_facts(&cx).view()` — reconcile with W1's C2 constructor name.
+- W2/w2: memory.rs:186 -> sent to W4; g7 trial.rs:173 reason.code() -> sent to W3.
+- H5/B03F: write half needs an enabled/draft marker in grammar text read by graph/mod.rs, a request record, atomic insert + zero-diff rerun -> wave 3 W5 (lead decides the marker in CONTRACTS C3).
+- W3/w2: Chain gains causes/decisions/deliveries Vecs (unbounded, unhashed like the existing `log`) and `lack_from` (behavioural?). Check whether Chain state is saved/resumed at all; if lack_from drives decisions it must be saved+hashed or derived. -> wave 3 W3 review item.
+- W3/w2: partial location / ambiguous person for told shortage untested — needs a construction for "no bread at the inn" (I03, W1 wave 3).
+- W5/w2: scripts/rules.py help text still says contract v2 (lines 2,7,67,73) -> integration Haiku. Grammar SearchBudget defaults are proposals; K freezes after measuring a 24-word line (wave 6).
+- W4/w2 open: B04B late delivery case, cut before retraction, old uncertain evidence cannot certify current stock; B04C explicit-reference resume of an earlier question -> wave 3 W4.
+- W4/w2 touched outside allowlist: engage.rs (1 line), turn_talk.rs (2 call sites), new know/src/context/followup_tests.rs — accepted by K.
+- H6/w2: interpret/select.rs duplicates lingua plan::listener::standing() on TurnReadings -> expose a lingua helper and call it (wave 3 W5, port.rs/listener side; town select.rs edit via H).
+- W4/w3: B04B late delivery BLOCKED — ledger entries carry no time (ledger.rs, W3 lane) -> wave 4 W3 add entry day/tick (hashed) or derive from Delivery.day.
+- W4/w3: B04B cut-before-retraction resume test (app-headless save/tests/resume_equals.rs) -> wave 4.
+- W4/w3: B04C bind_referred/lapsed unwired: the reader gives no explicit back-reference to an earlier question ("about the bread you asked") -> lingua construction wave 4 (W1/W3), then wire in speech/expect.rs.
+- W2/w3: B03C compound subjects BLOCKED — NounGroup has no second head and plan_tests.rs:101 pins "two subjects" as error -> design decision (lead) + wave 4 W2.
+- W2/w3: missing apostrophes on the reading side ("dont","isnt") belong to english/analyze -> wave 4 W3/W2.
+- W2/w3: "two flour" refusal may drop READS_BACK_AT_LEAST; proper fix is a unit node in mcl nodes.rs (W1) -> check gate_report at wave 6, then wave 4 W1.
+- W3/w3b: "The red one" filler needs `Mention.quality` (english/reference Mention) so town can pick the thing -> wave 4 W1/W3.
+- W3/w3b: "who runs it" unreadable — no verb "run" (operate a business); needs turns-2.txt, dialogue/meaning.rs, select.rs -> wave 4 (lingua construction + town select).
+- W3/w3b: goldens examples.tsv and chart.tsv need 2 new rows -> K at wave 6 with UPDATE_GOLDEN=1.
+- W5/w3 integration (after W1 w3): Gap::SearchLimit cause in plan/mod.rs; `read_turn_noted` re-export in english/turns.rs; move graph::standing into plan/turn.rs (or re-export) and call it from town interpret/select.rs:20-24 instead of the copy; other g.parse callers (complete.rs, composition.rs, dialogue.rs) to use budgets -> wave 4 H.
+- W5/w3: freeze SearchBudget defaults from printed work numbers -> K wave 6.
+- W1/w3: Movement from/to stays flat in english/analyze/noun_phrases.rs and roles.rs (unowned); 2 oracle tests #[ignore]d -> wave 4 W5.
+- W1/w3: O07.02 pending — "hand" has no entry concept (data overlay for unseen verbs) -> wave 4 W1.
+- W1/w3: town readers must accept Ent::Unknown as holder of a located negative Have ("no bread at the inn"); other readers still call role_of instead of binding rows -> wave 4 W3 (chain told shortage) / W4.
+- H8/w4: grammar expectation_search has no budgeted variant -> wave 5 W5 (grammar).
+- H9/w4: dialogue.rs:419 pinned turns-table digest moves (H9 computed 30667 bytes, 899 lines, 0xdf264375ea5848cd) -> K re-records at wave 6, do not trust the worker value.
+- W2/w4: B06A rest — thread resolution by explicit prior turn / ask which of two threads, carry speech ID into pending, resume-once logic, motive/say.rs ghost queue head, open_line partner path -> wave 5 W2 (allowlist must include speech/turn_talk.rs, speech/expect.rs, motive/say.rs). Floor hash and goldens move.
+- K review W1/w4 BackRef: reference/back.rs recognises the construction by grammar but then slices topic/asker by word position and literal "about"/"asked"/"back"/"to" checks -> organic debt; rewrite to take topic and asker from the construction's typed slots (parse tree) -> wave 5 W1.
+- W1/w4 outside allowlist: reference.rs + `quality: None` in 6 Mention literals; ViewMention needs quality (plan/listener.rs); flip tripwire test families/tests.rs `the_unseen_verb_has_no_concept…`; 4 golden rows examples.tsv/chart.tsv (K, wave 6) -> wave 5 H.
+- W1/w4 town wiring: learn::describe -> B07A town (W2 wave 5); back_reference -> speech/expect.rs bind_referred (W4 wave 5).
+- K review W5/w4: new behaviour "lapsed news (>1 day) gets a reminder at relevance -20" was not asked by the card -> check at wave 6 that it is bounded and justified (O09.09), revert if it breaks replay parity; motive/trace.rs is non-authoritative, bounded, unhashed (ok).
+- W4/w4: B05D "I don't follow" expansion blocked — the reader must tell "I don't follow" (non-understanding of content) from "Pardon?" (not heard) as typed acts -> wave 5 W1 construction, then W4.
+- W4/w4: B05C 3-clause flow test and delivery reading PartId not done -> wave 5 W4.
+- K review W4/w4: new behaviour "wary asker (suspicion>=60) or home/farm claim gets a refusal" — check against the card (disclosure limits) at wave 6.
+- W3/w4: B06B "What happened to the bread?" has no reading row; Pay/Bring wording unverified -> wave 5.
+- W5/w5: tree does not compile until `and: None` is added to ~38 NounGroup literals outside W5 allowlist (lines in reports/lane-5.md wave 5) -> H after W1 w5 finishes (W1 edits Mention literals in overlapping lingua files).
+- W5/w5: manner.rs cut_at agreement ignores `and`; no reader builds a compound subject yet; composition.rs:471 should call expectation_search_within -> same H.
+- H11b/w5: add Form::TaskOutcome arm in town speech/interpret/one.rs:120-137 (exhaustive match) and further.rs + Family route to answers::common::task_outcome -> final integration H.
+- W3/w5: B07C novel-form hear/say/settle calls must be wired in learning code (W2 files, after W2 w5); conv.rs note_trade_words -> variants.take_item(p, now.0) -> final integration H.
+- W1/w5: town must call `reference::repair_request(text,&cx) -> Option<RepairRequest::{Repeat,Reword}>` before the ordinary reader (social.rs string table gives bare Clarify) and expand on Reword (B05D) -> final integration H; remove the social.rs string row for these once the chart path answers (organic).
+- W1/w5: learn::bind / Bound::say ready for B07B town (W2 w5 may already use it; check at review). 9 grammar example golden rows (K, wave 6).
+- W4/w5: call expect::resume(BackReference) from speech/repair.rs bind_fragment; wire reply::arrival (PartId) in speech/realize.rs as specified in reports/lane-4.md wave 5 -> final integration H.
+- I1: manner.rs cut_at noun number now follows order.rs (quantity/uncountable) not n.number -> watch manner_tests at wave 6.
+- I2 open: moves::task_outcome missing (candidate analysis = fragment); Reword expansion (B05D) unwritten; lingua analyze/social.rs string rows for Pardon/I don't follow still present; Expired resume has no acknowledgement wording; Floor::resumed unconsumed (no unsaid-parts store); say_form/settle_form/choose_form no hook.
+- K review F-W: g7_tests default arm changed from dev-talk to dev-talk+wide-memory because "I have no bread." is refused as `concept` under narrow hearing. Check at validation whether that refusal is itself a regression (B01B perception of every clause); if so revert the arm and fix the reader instead. Chain wage tests (13) also failed at R4 final: fixed by lifting the morning tax in the test — confirm it tests the card, not the tax.
+- F-W: social lines "See you later!", "Are you sure?", "Yes.", "You're right." fell to Clarify -> sent to F-L (lingua) and F-S (town one.rs repair_request order).
+- K review F-S: reverted W2 open_line `!c.closed` citing masterplan 1S4 "last partner of ten minutes" -> decide: a closed talk should not get the open question? check B06A intent before validation. partial_path test moves the borrower within 1 tile after the line — confirm it still tests lost-condition, not distance.
+- Open after F-C: "Hello 🙂"; "I do not steal it." tense; "How much bread is left?" stock reading; overhear x5 and motive::flour x2 if not cleared by the cascade fix; learn::form x6, overlay "hand", oracle x2, where_is_the_mill, second_request, mcl witness_b. rows_b.rs order may move lexicon goldens.
+- K review P3b: removed test a_reminder_to_one_told_long_ago_fits_less_than_news together with the reverted D-R5-5 behaviour (accepted: it pinned the reverted feature). D-R5-6 kept citing O05.02; the threshold 60 and home/farm rule are W4 choices, not card values -> note in verdicts. know/other.rs CHANGE_SPAN one hour for Superseded.
+- K review P1/w7: composition.rs:322 answers Form::SiteOwner with the fixed English surface "Who owns it?" for the older reader — organic debt (typed form → canned text); proper fix is a verb "run" (operate a site) with concept Owns in the entry rows so the older reader reads the clause itself.
+- P1/w7 open: oracle "clay" given flag (3b); "Hello 🙂" (7) — P3b thinks it is Conversion-only and cleared by F-C; social.rs Pardon rows stay (tests pin a Clarify the repair constructions do not give) (8); compound-subject reader blocked: MCL has no entity coordination (9) -> needs an MCL decision (And over entities) before code.

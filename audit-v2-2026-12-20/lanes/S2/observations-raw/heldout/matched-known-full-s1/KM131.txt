@@ -1,0 +1,65 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Hi. I am Ada. I need work. Do you know anyone who needs help?
+  (info) Hi: NAME
+  (info) .: END
+  (info) I: PRON
+  (info) am: COP
+  (info) Ada: NAME
+  (info) .: END
+  (info) I: PRON
+  (info) need: V
+  (info) work: N N V
+  (info) .: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) anyone: PRON
+  (info) who: WH
+  (info) needs: V
+  (info) help: N N V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Hi. I am Ada. I need work. Do you know anyone who needs help?
+Wina: Hello. Hello. I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Hi. I am Ada. I need work. Do you know anyone who needs help?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: Hello. Hello. I see.
+  input_fingerprint: 81af17fcc5c98055
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown | 62:1 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown | 62:2 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Man(Ada)
+  stage.read: reader=legacy readings=3 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: Hello. Hello. I see.

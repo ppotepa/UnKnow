@@ -1,0 +1,12 @@
+granted meat
+whispered to=grey-haired text="\"Do you want the meat?\""
+line t=12:00 who="" text="You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." src=hint
+line t=12:00 who="" text="You have not met this person. Press T to chat." src=hint
+line t=10:41 who="a broad middle-aged stranger in red" text="Hey there." src=heard
+line t=10:42 who="a slight old white-haired stranger in teal" text=... src=heard
+line t=12:00 who=You text="whisper to a middle-aged grey-haired stranger in yellow: \"Do you want the meat?\"" src=said
+said text="/to yellow Do you want the meat?"
+line t=12:00 who=You text="Do you want the meat?" src=said
+line t=12:00 who="a middle-aged grey-haired stranger in yellow" text="What do you mean?" src=heard
+err Nobody near answers to that.
+timeout secs=15

@@ -1,0 +1,710 @@
+hello	1
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Aldre Fenner id 3 trade keeper age 42
+info	temperament: openness 77 discipline 47 sociability 50 warmth 72 neuroticism 79 (percent)
+info	character: curiosity 53, patience 46, risk 51, honesty 84, empathy 41, ambition 49, loyalty 47, suspicion 42, independence 70, gossip 55, need for control 32
+info	mood: anxiety 29 irritability 30 suspicion 19 (percent)
+info	home: Fenner house (Home); work: Keller Goods (Store)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: nothing; coins 18
+info	relations: 17 people known: Todre Nesk (host) familiarity 36 liking 12 trust 26; Ildre Kellley (farmer) familiarity 36 liking 0 trust 20; Ris Kellley (farmer) familiarity 14 liking -4 trust -4; Sas Fenner (cook) familiarity 67 liking 17 trust 35; Ilna Rusk (warden) familiarity 30 liking -3 trust 10; Als Tarnham (farmer) familiarity 20 liking 7 trust 14; Valin Quill (farmer) familiarity 36 liking 7 trust 2; Rid Quill (cook) familiarity 19 liking -56 trust -25
+info	beliefs: 184 held, first 8: Frame { verb: Steal, agent: Person(PersonId(15)), patient: Person(PersonId(18)), thing: Coins(9), place: At(PlaceId(23)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(3)), patient: Person(PersonId(21)), thing: Item(5), place: At(PlaceId(3)), time: Day(35), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(3)), patient: Person(PersonId(23)), thing: Item(7), place: At(PlaceId(3)), time: Day(7), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(15)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(23)), time: Day(22), mode: Fact } at 79%; Frame { verb: Rescue, agent: Person(PersonId(26)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(24)), time: Day(49), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(1)), patient: Person(PersonId(16)), thing: None, place: At(PlaceId(22)), time: Day(16), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(3)), patient: Person(PersonId(4)), thing: Coins(6), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(26)), patient: Person(PersonId(3)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Lantern (Tavern), Keller Goods (Store), Shrine of Ishis (Shrine), Branter Forge (Workshop), Jorlham Joinery (Workshop), Nesk house (Home), Kellley house (Home), Fenner house (Home), Rusk house (Home), Harlley house (Home), Tarnham house (Home), Venner house (Home), Quill house (Home), Haskham house (Home), Tarn house (Home), Harl house (Home), Yarrer house (Home), Garr house (Home), Pask house (Home), Drayer house (Home), Venner Farm (Farm), Rusker Farm (Farm), Quillley Farm (Farm), Harl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+info	standing by: Rivin Tarn (smith)
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	14cf9a639a69878f
+why	town_hash	1d47cd3a508efded
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Aldre	No, I don't think so.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Have we met before?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
+why	choice	past event, Ordinary, graph previous-meeting, anchor None, attention 34, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
+why	choice_schema	1
+why	turn_graph	previous-meeting
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	0ca56bd4ce074e72
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	previous-meeting
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+info	Have: HAVE V
+info	we: PRON
+info	met: V V
+info	before: PREP ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: previous-meeting Memory { event: Meet, item: None } participants=1..2 time=3..4
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+say	Aldre	I don't have apples.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have any apples?
+why	reader	turn
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple given
+why	choice	construction, Ordinary, graph stock-available, anchor None, attention 34, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple given
+why	choice_schema	1
+why	turn_graph	stock-available
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple q:Plural
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Apple q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Apple q:Plural
+why	worded_text	I don't have apples.
+why	input_fingerprint	b46e9d374195da69
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Apple q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Have
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	stock-available
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have apples.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Have
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	any: DET
+info	apples: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple q:Plural
+info	turn: stock-available Goods { action: Available, item: Some(Apple), count: None } quantity=3..4 goods=4..5 item=4..5
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Have
+done
+say	Rivin	You have not asked me anything yet.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Have
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What did I ask you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 47, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	You have not asked me anything yet.
+why	input_fingerprint	72ba21b42fba58fa
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Have
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	ask: V
+info	you: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Have
+done
+say	Aldre	I think you asked me about apples.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	32
+status	focus	Have
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What did I ask you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap None, prior question Some(1766475678303457266), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Apple q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Apple q:Plural
+why	worded_text	I think you asked me about apples.
+why	input_fingerprint	ad0ee0770099c4b3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=mem by=recalled
+why	stage.plan	Assert Some(Ask)
+why	stage.text	I believe you asked me about apples.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	32
+status	focus	Have
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	ask: V
+info	you: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	32
+status	focus	Have
+done
+say	Aldre	I said, "I don't have apples."
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	33
+status	focus	Have
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What was your answer?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph previous-answer, anchor None, attention 33, gap None, prior question Some(1766475678303457266), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En asked
+why	choice_schema	1
+why	turn_graph	previous-answer
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Have agent:n1 theme:n3 neg | n3 En D Apple q:Plural
+why	decision_meaning	mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Have agent:n1 theme:n3 neg | n3 En D Apple q:Plural
+why	worded_text	I said, "I don't have apples."
+why	input_fingerprint	fd1f59636a2a3e6b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Have agent:n1 theme:n3 neg | n3 En D Apple q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	previous-answer
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I said, "I don't have apples."
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	33
+status	focus	Have
+done
+info	What: WH NAME
+info	was: COP
+info	your: POSS
+info	answer: V N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: previous-answer Alias(PreviousAnswer) 
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	33
+status	focus	Have
+done
+say	Aldre	What?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	26
+status	focus	Have
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What was the question I whispered?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 26, gap Some(Trouble { kind: Unexpected { span: (24, 33), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(1766475678303457266), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	whispered
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	2589fd48ea80c4ab
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	26
+why	focus	Have
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=1 unsupported=false
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	26
+status	focus	Have
+done
+info	What: WH NAME
+info	was: COP
+info	the: DET
+info	question: N
+info	I: PRON
+info	whispered: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	26
+status	focus	Have
+done
+say	Aldre	No, I don't think so.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	26
+status	focus	Wood
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did I ask you about wood?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Wood
+why	choice	past event, Ordinary, graph memory-ask, anchor Words, attention 26, gap None, prior question Some(1766475678303457266), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Wood
+why	choice_schema	1
+why	turn_graph	memory-ask
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Wood
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	5120a74cd943aa61
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	26
+why	focus	Wood
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	memory-ask
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Wood
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	26
+status	focus	Wood
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	you: PRON
+info	about: PREP
+info	wood: N N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Wood
+info	turn: memory-ask Memory { event: Ask, item: Some(Wood) } event=0..3 past=0..1 agent=1..2 recipient=3..4 subject=4..6 topic=5..6 item=5..6
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	26
+status	focus	Wood
+done
+say	Aldre	I do not know.
+say	Aldre	I am busy right now.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What did you tell me about apples?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question Some(1766475678303457266), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	bafa4151ac7c826d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	87:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	about: PREP
+info	apples: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I buy any?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	df02112e9dd6cbbe
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	buy: V
+info	any: DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220019
+why	world_hash	14cf9a639a69878f
+why	town_hash	f886906a5f0e4c9b
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

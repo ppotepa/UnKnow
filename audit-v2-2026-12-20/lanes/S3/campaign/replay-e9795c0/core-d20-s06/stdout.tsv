@@ -1,0 +1,639 @@
+hello	1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Faric Drayham id 22 trade host age 19
+info	temperament: openness 56 discipline 7 sociability 31 warmth 37 neuroticism 85 (percent)
+info	character: curiosity 88, patience 31, risk 61, honesty 72, empathy 49, ambition 27, loyalty 30, suspicion 34, independence 57, gossip 65, need for control 53
+info	mood: anxiety 20 irritability 21 suspicion 20 (percent)
+info	home: Drayham house (Home); work: The Pale Kettle (Tavern)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: nothing; coins 14
+info	relations: 19 people known: Rina Yarr (farmer) familiarity 31 liking 28 trust 32; Varic Yarr (farmer) familiarity 32 liking 11 trust -3; Kamon Yarr (clerk) familiarity 10 liking -20 trust -25; Wimon Garrham (farmer) familiarity 67 liking -52 trust -46; Damon Lornham (farmer) familiarity 22 liking 1 trust 10; Jomon Harl (clerk) familiarity 29 liking 47 trust 28; Sana Fenn (farmer) familiarity 32 liking 8 trust 23; Orvin Hask (cook) familiarity 100 liking 48 trust 45
+info	beliefs: 189 held, first 8: Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(2)), time: Day(50), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(13)), patient: Person(PersonId(15)), thing: Coins(7), place: At(PlaceId(21)), time: Day(51), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(22)), thing: Item(9), place: At(PlaceId(21)), time: Day(28), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(22)), patient: Person(PersonId(28)), thing: Item(9), place: At(PlaceId(2)), time: Day(40), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(21)), patient: Person(PersonId(28)), thing: None, place: At(PlaceId(17)), time: Day(16), mode: Fact } at 94%; Frame { verb: Rescue, agent: Person(PersonId(27)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(2)), time: Day(29), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(3)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(3)), time: Day(24), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(25)), patient: Person(PersonId(21)), thing: None, place: At(PlaceId(4)), time: Day(41), mode: Fact } at 67%
+info	places in town: Market Square (Square), The Well (Well), The Pale Kettle (Tavern), Haskham Goods (Store), Shrine of Thaur (Shrine), Paskley Forge (Workshop), Cordham Joinery (Workshop), Yarr house (Home), Garrham house (Home), Wold house (Home), Jorlham house (Home), Lornham house (Home), Harl house (Home), Fenn house (Home), Hask house (Home), Paskley house (Home), Fenner house (Home), Drayham house (Home), Fennham house (Home), Woldham house (Home), Garrley house (Home), Hask Farm (Farm), Sarnham Farm (Farm), Jorlley Farm (Farm), Marlham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	5c3c130830046f0e
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Faric	No, I don't think so.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	61
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did I buy anything yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En D Thing | n3 En D Yesterday
+why	choice	direct, Ordinary, graph -, anchor None, attention 61, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En D Thing | n3 En D Yesterday
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En D Thing | n3 En D Yesterday
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	51d5109b6094b09b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	61
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En D Thing | n3 En D Yesterday
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	61
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	buy: V
+info	anything: PRON
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	61
+status	focus	-
+done
+say	Faric	It costs 2 coins.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	77
+status	focus	Bread 2c
+done
+why	read	Assert, confidence 80
+why	heard_text	I'd like one loaf, please.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	choice	construction, Ordinary, graph counted-wish, anchor None, attention 77, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1
+why	choice_schema	1
+why	turn_graph	counted-wish
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	worded_text	It costs 2 coins.
+why	input_fingerprint	6e0e5a580dce7f29
+why	deeds	none
+why	open_question	none
+why	delivered_parts	60:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	77
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	counted-wish
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	stage.intention	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	It costs 2 coins.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	77
+status	focus	Bread 2c
+done
+info	I: PRON
+info	would: MOD
+info	like: V
+info	one: NUM
+info	loaf: N
+info	please: PLEASE V
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: counted-wish Goods { action: Want, item: Some(Bread), count: Some(1) } buyer=0..3 goods=3..5 count=3..4 item=4..5
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	77
+status	focus	Bread 2c
+done
+say	Faric	Here you are.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	84
+status	focus	Bread 2c
+done
+why	read	Promise, confidence 80
+why	heard_text	Fine, I'll take it.
+why	reader	legacy
+why	chosen	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	choice	construction, Take(Quote { me: PersonId(22), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 }), graph take-single, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 84, gap None, prior question None, base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+why	choice_schema	1
+why	turn_graph	take-single
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	worded_text	Here you are.
+why	input_fingerprint	41c73ffd02b770b5
+why	deeds	applied sell thing=12 qty=1 coins=2
+why	open_question	none
+why	delivered_parts	none
+why	change	coins -2, owned loaf +1
+why	counterpart	resident coins +2, resident loaf -1
+why	obligations	none
+why	thread	open
+why	listening	84
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	take-single
+why	stage.message	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	stage.intention	none
+why	stage.dialogue	Take(Quote { me: PersonId(22), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 })
+why	stage.source	basis=world by=arm
+why	stage.plan	Accept Some(Sell)
+why	stage.text	Here you are.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	84
+status	focus	Bread 2c
+done
+info	Fine: ADJ
+info	I: PRON
+info	will: MOD
+info	take: V
+info	it: PRON
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: take-single TakeSingle purchase=0..4 answer=0..1 buyer=1..2 item-ref=4..5
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	84
+status	focus	Bread 2c
+done
+say	Faric	You bought one loaf for 2 coins.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	62
+status	focus	Bread 2c
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What did I buy from you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En asked | n3 En addressee
+why	choice	direct, Ordinary, graph -, anchor None, attention 62, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En asked | n3 En addressee
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En asked | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past a:done | n1 En addressee | n2 En D Bread x1 | n3 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past a:done | n1 En addressee | n2 En D Bread x1 | n3 Nu 2c
+why	worded_text	You bought one loaf for 2 coins.
+why	input_fingerprint	86650fb1fb632ee0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	62
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En asked | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=recalled
+why	stage.plan	Assert Some(Buy)
+why	stage.text	You bought one loaf for 2 coins.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	62
+status	focus	Bread 2c
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	buy: V
+info	from: PREP
+info	you: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En asked | n3 En addressee
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	62
+status	focus	Bread 2c
+done
+say	Faric	A moment ago.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+why	read	AskWh(When), confidence 92
+why	heard_text	When did I buy it?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En T12 | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 51, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En T12 | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En T12 | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	A moment ago.
+why	input_fingerprint	eaa41adb211aa8c5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	51
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En T12 | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=recalled
+why	stage.plan	Assert None
+why	stage.text	Nothing much, I'm afraid.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+info	When: WH NAME
+info	did: DO V
+info	I: PRON
+info	buy: V
+info	it: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En unknown | n3 En asked
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+say	Faric	You are very welcome.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	47
+status	focus	Bread 2c
+done
+why	read	Thank, confidence 80
+why	heard_text	Thank you.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor None, attention 47, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	2b7fd1d0b4881981
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Bread 2c
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	47
+status	focus	Bread 2c
+done
+info	Thank: V
+info	you: PRON
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..2
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	47
+status	focus	Bread 2c
+done
+say	Faric	You bought one loaf for 2 coins.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	43
+status	focus	Bread 2c
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What did I buy today?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En asked | n3 En D Today
+why	choice	direct, Ordinary, graph -, anchor None, attention 43, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En asked | n3 En D Today
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En asked | n3 En D Today
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past a:done | n1 En addressee | n2 En D Bread x1 | n3 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past a:done | n1 En addressee | n2 En D Bread x1 | n3 Nu 2c
+why	worded_text	You bought one loaf for 2 coins.
+why	input_fingerprint	e21a2e4ef22d4044
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En asked | n3 En D Today
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=recalled
+why	stage.plan	Assert Some(Buy)
+why	stage.text	You bought one loaf for 2 coins.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	43
+status	focus	Bread 2c
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	buy: V
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En asked | n3 En D Today
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	43
+status	focus	Bread 2c
+done
+say	Faric	Sorry, what do you mean?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	41
+status	focus	Bread 2c
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Was that before today?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	bc0da69a2481f05c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	41
+status	focus	Bread 2c
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	before: PREP ADV
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	41
+status	focus	Bread 2c
+done
+why	tick	5220018
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	27ab97698af5d7bb
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	41
+status	focus	Bread 2c
+done

@@ -1,0 +1,111 @@
+{
+ "label": "M6-sleep",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "fe75d925ea78948bc78b886608f356795525b1ba6b34ee2e33005e3b0e66e112",
+ "b_script_sha256": "5a1021a68b081bef4cd260cca05830a9de45e54237182187dbfd2959d73995b7",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  4.2,
+  3.0
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/time +1 02:30"
+ ],
+ "aligned": false,
+ "n_blocks_a": 8,
+ "n_diff_blocks": 3,
+ "first_diff": {
+  "i": 4,
+  "cmd": "/time +1 14:00",
+  "fields": [],
+  "lines_a": [
+   ""
+  ],
+  "lines_b": [
+   "Rivin: Go away, I'm sleeping."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 4,
+   "cmd": "/time +1 14:00",
+   "fields": [],
+   "lines_a": [
+    ""
+   ],
+   "lines_b": [
+    "Rivin: Go away, I'm sleeping."
+   ]
+  },
+  {
+   "i": 5,
+   "cmd": "Hello.",
+   "fields": [],
+   "lines_a": [
+    "Rivin: Hello."
+   ],
+   "lines_b": [
+    "  (info) no reply"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "What happened?",
+   "fields": [
+    "change",
+    "child_spans",
+    "choice",
+    "choice_schema",
+    "chosen",
+    "composition",
+    "counterpart",
+    "decision_meaning",
+    "deeds",
+    "delivered_parts",
+    "earlier",
+    "families",
+    "focus",
+    "heard_text",
+    "input_fingerprint",
+    "kept",
+    "listening",
+    "obligations",
+    "open_question",
+    "read",
+    "reader",
+    "reply",
+    "thread",
+    "turn_graph",
+    "turns",
+    "unknown",
+    "verdict",
+    "worded_text"
+   ],
+   "a": {
+    "change": null,
+    "child_spans": null,
+    "choice": null,
+    "choice_schema": null,
+    "chosen": null,
+    "composition": null,
+    "counterpart": null,
+    "decision_meaning": null
+   },
+   "b": {
+    "change": "none",
+    "child_spans": "none",
+    "choice": "none",
+    "choice_schema": "1",
+    "chosen": "none",
+    "composition": "none",
+    "counterpart": "none",
+    "decision_meaning": "unobserved"
+   }
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

@@ -1,0 +1,875 @@
+diff --git a/crates/town/src/player_facts.rs b/crates/town/src/player_facts.rs
+index f9a95db0..ad45502c 100644
+--- a/crates/town/src/player_facts.rs
++++ b/crates/town/src/player_facts.rs
+@@ -15,9 +15,7 @@
+ use std::collections::BTreeMap;
+ 
+ use kernel::{GameTime, Hash64, PersonId};
+-use lingua::english::say::{Np, Say};
+-use lingua::english::{Act, Arg, Certainty, Concept, Det, Quality, Reading, SpeechPlan, Time, Wh};
+-use lingua::mcl::Modality;
++use lingua::english::{Act, Arg, Concept, Quality, Reading, SpeechPlan, Time};
+ use world::Evidence;
+ 
+ /// The kinds of thing the player says of themself. A kind's code in the hash is its position here: append, never renumber.
+@@ -572,423 +570,8 @@ impl PlayerFacts {
+     }
+ }
+ 
+-/// The noun group of a person the line is about.
+-fn who_np(who: &Arg) -> Np {
+-    match who {
+-        Arg::Speaker => Np::Speaker,
+-        Arg::Addressee => Np::Addressee,
+-        Arg::Name(n) => Np::Name(n.clone()),
+-        Arg::Thing { concept, det, referent } => Np::Det(*concept, *det, *referent),
+-        _ => Np::Unknown,
+-    }
+-}
+-
+-/// A fact as a clause about `who`: "you are a smith", "Ada needs work", "your home is Oakfield", said as
+-/// heard. `to_them` says the one spoken to is the one it is about. Made with `Say` (6L5: the line has its own message).
+-pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
+-    let who = who_np(who);
+-    let said = |event: Concept| Say::new(Act::Assert, event).certainty(Certainty::Heard);
+-    let s = match f.kind {
+-        Kind::Name => said(Concept::Name).owner(who).thing(Np::Name(f.text.clone())),
+-        Kind::Origin => said(Concept::Be).agent(Np::Det(Concept::Home, if to_them { Det::Your } else { Det::His }, None)).owner(who).thing(Np::Name(f.text.clone())),
+-        Kind::Trade => said(Concept::Be).agent(who).thing(Np::A(f.concept?)),
+-        Kind::Need => said(Concept::Need).agent(who).thing(Np::Bare(f.concept?)),
+-        Kind::Promise => said(f.pred?).agent(who).thing(Np::Bare(f.concept?)).time(f.time.clone()),
+-        Kind::Arrival => said(Concept::Be).agent(who).quality(Quality::New),
+-        Kind::State => said(Concept::Be).agent(who).quality(state_quality(&f.text)?),
+-        Kind::Purpose => said(Concept::Look).agent(who).thing(match f.concept {
+-            Some(c) => Np::Bare(c),
+-            None => Np::Name(f.text.clone()),
+-        }),
+-        Kind::Kin => said(Concept::Have).agent(who).thing(Np::A(f.concept?)),
+-        Kind::Friend => said(Concept::Know).agent(who).patient(Np::Name(f.text.clone())),
+-        // As `age_plan` words the speaker's years: "has 47 years", with the number.
+-        Kind::Age => said(Concept::Have).agent(who).thing(Np::Bare(Concept::Year)).qty(f.text.parse().ok()?),
+-        Kind::Skill => said(f.pred?).agent(who).verb_group(None, None, Modality::Can),
+-        Kind::Plan => said(f.pred?).agent(who).time(f.time.clone()),
+-        Kind::Like => said(Concept::Like).agent(who).thing(Np::Bare(f.concept?)).negated(f.text == "not"),
+-    };
+-    Some(s.plan())
+-}
+-
+-/// The open question for a kind: "What do you do?", "Where do you live?", "What do you need?", "What are you
+-/// looking for?", "How old are you?".
+-pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
+-    if kind == Kind::Age {
+-        return Some(Say::new(Act::AskWh(Wh::HowMany), Concept::Have).agent(Np::Addressee).thing(Np::Bare(Concept::Year)).plan());
+-    }
+-    let (pred, wh) = match kind {
+-        Kind::Trade => (Concept::Do, Wh::What),
+-        Kind::Origin => (Concept::Live, Wh::Where),
+-        Kind::Need => (Concept::Need, Wh::What),
+-        // "Why did you come?" is not built: the wording has no role for a why-question (`fix_question`).
+-        Kind::Purpose => (Concept::Look, Wh::What),
+-        _ => return None,
+-    };
+-    let s = Say::new(Act::AskWh(wh), pred).agent(Np::Addressee);
+-    Some(match kind {
+-        Kind::Origin => s.place(Np::Asked),
+-        _ => s.thing(Np::Asked),
+-    }
+-    .plan())
+-}
+-
++mod plans;
+ #[cfg(test)]
+-mod tests {
+-    use super::*;
+-    use crate::handle::Stand;
+-    use crate::organic::SpeechTarget;
+-    use crate::speech::{Spoken, Utter, Volume};
+-    use crate::{Board, Ctx, Life};
+-    use kernel::{PlaceId, Unit};
+-    use lingua::english::{Engine, LanguageContext, LanguageEngine};
+-    use overmind::{Persona, Society};
+-    use sim::Sim;
+-
+-    struct Town {
+-        sim: Sim,
+-        soc: Society,
+-        board: Board,
+-        life: Life,
+-        host: PersonId,
+-        player: PersonId,
+-    }
+-
+-    /// A town of `seed` with the inn's host at work and the player at the host's counter, organic speech.
+-    fn counter(seed: u64) -> Town {
+-        let h = Unit::HALF;
+-        let persona = Persona {
+-            sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
+-            temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
+-        };
+-        let world = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
+-        let board = Board::on_square(&world);
+-        let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
+-        let inn = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
+-        let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
+-        let player = PersonId(world.people.len() as u32);
+-        let mut sim = Sim::new(world);
+-        let mut soc = Society::from_world(sim.world(), persona, sim.now());
+-        let mut life = Life::new(&sim, &mut soc);
+-        life.set_living(&sim);
+-        life.one_purse(&mut soc);
+-        life.set_speech_mode(crate::organic::SpeechMode::Organic);
+-        for _ in 0..(24 * 60) {
+-            if sim.bodies()[host.index()].inside == Some(inn) {
+-                break;
+-            }
+-            sim.advance(60);
+-        }
+-        let mut t = Town { sim, soc, board, life, host, player };
+-        t.stand_by(host);
+-        t
+-    }
+-
+-    impl Town {
+-        /// The player two tiles from `who`, where `who` stands now.
+-        fn stand_by(&mut self, who: PersonId) {
+-            let at = crate::speech::resident_stands(&self.sim)[who.index()];
+-            self.life.set_visitors(vec![Stand { who: self.player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
+-        }
+-
+-        /// Lets `seconds` pass and returns what was said, with the speaker and the one it was said to.
+-        fn pass(&mut self, seconds: u32) -> Vec<Spoken> {
+-            let mut out = Vec::new();
+-            for _ in 0..seconds {
+-                self.sim.advance(1);
+-                let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+-                self.life.tick(&mut cx);
+-                out.extend(self.life.take_speech().into_iter().map(|s| s.0));
+-            }
+-            out
+-        }
+-
+-        /// The player says `text` to `to`, and what is said to the player within the wait.
+-        fn say_to(&mut self, to: PersonId, text: &str) -> Vec<Spoken> {
+-            let id = self.life.chat.fresh_id();
+-            let from = self.life.chat().visitors()[0];
+-            let u = Utter { id, speaker: self.player, from, text: text.to_string(), volume: Volume::Say, to: Some(to) };
+-            let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
+-            self.life.say(u, &mut cx);
+-            let player = self.player;
+-            self.pass(14).into_iter().filter(|s| s.utter.to == Some(player)).collect()
+-        }
++mod tests;
+ 
+-        /// What was said to the player, by whom, among the last emissions.
+-        fn to_player(&self) -> Vec<(u32, String)> {
+-            let me = self.player;
+-            self.life.chat().emissions().iter().filter(|e| e.target == SpeechTarget::Person(me)).map(|e| (e.speaker.0, e.surface.clone())).collect()
+-        }
+-
+-        fn held(&self, who: PersonId) -> Vec<Fact> {
+-            self.life.chat().facts().of(who, self.player).to_vec()
+-        }
+-    }
+-
+-    fn read_of(text: &str) -> Vec<Said> {
+-        let a = Engine.analyze(text, &LanguageContext::everything());
+-        read(a.readings.first().expect("a reading"), None)
+-    }
+-
+-    #[test]
+-    fn the_reader_reads_each_kind() {
+-        let one = |t: &str| {
+-            let v = read_of(t);
+-            assert_eq!(v.len(), 1, "{t}: {v:?}");
+-            v[0].clone()
+-        };
+-        assert_eq!((one("I am a smith.").kind, one("I am a smith.").concept), (Kind::Trade, Some(Concept::Smith)));
+-        assert_eq!(one("I come from Oakfield.").text, "Oakfield");
+-        assert_eq!(one("I live in Oakfield.").kind, Kind::Origin);
+-        assert_eq!(one("My home is Oakfield.").kind, Kind::Origin);
+-        assert_eq!((one("I need work.").kind, one("I need work.").concept), (Kind::Need, Some(Concept::Work)));
+-        let p = one("I promise to bring bread tomorrow.");
+-        assert_eq!((p.kind, p.pred, p.concept, p.time), (Kind::Promise, Some(Concept::Bring), Some(Concept::Bread), Time::Tomorrow));
+-        // What the reader does not read: a fragment, and a question. ("I am from Oakfield." is read as an origin now, K1.)
+-        for t in ["A smith.", "Oakfield.", "Where are you from?"] {
+-            let a = Engine.analyze(t, &LanguageContext::everything());
+-            assert!(a.readings.first().is_none_or(|r| read(r, None).is_empty()), "{t}");
+-        }
+-    }
+-
+-    #[test]
+-    fn a_claim_told_to_a_villager_is_held() {
+-        let mut t = counter(1);
+-        let host = t.host;
+-        for line in ["My name is Ada.", "I am a baker.", "I come from Oakfield.", "I need work.", "I promise to bring bread tomorrow."] {
+-            t.say_to(host, line);
+-        }
+-        let kinds: Vec<Kind> = t.held(host).iter().map(|f| f.said.kind).collect();
+-        for k in [Kind::Name, Kind::Trade, Kind::Origin, Kind::Need, Kind::Promise] {
+-            assert!(kinds.contains(&k), "{k:?} in {kinds:?}");
+-        }
+-        // Kept as said: told by the player, not certain, and the player is the teller.
+-        for f in t.held(host) {
+-            assert_eq!((f.evidence, f.teller, f.hops), (Evidence::Told, t.player, 1), "{f:?}");
+-            assert!(f.percent < 95, "{f:?}");
+-        }
+-        // A need is also a `Held`, as before.
+-        assert!(t.soc.minds.held_of(host).iter().any(|h| h.claim.gist().verb == "Need"), "the need is a held claim too");
+-    }
+-
+-    #[test]
+-    fn a_false_claim_is_kept_as_said() {
+-        let mut t = counter(1);
+-        let host = t.host;
+-        t.say_to(host, "I am a baker.");
+-        t.say_to(host, "I am a farmer.");
+-        // A trade replaces the trade held (decision 307): the last one said is the one held, as said.
+-        let trades: Vec<_> = t.held(host).iter().filter_map(|f| f.said.concept).collect();
+-        assert_eq!(trades, vec![Concept::Farmer], "the last trade said, as said, not as true");
+-        assert!(t.held(host).iter().all(|f| f.evidence == Evidence::Told && f.percent < 95));
+-    }
+-
+-    #[test]
+-    fn hearsay_is_discounted_and_carries_the_teller() {
+-        let mut t = counter(1);
+-        let (a, b) = (t.host, PersonId((t.host.0 + 1) % 16));
+-        t.say_to(a, "I am a baker.");
+-        let told = t.held(a)[0].clone();
+-        let now = t.sim.now();
+-        let got = t.life.chat.facts_mut().pass_on(a, b, t.player, 0, now).expect("passed on");
+-        assert_eq!((got.evidence, got.teller, got.hops), (Evidence::Hearsay, a, 2));
+-        assert!(got.percent < told.percent, "{} < {}", got.percent, told.percent);
+-        // Told again, it is not doubled; a hop further it is thinner still.
+-        assert!(t.life.chat.facts_mut().pass_on(a, b, t.player, 0, now).is_none());
+-        let c = PersonId((b.0 + 1) % 16);
+-        let third = t.life.chat.facts_mut().pass_on(b, c, t.player, 0, now).expect("and on");
+-        assert_eq!(third.hops, 3);
+-        assert!(third.percent < got.percent);
+-        assert!(t.life.chat.facts_mut().pass_on(c, a, t.player, 0, now).is_none(), "a third hand is the last");
+-    }
+-
+-    /// Two townsmen standing near each other, and the one they are standing by is `a`.
+-    fn pair_near(t: &mut Town, idle: bool) -> (PersonId, PersonId) {
+-        for _ in 0..(48 * 60) {
+-            let st = crate::speech::resident_stands(&t.sim);
+-            for a in 0..16usize {
+-                for b in 0..16usize {
+-                    if a != b && (!idle || t.sim.bodies()[a].activity != world::Activity::Work) && st[a].place.is_some() && st[a].place == st[b].place {
+-                        let d = (st[a].tile.x - st[b].tile.x).abs().max((st[a].tile.y - st[b].tile.y).abs());
+-                        if d <= 3 {
+-                            return (PersonId(a as u32), PersonId(b as u32));
+-                        }
+-                    }
+-                }
+-            }
+-            t.sim.advance(60);
+-        }
+-        panic!("no two townsmen near each other");
+-    }
+-
+-    /// Tells `a` that the player is a farmer and lets `a` and `b`, who like each other, pass the hour; the lines said.
+-    fn told_to_a_and_passed_to_b(t: &mut Town) -> (PersonId, PersonId, Vec<Spoken>) {
+-        let (a, b) = pair_near(t, false);
+-        t.soc.minds.adjust(a, b, 40, 30, 10);
+-        t.soc.minds.adjust(b, a, 40, 30, 10);
+-        t.stand_by(a);
+-        t.say_to(a, "I am a farmer.");
+-        let mut lines = Vec::new();
+-        for _ in 0..180 {
+-            lines.extend(t.pass(20));
+-        }
+-        (a, b, lines)
+-    }
+-
+-    #[test]
+-    fn what_a_villager_was_told_is_passed_to_another_as_heard() {
+-        let mut t = counter(1);
+-        let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
+-        assert_eq!(t.held(a)[0].evidence, Evidence::Told);
+-        let got: Vec<Fact> = t.held(b).into_iter().filter(|f| f.said.kind == Kind::Trade).collect();
+-        assert_eq!(got.len(), 1, "B holds it once: {got:?}");
+-        assert_eq!((got[0].evidence, got[0].teller, got[0].hops), (Evidence::Hearsay, a, 2));
+-        assert!(got[0].percent < t.held(a)[0].percent);
+-    }
+-
+-    #[test]
+-    fn a_claim_made_to_one_villager_is_heard_back_from_another() {
+-        let mut t = counter(1);
+-        let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
+-        let heard = t.to_player();
+-        eprintln!("PROBE the player told villager {} \"I am a farmer.\"; to the player, said: {heard:?} (villager {} was told by {})", a.0, b.0, a.0);
+-        let back: Vec<_> = heard.iter().filter(|(who, l)| *who == b.0 && l.contains("heard") && l.contains("farmer")).collect();
+-        assert_eq!(back.len(), 1, "B says it back once, as heard: {heard:?}");
+-        assert!(t.held(b).iter().any(|f| f.voiced), "marked said");
+-        // Not said again.
+-        t.pass(1200);
+-        let again = t.to_player().iter().filter(|(who, l)| *who == b.0 && l.contains("farmer")).count();
+-        assert_eq!(again, 1);
+-    }
+-
+-    #[test]
+-    fn a_villager_who_knows_nothing_asks_one_open_question_a_day() {
+-        let mut t = counter(1);
+-        let (a, _) = pair_near(&mut t, true);
+-        t.stand_by(a);
+-        t.pass(3 * 3600);
+-        let day = t.sim.now().day();
+-        let asked: Vec<_> = t.to_player().into_iter().filter(|(who, l)| *who == a.0 && l.ends_with('?')).collect();
+-        eprintln!("PROBE open question of villager {}: {asked:?}", a.0);
+-        assert_eq!(asked.len(), 1, "{asked:?}");
+-        assert_eq!(t.life.chat().facts().asked(a, t.player).map(|q| q.day), Some(day as u32));
+-    }
+-
+-    /// Each new kind is read from two wordings (decision 307); the first wording of each is in the lingua corpus.
+-    #[test]
+-    fn the_reader_reads_the_new_kinds() {
+-        let cases: [(&str, Kind); 14] = [
+-            ("I am new.", Kind::Arrival),
+-            ("I am new here.", Kind::Arrival),
+-            ("I am tired.", Kind::State),
+-            ("I am cold.", Kind::State),
+-            ("I am looking for work.", Kind::Need),
+-            ("I'm looking for work.", Kind::Need),
+-            ("I have a child.", Kind::Kin),
+-            ("I have a spouse.", Kind::Kin),
+-            ("I can sell bread.", Kind::Skill),
+-            ("I'm going to the shop.", Kind::Plan),
+-            ("I will go to the mill.", Kind::Plan),
+-            ("I know Mira.", Kind::Friend),
+-            ("I am 47 years old.", Kind::Age),
+-            ("I have 47 years.", Kind::Age),
+-        ];
+-        for (text, kind) in cases {
+-            let v = read_of(text);
+-            assert!(v.iter().any(|s| s.kind == kind), "{text}: {v:?}");
+-        }
+-        assert_eq!(read_of("I am tired.").iter().find(|s| s.kind == Kind::State).map(|s| s.text.clone()), Some("tired".to_string()));
+-        let work = read_of("I'm looking for work.");
+-        // the reader gives "looking for work" as the need of work (the older answers about work rest on it)
+-        assert_eq!(work.iter().find(|s| s.kind == Kind::Need).and_then(|s| s.concept), Some(Concept::Work));
+-        let child = read_of("I have a child.");
+-        assert_eq!(child.iter().find(|s| s.kind == Kind::Kin).and_then(|s| s.concept), Some(Concept::Child));
+-        let skill = read_of("I can sell bread.");
+-        assert_eq!(skill.iter().find(|s| s.kind == Kind::Skill).and_then(|s| s.pred), Some(Concept::Sell));
+-        let mill = read_of("I will go to the mill.");
+-        assert_eq!(mill.iter().find(|s| s.kind == Kind::Plan).and_then(|s| s.pred), Some(Concept::Go));
+-    }
+-
+-    /// The lines of K1's card that the reader reads now (decision 307): each gives its fact, kind and word.
+-    #[test]
+-    fn the_reader_reads_the_card_lines() {
+-        let origin = |t: &str, text: &str| {
+-            let v = read_of(t);
+-            assert!(v.iter().any(|s| s.kind == Kind::Origin && s.text == text), "{t}: {v:?}");
+-        };
+-        origin("I'm from Varn.", "Varn");
+-        origin("I am from the north.", "north");
+-        origin("I come from the south.", "south");
+-        origin("I'm from the coast.", "coast");
+-        origin("I am from Ostrel.", "Ostrel");
+-        origin("I'm from the next town.", "town");
+-        origin("My family is from Varn.", "Varn");
+-        origin("I came here from the north with my cart.", "north");
+-        origin("I grew up by the river.", "river");
+-        origin("I lived in the forest.", "forest");
+-        for t in ["I came over the mountains.", "I've come a long way.", "I came by the road.", "I came from the east road."] {
+-            let v = read_of(t);
+-            assert!(v.iter().any(|s| s.kind == Kind::Arrival), "{t}: {v:?}");
+-            assert!(v.iter().all(|s| s.kind != Kind::Origin), "{t}: {v:?}");
+-        }
+-        let purpose = |t: &str, concept: Concept| {
+-            let v = read_of(t);
+-            assert!(v.iter().any(|s| s.kind == Kind::Purpose && s.concept == Some(concept)), "{t}: {v:?}");
+-        };
+-        purpose("I'm looking for my brother.", Concept::Brother);
+-        purpose("I want to settle here.", Concept::Live);
+-        purpose("I want to live here.", Concept::Live);
+-        let road = read_of("I'm on my way to Varn.");
+-        assert_eq!(road.iter().find(|s| s.kind == Kind::Plan).and_then(|s| s.pred), Some(Concept::Go), "{road:?}");
+-        assert!(road.iter().all(|s| s.kind != Kind::Origin), "{road:?}");
+-        let state = |t: &str, word: &str| {
+-            let v = read_of(t);
+-            assert!(v.iter().any(|s| s.kind == Kind::State && s.text == word), "{t}: {v:?}");
+-        };
+-        state("I'm fine.", "fine");
+-        state("I am well, thank you.", "well");
+-        state("I'm not well.", "sick");
+-        state("I'm sad.", "sad");
+-        state("I am angry.", "angry");
+-        state("I'm busy.", "busy");
+-        state("I am ready.", "ready");
+-        state("I am old.", "old");
+-        state("I'm young.", "young");
+-        let kin = read_of("I am Mira's brother.");
+-        assert!(kin.iter().any(|s| s.kind == Kind::Kin && s.concept == Some(Concept::Brother) && s.text == "Mira"), "{kin:?}");
+-        let like = read_of("I don't like fish.");
+-        assert!(like.iter().any(|s| s.kind == Kind::Like && s.pred == Some(Concept::Like) && s.concept == Some(Concept::Fish) && s.text == "not"), "{like:?}");
+-        assert_eq!(read_of("I'm twenty.").iter().find(|s| s.kind == Kind::Age).map(|s| s.text.clone()), Some("20".to_string()));
+-        assert!(read_of("I build houses.").iter().any(|s| s.kind == Kind::Trade && s.concept == Some(Concept::Builder)));
+-        // a name is not an origin, and a place where the visitor is ("at the mill") is not one either
+-        assert!(read_of("I am Mira.").iter().all(|s| s.kind != Kind::Origin));
+-        assert!(read_of("I am at the mill.").iter().all(|s| s.kind != Kind::Origin));
+-    }
+-
+-    #[test]
+-    fn a_name_or_a_trade_replaces_the_one_held_and_a_state_lapses_after_a_day() {
+-        let (l, s) = (PersonId(1), PersonId(2));
+-        let said = |kind: Kind, text: &str| Said { kind, pred: None, concept: None, text: text.to_string(), time: Time::None };
+-        let mut f = PlayerFacts::default();
+-        let t0 = GameTime(GameTime::DAY * 3);
+-        f.keep(l, s, said(Kind::Name, "Ada"), 0, t0);
+-        f.keep(l, s, said(Kind::Name, "Bea"), 0, t0);
+-        let names: Vec<String> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::Name).map(|x| x.said.text.clone()).collect();
+-        assert_eq!(names, vec!["Bea".to_string()], "a second name replaces the first");
+-        // A state lasts a day, and a new state replaces the one held.
+-        f.keep(l, s, said(Kind::State, "tired"), 0, t0);
+-        assert_eq!(f.held_at(l, s, t0.plus(GameTime::DAY)).len(), 2, "a day is not over");
+-        assert_eq!(f.held_at(l, s, t0.plus(GameTime::DAY + 1)).iter().filter(|x| x.said.kind == Kind::State).count(), 0, "lapsed after a day");
+-        f.keep(l, s, said(Kind::State, "hungry"), 0, t0);
+-        let states: Vec<String> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::State).map(|x| x.said.text.clone()).collect();
+-        assert_eq!(states, vec!["hungry".to_string()], "a new state replaces the held one");
+-    }
+-
+-    #[test]
+-    fn a_trade_is_a_trade_of_the_worlds_table() {
+-        assert!(is_trade(Concept::Baker));
+-        assert!(is_trade(Concept::Weaver), "a trade of the table, not one of the old eight");
+-        assert!(!is_trade(Concept::Newcomer), "a newcomer is an arrival");
+-        assert!(!is_trade(Concept::Friend));
+-    }
+-}
++pub use plans::{heard_plan, question_plan};
+diff --git a/crates/town/src/player_facts/plans.rs b/crates/town/src/player_facts/plans.rs
+new file mode 100644
+index 00000000..d1ab25ff
+--- /dev/null
++++ b/crates/town/src/player_facts/plans.rs
+@@ -0,0 +1,65 @@
++use super::{state_quality, Kind, Said};
++use lingua::english::say::{Np, Say};
++use lingua::english::{Act, Arg, Certainty, Concept, Det, Quality, SpeechPlan, Wh};
++use lingua::mcl::Modality;
++
++/// The noun group of a person the line is about.
++fn who_np(who: &Arg) -> Np {
++    match who {
++        Arg::Speaker => Np::Speaker,
++        Arg::Addressee => Np::Addressee,
++        Arg::Name(n) => Np::Name(n.clone()),
++        Arg::Thing { concept, det, referent } => Np::Det(*concept, *det, *referent),
++        _ => Np::Unknown,
++    }
++}
++
++/// A fact as a clause about `who`: "you are a smith", "Ada needs work", "your home is Oakfield", said as
++/// heard. `to_them` says the one spoken to is the one it is about. Made with `Say` (6L5: the line has its own message).
++pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
++    let who = who_np(who);
++    let said = |event: Concept| Say::new(Act::Assert, event).certainty(Certainty::Heard);
++    let s = match f.kind {
++        Kind::Name => said(Concept::Name).owner(who).thing(Np::Name(f.text.clone())),
++        Kind::Origin => said(Concept::Be).agent(Np::Det(Concept::Home, if to_them { Det::Your } else { Det::His }, None)).owner(who).thing(Np::Name(f.text.clone())),
++        Kind::Trade => said(Concept::Be).agent(who).thing(Np::A(f.concept?)),
++        Kind::Need => said(Concept::Need).agent(who).thing(Np::Bare(f.concept?)),
++        Kind::Promise => said(f.pred?).agent(who).thing(Np::Bare(f.concept?)).time(f.time.clone()),
++        Kind::Arrival => said(Concept::Be).agent(who).quality(Quality::New),
++        Kind::State => said(Concept::Be).agent(who).quality(state_quality(&f.text)?),
++        Kind::Purpose => said(Concept::Look).agent(who).thing(match f.concept {
++            Some(c) => Np::Bare(c),
++            None => Np::Name(f.text.clone()),
++        }),
++        Kind::Kin => said(Concept::Have).agent(who).thing(Np::A(f.concept?)),
++        Kind::Friend => said(Concept::Know).agent(who).patient(Np::Name(f.text.clone())),
++        // As `age_plan` words the speaker's years: "has 47 years", with the number.
++        Kind::Age => said(Concept::Have).agent(who).thing(Np::Bare(Concept::Year)).qty(f.text.parse().ok()?),
++        Kind::Skill => said(f.pred?).agent(who).verb_group(None, None, Modality::Can),
++        Kind::Plan => said(f.pred?).agent(who).time(f.time.clone()),
++        Kind::Like => said(Concept::Like).agent(who).thing(Np::Bare(f.concept?)).negated(f.text == "not"),
++    };
++    Some(s.plan())
++}
++
++/// The open question for a kind: "What do you do?", "Where do you live?", "What do you need?", "What are you
++/// looking for?", "How old are you?".
++pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
++    if kind == Kind::Age {
++        return Some(Say::new(Act::AskWh(Wh::HowMany), Concept::Have).agent(Np::Addressee).thing(Np::Bare(Concept::Year)).plan());
++    }
++    let (pred, wh) = match kind {
++        Kind::Trade => (Concept::Do, Wh::What),
++        Kind::Origin => (Concept::Live, Wh::Where),
++        Kind::Need => (Concept::Need, Wh::What),
++        // "Why did you come?" is not built: the wording has no role for a why-question (`fix_question`).
++        Kind::Purpose => (Concept::Look, Wh::What),
++        _ => return None,
++    };
++    let s = Say::new(Act::AskWh(wh), pred).agent(Np::Addressee);
++    Some(match kind {
++        Kind::Origin => s.place(Np::Asked),
++        _ => s.thing(Np::Asked),
++    }
++    .plan())
++}
+diff --git a/crates/town/src/player_facts/tests.rs b/crates/town/src/player_facts/tests.rs
+new file mode 100644
+index 00000000..34420249
+--- /dev/null
++++ b/crates/town/src/player_facts/tests.rs
+@@ -0,0 +1,356 @@
++use super::*;
++use crate::handle::Stand;
++use crate::organic::SpeechTarget;
++use crate::speech::{Spoken, Utter, Volume};
++use crate::{Board, Ctx, Life};
++use kernel::{PlaceId, Unit};
++use lingua::english::{Engine, LanguageContext, LanguageEngine};
++use overmind::{Persona, Society};
++use sim::Sim;
++
++struct Town {
++    sim: Sim,
++    soc: Society,
++    board: Board,
++    life: Life,
++    host: PersonId,
++    player: PersonId,
++}
++
++/// A town of `seed` with the inn's host at work and the player at the host's counter, organic speech.
++fn counter(seed: u64) -> Town {
++    let h = Unit::HALF;
++    let persona = Persona {
++        sheet: world::Sheet::new([5; 7], [world::Skill::Speak, world::Skill::Read, world::Skill::Charm]),
++        temperament: world::Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h },
++    };
++    let world = genesis::generate(&world::Params { seed, size: 44, people: 16, ..world::Params::default() });
++    let board = Board::on_square(&world);
++    let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
++    let inn = world.places.iter().find(|p| p.kind == world::PlaceKind::Tavern).expect("an inn").id;
++    let host = crate::living::seller_of(&world, &jobs, inn).expect("a host");
++    let player = PersonId(world.people.len() as u32);
++    let mut sim = Sim::new(world);
++    let mut soc = Society::from_world(sim.world(), persona, sim.now());
++    let mut life = Life::new(&sim, &mut soc);
++    life.set_living(&sim);
++    life.one_purse(&mut soc);
++    life.set_speech_mode(crate::organic::SpeechMode::Organic);
++    for _ in 0..(24 * 60) {
++        if sim.bodies()[host.index()].inside == Some(inn) {
++            break;
++        }
++        sim.advance(60);
++    }
++    let mut t = Town { sim, soc, board, life, host, player };
++    t.stand_by(host);
++    t
++}
++
++impl Town {
++    /// The player two tiles from `who`, where `who` stands now.
++    fn stand_by(&mut self, who: PersonId) {
++        let at = crate::speech::resident_stands(&self.sim)[who.index()];
++        self.life.set_visitors(vec![Stand { who: self.player, place: at.place, tile: world::Pos::new(at.tile.x + 2, at.tile.y) }], 0);
++    }
++
++    /// Lets `seconds` pass and returns what was said, with the speaker and the one it was said to.
++    fn pass(&mut self, seconds: u32) -> Vec<Spoken> {
++        let mut out = Vec::new();
++        for _ in 0..seconds {
++            self.sim.advance(1);
++            let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
++            self.life.tick(&mut cx);
++            out.extend(self.life.take_speech().into_iter().map(|s| s.0));
++        }
++        out
++    }
++
++    /// The player says `text` to `to`, and what is said to the player within the wait.
++    fn say_to(&mut self, to: PersonId, text: &str) -> Vec<Spoken> {
++        let id = self.life.chat.fresh_id();
++        let from = self.life.chat().visitors()[0];
++        let u = Utter { id, speaker: self.player, from, text: text.to_string(), volume: Volume::Say, to: Some(to) };
++        let mut cx = Ctx { sim: &mut self.sim, soc: &mut self.soc, board: &mut self.board };
++        self.life.say(u, &mut cx);
++        let player = self.player;
++        self.pass(14).into_iter().filter(|s| s.utter.to == Some(player)).collect()
++    }
++
++    /// What was said to the player, by whom, among the last emissions.
++    fn to_player(&self) -> Vec<(u32, String)> {
++        let me = self.player;
++        self.life.chat().emissions().iter().filter(|e| e.target == SpeechTarget::Person(me)).map(|e| (e.speaker.0, e.surface.clone())).collect()
++    }
++
++    fn held(&self, who: PersonId) -> Vec<Fact> {
++        self.life.chat().facts().of(who, self.player).to_vec()
++    }
++}
++
++fn read_of(text: &str) -> Vec<Said> {
++    let a = Engine.analyze(text, &LanguageContext::everything());
++    read(a.readings.first().expect("a reading"), None)
++}
++
++#[test]
++fn the_reader_reads_each_kind() {
++    let one = |t: &str| {
++        let v = read_of(t);
++        assert_eq!(v.len(), 1, "{t}: {v:?}");
++        v[0].clone()
++    };
++    assert_eq!((one("I am a smith.").kind, one("I am a smith.").concept), (Kind::Trade, Some(Concept::Smith)));
++    assert_eq!(one("I come from Oakfield.").text, "Oakfield");
++    assert_eq!(one("I live in Oakfield.").kind, Kind::Origin);
++    assert_eq!(one("My home is Oakfield.").kind, Kind::Origin);
++    assert_eq!((one("I need work.").kind, one("I need work.").concept), (Kind::Need, Some(Concept::Work)));
++    let p = one("I promise to bring bread tomorrow.");
++    assert_eq!((p.kind, p.pred, p.concept, p.time), (Kind::Promise, Some(Concept::Bring), Some(Concept::Bread), Time::Tomorrow));
++    // What the reader does not read: a fragment, and a question. ("I am from Oakfield." is read as an origin now, K1.)
++    for t in ["A smith.", "Oakfield.", "Where are you from?"] {
++        let a = Engine.analyze(t, &LanguageContext::everything());
++        assert!(a.readings.first().is_none_or(|r| read(r, None).is_empty()), "{t}");
++    }
++}
++
++#[test]
++fn a_claim_told_to_a_villager_is_held() {
++    let mut t = counter(1);
++    let host = t.host;
++    for line in ["My name is Ada.", "I am a baker.", "I come from Oakfield.", "I need work.", "I promise to bring bread tomorrow."] {
++        t.say_to(host, line);
++    }
++    let kinds: Vec<Kind> = t.held(host).iter().map(|f| f.said.kind).collect();
++    for k in [Kind::Name, Kind::Trade, Kind::Origin, Kind::Need, Kind::Promise] {
++        assert!(kinds.contains(&k), "{k:?} in {kinds:?}");
++    }
++    // Kept as said: told by the player, not certain, and the player is the teller.
++    for f in t.held(host) {
++        assert_eq!((f.evidence, f.teller, f.hops), (Evidence::Told, t.player, 1), "{f:?}");
++        assert!(f.percent < 95, "{f:?}");
++    }
++    // A need is also a `Held`, as before.
++    assert!(t.soc.minds.held_of(host).iter().any(|h| h.claim.gist().verb == "Need"), "the need is a held claim too");
++}
++
++#[test]
++fn a_false_claim_is_kept_as_said() {
++    let mut t = counter(1);
++    let host = t.host;
++    t.say_to(host, "I am a baker.");
++    t.say_to(host, "I am a farmer.");
++    // A trade replaces the trade held (decision 307): the last one said is the one held, as said.
++    let trades: Vec<_> = t.held(host).iter().filter_map(|f| f.said.concept).collect();
++    assert_eq!(trades, vec![Concept::Farmer], "the last trade said, as said, not as true");
++    assert!(t.held(host).iter().all(|f| f.evidence == Evidence::Told && f.percent < 95));
++}
++
++#[test]
++fn hearsay_is_discounted_and_carries_the_teller() {
++    let mut t = counter(1);
++    let (a, b) = (t.host, PersonId((t.host.0 + 1) % 16));
++    t.say_to(a, "I am a baker.");
++    let told = t.held(a)[0].clone();
++    let now = t.sim.now();
++    let got = t.life.chat.facts_mut().pass_on(a, b, t.player, 0, now).expect("passed on");
++    assert_eq!((got.evidence, got.teller, got.hops), (Evidence::Hearsay, a, 2));
++    assert!(got.percent < told.percent, "{} < {}", got.percent, told.percent);
++    // Told again, it is not doubled; a hop further it is thinner still.
++    assert!(t.life.chat.facts_mut().pass_on(a, b, t.player, 0, now).is_none());
++    let c = PersonId((b.0 + 1) % 16);
++    let third = t.life.chat.facts_mut().pass_on(b, c, t.player, 0, now).expect("and on");
++    assert_eq!(third.hops, 3);
++    assert!(third.percent < got.percent);
++    assert!(t.life.chat.facts_mut().pass_on(c, a, t.player, 0, now).is_none(), "a third hand is the last");
++}
++
++/// Two townsmen standing near each other, and the one they are standing by is `a`.
++fn pair_near(t: &mut Town, idle: bool) -> (PersonId, PersonId) {
++    for _ in 0..(48 * 60) {
++        let st = crate::speech::resident_stands(&t.sim);
++        for a in 0..16usize {
++            for b in 0..16usize {
++                if a != b && (!idle || t.sim.bodies()[a].activity != world::Activity::Work) && st[a].place.is_some() && st[a].place == st[b].place {
++                    let d = (st[a].tile.x - st[b].tile.x).abs().max((st[a].tile.y - st[b].tile.y).abs());
++                    if d <= 3 {
++                        return (PersonId(a as u32), PersonId(b as u32));
++                    }
++                }
++            }
++        }
++        t.sim.advance(60);
++    }
++    panic!("no two townsmen near each other");
++}
++
++/// Tells `a` that the player is a farmer and lets `a` and `b`, who like each other, pass the hour; the lines said.
++fn told_to_a_and_passed_to_b(t: &mut Town) -> (PersonId, PersonId, Vec<Spoken>) {
++    let (a, b) = pair_near(t, false);
++    t.soc.minds.adjust(a, b, 40, 30, 10);
++    t.soc.minds.adjust(b, a, 40, 30, 10);
++    t.stand_by(a);
++    t.say_to(a, "I am a farmer.");
++    let mut lines = Vec::new();
++    for _ in 0..180 {
++        lines.extend(t.pass(20));
++    }
++    (a, b, lines)
++}
++
++#[test]
++fn what_a_villager_was_told_is_passed_to_another_as_heard() {
++    let mut t = counter(1);
++    let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
++    assert_eq!(t.held(a)[0].evidence, Evidence::Told);
++    let got: Vec<Fact> = t.held(b).into_iter().filter(|f| f.said.kind == Kind::Trade).collect();
++    assert_eq!(got.len(), 1, "B holds it once: {got:?}");
++    assert_eq!((got[0].evidence, got[0].teller, got[0].hops), (Evidence::Hearsay, a, 2));
++    assert!(got[0].percent < t.held(a)[0].percent);
++}
++
++#[test]
++fn a_claim_made_to_one_villager_is_heard_back_from_another() {
++    let mut t = counter(1);
++    let (a, b, _) = told_to_a_and_passed_to_b(&mut t);
++    let heard = t.to_player();
++    eprintln!("PROBE the player told villager {} \"I am a farmer.\"; to the player, said: {heard:?} (villager {} was told by {})", a.0, b.0, a.0);
++    let back: Vec<_> = heard.iter().filter(|(who, l)| *who == b.0 && l.contains("heard") && l.contains("farmer")).collect();
++    assert_eq!(back.len(), 1, "B says it back once, as heard: {heard:?}");
++    assert!(t.held(b).iter().any(|f| f.voiced), "marked said");
++    // Not said again.
++    t.pass(1200);
++    let again = t.to_player().iter().filter(|(who, l)| *who == b.0 && l.contains("farmer")).count();
++    assert_eq!(again, 1);
++}
++
++#[test]
++fn a_villager_who_knows_nothing_asks_one_open_question_a_day() {
++    let mut t = counter(1);
++    let (a, _) = pair_near(&mut t, true);
++    t.stand_by(a);
++    t.pass(3 * 3600);
++    let day = t.sim.now().day();
++    let asked: Vec<_> = t.to_player().into_iter().filter(|(who, l)| *who == a.0 && l.ends_with('?')).collect();
++    eprintln!("PROBE open question of villager {}: {asked:?}", a.0);
++    assert_eq!(asked.len(), 1, "{asked:?}");
++    assert_eq!(t.life.chat().facts().asked(a, t.player).map(|q| q.day), Some(day as u32));
++}
++
++/// Each new kind is read from two wordings (decision 307); the first wording of each is in the lingua corpus.
++#[test]
++fn the_reader_reads_the_new_kinds() {
++    let cases: [(&str, Kind); 14] = [
++        ("I am new.", Kind::Arrival),
++        ("I am new here.", Kind::Arrival),
++        ("I am tired.", Kind::State),
++        ("I am cold.", Kind::State),
++        ("I am looking for work.", Kind::Need),
++        ("I'm looking for work.", Kind::Need),
++        ("I have a child.", Kind::Kin),
++        ("I have a spouse.", Kind::Kin),
++        ("I can sell bread.", Kind::Skill),
++        ("I'm going to the shop.", Kind::Plan),
++        ("I will go to the mill.", Kind::Plan),
++        ("I know Mira.", Kind::Friend),
++        ("I am 47 years old.", Kind::Age),
++        ("I have 47 years.", Kind::Age),
++    ];
++    for (text, kind) in cases {
++        let v = read_of(text);
++        assert!(v.iter().any(|s| s.kind == kind), "{text}: {v:?}");
++    }
++    assert_eq!(read_of("I am tired.").iter().find(|s| s.kind == Kind::State).map(|s| s.text.clone()), Some("tired".to_string()));
++    let work = read_of("I'm looking for work.");
++    // the reader gives "looking for work" as the need of work (the older answers about work rest on it)
++    assert_eq!(work.iter().find(|s| s.kind == Kind::Need).and_then(|s| s.concept), Some(Concept::Work));
++    let child = read_of("I have a child.");
++    assert_eq!(child.iter().find(|s| s.kind == Kind::Kin).and_then(|s| s.concept), Some(Concept::Child));
++    let skill = read_of("I can sell bread.");
++    assert_eq!(skill.iter().find(|s| s.kind == Kind::Skill).and_then(|s| s.pred), Some(Concept::Sell));
++    let mill = read_of("I will go to the mill.");
++    assert_eq!(mill.iter().find(|s| s.kind == Kind::Plan).and_then(|s| s.pred), Some(Concept::Go));
++}
++
++/// The lines of K1's card that the reader reads now (decision 307): each gives its fact, kind and word.
++#[test]
++fn the_reader_reads_the_card_lines() {
++    let origin = |t: &str, text: &str| {
++        let v = read_of(t);
++        assert!(v.iter().any(|s| s.kind == Kind::Origin && s.text == text), "{t}: {v:?}");
++    };
++    origin("I'm from Varn.", "Varn");
++    origin("I am from the north.", "north");
++    origin("I come from the south.", "south");
++    origin("I'm from the coast.", "coast");
++    origin("I am from Ostrel.", "Ostrel");
++    origin("I'm from the next town.", "town");
++    origin("My family is from Varn.", "Varn");
++    origin("I came here from the north with my cart.", "north");
++    origin("I grew up by the river.", "river");
++    origin("I lived in the forest.", "forest");
++    for t in ["I came over the mountains.", "I've come a long way.", "I came by the road.", "I came from the east road."] {
++        let v = read_of(t);
++        assert!(v.iter().any(|s| s.kind == Kind::Arrival), "{t}: {v:?}");
++        assert!(v.iter().all(|s| s.kind != Kind::Origin), "{t}: {v:?}");
++    }
++    let purpose = |t: &str, concept: Concept| {
++        let v = read_of(t);
++        assert!(v.iter().any(|s| s.kind == Kind::Purpose && s.concept == Some(concept)), "{t}: {v:?}");
++    };
++    purpose("I'm looking for my brother.", Concept::Brother);
++    purpose("I want to settle here.", Concept::Live);
++    purpose("I want to live here.", Concept::Live);
++    let road = read_of("I'm on my way to Varn.");
++    assert_eq!(road.iter().find(|s| s.kind == Kind::Plan).and_then(|s| s.pred), Some(Concept::Go), "{road:?}");
++    assert!(road.iter().all(|s| s.kind != Kind::Origin), "{road:?}");
++    let state = |t: &str, word: &str| {
++        let v = read_of(t);
++        assert!(v.iter().any(|s| s.kind == Kind::State && s.text == word), "{t}: {v:?}");
++    };
++    state("I'm fine.", "fine");
++    state("I am well, thank you.", "well");
++    state("I'm not well.", "sick");
++    state("I'm sad.", "sad");
++    state("I am angry.", "angry");
++    state("I'm busy.", "busy");
++    state("I am ready.", "ready");
++    state("I am old.", "old");
++    state("I'm young.", "young");
++    let kin = read_of("I am Mira's brother.");
++    assert!(kin.iter().any(|s| s.kind == Kind::Kin && s.concept == Some(Concept::Brother) && s.text == "Mira"), "{kin:?}");
++    let like = read_of("I don't like fish.");
++    assert!(like.iter().any(|s| s.kind == Kind::Like && s.pred == Some(Concept::Like) && s.concept == Some(Concept::Fish) && s.text == "not"), "{like:?}");
++    assert_eq!(read_of("I'm twenty.").iter().find(|s| s.kind == Kind::Age).map(|s| s.text.clone()), Some("20".to_string()));
++    assert!(read_of("I build houses.").iter().any(|s| s.kind == Kind::Trade && s.concept == Some(Concept::Builder)));
++    // a name is not an origin, and a place where the visitor is ("at the mill") is not one either
++    assert!(read_of("I am Mira.").iter().all(|s| s.kind != Kind::Origin));
++    assert!(read_of("I am at the mill.").iter().all(|s| s.kind != Kind::Origin));
++}
++
++#[test]
++fn a_name_or_a_trade_replaces_the_one_held_and_a_state_lapses_after_a_day() {
++    let (l, s) = (PersonId(1), PersonId(2));
++    let said = |kind: Kind, text: &str| Said { kind, pred: None, concept: None, text: text.to_string(), time: Time::None };
++    let mut f = PlayerFacts::default();
++    let t0 = GameTime(GameTime::DAY * 3);
++    f.keep(l, s, said(Kind::Name, "Ada"), 0, t0);
++    f.keep(l, s, said(Kind::Name, "Bea"), 0, t0);
++    let names: Vec<String> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::Name).map(|x| x.said.text.clone()).collect();
++    assert_eq!(names, vec!["Bea".to_string()], "a second name replaces the first");
++    // A state lasts a day, and a new state replaces the one held.
++    f.keep(l, s, said(Kind::State, "tired"), 0, t0);
++    assert_eq!(f.held_at(l, s, t0.plus(GameTime::DAY)).len(), 2, "a day is not over");
++    assert_eq!(f.held_at(l, s, t0.plus(GameTime::DAY + 1)).iter().filter(|x| x.said.kind == Kind::State).count(), 0, "lapsed after a day");
++    f.keep(l, s, said(Kind::State, "hungry"), 0, t0);
++    let states: Vec<String> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::State).map(|x| x.said.text.clone()).collect();
++    assert_eq!(states, vec!["hungry".to_string()], "a new state replaces the held one");
++}
++
++#[test]
++fn a_trade_is_a_trade_of_the_worlds_table() {
++    assert!(is_trade(Concept::Baker));
++    assert!(is_trade(Concept::Weaver), "a trade of the table, not one of the old eight");
++    assert!(!is_trade(Concept::Newcomer), "a newcomer is an arrival");
++    assert!(!is_trade(Concept::Friend));
++}

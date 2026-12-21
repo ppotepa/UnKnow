@@ -1,0 +1,149 @@
+### english::constructions::read::distribute_tests::a_compound_subject_gives_two_clauses_with_one_subject_each_and_no_leftover_and
+thread 'english::constructions::read::distribute_tests::a_compound_subject_gives_two_clauses_with_one_subject_each_and_no_leftover_and' (10260) panicked at crates\lingua\src\english\constructions\read\distribute_tests.rs:27:5:
+assertion `left == right` failed
+  left: "mira"
+ right: "Mira"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+### english::constructions::read::distribute_tests::a_line_of_one_subject_is_cut_and_read_as_before
+thread 'english::constructions::read::distribute_tests::a_line_of_one_subject_is_cut_and_read_as_before' (49028) panicked at crates\lingua\src\english\constructions\read\distribute_tests.rs:74:5:
+assertion `left == right` failed
+  left: "the baker sells bread"
+ right: "The baker sells bread"
+
+### english::coverage::dev::stock_p3
+thread 'english::coverage::dev::stock_p3' (47532) panicked at crates\lingua\src\english\coverage.rs:152:9:
+stock question / p3 Have you got bread?: pred is Take, want Have; agent is None, want Addressee; thing is None, want Thing { concept: Bread, det: Bare, referent: None }
+
+### english::dialogue::streams::the_split_intents_and_turns_files_make_the_stream_of_the_single_files
+thread 'english::dialogue::streams::the_split_intents_and_turns_files_make_the_stream_of_the_single_files' (49696) panicked at crates\lingua\src\english\dialogue.rs:423:9:
+assertion `left == right` failed: turns: the stream is not the one of the single file
+  left: (31298, 913, 9918989243161904225)
+ right: (30273, 891, 8119331435828625879)
+
+### english::coverage::matrix_report
+MATRIX|dev|greeting|p1|pass|Hello.|
+MATRIX|dev|greeting|p2|pass|Good morning.|
+MATRIX|dev|greeting|p3|pass|Good day.|
+MATRIX|dev|greeting|p4|pass|Hi there.|
+MATRIX|dev|greeting|n1|pass|Hello, do you have bread?|
+MATRIX|dev|farewell|p1|pass|Goodbye.|
+MATRIX|dev|farewell|p2|pass|Bye.|
+MATRIX|dev|farewell|p3|pass|Good night.|
+MATRIX|dev|farewell|p4|pass|Farewell, friend.|
+MATRIX|dev|farewell|n1|gap|Goodbye, where is the river?|no reading
+MATRIX|dev|thanks|p1|pass|Thank you.|
+MATRIX|dev|thanks|p2|pass|Thanks.|
+MATRIX|dev|thanks|p3|pass|Thank you very much.|
+MATRIX|dev|thanks|p4|gap|I thank you.|no reading
+
+### english::dialogue::tests::where_is_the_mill_and_who_runs_it_keep_both_requests_in_the_order_said
+thread 'english::dialogue::tests::where_is_the_mill_and_who_runs_it_keep_both_requests_in_the_order_said' (24780) panicked at crates\lingua\src\english\dialogue\tests.rs:169:5:
+assertion `left == right` failed: Turn { moves: [Move { source: 0..17, scope: Direct, meaning: Message { act: AskWh, speaker: Speaker, addressee: Addressee, certainty: Sure, source: None, nodes: [Ev { concept: Concept(0), roles: [(Theme, NodeId(1)), (Place, NodeId(2))], attrs: Attrs { tense: None, aspect: None, negative: false, modality: None } }, En(Desc { concept: Concept(293), count: None, qualities: [], of: None, given: true }), En(Asked)], names: [] }, slots: [Slot { event: NodeId(0), role: Place, open: Asked, source: 17..17 }] }], links: [], confidence: 80 }
+  left: 1
+ right: 2
+
+### english::entry::overlay::tests::an_unseen_verb_is_read_through_the_port_as_the_verb_of_its_event_with_fillers_it_never_met
+thread 'english::entry::overlay::tests::an_unseen_verb_is_read_through_the_port_as_the_verb_of_its_event_with_fillers_it_never_met' (21360) panicked at crates\lingua\src\english\entry\overlay\tests.rs:11:63:
+I handed flour to Hera.: no reading: Analysis { readings: [], unknown: [(2, 8)], class_only: [], missing: [], unsupported: Some((0, 22)), ambiguous_ref: false, sentences: [], alternatives: [], seq: Sequence { messages: [Message { span: (0, 23), reading: None, unknown: [(2, 8)], unsupported: true }], choices: [] }, marks: [] }
+
+### english::families::oracle_tests::a_phrase_of_the_wrong_kind_fills_no_role_the_view_takes_only_of_another_kind
+thread 'english::families::oracle_tests::a_phrase_of_the_wrong_kind_fills_no_role_the_view_takes_only_of_another_kind' (50860) panicked at crates\lingua\src\english\families\oracle_tests.rs:334:13:
+assertion `left != right` failed: I buy bread from the inn.: the inn fills Source in mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Bread | n3 En D Inn given
+  left: Some("Inn given")
+ right: Some("Inn given")
+
+### english::families::oracle_tests::a_held_out_lemma_of_a_family_reads_as_the_event_of_its_view_with_the_roles_of_the_view
+thread 'english::families::oracle_tests::a_held_out_lemma_of_a_family_reads_as_the_event_of_its_view_with_the_roles_of_the_view' (23184) panicked at crates\lingua\src\english\families\oracle_tests.rs:47:63:
+I purchase bread for two coins.: no reading: Analysis { readings: [], unknown: [(2, 10)], class_only: [], missing: [], unsupported: Some((0, 30)), ambiguous_ref: false, sentences: [], alternatives: [], seq: Sequence { messages: [Message { span: (0, 31), reading: None, unknown: [(2, 10)], unsupported: true }], choices: [] }, marks: [] }
+
+### english::families::oracle_tests::production_the_material_after_from_is_the_source
+thread 'english::families::oracle_tests::production_the_material_after_from_is_the_source' (36840) panicked at crates\lingua\src\english\families\oracle_tests.rs:105:9:
+assertion `left == right` failed: I make a bowl from clay.: Source in mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Bowl | n3 En D Clay given
+  left: Some("Clay given")
+ right: Some("Clay")
+
+### english::frame::conjoined::distribute_tests::each_clause_of_a_compound_subject_has_its_own_subject_and_the_shared_rest
+thread 'english::frame::conjoined::distribute_tests::each_clause_of_a_compound_subject_has_its_own_subject_and_the_shared_rest' (21564) panicked at crates\lingua\src\english\frame\distribute_tests.rs:19:5:
+assertion failed: a.iter().all(|c| c.before == ["Mira"] && c.after == ["bread"])
+
+### english::gameplay_sentences::trade_can_i_see_them
+thread 'english::gameplay_sentences::trade_can_i_see_them' (38996) panicked at crates\lingua\src\english\tests\gameplay_sentences.rs:56:5:
+None
+
+### english::gameplay_sentences::service_come_back_tomorrow_afternoon
+thread 'english::gameplay_sentences::service_come_back_tomorrow_afternoon' (40572) panicked at crates\lingua\src\english\tests\gameplay_sentences.rs:22:50:
+no reading for "Come back tomorrow afternoon."
+
+### english::gameplay_sentences::work_is_anyone_looking_for_help
+thread 'english::gameplay_sentences::work_is_anyone_looking_for_help' (30300) panicked at crates\lingua\src\english\tests\gameplay_sentences.rs:156:5:
+assertion `left == right` failed
+  left: Assert
+ right: AskIf
+
+### english::gameplay_sentences::work_where_can_i_find_him
+thread 'english::gameplay_sentences::work_where_can_i_find_him' (10788) panicked at crates\lingua\src\english\tests\gameplay_sentences.rs:196:5:
+assertion `left == right` failed
+  left: (Find, Speaker, None)
+ right: (Find, Speaker, Third(0))
+
+### english::graph::tests::the_chart_is_pinned
+chart.tsv: same 29, differs 6, new 8, unread 50
+
+thread 'english::graph::tests::the_chart_is_pinned' (47496) panicked at crates\lingua\src\english\graph\tests.rs:122:9:
+chart.tsv differs from the chart at line 3: file Some("simple-statement\tHe eats bread.\tcorrect\tsame\tmcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En unknown | n2 En D Bread"), chart Some("not-heard-pardon\tPardon?\tcorrect\tunread\t")
+
+### english::intents_tests::every_class_has_examples_that_read_as_its_canonical_line
+thread 'english::intents_tests::every_class_has_examples_that_read_as_its_canonical_line' (16952) panicked at crates\lingua\src\english\intents_tests.rs:63:5:
+
+class stock: `Have you got any bread?` does not read as `Do you have bread?`
+
+### english::learn::form::tests::a_filler_of_another_kind_than_the_one_taught_is_refused_by_its_kind
+thread 'english::learn::form::tests::a_filler_of_another_kind_than_the_one_taught_is_refused_by_its_kind' (51252) panicked at crates\lingua\src\english\learn\form\tests.rs:71:9:
+assertion `left == right` failed: Do you want the baker?
+  left: Err(Filler { wanted: Goods, found: None })
+ right: Err(Filler { wanted: Goods, found: Some(Person) })
+
+### english::learn::form::tests::a_form_taught_with_one_filler_says_a_new_question_with_another_compatible_filler_in_a_new_context
+thread 'english::learn::form::tests::a_form_taught_with_one_filler_says_a_new_question_with_another_compatible_filler_in_a_new_context' (41544) panicked at crates\lingua\src\english\learn\form\tests.rs:56:9:
+assertion `left == right` failed: Fancy bread?
+  left: Err(Act(Request))
+ right: Ok(Concept(87))
+
+### english::learn::form::tests::a_rule_is_bound_only_to_a_plain_question_without_negation_or_modality
+thread 'english::learn::form::tests::a_rule_is_bound_only_to_a_plain_question_without_negation_or_modality' (43540) panicked at crates\lingua\src\english\learn\form\tests.rs:144:5:
+assertion `left == right` failed
+  left: Err(Act(Assert))
+ right: Err(Polarity)
+
+### english::segment::assemble::distribute_tests::a_compound_subject_is_two_clauses_with_one_subject_each
+thread 'english::segment::assemble::distribute_tests::a_compound_subject_is_two_clauses_with_one_subject_each' (45660) panicked at crates\lingua\src\english\segment\distribute_tests.rs:31:5:
+assertion `left == right` failed
+  left: "mira"
+ right: "Mira"
+
+### english::segment::assemble::distribute_tests::single_subject_sentences_keep_their_shape
+thread 'english::segment::assemble::distribute_tests::single_subject_sentences_keep_their_shape' (13468) panicked at crates\lingua\src\english\segment\distribute_tests.rs:68:5:
+assertion `left == right` failed
+  left: "mira"
+ right: "Mira"
+
+### english::segment::assemble::distribute_tests::the_second_clause_borrows_the_verb_of_the_first_and_no_other_clause_does
+thread 'english::segment::assemble::distribute_tests::the_second_clause_borrows_the_verb_of_the_first_and_no_other_clause_does' (9128) panicked at crates\lingua\src\english\segment\distribute_tests.rs:47:5:
+assertion `left == right` failed
+  left: "and tom"
+ right: "and Tom"
+
+### english::graph::inventory::the_inventory_is_what_the_reader_gives
+thread 'english::graph::inventory::the_inventory_is_what_the_reader_gives' (46496) panicked at crates\lingua\src\english\graph\inventory.rs:189:9:
+examples.tsv differs from the reader at line 305: file Some("intents\tstock\t-\tHave you got any bread?\tread\tAskIf\tmcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread"), reader Some("intents\tstock\t-\tHave you got any bread?\tread\tAskIf\tmcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En D Bread")
+
+### english::tests::existential_no_with_a_place_reads_as_we_have_no
+thread 'english::tests::existential_no_with_a_place_reads_as_we_have_no' (46728) panicked at crates\lingua\src\english\tests/part_3.rs:499:5:
+assertion `left == right` failed: "There is no bread in the town." reads as "We have no bread."
+  left: Some(Utterance { act: Assert, content: Some(Content { pred: Have, agent: Unknown, patient: None, thing: Thing { concept: Bread, det: Bare, referent: None }, owner: None, place: Thing { concept: Town, det: The, referent: None }, time: None, qty: None, coins: None, neg: true, reason: None, quality: None, source: None, ongoing: false, inner_agent: None, link: None, frame: None }), cue: None })
+ right: Some(Utterance { act: Assert, content: Some(Content { pred: Have, agent: Third(4), patient: None, thing: Thing { concept: Bread, det: Bare, referent: None }, owner: None, place: None, time: None, qty: None, coins: None, neg: true, reason: None, quality: None, source: None, ongoing: false, inner_agent: None, link: None, frame: None }), cue: None })
+
+### english::tests::repair_questions_repeat_only_whole_words_of_the_line
+thread 'english::tests::repair_questions_repeat_only_whole_words_of_the_line' (5448) panicked at crates\lingua\src\english\tests/part_3.rs:297:13:
+"As far as I can tell, nobody here trusts strangers." asks about "trust"

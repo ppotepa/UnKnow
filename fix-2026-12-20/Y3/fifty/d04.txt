@@ -1,0 +1,304 @@
+> /cast keeper
+> Who sells bread?
+Wina: Ask the clerk.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Who sells bread?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+  decision_meaning: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+  worded_text: Ask the clerk.
+  input_fingerprint: 9d5d900a5544de0b
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Request Some(Ask)
+  stage.text: Ask the clerk.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+  limit: none
+> /parse Who sells bread?
+  (info) Who: WH NAME
+  (info) sells: V
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: subject-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+> Why the clerk?
+Wina: I thought the clerk might know.
+> /why
+  read: AskWh(Why), confidence 80
+  heard_text: Why the clerk?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  choice: construction, Referral { trade: Clerk, matched: true }, graph question-referral, anchor Referral(Clerk), attention 53, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+  choice_schema: 1
+  turn_graph: question-referral
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Clerk given | n2 En D Thing given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Clerk given | n2 En D Thing given
+  worded_text: I thought the clerk might know.
+  input_fingerprint: 4ac8dd42bba71920
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 53
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: question-referral
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  stage.intention: none
+  stage.dialogue: Referral { trade: Clerk, matched: true }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Know)
+  stage.text: I thought the clerk might know.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+  limit: none
+> /parse Why the clerk?
+  (info) Why: WH NAME
+  (info) the: DET
+  (info) clerk: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: question-referral WhyTrade(Clerk) trade=2..3
+> What do you know about iron?
+Wina: Ask the smith.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What do you know about iron?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Iron | n4 En asked
+  choice: construction, Ordinary, graph topic-knowledge, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: topic-knowledge
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+  decision_meaning: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+  worded_text: Ask the smith.
+  input_fingerprint: 76ca77753c1a20c6
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Smith
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: topic-knowledge
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Iron | n4 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Request Some(Ask)
+  stage.text: Ask the smith.
+  chosen_moves: none
+  limit: none
+> /parse What do you know about iron?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) about: PREP
+  (info) iron: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: topic-knowledge Knowledge(Iron) knower=2..3 topic=5..6 item=5..6
+> Why?
+Wina: I thought the smith might know.
+> /why
+  read: AskWh(Why), confidence 80
+  heard_text: Why?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Smith given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  choice: construction, Referral { trade: Smith, matched: true }, graph ask-grounds, anchor Referral(Smith), attention 48, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: ask-grounds
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Smith given | n2 En D Thing given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Smith given | n2 En D Thing given
+  worded_text: I thought the smith might know.
+  input_fingerprint: a5bbb52c7292aade
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 48
+  focus: Smith
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-grounds
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Smith given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  stage.intention: none
+  stage.dialogue: Referral { trade: Smith, matched: true }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Know)
+  stage.text: I thought the smith might know.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+  limit: none
+> /parse Why?
+  (info) Why: WH NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-grounds Why 
+> What do you know about wood?
+Wina: Ask the builder.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What do you know about wood?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Wood | n4 En asked
+  choice: construction, Ordinary, graph topic-knowledge, anchor None, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: topic-knowledge
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+  decision_meaning: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+  worded_text: Ask the builder.
+  input_fingerprint: fd3fc7e0bbb0245f
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Builder
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: topic-knowledge
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Wood | n4 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Request Some(Ask)
+  stage.text: Ask the builder.
+  chosen_moves: none
+  limit: none
+> /parse What do you know about wood?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) about: PREP
+  (info) wood: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: topic-knowledge Knowledge(Wood) knower=2..3 topic=5..6 item=5..6
+> Why the builder?
+Wina: I thought the builder might know.
+> /why
+  read: AskWh(Why), confidence 80
+  heard_text: Why the builder?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Carpenter given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  choice: construction, Referral { trade: Builder, matched: true }, graph question-referral, anchor Referral(Builder), attention 42, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Carpenter
+  choice_schema: 1
+  turn_graph: question-referral
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Carpenter
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Carpenter given | n2 En D Thing given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Carpenter given | n2 En D Thing given
+  worded_text: I thought the builder might know.
+  input_fingerprint: 0a2d0858067ee3e1
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Builder
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: question-referral
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Carpenter given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  stage.intention: none
+  stage.dialogue: Referral { trade: Builder, matched: true }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Know)
+  stage.text: I thought the builder might know.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Carpenter
+  limit: none
+> /parse Why the builder?
+  (info) Why: WH NAME
+  (info) the: DET
+  (info) builder: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: question-referral WhyTrade(Builder) trade=2..3

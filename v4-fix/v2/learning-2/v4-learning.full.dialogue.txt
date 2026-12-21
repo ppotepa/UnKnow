@@ -1,0 +1,20 @@
+dialogue view of v4-learning on full
+
+== crossbow (crossbow) with Yora Harlley (farmer)
+You: A crossbow is a kind of bow.
+Yora: I did not know that. I will remember it.
+You: What is a crossbow?
+Yora: You told me a crossbow is a kind of bow.
+
+== crossbow-other (crossbow) with Alta Garr (smith)
+You: What is a crossbow?
+Alta: What is a crossbow?
+
+== fancy (fancy) with Yora Harlley (farmer)
+You: Fancy a drink?
+Yora: Do you mean, do I want a drink?
+You: yes
+Yora: What?
+   [basis formula]
+You: Fancy an ale?
+Yora: Do you mean, do I want an ale?

@@ -1,0 +1,247 @@
+awl	the small pointed tool that pokes holes in leather before you sew it
+fishing_rod	the long thin stick with a line and a hook for catching fish
+net	the thing of knotted cord with holes that you drag through the water
+trap	the hidden thing that snaps shut on an animal when it steps wrong
+snare	the loop of cord that pulls tight round an animal's leg
+rope	the thick twisted cord you pull and tie things with
+chain	the line of iron rings joined one to the next, heavy
+bucket	the open round thing with a handle for carrying water from the well
+ladder	the thing with steps that you lean on the wall to climb up
+lantern	the thing with glass round the flame that you carry in the dark
+torch	the stick with fire at one end that you hold up at night
+candle	the stick of wax with a string in the middle that gives small light
+flint	the small hard grey stone that makes sparks when you strike it with iron
+key	the small metal thing you put in the door to open it
+lock	the thing on a door or chest that stays shut until the key turns
+whetstone	the rough stone you drag a blade over to make it sharp
+millstone	the big round flat stone that turns on another to crush grain
+lamp	the small pot of oil with a flame at the top
+sword	the long metal blade with a handle and guard that a knight wears
+dagger	the short sharp blade, like a long knife, for stabbing close up
+spear	the long stick with a sharp point that you throw or hold out
+halberd	the long pole with an axe blade and a spike that guards carry
+bow	the curved piece of wood with a string that you pull back to shoot
+crossbow	the weapon with a short bow on a stock and a catch you pull
+arrow	the thin stick with a point at one end and feathers at the other
+bolt	the short thick pointed stick shot from a stock with a catch
+sling	the strip of leather you swing round and round to throw a stone far
+club	the thick piece of wood you hit someone with, with no edge at all
+mace	the heavy weapon with a round head full of bumps that breaks armour
+war_axe	the big heavy chopping blade on a long handle that a fighter swings
+shield	the flat wide thing you hold on your arm so blows miss you
+helmet	the hard round thing you wear on your head in a fight
+mail	the shirt of many tiny metal rings joined together that a fighter wears
+leather_armour	the hard stiff coat of boiled animal skin that a fighter wears
+gauntlet	the metal glove that protects the hand of a fighter
+jerkin	the short sleeveless jacket of leather worn over the shirt
+shirt	the thing you wear next to your skin under your coat, with sleeves
+tunic	the long plain top that goes down to your knees, tied at the waist
+dress	the long piece of clothing a woman wears, down to her feet
+apron	the cloth you tie in front of you when cooking to stay clean
+cloak	the big piece of cloth over your shoulders against rain and cold
+hood	the part of a cloak that goes over your head and keeps ears warm
+hat	the thing you wear on your head, with a brim against the sun
+boots	the heavy things you wear on your feet, up to the knees, for mud
+shoes	the things you wear on your feet, low and light, for walking about
+belt	the strip of leather you pull round your waist to hold up your trousers
+gloves	the things with five fingers that you wear on your hands in winter
+trousers	the clothes with two legs that a man wears below the waist
+scarf	the long strip of wool you wind round your neck when it is cold
+coat	the thick warm thing with sleeves that you put on over everything going out
+pot	the round deep thing you put on the fire to cook food in
+cauldron	the very big iron pot that hangs over the fire on a hook
+pan	the flat round metal thing with a long handle, for frying
+kettle	the metal pot with a spout that you set on the fire
+cup	the small round thing with a handle that you drink water or wine from
+mug	the big heavy thing with one handle that you drink ale from
+bowl	the round open dish, deep and wide, that you eat soup from
+plate	the flat round dish you put your food on to eat it
+spoon	the thing with a little hollow end that you eat soup with
+ladle	the big deep spoon with a long handle for scooping soup from the pot
+jug	the tall thing with a handle and a wide mouth for pouring water
+barrel	the big round thing made of wooden strips and iron hoops that holds ale
+cask	the smaller wooden container that holds wine, tight and closed on top
+sack	the big bag of rough cloth that you fill with grain and carry
+basket	the open thing woven of thin sticks that you carry apples or bread in
+chest	the big wooden thing with a lid and a lock for your clothes
+box	the square wooden thing with a lid that you put things in
+bed	the thing you lie down in at night, with straw in it
+blanket	the thick woollen cover you pull over you at night
+table	the flat wide piece of wood on four legs where you put food
+chair	the thing with four legs and a back that you sit on
+stool	the little thing with three legs and no back that you sit on
+broom	the thing with long bristles on a stick that you clean the floor with
+cradle	the little bed that rocks from side to side for a baby
+mirror	the flat shining thing you look into to see your own face
+bag	the thing of cloth or leather with a string that you carry things in
+shelf	the flat board fixed on the wall where you put pots and jars
+counter	the long flat table in the shop where you pay for goods
+bench	the long seat for many people, a plank on legs, by the table
+hearth	the place on the floor where the fire burns, with stones round it
+crate	the open box of thin planks that you pack goods in for carrying
+door	the thing you open and close to go in or out of the house
+roof	the top of the house, covered in straw or tiles, against the rain
+cart	the thing with two wheels that a horse pulls, with goods in the back
+wagon	the big thing with four wheels that carries heavy loads, pulled by horses
+wheel	the round thing that turns round and round under the cart
+saddle	the leather seat you put on the back of a horse and sit on
+bridle	the leather straps on the head of a horse that you hold to steer
+boat	the small thing that floats on the water, that you row with two sticks
+raft	the flat floor of tied logs that floats on a river
+ship	the very big boat with tall sails that crosses the sea with many sailors
+coin	the small round piece of metal that you pay with at the market
+copper_coin	the brownish red small money that is worth very little
+silver_coin	the grey shining money, worth more than the brown kind
+gold_coin	the yellow shining money worth the most of all
+purse	the little bag with a string at the top for your money
+ring	the small circle of gold that you wear on your finger when married
+necklace	the string of beads or gold that a lady wears round her neck
+brooch	the pretty pin with a stone that fastens a cloak at the shoulder
+gem	the hard shining stone, red or green or blue, cut and set in gold
+pearl	the small round white shiny thing that grows inside a shell in the sea
+jewel	the pretty cut stone, set in gold, that a rich person wears
+crown	the golden circle with stones that a king wears on his head
+sceptre	the short golden stick with a stone at the top that a king holds
+treasure	the big pile of gold and gems hidden away in a chest
+letter	the paper you write to a person far away and send with a messenger
+notice	the paper nailed to a post in the square for everyone to read
+map	the drawing of the land with roads and rivers that shows you the way
+book	the many pages tied together at one side, with writing in them
+scroll	the long strip of paper or skin that you roll up, with writing
+contract	the paper with the signatures of two people that says what each must do
+will	the paper that says who gets the house and money when you are dead
+ledger	the big book where the merchant writes every coin that comes and goes
+writing.seal	the lump of wax with a mark pressed in it, closing a letter
+notebook	the small book with empty pages that you carry and write short things in
+bandage	the long strip of clean cloth that you wind round a hurt arm
+salve	the soft greasy stuff you rub on a sore or a burn
+poultice	the warm mashed herbs in a cloth that you press on a wound
+tonic	the drink the healer gives you to make you strong after an illness
+herbs_bundle	the bunch of dried plants tied with a string and hung up for cures
+potion	the strange liquid in a little bottle that gives you magic
+draught	the one big swallow of bitter drink the healer gives you
+holy_symbol	the small sign of the church, two crossed pieces, hung round your neck
+amulet	the small thing you wear round the neck that keeps away bad luck
+relic	the old bone or cloth of a saint kept in church that people kiss
+prayer_beads	the string of little round pieces you count with your fingers when you pray
+altar	the stone table in the church where the priest puts the bread and wine
+lute	the stringed thing with a round body and long neck that the bard plays
+flute	the thin wooden pipe with holes that you blow across and play a tune
+drum	the round thing with skin stretched over it that you beat with sticks
+fiddle	the small thing with strings that you rub with a bow at the dance
+horn	the curved thing you blow hard to make a loud call, on the hunt
+dice	the little cubes with dots on each side that you throw to gamble
+cards	the thin stiff papers with pictures that you play with at the inn
+doll	the little figure of a child, of cloth or wood, that a girl carries
+ball	the round thing that children throw and kick and chase
+tusk	the long curved pointed tooth of a wild pig or an elephant
+antler	the branching horn of a deer that falls off every year
+pelt	the skin of a wild animal with the fur still on, scraped and dried
+hide	the thick skin of a cow or a deer, before it becomes leather
+claw	the sharp hooked nail of a bear or a cat that scratches you
+feather	the light thing from the wing of a bird, that you can write with
+skull	the bony head of a dead person or animal with empty eyes
+dragon_scale	the hard flat plate from the body of the huge fire beast
+iron	the dark hard heavy metal that the smith heats in the fire, that rusts
+steel	the very hard metal made from iron, for good swords
+copper	the red-brown soft metal that turns green, used for pots and wire
+tin	the soft shiny grey metal that is mixed with copper to make it harder
+bronze	the brown hard metal made by mixing copper and tin, used for old bells
+lead	the heavy soft grey metal that is dull, used for pipes and weights
+silver	the white shining metal, less costly than gold, made into coins and spoons
+gold	the yellow shining heavy metal that never rusts, that kings love
+star_iron	the strange black metal that fell from the sky as a burning stone
+oak	the big strong tree with acorns, whose hard wood lasts hundreds of years
+pine	the tall straight tree with needles all year round and sticky sap
+ash	the tall tree with grey bark and feathery leaves, whose wood bends
+birch	the tree with white bark that peels in thin strips, with small leaves
+yew	the dark old tree with red poisonous berries, used for the best long bows
+willow	the tree that grows by the river, with long bending branches
+timber	the cut trunks of big trees, ready for building houses and roofs
+plank	the long flat piece cut from a log, nailed down to make floors
+firewood	the small split pieces of cut trees that you burn in the hearth
+rock	the hard big piece of the ground that sticks up out of the earth
+granite	the hard speckled grey stone used for big buildings and walls
+stone.flint	the little hard grey stone you break for a sharp edge and sparks
+marble	the smooth shiny white stone with veins, used for fine statues and tombs
+slate	the grey flat stone that splits into thin sheets to cover roofs
+sand	the little yellow grains you find on the beach, that run through your fingers
+clay	the wet sticky ground that you shape and bake to make pots and bricks
+chalk	the soft white stone that leaves a mark when you write on a board
+leather	the hard strong stuff from the skin of a cow, for shoes and belts
+fur	the soft thick hair of an animal, kept on the skin, warm in winter
+wool	the soft thick curly hair that you cut from a sheep and spin
+bone	the hard white thing inside a body that holds it up
+animal_stuff.horn	the hard curved pointed thing on the head of a cow or a goat
+wax	the yellow stuff the bees make that you melt to make candles
+tallow	the fat of a cow or sheep, melted and hard, for cheap smelly candles
+flax	the plant with small blue flowers whose stalks you soak to make cloth
+linen	the fine cool cloth made from a plant, smooth and light, worn in summer
+hemp	the tough plant with long fibres that you twist into strong ropes
+straw	the dry yellow stalks left in the field after the grain is cut
+reed	the tall plant growing at the edge of the water with hollow stems
+cloth	the stuff made from woven threads that you cut and sew to make clothes
+seed	the little hard thing that you put in earth for a plant to grow
+paper	the thin flat white sheets that you write on, made from rags and pressed
+coal	the black hard rock you dig in the mine that burns hot
+charcoal	the black light sticks left when wood is burned slowly in a covered heap
+peat	the brown wet earth cut in blocks from the marsh and dried to burn
+oil	the thin greasy yellow liquid pressed from olives or seeds for a lamp
+salt	the white grains you sprinkle on your food, that make it taste stronger
+glass	the clear hard stuff made from sand that you can see through
+dye	the strong colour from plants that you soak cloth in to change its look
+pitch	the black sticky stuff made from trees, used to stop boats leaking
+lime	the white powder made by burning stone, that you mix with sand for walls
+stores	the food you keep put away in the cellar for the long winter
+wheat	the grain that grows in tall yellow fields and is ground into white flour
+rye	the dark hardy grain that grows in poor, cold fields and makes heavy bread
+barley	the grain that is used for ale, with long whiskers on the ear
+oats	the small pale grain that you use for porridge and horse feed
+flour	the white powder made by grinding grain at the mill, for baking
+meal	the rough grainy stuff made from grain ground not quite fine, for porridge
+bread	the food baked in the oven from flour and water, sliced every day
+roll	the small round bread, just enough for one person
+pie	the baked food with pastry round it and meat or fruit inside
+cake	the sweet soft baked food with eggs and sugar, eaten at feasts and birthdays
+biscuit	the small, hard, dry baked thing that keeps for a long time on journeys
+pastry	the thin crumbly layers of baked dough made with lots of butter
+boar_meat	the dark strong food from the big forest pig with tusks
+venison	the meat from the deer that the hunter brings back from the woods
+pork	the pink meat from the animal in the mud, cooked on the spit
+beef	the red meat from the big horned animal that gives milk
+mutton	the strong meat of the old animal with wool, tough and fatty
+meat.chicken	the meat of the bird in the yard that scratches, white and light
+meat.goose	the dark fat meat of the big white honking bird, for the winter feast
+sausage	the meat chopped fine and pushed into a long skin, to fry or boil
+ham	the salted and smoked leg of the pig, hung in the chimney
+bacon	the streaky fatty meat from the pig's side, that you fry until crisp
+jerky	the thin strips of meat dried in the sun, hard and chewy, for journeys
+smoked_fish	the fish hung up in the chimney smoke until it is brown
+salted_fish	the fish packed in barrels with plenty of salt so it keeps in winter
+milk	the white drink from a cow or goat that a baby needs
+cream	the thick rich white layer that rises to the top of the milk
+butter	the soft yellow fat made by churning cream, that you spread on bread
+cheese	the solid food made from milk, pressed and left to age, strong smelling
+egg	the oval thing with a white shell that the hen lays
+apple	the round red or green fruit that grows on a tree in the orchard
+pear	the sweet juicy fruit with a thin top and wide bottom on a tree
+plum	the small round purple fruit with a stone inside, sweet, that you dry
+cherry	the small red round fruit with a long stem and a stone
+berries	the many small soft juicy things you pick off the bushes in summer
+nuts	the hard things with a shell that you crack open, that squirrels hide
+cabbage	the big round green plant with many tight leaves, that smells when cooked
+turnip	the round pale root that you boil and mash for the winter
+onion	the round thing with many layers and a sharp smell that makes eyes water
+carrot	the long orange root that grows in the ground and rabbits like
+leek	the long white and green plant like a thick spring onion, put in soups
+garlic	the white bulb with many small parts that smells strong
+beans	the small seeds in long pods that you cook and dry for winter
+peas	the small round green seeds in a pod that you split open and eat
+mushroom	the soft white thing with a cap and a stem, growing in dark wood
+porridge	the thick soft food made by boiling oats in water, eaten in the morning
+stew	the thick dish cooked a long time in a pot with meat and roots
+soup	the hot thin food with vegetables that you eat with a spoon
+broth	the clear hot liquid left when you boil meat or bones, for the sick
+roast	the large piece of meat cooked over the fire on a spit until brown
+honey	the sweet golden sticky stuff that bees make and put in the comb
+jam	the sweet soft thick food made by boiling fruit with sugar, spread on bread

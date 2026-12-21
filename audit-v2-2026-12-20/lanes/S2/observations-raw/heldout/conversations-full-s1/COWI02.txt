@@ -1,0 +1,12 @@
+> Do I owe you anything?
+  reply: No, you don't owe me anything.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+> Why not?
+  reply: Why what?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+> Five coins, for the flour.
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Flour given | n3 Nu 5c

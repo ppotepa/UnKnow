@@ -1,0 +1,4 @@
+grant meat
+look
+inventory
+journal

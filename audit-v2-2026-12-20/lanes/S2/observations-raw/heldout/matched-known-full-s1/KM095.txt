@@ -1,0 +1,57 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I am out of money. Can you help?
+  (info) I: PRON
+  (info) am: COP
+  (info) out: 
+  (info) of: PREP
+  (info) money: N
+  (info) .: END
+  (info) Can: MOD NAME
+  (info) you: PRON
+  (info) help: N N V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I am out of money. Can you help?
+Wina: Sorry, what do you mean?
+> /why
+  read: Request, confidence 92
+  heard_text: I am out of money. Can you help?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (19, 22), expected: [] }, certain: false }), prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: efe284afd664ee89
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

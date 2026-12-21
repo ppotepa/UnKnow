@@ -1,0 +1,11 @@
+{
+ "label": "OV-path-neg-s2",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/ov/OV-path-neg-s2.chat",
+ "script_sha256": "0f57b65eb8ecb228987b9562812978cc281d46fe69085b64749324ff9bccdbc8",
+ "exit": 0,
+ "wall_s": 9.54,
+ "stdout_sha256": "dad4b4894e7768142eac072fea001380b4aa53d32dd618e8a1fc3f1776d02f56",
+ "digest_lines": []
+}

@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Can you lend me ten coins?
+  (info) Can: MOD NAME
+  (info) you: PRON
+  (info) lend: V
+  (info) me: PRON
+  (info) ten: NUM
+  (info) coins: N
+  (info) ?: END
+  (info) construction: modal-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+> Can you lend me ten coins?
+Wina: I won't lend you 10 coins.
+> /why
+  read: Request, confidence 92
+  heard_text: Can you lend me ten coins?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+  worded_text: I won't lend you 10 coins.
+  input_fingerprint: 9f8327723ac76d53
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Lend
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Lend)
+  stage.text: I won't lend you 10 coins.

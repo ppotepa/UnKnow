@@ -1,0 +1,57 @@
+> /seed 3
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Did the miller buy flour for five coins?
+  (info) Did: DO V NAME
+  (info) the: DET
+  (info) miller: 
+  (info) buy: V
+  (info) flour: N N
+  (info) for: PREP
+  (info) five: NUM
+  (info) coins: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did the miller buy flour for five coins?
+Rivin: What do you mean?
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did the miller buy flour for five coins?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past | n1 En D Person given | n2 En D Flour | n3 Nu 5c
+  choice: direct, UnresolvedRecall, graph -, anchor None, attention 28, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past | n1 En D Person given | n2 En D Flour | n3 Nu 5c
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past | n1 En D Person given | n2 En D Flour | n3 Nu 5c
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean?
+  input_fingerprint: 5f39174e33aa1333
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 28
+  focus: Person 5c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past | n1 En D Person given | n2 En D Flour | n3 Nu 5c
+  stage.intention: none
+  stage.dialogue: Unclear
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What do you mean?

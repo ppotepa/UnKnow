@@ -1,0 +1,304 @@
+> /cast farmer
+> Any gossip around here?
+Yora: Bedre Harlley gave me bread at The Ember Plow yesterday.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: Any gossip around here?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  choice: construction, Notice(News), graph news-in-town, anchor None, attention 30, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+  choice_schema: 1
+  turn_graph: news-in-town
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Bread | n3 En speaker | n4 En name:1 | n5 En D Yesterday | names Bedre Harlley,The Ember Plow
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Bread | n3 En speaker | n4 En name:1 | n5 En D Yesterday | names Bedre Harlley,The Ember Plow
+  worded_text: Bedre Harlley gave me bread at The Ember Plow yesterday.
+  input_fingerprint: 32086921538d6ad2
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Bread | n3 En speaker | n4 En name:1 | n5 En D Yesterday | names Bedre Harlley,The Ember Plow
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 30
+  focus: Man(Bedre Harlley)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: news-in-town
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  stage.intention: none
+  stage.dialogue: Notice(News)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Give)
+  stage.text: Bedre Harlley gave me bread at The Ember Plow yesterday.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+  limit: none
+> /parse Any gossip around here?
+  (info) Any: DET
+  (info) gossip: 
+  (info) around: PREP ADV
+  (info) here: THERE ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: news-in-town Notice(News) topic=1..2
+> Tell me more.
+Yora: Mad Venn attacked me at Venn house earlier.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: Tell me more.
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  choice: construction, Notice(More), graph continue-report, anchor News, attention 35, gap None, prior question Some(12394315834252818002), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+  choice_schema: 1
+  turn_graph: continue-report
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past | n1 En name:0 | n2 En speaker | n3 En L15 | n4 En D Earlier | names Mad Venn
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past | n1 En name:0 | n2 En speaker | n3 En L15 | n4 En D Earlier | names Mad Venn
+  worded_text: Mad Venn attacked me at Venn house earlier.
+  input_fingerprint: 8db7f4ffed03dceb
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past | n1 En name:0 | n2 En speaker | n3 En L15 | n4 En D Earlier | names Mad Venn
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 35
+  focus: Man(Mad Venn)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: continue-report
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  stage.intention: none
+  stage.dialogue: Notice(More)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Attack)
+  stage.text: Mad Venn attacked me at Venn house earlier.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+  limit: none
+> /parse Tell me more.
+  (info) Tell: V
+  (info) me: PRON
+  (info) more: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: continue-report Continue 
+> Anything else happening?
+Yora: I helped Kana Brantham at Woldley Farm earlier.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: Anything else happening?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  choice: construction, Notice(More), graph repeat-news, anchor News, attention 35, gap None, prior question Some(12394315834252818002), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+  choice_schema: 1
+  turn_graph: repeat-news
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 t:past | n1 En speaker | n2 En name:0 | n3 En name:1 | n4 En D Earlier | names Kana Brantham,Woldley Farm
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 t:past | n1 En speaker | n2 En name:0 | n3 En name:1 | n4 En D Earlier | names Kana Brantham,Woldley Farm
+  worded_text: I helped Kana Brantham at Woldley Farm earlier.
+  input_fingerprint: ae7193ddd62f689e
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 place:n3 time:n4 t:past | n1 En speaker | n2 En name:0 | n3 En name:1 | n4 En D Earlier | names Kana Brantham,Woldley Farm
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 35
+  focus: Man(Kana Brantham)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: repeat-news
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  stage.intention: none
+  stage.dialogue: Notice(More)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(HelpV)
+  stage.text: I helped Kana Brantham at Woldley Farm earlier.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+  limit: none
+> /parse Anything else happening?
+  (info) Anything: PRON
+  (info) else: ADV
+  (info) happening: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: repeat-news Notice(More) 
+> What happened today?
+Yora: I haven't heard any news today.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What happened today?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+  choice: construction, Notice(Today), graph daily-news, anchor News, attention 34, gap None, prior question Some(12394315834252818002), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice_schema: 1
+  turn_graph: daily-news
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+  worded_text: I haven't heard any news today.
+  input_fingerprint: 31f70b63d8323a30
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 34
+  focus: Man(Kana Brantham)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: daily-news
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+  stage.intention: none
+  stage.dialogue: Notice(Today)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Hear)
+  stage.text: I haven't heard any news today.
+  chosen_moves: none
+  limit: none
+> /parse What happened today?
+  (info) What: WH NAME
+  (info) happened: V V
+  (info) today: TIME N N ADV
+  (info) ?: END
+  (info) construction: subject-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:past | n1 En D Today | n2 En asked
+  (info) turn: daily-news Notice(Today) time=2..3
+> More news from town?
+Yora: Malin Marler said that Gad Fenn quarrelled with Malin Marler at Venn Joinery earlier.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: More news from town?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  choice: construction, Notice(More), graph local-news, anchor News, attention 32, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: local-news
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Quarrel agent:n3 patient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Malin Marler,Gad Fenn,Venn Joinery
+  decision_meaning: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Quarrel agent:n3 patient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Malin Marler,Gad Fenn,Venn Joinery
+  worded_text: Malin Marler said that Gad Fenn quarrelled with Malin Marler at Venn Joinery earlier.
+  input_fingerprint: 5d8e829409717040
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Quarrel agent:n3 patient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Malin Marler,Gad Fenn,Venn Joinery
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 32
+  focus: Man(Gad Fenn)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: local-news
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+  stage.intention: none
+  stage.dialogue: Notice(More)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Quarrel)
+  stage.text: Malin Marler said that Gad Fenn quarrelled with Malin Marler at Venn Joinery earlier.
+  chosen_moves: none
+  limit: unsupported
+> /parse More news from town?
+  (info) More: NAME
+  (info) news: N N
+  (info) from: PREP
+  (info) town: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: local-news Notice(More) 
+> Thanks for the news.
+Yora: No problem.
+> /why
+  read: Thank, confidence 92
+  heard_text: Thanks for the news.
+  reader: legacy
+  chosen: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph thank-for, anchor News, attention 23, gap None, prior question Some(12394315834252818002), base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: thank-for
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  worded_text: No problem.
+  input_fingerprint: a6bb73ca672e626b
+  deeds: none
+  open_question: none
+  delivered_parts: 72:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 23
+  focus: Man(Gad Fenn)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: thank-for
+  stage.message: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(HelpV)
+  stage.text: No problem.
+  chosen_moves: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Thanks for the news.
+  (info) Thanks: V N
+  (info) for: PREP
+  (info) the: DET
+  (info) news: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: thank-for Alias(Thanks) reason=1..4

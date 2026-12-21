@@ -1,0 +1,50 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse The glassblower blows glass at the glassworks.
+  (info) The: DET
+  (info) glassblower: 
+  (info) blows: V
+  (info) glass: 
+  (info) at: PREP
+  (info) the: DET
+  (info) glassworks: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> The glassblower blows glass at the glassworks.
+Wina: Do you mean a glassblower?
+> /why
+  read: Assert, confidence 60
+  heard_text: The glassblower blows glass at the glassworks.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:glassblower
+  choice: direct, Ordinary, graph -, anchor None, attention 55, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:glassblower
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:glassblower
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Do you mean a glassblower?
+  input_fingerprint: 43d320f29fd6bd68
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Do you mean a glassblower?

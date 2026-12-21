@@ -1,0 +1,59 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Ada take the bread from the baker at the inn?
+  (info) Did: DO V NAME
+  (info) Ada: NAME
+  (info) take: V
+  (info) the: DET
+  (info) bread: N N
+  (info) from: PREP
+  (info) the: DET
+  (info) baker: N
+  (info) at: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Bread given | n3 En D Baker given | n4 En D Inn given | names Ada
+> Did Ada take the bread from the baker at the inn?
+Rivin: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Ada take the bread from the baker at the inn?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Bread given | n3 En D Baker given | n4 En D Inn given | names Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Bread given | n3 En D Baker given | n4 En D Inn given | names Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Bread given | n3 En D Baker given | n4 En D Inn given | names Ada
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: c14b2c08e2ff3ed1
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Man(Ada)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Bread given | n3 En D Baker given | n4 En D Inn given | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

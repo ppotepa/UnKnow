@@ -1,0 +1,635 @@
+hello	1
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Yora Harlley id 2 trade farmer age 44
+info	temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+info	character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+info	mood: anxiety 18 irritability 28 suspicion 21 (percent)
+info	home: Harlley house (Home); work: Woldley Farm (Farm)
+info	needs: hunger 10 (0 fed, 100 starving)
+info	carries: spade x1; coins 16
+info	relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+info	beliefs: 129 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+info	places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	c4ec30862ba436f0
+why	town_hash	88b13ab739da96f5
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Yora	I have a spouse.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	37
+status	focus	Spouse
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have a spouse?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	choice	construction, Kin(Spouse, Spouse), graph marriage, anchor None, attention 37, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse
+why	choice_schema	1
+why	turn_graph	marriage
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	worded_text	I have a spouse.
+why	input_fingerprint	0f144e88543bbb93
+why	deeds	none
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Spouse
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	marriage
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Spouse, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I have a spouse.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	37
+status	focus	Spouse
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	a: DET
+info	spouse: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse
+info	turn: marriage Kin(Spouse) relationship=0..5
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	37
+status	focus	Spouse
+done
+say	Yora	I'm married to Fas Harlley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	35
+status	focus	Spouse
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	And your spouse?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	choice	construction, Kin(Partner, Spouse), graph ask-partner, anchor Family(Spouse), attention 35, gap None, prior question Some(5601671991506515955), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	choice_schema	1
+why	turn_graph	ask-partner
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En speaker | n3 En name:0 | names Fas Harlley
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En speaker | n3 En name:0 | names Fas Harlley
+why	worded_text	I'm married to Fas Harlley.
+why	input_fingerprint	594ad8255dc3b6ee
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Spouse
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-partner
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Kin(Partner, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I'm married to Fas Harlley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	35
+status	focus	Spouse
+done
+info	And: NAME
+info	your: POSS
+info	spouse: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: ask-partner Kin(Partner) link=0..1 relationship=2..3
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	35
+status	focus	Spouse
+done
+say	Yora	I don't have children.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	33
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have children?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	choice	construction, Kin(Children, Child), graph children, anchor Family(Spouse), attention 33, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	choice_schema	1
+why	turn_graph	children
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+why	worded_text	I don't have children.
+why	input_fingerprint	76f2c07f17227e3b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	children
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Children, Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have children.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	33
+status	focus	Have
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	children: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+info	turn: children Kin(Children) relationship=3..4
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	33
+status	focus	Have
+done
+say	Yora	Which children do you mean? I don't have any.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Have
+done
+why	read	Clarify, confidence 80
+why	heard_text	Do they live here?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, AbsentKin(Child), graph live-here, anchor AbsentKin(Child), attention 25, gap None, prior question Some(10494368079701870067), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	live-here
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which children do you mean? I don't have any.
+why	input_fingerprint	23c72f87e406ce8e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	live-here
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	AbsentKin(Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which children do you mean? I don't have any.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Have
+done
+info	Do: DO V
+info	they: PRON
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En unknown | n2 En unknown
+info	turn: live-here Kin(Residence) group=1..2 area=3..4
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Have
+done
+say	Yora	No, even my nearest relative lives quite far from here.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	26
+status	focus	Family
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is your family nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice	construction, Kin(FamilyNear, Family), graph family-near, anchor None, attention 26, gap None, prior question Some(10494368079701870067), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice_schema	1
+why	turn_graph	family-near
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En speaker | n3 En D Far
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En speaker | n3 En D Far
+why	worded_text	No, even my nearest relative lives quite far from here.
+why	input_fingerprint	af626faf568da363
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	26
+why	focus	Family
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	family-near
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	stage.intention	none
+why	stage.dialogue	Kin(FamilyNear, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	No, even my nearest relative lives quite far from here.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	26
+status	focus	Family
+done
+info	Is: COP NAME
+info	your: POSS
+info	family: N
+info	nearby: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: family-near Kin(FamilyNear) relationship=2..3 distance=3..4
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	26
+status	focus	Family
+done
+say	Yora	I live with Bedre Harlley and Fas Harlley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Home
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Who lives with you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	choice	construction, Kin(Housemates, Family), graph housemates, anchor Family(Family), attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En unknown
+why	choice_schema	1
+why	turn_graph	housemates
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Live agent:n2 place:n3 | n2 En name:0 | n3 En D Home of:n4 given | n4 En speaker | n5 Ev Live agent:n6 place:n7 | n6 En name:1 | n7 En D Home of:n8 given | n8 En speaker | names Bedre Harlley,Fas Harlley
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Live agent:n2 place:n3 | n2 En name:0 | n3 En D Home of:n4 given | n4 En speaker | n5 Ev Live agent:n6 place:n7 | n6 En name:1 | n7 En D Home of:n8 given | n8 En speaker | names Bedre Harlley,Fas Harlley
+why	worded_text	I live with Bedre Harlley and Fas Harlley.
+why	input_fingerprint	579140e45669a7d3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Home
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	housemates
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Kin(Housemates, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Live)
+why	stage.text	I live with Bedre Harlley and Fas Harlley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Home
+done
+info	Who: WH NAME
+info	lives: V N
+info	with: PREP
+info	you: PRON
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En addressee
+info	turn: housemates Kin(Housemates) resident=2..4
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Home
+done
+say	Yora	What?
+say	Yora	I am busy right now.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you say any of your children live here?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 23, gap Some(Trouble { kind: Unexpected { span: (16, 18), expected: ["ADJ", "N", "NUM", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	69575c92974c4f09
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	say: V
+info	any: DET
+info	of: PREP
+info	your: POSS
+info	children: N
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Yora	Another time, perhaps.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where does your family live?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Another time, perhaps.
+why	input_fingerprint	5c82f7a4b56c33b8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	does: DO V
+info	your: POSS
+info	family: N
+info	live: V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220018
+why	world_hash	c4ec30862ba436f0
+why	town_hash	59f3069444be7458
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

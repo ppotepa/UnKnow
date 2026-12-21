@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Fana Haskley said that Vad Venner helped Fana Haskley at Venn Joinery earlier.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Fana Haskley said that Vad Venner helped Fana Haskley at Venn Joinery earlier.
+  reader: legacy
+  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (34, 40), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 768174277ab05099
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Man(Vad Venner)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

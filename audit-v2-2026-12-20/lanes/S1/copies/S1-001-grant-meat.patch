@@ -1,0 +1,48 @@
+diff -ruN -x target -x '*.log' pristine/crates/app-game/src/objects.rs S1/crates/app-game/src/objects.rs
+--- pristine/crates/app-game/src/objects.rs	2026-12-20 09:31:55.000000000 +0100
++++ S1/crates/app-game/src/objects.rs	2026-12-20 10:48:23.440983500 +0100
+@@ -392,6 +392,14 @@
+     std::iter::once(ahead).chain(near).map(Goal::Thing).find(|&goal| offered(g, goal).len() > 1)
+ }
+ 
++/// AUDIT S1 copy only: one piece of meat in the player's goods (soc.goods), so that a meat gift can be asked for.
++#[cfg_attr(not(feature = "probe"), allow(dead_code))]
++pub(crate) fn grant_meat(g: &mut Game) -> Result<(), String> {
++    let me = g.player.index();
++    g.soc.goods[me].add(world::items::Item::Meat, 1);
++    Ok(())
++}
++
+ /// A probe aid: an axe in the player's hands, from the living world's things. The player owns none
+ /// otherwise; the town's ledger is not told, so a day-end balance of a probe run that grants one
+ /// is not meant to hold.
+diff -ruN -x target -x '*.log' pristine/crates/app-game/src/probe.rs S1/crates/app-game/src/probe.rs
+--- pristine/crates/app-game/src/probe.rs	2026-12-20 09:31:55.000000000 +0100
++++ S1/crates/app-game/src/probe.rs	2026-12-20 10:48:18.121990800 +0100
+@@ -243,6 +243,7 @@
+     Do(String),
+     /// `grant axe`: the probe puts an axe in the player's hands, to try felling.
+     Grant,
++    GrantMeat,
+     Examine,
+     /// The journal page, newest first, one `entry` row each.
+     Journal,
+@@ -324,6 +325,7 @@
+         "act" if rest.trim().is_empty() => Ok(Cmd::Act),
+         "act" => Ok(Cmd::Do(words(rest)?.first().cloned().unwrap_or_default())),
+         "grant" if rest.trim().eq_ignore_ascii_case("axe") => Ok(Cmd::Grant),
++        "grant" if rest.trim().eq_ignore_ascii_case("meat") => Ok(Cmd::GrantMeat),
+         "grant" => Err("grant needs: axe".to_string()),
+         "examine" => Ok(Cmd::Examine),
+         "journal" => Ok(Cmd::Journal),
+@@ -1485,6 +1487,10 @@
+                 Ok(line) => Submit::Reply(vec![format!("acted {line}"), g.toast.as_ref().map_or_else(String::new, |(t, _)| Row::new("toast").kv("text", t).done())].into_iter().filter(|l| !l.is_empty()).collect()),
+                 Err(e) => err(&e),
+             },
++            Cmd::GrantMeat => match crate::objects::grant_meat(g) {
++                Ok(()) => one("granted meat"),
++                Err(e) => err(&e),
++            },
+             Cmd::Grant => match crate::objects::grant_axe(g) {
+                 Ok(()) => one("granted axe"),
+                 Err(e) => err(&e),

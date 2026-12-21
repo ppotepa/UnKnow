@@ -1,0 +1,24 @@
+{
+ "label": "OB-message",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "afbb6ae42b9efbc58d73d66179a991ab457b7dabe072c7ab90c708107b63e276",
+ "b_script_sha256": "a64776ed82300b2c3d50f0649ededee5f317b984e9abaa25c0462e1f9023fa1f",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  7.0,
+  10.4
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "aligned": true,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 0,
+ "first_diff": null,
+ "diffs": [],
+ "verdict_hint": "identical outputs on shared commands"
+}

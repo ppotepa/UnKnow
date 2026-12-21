@@ -1,0 +1,54 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Do I sleep at the forest?
+  (info) Do: DO V
+  (info) I: PRON
+  (info) sleep: V
+  (info) at: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En speaker | n2 En D Forest given
+> Do I sleep at the forest?
+Cara: Well, I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do I sleep at the forest?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En speaker | n2 En D Forest given
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En speaker | n2 En D Forest given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En speaker | n2 En D Forest given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: Well, I don't know.
+  input_fingerprint: 2b08568c2394dd1d
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Forest
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En speaker | n2 En D Forest given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: Well, I don't know.

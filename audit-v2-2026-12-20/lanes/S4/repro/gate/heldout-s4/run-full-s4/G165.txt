@@ -1,0 +1,57 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Mara does not store the milk in the inn.
+  (info) Mara: NAME
+  (info) does: DO V
+  (info) not: NOT
+  (info) store: N V
+  (info) the: DET
+  (info) milk: N N
+  (info) in: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) .: END
+  (info) construction: do-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 neg | n1 En name:0 | n2 En D Milk given | n3 En D Inn given | names Mara
+> Mara does not store the milk in the inn.
+Sana: I see.
+> /why
+  read: Assert, confidence 60
+  heard_text: Mara does not store the milk in the inn.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 neg | n1 En name:0 | n2 En D Milk given | n3 En D Inn given | names Mara
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 neg | n1 En name:0 | n2 En D Milk given | n3 En D Inn given | names Mara
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 neg | n1 En name:0 | n2 En D Milk given | n3 En D Inn given | names Mara
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: c6702052c8873469
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 neg | n1 En name:0 | n2 En D Milk given | n3 En D Inn given | names Mara
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

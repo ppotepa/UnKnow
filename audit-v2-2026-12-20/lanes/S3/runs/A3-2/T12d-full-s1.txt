@@ -1,0 +1,114 @@
+> /seed 1
+> /profile full
+> I will bring the flour by the end of the game year.
+Wina: Do you mean venison?
+> /why
+  read: Assert, confidence 60
+  heard_text: I will bring the flour by the end of the game year.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:venison
+  choice: direct, Ordinary, graph -, anchor None, attention 55, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:venison
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:venison
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Do you mean venison?
+  input_fingerprint: b03ca5f0840e7353
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Do you mean venison?
+> /parse I will bring the flour by the end of the game year.
+  (info) I: PRON
+  (info) will: MOD
+  (info) bring: V
+  (info) the: DET
+  (info) flour: N N
+  (info) by: PREP
+  (info) the: DET
+  (info) end: N
+  (info) of: PREP
+  (info) the: DET
+  (info) game: N
+  (info) year: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Wina: Well?
+Wina: Never mind.
+Wis: Hello, Wina Drayley!
+Wis: Hello, Kana Brantham!
+Sara: Hey, Wis Dray!
+  (info) waited next day; now d2 10:00
+> Do I still have to bring the flour?
+Wina: Ask the farmer.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do I still have to bring the flour?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 41, gap Some(Trouble { kind: Unexpected { span: (19, 24), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Farmer given | n3 Nx 0+0
+  decision_meaning: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Farmer given | n3 Nx 0+0
+  worded_text: Ask the farmer.
+  input_fingerprint: 0bb65295d77b0bad
+  deeds: none
+  open_question: none
+  delivered_parts: 202:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Farmer given | n3 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 41
+  focus: Farmer
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Request Some(Ask)
+  stage.text: Ask the farmer.
+> /parse Do I still have to bring the flour?
+  (info) Do: DO V
+  (info) I: PRON
+  (info) still: ADV
+  (info) have: HAVE V
+  (info) to: PREP
+  (info) bring: V
+  (info) the: DET
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

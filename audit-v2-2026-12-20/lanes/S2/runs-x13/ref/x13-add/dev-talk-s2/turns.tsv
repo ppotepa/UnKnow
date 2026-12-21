@@ -1,0 +1,3 @@
+case	turn	profile	seed	player	reader	chosen	turn_graph	construction	verdict	message	replies	deeds	exit
+X13	1	dev-talk	2	I didn't say he stole it.	legacy	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En speaker | n3 Ev Steal agent:n4 theme:n5 source:n6 | n4 En unknown | n5 En unknown | n6 En unknown	none	none	broken: unexpected word	none	I see.	none	0
+X14	1	dev-talk	2	I said he didn't steal it.	legacy	mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown	none	none	broken: unexpected word	none	Which one do you mean?	none	0

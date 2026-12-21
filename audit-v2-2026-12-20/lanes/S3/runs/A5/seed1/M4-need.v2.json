@@ -1,0 +1,54 @@
+{
+ "label": "M4-need",
+ "control_identical": true,
+ "n_common_blocks": 7,
+ "n_diff_blocks": 1,
+ "cmds_only_a": [
+  "/hunger 10"
+ ],
+ "cmds_only_b": [
+  "/hunger 90"
+ ],
+ "only_b_output": {
+  "/hunger 90": "  (info) hunger set"
+ },
+ "only_a_output": {
+  "/hunger 10": "  (info) hunger set"
+ },
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 6,
+  "cmd": "/why",
+  "fields": [
+   "choice",
+   "listening"
+  ],
+  "a": {
+   "choice": "direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 42, gap None, prior question Some(3491626517726989269), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+   "listening": "42"
+  },
+  "b": {
+   "choice": "direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 40, gap None, prior question Some(3491626517726989269), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+   "listening": "40"
+  }
+ },
+ "diffs": [
+  {
+   "i": 6,
+   "cmd": "/why",
+   "fields": [
+    "choice",
+    "listening"
+   ],
+   "a": {
+    "choice": "direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 42, gap None, prior question Some(3491626517726989269), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "listening": "42"
+   },
+   "b": {
+    "choice": "direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 40, gap None, prior question Some(3491626517726989269), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "listening": "40"
+   }
+  }
+ ]
+}

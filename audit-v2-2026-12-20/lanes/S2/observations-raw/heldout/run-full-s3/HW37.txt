@@ -1,0 +1,54 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I did not eat the stew.
+  (info) I: PRON
+  (info) did: DO V
+  (info) not: NOT
+  (info) eat: V
+  (info) the: DET
+  (info) stew: N
+  (info) .: END
+  (info) construction: do-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Meal given
+> I did not eat the stew.
+Rivin: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I did not eat the stew.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 neg | n1 En speaker | n2 En D Meal given
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 neg | n1 En speaker | n2 En D Meal given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 neg | n1 En speaker | n2 En D Meal given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 3be11d9add198069
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Eat
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 neg | n1 En speaker | n2 En D Meal given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

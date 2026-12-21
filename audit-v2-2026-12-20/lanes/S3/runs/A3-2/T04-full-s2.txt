@@ -1,0 +1,142 @@
+> /seed 2
+> /profile full
+> What are you selling?
+Cara: I have nothing to sell right now.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What are you selling?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I have nothing to sell right now.
+  input_fingerprint: 448bd177a378e5d9
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I have nothing to sell right now.
+> /parse What are you selling?
+  (info) What: WH NAME
+  (info) are: COP
+  (info) you: PRON
+  (info) selling: V
+  (info) ?: END
+  (info) construction: progressive-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En asked
+> The inn was busy last night.
+Cara: Sorry, what do you mean?
+> /why
+  read: Assert, confidence 92
+  heard_text: The inn was busy last night.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Inn given | n2 En D Yesterday | n3 En D Busy
+  choice: direct, Ordinary, graph -, anchor NoWares, attention 37, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Inn given | n2 En D Yesterday | n3 En D Busy
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Inn given | n2 En D Yesterday | n3 En D Busy
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: stored
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: c393b23f3f80fdd3
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 37
+  focus: Inn
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Inn given | n2 En D Yesterday | n3 En D Busy
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?
+> /parse The inn was busy last night.
+  (info) The: DET
+  (info) inn: N
+  (info) was: COP
+  (info) busy: ADJ
+  (info) last: ADJ
+  (info) night: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Anyway, some flour.
+Cara: Do you mean a pie or a roll?
+> /why
+  read: Assert, confidence 60
+  heard_text: Anyway, some flour.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:pie
+  choice: direct, Ordinary, graph -, anchor Words, attention 40, gap Some(Trouble { kind: Unexpected { span: (8, 12), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:pie
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:pie
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Do you mean a pie or a roll?
+  input_fingerprint: 159a2f517b863370
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Inn
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Do you mean a pie or a roll?
+> /parse Anyway, some flour.
+  (info) Anyway: NAME
+  (info) some: DET
+  (info) flour: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

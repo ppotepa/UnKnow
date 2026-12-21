@@ -1,0 +1,123 @@
+> /seed 3
+> /profile full
+> I will bring the flour by midnight.
+Rivin: What is a midnight?
+> /why
+  read: Promise, confidence 92
+  heard_text: I will bring the flour by midnight.
+  reader: legacy
+  chosen: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 place:n4 | n1 En speaker | n2 En D Flour given | n3 En unknown | n4 En D Night
+  choice: direct, Ordinary, graph -, anchor None, attention 18, gap None, prior question None, base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 place:n4 | n1 En speaker | n2 En D Flour given | n3 En unknown | n4 En D Night
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 place:n4 | n1 En speaker | n2 En D Flour given | n3 En unknown | n4 En D Night
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a midnight?
+  input_fingerprint: 2642bed3fcb780ab
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 18
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What is a midnight?
+> /parse I will bring the flour by midnight.
+  (info) I: PRON
+  (info) will: MOD
+  (info) bring: V
+  (info) the: DET
+  (info) flour: N N
+  (info) by: PREP
+  (info) midnight: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> /wait next day
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Sara: Well?
+Sara: Never mind.
+Sara: Well?
+Sara: Never mind.
+Ulric: Welcome back, Sara Kellley.
+Ulric: I don't have timber.
+  (info) waited next day; now d2 10:00
+> Do I still have to bring the flour?
+Rivin: Ask the farmer.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do I still have to bring the flour?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap Some(Trouble { kind: Unexpected { span: (19, 24), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Farmer given | n3 Nx 0+0
+  decision_meaning: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Farmer given | n3 Nx 0+0
+  worded_text: Ask the farmer.
+  input_fingerprint: 82bd034d63d42912
+  deeds: none
+  open_question: none
+  delivered_parts: 258:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Farmer given | n3 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Farmer
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Request Some(Ask)
+  stage.text: Ask the farmer.
+> /parse Do I still have to bring the flour?
+  (info) Do: DO V
+  (info) I: PRON
+  (info) still: ADV
+  (info) have: HAVE V
+  (info) to: PREP
+  (info) bring: V
+  (info) the: DET
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

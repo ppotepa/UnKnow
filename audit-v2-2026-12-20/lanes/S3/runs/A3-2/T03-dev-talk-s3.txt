@@ -1,0 +1,106 @@
+> /seed 3
+> /profile dev-talk
+> Do you want to buy something?
+Rivin: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do you want to buy something?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 542bc95a1b7ec0d0
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Thing
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.
+> /parse Do you want to buy something?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) buy: V
+  (info) something: PRON
+  (info) ?: END
+  (info) construction: to-infinitive-question
+  (info) verdict: correct
+  (info) message: none
+> No, I'm asking if you want to buy.
+Rivin: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: No, I'm asking if you want to buy.
+  reader: legacy
+  chosen: none
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 75c092e3c71a8927
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Thing
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?
+> /parse No, I'm asking if you want to buy.
+  (info) No: DET YES NAME
+  (info) I: PRON
+  (info) am: COP
+  (info) asking: V
+  (info) if: 
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) buy: V
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 15..33 "if you want to buy"

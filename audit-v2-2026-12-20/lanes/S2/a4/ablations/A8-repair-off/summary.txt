@@ -1,0 +1,32 @@
+{
+ "ablation": "A8-repair-off",
+ "source": "town speech/interpret.rs:664-670 (repair argument of select_turn)",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 17,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16
+ },
+ "reader_changed_cases": [],
+ "reply_changed_cases": [
+  "S01",
+  "S02",
+  "S03",
+  "S06",
+  "S08",
+  "C05",
+  "C07",
+  "C11",
+  "C12",
+  "W01",
+  "T14c",
+  "MP03a",
+  "MP03b",
+  "MP04a",
+  "MP04b",
+  "MP05a",
+  "MP05b"
+ ]
+}

@@ -1,0 +1,641 @@
+hello	1
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Bedre Harlley id 0 trade host age 41
+info	temperament: openness 24 discipline 62 sociability 62 warmth 52 neuroticism 57 (percent)
+info	character: curiosity 67, patience 13, risk 10, honesty 57, empathy 63, ambition 24, loyalty 12, suspicion 31, independence 71, gossip 61, need for control 58
+info	mood: anxiety 19 irritability 29 suspicion 21 (percent)
+info	home: Harlley house (Home); work: The Ember Plow (Tavern)
+info	needs: hunger 26 (0 fed, 100 starving)
+info	carries: nothing; coins 13
+info	relations: 15 people known: Fas Harlley (acolyte) familiarity 100 liking 50 trust 86; Yora Harlley (farmer) familiarity 100 liking 33 trust 33; Bedre Brantham (carpenter) familiarity 34 liking 6 trust 12; Wiric Brantham (farmer) familiarity 32 liking 5 trust 26; Kan Garr (carpenter) familiarity 18 liking 15 trust 34; Lemon Marler (cook) familiarity 87 liking 57 trust 51; Malin Marler (farmer) familiarity 34 liking 4 trust 19; Vad Venner (carpenter) familiarity 34 liking 2 trust 24
+info	beliefs: 185 held, first 8: Frame { verb: Steal, agent: Person(PersonId(0)), patient: Person(PersonId(20)), thing: Coins(5), place: At(PlaceId(2)), time: Day(25), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(3)), patient: Person(PersonId(0)), thing: Item(8), place: At(PlaceId(6)), time: Day(28), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(17)), patient: Person(PersonId(0)), thing: Item(8), place: At(PlaceId(25)), time: Day(31), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(21)), patient: Person(PersonId(0)), thing: Item(9), place: At(PlaceId(23)), time: Day(37), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(3)), patient: Person(PersonId(0)), thing: Coins(6), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+info	places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	c4ec30862ba436f0
+why	town_hash	88b13ab739da96f5
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Bedre	Which one?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	32
+status	focus	Duration
+done
+why	read	Assert, confidence 74
+why	heard_text	This is my first time in town.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Town q:Plural | n3 En D Duration of:n4 given | n4 En speaker
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap Some(Trouble { kind: Unknown { span: (11, 16), class: "ADJ" }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Town q:Plural | n3 En D Duration of:n4 given | n4 En speaker
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Thing given | n2 En D Town q:Plural | n3 En D Duration of:n4 given | n4 En speaker
+why	families	not-asked
+why	earlier	none
+why	unknown	first
+why	verdict	broken: What do you mean, first?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Which one?
+why	input_fingerprint	fc91aa7aa64eb501
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Duration
+why	stage.read	reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Which one?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	32
+status	focus	Duration
+done
+info	This: PRON DET
+info	is: COP
+info	my: POSS
+info	first: 
+info	time: N
+info	in: PREP
+info	town: N
+info	.: END
+info	construction: none
+info	verdict: broken: What do you mean, first?
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	32
+status	focus	Duration
+done
+say	Bedre	The well is east of here.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	39
+status	focus	Well
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where is the well?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	choice	construction, Route { destination: Well, query: Location }, graph locate-place, anchor Words, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	choice_schema	1
+why	turn_graph	locate-place
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	worded_text	The well is east of here.
+why	input_fingerprint	1c9deb227955c853
+why	deeds	none
+why	open_question	none
+why	delivered_parts	64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Well
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	locate-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Well, query: Location }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The well is east of here.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	39
+status	focus	Well
+done
+info	Where: WH NAME
+info	is: COP
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+info	turn: locate-place Route { query: Location, destination: Some(Well) } destination=2..4 place=3..4
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	39
+status	focus	Well
+done
+say	Bedre	The well is a short walk away.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	44
+status	focus	Well
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is it nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+why	choice	construction, Site { id: 1, kind: Well, query: Near }, graph near-it, anchor Place { destination: Well, query: Location, id: Some(1) }, attention 44, gap None, prior question Some(16126494446689632094), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+why	choice_schema	1
+why	turn_graph	near-it
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	worded_text	The well is a short walk away.
+why	input_fingerprint	6f94701155e965d1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	near-it
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+why	stage.intention	none
+why	stage.dialogue	Site { id: 1, kind: Well, query: Near }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The well is a short walk away.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	44
+status	focus	Well
+done
+info	Is: COP NAME
+info	it: PRON
+info	nearby: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: near-it Route { query: Near, destination: None } pronoun=1..2 distance=2..3
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	44
+status	focus	Well
+done
+say	Bedre	The Ember Plow is right here.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	47
+status	focus	Inn
+done
+why	read	AskIf, confidence 80
+why	heard_text	And the inn?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	choice	construction, Route { destination: Inn, query: Near }, graph change-topic, anchor Place { destination: Well, query: Near, id: Some(1) }, attention 47, gap None, prior question Some(11598833852117930989), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	choice_schema	1
+why	turn_graph	change-topic
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	The Ember Plow is right here.
+why	input_fingerprint	0b8c2a891b19544b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	change-topic
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Near }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The Ember Plow is right here.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	47
+status	focus	Inn
+done
+info	And: NAME
+info	the: DET
+info	inn: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: change-topic Route { query: Continue, destination: Some(Inn) } link=0..1 topic=2..3
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	47
+status	focus	Inn
+done
+say	Bedre	You're already at the inn.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	50
+status	focus	Inn
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	How do I get to the inn?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	choice	construction, Route { destination: Inn, query: Bearing }, graph ask-way, anchor Place { destination: Inn, query: Near, id: Some(2) }, attention 50, gap None, prior question Some(12285875822637100061), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	choice_schema	1
+why	turn_graph	ask-way
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	You're already at the inn.
+why	input_fingerprint	8f79b7a4a42af597
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-way
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Bearing }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	You're already at the inn.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	50
+status	focus	Inn
+done
+info	How: WH NAME
+info	do: DO V
+info	I: PRON
+info	get: V
+info	to: PREP
+info	the: DET
+info	inn: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-way Route { query: Bearing, destination: Some(Inn) } request=0..4 destination=5..7 place=6..7
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	50
+status	focus	Inn
+done
+say	Bedre	You are very welcome.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	39
+status	focus	Inn
+done
+why	read	Thank, confidence 92
+why	heard_text	Thank you for the directions.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor Place { destination: Inn, query: Bearing, id: Some(2) }, attention 39, gap None, prior question Some(1559077693127947861), base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	ed88be8aa5df5efc
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	39
+status	focus	Inn
+done
+info	Thank: V
+info	you: PRON
+info	for: PREP
+info	the: DET
+info	directions: 
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=2..5
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	39
+status	focus	Inn
+done
+say	Bedre	Do you want the inn?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	42
+status	focus	Inn
+done
+why	read	AskIf, confidence 92
+why	heard_text	Is the inn near the well?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En D Well given
+why	choice	direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question Some(1559077693127947861), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En D Well given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En D Well given
+why	families	going=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Inn given
+why	decision_meaning	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Inn given
+why	worded_text	Do you want the inn?
+why	input_fingerprint	beaa113301cd17fe
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Inn given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En D Well given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	AskIf Some(Want)
+why	stage.text	Do you want the inn?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	42
+status	focus	Inn
+done
+info	Is: COP NAME
+info	the: DET
+info	inn: N
+info	near: PREP ADJ
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En D Inn given | n2 En D Well given | n3 En D Near
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	open
+status	listening	42
+status	focus	Inn
+done
+say	Bedre	Sorry, what do you mean?
+say	Bedre	I should get back to work.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Which place did you say is closest?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 30, gap Some(Trouble { kind: Unexpected { span: (6, 11), expected: ["\"way\"", "ADV", "COP", "DO", "HAVE", "MOD", "V(fin)"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	closest
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	9c733a6414cd9526
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Which: WH NAME
+info	place: N
+info	did: DO V
+info	you: PRON
+info	say: V
+info	is: COP
+info	closest: 
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220020
+why	world_hash	c4ec30862ba436f0
+why	town_hash	3460bf9f5f197d23
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Bedre Harlley, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

@@ -1,0 +1,25 @@
+{
+ "ablation": "A0-families-legacy",
+ "source": "command chatlab/command.rs:286 (/families); mode read answers modes.rs:80 (Mode::Legacy)",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 10,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 8
+ },
+ "reader_changed_cases": [],
+ "reply_changed_cases": [
+  "B11",
+  "B12",
+  "B13",
+  "T01a",
+  "T01b",
+  "T01c",
+  "MP01a",
+  "MP01b",
+  "MP02a",
+  "MP02b"
+ ]
+}

@@ -1,0 +1,57 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Bran pay Tom the money he owed Ada?
+  (info) Did: DO V NAME
+  (info) Bran: NAME
+  (info) pay: V
+  (info) Tom: NAME
+  (info) the: DET
+  (info) money: N
+  (info) he: PRON
+  (info) owed: V V
+  (info) Ada: NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Did Bran pay Tom the money he owed Ada?
+Rivin: What?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Did Bran pay Tom the money he owed Ada?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 27, gap Some(Trouble { kind: Unexpected { span: (30, 34), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: owed
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What?
+  input_fingerprint: 85f204624e51dbc1
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 27
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What?

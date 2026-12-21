@@ -1,0 +1,646 @@
+hello	1
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Alta Haskley id 14 trade keeper age 45
+info	temperament: openness 54 discipline 61 sociability 42 warmth 53 neuroticism 42 (percent)
+info	character: curiosity 56, patience 39, risk 53, honesty 98, empathy 74, ambition 47, loyalty 71, suspicion 47, independence 80, gossip 11, need for control 44
+info	mood: anxiety 19 irritability 20 suspicion 20 (percent)
+info	home: Haskley house (Home); work: Lornham Goods (Store)
+info	needs: hunger 13 (0 fed, 100 starving)
+info	carries: nothing; coins 22
+info	relations: 19 people known: Wira Sarnham (farmer) familiarity 58 liking -3 trust 11; Noric Lorner (stallkeeper) familiarity 10 liking 20 trust 20; Alvin Fenn (clerk) familiarity 70 liking 16 trust 34; Alla Haskham (farmer) familiarity 12 liking -1 trust -2; Ris Haskham (farmer) familiarity 58 liking 2 trust 14; Ulta Nesk (warden) familiarity 22 liking -15 trust -11; Ilric Nesk (farmer) familiarity 58 liking -6 trust -1; Rin Nesk (farmer) familiarity 18 liking 8 trust -7
+info	beliefs: 254 held, first 8: Frame { verb: Attack, agent: Person(PersonId(8)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(4)), time: Day(13), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(14)), patient: Person(PersonId(16)), thing: None, place: At(PlaceId(3)), time: Day(1), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(17)), patient: Person(PersonId(27)), thing: Coins(4), place: At(PlaceId(6)), time: Day(24), mode: Fact } at 77%; Frame { verb: Give, agent: Person(PersonId(13)), patient: Person(PersonId(14)), thing: Item(9), place: At(PlaceId(6)), time: Day(31), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(14)), patient: Person(PersonId(26)), thing: Item(5), place: At(PlaceId(3)), time: Day(44), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(0)), time: Day(46), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(14)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(3)), time: Day(44), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(14)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(3)), time: Day(25), mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Copper Plow (Tavern), Lornham Goods (Store), Shrine of Ishon (Shrine), Cord Forge (Workshop), Marler Joinery (Workshop), Sarnham house (Home), Lorner house (Home), Fenn house (Home), Haskham house (Home), Nesk house (Home), Venner house (Home), Haskley house (Home), Pask house (Home), Kellley house (Home), Harl house (Home), Vennham house (Home), Woldham house (Home), Rusk house (Home), Kell house (Home), Wold Farm (Farm), Garr Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	81b9ebd2033e1a88
+why	town_hash	e317d92d3e9c886b
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Alta	I don't have bread.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	44
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	Have you got any bread?
+why	reader	turn
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	choice	construction, Ordinary, graph stock-available, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	choice_schema	1
+why	turn_graph	stock-available
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	worded_text	I don't have bread.
+why	input_fingerprint	aa90161659400529
+why	deeds	none
+why	open_question	none
+why	delivered_parts	71:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Have
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	stock-available
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have bread.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	44
+status	focus	Have
+done
+info	Have: HAVE V
+info	you: PRON
+info	got: V V
+info	any: DET
+info	bread: N N
+info	?: END
+info	construction: perfect-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En D Bread
+info	turn: stock-available Goods { action: Available, item: Some(Bread), count: None } quantity=3..4 goods=4..5 item=4..5
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	44
+status	focus	Have
+done
+say	Alta	Well, I don't have bread.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	46
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	None at all?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	choice	construction, Ordinary, graph confirm-empty, anchor NoStock { item: Bread, lied: false }, attention 46, gap None, prior question Some(1678571889471396636), base -
+why	choice_schema	1
+why	turn_graph	confirm-empty
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	worded_text	Well, I don't have bread.
+why	input_fingerprint	e5da4603ada877fb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	confirm-empty
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	Well, I don't have bread.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	46
+status	focus	Have
+done
+info	None: NAME
+info	at: PREP
+info	all: 
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: confirm-empty Goods { action: Available, item: None, count: None } 
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	46
+status	focus	Have
+done
+say	Alta	Ask the guard.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	45
+status	focus	Guard
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who sells bread around here?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	choice	construction, Ordinary, graph local-seller, anchor NoStock { item: Bread, lied: false }, attention 45, gap None, prior question Some(1678571889471396636), base -
+why	choice_schema	1
+why	turn_graph	local-seller
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Warden given | n3 Nx 0+0
+why	decision_meaning	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Warden given | n3 Nx 0+0
+why	worded_text	Ask the guard.
+why	input_fingerprint	c8f7e70b9b0ca2fc
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Warden given | n3 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Guard
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	local-seller
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Request Some(Ask)
+why	stage.text	Ask the guard.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	45
+status	focus	Guard
+done
+info	Who: WH NAME
+info	sells: V
+info	bread: N N
+info	around: PREP ADV
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: local-seller LocalSeller { ware: ["bread"], completion: "Who sells bread?" } goods=2..3 item=2..3 area=3..5
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	45
+status	focus	Guard
+done
+say	Alta	What do you mean about the clerk?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	42
+status	focus	Clerk
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why the clerk?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	choice	construction, Referral { trade: Clerk, matched: false }, graph question-referral, anchor Referral(Guard), attention 42, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+why	choice_schema	1
+why	turn_graph	question-referral
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean about the clerk?
+why	input_fingerprint	225f3ee4a33c35fd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	question-referral
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	stage.intention	none
+why	stage.dialogue	Referral { trade: Clerk, matched: false }
+why	stage.source	basis=world by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean about the clerk?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	42
+status	focus	Clerk
+done
+info	Why: WH NAME
+info	the: DET
+info	clerk: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: question-referral WhyTrade(Clerk) trade=2..3
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	42
+status	focus	Clerk
+done
+say	Alta	The Copper Plow is right here.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	36
+status	focus	Inn
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where is the inn?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	choice	construction, Route { destination: Inn, query: Location }, graph locate-place, anchor None, attention 36, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	choice_schema	1
+why	turn_graph	locate-place
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	The Copper Plow is right here.
+why	input_fingerprint	b0b3f22dd1e81c1e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	79:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Inn
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	locate-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Location }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The Copper Plow is right here.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	36
+status	focus	Inn
+done
+info	Where: WH NAME
+info	is: COP
+info	the: DET
+info	inn: N
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+info	turn: locate-place Route { query: Location, destination: Some(Inn) } destination=2..4 place=3..4
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	36
+status	focus	Inn
+done
+say	Alta	Sorry, what do you mean?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	32
+status	focus	Inn
+done
+why	read	AskWh(Where), confidence 86
+why	heard_text	Back to the clerk. Where can I find them?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Inn, query: Location, id: Some(2) }, attention 32, gap Some(Trouble { kind: Unexpected { span: (5, 7), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "N", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question Some(3382901916289063526), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	f018fdb1d68ff202
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	32
+status	focus	Inn
+done
+info	Back: ADV N
+info	to: PREP
+info	the: DET
+info	clerk: N
+info	.: END
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	find: V
+info	them: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	32
+status	focus	Inn
+done
+say	Alta	What do you mean, themselves?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	26
+status	focus	Inn
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Do they sell bread themselves?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 26, gap Some(Trouble { kind: Unknown { span: (19, 29), class: "N" }, certain: false }), prior question Some(3382901916289063526), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	themselves
+why	verdict	broken: What do you mean, themselves?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean, themselves?
+why	input_fingerprint	7b25748fa62381c3
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	26
+why	focus	Inn
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean, themselves?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	26
+status	focus	Inn
+done
+info	Do: DO V
+info	they: PRON
+info	sell: V
+info	bread: N N
+info	themselves: 
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, themselves?
+info	message: none
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	26
+status	focus	Inn
+done
+say	Alta	What?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	27
+status	focus	Inn
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What did you say about your own bread?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 27, gap Some(Trouble { kind: Unexpected { span: (28, 31), expected: ["ADJ", "N"] }, certain: false }), prior question Some(3382901916289063526), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	b7fbfe0123e5a272
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Inn
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	27
+status	focus	Inn
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	about: PREP
+info	your: POSS
+info	own: V
+info	bread: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	27
+status	focus	Inn
+done
+why	tick	5220022
+why	world_hash	81b9ebd2033e1a88
+why	town_hash	3734baaae4614435
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Alta Haskley, keeper
+status	thread	open
+status	listening	27
+status	focus	Inn
+done

@@ -1,0 +1,413 @@
+diff --git a/crates/app-game/src/main.rs b/crates/app-game/src/main.rs
+index f88aa70..a400dee 100644
+--- a/crates/app-game/src/main.rs
++++ b/crates/app-game/src/main.rs
+@@ -19,6 +19,8 @@ mod vocative_tests;
+ #[cfg(test)]
+ mod demo_tests;
+ #[cfg(test)]
++mod journal_tests;
++#[cfg(test)]
+ mod purse_tests;
+ #[cfg(test)]
+ mod qa_tests;
+@@ -486,13 +488,30 @@ impl Sound {
+ /// The simulation starts at 06:00; the demo starts at noon.
+ const NOON: u32 = 6 * 3600;
+ 
+-/// Where the chronicle of a run goes: `--log PATH`, or for a windowed run the
+-/// default file under `logs/`; nowhere with `--no-log`.
+-fn log_path(o: &Options, windowed: bool) -> Option<String> {
++/// Where the chronicle of a run goes: `--log PATH` (named, so `true` is false: it is written over as asked), or for a
++/// windowed run the default name under `logs/` (`true`: the name is only a base, reserved by [`open_log`]); nowhere with
++/// `--no-log`.
++fn log_path(o: &Options, windowed: bool) -> Option<(String, bool)> {
+     if o.no_log {
+         return None;
+     }
+-    o.log.clone().or_else(|| windowed.then(|| journal::LogFile::default_path(o.seed)))
++    match &o.log {
++        Some(path) => Some((path.clone(), false)),
++        None => windowed.then(|| (journal::LogFile::default_path(o.seed), true)),
++    }
++}
++
++/// Opens the chronicle file chosen by [`log_path`]. A named file must not be the decision file and is written over as
++/// asked; a default name is reserved without truncating a file that exists, with a numbered suffix when it is taken.
++fn open_log(target: Option<&(String, bool)>, record: Option<&str>) -> std::io::Result<Option<journal::LogFile>> {
++    match target {
++        None => Ok(None),
++        Some((path, false)) => {
++            journal::separate_outputs(Some(path), record)?;
++            journal::LogFile::create(path).map(Some)
++        }
++        Some((base, true)) => journal::LogFile::create_unique(base, record).map(Some),
++    }
+ }
+ 
+ /// The options that shape a run, for its `RUN` line.
+@@ -827,9 +846,7 @@ fn try_play_in(o: &Options, screen: screen::Screen) -> std::io::Result<Game> {
+     if o.scenario.is_some() && (o.demo.is_none() || !o.keys.is_empty() || !o.at.is_empty() || o.warp != 0 || o.frames != 0) {
+         return Err(std::io::Error::other("Use --scenario with --demo and no --at, --warp, --keys or --frames"));
+     }
+-    let path = log_path(o, false);
+-    journal::separate_outputs(path.as_deref(), o.record.as_deref())?;
+-    let mut file = path.as_deref().map(journal::LogFile::create).transpose()?;
++    let mut file = open_log(log_path(o, false).as_ref(), o.record.as_deref())?;
+     let mut game = session(o, file.is_some());
+     game.screen = screen;
+     game.fold = screen.layout != screen::Layout::Side;
+@@ -907,7 +924,9 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
+     let mut frame = Frame::new(w, h);
+     let mut setting = o.palette;
+     let path = log_path(o, true);
+-    journal::separate_outputs(path.as_deref(), o.record.as_deref())?;
++    if let Some((named, false)) = &path {
++        journal::separate_outputs(Some(named), o.record.as_deref())?;
++    }
+     let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
+     let mut game = session(o, path.is_some());
+     game.screen = chosen;
+@@ -916,7 +935,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
+     game.fold = chosen.layout != screen::Layout::Side;
+     feed(&mut game, &o.keys);
+     paint_palette(setting, &game, &mut frame);
+-    let mut file = path.as_deref().map(journal::LogFile::create).transpose()?;
++    let mut file = open_log(path.as_ref(), o.record.as_deref())?;
+     let mut events = Vec::new();
+     let mut sounds = Sound::new(&game);
+     #[cfg(feature = "probe")]
+@@ -932,7 +951,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
+     loop {
+         events.clear();
+         window.poll(&mut events);
+-        for (at, event) in events.iter().enumerate() {
++        for event in events.iter() {
+             match event {
+                 InputEvent::Quit => return close_log(&mut game, &mut file),
+                 InputEvent::ToggleFullscreen => window.toggle_fullscreen(),
+@@ -943,14 +962,10 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
+                 InputEvent::Press(Key::Run) | InputEvent::Release(Key::Run) if game.typing() => {}
+                 InputEvent::Press(Key::Run) => game.set_running(true),
+                 InputEvent::Release(Key::Run) => game.set_running(false),
+-                // While the free line has the keys, Z and X are letters: the window reports the
+-                // key and then the character, where Enter and Esc come with no character.
+-                InputEvent::Press(key) if game.typing() && side::say::is_letter(*key, events.get(at + 1)) => {}
+-                InputEvent::Press(key) => {
+-                    let was_typing = game.typing();
+-                    game.key(*key, true);
+-                    skip_t = side::say::is_opening_letter(*key, was_typing, game.typing(), events.get(at + 1));
+-                }
++                // While the free line has the keys, Z and X are letters: the window says which presses came
++                // from the letter (`PressLetter`), where Enter and Esc are `Press` and always keys.
++                InputEvent::Press(key) => skip_t = side::say::press(&mut game, *key, false),
++                InputEvent::PressLetter(key, _) => skip_t = side::say::press(&mut game, *key, true),
+                 InputEvent::Release(key) => game.key(*key, false),
+                 InputEvent::Char(_) if std::mem::take(&mut skip_t) => {}
+                 InputEvent::Char('+' | '=') if !game.typing() => game.zoom_by(1),
+diff --git a/crates/app-game/src/side/say.rs b/crates/app-game/src/side/say.rs
+index 71aa2da..221bfa3 100644
+--- a/crates/app-game/src/side/say.rs
++++ b/crates/app-game/src/side/say.rs
+@@ -29,7 +29,7 @@ use crate::lines::{Source, Thread};
+ use crate::room::Furn;
+ use kernel::PersonId;
+ use pane::{Rect, Role, Ui};
+-use platform::{InputEvent, Key};
++use platform::Key;
+ use town::handle::{self, Stand};
+ use town::speech::{Delivery, Reach, Utter, Volume};
+ #[path = "slash.rs"]
+@@ -176,9 +176,17 @@ impl Editor {
+         }
+         self.text.insert(self.at, c);
+         self.at += c.len_utf8();
++        self.settle();
+         true
+     }
+ 
++    /// Moves the cursor out of a cluster the last edit made around it: the character put in or the text taken out may join
++    /// its neighbours (a joiner between two emoji, a mark after a letter, the letter between two regional indicators), and
++    /// the cursor then stands between clusters, on the right boundary as the drawn line takes it ([`Input::of`]).
++    fn settle(&mut self) {
++        self.at = boundaries(&self.text).into_iter().find(|&b| b >= self.at).unwrap_or(self.text.len());
++    }
++
+     /// Puts pasted text in at the cursor: control characters are dropped, and the text is
+     /// cut at a cluster boundary where the line would pass its most. Returns how many
+     /// characters went in.
+@@ -198,6 +206,7 @@ impl Editor {
+         }
+         self.text.insert_str(self.at, &s[..end]);
+         self.at += end;
++        self.settle();
+         taken
+     }
+ 
+@@ -232,12 +241,14 @@ impl Editor {
+         let from = self.before();
+         self.text.replace_range(from..self.at, "");
+         self.at = from;
++        self.settle();
+     }
+ 
+     /// Removes the whole cluster after the cursor.
+     pub(crate) fn delete(&mut self) {
+         let to = self.after();
+         self.text.replace_range(self.at..to, "");
++        self.settle();
+     }
+ 
+     /// Replaces the text, the cursor at its end.
+@@ -280,22 +291,18 @@ pub(crate) struct State {
+ /// The most lines Up can go back through.
+ const HISTORY: usize = 12;
+ 
+-/// Whether a press of `key` followed by `next` in one batch of the window's events is the
+-/// letter that the next event types (Z and X are also Enter and Esc's logical keys).
+-pub(crate) fn is_letter(key: Key, next: Option<&InputEvent>) -> bool {
+-    let letter = match key {
+-        Key::Confirm => ['z', 'Z'],
+-        Key::Cancel => ['x', 'X'],
+-        _ => return false,
+-    };
+-    matches!(next, Some(InputEvent::Char(c)) if letter.contains(c))
+-}
+-
+-/// Whether the character that follows a press of T (the window sends the key and then the
+-/// letter) is the "t" of the key that has just opened the box, to be dropped: the box was not
+-/// open before the press and is open now.
+-pub(crate) fn is_opening_letter(key: Key, was_typing: bool, now_typing: bool, next: Option<&InputEvent>) -> bool {
+-    key == Key::Talk && !was_typing && now_typing && matches!(next, Some(InputEvent::Char('t' | 'T')))
++/// A press of a key, from the window's events. `letter` is true when the adapter says the press came from the letter of the
++/// key (`InputEvent::PressLetter`: Z and X, which are also Confirm and Cancel, and T). While the free line has the keys the
++/// letter is typed by the character that follows it, in this poll or the next, so the press is not a key; Enter and Esc
++/// (`letter` false) are always keys. Returns whether the "t" that follows is the letter of the T that opened the box, to be
++/// dropped: the box was not open before the press and is open now.
++pub(crate) fn press(g: &mut Game, key: Key, letter: bool) -> bool {
++    let was_typing = typing(g);
++    if letter && was_typing {
++        return false;
++    }
++    g.key(key, true);
++    letter && key == Key::Talk && !was_typing && typing(g)
+ }
+ 
+ /// True while the free line has the keys.
+@@ -951,6 +958,11 @@ pub(crate) fn draw_note(ui: &mut Ui, r: Rect, text: &str) {
+     ui.p.set_clip(old);
+ }
+ 
++#[cfg(test)]
++mod cursor_tests;
++#[cfg(test)]
++mod letter_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -1130,15 +1142,6 @@ mod tests {
+         }
+     }
+ 
+-    #[test]
+-    fn z_and_x_are_letters_only_when_a_character_follows() {
+-        assert!(is_letter(Key::Confirm, Some(&InputEvent::Char('z'))));
+-        assert!(is_letter(Key::Cancel, Some(&InputEvent::Char('X'))));
+-        assert!(!is_letter(Key::Confirm, None));
+-        assert!(!is_letter(Key::Confirm, Some(&InputEvent::Char('x'))));
+-        assert!(!is_letter(Key::Menu, Some(&InputEvent::Char('z'))));
+-    }
+-
+     #[test]
+     fn a_pasted_line_break_is_a_space_and_never_joins_two_words() {
+         let mut e = Editor::default();
+@@ -1146,19 +1149,6 @@ mod tests {
+         assert_eq!(e.text(), "one two three four five");
+     }
+ 
+-    #[test]
+-    fn the_t_that_opens_the_box_is_not_typed_into_it() {
+-        let t = InputEvent::Char('t');
+-        assert!(is_opening_letter(Key::Talk, false, true, Some(&t)));
+-        assert!(is_opening_letter(Key::Talk, false, true, Some(&InputEvent::Char('T'))));
+-        // Not when the box was open already, did not open, or another letter follows.
+-        assert!(!is_opening_letter(Key::Talk, true, true, Some(&t)), "a T typed into an open box is a letter");
+-        assert!(!is_opening_letter(Key::Talk, false, false, Some(&t)));
+-        assert!(!is_opening_letter(Key::Talk, false, true, Some(&InputEvent::Char('h'))));
+-        assert!(!is_opening_letter(Key::Talk, false, true, None));
+-        assert!(!is_opening_letter(Key::Act, false, true, Some(&t)));
+-    }
+-
+     #[test]
+     fn a_draft_wraps_after_a_space_and_the_rows_join_end_to_start() {
+         let font = pane::Font::proportional();
+@@ -1191,7 +1181,7 @@ mod tests {
+     use crate::{parse_options, session};
+ 
+     /// A living game with the player one tile from an outdoor townsperson, the name not learnt.
+-    fn beside_someone() -> (Game, PersonId) {
++    pub(super) fn beside_someone() -> (Game, PersonId) {
+         let mut g = session(&parse_options(&[]), false);
+         g.hints_on = false;
+         let a = (0..g.player.0).map(PersonId).find(|&p| g.sim.bodies()[p.index()].inside.is_none()).expect("nobody is outdoors");
+diff --git a/crates/platform-win32/src/lib.rs b/crates/platform-win32/src/lib.rs
+index 4ac715b..475e81c 100644
+--- a/crates/platform-win32/src/lib.rs
++++ b/crates/platform-win32/src/lib.rs
+@@ -371,10 +371,36 @@ fn read_clipboard(h: HANDLE) -> Option<String> {
+     }
+ }
+ 
++/// The character one `WM_CHAR` unit completes, given the high surrogate that waits (if any). The next unit always settles
++/// the one before it: a high surrogate followed by anything but its low half is dropped (the text is typed, so a broken
++/// unit is skipped, not replaced as `clip_text` replaces it in a paste), a low surrogate with no high one waiting is
++/// dropped, and a unit of the BMP never pairs with a half that came before it.
++fn char_of_unit(pending: &mut Option<u16>, unit: u16) -> Option<char> {
++    if (0xD800..0xDC00).contains(&unit) {
++        // a second high surrogate: the first one was never completed
++        *pending = Some(unit);
++        None
++    } else if (0xDC00..0xE000).contains(&unit) {
++        let high = pending.take()?;
++        char::decode_utf16([high, unit]).next().and_then(|r| r.ok())
++    } else {
++        *pending = None;
++        char::from_u32(unit as u32)
++    }
++}
++
++/// The keys of the game that are held while they are down (walking and running): each must be let go once the window can
++/// no longer hear the key come up.
++fn is_held_key(k: Key) -> bool {
++    matches!(k, Key::WalkUp | Key::WalkDown | Key::WalkLeft | Key::WalkRight | Key::Run)
++}
++
+ /// State reached from the window procedure through the window's user data.
+ struct WindowState {
+     events: Vec<InputEvent>,
+     high_surrogate: Option<u16>,
++    /// The held keys (see [`is_held_key`]) whose press was delivered and whose release was not, in the order pressed.
++    held: Vec<Key>,
+     /// Pointer in client coordinates, and whether it is inside the window.
+     pointer: (i32, i32),
+     inside: bool,
+@@ -387,7 +413,45 @@ struct WindowState {
+ 
+ impl WindowState {
+     fn new() -> Self {
+-        WindowState { events: Vec::new(), high_surrogate: None, pointer: (0, 0), inside: false, buttons: [Button::default(); 2], wheel: 0, wheel_rest: 0 }
++        WindowState { events: Vec::new(), high_surrogate: None, held: Vec::new(), pointer: (0, 0), inside: false, buttons: [Button::default(); 2], wheel: 0, wheel_rest: 0 }
++    }
++
++    /// Delivers a press of a key, and notes a held key as down.
++    fn press(&mut self, k: Key) {
++        if is_held_key(k) && !self.held.contains(&k) {
++            self.held.push(k);
++        }
++        self.events.push(InputEvent::Press(k));
++    }
++
++    /// Delivers the press of the virtual key `vk`: as a letter for Z, X and T (see [`InputEvent::PressLetter`]), else as the
++    /// logical key it maps to; none for a key the game does not use.
++    fn press_vk(&mut self, vk: usize) {
++        match vk {
++            0x5A => self.events.push(InputEvent::PressLetter(Key::Confirm, 'z')),
++            0x58 => self.events.push(InputEvent::PressLetter(Key::Cancel, 'x')),
++            0x54 => self.events.push(InputEvent::PressLetter(Key::Talk, 't')),
++            _ => {
++                if let Some(k) = map_vkey(vk) {
++                    self.press(k);
++                }
++            }
++        }
++    }
++
++    /// Delivers a release of a key and notes it as up.
++    fn release(&mut self, k: Key) {
++        self.held.retain(|&h| h != k);
++        self.events.push(InputEvent::Release(k));
++    }
++
++    /// The window lost the keyboard focus: the releases the window will not hear are delivered, once, for the held keys
++    /// that were pressed, and the half of a character that waited is forgotten. Taking the mouse (capture) does not call this.
++    fn lose_focus(&mut self) {
++        self.high_surrogate = None;
++        for k in std::mem::take(&mut self.held) {
++            self.events.push(InputEvent::Release(k));
++        }
+     }
+ 
+     /// Forgets what happened since the last poll; held buttons stay held.
+@@ -469,7 +533,7 @@ fn mouse_message(st: &mut WindowState, m: u32, w: WPARAM, l: LPARAM) -> Option<(
+                 capture = MouseCapture::Release;
+             }
+             if m == WM_KILLFOCUS {
+-                st.high_surrogate = None;
++                st.lose_focus();
+             }
+         }
+         _ => return None,
+@@ -521,8 +585,8 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
+                 if let Some(text) = read_clipboard(h) {
+                     (*ptr).events.push(InputEvent::Paste(text));
+                 }
+-            } else if let Some(k) = map_vkey(w) {
+-                (*ptr).events.push(InputEvent::Press(k));
++            } else {
++                (*ptr).press_vk(w);
+             }
+             0
+         }
+@@ -531,21 +595,13 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
+                 return 0;
+             }
+             if let Some(k) = map_vkey(w) {
+-                (*ptr).events.push(InputEvent::Release(k));
++                (*ptr).release(k);
+             }
+             0
+         }
+         WM_CHAR => {
+             let st = &mut *ptr;
+-            let unit = w as u16;
+-            let ch = if (0xD800..0xDC00).contains(&unit) {
+-                st.high_surrogate = Some(unit);
+-                None
+-            } else if (0xDC00..0xE000).contains(&unit) {
+-                st.high_surrogate.take().and_then(|hi| char::decode_utf16([hi, unit]).next().and_then(|r| r.ok()))
+-            } else {
+-                char::from_u32(unit as u32)
+-            };
++            let ch = char_of_unit(&mut st.high_surrogate, w as u16);
+             if let Some(c) = ch {
+                 if !c.is_control() {
+                     st.events.push(InputEvent::Char(c));
+@@ -954,6 +1010,11 @@ impl Storage for FileStorage {
+     }
+ }
+ 
++#[cfg(test)]
++mod focus_tests;
++#[cfg(test)]
++mod letter_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/platform/src/lib.rs b/crates/platform/src/lib.rs
+index 9befb18..dd9fe15 100644
+--- a/crates/platform/src/lib.rs
++++ b/crates/platform/src/lib.rs
+@@ -102,6 +102,11 @@ impl Key {
+ #[derive(Clone, PartialEq, Eq, Debug)]
+ pub enum InputEvent {
+     Press(Key),
++    /// A press of a key that is also a letter, for the keys where that matters (Z and X, which the game takes as Confirm and
++    /// Cancel, and T, which opens the free line): the adapter says the press came from the letter, and which, so that a line
++    /// being typed takes the letter (the `Char` that follows, in this poll or the next) and leaves Enter and Esc, which are
++    /// `Press`, as the keys they are. No guess from the neighbouring events is needed.
++    PressLetter(Key, char),
+     Release(Key),
+     /// A typed character, for free-text entry.
+     Char(char),

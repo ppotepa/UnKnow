@@ -1,0 +1,47 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /families all=legacy
+> He took it.
+Wina: Who?
+> /why
+  read: Assert, confidence 92
+  heard_text: He took it.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 50, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En D Person given | n2 En D Thing given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: lost
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Who?
+  input_fingerprint: 4fabc3abe00bca8f
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 50
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Who?
+> /parse He took it.
+  (info) He: PRON
+  (info) took: V
+  (info) it: PRON
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En unknown | n2 En unknown

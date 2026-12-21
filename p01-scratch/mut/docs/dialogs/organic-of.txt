@@ -1,0 +1,123 @@
+# Packet OF (ladder, repair): each rung of the ladder, each kind of repair, the five lines found by other
+# workers, and threads where the question back is answered.
+# Run: --profile dev-talk,dev-talk+ladder+repair (the five lines need native-vocab to read "smith": dev-talk+native-vocab+ladder+repair)
+suite organic-of
+seed 1
+profile dev-talk
+time 10:00
+
+scenario ladder-who-would-know
+resident role host
+say Who sells iron?
+wait 2m
+say Where can I buy an axe?
+wait 2m
+say Who sells wood?
+
+scenario ladder-narrowing-answered
+resident role host
+say Who sells books?
+wait 2m
+say The book.
+wait 2m
+say Who sells books?
+wait 2m
+say Yes.
+
+scenario ladder-last-rung
+resident role smith
+say How many people live here?
+wait 2m
+say Who sells books?
+wait 2m
+say Who sells books?
+wait 2m
+say Why is the sky blue?
+
+scenario repair-unknown-word
+resident role keeper
+say Do you have a pen?
+wait 2m
+say I want a zorbleberry.
+wait 2m
+say I am looking for a doctor.
+
+scenario repair-which-and-who
+resident role host
+say Can I buy it?
+wait 2m
+say Is he here?
+wait 2m
+say I want that one.
+
+scenario repair-short-line-named
+resident role farmer
+say zork blat quux.
+wait 2m
+say zork blat quux.
+wait 2m
+say blat zork quux.
+
+scenario line-1-where-is-the-smith
+resident role host
+say Where is the smith?
+wait 2m
+say Where is the baker?
+
+scenario line-2-cheese
+resident role keeper
+say Do you sell cheese?
+wait 2m
+say Do you have butter?
+
+scenario line-3-the-way-to-the-well
+resident role host
+say How do I get to the well?
+wait 2m
+say Where is the well?
+
+scenario line-4-really-and-what-do-you-mean
+resident role host
+say Where is the inn?
+wait 1m
+say Really?
+wait 1m
+say What do you mean?
+wait 1m
+say Who is the mayor?
+wait 1m
+say Really?
+wait 1m
+say What do you mean?
+
+scenario line-4-no-last-line
+resident role host
+say What do you mean?
+
+scenario line-5-who-needs-a-hand
+resident role host
+say Do you know anyone who needs a hand?
+wait 2m
+say Who needs help?
+
+scenario people-ladder
+resident role host
+say Who is Kana?
+wait 2m
+say Who is Alta?
+
+scenario yes-to-the-question-back
+resident role host
+say Who sells books?
+wait 1m
+say Yes.
+wait 1m
+say Who sells books?
+wait 1m
+say No.
+
+scenario trade-the-town-lacks
+resident role smith
+say Who sells cheese?
+wait 2m
+say Who sells wheat?

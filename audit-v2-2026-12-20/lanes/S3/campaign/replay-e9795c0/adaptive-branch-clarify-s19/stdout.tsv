@@ -1,0 +1,622 @@
+hello	1
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Uld Sarn id 1 trade farmer age 44
+info	temperament: openness 60 discipline 64 sociability 28 warmth 75 neuroticism 43 (percent)
+info	character: curiosity 14, patience 37, risk 25, honesty 33, empathy 45, ambition 76, loyalty 67, suspicion 26, independence 36, gossip 62, need for control 21
+info	mood: anxiety 31 irritability 19 suspicion 19 (percent)
+info	home: Sarn house (Home); work: Garrer Farm (Farm)
+info	needs: hunger 28 (0 fed, 100 starving)
+info	carries: spade x1; coins 38
+info	relations: 12 people known: Gara Sarn (warden) familiarity 100 liking -12 trust 27; Gamon Sarn (clerk) familiarity 100 liking 27 trust 89; Leric Sarn (basketmaker) familiarity 100 liking 5 trust 23; Fas Dray (farmer) familiarity 74 liking 18 trust 26; Pavin Yarrley (farmer) familiarity 96 liking 100 trust 100; Tora Fenn (stallkeeper) familiarity 26 liking 15 trust 21; Leta Drayham (farmer) familiarity 10 liking -20 trust -25; Van Drayham (carpenter) familiarity 18 liking 2 trust 12
+info	beliefs: 133 held, first 8: Frame { verb: Attack, agent: Person(PersonId(13)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(19)), time: Day(21), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(29)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(20)), time: Day(18), mode: Fact } at 94%; Frame { verb: Steal, agent: Person(PersonId(25)), patient: Person(PersonId(18)), thing: Coins(8), place: At(PlaceId(19)), time: Day(26), mode: Fact } at 65%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Item(7), place: At(PlaceId(20)), time: Day(18), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(4)), thing: Item(5), place: At(PlaceId(20)), time: Day(31), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(1)), thing: Item(8), place: At(PlaceId(20)), time: Day(56), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(4)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(20)), time: Day(31), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(16)), patient: Person(PersonId(15)), thing: None, place: At(PlaceId(3)), time: Day(38), mode: Fact } at 60%
+info	places in town: Market Square (Square), The Well (Well), The Pale Barrel (Tavern), Venn Goods (Store), Shrine of Vaela (Shrine), Ruskley Forge (Workshop), Marlham Joinery (Workshop), Sarn house (Home), Dray house (Home), Yarrley house (Home), Fenn house (Home), Drayham house (Home), Venner house (Home), Haskley house (Home), Pasker house (Home), Cord house (Home), Rusker house (Home), Sarner house (Home), Brantley house (Home), Tarner Farm (Farm), Garrer Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	d7e803f193be8d35
+why	town_hash	449b105ccd753dfc
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Uld	Hi.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	22
+status	focus	-
+done
+why	read	Greet, confidence 80
+why	heard_text	Hello.
+why	reader	turn
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph greet, anchor None, attention 22, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	greet
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Hi.
+why	input_fingerprint	38757cbda1e9d673
+why	deeds	none
+why	open_question	none
+why	delivered_parts	67:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	22
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	greet
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Hi.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	22
+status	focus	-
+done
+info	Hello: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: greeting Courtesy(Greet) opening=0..1
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	22
+status	focus	-
+done
+say	Uld	Did you mean my profession?
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	20
+status	focus	-
+done
+why	read	Clarify, confidence 80
+why	heard_text	What is your proffession?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	predicted word, CheckWord(Profession), graph -, anchor None, attention 20, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: What is a proffession?
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Did you mean my profession?
+why	input_fingerprint	77d2d749f0656449
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	20
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	CheckWord(Profession)
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Did you mean my profession?
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	20
+status	focus	-
+done
+info	What: WH NAME
+info	is: COP
+info	your: POSS
+info	proffession: 
+info	?: END
+info	construction: none
+info	verdict: broken: What is a proffession?
+info	message: none
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	20
+status	focus	-
+done
+say	Uld	I am a farmer.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	22
+status	focus	Farmer
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Profession?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph ask-profession, anchor Correction(Profession), attention 22, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	ask-profession
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+why	worded_text	I am a farmer.
+why	input_fingerprint	96762df3549be248
+why	deeds	none
+why	open_question	none
+why	delivered_parts	71:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	22
+why	focus	Farmer
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-profession
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a farmer.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	22
+status	focus	Farmer
+done
+info	Profession: NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-profession Alias(Detail(Profession)) topic=0..1
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	22
+status	focus	Farmer
+done
+say	Uld	What?
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	17
+status	focus	Farmer
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What sort of work is that?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 17, gap Some(Trouble { kind: Unexpected { span: (18, 20), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(8019685721572551332), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	sort
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	449d0b5ea04f99a4
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	17
+why	focus	Farmer
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	17
+status	focus	Farmer
+done
+info	What: WH NAME
+info	sort: 
+info	of: PREP
+info	work: N N V
+info	is: COP
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	17
+status	focus	Farmer
+done
+say	Uld	I do not know.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	19
+status	focus	Yesterday
+done
+why	read	AskIf, confidence 92
+why	heard_text	Did you do that yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	choice	direct, Ordinary, graph -, anchor Words, attention 19, gap None, prior question Some(8019685721572551332), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	bcae7d9d725a599c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	19
+why	focus	Yesterday
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	19
+status	focus	Yesterday
+done
+info	Did: DO V NAME
+info	you: PRON
+info	do: DO V
+info	that: PRON DET
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	19
+status	focus	Yesterday
+done
+say	Uld	I do not know.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	16
+status	focus	Yesterday
+done
+why	read	AskWh(Where), confidence 57
+why	heard_text	Where?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph ask-location, anchor None, attention 16, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	ask-location
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	9c06a5f3310aad23
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	16
+why	focus	Yesterday
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-location
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	16
+status	focus	Yesterday
+done
+info	Where: WH NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-location Where location=0..1
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	open
+status	listening	16
+status	focus	Yesterday
+done
+say	Uld	What?
+say	Uld	I am busy right now.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I ask what your job is?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 19, gap Some(Trouble { kind: Unexpected { span: (10, 14), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	be0245727f8a0288
+why	deeds	none
+why	open_question	none
+why	delivered_parts	79:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	what: WH
+info	your: POSS
+info	job: N
+info	is: COP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Uld	You're welcome.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Thank, confidence 80
+why	heard_text	Thank you.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor None, attention 22, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You're welcome.
+why	input_fingerprint	1a0a33e78ec3d84d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Thank: V
+info	you: PRON
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..2
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220016
+why	world_hash	d7e803f193be8d35
+why	town_hash	96effeb2557fd788
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Uld Sarn, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

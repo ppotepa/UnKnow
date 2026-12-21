@@ -1,0 +1,51 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Yesterday, Mara did not tell Ada the tax.
+  (info) Yesterday: TIME N N ADV
+  (info) Mara: NAME
+  (info) did: DO V
+  (info) not: NOT
+  (info) tell: V
+  (info) Ada: NAME
+  (info) the: DET
+  (info) tax: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Yesterday, Mara did not tell Ada the tax.
+Sana: The what?
+> /why
+  read: Assert, confidence 74
+  heard_text: Yesterday, Mara did not tell Ada the tax.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past neg | n1 En name:0 | n2 En name:1 | n3 En D Yesterday | n4 En unknown | names Mara,Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 25, gap Some(Trouble { kind: Unexpected { span: (20, 23), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past neg | n1 En name:0 | n2 En name:1 | n3 En D Yesterday | n4 En unknown | names Mara,Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past neg | n1 En name:0 | n2 En name:1 | n3 En D Yesterday | n4 En unknown | names Mara,Ada
+  families: not-asked
+  earlier: none
+  unknown: tax
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: The what?
+  input_fingerprint: bf3f677e47accce7
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Tell
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: The what?

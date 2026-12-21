@@ -1,0 +1,9 @@
+dialogue view of v4-memory on full
+
+== just-asked (just) with Yora Harlley (farmer)
+You: What do you do?
+Yora: I am a farmer.
+   [basis self]
+You: What did I just ask?
+Yora: I do not know.
+   [basis formula]

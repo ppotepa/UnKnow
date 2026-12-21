@@ -1,0 +1,780 @@
+hello	1
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Sana Woldham id 14 trade keeper age 33
+info	temperament: openness 74 discipline 56 sociability 81 warmth 34 neuroticism 42 (percent)
+info	character: curiosity 61, patience 70, risk 77, honesty 23, empathy 76, ambition 41, loyalty 47, suspicion 54, independence 28, gossip 77, need for control 46
+info	mood: anxiety 32 irritability 37 suspicion 22 (percent)
+info	home: Woldham house (Home); work: Quillley Goods (Store)
+info	needs: hunger 21 (0 fed, 100 starving)
+info	carries: nothing; coins 17
+info	relations: 15 people known: Wid Quill (clerk) familiarity 80 liking 8 trust 1; Dara Quill (farmer) familiarity 18 liking 11 trust 28; Rin Quill (carpenter) familiarity 61 liking 3 trust 6; Allin Garr (smith) familiarity 34 liking -26 trust -42; Elna Harlham (farmer) familiarity 16 liking 4 trust 21; San Harl (farmer) familiarity 18 liking 8 trust 1; Ilna Harl (warden) familiarity 58 liking -9 trust 0; Hed Harl (farmer) familiarity 16 liking 5 trust 22
+info	beliefs: 189 held, first 8: Frame { verb: Attack, agent: Person(PersonId(15)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(20)), time: Day(58), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(17)), patient: Person(PersonId(8)), thing: Coins(5), place: At(PlaceId(20)), time: Day(26), mode: Fact } at 60%; Frame { verb: Rescue, agent: Person(PersonId(22)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(3)), time: Day(16), mode: Fact } at 60%; Frame { verb: BreakPromise, agent: Person(PersonId(9)), patient: Person(PersonId(28)), thing: None, place: At(PlaceId(20)), time: Day(42), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(15)), patient: Person(PersonId(14)), thing: Coins(6), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(17)), patient: Person(PersonId(14)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(19)), patient: Person(PersonId(14)), thing: Coins(4), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 85%
+info	places in town: Market Square (Square), The Well (Well), The Crooked Hound (Tavern), Quillley Goods (Store), Shrine of Thaur (Shrine), Haskham Forge (Workshop), Ruskham Joinery (Workshop), Quill house (Home), Wold house (Home), Garr house (Home), Harlham house (Home), Harl house (Home), Woldham house (Home), Hask house (Home), Yarr house (Home), Cordham house (Home), Tarnley house (Home), Cord house (Home), Jorlley house (Home), Lornley house (Home), Harlham Farm (Farm), Kell Farm (Farm), Quill Farm (Farm), Woldley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	1f4c0025f0c321cc
+why	town_hash	21b21554473c5829
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Sana	Greetings.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	-
+done
+why	read	Greet, confidence 80
+why	heard_text	Hi.
+why	reader	turn
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph greet, anchor None, attention 40, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	greet
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Greetings.
+why	input_fingerprint	de4e03ac7b3d3fda
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	greet
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Greetings.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	-
+done
+info	Hi: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: greeting Courtesy(Greet) opening=0..1
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	-
+done
+say	Sana	I don't have bread.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	38
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have any bread?
+why	reader	turn
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	choice	construction, Ordinary, graph stock-available, anchor None, attention 38, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	choice_schema	1
+why	turn_graph	stock-available
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	worded_text	I don't have bread.
+why	input_fingerprint	89b4cc75f4433992
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Have
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	stock-available
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have bread.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	38
+status	focus	Have
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	any: DET
+info	bread: N N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+info	turn: stock-available Goods { action: Available, item: Some(Bread), count: None } quantity=3..4 goods=4..5 item=4..5
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	38
+status	focus	Have
+done
+say	Sana	I think so, a moment ago.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	Bread
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did i ask about bread?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+why	choice	past event, Ordinary, graph memory-ask, anchor NoStock { item: Bread, lied: false }, attention 40, gap None, prior question Some(1678571889471396636), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Bread
+why	choice_schema	1
+why	turn_graph	memory-ask
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Think s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Think s:None | n0 En unknown
+why	worded_text	I think so, a moment ago.
+why	input_fingerprint	811f638c543103ac
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	Bread
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	memory-ask
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=mem by=recalled
+why	stage.plan	Accept None
+why	stage.text	Yes of course.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	Bread
+done
+info	Did: DO V NAME
+info	i: PRON
+info	ask: V
+info	about: PREP
+info	bread: N N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: memory-ask Memory { event: Ask, item: Some(Bread) } event=0..3 past=0..1 agent=1..2 subject=3..5 topic=4..5 item=4..5
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	Bread
+done
+say	Sana	What do you mean about the clerk?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	44
+status	focus	Clerk
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why clerk?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	choice	construction, Referral { trade: Clerk, matched: false }, graph question-referral, anchor None, attention 44, gap None, prior question Some(1678571889471396636), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+why	choice_schema	1
+why	turn_graph	question-referral
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean about the clerk?
+why	input_fingerprint	bb6ddfc92dce12b9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	question-referral
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	stage.intention	none
+why	stage.dialogue	Referral { trade: Clerk, matched: false }
+why	stage.source	basis=world by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean about the clerk?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	44
+status	focus	Clerk
+done
+info	Why: WH NAME
+info	clerk: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: question-referral WhyTrade(Clerk) trade=1..2
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	44
+status	focus	Clerk
+done
+say	Sana	No. I meant what I said.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	47
+status	focus	Clerk
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did you lie to me?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 neg | n4 En addressee | n5 En D Bread
+why	choice	construction, Challenge { why: false, lied: Some(false), topic: Some(819823203596799912) }, graph challenge, anchor None, attention 47, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	challenge
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+why	worded_text	No. I meant what I said.
+why	input_fingerprint	d6b2eaf476423167
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	challenge
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 neg | n4 En addressee | n5 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Challenge { why: false, lied: Some(false), topic: Some(819823203596799912) }
+why	stage.source	basis=held by=arm
+why	stage.plan	Assert Some(Say)
+why	stage.text	No. I meant what I said.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	47
+status	focus	Clerk
+done
+info	Did: DO V NAME
+info	you: PRON
+info	lie: V N
+info	to: PREP
+info	me: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: challenge Challenge { why: false, past: true, aspect: None } claim=0..3 past=0..1 recipient=3..5
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	47
+status	focus	Clerk
+done
+say	Sana	I wasn't trying to mislead you.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	47
+status	focus	Clerk
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why do you lie?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n7 | n1 Ev Lie agent:n2 recipient:n3 topic:n4 t:now a:hab | n2 En addressee | n3 En speaker | n4 Ev Have agent:n5 theme:n6 neg | n5 En addressee | n6 En D Bread | n7 Ev Happen topic:n8 | n8 En asked
+why	choice	construction, Challenge { why: true, lied: Some(false), topic: Some(819823203596799912) }, graph challenge, anchor Dispute, attention 47, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	challenge
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+why	worded_text	I wasn't trying to mislead you.
+why	input_fingerprint	fe5e8e94278e4e7f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	challenge
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n7 | n1 Ev Lie agent:n2 recipient:n3 topic:n4 t:now a:hab | n2 En addressee | n3 En speaker | n4 Ev Have agent:n5 theme:n6 neg | n5 En addressee | n6 En D Bread | n7 Ev Happen topic:n8 | n8 En asked
+why	stage.intention	none
+why	stage.dialogue	Challenge { why: true, lied: Some(false), topic: Some(819823203596799912) }
+why	stage.source	basis=held by=arm
+why	stage.plan	Assert Some(Say)
+why	stage.text	I wasn't trying to mislead you.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	47
+status	focus	Clerk
+done
+info	Why: WH NAME
+info	do: DO V
+info	you: PRON
+info	lie: V N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: challenge Challenge { why: true, past: false, aspect: Some(Habit) } reason=0..1 claim=1..4 habit=1..2
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	47
+status	focus	Clerk
+done
+say	Sana	All of it? Tell me what you think I got wrong.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	35
+status	focus	Clerk
+done
+why	read	Clarify, confidence 80
+why	heard_text	Every single one.
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, All { claims: Some(true) }, graph challenge-set, anchor Dispute, attention 35, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:single
+why	choice_schema	1
+why	turn_graph	challenge-set
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:single
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	All of it? Tell me what you think I got wrong.
+why	input_fingerprint	674f7cc0bd4f01c3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	challenge-set
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	All { claims: Some(true) }
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	All of it? Tell me what you think I got wrong.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	35
+status	focus	Clerk
+done
+info	Every: DET NAME
+info	single: 
+info	one: NUM
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: challenge-set All scope=0..3
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	35
+status	focus	Clerk
+done
+say	Sana	Go on. I'm listening.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	29
+status	focus	Clerk
+done
+why	read	Clarify, confidence 80
+why	heard_text	I mean that...
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Rephrase, graph unfinished-repair, anchor Dispute, attention 29, gap None, prior question None, base mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	unfinished-repair
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go on. I'm listening.
+why	input_fingerprint	86db47a86e367897
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	unfinished-repair
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Rephrase
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Go on. I'm listening.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	29
+status	focus	Clerk
+done
+info	I: PRON
+info	mean: V ADJ
+info	that: PRON DET
+info	.: END
+info	.: END
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: unfinished-repair Rephrase 
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	29
+status	focus	Clerk
+done
+say	Sana	I have nothing to sell right now.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	25
+status	focus	Clerk
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you want to trade?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	choice	construction, Invite { barter: false }, graph invite-trade, anchor Dispute, attention 25, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+why	choice_schema	1
+why	turn_graph	invite-trade
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	worded_text	I have nothing to sell right now.
+why	input_fingerprint	5283520e8f38657c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	invite-trade
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	stage.intention	none
+why	stage.dialogue	Invite { barter: false }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I have nothing to sell right now.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	25
+status	focus	Clerk
+done
+info	Do: DO V
+info	you: PRON
+info	want: V
+info	to: PREP
+info	trade: V
+info	?: END
+info	construction: to-infinitive-question
+info	verdict: correct
+info	message: none
+info	turn: invite-trade Trade { barter: false } agent=0..4 action=4..5
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	25
+status	focus	Clerk
+done
+say	Sana	I have nothing to barter.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	22
+status	focus	Clerk
+done
+why	read	AskIf, confidence 80
+why	heard_text	Barter?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	choice	construction, Invite { barter: true }, graph joint-trade, anchor NoWares, attention 22, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+why	choice_schema	1
+why	turn_graph	joint-trade
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	worded_text	I have nothing to barter.
+why	input_fingerprint	c86de7cb74e2ea02
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	22
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	joint-trade
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	stage.intention	none
+why	stage.dialogue	Invite { barter: true }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I have nothing to barter.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	22
+status	focus	Clerk
+done
+info	Barter: NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: joint-trade Trade { barter: true } action=0..1
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	22
+status	focus	Clerk
+done
+why	tick	5220018
+why	world_hash	1f4c0025f0c321cc
+why	town_hash	c9b5cd55cc9d2660
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sana Woldham, keeper
+status	thread	open
+status	listening	22
+status	focus	Clerk
+done

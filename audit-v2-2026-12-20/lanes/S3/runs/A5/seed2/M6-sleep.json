@@ -1,0 +1,111 @@
+{
+ "label": "M6-sleep",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "0a4a57cfc057e9395ba84a5151cf4926c3eb01e8dd46901b6c16145e093a3ee9",
+ "b_script_sha256": "2c75da24064dd73d059ec465ad9de55ed19c607151819798d3a39967aead888c",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  4.7,
+  3.2
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/time +1 02:30"
+ ],
+ "aligned": false,
+ "n_blocks_a": 8,
+ "n_diff_blocks": 3,
+ "first_diff": {
+  "i": 4,
+  "cmd": "/time +1 14:00",
+  "fields": [],
+  "lines_a": [
+   ""
+  ],
+  "lines_b": [
+   "Cara: Go away, I'm sleeping."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 4,
+   "cmd": "/time +1 14:00",
+   "fields": [],
+   "lines_a": [
+    ""
+   ],
+   "lines_b": [
+    "Cara: Go away, I'm sleeping."
+   ]
+  },
+  {
+   "i": 5,
+   "cmd": "Hello.",
+   "fields": [],
+   "lines_a": [
+    "Cara: Hey."
+   ],
+   "lines_b": [
+    "  (info) no reply"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "What happened?",
+   "fields": [
+    "change",
+    "child_spans",
+    "choice",
+    "choice_schema",
+    "chosen",
+    "composition",
+    "counterpart",
+    "decision_meaning",
+    "deeds",
+    "delivered_parts",
+    "earlier",
+    "families",
+    "focus",
+    "heard_text",
+    "input_fingerprint",
+    "kept",
+    "listening",
+    "obligations",
+    "open_question",
+    "read",
+    "reader",
+    "reply",
+    "thread",
+    "turn_graph",
+    "turns",
+    "unknown",
+    "verdict",
+    "worded_text"
+   ],
+   "a": {
+    "change": null,
+    "child_spans": null,
+    "choice": null,
+    "choice_schema": null,
+    "chosen": null,
+    "composition": null,
+    "counterpart": null,
+    "decision_meaning": null
+   },
+   "b": {
+    "change": "none",
+    "child_spans": "none",
+    "choice": "none",
+    "choice_schema": "1",
+    "chosen": "none",
+    "composition": "none",
+    "counterpart": "none",
+    "decision_meaning": "unobserved"
+   }
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

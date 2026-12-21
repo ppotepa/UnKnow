@@ -1,0 +1,634 @@
+hello	1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Vana Dray id 2 trade farmer age 35
+info	temperament: openness 23 discipline 51 sociability 65 warmth 31 neuroticism 23 (percent)
+info	character: curiosity 55, patience 20, risk 55, honesty 62, empathy 53, ambition 42, loyalty 80, suspicion 57, independence 68, gossip 33, need for control 62
+info	mood: anxiety 19 irritability 22 suspicion 37 (percent)
+info	home: Dray house (Home); work: Venn Farm (Farm)
+info	needs: hunger 11 (0 fed, 100 starving)
+info	carries: spade x1; coins 36
+info	relations: 14 people known: Fana Dray (host) familiarity 95 liking 42 trust 57; Dad Woldham (warden) familiarity 28 liking 38 trust 48; Kadre Woldham (keeper) familiarity 14 liking 25 trust 35; Cad Vennley (cooper) familiarity 14 liking 15 trust 16; Almon Vennley (farmer) familiarity 87 liking 24 trust 24; Elric Vennley (smith) familiarity 12 liking 22 trust 32; Ulvin Cord (farmer) familiarity 72 liking 68 trust 73; Elna Tarnley (farmer) familiarity 14 liking 31 trust 43
+info	beliefs: 182 held, first 8: Frame { verb: Attack, agent: Person(PersonId(23)), patient: Person(PersonId(29)), thing: None, place: At(PlaceId(6)), time: Day(24), mode: Fact } at 67%; Frame { verb: Give, agent: Person(PersonId(23)), patient: Person(PersonId(2)), thing: Item(5), place: At(PlaceId(6)), time: Day(31), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(10)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(16)), patient: Person(PersonId(2)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(9)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 88%; Frame { verb: Dwell, agent: Person(PersonId(16)), patient: Unknown, thing: None, place: At(PlaceId(14)), time: Unknown, mode: Fact } at 80%; Frame { verb: Dwell, agent: Person(PersonId(20)), patient: Unknown, thing: None, place: At(PlaceId(16)), time: Unknown, mode: Fact } at 79%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Plow (Tavern), Lorn Goods (Store), Shrine of Aelur (Shrine), Venn Forge (Workshop), Woldley Joinery (Workshop), Jorlley house (Home), Dray house (Home), Woldham house (Home), Vennley house (Home), Nesk house (Home), Yarr house (Home), Tarn house (Home), Cord house (Home), Tarnley house (Home), Jorl house (Home), Drayham house (Home), Pasker house (Home), Tarnham house (Home), Wold house (Home), Sarnham Farm (Farm), Venn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	bcb4ab16e088053f
+why	town_hash	8b7ad8cf4da60136
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Vana	Nodre Pasker gave me draughts at Woldley Joinery earlier.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	49
+status	focus	Man(Nodre Pasker)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Any gossip around here?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(News), graph news-in-town, anchor None, attention 49, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+why	choice_schema	1
+why	turn_graph	news-in-town
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Draught q:Plural | n3 En speaker | n4 En name:1 | n5 En D Earlier | names Nodre Pasker,Woldley Joinery
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Draught q:Plural | n3 En speaker | n4 En name:1 | n5 En D Earlier | names Nodre Pasker,Woldley Joinery
+why	worded_text	Nodre Pasker gave me draughts at Woldley Joinery earlier.
+why	input_fingerprint	32086921538d6ad2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Draught q:Plural | n3 En speaker | n4 En name:1 | n5 En D Earlier | names Nodre Pasker,Woldley Joinery
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	49
+why	focus	Man(Nodre Pasker)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	news-in-town
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(News)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Give)
+why	stage.text	Nodre Pasker gave me draughts at Woldley Joinery earlier.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	49
+status	focus	Man(Nodre Pasker)
+done
+info	Any: DET
+info	gossip: 
+info	around: PREP ADV
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: news-in-town Notice(News) topic=1..2
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	49
+status	focus	Man(Nodre Pasker)
+done
+say	Vana	Um. Almon Vennley said that Nodre Pasker attacked Jos Wold at Woldley Joinery earlier.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	53
+status	focus	Man(Nodre Pasker)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Tell me more.
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph continue-report, anchor News, attention 53, gap None, prior question Some(12394315834252818002), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+why	choice_schema	1
+why	turn_graph	continue-report
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Attack agent:n3 patient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:2 | n5 En name:3 | n6 En D Earlier | names Almon Vennley,Nodre Pasker,Jos Wold,Woldley Joinery
+why	decision_meaning	mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Attack agent:n3 patient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:2 | n5 En name:3 | n6 En D Earlier | names Almon Vennley,Nodre Pasker,Jos Wold,Woldley Joinery
+why	worded_text	Um. Almon Vennley said that Nodre Pasker attacked Jos Wold at Woldley Joinery earlier.
+why	input_fingerprint	8db7f4ffed03dceb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Attack agent:n3 patient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:2 | n5 En name:3 | n6 En D Earlier | names Almon Vennley,Nodre Pasker,Jos Wold,Woldley Joinery
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	53
+why	focus	Man(Nodre Pasker)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	continue-report
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Attack)
+why	stage.text	Um. Almon Vennley said that Nodre Pasker attacked Jos Wold at Woldley Joinery earlier.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	53
+status	focus	Man(Nodre Pasker)
+done
+info	Tell: V
+info	me: PRON
+info	more: 
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: continue-report Continue 
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	53
+status	focus	Man(Nodre Pasker)
+done
+say	Vana	I haven't heard any more news.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	53
+status	focus	Man(Nodre Pasker)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Anything else happening?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph repeat-news, anchor News, attention 53, gap None, prior question Some(12394315834252818002), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	choice_schema	1
+why	turn_graph	repeat-news
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	worded_text	I haven't heard any more news.
+why	input_fingerprint	ae7193ddd62f689e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	53
+why	focus	Man(Nodre Pasker)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	repeat-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any more news.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	53
+status	focus	Man(Nodre Pasker)
+done
+info	Anything: PRON
+info	else: ADV
+info	happening: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: repeat-news Notice(More) 
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	53
+status	focus	Man(Nodre Pasker)
+done
+say	Vana	I haven't heard any news today.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	51
+status	focus	Man(Nodre Pasker)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What happened today?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	choice	construction, Notice(Today), graph daily-news, anchor News, attention 51, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice_schema	1
+why	turn_graph	daily-news
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	worded_text	I haven't heard any news today.
+why	input_fingerprint	31f70b63d8323a30
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	51
+why	focus	Man(Nodre Pasker)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	daily-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(Today)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any news today.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	51
+status	focus	Man(Nodre Pasker)
+done
+info	What: WH NAME
+info	happened: V V
+info	today: TIME N N ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:past | n1 En D Today | n2 En asked
+info	turn: daily-news Notice(Today) time=2..3
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	51
+status	focus	Man(Nodre Pasker)
+done
+say	Vana	I haven't heard any more news.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	48
+status	focus	Man(Nodre Pasker)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	More news from town?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph local-news, anchor News, attention 48, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	local-news
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	worded_text	I haven't heard any more news.
+why	input_fingerprint	5d8e829409717040
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Man(Nodre Pasker)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	local-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any more news.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	48
+status	focus	Man(Nodre Pasker)
+done
+info	More: NAME
+info	news: N N
+info	from: PREP
+info	town: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: local-news Notice(More) 
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	48
+status	focus	Man(Nodre Pasker)
+done
+say	Vana	You are very welcome.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	36
+status	focus	Man(Nodre Pasker)
+done
+why	read	Thank, confidence 92
+why	heard_text	Thanks for the news.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor News, attention 36, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	a6bb73ca672e626b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Man(Nodre Pasker)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	36
+status	focus	Man(Nodre Pasker)
+done
+info	Thanks: V N
+info	for: PREP
+info	the: DET
+info	news: N N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=1..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	36
+status	focus	Man(Nodre Pasker)
+done
+say	Vana	I see.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	33
+status	focus	Man(Nodre Pasker)
+done
+why	read	Assert, confidence 60
+why	heard_text	Were you there yourself?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice	direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	bf72258b0948f73b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Man(Nodre Pasker)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	33
+status	focus	Man(Nodre Pasker)
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	33
+status	focus	Man(Nodre Pasker)
+done
+say	Vana	Ask the host.
+say	Vana	I am busy right now.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who told you that?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En D Draught given
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En D Draught given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En D Draught given
+why	families	common=declined
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Host given | n3 Nx 0+0
+why	worded_text	Ask the host.
+why	input_fingerprint	3d8726d70150958a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Host given | n3 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En D Draught given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Request Some(Ask)
+why	stage.text	Ask the host.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	told: V V
+info	you: PRON
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220013
+why	world_hash	bcb4ab16e088053f
+why	town_hash	4ed45800fbd8f5cc
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

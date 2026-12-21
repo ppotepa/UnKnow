@@ -1,0 +1,48 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> I vended bread to Alta.
+Wina: What do you mean, vended?
+> /why
+  read: Offer, confidence 92
+  heard_text: I vended bread to Alta.
+  reader: legacy
+  chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta
+  choice: direct, Ordinary, graph -, anchor None, attention 29, gap None, prior question None, base mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, vended?
+  input_fingerprint: 418f8ba3c635a896
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Man(Alta)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What do you mean, vended?
+> /parse I vended bread to Alta.
+  (info) I: PRON
+  (info) vended: 
+  (info) bread: N N
+  (info) to: PREP
+  (info) Alta: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

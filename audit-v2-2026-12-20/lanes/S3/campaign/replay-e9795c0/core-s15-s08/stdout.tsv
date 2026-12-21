@@ -1,0 +1,630 @@
+hello	1
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Rivin Tarn id 17 trade smith age 43
+info	temperament: openness 77 discipline 36 sociability 72 warmth 57 neuroticism 40 (percent)
+info	character: curiosity 73, patience 92, risk 25, honesty 42, empathy 35, ambition 57, loyalty 50, suspicion 30, independence 46, gossip 42, need for control 19
+info	mood: anxiety 29 irritability 30 suspicion 19 (percent)
+info	home: Tarn house (Home); work: Branter Forge (Workshop)
+info	needs: hunger 22 (0 fed, 100 starving)
+info	carries: hammer x1; coins 27
+info	relations: 13 people known: Ilna Rusk (warden) familiarity 30 liking 28 trust 43; Belin Tarnham (farmer) familiarity 21 liking -52 trust -38; Als Tarnham (farmer) familiarity 44 liking 8 trust 30; Man Tarnham (carpenter) familiarity 29 liking 15 trust 17; Valin Venner (carpenter) familiarity 14 liking 3 trust 7; Tota Quill (stallkeeper) familiarity 36 liking 24 trust 40; Sad Haskham (farmer) familiarity 68 liking 54 trust 37; Nota Tarn (cook) familiarity 100 liking 25 trust 35
+info	beliefs: 161 held, first 8: Frame { verb: Attack, agent: Person(PersonId(17)), patient: Person(PersonId(15)), thing: None, place: At(PlaceId(5)), time: Day(47), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(15)), patient: Person(PersonId(18)), thing: Coins(9), place: At(PlaceId(23)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(11)), patient: Person(PersonId(25)), thing: Item(7), place: At(PlaceId(6)), time: Day(19), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(15)), patient: Person(PersonId(17)), thing: Item(5), place: At(PlaceId(23)), time: Day(22), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(17)), patient: Person(PersonId(22)), thing: Item(7), place: At(PlaceId(5)), time: Day(17), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(26)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(24)), time: Day(49), mode: Fact } at 70%; Frame { verb: Owe, agent: Person(PersonId(17)), patient: Person(PersonId(22)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 60%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Lantern (Tavern), Keller Goods (Store), Shrine of Ishis (Shrine), Branter Forge (Workshop), Jorlham Joinery (Workshop), Nesk house (Home), Kellley house (Home), Fenner house (Home), Rusk house (Home), Harlley house (Home), Tarnham house (Home), Venner house (Home), Quill house (Home), Haskham house (Home), Tarn house (Home), Harl house (Home), Yarrer house (Home), Garr house (Home), Pask house (Home), Drayer house (Home), Venner Farm (Farm), Rusker Farm (Farm), Quillley Farm (Farm), Harl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	14cf9a639a69878f
+why	town_hash	1d47cd3a508efded
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Rivin	I am the smith.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	76
+status	focus	Smith
+done
+why	read	AskWh(Who), confidence 70
+why	heard_text	Who is the smith?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Smith given
+why	choice	direct, Ordinary, graph -, anchor None, attention 76, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Smith given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Smith given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith given
+why	worded_text	I am the smith.
+why	input_fingerprint	48155e2926c1eda7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	76
+why	focus	Smith
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Smith given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am the smith.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	76
+status	focus	Smith
+done
+info	Who: WH NAME
+info	is: COP
+info	the: DET
+info	smith: N
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Smith given
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	76
+status	focus	Smith
+done
+say	Rivin	I am a smith. My name is Rivin Tarn.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	56
+status	focus	Man(Rivin Tarn)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who are you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 56, gap None, prior question Some(1739363471247051006), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	worded_text	I am a smith. My name is Rivin Tarn.
+why	input_fingerprint	27dd2fb3beb9d03d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith | 75:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Rivin Tarn
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	56
+why	focus	Man(Rivin Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a smith. My name is Rivin Tarn.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	56
+status	focus	Man(Rivin Tarn)
+done
+info	Who: WH NAME
+info	are: COP
+info	you: PRON
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En addressee
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	56
+status	focus	Man(Rivin Tarn)
+done
+say	Rivin	My name is Rivin Tarn.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	47
+status	focus	Man(Rivin Tarn)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What is your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph personal-detail, anchor None, attention 47, gap None, prior question Some(14872283167184271763), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	personal-detail
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Rivin Tarn
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Rivin Tarn
+why	worded_text	My name is Rivin Tarn.
+why	input_fingerprint	ba1ca2298b8d39e7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Rivin Tarn
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Man(Rivin Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	personal-detail
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	My name is Rivin Tarn.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	47
+status	focus	Man(Rivin Tarn)
+done
+info	What: WH NAME
+info	is: COP
+info	your: POSS
+info	name: N V
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee
+info	turn: personal-detail Detail(Name) detail=3..4
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	47
+status	focus	Man(Rivin Tarn)
+done
+say	Rivin	Yes, I work at Branter Forge.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	41
+status	focus	Forge
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you work in the forge?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	choice	construction, Work(At(Forge), None), graph work-at, anchor None, attention 41, gap None, prior question Some(14872283167184271763), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	choice_schema	1
+why	turn_graph	work-at
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Branter Forge
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Branter Forge
+why	worded_text	Yes, I work at Branter Forge.
+why	input_fingerprint	910c5acbc366c643
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Forge
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	work-at
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	stage.intention	none
+why	stage.dialogue	Work(At(Forge), None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	Yes, I work at Branter Forge.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	41
+status	focus	Forge
+done
+info	Do: DO V
+info	you: PRON
+info	work: N N V
+info	in: PREP
+info	the: DET
+info	forge: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+info	turn: work-at Work(At(Forge)) worker=1..2 workplace=4..6 place=5..6
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	41
+status	focus	Forge
+done
+say	Rivin	Hm. Nota Tarn works at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	37
+status	focus	Man(Nota Tarn)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who works here?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L2
+why	choice	direct, Ordinary, graph -, anchor Work(At(Forge), None), attention 37, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L2
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L2
+why	families	common=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En name:0 | n2 En name:1 | names Nota Tarn,The Mossy Lantern
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En name:0 | n2 En name:1 | names Nota Tarn,The Mossy Lantern
+why	worded_text	Hm. Nota Tarn works at The Mossy Lantern.
+why	input_fingerprint	76cd8338e583bfee
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En name:0 | n2 En name:1 | names Nota Tarn,The Mossy Lantern
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Man(Nota Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L2
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	Hm. Nota Tarn works at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	37
+status	focus	Man(Nota Tarn)
+done
+info	Who: WH NAME
+info	works: V
+info	here: THERE ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En unknown
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	37
+status	focus	Man(Nota Tarn)
+done
+say	Rivin	I don't know the shopkeeper.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	34
+status	focus	Know
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	And the keeper?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Keeper | n2 En asked
+why	choice	construction, Ordinary, graph change-topic, anchor None, attention 34, gap None, prior question Some(8833454775542609095), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+why	choice_schema	1
+why	turn_graph	change-topic
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know the shopkeeper.
+why	input_fingerprint	31da726e02d43ad1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	change-topic
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Keeper | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know the shopkeeper.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	34
+status	focus	Know
+done
+info	And: NAME
+info	the: DET
+info	keeper: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: change-topic TradeRole(Keeper) link=0..1 topic=2..3
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	open
+status	listening	34
+status	focus	Know
+done
+say	Rivin	What?
+say	Rivin	I am busy right now.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Were you naming a person or their job?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question Some(5980775559877261359), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	naming
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	50f863fed67bc45a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	naming: V
+info	a: DET
+info	person: N
+info	or: 
+info	their: POSS
+info	job: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Rivin	Another time, perhaps.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where does the keeper work?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En D Keeper given | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 53, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En D Keeper given | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En D Keeper given | n2 En asked
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Another time, perhaps.
+why	input_fingerprint	5b3b7c5f27ed6044
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	does: DO V
+info	the: DET
+info	keeper: N
+info	work: N N V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En D Keeper given | n2 En asked
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220017
+why	world_hash	14cf9a639a69878f
+why	town_hash	012e7c20822a5159
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rivin Tarn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done

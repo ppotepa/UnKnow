@@ -1,0 +1,56 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Did I attack the boar for Mara?
+  (info) Did: DO V NAME
+  (info) I: PRON
+  (info) attack: V
+  (info) the: DET
+  (info) boar: N
+  (info) for: PREP
+  (info) Mara: NAME
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 side:n3 t:past | n1 En speaker | n2 En D Boar given | n3 En name:0 | names Mara
+> Did I attack the boar for Mara?
+Cara: Well, I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did I attack the boar for Mara?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 side:n3 t:past | n1 En speaker | n2 En unknown | n3 En name:0 | names Mara
+  choice: direct, Ordinary, graph -, anchor None, attention 49, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 side:n3 t:past | n1 En speaker | n2 En unknown | n3 En name:0 | names Mara
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: quarrels=answered
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: Well, I don't know.
+  input_fingerprint: 65fa08f28e2e3bde
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: Boar
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 side:n3 t:past | n1 En speaker | n2 En unknown | n3 En name:0 | names Mara
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: Well, I don't know.

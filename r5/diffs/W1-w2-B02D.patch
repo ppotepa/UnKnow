@@ -1,0 +1,867 @@
+diff --git a/crates/lingua/src/english/compat.rs b/crates/lingua/src/english/compat.rs
+index dfdefbea..dde09647 100644
+--- a/crates/lingua/src/english/compat.rs
++++ b/crates/lingua/src/english/compat.rs
+@@ -31,13 +31,36 @@ pub fn analysis_in(reading: &ListenerReading) -> Option<&Analysis> {
+     reading.attached.get()
+ }
+ 
+-/// The English analysis a consumer works with for one reading: the adapter's own when it kept one, an analysis made
+-/// now when the adapter passed the line on (another reader may be asked, and is asked once), and none at all (an
+-/// empty analysis) when the adapter refused the line: no English reading hides behind an explicit refusal.
++/// The English analysis a consumer works with for one reading. The standing of the reading decides first, whatever is
++/// attached:
++/// * refused: no English reading hides behind an explicit refusal. What stays of an attached analysis is what is unclear
++///   about the line (unknown words, words known by class, missing roles, unsupported syntax, an ambiguous reference),
++///   for the repair question; its readings, sentences, alternatives and sequence, which could authorize an action or
++///   seed what the listener knows, are gone. Nothing attached: an empty analysis. No other reader is asked;
++/// * passed on: the adapter's own analysis when it kept one, else one made now, once;
++/// * read: the adapter's own analysis when it kept one, else an empty one.
+ pub fn analysis_for(reading: &ListenerReading, text: &str, listener: &LanguageContext) -> Analysis {
+-    match (analysis_in(reading), reading.standing()) {
+-        (Some(kept), _) => kept.clone(),
+-        (None, Standing::PassedOn) => analysis_of(text, listener),
+-        (None, _) => Analysis::default(),
++    match (reading.standing(), analysis_in(reading)) {
++        (Standing::Refused, kept) => kept.map(repair_hints_only).unwrap_or_default(),
++        (_, Some(kept)) => kept.clone(),
++        (Standing::PassedOn, None) => analysis_of(text, listener),
++        (Standing::Read, None) => Analysis::default(),
++    }
++}
++
++/// Whether the reading is an explicit refusal of the adapter: the one answer no later reader may revive.
++pub fn refused(reading: &ListenerReading) -> bool {
++    reading.standing() == Standing::Refused
++}
++
++/// What an analysis says is unclear, without a single candidate meaning.
++fn repair_hints_only(analysis: &Analysis) -> Analysis {
++    Analysis {
++        unknown: analysis.unknown.clone(),
++        class_only: analysis.class_only.clone(),
++        missing: analysis.missing.clone(),
++        unsupported: analysis.unsupported,
++        ambiguous_ref: analysis.ambiguous_ref,
++        ..Analysis::default()
+     }
+ }
+diff --git a/crates/lingua/src/plan/listener.rs b/crates/lingua/src/plan/listener.rs
+index aecfbe7e..25da1314 100644
+--- a/crates/lingua/src/plan/listener.rs
++++ b/crates/lingua/src/plan/listener.rs
+@@ -1,11 +1,13 @@
+ //! What a listener's reading of a line gives besides the turn graph (packet L06, stage 2).
+ //!
+-//! [`ListenerReading`] is the neutral replacement for the pair `(TurnReadings, english::Analysis)` that
+-//! `LanguagePort::read_listener` still hands over. The hints name only what is unclear about the line, in
+-//! neutral terms (spans of the text and MCL roles); no language's own syntax crosses the port.
++//! [`ListenerReading`] is the neutral replacement for the pair `(TurnReadings, english::Analysis)` that the older
++//! `read_listener` handed over (removed in packet B02C). The hints name only what is unclear about the line, in
++//! neutral terms (spans of the text and MCL roles); no language's own syntax crosses the port. [`ListenerView`] is
++//! what the port is given about the listener: the same neutral terms, borrowed (contract C2).
+ 
+ use super::TurnReadings;
+-use crate::mcl::Role;
++use crate::concepts::Concept;
++use crate::mcl::{Message, Role};
+ use std::ops::Range;
+ 
+ /// What is unclear about a line for one listener: the notions the town needs to ask about it, with no
+@@ -52,6 +54,11 @@ impl Attachment {
+     pub fn get<T: std::any::Any>(&self) -> Option<&T> {
+         self.0.as_deref()?.downcast_ref()
+     }
++
++    /// Whether nothing is attached.
++    pub fn is_empty(&self) -> bool {
++        self.0.is_none()
++    }
+ }
+ 
+ impl std::fmt::Debug for Attachment {
+@@ -78,14 +85,155 @@ pub struct ListenerReading {
+ }
+ 
+ impl ListenerReading {
+-    /// Whether the adapter read the line, refused it, or passed it on.
++    /// Whether the adapter read the line, refused it, or passed it on. It read it when at least one turn has the
++    /// shape of a turn. A refusal is every other answer that is an answer: gaps, a search cut short, or turns that none
++    /// is a turn. Only an answer of nothing at all passes the line on, and nothing revives a refusal.
+     pub fn standing(&self) -> Standing {
+-        if !self.turns.turns.is_empty() {
++        if self.turns.turns.iter().any(|turn| turn.validate().is_ok()) {
+             Standing::Read
+-        } else if !self.turns.gaps.is_empty() || self.turns.truncated {
++        } else if !self.turns.turns.is_empty() || !self.turns.gaps.is_empty() || self.turns.truncated {
+             Standing::Refused
+         } else {
+             Standing::PassedOn
+         }
+     }
+ }
++
++impl ListenerReading {
++    /// The reading with the shape its contract demands: every turn passes [`super::turn::Turn::validate_in`] for this very text, at most
++    /// `MAX_TURNS` of them stay, best first. A turn that does not is dropped, never mended, and the reading says a
++    /// reading may be missing (`truncated`), so that what is left is never taken for the whole answer. The hints, which
++    /// name only what is unclear, are kept. Idempotent.
++    pub fn checked(self, text: &str) -> Self {
++        Self { turns: self.turns.checked(text), ..self }
++    }
++}
++
++/// What a listener's own reading of the talk so far is made of, as the town knows it, without a word of any language.
++/// The adapter turns it into its own terms; what it cannot, it names as a loss (the English adapter does: `english::port::Loss`).
++///
++/// Contract C2 (packet B02C).
++#[derive(Clone, Copy, Debug)]
++pub struct ListenerView<'a> {
++    /// What the listener understands, in the order of the concepts. Empty: nothing at all. The order is the list's own.
++    pub knows: &'a [Concept],
++    /// What the listener can say.
++    pub says: &'a [Concept],
++    /// What was spoken of and may be pointed back at, most recent last.
++    pub referents: &'a [ViewReferent],
++    /// What was mentioned in the conversation, newest first.
++    pub mentions: &'a [ViewMention],
++    /// The last turn of the conversation as meaning. None: there was none, or it is not kept as meaning.
++    pub prior: Option<&'a Message>,
++    /// None: not known.
++    pub speaker_name: Option<&'a str>,
++    pub addressee_name: Option<&'a str>,
++    /// None: not known, or of no matter to the line.
++    pub part_of_day: Option<PartOfDay>,
++    /// The place (a world id) the line is said in, for "here". When given it wins over the place of the context's
++    /// `SelfRec` record; None leaves the context to say.
++    pub here: Option<u32>,
++    /// What the adapter itself taught or kept for this listener (ways learned, words coined, its own last utterance). The
++    /// town only hands it back: nothing neutral looks inside.
++    pub taught: &'a Attachment,
++}
++
++impl<'a> ListenerView<'a> {
++    /// A listener of whom nothing is known: no words, nothing spoken of, nowhere in particular.
++    pub fn bare(taught: &'a Attachment) -> Self {
++        Self {
++            knows: &[],
++            says: &[],
++            referents: &[],
++            mentions: &[],
++            prior: None,
++            speaker_name: None,
++            addressee_name: None,
++            part_of_day: None,
++            here: None,
++            taught,
++        }
++    }
++}
++
++/// Something spoken of that a pronoun may point back at.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ViewReferent {
++    /// The world id of the person, place or thing.
++    pub id: u32,
++    /// What it is. None: the town has no concept for it, and an adapter whose pronouns go by concept cannot use it.
++    pub concept: Option<Concept>,
++    /// A person (the id is a person's) and not a place or a thing.
++    pub person: bool,
++    pub name: Option<String>,
++}
++
++/// What a mention is of.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum MentionKind {
++    Person,
++    Place,
++    Thing,
++    /// A sum said without a thing.
++    Price,
++    /// A refusal, kept whole in [`ViewMention::said`].
++    Refusal,
++}
++
++/// One thing the conversation has mentioned.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ViewMention {
++    pub kind: MentionKind,
++    pub concept: Concept,
++    pub name: Option<String>,
++    /// The world id, when it has one.
++    pub id: Option<u32>,
++    /// The price said of the thing.
++    pub coins: Option<u32>,
++    /// More than one of it was spoken of.
++    pub plural: bool,
++    /// The words of a refusal, in the adapter's own form (the adapter keeps what it needs to answer "Why not?").
++    pub said: Attachment,
++}
++
++/// The part of the day, for greetings and farewells.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PartOfDay {
++    Morning,
++    Afternoon,
++    Evening,
++    Night,
++}
++
++/// The owned form of a [`ListenerView`], for a caller that builds one from parts it does not borrow from elsewhere.
++#[derive(Clone, Debug, Default)]
++pub struct ListenerFacts {
++    pub knows: Vec<Concept>,
++    pub says: Vec<Concept>,
++    pub referents: Vec<ViewReferent>,
++    pub mentions: Vec<ViewMention>,
++    pub prior: Option<Message>,
++    pub speaker_name: Option<String>,
++    pub addressee_name: Option<String>,
++    pub part_of_day: Option<PartOfDay>,
++    pub here: Option<u32>,
++    pub taught: Attachment,
++}
++
++impl ListenerFacts {
++    /// The borrowed view of these facts.
++    pub fn view(&self) -> ListenerView<'_> {
++        ListenerView {
++            knows: &self.knows,
++            says: &self.says,
++            referents: &self.referents,
++            mentions: &self.mentions,
++            prior: self.prior.as_ref(),
++            speaker_name: self.speaker_name.as_deref(),
++            addressee_name: self.addressee_name.as_deref(),
++            part_of_day: self.part_of_day,
++            here: self.here,
++            taught: &self.taught,
++        }
++    }
++}
+diff --git a/crates/lingua/src/plan/turn.rs b/crates/lingua/src/plan/turn.rs
+index 5cf60dae..7685551b 100644
+--- a/crates/lingua/src/plan/turn.rs
++++ b/crates/lingua/src/plan/turn.rs
+@@ -187,6 +187,46 @@ impl Turn {
+         }
+         Ok(())
+     }
++
++    /// [`Turn::validate`], and the turn as a reading of this very text: every span (of a move, of a slot, of a part not
++    /// understood) lies in the text on byte boundaries, and every slot names an event of its move's message, a role
++    /// that event holds (a role the meaning needs and the line does not give may be missing) and an entity as its target.
++    pub fn validate_in(&self, text: &str) -> Result<(), &'static str> {
++        self.validate()?;
++        for m in &self.moves {
++            if !within(&m.source, text) {
++                return Err("move source");
++            }
++            for node in &m.meaning.nodes {
++                if let Node::Nx { start, len } = node {
++                    let (start, end) = (usize::from(*start), usize::from(*start) + usize::from(*len));
++                    if *len > 0 && !within(&(start..end), text) {
++                        return Err("part not understood");
++                    }
++                }
++            }
++            for slot in &m.slots {
++                if !within(&slot.source, text) {
++                    return Err("slot source");
++                }
++                let Some(Node::Ev { roles, .. }) = m.meaning.nodes.get(usize::from(slot.event.0)) else {
++                    return Err("slot target");
++                };
++                match roles.iter().find(|(role, _)| *role == slot.role) {
++                    Some((_, to)) if matches!(m.meaning.nodes.get(usize::from(to.0)), Some(Node::En(_))) => {}
++                    Some(_) => return Err("slot target"),
++                    None if slot.open == Open::Missing => {}
++                    None => return Err("slot role"),
++                }
++            }
++        }
++        Ok(())
++    }
++}
++
++/// Whether a span of bytes lies in the text, from one character to another.
++fn within(span: &Range<usize>, text: &str) -> bool {
++    span.start <= span.end && span.end <= text.len() && text.is_char_boundary(span.start) && text.is_char_boundary(span.end)
+ }
+ 
+ /// What a reader made of one line.
+@@ -222,6 +262,26 @@ impl TurnReadings {
+         Self { turns, gaps: readings.gaps, declined, truncated }
+     }
+ 
++    /// The readings as a reading of this text must be: turns that are not ([`Turn::validate_in`]) are dropped, never
++    /// mended; the rest are best first (equal confidence keeps the reader's order) and at most `MAX_TURNS`. Whatever was
++    /// dropped or cut says that a reading may be missing (`truncated`), and a reader that dropped a turn has not declined
++    /// the line. A reading that already is as it must be comes back unchanged.
++    pub fn checked(mut self, text: &str) -> Self {
++        let read = self.turns.len();
++        self.turns.retain(|turn| turn.validate_in(text).is_ok());
++        let mut cut = self.turns.len() != read;
++        self.turns.sort_by_key(|turn| std::cmp::Reverse(turn.confidence));
++        if self.turns.len() > MAX_TURNS {
++            self.turns.truncate(MAX_TURNS);
++            cut = true;
++        }
++        if cut {
++            self.truncated = true;
++            self.declined = false;
++        }
++        self
++    }
++
+     /// The one best turn, when nothing stands beside it, nothing of the line was left unread and the
+     /// search was complete.
+     pub fn only(&self) -> Option<&Turn> {
+diff --git a/crates/lingua/src/plan/fixture_tests.rs b/crates/lingua/src/plan/fixture_tests.rs
+new file mode 100644
+index 00000000..1fc8168c
+--- /dev/null
++++ b/crates/lingua/src/plan/fixture_tests.rs
+@@ -0,0 +1,344 @@
++//! A test-only English fixture behind the neutral port (O02.03, packet B02D), and the refusal and delegation cases of
++//! O02.02 read through it.
++//!
++//! [`Fixture`] is a deterministic `LanguagePort` double: twenty intents, each with a fixture graph written here and five
++//! English surface lines, and no lexicon, grammar, runtime language choice or translated game content of its own.
++//! It stands in for an adapter so that the contract can be asked what no ordinary adapter would be forced to say: the
++//! same question answered, refused by a gap, cut short, passed on or left tied. Only English lines are used; nothing here
++//! claims cross-language coverage.
++
++use super::turn::{Move, Scope, Turn, TurnReadings};
++use super::{Candidate, Gap, LanguagePort, ListenerFacts, ListenerReading, Readings, Standing, Wording};
++use crate::concepts::Concept;
++use crate::english::{compat, port::English, Analysis, Engine, LanguageContext, LanguageEngine};
++use crate::mcl::{Context, Manner, Message};
++use std::cell::{Cell, RefCell};
++use std::collections::BTreeSet;
++
++/// One thing a speaker means, its graph, and five ways of saying it.
++struct Intent {
++    message: Message,
++    lines: Vec<String>,
++}
++
++fn cap(word: &str) -> String {
++    let mut chars = word.chars();
++    chars.next().map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect())
++}
++
++const SELL: &str = "n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En {A} | n2 En D {C} | n3 En {B}";
++const HAVE: &str = "n0 Ev Have agent:n1 theme:n2 | n1 En {A} | n2 En D {C}";
++const BUY: &str = "n0 Ev Buy agent:n1 theme:n2 | n1 En {A} | n2 En D {C}";
++const BARE: &str = "n0 En unknown";
++
++/// The goods of the fixture: how English says them, and their row of the legend.
++const GOODS: [(&str, &str); 3] = [("bread", "Bread"), ("flour", "Flour"), ("axes", "Axe")];
++
++/// One class of intents: an act, the shape of its event, who does it to whom, five lines, and which goods it is about.
++struct Class {
++    act: &'static str,
++    body: &'static str,
++    agent: &'static str,
++    other: &'static str,
++    lines: [&'static str; 5],
++    goods: &'static [usize],
++}
++
++const CLASSES: [Class; 10] = [
++    Class { act: "Offer", body: SELL, agent: "speaker", other: "addressee", lines: ["I sell {n}.", "I can sell you {n}.", "{N} for sale.", "I have {n} to sell you.", "Want to buy {n} from me?"], goods: &[0, 1, 2] },
++    Class { act: "Request", body: SELL, agent: "addressee", other: "speaker", lines: ["Sell me {n}.", "Please sell me {n}.", "Could you sell me {n}?", "I would like to buy {n} from you.", "Let me have {n} for coin."], goods: &[0, 1, 2] },
++    Class { act: "AskIf", body: SELL, agent: "addressee", other: "speaker", lines: ["Do you sell {n}?", "Are you selling {n}?", "Is {n} for sale here?", "Can I buy {n} here?", "Have you {n} to sell?"], goods: &[0, 2] },
++    Class { act: "AskIf", body: HAVE, agent: "addressee", other: "", lines: ["Do you have {n}?", "Have you got {n}?", "Got any {n}?", "Is there {n} with you?", "Might you have {n}?"], goods: &[0, 1, 2] },
++    Class { act: "Assert", body: HAVE, agent: "speaker", other: "", lines: ["I have {n}.", "I've got {n}.", "I own {n}.", "{N} is with me.", "I am holding {n}."], goods: &[0, 2] },
++    Class { act: "Assert", body: BUY, agent: "speaker", other: "", lines: ["I buy {n}.", "I am buying {n}.", "I will take {n}.", "I want to buy {n}.", "I purchase {n}."], goods: &[0, 2] },
++    Class { act: "Promise", body: BUY, agent: "speaker", other: "", lines: ["I will buy {n}.", "I promise to buy {n}.", "I shall buy {n}.", "I'll buy {n}.", "You have my word I buy {n}."], goods: &[1] },
++    Class { act: "Assert", body: SELL, agent: "speaker", other: "addressee", lines: ["I always sell {n}.", "Selling {n} is my trade.", "{N} is what I sell.", "I deal in {n}.", "My stall sells {n}."], goods: &[0, 2] },
++    Class { act: "Greet", body: BARE, agent: "", other: "", lines: ["Hello.", "Hi there.", "Good day.", "Greetings.", "Well met."], goods: &[0] },
++    Class { act: "Deny", body: BARE, agent: "", other: "", lines: ["No.", "Not so.", "That is not true.", "I deny it.", "Never."], goods: &[0] },
++];
++
++/// The twenty intents, in a fixed order.
++fn intents() -> Vec<Intent> {
++    let mut all = Vec::new();
++    for class in &CLASSES {
++        for &g in class.goods {
++            let (goods, concept) = GOODS[g];
++            let body = class.body.replace("{A}", class.agent).replace("{B}", class.other).replace("{C}", concept);
++            let text = format!("mcl1 {} sp:speaker ad:addressee c:Sure s:None | {body}", class.act);
++            let message = Message::parse(&text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
++            let lines = class.lines.iter().map(|l| l.replace("{n}", goods).replace("{N}", &cap(goods))).collect();
++            all.push(Intent { message, lines });
++        }
++    }
++    all
++}
++
++/// The double: it knows the lines of its intents and nothing else, and it writes down every text it is asked to read.
++struct Fixture {
++    intents: Vec<Intent>,
++    log: RefCell<Vec<String>>,
++}
++
++impl Fixture {
++    fn new() -> Self {
++        Self { intents: intents(), log: RefCell::new(Vec::new()) }
++    }
++
++    fn reads(&self) -> usize {
++        self.log.borrow().len()
++    }
++}
++
++impl LanguagePort for Fixture {
++    fn read(&self, text: &str, _: &Context) -> Readings {
++        self.log.borrow_mut().push(text.to_string());
++        let found = self.intents.iter().find(|i| i.lines.iter().any(|l| l == text));
++        Readings {
++            candidates: found.map(|i| Candidate { source: 0..text.len(), meaning: i.message.clone(), confidence: 100 }).into_iter().collect(),
++            gaps: Vec::new(),
++        }
++    }
++
++    fn word(&self, message: &Message, _: &Context, _: Manner) -> Option<Wording> {
++        let said = self.intents.iter().find(|i| &i.message == message)?;
++        Some(Wording { text: said.lines[0].clone(), lost: Vec::new() })
++    }
++}
++
++/// A listener who knows and says everything, and one who has learnt nothing.
++fn listeners() -> [ListenerFacts; 2] {
++    let every = Concept::every();
++    [ListenerFacts { knows: every.clone(), says: every, ..ListenerFacts::default() }, ListenerFacts::default()]
++}
++
++#[test]
++fn the_fixture_has_twenty_intents_of_five_distinct_lines_and_twenty_distinct_meanings() {
++    let all = intents();
++    assert_eq!(all.len(), 20);
++    assert!(all.iter().all(|i| i.lines.len() == 5));
++    let lines: BTreeSet<&str> = all.iter().flat_map(|i| i.lines.iter().map(String::as_str)).collect();
++    assert_eq!(lines.len(), 100, "no line is said for two intents");
++    let meanings: BTreeSet<String> = all.iter().map(|i| i.message.spell()).collect();
++    assert_eq!(meanings.len(), 20);
++}
++
++#[test]
++fn every_surface_variant_of_an_intent_reads_to_the_fixture_graph_of_that_intent() {
++    let fixture = Fixture::new();
++    let [facts, _] = listeners();
++    let mut read = 0;
++    for intent in &fixture.intents {
++        for line in &intent.lines {
++            let before = fixture.reads();
++            let reading = fixture.read_for_listener(line, &Context::default(), &facts.view());
++            assert_eq!(fixture.reads(), before + 1, "one read of the adapter for {line:?}");
++            assert_eq!(reading.standing(), Standing::Read, "{line:?}");
++            let turn = reading.turns.only().unwrap_or_else(|| panic!("{line:?} reads as one complete turn"));
++            assert_eq!(turn.validate_in(line), Ok(()));
++            let [only] = turn.moves.as_slice() else { panic!("{line:?}: one move") };
++            assert_eq!((only.source.clone(), only.scope), (0..line.len(), Scope::Direct), "{line:?}");
++            assert_eq!(only.meaning, intent.message, "{line:?} is said for the same meaning as the others of its intent");
++            assert!(reading.hints.is_empty() && reading.attached.is_empty());
++            read += 1;
++        }
++    }
++    assert_eq!(read, 100);
++}
++
++#[test]
++fn the_fixture_words_each_meaning_and_reads_its_own_wording_back() {
++    let fixture = Fixture::new();
++    let [facts, _] = listeners();
++    let (context, manner) = (Context::default(), crate::english::manner::WHOLE);
++    for intent in &fixture.intents {
++        let said = fixture.word(&intent.message, &context, manner).expect("every intent has a wording");
++        assert!(said.lost.is_empty());
++        assert_eq!(said.text, intent.lines[0]);
++        let back = fixture.read_for_listener(&said.text, &context, &facts.view());
++        assert_eq!(back.turns.only().map(|t| &t.moves[0].meaning), Some(&intent.message));
++    }
++    // a meaning it was not given is not wordable, and a line it does not know is passed on
++    let other = Message::parse("mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown").unwrap();
++    assert!(fixture.word(&other, &context, manner).is_none());
++    assert_eq!(fixture.read_for_listener("Nothing like it.", &context, &facts.view()).standing(), Standing::PassedOn);
++}
++
++/// The ordinary English adapter and the fixture side by side, with no world to edit: reading changes nothing in
++/// either, and where English reads a line as the fixture does the two agree.
++#[test]
++fn the_ordinary_english_read_and_the_fixture_read_of_the_same_lines_are_pure_and_agree_where_both_say_a_greeting() {
++    let (fixture, english) = (Fixture::new(), English::without_settings());
++    let [facts, _] = listeners();
++    let context = Context::default();
++    let mut compared = 0;
++    for intent in &fixture.intents {
++        for line in &intent.lines {
++            let (ours, theirs) = (fixture.read_for_listener(line, &context, &facts.view()), english.read_for_listener(line, &context, &facts.view()));
++            // nothing is kept between reads: the same line read again gives the same reading, from either adapter
++            assert_eq!(ours, fixture.read_for_listener(line, &context, &facts.view()));
++            assert_eq!(theirs, english.read_for_listener(line, &context, &facts.view()), "{line:?}");
++            // whatever English makes of the line has the shape of a turn for this very line
++            assert!(theirs.turns.turns.iter().all(|t| t.validate_in(line).is_ok()), "{line:?}");
++            compared += 1;
++        }
++    }
++    assert_eq!(compared, 100);
++    // The two lines whose English readings the adapter tests already pin: a greeting, and a question about goods held.
++    let hello = fixture.read_for_listener("Hello.", &context, &facts.view());
++    let ours = hello.turns.only().expect("the fixture reads the greeting as one turn");
++    let theirs = english.read("Hello.", &context).candidates;
++    assert_eq!(theirs.len(), 1);
++    assert_eq!(ours.moves[0].meaning, theirs[0].meaning);
++    assert_eq!(ours.moves[0].source, theirs[0].source);
++    let ask = fixture.read_for_listener(QUESTION, &context, &facts.view());
++    let ours = ask.turns.only().expect("the fixture reads the question as one turn");
++    let theirs = english.read_direct(QUESTION, &context).candidates;
++    assert_eq!(theirs.len(), 1);
++    assert_eq!((ours.moves[0].meaning.act, ours.moves[0].source.clone()), (theirs[0].meaning.act, theirs[0].source.clone()));
++    assert_eq!(ours.moves[0].meaning.act.name(), "AskIf");
++}
++
++#[test]
++fn one_listeners_vocabulary_and_the_order_of_listeners_change_nothing_the_fixture_says() {
++    let fixture = Fixture::new();
++    let [knowing, ignorant] = listeners();
++    let context = Context::default();
++    let lines: Vec<&String> = fixture.intents.iter().flat_map(|i| i.lines.iter()).collect();
++    let ask = |facts: &ListenerFacts, line: &str| fixture.read_for_listener(line, &context, &facts.view());
++    let forward: Vec<(ListenerReading, ListenerReading)> = lines.iter().map(|l| (ask(&knowing, l), ask(&ignorant, l))).collect();
++    let backward: Vec<(ListenerReading, ListenerReading)> = lines.iter().rev().map(|l| { let b = ask(&ignorant, l); (ask(&knowing, l), b) }).collect();
++    assert_eq!(forward.len(), 100);
++    for (i, (first, second)) in forward.iter().enumerate() {
++        assert_eq!(first, second, "{:?}: the fixture asks nothing of the vocabulary", lines[i]);
++        assert_eq!((first, second), (&backward[99 - i].0, &backward[99 - i].1), "{:?}: the order of listeners is no matter", lines[i]);
++    }
++    assert_eq!(fixture.reads(), 400);
++}
++
++// ---- the same question in every standing (O02.02, B02D) ----
++
++const QUESTION: &str = "Do you have bread?";
++
++#[derive(Clone, Copy, Debug)]
++enum Answer {
++    /// The adapter answers the question.
++    Read,
++    /// An explicit gap: no turn.
++    Gap,
++    /// A search cut short: no turn.
++    Cut,
++    /// The line is not its kind of line at all.
++    Pass,
++    /// Two readings of equal confidence that differ.
++    Tied,
++    /// An answer with a gap beside it.
++    ReadWithGap,
++    /// An answer from a search cut short.
++    ReadCut,
++}
++
++/// An adapter that answers `QUESTION` as scripted, may attach a plausible English analysis of it (the temptation of a
++/// refusal), and counts its reads.
++struct Scripted {
++    answer: Answer,
++    attach: bool,
++    reads: Cell<usize>,
++}
++
++fn question_turn(concept: &str, confidence: u8) -> Turn {
++    let text = format!("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D {concept}");
++    let meaning = Message::parse(&text).unwrap();
++    Turn { moves: vec![Move { source: 0..QUESTION.len(), scope: Scope::Direct, meaning, slots: Vec::new() }], links: Vec::new(), confidence }
++}
++
++impl LanguagePort for Scripted {
++    fn read(&self, _: &str, _: &Context) -> Readings {
++        Readings::default()
++    }
++
++    fn word(&self, _: &Message, _: &Context, _: Manner) -> Option<Wording> {
++        None
++    }
++
++    fn read_turn(&self, _: &str, _: &Context) -> TurnReadings {
++        self.reads.set(self.reads.get() + 1);
++        let all = 0..QUESTION.len();
++        let base = TurnReadings::default();
++        match self.answer {
++            Answer::Read => TurnReadings { turns: vec![question_turn("Bread", 90)], ..base },
++            Answer::Gap => TurnReadings { gaps: vec![Gap::Unsupported(all)], ..base },
++            Answer::Cut => TurnReadings { truncated: true, ..base },
++            Answer::Pass => TurnReadings::declined(),
++            Answer::Tied => TurnReadings { turns: vec![question_turn("Bread", 70), question_turn("Flour", 70)], ..base },
++            Answer::ReadWithGap => TurnReadings { turns: vec![question_turn("Bread", 90)], gaps: vec![Gap::Unknown(12..17)], ..base },
++            Answer::ReadCut => TurnReadings { turns: vec![question_turn("Bread", 90)], truncated: true, ..base },
++        }
++    }
++
++    fn read_for_listener(&self, text: &str, context: &Context, _: &super::ListenerView<'_>) -> ListenerReading {
++        let attached = if self.attach { compat::attach(Engine.analyze(text, &LanguageContext::everything())) } else { Default::default() };
++        ListenerReading { turns: self.read_turn(text, context), hints: Default::default(), attached }.checked(text)
++    }
++}
++
++#[test]
++fn the_same_question_is_read_refused_passed_on_or_left_open_and_nothing_revives_a_refusal() {
++    let everything = LanguageContext::everything();
++    let fresh = Engine.analyze(QUESTION, &everything);
++    assert!(!fresh.readings.is_empty(), "English has a plausible reading of the question to offer");
++    // (answer, standing, one complete turn)
++    let table = [
++        (Answer::Read, Standing::Read, true),
++        (Answer::Gap, Standing::Refused, false),
++        (Answer::Cut, Standing::Refused, false),
++        (Answer::Pass, Standing::PassedOn, false),
++        (Answer::Tied, Standing::Read, false),
++        (Answer::ReadWithGap, Standing::Read, false),
++        (Answer::ReadCut, Standing::Read, false),
++    ];
++    let [facts, _] = listeners();
++    for (answer, standing, complete) in table {
++        for attach in [true, false] {
++            let port = Scripted { answer, attach, reads: Cell::new(0) };
++            let reading = port.read_for_listener(QUESTION, &Context::default(), &facts.view());
++            assert_eq!(port.reads.get(), 1, "{answer:?}: one primary read");
++            assert_eq!(reading.standing(), standing, "{answer:?}");
++            assert_eq!(reading.turns.only().is_some(), complete, "{answer:?}");
++            assert!(!complete || reading.turns.protects_deeds(), "{answer:?}: a question never acts");
++            let given = compat::analysis_for(&reading, QUESTION, &everything);
++            // a consumer's analysis never asks the port again, and a refusal gives it no reading at all
++            assert_eq!(port.reads.get(), 1, "{answer:?}: no second read");
++            match (standing, attach) {
++                (Standing::Refused, _) => assert!(given.readings.is_empty() && given.sentences.is_empty(), "{answer:?} attach={attach}: {given:?}"),
++                // an attached analysis is the adapter's own; with none, a line passed on is read by English once
++                (Standing::PassedOn, false) => assert_eq!(given, fresh, "{answer:?}"),
++                (Standing::Read, false) => assert_eq!(given, Analysis::default(), "{answer:?}"),
++                (_, true) => assert_eq!(given, fresh, "{answer:?}"),
++            }
++        }
++    }
++}
++
++#[test]
++fn a_tie_a_gap_and_a_cut_search_beside_an_answer_keep_every_deed_from_it() {
++    let [facts, _] = listeners();
++    for answer in [Answer::Tied, Answer::ReadWithGap, Answer::ReadCut] {
++        let port = Scripted { answer, attach: false, reads: Cell::new(0) };
++        let reading = port.read_for_listener(QUESTION, &Context::default(), &facts.view());
++        assert_eq!(reading.standing(), Standing::Read, "{answer:?}: the graph is read");
++        assert!(reading.turns.only().is_none() && reading.turns.protects_deeds(), "{answer:?}");
++    }
++}
++
++#[test]
++fn the_answer_for_one_listener_is_the_same_whichever_listener_is_asked_first() {
++    let [knowing, ignorant] = listeners();
++    for answer in [Answer::Read, Answer::Gap, Answer::Cut, Answer::Pass, Answer::Tied] {
++        let port = Scripted { answer, attach: true, reads: Cell::new(0) };
++        let ask = |facts: &ListenerFacts| port.read_for_listener(QUESTION, &Context::default(), &facts.view());
++        let (a1, b1) = (ask(&knowing), ask(&ignorant));
++        let (b2, a2) = (ask(&ignorant), ask(&knowing));
++        assert_eq!((&a1, &b1), (&a2, &b2), "{answer:?}");
++        assert_eq!(port.reads.get(), 4, "{answer:?}: one read for each delivery to each listener");
++    }
++}
+diff --git a/crates/lingua/src/plan/validate_tests.rs b/crates/lingua/src/plan/validate_tests.rs
+new file mode 100644
+index 00000000..e6c1c7b9
+--- /dev/null
++++ b/crates/lingua/src/plan/validate_tests.rs
+@@ -0,0 +1,192 @@
++//! The shape of a turn as a reading of one text (packet B02D): byte boundaries, slot targets, the most moves and
++//! turns, and what a refusal leaves of an attached analysis. Nothing is mended: a turn that breaks its shape is
++//! dropped, and what is left says it may not be the whole answer.
++
++use super::turn::{Bond, Link, Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES, MAX_TURNS};
++use super::{Gap, ListenerReading, Standing};
++use crate::english::{compat, Analysis, Engine, LanguageContext, LanguageEngine, Role as EnglishRole};
++use crate::mcl::{Message, Node, NodeId, Role};
++
++const TEXT: &str = "Do you sell flour?";
++
++fn offer() -> Message {
++    Message::parse("mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Flour | n3 En addressee").unwrap()
++}
++
++fn one(source: std::ops::Range<usize>) -> Move {
++    Move { source, scope: Scope::Direct, meaning: offer(), slots: Vec::new() }
++}
++
++fn turn(confidence: u8) -> Turn {
++    Turn { moves: vec![one(0..TEXT.len())], links: Vec::new(), confidence }
++}
++
++fn readings(turns: Vec<Turn>) -> TurnReadings {
++    TurnReadings { turns, gaps: Vec::new(), declined: false, truncated: false }
++}
++
++#[test]
++fn a_move_must_lie_in_the_text_from_one_character_to_another() {
++    let text = "h\u{e9}llo";
++    let at = |source| Turn { moves: vec![one(source)], links: Vec::new(), confidence: 80 };
++    assert_eq!(at(0..3).validate_in(text), Ok(()));
++    assert_eq!(at(0..text.len()).validate_in(text), Ok(()));
++    assert_eq!(at(0..2).validate_in(text), Err("move source"), "the end is inside the accented letter");
++    assert_eq!(at(2..4).validate_in(text), Err("move source"), "the start is inside it");
++    assert_eq!(at(0..text.len() + 1).validate_in(text), Err("move source"));
++    #[allow(clippy::reversed_empty_ranges)]
++    let backwards = 4..2;
++    assert_eq!(at(backwards).validate_in(text), Err("move source"));
++    // the shape alone, without the text, has nothing to say about the bytes
++    assert_eq!(at(0..99).validate(), Ok(()));
++}
++
++#[test]
++fn a_slot_must_name_an_event_a_role_of_it_and_an_entity_as_its_target() {
++    let slot = |event: u8, role, open, source| Slot { event: NodeId(event), role, open, source };
++    let with = |slot: Slot| Turn { moves: vec![Move { slots: vec![slot], ..one(0..TEXT.len()) }], links: Vec::new(), confidence: 80 };
++    let end = TEXT.len()..TEXT.len();
++    // n0 is the event, n2 the thing sold, an entity
++    assert_eq!(with(slot(0, Role::Theme, Open::Indefinite, 12..17)).validate_in(TEXT), Ok(()));
++    // a role the meaning needs and the line does not give is not in the message at all
++    assert_eq!(with(slot(0, Role::Amount, Open::Missing, end.clone())).validate_in(TEXT), Ok(()));
++    assert_eq!(with(slot(0, Role::Amount, Open::Unknown, end.clone())).validate_in(TEXT), Err("slot role"));
++    // an entity is no event; a node that does not exist is no event either
++    assert_eq!(with(slot(2, Role::Theme, Open::Indefinite, end.clone())).validate_in(TEXT), Err("slot target"));
++    assert_eq!(with(slot(9, Role::Theme, Open::Indefinite, end.clone())).validate_in(TEXT), Err("slot"));
++    // the words that stand for it are in the text
++    assert_eq!(with(slot(0, Role::Theme, Open::Indefinite, 12..99)).validate_in(TEXT), Err("slot source"));
++
++    // a role held by a number, or by a part not understood, is no entity to settle
++    let mut number = with(slot(0, Role::Theme, Open::Unknown, 12..17));
++    number.moves[0].meaning.nodes[2] = Node::Nu { n: 2, coins: false };
++    assert!(number.moves[0].meaning.validate().is_ok(), "the meaning itself is fine");
++    assert_eq!(number.validate_in(TEXT), Err("slot target"));
++    let mut cut = Turn { moves: vec![one(0..TEXT.len())], links: Vec::new(), confidence: 80 };
++    cut.moves[0].meaning.nodes[2] = Node::Nx { start: 12, len: 5 };
++    assert_eq!(cut.validate_in(TEXT), Ok(()));
++    cut.moves[0].meaning.nodes[2] = Node::Nx { start: 12, len: 99 };
++    assert!(cut.moves[0].meaning.validate().is_ok());
++    assert_eq!(cut.validate_in(TEXT), Err("part not understood"));
++}
++
++#[test]
++fn eight_moves_make_a_turn_and_nine_do_not() {
++    let moves = |n| Turn { moves: vec![one(0..TEXT.len()); n], links: vec![Link { from: 0, to: 1, bond: Bond::And, explicit: true }], confidence: 80 };
++    assert_eq!(moves(MAX_MOVES).validate_in(TEXT), Ok(()));
++    assert_eq!(moves(MAX_MOVES + 1).validate_in(TEXT), Err("number of moves"));
++    assert_eq!(moves(0).validate_in(TEXT), Err("number of moves"));
++}
++
++#[test]
++fn sixteen_turns_stay_and_seventeen_are_cut_with_a_note_that_one_may_be_missing() {
++    let many = |n: usize| readings((0..n).map(|i| turn(100 - i as u8)).collect());
++    let sixteen = many(MAX_TURNS).checked(TEXT);
++    assert_eq!((sixteen.turns.len(), sixteen.truncated, sixteen.only().is_some()), (MAX_TURNS, false, true));
++    assert_eq!(sixteen, many(MAX_TURNS), "a reading that is as it must be comes back as it was");
++    let seventeen = many(MAX_TURNS + 1).checked(TEXT);
++    assert_eq!(seventeen.turns.len(), MAX_TURNS);
++    assert!(seventeen.truncated && seventeen.only().is_none() && seventeen.protects_deeds());
++    // the best sixteen stay
++    assert_eq!(seventeen.turns.iter().map(|t| t.confidence).collect::<Vec<_>>(), (0..MAX_TURNS).map(|i| 100 - i as u8).collect::<Vec<_>>());
++}
++
++#[test]
++fn a_turn_that_breaks_its_shape_is_dropped_and_what_is_left_is_not_the_whole_answer() {
++    let nine = Turn { moves: vec![one(0..TEXT.len()); MAX_MOVES + 1], links: Vec::new(), confidence: 99 };
++    let outside = Turn { moves: vec![one(0..TEXT.len() + 1)], links: Vec::new(), confidence: 98 };
++    let kept = readings(vec![nine.clone(), turn(70), outside.clone()]).checked(TEXT);
++    assert_eq!(kept.turns, vec![turn(70)]);
++    assert!(kept.truncated && !kept.declined);
++    assert!(kept.only().is_none(), "one reading was lost, so the survivor is not the only one");
++    // a reader that declined and then gave nothing valid has not declined: it covered the line
++    let all = TurnReadings { declined: true, ..readings(vec![nine, outside]) }.checked(TEXT);
++    assert!(all.turns.is_empty() && all.truncated && !all.declined);
++    // two turns of the same confidence keep the reader's order, and a worse one before a better one is put after it
++    let (a, b) = (Turn { confidence: 60, ..turn(60) }, Turn { moves: vec![one(0..2)], ..turn(60) });
++    assert_eq!(readings(vec![a.clone(), b.clone()]).checked(TEXT).turns, vec![a.clone(), b.clone()]);
++    assert_eq!(readings(vec![turn(50), turn(90)]).checked(TEXT).turns.iter().map(|t| t.confidence).collect::<Vec<_>>(), [90, 50]);
++    // asking twice changes nothing
++    let once = readings(vec![turn(50), Turn { confidence: 101, ..turn(1) }, turn(90)]).checked(TEXT);
++    assert_eq!(once.clone().checked(TEXT), once);
++}
++
++#[test]
++fn a_reading_whose_turns_are_none_is_a_refusal_and_never_a_reading() {
++    let nine = Turn { moves: vec![one(0..TEXT.len()); MAX_MOVES + 1], links: Vec::new(), confidence: 99 };
++    let broken = ListenerReading { turns: readings(vec![nine.clone()]), ..ListenerReading::default() };
++    assert_eq!(broken.standing(), Standing::Refused);
++    let mixed = ListenerReading { turns: readings(vec![nine, turn(50)]), ..ListenerReading::default() };
++    assert_eq!(mixed.standing(), Standing::Read);
++    // `checked` keeps the refusal a refusal and the hints as they were
++    let checked = broken.clone().checked(TEXT);
++    assert_eq!(checked.standing(), Standing::Refused);
++    assert!(checked.turns.turns.is_empty() && checked.turns.truncated);
++    assert_eq!(checked.hints, broken.hints);
++    assert_eq!(ListenerReading::default().standing(), Standing::PassedOn);
++}
++
++/// An English analysis with candidates in it and with every kind of unclear thing said.
++fn analysis_with_everything() -> Analysis {
++    let mut analysis = Engine.analyze("Do you have bread?", &LanguageContext::everything());
++    assert!(!analysis.readings.is_empty(), "the analysis the test attaches has a reading to authorize: {analysis:?}");
++    analysis.unknown = vec![(3, 6)];
++    analysis.class_only = vec![(7, 11)];
++    analysis.missing = vec![EnglishRole::Thing];
++    analysis.unsupported = Some((0, 2));
++    analysis.ambiguous_ref = true;
++    analysis
++}
++
++fn attached(turns: TurnReadings, analysis: Analysis) -> ListenerReading {
++    ListenerReading { turns, hints: compat::hints_of(&analysis), attached: compat::attach(analysis) }
++}
++
++#[test]
++fn an_analysis_attached_to_a_refusal_gives_no_candidate_and_keeps_what_is_unclear() {
++    let context = LanguageContext::everything();
++    let line = "Do you have bread?";
++    for turns in [
++        TurnReadings { gaps: vec![Gap::Unsupported(0..line.len())], ..TurnReadings::default() },
++        TurnReadings { truncated: true, ..TurnReadings::default() },
++    ] {
++        let reading = attached(turns, analysis_with_everything());
++        assert_eq!(reading.standing(), Standing::Refused);
++        assert!(compat::analysis_in(&reading).is_some_and(|kept| !kept.readings.is_empty()), "the analysis is attached");
++        let given = compat::analysis_for(&reading, line, &context);
++        // nothing that could authorize an action or seed what the listener knows
++        assert!(given.readings.is_empty() && given.sentences.is_empty() && given.alternatives.is_empty(), "{given:?}");
++        assert!(given.seq == Analysis::default().seq && given.marks.is_empty());
++        // what repairs the line stays
++        assert_eq!((given.unknown.clone(), given.class_only.clone(), given.missing.clone()), (vec![(3, 6)], vec![(7, 11)], vec![EnglishRole::Thing]));
++        assert_eq!((given.unsupported, given.ambiguous_ref), (Some((0, 2)), true));
++        assert!(compat::refused(&reading));
++    }
++    // an attachment with nothing unclear in it is the empty analysis, the mark of a refusal for the town
++    let bare = Engine.analyze(line, &context);
++    let candidates = Analysis { readings: bare.readings.clone(), sentences: bare.sentences.clone(), ..Analysis::default() };
++    assert!(!candidates.readings.is_empty());
++    let reading = attached(TurnReadings { truncated: true, ..TurnReadings::default() }, candidates);
++    assert!(reading.hints.is_empty());
++    assert_eq!(compat::analysis_for(&reading, line, &context), Analysis::default());
++}
++
++#[test]
++fn an_analysis_is_kept_whole_for_a_reading_and_for_a_pass_and_made_once_only_when_none_is_attached() {
++    let context = LanguageContext::everything();
++    let line = "Do you have bread?";
++    let whole = analysis_with_everything();
++    let read = attached(readings(vec![turn(80)]), whole.clone());
++    assert_eq!(read.standing(), Standing::Read);
++    assert_eq!(compat::analysis_for(&read, line, &context), whole);
++    let passed = attached(TurnReadings::declined(), whole.clone());
++    assert_eq!(passed.standing(), Standing::PassedOn);
++    assert_eq!(compat::analysis_for(&passed, line, &context), whole);
++    // nothing attached: a pass is read by English, once, by whoever asks; a refusal never is
++    let blank = |turns| ListenerReading { turns, ..ListenerReading::default() };
++    let fresh = compat::analysis_for(&blank(TurnReadings::declined()), line, &context);
++    assert_eq!(fresh, Engine.analyze(line, &context));
++    assert!(!fresh.readings.is_empty());
++    let refusal = TurnReadings { gaps: vec![Gap::Unsupported(0..line.len())], ..TurnReadings::default() };
++    assert_eq!(compat::analysis_for(&blank(refusal), line, &context), Analysis::default());
++}

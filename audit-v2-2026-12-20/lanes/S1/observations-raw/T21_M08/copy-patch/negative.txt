@@ -1,0 +1,18 @@
+granted meat
+item kind="loaf of bread" qty=1
+item kind="cut of meat" qty=1
+item kind=hide qty=2
+coins coins=40 purse=40
+said text="Do you want the meat?"
+line t=12:00 who="" text="You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." src=hint
+line t=12:00 who="" text="You have not met this person. Press T to chat." src=hint
+line t=10:41 who="a broad middle-aged stranger in red" text="Hey there." src=heard
+line t=10:42 who="a slight old white-haired stranger in teal" text=... src=heard
+line t=12:00 who=You text="Do you want the meat?" src=said
+blocked at x=25 y=24 moved=3
+blocked at x=17 y=24 moved=8
+waited minutes=2 frames=120
+item kind="loaf of bread" qty=1
+item kind="cut of meat" qty=1
+item kind=hide qty=2
+coins coins=40 purse=40

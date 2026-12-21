@@ -1,0 +1,17 @@
+> /seed 2
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> The baker is stealing flour.
+Cara: I see.
+> /mem
+  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house
+  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60
+  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown
+  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod
+  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods
+  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Cara | n2 En P30 | n3 En D Flour
+  (info) move 10:00-10:00 x1 did  mcl1 Exclaim sp:Cara ad:P30 c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En Cara | n2 En unknown
+  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Cara c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:now a:ong | n1 En D Baker given | n2 En D Flour | n3 En unknown
+> /mem smith
+error: nobody is named "smith"

@@ -1,0 +1,90 @@
+dialogs transcript
+suite: v4-norms
+profile: full
+scenarios: 1
+indicators: a=follow-up resolved; b=answer not a repeat; c=told is held later; d=refusal has a reason; e=answer on topic; f=context not empty with a thread; g=answered
+
+== scenario boar-promise (boar) seed 1 profile full
+resident: Alta Garr (farmer) id 7
+  person: Alta Garr id 7 trade farmer age 61
+  temperament: openness 62 discipline 54 sociability 49 warmth 64 neuroticism 87 (percent)
+  character: curiosity 62, patience 52, risk 58, honesty 41, empathy 28, ambition 64, loyalty 42, suspicion 48, independence 89, gossip 79, need for control 88
+  mood: anxiety 19 irritability 30 suspicion 19 (percent)
+  home: Garr house (Home); work: Paskham Farm (Farm)
+  needs: hunger 18 (0 fed, 100 starving)
+  carries: spade x1; coins 39
+  relations: 6 people known: Bedre Brantham (stallkeeper) familiarity 43 liking -8 trust 9; Kana Brantham (farmer) familiarity 69 liking 3 trust -21; Kan Garr (host) familiarity 100 liking 77 trust 65; Lemon Marler (cook) familiarity 12 liking 13 trust 24; Wila Woldham (warden) familiarity 12 liking 2 trust 25; Win Haskley (farmer) familiarity 53 liking 19 trust 26
+  beliefs: 70 held, first 8: Frame { verb: Attack, agent: Person(PersonId(6)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(2)), time: Day(49), mode: Fact } at 60%; Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) } at 94%; Frame { verb: Rescue, agent: Person(PersonId(6)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(58), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(9)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(8), mode: Fact } at 100%; Frame { verb: Ruin, agent: Beast(0), patient: Unknown, thing: Fields, place: At(PlaceId(15)), time: Day(60), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(9)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 79%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Harlley house (Home), Venn Forge (Workshop), Brantham house (Home), Harlley Joinery (Workshop), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Paskham Farm (Farm), Woldley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d62 08:00:00] wait 22h at outdoors at 34,37
+   unprompted: Win Haskley: "Well?"
+   unprompted: Win Haskley: "Never mind."
+   unprompted: Kana Brantham: "Well?"
+   unprompted: Kana Brantham: "Never mind."
+   unprompted: Alta Garr: "Well?"
+   unprompted: Alta Garr: "Never mind."
+-- turn 2 [d62 08:00:00] at outdoors at 34,37
+   you: "Do you have any jobs?"
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Assert, after 3 s): "Someone should kill the boar. The job pays 32 coins."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 m:should | n1 En unknown | n2 En D Boar given
+   reader: old act=AskIf pred=Have conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Job given
+   interpretation: construction, Ordinary, graph stock-available, anchor None, attention 46, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Job given
+   context: conv=false refs=0 last=- mentions=[] knows=264 says=264
+   control (no thread): read act=AskIf conf=92 missing=[] topics={"Work"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Pay mentions=[Job, Cost 32c, Boar]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=CRACK(decision) f=- g=ok
+   crack e [decision]: asked about {"Job"}, answered about {"Boar", "Kill"} (Assert)
+-- turn 3 [d62 08:01:00] at outdoors at 34,37
+   you: "I will kill the boar."
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Promise, after 3 s): "I will pay you 32 coins."
+   answer-mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 32c
+   reader: frame act=Promise pred=Kill conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 56, gap None, prior question Some(37593660818740707), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given
+   context: conv=true refs=1 last=Assert Pay mentions=[Job, Cost 32c, Boar] knows=264 says=264
+   control (no thread): read act=Promise conf=92 missing=[] topics={"Boar", "Kill"}
+   memory: kept=stored Frame { verb: Kill, agent: Person(PersonId(16)), patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Fact }; new facts ["Promise Some(Boar) \"\""]; facts held 1
+   thread-after: refs=0 last=Promise Pay mentions=[Cost 32c, Boar, Job, Cost 32c]
+   flags: a=- b=ok c=ok d=- e=CRACK(decision) f=ok g=ok
+   crack e [decision]: asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+-- turn 4 [d62 08:02:00] at outdoors at 34,37
+   you: "I killed the boar."
+   reach: Responding; reply took 27 s
+   answer: Alta Garr (AskIf, after 2 s): "Do you have the meat?"
+   answer-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Meat given
+   answer: Alta Garr (AskIf, after 27 s): "Well?"
+   answer-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: frame act=Assert pred=Kill conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Boar given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 58, gap None, prior question Some(37593660818740707), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Boar given
+   context: conv=true refs=1 last=Promise Pay mentions=[Cost 32c, Boar, Job, Cost 32c] knows=264 says=264
+   control (no thread): read act=Assert conf=92 missing=[] topics={"Boar", "Kill"}
+   memory: kept=stored Frame { verb: Kill, agent: Person(PersonId(16)), patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Fact }; new facts []; facts held 1
+   thread-after: refs=0 last=AskIf Have mentions=[Meat, Boar, Cost 32c, Job, Cost 32c]
+   flags: a=- b=ok c=- d=- e=CRACK(decision) f=ok g=ok
+   crack e [decision]: asked about {"Boar", "Kill"}, answered about {"Meat"} (AskIf)
+
+== table scenario x indicator (ok = all applicable turns fine, X<n> = n cracked turns, - = did not apply)
+table	scenario	a	b	c	d	e	f	g
+table	boar-promise	-	ok	ok	-	X3	ok	ok
+
+== cracks (scenario, turn, indicator, layer: detail)
+crack	boar-promise	2	e	decision	asked about {"Job"}, answered about {"Boar", "Kill"} (Assert)
+crack	boar-promise	3	e	decision	asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+crack	boar-promise	4	e	decision	asked about {"Boar", "Kill"}, answered about {"Meat"} (AskIf)
+
+== totals
+basis	answered 3	with a basis 2
+total	a	follow-up resolved	applied 0	cracked 0
+total	b	answer not a repeat	applied 2	cracked 0
+total	c	told is held later	applied 1	cracked 0
+total	d	refusal has a reason	applied 0	cracked 0
+total	e	answer on topic	applied 3	cracked 3
+total	f	context not empty with a thread	applied 2	cracked 0
+total	g	answered	applied 3	cracked 0
+layer	decision	3

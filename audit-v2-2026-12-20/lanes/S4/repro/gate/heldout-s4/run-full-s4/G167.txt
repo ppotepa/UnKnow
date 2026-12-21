@@ -1,0 +1,56 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I have the cart. John did not bring it to the harbour.
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) the: DET
+  (info) cart: N
+  (info) .: END
+  (info) John: NAME
+  (info) did: DO V
+  (info) not: NOT
+  (info) bring: V
+  (info) it: PRON
+  (info) to: PREP
+  (info) the: DET
+  (info) harbour: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have the cart. John did not bring it to the harbour.
+Sana: What is a harbour?
+> /why
+  read: Assert, confidence 92
+  heard_text: I have the cart. John did not bring it to the harbour.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Cart given
+  choice: direct, Ordinary, graph -, anchor None, attention 25, gap Some(Trouble { kind: Unexpected { span: (17, 21), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Cart given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Cart given // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 place:n4 neg | n1 En name:0 | n2 En D Thing given | n3 En unknown | n4 En D Place given | names John
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a harbour?
+  input_fingerprint: f9761c8064910444
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Cart
+  stage.read: reader=legacy readings=2 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What is a harbour?

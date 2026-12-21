@@ -1,0 +1,42 @@
+{
+ "label": "OB-message",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "52dccddb0a7ac0f77fc4b0c2f029146f80756dc9d52f4230e3dcf9983549fc50",
+ "b_script_sha256": "7ba91bc94ec9d7eda64cc2b92a3c3521f40b6ee166fe83572436ace54d710601",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  7.1,
+  5.2
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "aligned": true,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 6,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Cara: Bread, you said?"
+  ],
+  "lines_b": []
+ },
+ "diffs": [
+  {
+   "i": 6,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Cara: Bread, you said?"
+   ],
+   "lines_b": []
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

@@ -1,0 +1,24 @@
+{
+ "SYN1": {
+  "seller": "no event with that role in the chosen graph",
+  "victim": "no event with that role in the chosen graph",
+  "accusation": "no raw field at HEAD (see adapter/GAPS.md)",
+  "verified_theft": "no raw field at HEAD (see adapter/GAPS.md)",
+  "present_bid": "no raw field at HEAD (see adapter/GAPS.md)",
+  "reason": "no raw field at HEAD (see adapter/GAPS.md)",
+  "feasible": "no raw field at HEAD (see adapter/GAPS.md)",
+  "reservations": "no raw field at HEAD (see adapter/GAPS.md)",
+  "oven": "no raw field at HEAD (see adapter/GAPS.md)",
+  "episodes": "no raw field at HEAD (see adapter/GAPS.md)",
+  "bound_role": "no raw field at HEAD (see adapter/GAPS.md)",
+  "occupation": "no raw field at HEAD (see adapter/GAPS.md)",
+  "commercial_reply": "no raw field at HEAD (see adapter/GAPS.md)",
+  "unique_shop": "no raw field at HEAD (see adapter/GAPS.md)",
+  "shared_reference": "no raw field at HEAD (see adapter/GAPS.md)",
+  "private_leak": "no raw field at HEAD (see adapter/GAPS.md)",
+  "invented_conversion": "no raw field at HEAD (see adapter/GAPS.md)",
+  "derived_from_sale_stock": "no raw field at HEAD (see adapter/GAPS.md)",
+  "flour": "no raw field at HEAD (see adapter/GAPS.md)",
+  "wood": "no raw field at HEAD (see adapter/GAPS.md)"
+ }
+}

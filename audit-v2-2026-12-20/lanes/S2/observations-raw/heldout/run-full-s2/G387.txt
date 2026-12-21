@@ -1,0 +1,52 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Later, Bran eats bread.
+  (info) Later: ADJ NAME
+  (info) Bran: NAME
+  (info) eats: V
+  (info) bread: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Later, Bran eats bread.
+Cara: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Later, Bran eats bread.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:fut | n1 En name:0 | n2 En D Bread | names Bran
+  choice: direct, Ordinary, graph -, anchor None, attention 58, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:fut | n1 En name:0 | n2 En D Bread | names Bran
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:fut | n1 En name:0 | n2 En D Bread | names Bran
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 6359148726cb3aa5
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 58
+  focus: Man(Bran)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:fut | n1 En name:0 | n2 En D Bread | names Bran
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

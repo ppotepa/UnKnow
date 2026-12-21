@@ -1,0 +1,107 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch repair off
+> What do you sell?
+Wina: I have nothing to sell right now.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What do you sell?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I have nothing to sell right now.
+  input_fingerprint: 2175d52bee1098b5
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I have nothing to sell right now.
+> /parse What do you sell?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+> No, im asking if you want to buy.
+Wina: I want to buy flour.
+> /why
+  read: AskIf, confidence 92
+  heard_text: No, im asking if you want to buy.
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  choice: indirect-question, final direct, AskedToBuy, graph -, anchor NoWares, attention 42, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: indirect-question
+  child_spans: 14..32
+  turns: differs: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  worded_text: I want to buy flour.
+  input_fingerprint: 152d3de880732ff4
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Flour
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  stage.intention: none
+  stage.dialogue: AskedToBuy
+  stage.source: basis=world by=family
+  stage.plan: Assert Some(Want)
+  stage.text: I want to buy flour.
+> /parse No, im asking if you want to buy.
+  (info) No: DET YES NAME
+  (info) i: PRON
+  (info) am: COP
+  (info) asking: V
+  (info) if: 
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) buy: V
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 14..32 "if you want to buy"

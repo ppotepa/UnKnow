@@ -1,0 +1,155 @@
+> /seed 3
+> /profile full
+> /add smith at 3
+> /time 09:30
+> What are you going to do today?
+Rivin: Sorry, what do you mean?
+> What do you need to do that?
+Rivin: Which one?
+> Will you need your hammer?
+Rivin: Ask the smith.
+> Can I borrow it later?
+Rivin: I don't have hammers.
+> Do you know if I have a hammer?
+Rivin: Well, I don't have hammers.
+> /wait next day
+Rivin: Anyway, which one?
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Well?
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Belin: Well?
+Belin: Never mind.
+Belin: I don't have timber.
+Sara: Well?
+Sara: Never mind.
+  (info) waited next day; now d2 09:30
+> Did you do what you planned yesterday?
+Rivin: What?
+> Where did you go yesterday?
+Rivin: I do not know.
+> What was the first thing you did?
+Rivin: What?
+> I remember we talked about a hammer.
+Rivin: I see.
+> Did you actually lend it to me?
+Rivin: No, I don't think so.
+> Did I say I would bring it back?
+Rivin: What?
+Rivin: I am busy right now.
+> When, if you remember?
+  (info) no reply
+> Before we go on, how are you today?
+  (info) no reply
+> Now back to yesterday.
+  (info) no reply
+> Who else was there?
+  (info) no reply
+> Were you there yourself?
+  (info) no reply
+> Can you tell me exactly where it happened?
+Rivin: Another time, perhaps.
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+  (info) no reply
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Rivin: Hello.
+Kan: Hello.
+Vavin: Welcome back, Bes Nesk.
+  (info) waited next day; now d3 09:30
+> Is it late?
+Rivin: It isn't late.
+> What day is it?
+Rivin: It is Sunday, the 7th day of autumn.
+> Where did you work today?
+Rivin: I work at Lornley Goods.
+> Did you see me this evening?
+Rivin: No, I don't think so.
+Rivin: I am busy right now.
+> Did I ask you the time just now?
+  (info) no reply
+> /wait 12m
+  (info) waited 12m; now d3 09:42
+> What day is it now?
+Rivin: I told you already: it is Sunday, the 7th day of autumn.
+> Did we talk yesterday?
+Rivin: Yes, yesterday morning.
+> What did we talk about?
+Rivin: Yes, a moment ago.
+> Did you go home after work?
+Rivin: I see.
+> Where is your home?
+Rivin: I live at Garrham house.
+> Did you get there before midnight?
+Rivin: What?
+> Were you still there this morning?
+Rivin: I do not know.
+> Before we go on, how are you today?
+Rivin: What?
+Rivin: I am busy right now.
+> Now back to yesterday.
+  (info) no reply
+> Who else was there?
+  (info) no reply
+> Were you there yourself?
+  (info) no reply
+> Can you tell me exactly where it happened?
+Rivin: Another time, perhaps.
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+  (info) no reply
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Sara: Welcome back, Vavin Garrham.
+Vavin: Welcome back, Rivin Garrham.
+  (info) waited next day; now d4 09:30
+> Good morning.
+Rivin: Nice to see you again.
+> Did you sell any bread this morning?
+Rivin: No, I don't think so.
+> Have you any bread for sale now?
+Rivin: What do you mean, sale?
+> What do you charge for one loaf?
+Rivin: What do you mean, charge?
+> I'll take one loaf.
+Rivin: I do not have bread.
+> Did I buy anything just now?
+Rivin: What?
+Rivin: I am busy right now.
+> /wait next day
+Rivin: Nice to see you again, Vavin Garrham.
+Kan: Nice to see you again, Rivin Garrham.
+  (info) waited next day; now d5 09:30
+> What did you do yesterday?
+Rivin: I went to Lornley Goods yesterday. I talked to you about bread yesterday.
+> Did you sell me a loaf yesterday?
+Rivin: No, I don't think so.
+> Did we talk about wheat too?
+Rivin: I don't know.
+> What did you say about the price?
+Rivin: Just so you know, I am not sure.

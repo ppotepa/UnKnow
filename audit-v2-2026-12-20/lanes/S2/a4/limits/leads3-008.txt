@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> No, but yes. No, but I know. No, but I can, and I will.
+Wina: I see. I see.
+> /why
+  read: Refuse, confidence 92
+  heard_text: No, but yes. No, but I know. No, but I can, and I will.
+  reader: legacy
+  chosen: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En speaker | n2 Nx 0+0 // mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see. I see.
+  input_fingerprint: 74e909a66d2503e4
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown | 62:1 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Do
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see. I see.

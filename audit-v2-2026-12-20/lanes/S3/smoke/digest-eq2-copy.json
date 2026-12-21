@@ -1,0 +1,14 @@
+{
+ "label": "digest-eq2-copy",
+ "kind": "dev-smoke",
+ "engine_sha256": "88d1de3cbb3fd6acec818ccab8cb39db6ba2ea4d463bdf19b01b4ec52e19f54a",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/digest-eq.chat",
+ "script_sha256": "c2b8b6d0791b81b8ea5cb802e2f8a84ddfa24bd73805b519ea6b6f9cea4ce132",
+ "exit": 0,
+ "wall_s": 26.98,
+ "stdout_sha256": "9d0ce01bdd00ce92c30b6eb4c689905660881412654de12be0b85a111d336414",
+ "digest_lines": [
+  "064f5ba37f5c8134",
+  "dbfbd15d965f1ba4"
+ ]
+}

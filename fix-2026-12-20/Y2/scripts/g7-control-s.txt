@@ -1,0 +1,2 @@
+06:30 say The weather is fine today. Tell the leader.
++3 12:00 say Good day.

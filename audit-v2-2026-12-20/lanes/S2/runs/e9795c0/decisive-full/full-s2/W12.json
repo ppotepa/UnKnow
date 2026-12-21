@@ -1,0 +1,117 @@
+{
+ "id": "W12",
+ "kit": "W12",
+ "profile": "full",
+ "seed": 2,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s2\\W12.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.8,
+ "script": "W12.chat",
+ "transcript": "W12.txt",
+ "transcript_sha256": "efc2b9badceaee52ed12166785bd25771545d7c9510f24c7a6ff6092ccb8859b",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "What if I sold you flour?",
+   "replies": [
+    {
+     "who": "Cara",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 60",
+    "heard_text": "What if I sold you flour?",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 49, gap Some(Trouble { kind: Unexpected { span: (10, 14), expected: [\"ADJ\", \"ADV\", \"DET\", \"END\", \"N\", \"NAME\", \"NUM\", \"POSS\", \"PREP\", \"PRON\", \"SITESTART\", \"THERE\", \"TIME\"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "stored",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "ca79a3e8b5b70256",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "49",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+   "turn_graph": "none",
+   "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "What: WH NAME",
+     "if: ",
+     "I: PRON",
+     "sold: V V",
+     "you: PRON",
+     "flour: N N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "What: WH NAME",
+     "if: ",
+     "I: PRON",
+     "sold: V V",
+     "you: PRON",
+     "flour: N N",
+     "?: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

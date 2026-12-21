@@ -1,0 +1,119 @@
+{
+ "id": "S12",
+ "kit": "S12",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch worldgraph off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A4-worldgraph-off\\out\\ref\\A4-worldgraph-off\\full-s1\\S12.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.82,
+ "script": "S12.chat",
+ "transcript": "S12.txt",
+ "transcript_sha256": "d547e2fdee12f7b4ef198538eaad0a73f0b370d1f3593114a88601513f6760b1",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "He robbed Ada of her purse.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Sorry, what do you mean?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Exclaim, confidence 0",
+    "heard_text": "He robbed Ada of her purse.",
+    "reader": "legacy",
+    "chosen": "none",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 36, gap None, prior question None, base -",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: ",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "unread",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "Sorry, what do you mean?",
+    "input_fingerprint": "1fd0de32914eab50",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "36",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=0 unknown=0 class_only=1 unsupported=true",
+    "stage.construction": "none",
+    "stage.message": "none",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Clarify None",
+    "stage.text": "Sorry, what do you mean?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "none",
+   "turn_graph": "none",
+   "turns": "gap: ",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "He: PRON",
+     "robbed: V V",
+     "Ada: NAME",
+     "of: PREP",
+     "her: PRON POSS",
+     "purse: N",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "He: PRON",
+     "robbed: V V",
+     "Ada: NAME",
+     "of: PREP",
+     "her: PRON POSS",
+     "purse: N",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

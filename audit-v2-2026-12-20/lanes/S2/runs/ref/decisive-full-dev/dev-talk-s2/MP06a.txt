@@ -1,0 +1,102 @@
+> /seed 2
+> /profile dev-talk
+> /time 10:00
+> /cast keeper
+> I owe Ada three coins.
+Cara: I see.
+> /why
+  read: Assert, confidence 70
+  heard_text: I owe Ada three coins.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 52ad4bf79de55d58
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse I owe Ada three coins.
+  (info) I: PRON
+  (info) owe: V
+  (info) Ada: NAME
+  (info) three: NUM
+  (info) coins: N
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada
+> I paid Ada three coins.
+Cara: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I paid Ada three coins.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: c44618058a60eac1
+  deeds: none
+  open_question: none
+  delivered_parts: 80:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Man(Ada)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse I paid Ada three coins.
+  (info) I: PRON
+  (info) paid: V V
+  (info) Ada: NAME
+  (info) three: NUM
+  (info) coins: N
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada

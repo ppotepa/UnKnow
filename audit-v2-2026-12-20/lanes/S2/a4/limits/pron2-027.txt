@@ -1,0 +1,47 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> I bought some bread.
+Wina: No, I don't think so.
+> Good morning.
+Wina: Hello.
+> Is it fresh?
+Wina: Ask the clerk.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Is it fresh?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+  choice: direct, Ordinary, graph -, anchor None, attention 46, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+  decision_meaning: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+  worded_text: Ask the clerk.
+  input_fingerprint: 78fd47b285231377
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Request Some(Ask)
+  stage.text: Ask the clerk.

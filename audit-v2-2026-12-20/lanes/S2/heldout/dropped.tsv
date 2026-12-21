@@ -1,0 +1,711 @@
+family	view	candidate	reason	count
+Care	Aid	help topic=person	selectional/type mismatch: help role topic is goods, pool person not allowed	1
+Care	Aid	help topic=being	selectional/type mismatch: help role topic is goods, pool being not allowed	1
+Care	Aid	help topic=made	selectional/type mismatch: help role topic is goods, pool made not allowed	1
+Care	Aid	help topic=food	selectional/type mismatch: help role topic is goods, pool food not allowed	1
+Care	Aid	help topic=sound	selectional/type mismatch: help role topic is goods, pool sound not allowed	1
+Care	Aid	help topic=matter	selectional/type mismatch: help role topic is goods, pool matter not allowed	1
+Care	Aid	help topic=place	selectional/type mismatch: help role topic is goods, pool place not allowed	1
+Care	Aid	help topic=money	selectional/type mismatch: help role topic is goods, pool money not allowed	1
+Movement	Arrive	arrive goal=person	selectional/type mismatch: arrive role goal is place, pool person not allowed	1
+Movement	Arrive	arrive goal=being	selectional/type mismatch: arrive role goal is place, pool being not allowed	1
+Movement	Arrive	arrive goal=goods	selectional/type mismatch: arrive role goal is place, pool goods not allowed	1
+Movement	Arrive	arrive goal=made	selectional/type mismatch: arrive role goal is place, pool made not allowed	1
+Movement	Arrive	arrive goal=food	selectional/type mismatch: arrive role goal is place, pool food not allowed	1
+Movement	Arrive	arrive goal=sound	selectional/type mismatch: arrive role goal is place, pool sound not allowed	1
+Movement	Arrive	arrive goal=matter	selectional/type mismatch: arrive role goal is place, pool matter not allowed	1
+Movement	Arrive	arrive goal=money	selectional/type mismatch: arrive role goal is place, pool money not allowed	1
+Speech	Ask	ask topic=person	selectional/type mismatch: ask role topic is matter, pool person not allowed	1
+Speech	Ask	ask topic=being	selectional/type mismatch: ask role topic is matter, pool being not allowed	1
+Speech	Ask	ask topic=goods	selectional/type mismatch: ask role topic is matter, pool goods not allowed	1
+Speech	Ask	ask topic=made	selectional/type mismatch: ask role topic is matter, pool made not allowed	1
+Speech	Ask	ask topic=food	selectional/type mismatch: ask role topic is matter, pool food not allowed	1
+Speech	Ask	ask topic=sound	selectional/type mismatch: ask role topic is matter, pool sound not allowed	1
+Speech	Ask	ask topic=place	selectional/type mismatch: ask role topic is matter, pool place not allowed	1
+Speech	Ask	ask topic=money	selectional/type mismatch: ask role topic is matter, pool money not allowed	1
+Conflict	Attack	attack patient=goods	selectional/type mismatch: attack role patient is being, pool goods not allowed	1
+Conflict	Attack	attack patient=made	selectional/type mismatch: attack role patient is being, pool made not allowed	1
+Conflict	Attack	attack patient=food	selectional/type mismatch: attack role patient is being, pool food not allowed	1
+Conflict	Attack	attack patient=sound	selectional/type mismatch: attack role patient is being, pool sound not allowed	1
+Conflict	Attack	attack patient=matter	selectional/type mismatch: attack role patient is being, pool matter not allowed	1
+Conflict	Attack	attack patient=place	selectional/type mismatch: attack role patient is being, pool place not allowed	1
+Conflict	Attack	attack patient=money	selectional/type mismatch: attack role patient is being, pool money not allowed	1
+Transfer	Borrow	borrow theme=person	selectional/type mismatch: borrow role theme is goods, pool person not allowed	1
+Transfer	Borrow	borrow theme=being	selectional/type mismatch: borrow role theme is goods, pool being not allowed	1
+Transfer	Borrow	borrow theme=made	selectional/type mismatch: borrow role theme is goods, pool made not allowed	1
+Transfer	Borrow	borrow theme=food	selectional/type mismatch: borrow role theme is goods, pool food not allowed	1
+Transfer	Borrow	borrow theme=sound	selectional/type mismatch: borrow role theme is goods, pool sound not allowed	1
+Transfer	Borrow	borrow theme=matter	selectional/type mismatch: borrow role theme is goods, pool matter not allowed	1
+Transfer	Borrow	borrow theme=place	selectional/type mismatch: borrow role theme is goods, pool place not allowed	1
+Transfer	Borrow	borrow theme=money	selectional/type mismatch: borrow role theme is goods, pool money not allowed	1
+Handling	Bring	bring theme=person	selectional/type mismatch: bring role theme is goods, pool person not allowed	1
+Handling	Bring	bring theme=being	selectional/type mismatch: bring role theme is goods, pool being not allowed	1
+Handling	Bring	bring theme=made	selectional/type mismatch: bring role theme is goods, pool made not allowed	1
+Handling	Bring	bring theme=food	selectional/type mismatch: bring role theme is goods, pool food not allowed	1
+Handling	Bring	bring theme=sound	selectional/type mismatch: bring role theme is goods, pool sound not allowed	1
+Handling	Bring	bring theme=matter	selectional/type mismatch: bring role theme is goods, pool matter not allowed	1
+Handling	Bring	bring theme=place	selectional/type mismatch: bring role theme is goods, pool place not allowed	1
+Handling	Bring	bring theme=money	selectional/type mismatch: bring role theme is goods, pool money not allowed	1
+Production	Build	build theme=person	selectional/type mismatch: build role theme is goods, pool person not allowed	1
+Production	Build	build theme=being	selectional/type mismatch: build role theme is goods, pool being not allowed	1
+Production	Build	build theme=goods	selectional/type mismatch: build role theme is goods, pool goods not allowed	1
+Production	Build	build theme=food	selectional/type mismatch: build role theme is goods, pool food not allowed	1
+Production	Build	build theme=sound	selectional/type mismatch: build role theme is goods, pool sound not allowed	1
+Production	Build	build theme=matter	selectional/type mismatch: build role theme is goods, pool matter not allowed	1
+Production	Build	build theme=place	selectional/type mismatch: build role theme is goods, pool place not allowed	1
+Production	Build	build theme=money	selectional/type mismatch: build role theme is goods, pool money not allowed	1
+Exchange	Buy	buy theme=person	selectional/type mismatch: buy role theme is goods, pool person not allowed	1
+Exchange	Buy	buy theme=being	selectional/type mismatch: buy role theme is goods, pool being not allowed	1
+Exchange	Buy	buy theme=made	selectional/type mismatch: buy role theme is goods, pool made not allowed	1
+Exchange	Buy	buy theme=food	selectional/type mismatch: buy role theme is goods, pool food not allowed	1
+Exchange	Buy	buy theme=sound	selectional/type mismatch: buy role theme is goods, pool sound not allowed	1
+Exchange	Buy	buy theme=matter	selectional/type mismatch: buy role theme is goods, pool matter not allowed	1
+Exchange	Buy	buy theme=place	selectional/type mismatch: buy role theme is goods, pool place not allowed	1
+Exchange	Buy	buy theme=money	selectional/type mismatch: buy role theme is goods, pool money not allowed	1
+Exchange	Buy	purchase theme=person	selectional/type mismatch: purchase role theme is goods, pool person not allowed	1
+Exchange	Buy	purchase theme=being	selectional/type mismatch: purchase role theme is goods, pool being not allowed	1
+Exchange	Buy	purchase theme=made	selectional/type mismatch: purchase role theme is goods, pool made not allowed	1
+Exchange	Buy	purchase theme=food	selectional/type mismatch: purchase role theme is goods, pool food not allowed	1
+Exchange	Buy	purchase theme=sound	selectional/type mismatch: purchase role theme is goods, pool sound not allowed	1
+Exchange	Buy	purchase theme=matter	selectional/type mismatch: purchase role theme is goods, pool matter not allowed	1
+Exchange	Buy	purchase theme=place	selectional/type mismatch: purchase role theme is goods, pool place not allowed	1
+Exchange	Buy	purchase theme=money	selectional/type mismatch: purchase role theme is goods, pool money not allowed	1
+Movement	Come	come goal=person	selectional/type mismatch: come role goal is place, pool person not allowed	1
+Movement	Come	come goal=being	selectional/type mismatch: come role goal is place, pool being not allowed	1
+Movement	Come	come goal=goods	selectional/type mismatch: come role goal is place, pool goods not allowed	1
+Movement	Come	come goal=made	selectional/type mismatch: come role goal is place, pool made not allowed	1
+Movement	Come	come goal=food	selectional/type mismatch: come role goal is place, pool food not allowed	1
+Movement	Come	come goal=sound	selectional/type mismatch: come role goal is place, pool sound not allowed	1
+Movement	Come	come goal=matter	selectional/type mismatch: come role goal is place, pool matter not allowed	1
+Movement	Come	come goal=money	selectional/type mismatch: come role goal is place, pool money not allowed	1
+Care	Eat	eat theme=person	selectional/type mismatch: eat role theme is goods, pool person not allowed	1
+Care	Eat	eat theme=being	selectional/type mismatch: eat role theme is goods, pool being not allowed	1
+Care	Eat	eat theme=goods	selectional/type mismatch: eat role theme is goods, pool goods not allowed	1
+Care	Eat	eat theme=made	selectional/type mismatch: eat role theme is goods, pool made not allowed	1
+Care	Eat	eat theme=sound	selectional/type mismatch: eat role theme is goods, pool sound not allowed	1
+Care	Eat	eat theme=matter	selectional/type mismatch: eat role theme is goods, pool matter not allowed	1
+Care	Eat	eat theme=place	selectional/type mismatch: eat role theme is goods, pool place not allowed	1
+Care	Eat	eat theme=money	selectional/type mismatch: eat role theme is goods, pool money not allowed	1
+Conflict	Fight	fight patient=goods	selectional/type mismatch: fight role patient is being, pool goods not allowed	1
+Conflict	Fight	fight patient=made	selectional/type mismatch: fight role patient is being, pool made not allowed	1
+Conflict	Fight	fight patient=food	selectional/type mismatch: fight role patient is being, pool food not allowed	1
+Conflict	Fight	fight patient=sound	selectional/type mismatch: fight role patient is being, pool sound not allowed	1
+Conflict	Fight	fight patient=matter	selectional/type mismatch: fight role patient is being, pool matter not allowed	1
+Conflict	Fight	fight patient=place	selectional/type mismatch: fight role patient is being, pool place not allowed	1
+Conflict	Fight	fight patient=money	selectional/type mismatch: fight role patient is being, pool money not allowed	1
+Handling	Find	find theme=person	selectional/type mismatch: find role theme is goods, pool person not allowed	1
+Handling	Find	find theme=being	selectional/type mismatch: find role theme is goods, pool being not allowed	1
+Handling	Find	find theme=made	selectional/type mismatch: find role theme is goods, pool made not allowed	1
+Handling	Find	find theme=food	selectional/type mismatch: find role theme is goods, pool food not allowed	1
+Handling	Find	find theme=sound	selectional/type mismatch: find role theme is goods, pool sound not allowed	1
+Handling	Find	find theme=matter	selectional/type mismatch: find role theme is goods, pool matter not allowed	1
+Handling	Find	find theme=place	selectional/type mismatch: find role theme is goods, pool place not allowed	1
+Handling	Find	find theme=money	selectional/type mismatch: find role theme is goods, pool money not allowed	1
+Transfer	Give	give theme=person	selectional/type mismatch: give role theme is goods, pool person not allowed	1
+Transfer	Give	give theme=being	selectional/type mismatch: give role theme is goods, pool being not allowed	1
+Transfer	Give	give theme=made	selectional/type mismatch: give role theme is goods, pool made not allowed	1
+Transfer	Give	give theme=food	selectional/type mismatch: give role theme is goods, pool food not allowed	1
+Transfer	Give	give theme=sound	selectional/type mismatch: give role theme is goods, pool sound not allowed	1
+Transfer	Give	give theme=matter	selectional/type mismatch: give role theme is goods, pool matter not allowed	1
+Transfer	Give	give theme=place	selectional/type mismatch: give role theme is goods, pool place not allowed	1
+Transfer	Give	give theme=money	selectional/type mismatch: give role theme is goods, pool money not allowed	1
+Movement	Go	go goal=person	selectional/type mismatch: go role goal is place, pool person not allowed	1
+Movement	Go	go goal=being	selectional/type mismatch: go role goal is place, pool being not allowed	1
+Movement	Go	go goal=goods	selectional/type mismatch: go role goal is place, pool goods not allowed	1
+Movement	Go	go goal=made	selectional/type mismatch: go role goal is place, pool made not allowed	1
+Movement	Go	go goal=food	selectional/type mismatch: go role goal is place, pool food not allowed	1
+Movement	Go	go goal=sound	selectional/type mismatch: go role goal is place, pool sound not allowed	1
+Movement	Go	go goal=matter	selectional/type mismatch: go role goal is place, pool matter not allowed	1
+Movement	Go	go goal=money	selectional/type mismatch: go role goal is place, pool money not allowed	1
+Perception	Hear	hear theme=person	selectional/type mismatch: hear role theme is goods, pool person not allowed	1
+Perception	Hear	hear theme=goods	selectional/type mismatch: hear role theme is goods, pool goods not allowed	1
+Perception	Hear	hear theme=made	selectional/type mismatch: hear role theme is goods, pool made not allowed	1
+Perception	Hear	hear theme=food	selectional/type mismatch: hear role theme is goods, pool food not allowed	1
+Perception	Hear	hear theme=matter	selectional/type mismatch: hear role theme is goods, pool matter not allowed	1
+Perception	Hear	hear theme=place	selectional/type mismatch: hear role theme is goods, pool place not allowed	1
+Perception	Hear	hear theme=money	selectional/type mismatch: hear role theme is goods, pool money not allowed	1
+Perception	Hear	listen theme=person	selectional/type mismatch: listen role theme is goods, pool person not allowed	1
+Perception	Hear	listen theme=being	selectional/type mismatch: listen role theme is goods, pool being not allowed	1
+Perception	Hear	listen theme=goods	selectional/type mismatch: listen role theme is goods, pool goods not allowed	1
+Perception	Hear	listen theme=made	selectional/type mismatch: listen role theme is goods, pool made not allowed	1
+Perception	Hear	listen theme=food	selectional/type mismatch: listen role theme is goods, pool food not allowed	1
+Perception	Hear	listen theme=matter	selectional/type mismatch: listen role theme is goods, pool matter not allowed	1
+Perception	Hear	listen theme=place	selectional/type mismatch: listen role theme is goods, pool place not allowed	1
+Perception	Hear	listen theme=money	selectional/type mismatch: listen role theme is goods, pool money not allowed	1
+Production	Labour	work theme=person	selectional/type mismatch: work role theme is goods, pool person not allowed	1
+Production	Labour	work theme=being	selectional/type mismatch: work role theme is goods, pool being not allowed	1
+Production	Labour	work theme=made	selectional/type mismatch: work role theme is goods, pool made not allowed	1
+Production	Labour	work theme=food	selectional/type mismatch: work role theme is goods, pool food not allowed	1
+Production	Labour	work theme=sound	selectional/type mismatch: work role theme is goods, pool sound not allowed	1
+Production	Labour	work theme=matter	selectional/type mismatch: work role theme is goods, pool matter not allowed	1
+Production	Labour	work theme=place	selectional/type mismatch: work role theme is goods, pool place not allowed	1
+Production	Labour	work theme=money	selectional/type mismatch: work role theme is goods, pool money not allowed	1
+Movement	Leave	leave source=person	selectional/type mismatch: leave role source is place, pool person not allowed	1
+Movement	Leave	leave source=being	selectional/type mismatch: leave role source is place, pool being not allowed	1
+Movement	Leave	leave source=goods	selectional/type mismatch: leave role source is place, pool goods not allowed	1
+Movement	Leave	leave source=made	selectional/type mismatch: leave role source is place, pool made not allowed	1
+Movement	Leave	leave source=food	selectional/type mismatch: leave role source is place, pool food not allowed	1
+Movement	Leave	leave source=sound	selectional/type mismatch: leave role source is place, pool sound not allowed	1
+Movement	Leave	leave source=matter	selectional/type mismatch: leave role source is place, pool matter not allowed	1
+Movement	Leave	leave source=money	selectional/type mismatch: leave role source is place, pool money not allowed	1
+Transfer	Lend	lend theme=person	selectional/type mismatch: lend role theme is goods, pool person not allowed	1
+Transfer	Lend	lend theme=being	selectional/type mismatch: lend role theme is goods, pool being not allowed	1
+Transfer	Lend	lend theme=made	selectional/type mismatch: lend role theme is goods, pool made not allowed	1
+Transfer	Lend	lend theme=food	selectional/type mismatch: lend role theme is goods, pool food not allowed	1
+Transfer	Lend	lend theme=sound	selectional/type mismatch: lend role theme is goods, pool sound not allowed	1
+Transfer	Lend	lend theme=matter	selectional/type mismatch: lend role theme is goods, pool matter not allowed	1
+Transfer	Lend	lend theme=place	selectional/type mismatch: lend role theme is goods, pool place not allowed	1
+Transfer	Lend	lend theme=money	selectional/type mismatch: lend role theme is goods, pool money not allowed	1
+Handling	Lose	lose theme=person	selectional/type mismatch: lose role theme is goods, pool person not allowed	1
+Handling	Lose	lose theme=being	selectional/type mismatch: lose role theme is goods, pool being not allowed	1
+Handling	Lose	lose theme=made	selectional/type mismatch: lose role theme is goods, pool made not allowed	1
+Handling	Lose	lose theme=food	selectional/type mismatch: lose role theme is goods, pool food not allowed	1
+Handling	Lose	lose theme=sound	selectional/type mismatch: lose role theme is goods, pool sound not allowed	1
+Handling	Lose	lose theme=matter	selectional/type mismatch: lose role theme is goods, pool matter not allowed	1
+Handling	Lose	lose theme=place	selectional/type mismatch: lose role theme is goods, pool place not allowed	1
+Handling	Lose	lose theme=money	selectional/type mismatch: lose role theme is goods, pool money not allowed	1
+Production	Make	bake theme=person	selectional/type mismatch: bake role theme is goods, pool person not allowed	1
+Production	Make	bake theme=being	selectional/type mismatch: bake role theme is goods, pool being not allowed	1
+Production	Make	bake theme=made	selectional/type mismatch: bake role theme is goods, pool made not allowed	1
+Production	Make	bake theme=food	selectional/type mismatch: bake role theme is goods, pool food not allowed	1
+Production	Make	bake theme=sound	selectional/type mismatch: bake role theme is goods, pool sound not allowed	1
+Production	Make	bake theme=matter	selectional/type mismatch: bake role theme is goods, pool matter not allowed	1
+Production	Make	bake theme=place	selectional/type mismatch: bake role theme is goods, pool place not allowed	1
+Production	Make	bake theme=money	selectional/type mismatch: bake role theme is goods, pool money not allowed	1
+Production	Make	make theme=person	selectional/type mismatch: make role theme is goods, pool person not allowed	1
+Production	Make	make theme=being	selectional/type mismatch: make role theme is goods, pool being not allowed	1
+Production	Make	make theme=goods	selectional/type mismatch: make role theme is goods, pool goods not allowed	1
+Production	Make	make theme=sound	selectional/type mismatch: make role theme is goods, pool sound not allowed	1
+Production	Make	make theme=matter	selectional/type mismatch: make role theme is goods, pool matter not allowed	1
+Production	Make	make theme=place	selectional/type mismatch: make role theme is goods, pool place not allowed	1
+Production	Make	make theme=money	selectional/type mismatch: make role theme is goods, pool money not allowed	1
+Perception	Meet	meet patient=being	selectional/type mismatch: meet role patient is person, pool being not allowed	1
+Perception	Meet	meet patient=goods	selectional/type mismatch: meet role patient is person, pool goods not allowed	1
+Perception	Meet	meet patient=made	selectional/type mismatch: meet role patient is person, pool made not allowed	1
+Perception	Meet	meet patient=food	selectional/type mismatch: meet role patient is person, pool food not allowed	1
+Perception	Meet	meet patient=sound	selectional/type mismatch: meet role patient is person, pool sound not allowed	1
+Perception	Meet	meet patient=matter	selectional/type mismatch: meet role patient is person, pool matter not allowed	1
+Perception	Meet	meet patient=place	selectional/type mismatch: meet role patient is person, pool place not allowed	1
+Perception	Meet	meet patient=money	selectional/type mismatch: meet role patient is person, pool money not allowed	1
+Handling	Open	open theme=person	selectional/type mismatch: open role theme is goods, pool person not allowed	1
+Handling	Open	open theme=being	selectional/type mismatch: open role theme is goods, pool being not allowed	1
+Handling	Open	open theme=made	selectional/type mismatch: open role theme is goods, pool made not allowed	1
+Handling	Open	open theme=food	selectional/type mismatch: open role theme is goods, pool food not allowed	1
+Handling	Open	open theme=sound	selectional/type mismatch: open role theme is goods, pool sound not allowed	1
+Handling	Open	open theme=matter	selectional/type mismatch: open role theme is goods, pool matter not allowed	1
+Handling	Open	open theme=place	selectional/type mismatch: open role theme is goods, pool place not allowed	1
+Handling	Open	open theme=money	selectional/type mismatch: open role theme is goods, pool money not allowed	1
+Owing	Owe	owe theme=person	selectional/type mismatch: owe role theme is goods, pool person not allowed	1
+Owing	Owe	owe theme=being	selectional/type mismatch: owe role theme is goods, pool being not allowed	1
+Owing	Owe	owe theme=made	selectional/type mismatch: owe role theme is goods, pool made not allowed	1
+Owing	Owe	owe theme=food	selectional/type mismatch: owe role theme is goods, pool food not allowed	1
+Owing	Owe	owe theme=sound	selectional/type mismatch: owe role theme is goods, pool sound not allowed	1
+Owing	Owe	owe theme=matter	selectional/type mismatch: owe role theme is goods, pool matter not allowed	1
+Owing	Owe	owe theme=place	selectional/type mismatch: owe role theme is goods, pool place not allowed	1
+Owing	Owe	owe theme=money	selectional/type mismatch: owe role theme is goods, pool money not allowed	1
+Owing	Pay	pay recipient=person	selectional/type mismatch: pay role recipient is person, pool person not allowed	1
+Owing	Pay	pay recipient=being	selectional/type mismatch: pay role recipient is person, pool being not allowed	1
+Owing	Pay	pay recipient=goods	selectional/type mismatch: pay role recipient is person, pool goods not allowed	1
+Owing	Pay	pay recipient=made	selectional/type mismatch: pay role recipient is person, pool made not allowed	1
+Owing	Pay	pay recipient=food	selectional/type mismatch: pay role recipient is person, pool food not allowed	1
+Owing	Pay	pay recipient=sound	selectional/type mismatch: pay role recipient is person, pool sound not allowed	1
+Owing	Pay	pay recipient=matter	selectional/type mismatch: pay role recipient is person, pool matter not allowed	1
+Owing	Pay	pay recipient=place	selectional/type mismatch: pay role recipient is person, pool place not allowed	1
+Conflict	Quarrel	argue patient=person	selectional/type mismatch: argue role patient is being, pool person not allowed	1
+Conflict	Quarrel	argue patient=being	selectional/type mismatch: argue role patient is being, pool being not allowed	1
+Conflict	Quarrel	argue patient=goods	selectional/type mismatch: argue role patient is being, pool goods not allowed	1
+Conflict	Quarrel	argue patient=made	selectional/type mismatch: argue role patient is being, pool made not allowed	1
+Conflict	Quarrel	argue patient=food	selectional/type mismatch: argue role patient is being, pool food not allowed	1
+Conflict	Quarrel	argue patient=sound	selectional/type mismatch: argue role patient is being, pool sound not allowed	1
+Conflict	Quarrel	argue patient=place	selectional/type mismatch: argue role patient is being, pool place not allowed	1
+Conflict	Quarrel	argue patient=money	selectional/type mismatch: argue role patient is being, pool money not allowed	1
+Conflict	Quarrel	quarrel patient=person	selectional/type mismatch: quarrel role patient is being, pool person not allowed	1
+Conflict	Quarrel	quarrel patient=being	selectional/type mismatch: quarrel role patient is being, pool being not allowed	1
+Conflict	Quarrel	quarrel patient=goods	selectional/type mismatch: quarrel role patient is being, pool goods not allowed	1
+Conflict	Quarrel	quarrel patient=made	selectional/type mismatch: quarrel role patient is being, pool made not allowed	1
+Conflict	Quarrel	quarrel patient=food	selectional/type mismatch: quarrel role patient is being, pool food not allowed	1
+Conflict	Quarrel	quarrel patient=sound	selectional/type mismatch: quarrel role patient is being, pool sound not allowed	1
+Conflict	Quarrel	quarrel patient=place	selectional/type mismatch: quarrel role patient is being, pool place not allowed	1
+Conflict	Quarrel	quarrel patient=money	selectional/type mismatch: quarrel role patient is being, pool money not allowed	1
+Speech	Say	say topic=person	selectional/type mismatch: say role topic is matter, pool person not allowed	1
+Speech	Say	say topic=being	selectional/type mismatch: say role topic is matter, pool being not allowed	1
+Speech	Say	say topic=goods	selectional/type mismatch: say role topic is matter, pool goods not allowed	1
+Speech	Say	say topic=made	selectional/type mismatch: say role topic is matter, pool made not allowed	1
+Speech	Say	say topic=food	selectional/type mismatch: say role topic is matter, pool food not allowed	1
+Speech	Say	say topic=sound	selectional/type mismatch: say role topic is matter, pool sound not allowed	1
+Speech	Say	say topic=place	selectional/type mismatch: say role topic is matter, pool place not allowed	1
+Speech	Say	say topic=money	selectional/type mismatch: say role topic is matter, pool money not allowed	1
+Perception	See	see theme=person	selectional/type mismatch: see role theme is goods, pool person not allowed	1
+Perception	See	see theme=goods	selectional/type mismatch: see role theme is goods, pool goods not allowed	1
+Perception	See	see theme=made	selectional/type mismatch: see role theme is goods, pool made not allowed	1
+Perception	See	see theme=food	selectional/type mismatch: see role theme is goods, pool food not allowed	1
+Perception	See	see theme=matter	selectional/type mismatch: see role theme is goods, pool matter not allowed	1
+Perception	See	see theme=place	selectional/type mismatch: see role theme is goods, pool place not allowed	1
+Perception	See	see theme=money	selectional/type mismatch: see role theme is goods, pool money not allowed	1
+Perception	See	watch theme=person	selectional/type mismatch: watch role theme is goods, pool person not allowed	1
+Perception	See	watch theme=goods	selectional/type mismatch: watch role theme is goods, pool goods not allowed	1
+Perception	See	watch theme=made	selectional/type mismatch: watch role theme is goods, pool made not allowed	1
+Perception	See	watch theme=food	selectional/type mismatch: watch role theme is goods, pool food not allowed	1
+Perception	See	watch theme=sound	selectional/type mismatch: watch role theme is goods, pool sound not allowed	1
+Perception	See	watch theme=matter	selectional/type mismatch: watch role theme is goods, pool matter not allowed	1
+Perception	See	watch theme=place	selectional/type mismatch: watch role theme is goods, pool place not allowed	1
+Perception	See	watch theme=money	selectional/type mismatch: watch role theme is goods, pool money not allowed	1
+Exchange	Sell	sell theme=person	selectional/type mismatch: sell role theme is goods, pool person not allowed	1
+Exchange	Sell	sell theme=being	selectional/type mismatch: sell role theme is goods, pool being not allowed	1
+Exchange	Sell	sell theme=made	selectional/type mismatch: sell role theme is goods, pool made not allowed	1
+Exchange	Sell	sell theme=food	selectional/type mismatch: sell role theme is goods, pool food not allowed	1
+Exchange	Sell	sell theme=sound	selectional/type mismatch: sell role theme is goods, pool sound not allowed	1
+Exchange	Sell	sell theme=matter	selectional/type mismatch: sell role theme is goods, pool matter not allowed	1
+Exchange	Sell	sell theme=place	selectional/type mismatch: sell role theme is goods, pool place not allowed	1
+Exchange	Sell	sell theme=money	selectional/type mismatch: sell role theme is goods, pool money not allowed	1
+Care	Sleep	sleep place=person	selectional/type mismatch: sleep role place is place, pool person not allowed	1
+Care	Sleep	sleep place=being	selectional/type mismatch: sleep role place is place, pool being not allowed	1
+Care	Sleep	sleep place=goods	selectional/type mismatch: sleep role place is place, pool goods not allowed	1
+Care	Sleep	sleep place=made	selectional/type mismatch: sleep role place is place, pool made not allowed	1
+Care	Sleep	sleep place=food	selectional/type mismatch: sleep role place is place, pool food not allowed	1
+Care	Sleep	sleep place=sound	selectional/type mismatch: sleep role place is place, pool sound not allowed	1
+Care	Sleep	sleep place=matter	selectional/type mismatch: sleep role place is place, pool matter not allowed	1
+Care	Sleep	sleep place=money	selectional/type mismatch: sleep role place is place, pool money not allowed	1
+Handling	Steal	steal theme=person	selectional/type mismatch: steal role theme is goods, pool person not allowed	1
+Handling	Steal	steal theme=being	selectional/type mismatch: steal role theme is goods, pool being not allowed	1
+Handling	Steal	steal theme=made	selectional/type mismatch: steal role theme is goods, pool made not allowed	1
+Handling	Steal	steal theme=food	selectional/type mismatch: steal role theme is goods, pool food not allowed	1
+Handling	Steal	steal theme=sound	selectional/type mismatch: steal role theme is goods, pool sound not allowed	1
+Handling	Steal	steal theme=matter	selectional/type mismatch: steal role theme is goods, pool matter not allowed	1
+Handling	Steal	steal theme=place	selectional/type mismatch: steal role theme is goods, pool place not allowed	1
+Handling	Steal	steal theme=money	selectional/type mismatch: steal role theme is goods, pool money not allowed	1
+Handling	Store	put theme=person	selectional/type mismatch: put role theme is goods, pool person not allowed	1
+Handling	Store	put theme=being	selectional/type mismatch: put role theme is goods, pool being not allowed	1
+Handling	Store	put theme=made	selectional/type mismatch: put role theme is goods, pool made not allowed	1
+Handling	Store	put theme=food	selectional/type mismatch: put role theme is goods, pool food not allowed	1
+Handling	Store	put theme=sound	selectional/type mismatch: put role theme is goods, pool sound not allowed	1
+Handling	Store	put theme=matter	selectional/type mismatch: put role theme is goods, pool matter not allowed	1
+Handling	Store	put theme=place	selectional/type mismatch: put role theme is goods, pool place not allowed	1
+Handling	Store	put theme=money	selectional/type mismatch: put role theme is goods, pool money not allowed	1
+Handling	Store	store theme=person	selectional/type mismatch: store role theme is goods, pool person not allowed	1
+Handling	Store	store theme=being	selectional/type mismatch: store role theme is goods, pool being not allowed	1
+Handling	Store	store theme=made	selectional/type mismatch: store role theme is goods, pool made not allowed	1
+Handling	Store	store theme=food	selectional/type mismatch: store role theme is goods, pool food not allowed	1
+Handling	Store	store theme=sound	selectional/type mismatch: store role theme is goods, pool sound not allowed	1
+Handling	Store	store theme=matter	selectional/type mismatch: store role theme is goods, pool matter not allowed	1
+Handling	Store	store theme=place	selectional/type mismatch: store role theme is goods, pool place not allowed	1
+Handling	Store	store theme=money	selectional/type mismatch: store role theme is goods, pool money not allowed	1
+Handling	Take	take theme=person	selectional/type mismatch: take role theme is goods, pool person not allowed	1
+Handling	Take	take theme=being	selectional/type mismatch: take role theme is goods, pool being not allowed	1
+Handling	Take	take theme=made	selectional/type mismatch: take role theme is goods, pool made not allowed	1
+Handling	Take	take theme=food	selectional/type mismatch: take role theme is goods, pool food not allowed	1
+Handling	Take	take theme=sound	selectional/type mismatch: take role theme is goods, pool sound not allowed	1
+Handling	Take	take theme=matter	selectional/type mismatch: take role theme is goods, pool matter not allowed	1
+Handling	Take	take theme=place	selectional/type mismatch: take role theme is goods, pool place not allowed	1
+Handling	Take	take theme=money	selectional/type mismatch: take role theme is goods, pool money not allowed	1
+Perception	Talk	speak topic=person	selectional/type mismatch: speak role topic is goods, pool person not allowed	1
+Perception	Talk	speak topic=being	selectional/type mismatch: speak role topic is goods, pool being not allowed	1
+Perception	Talk	speak topic=goods	selectional/type mismatch: speak role topic is goods, pool goods not allowed	1
+Perception	Talk	speak topic=made	selectional/type mismatch: speak role topic is goods, pool made not allowed	1
+Perception	Talk	speak topic=food	selectional/type mismatch: speak role topic is goods, pool food not allowed	1
+Perception	Talk	speak topic=sound	selectional/type mismatch: speak role topic is goods, pool sound not allowed	1
+Perception	Talk	speak topic=place	selectional/type mismatch: speak role topic is goods, pool place not allowed	1
+Perception	Talk	speak topic=money	selectional/type mismatch: speak role topic is goods, pool money not allowed	1
+Perception	Talk	talk topic=person	selectional/type mismatch: talk role topic is goods, pool person not allowed	1
+Perception	Talk	talk topic=being	selectional/type mismatch: talk role topic is goods, pool being not allowed	1
+Perception	Talk	talk topic=goods	selectional/type mismatch: talk role topic is goods, pool goods not allowed	1
+Perception	Talk	talk topic=made	selectional/type mismatch: talk role topic is goods, pool made not allowed	1
+Perception	Talk	talk topic=food	selectional/type mismatch: talk role topic is goods, pool food not allowed	1
+Perception	Talk	talk topic=sound	selectional/type mismatch: talk role topic is goods, pool sound not allowed	1
+Perception	Talk	talk topic=place	selectional/type mismatch: talk role topic is goods, pool place not allowed	1
+Perception	Talk	talk topic=money	selectional/type mismatch: talk role topic is goods, pool money not allowed	1
+Speech	Tell	tell topic=person	selectional/type mismatch: tell role topic is matter, pool person not allowed	1
+Speech	Tell	tell topic=being	selectional/type mismatch: tell role topic is matter, pool being not allowed	1
+Speech	Tell	tell topic=goods	selectional/type mismatch: tell role topic is matter, pool goods not allowed	1
+Speech	Tell	tell topic=made	selectional/type mismatch: tell role topic is matter, pool made not allowed	1
+Speech	Tell	tell topic=food	selectional/type mismatch: tell role topic is matter, pool food not allowed	1
+Speech	Tell	tell topic=sound	selectional/type mismatch: tell role topic is matter, pool sound not allowed	1
+Speech	Tell	tell topic=place	selectional/type mismatch: tell role topic is matter, pool place not allowed	1
+Speech	Tell	tell topic=money	selectional/type mismatch: tell role topic is matter, pool money not allowed	1
+Care	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	60
+Care	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Care	cell	hypothesis / word order or synonym	no legal proposition in the data fits this cell	1
+Care	cell	hypothesis / word order or synonym	no synonym in data for eat	12
+Care	cell	hypothesis / word order or synonym	no synonym in data for help	24
+Care	cell	hypothesis / word order or synonym	no synonym in data for sleep	24
+Care	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Care	cell	negation / real ambiguity	view Aid gives a person one role only	24
+Care	cell	negation / real ambiguity	view Eat gives a person one role only	12
+Care	cell	negation / real ambiguity	view Sleep gives a person one role only	24
+Care	cell	negation / word order or synonym	no legal proposition in the data fits this cell	1
+Care	cell	negation / word order or synonym	no synonym in data for eat	12
+Care	cell	negation / word order or synonym	no synonym in data for help	24
+Care	cell	negation / word order or synonym	no synonym in data for sleep	24
+Care	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Care	cell	question / real ambiguity	view Aid gives a person one role only	24
+Care	cell	question / real ambiguity	view Eat gives a person one role only	12
+Care	cell	question / real ambiguity	view Sleep gives a person one role only	24
+Care	cell	question / word order or synonym	no legal proposition in the data fits this cell	1
+Care	cell	question / word order or synonym	no synonym in data for eat	12
+Care	cell	question / word order or synonym	no synonym in data for help	24
+Care	cell	question / word order or synonym	no synonym in data for sleep	24
+Care	cell	relation / argument	no legal proposition in the data fits this cell	1
+Care	cell	relation / argument	relation: the view has no attachment in data	60
+Care	cell	relation / context	context variant needs a goods object	36
+Care	cell	relation / context	no legal proposition in the data fits this cell	1
+Care	cell	relation / context	relation: the view has no attachment in data	24
+Care	cell	relation / person	no legal proposition in the data fits this cell	1
+Care	cell	relation / person	relation: the view has no attachment in data	60
+Care	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Care	cell	relation / real ambiguity	view Aid gives a person one role only	24
+Care	cell	relation / real ambiguity	view Eat gives a person one role only	12
+Care	cell	relation / real ambiguity	view Sleep gives a person one role only	24
+Care	cell	relation / tense	no legal proposition in the data fits this cell	1
+Care	cell	relation / tense	relation: the view has no attachment in data	60
+Care	cell	relation / word order or synonym	no legal proposition in the data fits this cell	1
+Care	cell	relation / word order or synonym	no synonym in data for eat	12
+Care	cell	relation / word order or synonym	no synonym in data for help	24
+Care	cell	relation / word order or synonym	no synonym in data for sleep	24
+Care	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	60
+Care	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Care	cell	repair / word order or synonym	no legal proposition in the data fits this cell	1
+Care	cell	repair / word order or synonym	no synonym in data for eat	12
+Care	cell	repair / word order or synonym	no synonym in data for help	24
+Care	cell	repair / word order or synonym	no synonym in data for sleep	24
+Conflict	cell	hypothesis / context	context variant needs a goods object	816
+Conflict	cell	hypothesis / context	no legal proposition in the data fits this cell	1
+Conflict	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	816
+Conflict	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Conflict	cell	negation / context	context variant needs a goods object	816
+Conflict	cell	negation / context	no legal proposition in the data fits this cell	1
+Conflict	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Conflict	cell	negation / real ambiguity	view Attack gives a person one role only	48
+Conflict	cell	negation / real ambiguity	view Fight gives a person one role only	48
+Conflict	cell	negation / real ambiguity	view already lists an attachment for this cell	696
+Conflict	cell	negation / real ambiguity	with + person is listed for this view: not ambiguous	24
+Conflict	cell	question / context	context variant needs a goods object	816
+Conflict	cell	question / context	no legal proposition in the data fits this cell	1
+Conflict	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Conflict	cell	question / real ambiguity	view Attack gives a person one role only	48
+Conflict	cell	question / real ambiguity	view Fight gives a person one role only	48
+Conflict	cell	question / real ambiguity	view already lists an attachment for this cell	696
+Conflict	cell	question / real ambiguity	with + person is listed for this view: not ambiguous	24
+Conflict	cell	question / word order or synonym	no synonym in data for argue	84
+Conflict	cell	question / word order or synonym	no synonym in data for attack	321
+Conflict	cell	question / word order or synonym	no synonym in data for fight	324
+Conflict	cell	relation / context	context variant needs a goods object	816
+Conflict	cell	relation / context	no legal proposition in the data fits this cell	1
+Conflict	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Conflict	cell	relation / real ambiguity	view Attack gives a person one role only	48
+Conflict	cell	relation / real ambiguity	view Fight gives a person one role only	48
+Conflict	cell	relation / real ambiguity	view already lists an attachment for this cell	696
+Conflict	cell	relation / real ambiguity	with + person is listed for this view: not ambiguous	24
+Conflict	cell	repair / context	context variant needs a goods object	816
+Conflict	cell	repair / context	no legal proposition in the data fits this cell	1
+Conflict	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	816
+Conflict	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Exchange	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	504
+Exchange	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Exchange	cell	negation / real ambiguity	view already lists an attachment for this cell	1
+Exchange	cell	question / real ambiguity	view already lists an attachment for this cell	2
+Exchange	cell	relation / real ambiguity	view already lists an attachment for this cell	1
+Exchange	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	504
+Exchange	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Handling	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	528
+Handling	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Handling	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Handling	cell	negation / real ambiguity	view Bring gives a person one role only	24
+Handling	cell	negation / real ambiguity	view Find gives a person one role only	24
+Handling	cell	negation / real ambiguity	view Lose gives a person one role only	24
+Handling	cell	negation / real ambiguity	view Open gives a person one role only	24
+Handling	cell	negation / real ambiguity	view Steal gives a person one role only	24
+Handling	cell	negation / real ambiguity	view Store gives a person one role only	48
+Handling	cell	negation / real ambiguity	view Take gives a person one role only	24
+Handling	cell	negation / real ambiguity	view already lists an attachment for this cell	336
+Handling	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Handling	cell	question / real ambiguity	view Bring gives a person one role only	24
+Handling	cell	question / real ambiguity	view Find gives a person one role only	24
+Handling	cell	question / real ambiguity	view Lose gives a person one role only	24
+Handling	cell	question / real ambiguity	view Open gives a person one role only	24
+Handling	cell	question / real ambiguity	view Steal gives a person one role only	24
+Handling	cell	question / real ambiguity	view Store gives a person one role only	48
+Handling	cell	question / real ambiguity	view Take gives a person one role only	24
+Handling	cell	question / real ambiguity	view already lists an attachment for this cell	336
+Handling	cell	question / word order or synonym	no synonym in data for bring	69
+Handling	cell	question / word order or synonym	no synonym in data for find	72
+Handling	cell	question / word order or synonym	no synonym in data for lose	72
+Handling	cell	question / word order or synonym	no synonym in data for open	24
+Handling	cell	question / word order or synonym	no synonym in data for put	72
+Handling	cell	question / word order or synonym	no synonym in data for steal	72
+Handling	cell	relation / argument	relation: the view has no attachment in data	1
+Handling	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Handling	cell	relation / real ambiguity	view Bring gives a person one role only	24
+Handling	cell	relation / real ambiguity	view Find gives a person one role only	24
+Handling	cell	relation / real ambiguity	view Lose gives a person one role only	24
+Handling	cell	relation / real ambiguity	view Open gives a person one role only	24
+Handling	cell	relation / real ambiguity	view Steal gives a person one role only	24
+Handling	cell	relation / real ambiguity	view Store gives a person one role only	48
+Handling	cell	relation / real ambiguity	view Take gives a person one role only	24
+Handling	cell	relation / real ambiguity	view already lists an attachment for this cell	336
+Handling	cell	relation / word order or synonym	relation: the view has no attachment in data	1
+Handling	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	528
+Handling	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Movement	cell	hypothesis / context	context variant needs a goods object	168
+Movement	cell	hypothesis / context	no legal proposition in the data fits this cell	1
+Movement	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	168
+Movement	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Movement	cell	hypothesis / word order or synonym	no legal proposition in the data fits this cell	1
+Movement	cell	hypothesis / word order or synonym	no synonym in data for arrive	24
+Movement	cell	hypothesis / word order or synonym	no synonym in data for come	60
+Movement	cell	hypothesis / word order or synonym	no synonym in data for go	60
+Movement	cell	hypothesis / word order or synonym	no synonym in data for leave	24
+Movement	cell	negation / context	context variant needs a goods object	168
+Movement	cell	negation / context	no legal proposition in the data fits this cell	1
+Movement	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Movement	cell	negation / real ambiguity	view Arrive gives a person one role only	24
+Movement	cell	negation / real ambiguity	view Come gives a person one role only	24
+Movement	cell	negation / real ambiguity	view Go gives a person one role only	24
+Movement	cell	negation / real ambiguity	view Leave gives a person one role only	24
+Movement	cell	negation / real ambiguity	view already lists an attachment for this cell	72
+Movement	cell	negation / word order or synonym	no legal proposition in the data fits this cell	1
+Movement	cell	negation / word order or synonym	no synonym in data for arrive	24
+Movement	cell	negation / word order or synonym	no synonym in data for come	60
+Movement	cell	negation / word order or synonym	no synonym in data for go	60
+Movement	cell	negation / word order or synonym	no synonym in data for leave	24
+Movement	cell	question / context	context variant needs a goods object	168
+Movement	cell	question / context	no legal proposition in the data fits this cell	1
+Movement	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Movement	cell	question / real ambiguity	view Arrive gives a person one role only	24
+Movement	cell	question / real ambiguity	view Come gives a person one role only	24
+Movement	cell	question / real ambiguity	view Go gives a person one role only	24
+Movement	cell	question / real ambiguity	view Leave gives a person one role only	24
+Movement	cell	question / real ambiguity	view already lists an attachment for this cell	72
+Movement	cell	question / word order or synonym	no legal proposition in the data fits this cell	1
+Movement	cell	question / word order or synonym	no synonym in data for arrive	24
+Movement	cell	question / word order or synonym	no synonym in data for come	60
+Movement	cell	question / word order or synonym	no synonym in data for go	60
+Movement	cell	question / word order or synonym	no synonym in data for leave	24
+Movement	cell	relation / argument	relation: the view has no attachment in data	1
+Movement	cell	relation / context	context variant needs a goods object	168
+Movement	cell	relation / context	no legal proposition in the data fits this cell	1
+Movement	cell	relation / person	relation: the view has no attachment in data	22
+Movement	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Movement	cell	relation / real ambiguity	view Arrive gives a person one role only	24
+Movement	cell	relation / real ambiguity	view Come gives a person one role only	24
+Movement	cell	relation / real ambiguity	view Go gives a person one role only	24
+Movement	cell	relation / real ambiguity	view Leave gives a person one role only	24
+Movement	cell	relation / real ambiguity	view already lists an attachment for this cell	72
+Movement	cell	relation / tense	relation: the view has no attachment in data	1
+Movement	cell	relation / word order or synonym	no legal proposition in the data fits this cell	1
+Movement	cell	relation / word order or synonym	no synonym in data for arrive	24
+Movement	cell	relation / word order or synonym	no synonym in data for come	60
+Movement	cell	relation / word order or synonym	no synonym in data for go	60
+Movement	cell	relation / word order or synonym	no synonym in data for leave	24
+Movement	cell	repair / context	context variant needs a goods object	168
+Movement	cell	repair / context	no legal proposition in the data fits this cell	1
+Movement	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	168
+Movement	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Movement	cell	repair / word order or synonym	no legal proposition in the data fits this cell	1
+Movement	cell	repair / word order or synonym	no synonym in data for arrive	24
+Movement	cell	repair / word order or synonym	no synonym in data for come	60
+Movement	cell	repair / word order or synonym	no synonym in data for go	60
+Movement	cell	repair / word order or synonym	no synonym in data for leave	24
+Owing	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	96
+Owing	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Owing	cell	hypothesis / word order or synonym	no legal proposition in the data fits this cell	1
+Owing	cell	hypothesis / word order or synonym	no synonym in data for owe	72
+Owing	cell	hypothesis / word order or synonym	no synonym in data for pay	24
+Owing	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Owing	cell	negation / real ambiguity	view Owe gives a person one role only	24
+Owing	cell	negation / real ambiguity	view Pay gives a person one role only	12
+Owing	cell	negation / real ambiguity	view already lists an attachment for this cell	60
+Owing	cell	negation / word order or synonym	no legal proposition in the data fits this cell	1
+Owing	cell	negation / word order or synonym	no synonym in data for owe	72
+Owing	cell	negation / word order or synonym	no synonym in data for pay	24
+Owing	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Owing	cell	question / real ambiguity	view Owe gives a person one role only	24
+Owing	cell	question / real ambiguity	view Pay gives a person one role only	12
+Owing	cell	question / real ambiguity	view already lists an attachment for this cell	60
+Owing	cell	question / word order or synonym	no legal proposition in the data fits this cell	1
+Owing	cell	question / word order or synonym	no synonym in data for owe	72
+Owing	cell	question / word order or synonym	no synonym in data for pay	24
+Owing	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Owing	cell	relation / real ambiguity	view Owe gives a person one role only	24
+Owing	cell	relation / real ambiguity	view Pay gives a person one role only	12
+Owing	cell	relation / real ambiguity	view already lists an attachment for this cell	60
+Owing	cell	relation / tense	relation: the view has no attachment in data	1
+Owing	cell	relation / word order or synonym	no legal proposition in the data fits this cell	1
+Owing	cell	relation / word order or synonym	no synonym in data for owe	72
+Owing	cell	relation / word order or synonym	no synonym in data for pay	24
+Owing	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	96
+Owing	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Owing	cell	repair / word order or synonym	no legal proposition in the data fits this cell	1
+Owing	cell	repair / word order or synonym	no synonym in data for owe	72
+Owing	cell	repair / word order or synonym	no synonym in data for pay	24
+Perception	cell	hypothesis / context	context variant needs a goods object	300
+Perception	cell	hypothesis / context	no legal proposition in the data fits this cell	1
+Perception	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	300
+Perception	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Perception	cell	negation / context	context variant needs a goods object	300
+Perception	cell	negation / context	no legal proposition in the data fits this cell	1
+Perception	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Perception	cell	negation / real ambiguity	view Hear gives a person one role only	36
+Perception	cell	negation / real ambiguity	view See gives a person one role only	36
+Perception	cell	negation / real ambiguity	view already lists an attachment for this cell	168
+Perception	cell	negation / real ambiguity	with + person is listed for this view: not ambiguous	60
+Perception	cell	question / context	context variant needs a goods object	300
+Perception	cell	question / context	no legal proposition in the data fits this cell	1
+Perception	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Perception	cell	question / real ambiguity	view Hear gives a person one role only	36
+Perception	cell	question / real ambiguity	view See gives a person one role only	36
+Perception	cell	question / real ambiguity	view already lists an attachment for this cell	168
+Perception	cell	question / real ambiguity	with + person is listed for this view: not ambiguous	60
+Perception	cell	relation / context	context variant needs a goods object	300
+Perception	cell	relation / context	no legal proposition in the data fits this cell	1
+Perception	cell	relation / person	relation: the view has no attachment in data	33
+Perception	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Perception	cell	relation / real ambiguity	view Hear gives a person one role only	36
+Perception	cell	relation / real ambiguity	view See gives a person one role only	36
+Perception	cell	relation / real ambiguity	view already lists an attachment for this cell	168
+Perception	cell	relation / real ambiguity	with + person is listed for this view: not ambiguous	60
+Perception	cell	relation / tense	relation: the view has no attachment in data	1
+Perception	cell	relation / word order or synonym	no synonym in data for meet	103
+Perception	cell	relation / word order or synonym	no synonym in data for speak	60
+Perception	cell	relation / word order or synonym	no synonym in data for watch	12
+Perception	cell	relation / word order or synonym	relation: the view has no attachment in data	25
+Perception	cell	repair / context	context variant needs a goods object	300
+Perception	cell	repair / context	no legal proposition in the data fits this cell	1
+Perception	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	300
+Perception	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Production	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	270
+Production	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Production	cell	hypothesis / word order or synonym	no legal proposition in the data fits this cell	1
+Production	cell	hypothesis / word order or synonym	no synonym in data for bake	60
+Production	cell	hypothesis / word order or synonym	no synonym in data for build	54
+Production	cell	hypothesis / word order or synonym	no synonym in data for make	84
+Production	cell	hypothesis / word order or synonym	no synonym in data for work	72
+Production	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Production	cell	negation / real ambiguity	view Build gives a person one role only	18
+Production	cell	negation / real ambiguity	view Labour gives a person one role only	24
+Production	cell	negation / real ambiguity	view Make gives a person one role only	54
+Production	cell	negation / real ambiguity	view already lists an attachment for this cell	174
+Production	cell	negation / word order or synonym	no legal proposition in the data fits this cell	1
+Production	cell	negation / word order or synonym	no synonym in data for bake	60
+Production	cell	negation / word order or synonym	no synonym in data for build	54
+Production	cell	negation / word order or synonym	no synonym in data for make	84
+Production	cell	negation / word order or synonym	no synonym in data for work	72
+Production	cell	question / context	context variant needs a goods object	51
+Production	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Production	cell	question / real ambiguity	view Build gives a person one role only	18
+Production	cell	question / real ambiguity	view Labour gives a person one role only	24
+Production	cell	question / real ambiguity	view Make gives a person one role only	54
+Production	cell	question / real ambiguity	view already lists an attachment for this cell	174
+Production	cell	question / word order or synonym	no legal proposition in the data fits this cell	1
+Production	cell	question / word order or synonym	no synonym in data for bake	60
+Production	cell	question / word order or synonym	no synonym in data for build	54
+Production	cell	question / word order or synonym	no synonym in data for make	84
+Production	cell	question / word order or synonym	no synonym in data for work	72
+Production	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Production	cell	relation / real ambiguity	view Build gives a person one role only	18
+Production	cell	relation / real ambiguity	view Labour gives a person one role only	24
+Production	cell	relation / real ambiguity	view Make gives a person one role only	54
+Production	cell	relation / real ambiguity	view already lists an attachment for this cell	174
+Production	cell	relation / tense	relation: the view has no attachment in data	1
+Production	cell	relation / word order or synonym	no legal proposition in the data fits this cell	1
+Production	cell	relation / word order or synonym	no synonym in data for bake	60
+Production	cell	relation / word order or synonym	no synonym in data for build	54
+Production	cell	relation / word order or synonym	no synonym in data for make	84
+Production	cell	relation / word order or synonym	no synonym in data for work	72
+Production	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	270
+Production	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Production	cell	repair / word order or synonym	no legal proposition in the data fits this cell	1
+Production	cell	repair / word order or synonym	no synonym in data for bake	60
+Production	cell	repair / word order or synonym	no synonym in data for build	54
+Production	cell	repair / word order or synonym	no synonym in data for make	84
+Production	cell	repair / word order or synonym	no synonym in data for work	72
+Speech	cell	hypothesis / context	context variant needs a goods object	108
+Speech	cell	hypothesis / context	no legal proposition in the data fits this cell	1
+Speech	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	108
+Speech	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Speech	cell	hypothesis / word order or synonym	no legal proposition in the data fits this cell	1
+Speech	cell	hypothesis / word order or synonym	no synonym in data for ask	36
+Speech	cell	hypothesis / word order or synonym	no synonym in data for say	36
+Speech	cell	hypothesis / word order or synonym	no synonym in data for tell	36
+Speech	cell	negation / context	context variant needs a goods object	108
+Speech	cell	negation / context	no legal proposition in the data fits this cell	1
+Speech	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Speech	cell	negation / real ambiguity	view Ask gives a person one role only	12
+Speech	cell	negation / real ambiguity	view Say gives a person one role only	12
+Speech	cell	negation / real ambiguity	view Tell gives a person one role only	12
+Speech	cell	negation / real ambiguity	view already lists an attachment for this cell	72
+Speech	cell	negation / word order or synonym	no legal proposition in the data fits this cell	1
+Speech	cell	negation / word order or synonym	no synonym in data for ask	36
+Speech	cell	negation / word order or synonym	no synonym in data for say	36
+Speech	cell	negation / word order or synonym	no synonym in data for tell	36
+Speech	cell	question / context	context variant needs a goods object	108
+Speech	cell	question / context	no legal proposition in the data fits this cell	1
+Speech	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Speech	cell	question / real ambiguity	view Ask gives a person one role only	12
+Speech	cell	question / real ambiguity	view Say gives a person one role only	12
+Speech	cell	question / real ambiguity	view Tell gives a person one role only	12
+Speech	cell	question / real ambiguity	view already lists an attachment for this cell	72
+Speech	cell	question / word order or synonym	no legal proposition in the data fits this cell	1
+Speech	cell	question / word order or synonym	no synonym in data for ask	36
+Speech	cell	question / word order or synonym	no synonym in data for say	36
+Speech	cell	question / word order or synonym	no synonym in data for tell	36
+Speech	cell	relation / context	context variant needs a goods object	108
+Speech	cell	relation / context	no legal proposition in the data fits this cell	1
+Speech	cell	relation / person	relation: the view has no attachment in data	1
+Speech	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Speech	cell	relation / real ambiguity	view Ask gives a person one role only	12
+Speech	cell	relation / real ambiguity	view Say gives a person one role only	12
+Speech	cell	relation / real ambiguity	view Tell gives a person one role only	12
+Speech	cell	relation / real ambiguity	view already lists an attachment for this cell	72
+Speech	cell	relation / tense	relation: the view has no attachment in data	1
+Speech	cell	relation / word order or synonym	no legal proposition in the data fits this cell	1
+Speech	cell	relation / word order or synonym	no synonym in data for ask	36
+Speech	cell	relation / word order or synonym	no synonym in data for say	36
+Speech	cell	relation / word order or synonym	no synonym in data for tell	36
+Speech	cell	repair / context	context variant needs a goods object	108
+Speech	cell	repair / context	no legal proposition in the data fits this cell	1
+Speech	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	108
+Speech	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Speech	cell	repair / word order or synonym	no legal proposition in the data fits this cell	1
+Speech	cell	repair / word order or synonym	no synonym in data for ask	36
+Speech	cell	repair / word order or synonym	no synonym in data for say	36
+Speech	cell	repair / word order or synonym	no synonym in data for tell	36
+Transfer	cell	hypothesis / real ambiguity	ambiguity tested in question, negation and relation only	360
+Transfer	cell	hypothesis / real ambiguity	no legal proposition in the data fits this cell	1
+Transfer	cell	hypothesis / word order or synonym	no legal proposition in the data fits this cell	1
+Transfer	cell	hypothesis / word order or synonym	no synonym in data for borrow	120
+Transfer	cell	hypothesis / word order or synonym	no synonym in data for give	120
+Transfer	cell	hypothesis / word order or synonym	no synonym in data for lend	120
+Transfer	cell	negation / real ambiguity	no legal proposition in the data fits this cell	1
+Transfer	cell	negation / real ambiguity	view Borrow gives a person one role only	24
+Transfer	cell	negation / real ambiguity	view Give gives a person one role only	24
+Transfer	cell	negation / real ambiguity	view Lend gives a person one role only	24
+Transfer	cell	negation / real ambiguity	view already lists an attachment for this cell	288
+Transfer	cell	negation / word order or synonym	no legal proposition in the data fits this cell	1
+Transfer	cell	negation / word order or synonym	no synonym in data for borrow	120
+Transfer	cell	negation / word order or synonym	no synonym in data for give	120
+Transfer	cell	negation / word order or synonym	no synonym in data for lend	120
+Transfer	cell	question / real ambiguity	no legal proposition in the data fits this cell	1
+Transfer	cell	question / real ambiguity	view Borrow gives a person one role only	24
+Transfer	cell	question / real ambiguity	view Give gives a person one role only	24
+Transfer	cell	question / real ambiguity	view Lend gives a person one role only	24
+Transfer	cell	question / real ambiguity	view already lists an attachment for this cell	288
+Transfer	cell	question / word order or synonym	no legal proposition in the data fits this cell	1
+Transfer	cell	question / word order or synonym	no synonym in data for borrow	120
+Transfer	cell	question / word order or synonym	no synonym in data for give	120
+Transfer	cell	question / word order or synonym	no synonym in data for lend	120
+Transfer	cell	relation / argument	relation: the view has no attachment in data	1
+Transfer	cell	relation / real ambiguity	no legal proposition in the data fits this cell	1
+Transfer	cell	relation / real ambiguity	view Borrow gives a person one role only	24
+Transfer	cell	relation / real ambiguity	view Give gives a person one role only	24
+Transfer	cell	relation / real ambiguity	view Lend gives a person one role only	24
+Transfer	cell	relation / real ambiguity	view already lists an attachment for this cell	288
+Transfer	cell	relation / word order or synonym	no legal proposition in the data fits this cell	1
+Transfer	cell	relation / word order or synonym	no synonym in data for borrow	120
+Transfer	cell	relation / word order or synonym	no synonym in data for give	120
+Transfer	cell	relation / word order or synonym	no synonym in data for lend	120
+Transfer	cell	repair / real ambiguity	ambiguity tested in question, negation and relation only	360
+Transfer	cell	repair / real ambiguity	no legal proposition in the data fits this cell	1
+Transfer	cell	repair / word order or synonym	no legal proposition in the data fits this cell	1
+Transfer	cell	repair / word order or synonym	no synonym in data for borrow	120
+Transfer	cell	repair / word order or synonym	no synonym in data for give	120
+Transfer	cell	repair / word order or synonym	no synonym in data for lend	120

@@ -1,0 +1,633 @@
+hello	1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Rina Yarr id 0 trade farmer age 65
+info	temperament: openness 53 discipline 62 sociability 48 warmth 41 neuroticism 34 (percent)
+info	character: curiosity 48, patience 58, risk 55, honesty 36, empathy 73, ambition 65, loyalty 65, suspicion 92, independence 47, gossip 16, need for control 43
+info	mood: anxiety 20 irritability 21 suspicion 20 (percent)
+info	home: Yarr house (Home); work: Sarnham Farm (Farm)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: spade x1; coins 38
+info	relations: 14 people known: Ben Yarr (keeper) familiarity 100 liking 51 trust 88; Varic Yarr (farmer) familiarity 100 liking 71 trust 85; Kamon Yarr (clerk) familiarity 100 liking 56 trust 78; Rivin Wold (potter) familiarity 71 liking 9 trust 7; Damon Lornham (farmer) familiarity 65 liking 61 trust 58; Jomon Harl (clerk) familiarity 88 liking 23 trust 24; Sana Fenn (farmer) familiarity 23 liking -19 trust -18; Lemon Fenn (farmer) familiarity 30 liking 42 trust 21
+info	beliefs: 156 held, first 8: Frame { verb: Rescue, agent: Person(PersonId(3)), patient: Person(PersonId(15)), thing: None, place: At(PlaceId(3)), time: Day(31), mode: Fact } at 64%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(0)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 80%; Frame { verb: Dwell, agent: Person(PersonId(8)), patient: Unknown, thing: None, place: At(PlaceId(11)), time: Unknown, mode: Fact } at 77%; Frame { verb: Dwell, agent: Person(PersonId(12)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 88%
+info	places in town: Market Square (Square), The Well (Well), The Pale Kettle (Tavern), Haskham Goods (Store), Shrine of Thaur (Shrine), Paskley Forge (Workshop), Cordham Joinery (Workshop), Yarr house (Home), Garrham house (Home), Wold house (Home), Jorlham house (Home), Lornham house (Home), Harl house (Home), Fenn house (Home), Hask house (Home), Paskley house (Home), Fenner house (Home), Drayham house (Home), Fennham house (Home), Woldham house (Home), Garrley house (Home), Hask Farm (Farm), Sarnham Farm (Farm), Jorlley Farm (Farm), Marlham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	5c3c130830046f0e
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Rina	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	51
+status	focus	Know
+done
+why	read	AskIf, confidence 80
+why	heard_text	Are you married?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	choice	construction, Kin(Spouse, Spouse), graph marriage, anchor None, attention 51, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	choice_schema	1
+why	turn_graph	marriage
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know you.
+why	input_fingerprint	a3f75dfc2d0420e4
+why	deeds	none
+why	open_question	none
+why	delivered_parts	58:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	51
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	marriage
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Spouse, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	51
+status	focus	Know
+done
+info	Are: COP NAME
+info	you: PRON
+info	married: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: marriage Kin(Spouse) relationship=0..3
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	51
+status	focus	Know
+done
+say	Rina	I told you already: I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	48
+status	focus	Know
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	And your spouse?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	choice	construction, Kin(Partner, Spouse), graph ask-partner, anchor Family(Spouse), attention 48, gap None, prior question Some(9979303187525032633), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	choice_schema	1
+why	turn_graph	ask-partner
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I told you already: I don't know you.
+why	input_fingerprint	51444acf77edf557
+why	deeds	none
+why	open_question	none
+why	delivered_parts	60:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-partner
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Kin(Partner, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	48
+status	focus	Know
+done
+info	And: NAME
+info	your: POSS
+info	spouse: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: ask-partner Kin(Partner) link=0..1 relationship=2..3
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	48
+status	focus	Know
+done
+say	Rina	As you heard, I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	45
+status	focus	Know
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have children?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	choice	construction, Kin(Children, Child), graph children, anchor Family(Spouse), attention 45, gap None, prior question Some(13769230633619573872), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	choice_schema	1
+why	turn_graph	children
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	As you heard, I don't know you.
+why	input_fingerprint	701bed35bf543a83
+why	deeds	none
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	children
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Children, Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	45
+status	focus	Know
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	children: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+info	turn: children Kin(Children) relationship=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	45
+status	focus	Know
+done
+say	Rina	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Know
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do they live here?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Child of:n2 given | n2 En addressee | n3 En D Town given
+why	choice	construction, Kin(Residence, Child), graph live-here, anchor Family(Child), attention 42, gap None, prior question Some(15413448200625003360), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	live-here
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know you.
+why	input_fingerprint	377da6e9115818e6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	live-here
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Child of:n2 given | n2 En addressee | n3 En D Town given
+why	stage.intention	none
+why	stage.dialogue	Kin(Residence, Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Know
+done
+info	Do: DO V
+info	they: PRON
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En unknown | n2 En unknown
+info	turn: live-here Kin(Residence) group=1..2 area=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Know
+done
+say	Rina	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Know
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is your family nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice	construction, Kin(FamilyNear, Family), graph family-near, anchor Family(Child), attention 39, gap None, prior question Some(6133525798681529674), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice_schema	1
+why	turn_graph	family-near
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know you.
+why	input_fingerprint	14a32eb15737179f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	family-near
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	stage.intention	none
+why	stage.dialogue	Kin(FamilyNear, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Know
+done
+info	Is: COP NAME
+info	your: POSS
+info	family: N
+info	nearby: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: family-near Kin(FamilyNear) relationship=2..3 distance=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Know
+done
+say	Rina	I'd rather not discuss that.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	36
+status	focus	Home
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Who lives with you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	choice	construction, Kin(Housemates, Family), graph housemates, anchor Family(Family), attention 36, gap None, prior question Some(10608684947261906455), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En unknown
+why	choice_schema	1
+why	turn_graph	housemates
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	I'd rather not discuss that.
+why	input_fingerprint	4b592511fe7f10e9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Home
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	housemates
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Kin(Housemates, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse None
+why	stage.text	I'd rather not discuss that.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	36
+status	focus	Home
+done
+info	Who: WH NAME
+info	lives: V N
+info	with: PREP
+info	you: PRON
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En addressee
+info	turn: housemates Kin(Housemates) resident=2..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	36
+status	focus	Home
+done
+say	Rina	Sorry, what do you mean?
+say	Rina	I should get back to work.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you say any of your children live here?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap Some(Trouble { kind: Unexpected { span: (16, 18), expected: ["ADJ", "N", "NUM", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	40132a1862f0af12
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	say: V
+info	any: DET
+info	of: PREP
+info	your: POSS
+info	children: N
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Rina	Another time, perhaps.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where does your family live?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 51, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Another time, perhaps.
+why	input_fingerprint	da58d1dfe5b3a90f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	does: DO V
+info	your: POSS
+info	family: N
+info	live: V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220017
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	ca325fb549e0ea3f
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

@@ -1,0 +1,61 @@
+dialogs transcript
+suite: v4-memory
+profile: full
+scenarios: 1
+indicators: a=follow-up resolved; b=answer not a repeat; c=told is held later; d=refusal has a reason; e=answer on topic; f=context not empty with a thread; g=answered
+
+== scenario just-asked (just) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 129 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "What do you do?"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Assert, after 3 s): "I am a farmer."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+   reader: frame act=AskWh(What) pred=Do conf=90 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   context: conv=false refs=0 last=- mentions=[] knows=264 says=264
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Be mentions=[Farmer]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=- f=- g=ok
+-- turn 2 [d61 10:01:00] at outdoors at 71,11
+   you: "What did I just ask?"
+   reach: Responding; reply took 2 s
+   answer: Yora Harlley (Assert, after 2 s): "I think you asked me what I do."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 En unknown
+   reader: old act=AskWh(What) pred=Ask conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En speaker | n2 En unknown | n3 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 24, gap None, prior question Some(17731125795362278156), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En speaker | n2 En unknown | n3 En asked
+   context: conv=true refs=1 last=Assert Be mentions=[Farmer] knows=264 says=264
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={"Ask"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=AskWh(What) Ask mentions=[Farmer]
+   flags: a=- b=ok c=- d=- e=- f=ok g=ok
+
+== table scenario x indicator (ok = all applicable turns fine, X<n> = n cracked turns, - = did not apply)
+table	scenario	a	b	c	d	e	f	g
+table	just-asked	-	ok	-	-	-	ok	ok
+
+== cracks (scenario, turn, indicator, layer: detail)
+
+== totals
+basis	answered 2	with a basis 2
+total	a	follow-up resolved	applied 0	cracked 0
+total	b	answer not a repeat	applied 1	cracked 0
+total	c	told is held later	applied 0	cracked 0
+total	d	refusal has a reason	applied 0	cracked 0
+total	e	answer on topic	applied 0	cracked 0
+total	f	context not empty with a thread	applied 1	cracked 0
+total	g	answered	applied 2	cracked 0

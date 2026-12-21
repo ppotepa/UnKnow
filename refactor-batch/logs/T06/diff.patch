@@ -1,0 +1,180 @@
+diff --git a/tools/talk-tui/src/app.rs b/tools/talk-tui/src/app.rs
+index 8a3f25d..1af7b88 100644
+--- a/tools/talk-tui/src/app.rs
++++ b/tools/talk-tui/src/app.rs
+@@ -394,11 +394,12 @@ impl App {
+                 .to_string()
+         };
+         let reasons = format!(
+-            "read {} · kept {} · listening {} · focus {}",
++            "read {} · kept {} · listening {} · focus {}{}",
+             value("read"),
+             value("kept"),
+             value("listening"),
+             value("focus"),
++            crate::why_view::extras(events),
+         );
+         let reply = value("reply");
+         self.on_events(events);
+diff --git a/tools/talk-tui/src/engine.rs b/tools/talk-tui/src/engine.rs
+index e08125b..dcb320b 100644
+--- a/tools/talk-tui/src/engine.rs
++++ b/tools/talk-tui/src/engine.rs
+@@ -277,6 +277,7 @@ pub const COMMANDS: &[(&str, &str, &str)] = &[
+     ("/knows", "\"TEXT\" [from SEL]", "the visitor, or SEL, tells the person TEXT"),
+     ("/who", "", "who is here"),
+     ("/people", "", "the people of the town"),
++    ("/heard", "", "the people the last line reached, and how"),
+     ("/why", "", "why the last line was answered as it was"),
+     ("/memory", "", "what the person remembers"),
+     ("/focus", "", "the focus of the talk"),
+@@ -296,6 +297,8 @@ pub struct FakeEngine {
+     seed: u32,
+     leader: String,
+     turns: u32,
++    /// Whether `/why` also gives the keys the engine added after the first six (see `why_view`).
++    extended: bool,
+ }
+ 
+ impl FakeEngine {
+@@ -304,9 +307,17 @@ impl FakeEngine {
+             seed: 1,
+             leader: "neurotic".to_string(),
+             turns: 0,
++            extended: false,
+         }
+     }
+ 
++    /// A fake whose `/why` answers like the engine after the turn reader's observation: with `chosen_moves`, `limit`,
++    /// the observer's and the used moves, the tie count and a key this build does not know.
++    #[cfg(test)]
++    pub fn with_extended_why() -> Self {
++        FakeEngine { extended: true, ..FakeEngine::new() }
++    }
++
+     /// The seven status events that end every answer.
+     fn status(&self) -> Vec<Event> {
+         let status = |key: &str, value: &str| Event::Status {
+@@ -393,14 +404,25 @@ impl FakeEngine {
+             key: key.to_string(),
+             value: value.to_string(),
+         };
+-        vec![
++        let mut events = vec![
+             why("read", "yes"),
+             why("unknown", "none"),
+             why("kept", "yes"),
+             why("reply", &format!("turn {}", self.turns)),
+             why("listening", "calm"),
+             why("focus", "Wina"),
+-        ]
++        ];
++        if self.extended {
++            events.extend([
++                why("chosen_moves", "none"),
++                why("limit", "unspecified"),
++                why("observer_moves", "mcl1 A || mcl1 B"),
++                why("used_moves", "mcl1 B"),
++                why("tied", "2"),
++                why("a_key_from_the_future", "x"),
++            ]);
++        }
++        events
+     }
+ }
+ 
+diff --git a/tools/talk-tui/src/main.rs b/tools/talk-tui/src/main.rs
+index 5552d81..4a5aced 100644
+--- a/tools/talk-tui/src/main.rs
++++ b/tools/talk-tui/src/main.rs
+@@ -6,6 +6,7 @@ mod popup;
+ mod protocol;
+ mod settings;
+ mod ui;
++mod why_view;
+ 
+ use std::collections::VecDeque;
+ use std::env;
+diff --git a/tools/talk-tui/src/why_view.rs b/tools/talk-tui/src/why_view.rs
+new file mode 100644
+index 0000000..600c690
+--- /dev/null
++++ b/tools/talk-tui/src/why_view.rs
+@@ -0,0 +1,77 @@
++//! What the short `/why` line adds when the engine says more than the first six keys.
++//!
++//! An old engine sends six keys and the line stays as it was. A newer one adds `limit`, `chosen_moves`, `tied` and
++//! others; only what changes the reading of the answer is shown, in a few words, so the answer stays two lines.
++//! A key this build does not know is ignored.
++
++use crate::protocol::Event;
++
++fn value<'a>(events: &'a [Event], wanted: &str) -> Option<&'a str> {
++    events.iter().find_map(|event| match event {
++        Event::Why { key, value } if key == wanted => Some(value.as_str()),
++        _ => None,
++    })
++}
++
++/// The words appended to the reasons line: the limit the reader hit (the cause is not always known), a tie between
++/// readings, and how many moves of the chosen plan there are. Empty for an answer of the first six keys.
++pub fn extras(events: &[Event]) -> String {
++    let mut out = String::new();
++    match value(events, "limit") {
++        Some("none") | None => {}
++        Some("unspecified") => out.push_str(" · limit (cause unknown)"),
++        Some(other) => out.push_str(&format!(" · limit {other}")),
++    }
++    if let Some(tied) = value(events, "tied").and_then(|t| t.parse::<usize>().ok()).filter(|t| *t > 1) {
++        out.push_str(&format!(" · tied {tied}"));
++    }
++    match value(events, "chosen_moves") {
++        Some("none") | None => {}
++        Some(moves) => out.push_str(&format!(" · moves {}", moves.split(" || ").count())),
++    }
++    out
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::app::App;
++    use crate::engine::{Engine, FakeEngine};
++
++    fn why(key: &str, value: &str) -> Event {
++        Event::Why { key: key.to_string(), value: value.to_string() }
++    }
++
++    fn reasons(events: &[Event]) -> String {
++        let actions = App::new().on_why(events);
++        assert_eq!(actions.len(), 2, "{actions:?}");
++        match &actions[0] {
++            crate::app::Action::Print(entry) => entry.text.clone(),
++            other => panic!("{other:?}"),
++        }
++    }
++
++    #[test]
++    fn an_old_answer_of_six_keys_keeps_its_line() {
++        let events = FakeEngine::new().send("/why").unwrap();
++        assert_eq!(extras(&events), "");
++        assert_eq!(reasons(&events), "read yes · kept yes · listening calm · focus Wina");
++    }
++
++    #[test]
++    fn an_extended_answer_shows_the_limit_and_the_tie_in_two_lines() {
++        let events = FakeEngine::with_extended_why().send("/why").unwrap();
++        assert_eq!(
++            reasons(&events),
++            "read yes · kept yes · listening calm · focus Wina · limit (cause unknown) · tied 2"
++        );
++    }
++
++    #[test]
++    fn chosen_moves_are_counted_and_a_foreign_key_is_ignored() {
++        let events = [why("chosen_moves", "a || b"), why("limit", "none"), why("tied", "1"), why("from_the_future", "?")];
++        assert_eq!(extras(&events), " · moves 2");
++        assert_eq!(extras(&[why("limit", "unsupported")]), " · limit unsupported");
++        assert_eq!(extras(&[why("tied", "x")]), "");
++    }
++}

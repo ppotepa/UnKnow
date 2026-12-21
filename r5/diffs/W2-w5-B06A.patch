@@ -1,0 +1,670 @@
+diff --git a/crates/town/src/floor.rs b/crates/town/src/floor.rs
+index de1fcf5f..fb788eac 100644
+--- a/crates/town/src/floor.rs
++++ b/crates/town/src/floor.rs
+@@ -141,6 +141,8 @@ pub struct Interruption {
+     pub over: PersonId,
+     pub group: u32,
+     pub at: GameTime,
++    /// The speech that was broken into: what is not said of it waits (`Floor::resume`).
++    pub over_speech: u64,
+ }
+ 
+ /// What each hearer of a line was to it.
+@@ -190,6 +192,8 @@ struct Member {
+ 
+ #[derive(Clone, Copy, Debug)]
+ struct Turn {
++    /// The speech of the line.
++    speech: u64,
+     speaker: PersonId,
+     to: Option<PersonId>,
+     at: GameTime,
+@@ -239,6 +243,10 @@ pub struct Floor {
+     left: Vec<Left>,
+     interruptions: Vec<Interruption>,
+     deferrals: Vec<Deferral>,
++    /// The questions and replies in flight between pairs (`threads.rs`; in no hash).
++    threads: Vec<Thread>,
++    /// The rests of suspended replies that were taken up again (in no hash).
++    resumed: Vec<Resumed>,
+     roles: Vec<Roles>,
+     /// Residents sent walking to a group: (who, toward whom, until).
+     walking: Vec<(PersonId, PersonId, GameTime)>,
+@@ -390,6 +398,8 @@ impl Floor {
+         self.groups.retain(|g| g.members.len() >= 2 || g.last.is_some_and(|t| now.since(t.at) <= TOPIC_FOR));
+         for l in &gone {
+             push_bounded(&mut self.left, *l, LOG_MAX);
++            // Whoever went out of the talk takes its threads with it: nothing queued for them is revived.
++            self.forget(l.who, if l.reason == LeaveReason::TopicOver { CloseWhy::Topic } else { CloseWhy::Exit });
+         }
+         gone
+     }
+@@ -472,7 +482,7 @@ impl Floor {
+         // Two voices answering each other, turn on turn, are counted; a third voice or a quiet spell ends the run.
+         let answering = g.last.is_some_and(|p| Some(speaker.who) == p.to && to == Some(p.speaker) && now.since(p.at) < QUIET);
+         g.run = if answering { g.run.saturating_add(1) } else { 0 };
+-        g.last = Some(Turn { speaker: speaker.who, to, at: now, ends: now.plus(u64::from(duration.max(1))) });
++        g.last = Some(Turn { speech, speaker: speaker.who, to, at: now, ends: now.plus(u64::from(duration.max(1))) });
+         g.queue.retain(|&(w, _)| w != speaker.who);
+         for j in joined {
+             push_bounded(&mut self.joined, j, LOG_MAX);
+@@ -533,6 +543,9 @@ mod permit;
+ #[allow(unused_imports)]
+ use permit::*;
+ 
++mod threads;
++pub use threads::*;
++
+ 
+ mod life;
+ #[allow(unused_imports)]
+diff --git a/crates/town/src/floor/life.rs b/crates/town/src/floor/life.rs
+index bfd3b690..cee45c72 100644
+--- a/crates/town/src/floor/life.rs
++++ b/crates/town/src/floor/life.rs
+@@ -54,6 +54,12 @@ impl Life {
+         let folk = self.folk;
+         let works = |w: PersonId| w.index() < folk && cx.sim.bodies()[w.index()].activity == Activity::Work;
+         self.chat.floor_mut().review(&stands, now, &works);
++        // Threads of pairs that went out of hearing end; a reply that an interruption cut short is taken up again once
++        // the line in the way has ended, when the two are still near, awake and want it (`Floor::tend_threads`).
++        {
++            let awake = |w: PersonId| !asleep(&*cx.sim, w);
++            self.chat.floor_mut().tend_threads(&stands, now, &awake);
++        }
+         // What residents overheard since the last look, oldest first.
+         let heard: Vec<(PersonId, PersonId, String)> = self
+             .chat
+diff --git a/crates/town/src/floor/life_tests.rs b/crates/town/src/floor/life_tests.rs
+index a55853ed..d8860e1b 100644
+--- a/crates/town/src/floor/life_tests.rs
++++ b/crates/town/src/floor/life_tests.rs
+@@ -195,3 +195,25 @@ fn overhearing_a_cared_topic_makes_a_resident_join() {
+     let last = f.life.chat().emissions().last().unwrap().id.0;
+     assert_eq!(f.life.chat().floor().roles_of(last).and_then(|r| r.of(cook)), Some(Role::Side));
+ }
++
++/// B06A: the floor is asked last. A check that is held back queues the speaker, so a line that admission refuses (an assertion
++/// with no claim behind it) must never reach the floor, or it would hold a place at the head of the queue for a line never said.
++#[test]
++fn a_line_that_admission_refuses_never_queues_for_a_turn_it_would_not_take() {
++    let mut f = Fix::new();
++    let v = f.visitors(2);
++    f.say(v[0], "Hello there.", Some(v[1]));
++    let cook = f.cook;
++    let me = f.stand(cook);
++    let refused = cand(CandKind::ExpressNeed, Some(Act::Assert), 70);
++    let said = {
++        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
++        f.life.say_candidate(cook, &me, &refused, &mut cx)
++    };
++    assert!(!said, "an assertion with no claim is refused");
++    assert!(f.life.chat().floor().deferrals().iter().all(|d| d.who != cook), "{:?}", f.life.chat().floor().deferrals());
++    // Control: in this very state the floor does hold an ordinary line of the cook back, and says so; so the line above was
++    // kept from the floor by admission and not by the floor being free.
++    assert!(!f.may(cook, &cand(CandKind::ExpressNeed, Some(Act::Assert), 70)));
++    assert!(f.life.chat().floor().deferrals().iter().any(|d| d.who == cook), "{:?}", f.life.chat().floor().deferrals());
++}
+diff --git a/crates/town/src/floor/permit.rs b/crates/town/src/floor/permit.rs
+index e3d51308..72b203fb 100644
+--- a/crates/town/src/floor/permit.rs
++++ b/crates/town/src/floor/permit.rs
+@@ -32,7 +32,9 @@ impl Floor {
+             let gid = g.id;
+             return match turn.filter(|t| now < t.ends.plus(BEAT)) {
+                 Some(t) => {
+-                    push_bounded(&mut self.interruptions, Interruption { by: me.who, over: t.speaker, group: gid, at: now }, LOG_MAX);
++                    push_bounded(&mut self.interruptions, Interruption { by: me.who, over: t.speaker, group: gid, at: now, over_speech: t.speech }, LOG_MAX);
++                    // Only what the broken line had not said yet waits; a line said to its end is left alone.
++                    Self::suspend_in(&mut self.threads, t.speech, now);
+                     self.tally.interrupted += 1;
+                     Permit::Interrupt
+                 }
+diff --git a/crates/town/src/motive/say.rs b/crates/town/src/motive/say.rs
+index 50613413..9101f0b4 100644
+--- a/crates/town/src/motive/say.rs
++++ b/crates/town/src/motive/say.rs
+@@ -32,11 +32,12 @@ impl Life {
+     }
+ 
+     /// Words, admits and says one candidate. False when it could not be said: the next is tried.
+-    pub(super) fn say_candidate(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &mut Ctx) -> bool {
++    ///
++    /// The floor is asked last (B06A): a check that is held back queues the speaker for a turn, so a candidate that admission
++    /// refuses or that cannot be worded must never reach it, or it would keep a place at the head of the queue (for up to
++    /// five minutes) for a line that is never said.
++    pub(crate) fn say_candidate(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &mut Ctx) -> bool {
+         let Some(p) = c.plan.as_ref() else { return false };
+-        if !self.floor_allows(who, me, c, cx) {
+-            return false;
+-        }
+         let now = cx.sim.now();
+         let view = SpeakerView { minds: &cx.soc.minds, who, now };
+         let admission = admit::admit(p, c.claim(), &view, &c.intent);
+@@ -87,6 +88,9 @@ impl Life {
+             }
+             (text, lv)
+         };
++        if !self.floor_allows(who, me, c, cx) {
++            return false;
++        }
+         let id = self.chat.fresh_id();
+         self.chat.motives_mut().note_surface(who, &text, now);
+         let u = Utter { id, speaker: who, from: *me, text, volume: Volume::Say, to };
+diff --git a/crates/town/src/speech/turn_talk.rs b/crates/town/src/speech/turn_talk.rs
+index 8f1041bd..51351eb4 100644
+--- a/crates/town/src/speech/turn_talk.rs
++++ b/crates/town/src/speech/turn_talk.rs
+@@ -23,6 +23,10 @@ impl Chat {
+             crate::turns::topic_of(&u.text)
+         };
+         let waits = crate::turns::waits(u.speaker, to, g);
++        // The question is a thread of its pair: its speech id is what its answer, repair or interruption carries (`Floor::resolve`).
++        if self.mode == SpeechMode::Organic {
++            self.floor.open_thread(u.id, u.speaker, to, topic, 1, now);
++        }
+         if amount {
+             self.turns.asked_quantity(u.speaker, to, now, u.id, &u.text, topic, waits);
+         } else {
+@@ -79,6 +83,8 @@ impl Chat {
+         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
+         if closed {
+             self.turns.end(p.me, p.speaker);
++            // The talk is over: what was owed in it is not said later, and no queued reply of the pair is revived.
++            self.floor.close_pair(p.me, p.speaker, None, crate::floor::CloseWhy::Topic);
+             return;
+         }
+         // A request to finish the same thought is still part of that turn.
+@@ -138,6 +144,8 @@ impl Chat {
+             let (Some(me_at), Some(to_at)) = (me_at, to_at) else { continue };
+             // The other has gone out of hearing: nothing is said into the air.
+             if !resident || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
++                // One of the two went out of hearing: the line is dropped, and so is every thread of the pair.
++                self.floor.close_pair(it.me, it.to, None, crate::floor::CloseWhy::Exit);
+                 continue;
+             }
+             let ended = self.conv_of(it.me, it.to).is_some_and(|i| self.convs[i].closed);
+@@ -205,6 +213,7 @@ impl Chat {
+                             self.episodes.left(cid, it.me);
+                         }
+                     }
++                    self.floor.close_pair(it.me, it.to, None, crate::floor::CloseWhy::Exit);
+                     self.turns.walk_on(it.me, it.to, now.plus(crate::turns::WALKED_FOR), why);
+                     self.pending.retain(|p| !(p.me == it.me && p.speaker == it.to));
+                 }
+diff --git a/crates/town/src/floor/threads.rs b/crates/town/src/floor/threads.rs
+new file mode 100644
+index 00000000..716f07d1
+--- /dev/null
++++ b/crates/town/src/floor/threads.rs
+@@ -0,0 +1,259 @@
++//! Threads: the questions and replies in flight between two people of a room (B06A, O10.05 to O10.07).
++//!
++//! A thread is one line of `by` to `to`, named by its speech id, that is still owed something: its answer, or the parts of a
++//! reply that were not said yet. Two pairs asking alike keep their own threads, so a reply finds the one it answers:
++//! first by the turn it names, then by the one open thread of the pair and topic; when two fit, the floor says which to ask
++//! about and chooses none. An interruption suspends only what was not said; the rest comes back once, when the line in the way
++//! has ended and the two are still near, awake and still need it. An exit, a closed topic or the clock ends a thread, and
++//! nothing queued for it is revived.
++//!
++//! Everything is bounded and in no hash: it is a view over the lines said, and replay builds it again.
++
++use super::*;
++
++/// The most threads kept.
++pub const THREADS_MAX: usize = 16;
++/// How long a thread waits for its answer or its resumption.
++pub const THREAD_FOR: u64 = 5 * GameTime::MINUTE;
++/// The most resumptions kept for reading.
++const RESUMED_MAX: usize = 32;
++
++/// Why a thread ended without an answer.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum CloseWhy {
++    /// One of the two went out of hearing or away.
++    Exit,
++    /// The topic was closed: the talk ended, or the thing is no longer needed.
++    Topic,
++    /// Nobody took it up in time.
++    Expired,
++}
++
++/// Where a thread stands.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum ThreadState {
++    /// Waits for its answer.
++    Open,
++    Answered,
++    /// An interruption cut it short: the parts not said wait for a quiet spell.
++    Suspended { at: GameTime },
++    /// The rest was taken up again; it cannot be suspended and taken up a second time.
++    Resumed { at: GameTime },
++    Closed(CloseWhy),
++}
++
++/// One line that is owed something.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Thread {
++    /// The speech that began it: the id every answer, repair and interruption of it carries.
++    pub speech: u64,
++    pub by: PersonId,
++    pub to: PersonId,
++    pub topic: Option<Concept>,
++    pub opened: GameTime,
++    /// How many parts the line has, and how many were said.
++    pub parts: u8,
++    pub said: u8,
++    pub state: ThreadState,
++}
++
++impl Thread {
++    fn waits(&self, now: GameTime) -> bool {
++        matches!(self.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. }) && now.since(self.opened) <= THREAD_FOR
++    }
++
++    fn between(&self, a: PersonId, b: PersonId) -> bool {
++        (self.by == a && self.to == b) || (self.by == b && self.to == a)
++    }
++}
++
++/// Which thread a reply belongs to.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub enum Resolved {
++    /// The one thread, by its speech id.
++    One(u64),
++    /// Two or more fit alike: the ids, lowest first. The listener asks which; none is chosen by order.
++    Which(Vec<u64>),
++    /// None fits: nothing is bound, nothing revived.
++    None,
++}
++
++/// What is checked before the rest of a suspended reply is said.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Recheck {
++    /// The two are still within hearing of each other.
++    pub near: bool,
++    /// Both are awake and free to speak.
++    pub awake: bool,
++    /// The rest is still wanted: the thread was not answered or closed meanwhile.
++    pub needed: bool,
++}
++
++/// The rest of a reply that was taken up again: from which part, and how many remain.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Resumed {
++    pub speech: u64,
++    pub by: PersonId,
++    pub to: PersonId,
++    pub from_part: u8,
++    pub left: u8,
++    pub at: GameTime,
++}
++
++impl Floor {
++    /// A line of `by` to `to` that is owed something, with `parts` to say. False when the speech has a thread already.
++    pub fn open_thread(&mut self, speech: u64, by: PersonId, to: PersonId, topic: Option<Concept>, parts: u8, now: GameTime) -> bool {
++        if self.threads.iter().any(|t| t.speech == speech) {
++            return false;
++        }
++        let thread = Thread { speech, by, to, topic, opened: now, parts: parts.max(1), said: 0, state: ThreadState::Open };
++        push_bounded(&mut self.threads, thread, THREADS_MAX);
++        true
++    }
++
++    /// Which thread a reply of `replier` to `asker` belongs to: the turn it names (when that turn is a live thread of the pair),
++    /// else the one live thread of the pair, narrowed to `topic` when the reply has one. Two that fit give `Which`.
++    pub fn resolve(&self, asker: PersonId, replier: PersonId, explicit: Option<u64>, topic: Option<Concept>, now: GameTime) -> Resolved {
++        let mine = |t: &&Thread| t.by == asker && t.to == replier && t.waits(now);
++        if let Some(id) = explicit {
++            return if self.threads.iter().filter(mine).any(|t| t.speech == id) { Resolved::One(id) } else { Resolved::None };
++        }
++        let mut ids: Vec<u64> = self.threads.iter().filter(mine).filter(|t| topic.is_none() || t.topic == topic).map(|t| t.speech).collect();
++        ids.sort_unstable();
++        match ids.as_slice() {
++            [] => Resolved::None,
++            [one] => Resolved::One(*one),
++            _ => Resolved::Which(ids),
++        }
++    }
++
++    /// The thread of a speech.
++    pub fn thread(&self, speech: u64) -> Option<&Thread> {
++        self.threads.iter().find(|t| t.speech == speech)
++    }
++
++    /// Every thread kept, oldest first.
++    pub fn threads(&self) -> &[Thread] {
++        &self.threads
++    }
++
++    /// The rests of replies taken up again, oldest first (bounded).
++    pub fn resumed(&self) -> &[Resumed] {
++        &self.resumed
++    }
++
++    /// The thread was answered. False when it is not live.
++    pub fn answer(&mut self, speech: u64, now: GameTime) -> bool {
++        match self.threads.iter_mut().find(|t| t.speech == speech && t.waits(now)) {
++            Some(t) => {
++                t.state = ThreadState::Answered;
++                true
++            }
++            None => false,
++        }
++    }
++
++    /// One more part of the line was said. False past the last part or when the thread is not live.
++    pub fn part_said(&mut self, speech: u64, now: GameTime) -> bool {
++        match self.threads.iter_mut().find(|t| t.speech == speech && t.waits(now) && t.said < t.parts) {
++            Some(t) => {
++                t.said += 1;
++                true
++            }
++            None => false,
++        }
++    }
++
++    /// The talk of the two, or the thing it was about, is over: its threads end and nothing queued for them is revived.
++    pub fn close_pair(&mut self, a: PersonId, b: PersonId, topic: Option<Concept>, why: CloseWhy) -> usize {
++        let mut n = 0;
++        for t in self.threads.iter_mut().filter(|t| t.between(a, b) && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
++            if topic.is_none() || t.topic == topic {
++                t.state = ThreadState::Closed(why);
++                n += 1;
++            }
++        }
++        n
++    }
++
++    /// `who` went out of the talk: every thread of it ends and it leaves every queue.
++    pub fn forget(&mut self, who: PersonId, why: CloseWhy) -> usize {
++        let mut n = 0;
++        for t in self.threads.iter_mut().filter(|t| (t.by == who || t.to == who) && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
++            t.state = ThreadState::Closed(why);
++            n += 1;
++        }
++        for g in &mut self.groups {
++            g.queue.retain(|&(w, _)| w != who);
++        }
++        n
++    }
++
++    /// An interruption broke the line `speech`: what was not said waits. A thread with every part said, one already
++    /// suspended or taken up again, and one that is not live are left as they are.
++    pub(super) fn suspend_in(threads: &mut [Thread], speech: u64, now: GameTime) -> bool {
++        match threads.iter_mut().find(|t| t.speech == speech && t.state == ThreadState::Open && t.said < t.parts && t.waits(now)) {
++            Some(t) => {
++                t.state = ThreadState::Suspended { at: now };
++                true
++            }
++            None => false,
++        }
++    }
++
++    /// Takes up the rest of a suspended reply, once, after `check`: a failed check closes the thread instead (out of reach or
++    /// asleep is an exit, a rest no longer wanted is a closed topic). Nothing but a suspended thread can be taken up, so a rest
++    /// is never said twice.
++    pub fn resume(&mut self, speech: u64, now: GameTime, check: Recheck) -> Option<Resumed> {
++        let t = self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Suspended { .. }))?;
++        if now.since(t.opened) > THREAD_FOR {
++            t.state = ThreadState::Closed(CloseWhy::Expired);
++            return None;
++        }
++        if !check.near || !check.awake {
++            t.state = ThreadState::Closed(CloseWhy::Exit);
++            return None;
++        }
++        if !check.needed || t.said >= t.parts {
++            t.state = ThreadState::Closed(CloseWhy::Topic);
++            return None;
++        }
++        t.state = ThreadState::Resumed { at: now };
++        let back = Resumed { speech, by: t.by, to: t.to, from_part: t.said, left: t.parts - t.said, at: now };
++        push_bounded(&mut self.resumed, back, RESUMED_MAX);
++        Some(back)
++    }
++
++    /// Once a look: a thread whose two are no longer within hearing ends; one that waited too long expires; a suspended one
++    /// whose floor is free again is taken up (`resume`), awake being what `awake` says. Returns what was taken up.
++    pub fn tend_threads(&mut self, stands: &[Stand], now: GameTime, awake: &dyn Fn(PersonId) -> bool) -> Vec<Resumed> {
++        let mut back = Vec::new();
++        let ids: Vec<u64> = self.threads.iter().map(|t| t.speech).collect();
++        for id in ids {
++            let Some(t) = self.threads.iter().find(|t| t.speech == id).cloned() else { continue };
++            if !matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. }) {
++                continue;
++            }
++            let end = |floor: &mut Floor, why: CloseWhy| {
++                if let Some(x) = floor.threads.iter_mut().find(|x| x.speech == id) {
++                    x.state = ThreadState::Closed(why);
++                }
++            };
++            if now.since(t.opened) > THREAD_FOR {
++                end(self, CloseWhy::Expired);
++                continue;
++            }
++            let (a, b) = (stands.iter().find(|s| s.who == t.by), stands.iter().find(|s| s.who == t.to));
++            let near = matches!((a, b), (Some(x), Some(y)) if close(x, y));
++            if !near {
++                end(self, CloseWhy::Exit);
++                continue;
++            }
++            if matches!(t.state, ThreadState::Suspended { .. }) && a.is_some_and(|x| self.busy_until(x, stands, now).is_none()) {
++                let check = Recheck { near, awake: awake(t.by) && awake(t.to), needed: true };
++                back.extend(self.resume(id, now, check));
++            }
++        }
++        back
++    }
++}
+diff --git a/crates/town/src/speech/tests/group_threads.rs b/crates/town/src/speech/tests/group_threads.rs
+new file mode 100644
+index 00000000..f7e29ed2
+--- /dev/null
++++ b/crates/town/src/speech/tests/group_threads.rs
+@@ -0,0 +1,204 @@
++//! Threads of a room (card B06A, O10.05 to O10.07): two pairs asking alike keep their own questions, a reply finds the one it
++//! answers or the listener asks which, an interruption suspends only what was not said, the rest comes back once after a recheck,
++//! and an exit or a closed topic ends what was queued for it. Pure floor state: stands are made by hand, no world is built.
++
++use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, THREAD_FOR};
++use crate::handle::Stand;
++use kernel::{GameTime, PersonId, PlaceId};
++use lingua::english::Concept;
++use world::Pos;
++
++fn at(who: u32, x: i32) -> Stand {
++    Stand { who: PersonId(who), place: Some(PlaceId(1)), tile: Pos::new(x, 0) }
++}
++
++fn t(s: u64) -> GameTime {
++    GameTime(10_000 + s)
++}
++
++fn room() -> Vec<Stand> {
++    vec![at(0, 0), at(1, 1), at(2, 2), at(3, 3)]
++}
++
++fn p(n: u32) -> PersonId {
++    PersonId(n)
++}
++
++/// Person `w` says a line to `to`, heard by the others.
++fn say(f: &mut Floor, st: &[Stand], w: u32, to: Option<u32>, secs: u64, id: u64) {
++    let hearers: Vec<PersonId> = st.iter().filter(|s| s.who.0 != w).map(|s| s.who).collect();
++    f.note_turn(id, &st[w as usize], to.map(PersonId), &hearers, st, 3, t(secs));
++}
++
++fn ask(f: &mut Floor, st: &[Stand], w: u32, value: Value, answer: bool, secs: u64) -> Permit {
++    f.permit(&st[w as usize], st, st.len() - 1, value, answer, t(secs))
++}
++
++/// Person 0 asked person 1 something in two parts (speech 10) and said the first; person 2 broke in urgently and took the floor.
++fn interrupted() -> (Floor, Vec<Stand>) {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 10);
++    assert!(f.open_thread(10, p(0), p(1), Some(Concept::Bread), 2, t(0)));
++    assert!(f.part_said(10, t(0)));
++    assert_eq!(ask(&mut f, &st, 2, Value::Urgent, false, 1), Permit::Interrupt);
++    say(&mut f, &st, 2, Some(0), 1, 11);
++    (f, st)
++}
++
++#[test]
++fn two_pairs_asking_alike_keep_their_own_threads_and_each_reply_finds_its_own_whatever_the_order() {
++    for flip in [false, true] {
++        let mut f = Floor::default();
++        let (first, second) = ((10, p(0), p(1)), (20, p(2), p(3)));
++        let order = if flip { [second, first] } else { [first, second] };
++        for (id, by, to) in order {
++            assert!(f.open_thread(id, by, to, Some(Concept::Bread), 1, t(0)));
++        }
++        assert_eq!(f.resolve(p(0), p(1), None, Some(Concept::Bread), t(1)), Resolved::One(10), "flip {flip}");
++        assert_eq!(f.resolve(p(2), p(3), None, Some(Concept::Bread), t(1)), Resolved::One(20), "flip {flip}");
++        // The same question asked of the other person, or by the other, is not this pair's.
++        assert_eq!(f.resolve(p(0), p(3), None, Some(Concept::Bread), t(1)), Resolved::None);
++        assert_eq!(f.resolve(p(1), p(0), None, Some(Concept::Bread), t(1)), Resolved::None);
++        // One pair's answer leaves the other pair's thread open.
++        assert!(f.answer(10, t(2)));
++        assert_eq!(f.resolve(p(0), p(1), None, None, t(3)), Resolved::None);
++        assert_eq!(f.resolve(p(2), p(3), None, None, t(3)), Resolved::One(20));
++        assert!(!f.answer(10, t(3)), "an answered thread is answered once");
++    }
++}
++
++#[test]
++fn a_reply_names_its_turn_or_takes_the_one_open_question_of_its_topic_and_two_that_fit_mean_asking_which() {
++    let mut f = Floor::default();
++    f.open_thread(6, p(0), p(1), Some(Concept::Salt), 1, t(0));
++    f.open_thread(5, p(0), p(1), Some(Concept::Bread), 1, t(1));
++    // The topic narrows to the one; with no topic both fit and none is chosen by order.
++    assert_eq!(f.resolve(p(0), p(1), None, Some(Concept::Bread), t(2)), Resolved::One(5));
++    assert_eq!(f.resolve(p(0), p(1), None, Some(Concept::Salt), t(2)), Resolved::One(6));
++    assert_eq!(f.resolve(p(0), p(1), None, None, t(2)), Resolved::Which(vec![5, 6]));
++    // An explicit turn wins over the topic, and a turn that is not the pair's, or was never asked, binds nothing.
++    assert_eq!(f.resolve(p(0), p(1), Some(6), Some(Concept::Bread), t(2)), Resolved::One(6));
++    assert_eq!(f.resolve(p(0), p(1), Some(99), None, t(2)), Resolved::None);
++    assert_eq!(f.resolve(p(0), p(2), Some(6), None, t(2)), Resolved::None);
++    // Two questions of the same topic: asking which, in the same order whichever was asked first.
++    f.open_thread(7, p(0), p(1), Some(Concept::Bread), 1, t(2));
++    assert_eq!(f.resolve(p(0), p(1), None, Some(Concept::Bread), t(3)), Resolved::Which(vec![5, 7]));
++    // A question nobody took up in time is not revived by being named.
++    let late = t(2).plus(THREAD_FOR + 1);
++    assert_eq!(f.resolve(p(0), p(1), Some(5), None, late), Resolved::None);
++    assert_eq!(f.resolve(p(0), p(1), None, Some(Concept::Bread), late), Resolved::None);
++}
++
++#[test]
++fn the_speech_of_a_line_is_what_its_thread_and_its_interruption_carry() {
++    let (f, _) = interrupted();
++    let broke = f.interruptions();
++    assert_eq!(broke.len(), 1);
++    assert_eq!((broke[0].by, broke[0].over, broke[0].over_speech), (p(2), p(0), 10));
++    let thread = f.thread(10).expect("the thread of the interrupted line");
++    assert_eq!((thread.speech, thread.by, thread.to, thread.said, thread.parts), (10, p(0), p(1), 1, 2));
++    assert_eq!(thread.state, ThreadState::Suspended { at: t(1) });
++    // The interrupter's own line has no thread and is not suspended by anything.
++    assert!(f.thread(11).is_none());
++}
++
++#[test]
++fn a_line_said_to_its_end_is_not_suspended_by_an_interruption() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 10);
++    f.open_thread(10, p(0), p(1), None, 1, t(0));
++    assert!(f.part_said(10, t(0)));
++    assert!(!f.part_said(10, t(0)), "no part past the last");
++    assert_eq!(ask(&mut f, &st, 2, Value::Urgent, false, 1), Permit::Interrupt);
++    assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Open), "nothing was left unsaid");
++}
++
++#[test]
++fn an_interrupted_reply_is_taken_up_once_with_the_missing_part_only_when_the_floor_is_free() {
++    let (mut f, st) = interrupted();
++    let awake = |_: PersonId| true;
++    // The interrupter is still speaking: nothing is resumed into its line.
++    assert!(f.tend_threads(&st, t(2), &awake).is_empty());
++    assert!(matches!(f.thread(10).map(|x| x.state), Some(ThreadState::Suspended { .. })));
++    // The line has ended: the second part, and only it, comes back.
++    let back = f.tend_threads(&st, t(60), &awake);
++    assert_eq!(back.len(), 1);
++    assert_eq!((back[0].speech, back[0].by, back[0].to, back[0].from_part, back[0].left), (10, p(0), p(1), 1, 1));
++    assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Resumed { at: t(60) }));
++    // Once: it is not taken up again, by a look or by a direct call.
++    assert!(f.tend_threads(&st, t(61), &awake).is_empty());
++    assert_eq!(f.resume(10, t(61), Recheck { near: true, awake: true, needed: true }), None);
++    assert_eq!(f.resumed().len(), 1);
++}
++
++#[test]
++fn a_reply_is_not_taken_up_when_the_pair_moved_apart_one_fell_asleep_or_the_rest_is_no_longer_wanted() {
++    // Apart: the listener walked off.
++    let (mut f, mut st) = interrupted();
++    st[1] = at(1, 40);
++    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
++    assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
++    // Asleep: the listener cannot hear a rest.
++    let (mut f, st) = interrupted();
++    assert!(f.tend_threads(&st, t(60), &|w| w != p(1)).is_empty());
++    assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
++    // Not wanted: asked directly, the rest is dropped as a closed topic and never said.
++    let (mut f, _) = interrupted();
++    assert_eq!(f.resume(10, t(60), Recheck { near: true, awake: true, needed: false }), None);
++    assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Topic)));
++    assert!(f.resumed().is_empty());
++    // Too late: a rest nobody took up in time expires.
++    let (mut f, st) = interrupted();
++    assert!(f.tend_threads(&st, t(0).plus(THREAD_FOR + 1), &|_| true).is_empty());
++    assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Expired)));
++}
++
++#[test]
++fn a_closed_topic_or_an_exit_ends_the_threads_concerned_and_nothing_else() {
++    let mut f = Floor::default();
++    f.open_thread(1, p(0), p(1), Some(Concept::Bread), 1, t(0));
++    f.open_thread(2, p(0), p(1), Some(Concept::Salt), 1, t(0));
++    f.open_thread(3, p(0), p(2), Some(Concept::Bread), 1, t(0));
++    // A topic closes for the pair and not for its other threads.
++    assert_eq!(f.close_pair(p(1), p(0), Some(Concept::Bread), CloseWhy::Topic), 1, "the pair is the same either way round");
++    assert_eq!(f.thread(1).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Topic)));
++    assert_eq!(f.resolve(p(0), p(1), None, None, t(1)), Resolved::One(2));
++    // Whoever leaves takes every thread it is in; the others are left.
++    assert_eq!(f.forget(p(1), CloseWhy::Exit), 1);
++    assert_eq!(f.resolve(p(0), p(1), None, None, t(1)), Resolved::None);
++    assert_eq!(f.resolve(p(0), p(2), None, None, t(1)), Resolved::One(3));
++    // A closed thread is not closed again, and not revived.
++    assert_eq!(f.close_pair(p(0), p(1), None, CloseWhy::Exit), 0);
++    assert_eq!(f.thread(1).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Topic)));
++}
++
++#[test]
++fn a_reply_queued_for_one_who_left_is_not_revived_and_the_next_in_line_goes() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, None, 0, 1);
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
++    // Person 2 waited first, so person 3 waits behind it.
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 60), Permit::Defer(Why::Queue));
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 61), Permit::Defer(Why::Queue), "still behind the one who waited first");
++    // Person 2 goes out of the talk: its place in the queue goes with it.
++    f.forget(p(2), CloseWhy::Exit);
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 62), Permit::Allow);
++}
++
++#[test]
++fn a_member_who_walks_out_of_the_group_takes_its_threads_with_it() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 10);
++    f.open_thread(10, p(0), p(1), None, 1, t(0));
++    f.open_thread(11, p(2), p(3), None, 1, t(0));
++    // Person 1 is no longer anywhere near: the review lets it go and closes what was owed to it.
++    let rest: Vec<Stand> = st.iter().copied().filter(|s| s.who != p(1)).collect();
++    let gone = f.review(&rest, t(100), &|_| false);
++    assert!(gone.iter().any(|l| l.who == p(1)), "{gone:?}");
++    assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
++    assert_eq!(f.thread(11).map(|x| x.state), Some(ThreadState::Open), "a pair that stayed keeps its thread");
++}

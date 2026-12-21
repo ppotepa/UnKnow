@@ -1,0 +1,143 @@
+diff --git a/crates/town/src/speech/engage.rs b/crates/town/src/speech/engage.rs
+index 70e241bb..deac3a06 100644
+--- a/crates/town/src/speech/engage.rs
++++ b/crates/town/src/speech/engage.rs
+@@ -102,7 +102,7 @@ impl Chat {
+         // one clause: a clause that is no assertion, is quoted or conditional, or names someone unknown is refused with
+         // its own reason and does not take the others with it. The same claim said twice in one line is kept once.
+         let mut stored: Vec<crate::hear::Heard> = Vec::new();
+-        let mut refused: Vec<&'static str> = Vec::new();
++        let mut refused: Vec<crate::hear::Why> = Vec::new();
+         for part in &parts {
+             match crate::hear::normalise_line(part, &h, self.organic.wide_memory, listening_lvl) {
+                 Ok(claims) => {
+@@ -112,12 +112,12 @@ impl Chat {
+                         }
+                     }
+                 }
+-                Err(e) => refused.push(e.reason),
++                Err(e) => refused.push(e.why),
+             }
+         }
+         // `kept_of` says the last of them: a claim kept outranks the refusal of another clause.
+-        for reason in refused {
+-            self.kept.push((listener, Kept::Refused(reason)));
++        for why in refused {
++            self.kept.push((listener, Kept::Refused(why)));
+         }
+         for heard in stored {
+             self.kept.push((listener, Kept::Stored(Box::new(heard.clone()))));
+@@ -328,6 +328,7 @@ impl Chat {
+                     volume: u.volume,
+                     heard: analysis,
+                     understood: delivery.understood,
++                    reconstructed: false,
+                     report: Report::None,
+                     line: line.clone(),
+                     completed,
+diff --git a/crates/town/src/speech/interpret/one.rs b/crates/town/src/speech/interpret/one.rs
+index 5652f8eb..352278dd 100644
+--- a/crates/town/src/speech/interpret/one.rs
++++ b/crates/town/src/speech/interpret/one.rs
+@@ -41,7 +41,7 @@ impl OneTurn<'_> {
+ impl Chat {
+     pub(super) fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+         question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime, local_site: Option<Anchor>,
+-        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>) -> Choice {
++        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>, refused: bool) -> Choice {
+         let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
+         let preceding = current.map_or(Anchor::None, |c| c.anchor);
+         let story = current.and_then(|c| c.story.as_ref());
+@@ -52,9 +52,9 @@ impl Chat {
+         let (base, reader) = if let Some(projected) = projected {
+             (projected, "turn")
+         } else {
+-            // An empty analysis handed over for the whole line is the port's refusal (`compat::analysis_for`): no English
+-            // reader is asked behind it, the family reader included (card L41).
+-            let refused = base.as_ref().is_some_and(|b| *b == Analysis::default());
++            // The port's refusal of the whole line (`compat::refused`, passed in by `select_turn`): no English reader is
++            // asked behind it, the family reader included (card L41). Only a line handed over as `base` can be refused.
++            let refused = refused && base.is_some();
+             let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
+             let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
+                 && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
+diff --git a/crates/town/src/speech/interpret/select.rs b/crates/town/src/speech/interpret/select.rs
+index 22b13061..2d30fba4 100644
+--- a/crates/town/src/speech/interpret/select.rs
++++ b/crates/town/src/speech/interpret/select.rs
+@@ -17,10 +17,14 @@ impl Chat {
+             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
+                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
+         }
+-        let base_was_empty = base == Analysis::default();
++        // The port's standing on the whole line, as `compat::refused` reads it (`ListenerReading::standing`): no turn
++        // validates, and the line had turns, a gap or a search cut short. `base` keeps only repair hints on a refusal,
++        // so the refusal is read from the turns, not from `base`.
++        let refused = !graph.turns.iter().any(|turn| turn.validate().is_ok())
++            && (!graph.turns.is_empty() || !graph.gaps.is_empty() || graph.truncated);
+         let mut base = Some(base);
+         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
+-            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
++            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None }, refused)
+         };
+         if let Some(projected) = lingua::english::speech::direct_question(
+             &*self.language, text, &lingua::mcl::Context::default(),
+@@ -29,9 +33,8 @@ impl Chat {
+         }
+         // A line the port refused outright (a gap, nothing read, nothing English behind it) is not read again by the
+         // English composition reader: its refusal stands.
+-        let refused = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated)
+-            && base_was_empty;
+-        let turns = if refused { Vec::new() } else { lingua::english::composition::parses(text) };
++        let outright = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated);
++        let turns = if outright { Vec::new() } else { lingua::english::composition::parses(text) };
+         let Some(best) = turns.first() else {
+             return single(text, question, None, None, None);
+         };
+diff --git a/crates/town/src/speech/long_line_tests.rs b/crates/town/src/speech/long_line_tests.rs
+index e2b53272..a309654a 100644
+--- a/crates/town/src/speech/long_line_tests.rs
++++ b/crates/town/src/speech/long_line_tests.rs
+@@ -89,7 +89,8 @@ fn who_bakes(n: usize) -> String {
+ 
+ fn read_of(f: &Scene, text: &str) -> LineRead {
+     let cx = lingua::english::LanguageContext::everything();
+-    LineRead::of(&f.life.chat.language.read_for_listener(text, &lingua::mcl::Context::default(), &cx).turns)
++    let facts = lingua::english::listener_facts(&cx);
++    LineRead::of(&f.life.chat.language.read_for_listener(text, &lingua::mcl::Context::default(), &facts.view()).turns)
+ }
+ 
+ #[test]
+diff --git a/scripts/rules.py b/scripts/rules.py
+index 3a6780b3..a51414bc 100644
+--- a/scripts/rules.py
++++ b/scripts/rules.py
+@@ -1,10 +1,10 @@
+ #!/usr/bin/env python3
+-"""Extension CLI for the generated motive rules (contract C-RULE v2): one tool an agent can use without other navigation.
++"""Extension CLI for the generated motive rules (contract C-RULE v3): one tool an agent can use without other navigation.
+ 
+ Run with `python -I -B scripts/rules.py [--root DIR] COMMAND [--text]`; Python 3.10+, standard library only.
+ Output is JSON; `--text` prints it for people. A failure is still JSON, `{"ok": false, "problems": [...]}`, exit 1.
+ 
+-  contract                   the v2 contract: Rust signatures, files, ranking anchor, privacy guarantees        (read-only)
++  contract                   the v3 contract: Rust signatures, files, ranking anchor, privacy guarantees        (read-only)
+   context ID                 one bundle: contract, files to create or edit, tests, deps, validation commands    (read-only)
+   new ID [--after A,B] [--dry-run]
+                              create motive/rules/ID/{manifest.txt,mod.rs,tests.rs} (disabled, compiled) and the index
+@@ -64,13 +64,13 @@ def build_parser():
+         return sub.add_parser(name, aliases=list(aliases), parents=[common], help=help, description=description,
+                               formatter_class=argparse.RawDescriptionHelpFormatter)
+ 
+-    command("contract", "the C-RULE v2 contract (read-only)", "Prints contract version 2: the Rust signatures, the contract files, "
++    command("contract", "the C-RULE v3 contract (read-only)", "Prints contract version 3: the Rust signatures, the contract files, "
+             "the ranking anchor and the privacy guarantees. Reads nothing from the checkout.")
+     c = command("context", "one bundle for an agent (read-only)", "One bundle for rule ID (built-in, existing or new): the contract, "
+                 "the files to create or edit, tests with their cargo filter, deps, both profiles and the validation commands.")
+     c.add_argument("id")
+     n = command("new", "create a disabled rule and the index (writes)", "Creates crates/town/src/motive/rules/ID/{manifest.txt,mod.rs,"
+-                "tests.rs} in the v2 shape (disabled, but compiled) and re-renders the index. `add motive ID` is the same command.",
++                "tests.rs} in the v3 shape (disabled, but compiled) and re-renders the index. `add motive ID` is the same command.",
+                 aliases=["add"])
+     n.add_argument("names", nargs="+", metavar="[motive] ID", help="the rule id (an optional leading `motive` is accepted)")
+     n.add_argument("--after", default="", help="comma-separated ids (built-in or rule) this rule runs after")

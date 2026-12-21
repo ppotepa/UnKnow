@@ -1,0 +1,526 @@
+diff --git a/crates/know/src/recall.rs b/crates/know/src/recall.rs
+index bf98039e..de560be7 100644
+--- a/crates/know/src/recall.rs
++++ b/crates/know/src/recall.rs
+@@ -442,4 +442,109 @@ mod tests {
+         let pos_after = rc.iter().find(|item| item.held.claim == bread_pos).unwrap();
+         assert_eq!(pos_after.score, uncontested_score - 80);
+     }
++
++    const NOW: GameTime = GameTime(5 * GameTime::DAY);
++
++    /// A theft by `who`: two thefts of one victim on one day by two people are rival accounts.
++    fn theft(who: u32) -> Claim {
++        deed("Steal", p(who), Who::Person(p(9)), Stuff::Coins(5), PlaceId(1), 5)
++    }
++
++    /// How one person stands toward a claim: how recall rates it, whom they hold it from (`None` for their own sight)
++    /// and whom they hold it no longer from.
++    #[derive(Clone, PartialEq, Eq, Debug)]
++    struct Seen {
++        status: Option<EpistemicStatus>,
++        live: Vec<Option<PersonId>>,
++        withdrawn: Vec<Option<PersonId>>,
++    }
++
++    fn seen(m: &Minds, who: u32, claim: &Claim) -> Seen {
++        let status = m.held_about(p(who), &[cn("Steal")], &[], 0, NOW).into_iter().find(|r| r.held.claim == *claim).map(|r| r.status);
++        let views = m.sources_of(p(who), claim);
++        let tellers = |gone: bool| views.iter().filter(|s| s.withdrawn == gone).map(|s| s.teller).collect::<Vec<_>>();
++        Seen { status, live: tellers(false), withdrawn: tellers(true) }
++    }
++
++    /// A (0) saw a theft and tells B (1) and C (2); B retells it to C; with `rival`, D (3) tells C another culprit; A takes
++    /// it back to B alone; B owes C a correction and gives it; at the end A takes it back to C too. The people as they stand
++    /// toward the first account after each of the seven moments, in the order A, B, C, D.
++    fn run(rival: bool) -> Vec<[Seen; 4]> {
++        let mut m = Minds::new(6);
++        m.track_tellings(true);
++        let (x, y) = (theft(4), theft(5));
++        let all = |m: &Minds| [seen(m, 0, &x), seen(m, 1, &x), seen(m, 2, &x), seen(m, 3, &x)];
++        m.learn_held(p(0), Held::own(x.clone(), Evidence::Witnessed, Unit::from_percent(95), NOW));
++        let mut steps = vec![all(&m)];
++        m.tell_held(p(0), p(1), &x, NOW);
++        m.tell_held(p(0), p(2), &x, NOW);
++        steps.push(all(&m));
++        m.tell_held(p(1), p(2), &x, NOW);
++        steps.push(all(&m));
++        if rival {
++            assert_eq!(m.tell_held(p(3), p(2), &y, NOW).heard, crate::Heard::Doubted);
++        }
++        steps.push(all(&m));
++        let to_b = m.withdraw_held(p(1), p(0), &x, None, NOW);
++        assert!(matches!(to_b, crate::Retraction::Withdrawn { .. }), "{to_b:?}");
++        steps.push(all(&m));
++        assert_eq!(m.deliver_correction(p(1), p(2), NOW), Some(x.clone()), "B owes C what it passed on");
++        steps.push(all(&m));
++        let to_c = m.withdraw_held(p(2), p(0), &x, None, NOW);
++        assert!(matches!(to_c, crate::Retraction::Withdrawn { .. }), "{to_c:?}");
++        steps.push(all(&m));
++        steps
++    }
++
++    #[test]
++    fn a_retraction_changes_only_the_listener_it_reaches_and_the_rival_account_stays_retrievable() {
++        let a = Seen { status: Some(EpistemicStatus::Supported), live: vec![None], withdrawn: vec![] };
++        let none = Seen { status: None, live: vec![], withdrawn: vec![] };
++        let told = |status| Seen { status: Some(status), live: vec![Some(p(0))], withdrawn: vec![] };
++        let gone = Seen { status: None, live: vec![], withdrawn: vec![Some(p(0))] };
++        let heard = told(EpistemicStatus::AttributedOnly);
++        let disputed = told(EpistemicStatus::Contested);
++        let steps = run(true);
++        assert_eq!(steps.len(), 7);
++        assert_eq!(steps[0], [a.clone(), none.clone(), none.clone(), none.clone()], "A saw it");
++        assert_eq!(steps[1], [a.clone(), heard.clone(), heard.clone(), none.clone()], "A told B and C");
++        assert_eq!(steps[2], steps[1], "B retelling to C what C holds adds no source and no standing");
++        assert_eq!(steps[3], [a.clone(), heard.clone(), disputed.clone(), none.clone()], "D disagrees with C only");
++        assert_eq!(steps[4], [a.clone(), gone.clone(), disputed.clone(), none.clone()], "A retracted to B alone");
++        assert_eq!(steps[5], steps[4], "B's correction finds nothing of B's own in C");
++        assert_eq!(steps[6], [a.clone(), gone.clone(), gone.clone(), none.clone()], "A retracted to C, whatever D said");
++    }
++
++    #[test]
++    fn without_the_rival_the_other_listeners_stand_as_they_did() {
++        let (with, without) = (run(true), run(false));
++        let mut differs = 0;
++        for (step, (rival, plain)) in with.iter().zip(&without).enumerate() {
++            for who in [0, 1, 3] {
++                assert_eq!(rival[who], plain[who], "step {step}: person {who} never heard D");
++            }
++            differs += usize::from(rival[2] != plain[2]);
++        }
++        assert_eq!(differs, 3, "C differs exactly while D's account and A's word stand together");
++        assert_eq!(without[3][2], without[2][2]);
++        assert_eq!(without[4][2], without[3][2], "C was not reached when A retracted to B");
++    }
++
++    #[test]
++    fn standing_rises_with_an_independent_source_alone_not_with_a_repeat_or_a_retelling() {
++        let mut m = Minds::new(6);
++        let x = theft(4);
++        m.learn_held(p(0), Held::own(x.clone(), Evidence::Witnessed, Unit::from_percent(95), NOW));
++        m.tell_held(p(0), p(1), &x, NOW);
++        m.tell_held(p(0), p(2), &x, NOW);
++        let before = (seen(&m, 2, &x), m.held(p(2), &x).unwrap().confidence);
++        assert_eq!(before.0.status, Some(EpistemicStatus::AttributedOnly));
++        m.tell_held(p(1), p(2), &x, NOW);
++        m.tell_held(p(0), p(2), &x, NOW);
++        assert_eq!((seen(&m, 2, &x), m.held(p(2), &x).unwrap().confidence), before, "a retelling and a repeat raise nothing");
++        assert_eq!(m.tell_held(p(4), p(2), &x, NOW).heard, crate::Heard::Known);
++        assert_eq!(seen(&m, 2, &x).status, Some(EpistemicStatus::Supported));
++        assert!(m.held(p(2), &x).unwrap().confidence > before.1);
++        assert_eq!(seen(&m, 2, &x).live.len(), 2, "the independent account is a source of its own");
++    }
+ }
+diff --git a/crates/know/src/withdraw.rs b/crates/know/src/withdraw.rs
+index 39c7f89b..7405c560 100644
+--- a/crates/know/src/withdraw.rs
++++ b/crates/know/src/withdraw.rs
+@@ -58,14 +58,7 @@ impl Minds {
+         if b.teller != Some(teller) || b.evidence >= Evidence::Witnessed {
+             return false;
+         }
+-        // What the teller itself rests on: its own word and the one it had the claim from (a retelling).
+-        let mut mine = Origins::one(Origin::Asserted(teller));
+-        if let Some(from) = b.via {
+-            mine.join(&Origins::one(Origin::Asserted(from)));
+-        }
+-        let alone = Facet::ALL.into_iter().filter(|&r| role_is_stated(&b.held.claim, r))
+-            .all(|r| !b.origins.adds_independent(&mine, r) && !b.credited.adds_independent(&mine, r));
+-        if !alone {
++        if !Self::rests_on_teller(b, teller) {
+             return false;
+         }
+         let denied = list.iter().enumerate().any(|(i, m)| m.sources.iter().enumerate().any(|(j, o)| {
+@@ -77,6 +70,32 @@ impl Minds {
+         !denied && !again
+     }
+ 
++    /// Whether a source rests on its teller alone: on its own word and the one it had the claim from (a retelling),
++    /// with no other independent origin behind it or credited to it.
++    fn rests_on_teller(b: &Source, teller: PersonId) -> bool {
++        let mut mine = Origins::one(Origin::Asserted(teller));
++        if let Some(from) = b.via {
++            mine.join(&Origins::one(Origin::Asserted(from)));
++        }
++        Facet::ALL.into_iter().filter(|&r| role_is_stated(&b.held.claim, r))
++            .all(|r| !b.origins.adds_independent(&mine, r) && !b.credited.adds_independent(&mine, r))
++    }
++
++    /// A bare retraction ("that isn't true"), which gives no new claim and so has no lie to judge: the source is the
++    /// teller's own and only told. Another teller's contradicting account, an earlier withdrawal of a claim of the
++    /// same kind and independent support credited to this source do not keep the teller's own word standing once the
++    /// teller took it back: they only decide whether a changed claim is a correction or a lie (`is_correction`), and
++    /// the independent origin has a source of its own, which stays.
++    fn retracts(&self, listener: PersonId, teller: PersonId, memory: usize, source: usize) -> bool {
++        let b = &self.memories[listener.index()][memory].sources[source];
++        b.teller == Some(teller) && b.evidence < Evidence::Witnessed
++    }
++
++    /// Whether some live source of the listener still gives the whole claim.
++    fn still_held(&self, listener: PersonId, claim: &Claim) -> bool {
++        self.memories[listener.index()].iter().flat_map(|m| m.sources.iter()).any(|b| self.fits_claims(&b.held.claim, claim))
++    }
++
+     /// Take the teller's source out of the memory (or trim it to what the correction leaves
+     /// uncontested) and record it as withdrawn by that teller. `new` is the claim given
+     /// instead, stored by the ordinary rule for a claim of that teller.
+@@ -97,7 +116,11 @@ impl Minds {
+         let owed = old.claim.clone();
+         list.push(Withdrawn { teller, held: old });
+         if list.len() > KEPT { list.remove(0); }
+-        self.owe_correction(listener, &owed);
++        // Taking back one teller's word does not take the belief away from one who still has it from another
++        // source: what that one passed on is then not a mistake it owes anyone a correction of.
++        if !self.still_held(listener, &owed) {
++            self.owe_correction(listener, &owed);
++        }
+         if let Some((_, held, origins)) = new {
+             self.store(listener, held, true, account, Some(origins));
+         }
+@@ -114,7 +137,7 @@ impl Minds {
+                 .max_by_key(|(_, b)| (b.evidence, b.held.confidence)).map(|(j, _)| (i, j))
+         });
+         match (site, new) {
+-            (Some((i, j)), new) if self.is_correction(listener, teller, i, j) => {
++            (Some((i, j)), new) if self.is_correction(listener, teller, i, j) || (new.is_none() && self.retracts(listener, teller, i, j)) => {
+                 let claim = self.memories[listener.index()][i].sources[j].held.claim.clone();
+                 let given = new.map(|mut h| {
+                     h.acquired = now;
+@@ -217,9 +240,16 @@ impl Minds {
+         self.gave = Some(g);
+     }
+ 
+-    /// The teller next tells `to` something: if it owes `to` a correction, it is made once. The listener's source from
+-    /// the teller is withdrawn without blame, and the claim is returned for the speaker to word ("I was wrong about
+-    /// that."). `None` when nothing is owed.
++    /// The claim the teller owes `to` a correction of, if any. Read only: the speaker words the correction from this,
++    /// and the debt stands until the line has reached `to` and `deliver_correction` is called.
++    pub fn owed_correction(&self, teller: PersonId, to: PersonId) -> Option<&Claim> {
++        self.gave.as_ref()?.due.get(teller.index())?.iter().find(|(who, _)| *who == to).map(|(_, claim)| claim)
++    }
++
++    /// The correction a teller owes `to` reached `to` (call it only for a line that did): the debt is cleared once, the
++    /// listener's source from the teller is withdrawn without blame, and the claim is returned for the speaker to word
++    /// ("I was wrong about that."). Only `to` changes: the teller's other listeners keep what they hold until their own
++    /// delivery, and a listener who holds the claim from another source keeps that source. `None` when nothing is owed.
+     pub fn deliver_correction(&mut self, teller: PersonId, to: PersonId, now: GameTime) -> Option<Claim> {
+         let g = self.gave.as_mut()?;
+         let due = g.due.get_mut(teller.index())?;
+@@ -239,3 +269,111 @@ impl Minds {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::claim::build::deed;
++    use kernel::PlaceId;
++    use world::{Stuff, Who};
++
++    const fn p(n: u32) -> PersonId {
++        PersonId(n)
++    }
++    const NOW: GameTime = GameTime(5 * GameTime::DAY);
++
++    /// A theft by `who`: two thefts of one victim on one day by two people are rival accounts.
++    fn theft(who: u32) -> Claim {
++        deed("Steal", p(who), Who::Person(p(9)), Stuff::Coins(5), PlaceId(1), 5)
++    }
++
++    #[test]
++    fn a_bare_retraction_takes_back_the_tellers_word_though_a_rival_account_and_an_earlier_withdrawal_stand() {
++        let mut m = Minds::new(6);
++        let (x, y, z) = (theft(4), theft(5), theft(6));
++        m.tell_held(p(0), p(1), &x, NOW);
++        m.tell_held(p(3), p(1), &y, NOW);
++        let first = m.withdraw_held(p(1), p(0), &x, None, NOW);
++        assert!(matches!(first, Retraction::Withdrawn { heard: None, .. }), "{first:?}");
++        let views = m.sources_of(p(1), &x);
++        assert_eq!(views.len(), 1, "{views:?}");
++        assert!(views[0].withdrawn && views[0].teller == Some(p(0)), "the old report stays traceable: {views:?}");
++        assert!(m.held(p(1), &x).is_none());
++        assert!(m.held(p(1), &y).is_some(), "the rival account is kept");
++        // The same teller takes back a second claim of the same kind: nothing is a lie here, the word goes too.
++        m.tell_held(p(0), p(1), &z, NOW);
++        let second = m.withdraw_held(p(1), p(0), &z, None, NOW);
++        assert!(matches!(second, Retraction::Withdrawn { .. }), "{second:?}");
++        let views = m.sources_of(p(1), &z);
++        assert!(views.len() == 1 && views[0].withdrawn, "{views:?}");
++    }
++
++    #[test]
++    fn a_bare_retraction_leaves_the_source_that_corroborated_the_word_standing() {
++        let mut m = Minds::new(6);
++        let x = theft(4);
++        m.tell_held(p(0), p(1), &x, NOW);
++        m.tell_held(p(3), p(1), &x, NOW);
++        let r = m.withdraw_held(p(1), p(0), &x, None, NOW);
++        assert!(matches!(r, Retraction::Withdrawn { .. }), "{r:?}");
++        let views = m.sources_of(p(1), &x);
++        assert!(views.iter().any(|s| s.withdrawn && s.teller == Some(p(0))), "{views:?}");
++        assert!(views.iter().any(|s| !s.withdrawn && s.teller == Some(p(3))), "{views:?}");
++        assert!(m.held(p(1), &x).is_some());
++    }
++
++    #[test]
++    fn a_correction_is_owed_only_for_a_claim_no_other_source_still_gives() {
++        let mut m = Minds::new(6);
++        m.track_tellings(true);
++        let x = theft(4);
++        m.tell_held(p(0), p(1), &x, NOW);
++        m.tell_held(p(3), p(1), &x, NOW);
++        m.tell_held(p(1), p(2), &x, NOW);
++        let r = m.withdraw_held(p(1), p(0), &x, None, NOW);
++        assert!(matches!(r, Retraction::Withdrawn { .. }), "{r:?}");
++        assert!(m.held(p(1), &x).is_some(), "the other teller still gives it");
++        assert_eq!(m.owed_correction(p(1), p(2)), None);
++        assert_eq!(m.deliver_correction(p(1), p(2), NOW), None);
++    }
++
++    #[test]
++    fn a_correction_applies_to_one_listener_at_the_time_its_line_reaches_that_listener() {
++        let mut m = Minds::new(6);
++        m.track_tellings(true);
++        let x = theft(4);
++        m.tell_held(p(0), p(1), &x, NOW);
++        m.tell_held(p(1), p(2), &x, NOW);
++        m.tell_held(p(1), p(3), &x, NOW);
++        assert_eq!(m.owed_correction(p(1), p(2)), None, "nothing is owed before a withdrawal");
++        let r = m.withdraw_held(p(1), p(0), &x, None, NOW);
++        assert!(matches!(r, Retraction::Withdrawn { .. }), "{r:?}");
++        let before = m.hash();
++        assert_eq!(m.owed_correction(p(1), p(2)), Some(&x));
++        assert_eq!(m.owed_correction(p(1), p(3)), Some(&x));
++        assert_eq!(m.hash(), before, "looking at the debt changes nothing");
++        // The correction reaches the third person only: the fourth keeps what it holds until its own delivery.
++        assert_eq!(m.deliver_correction(p(1), p(2), NOW), Some(x.clone()));
++        let reached = m.sources_of(p(2), &x);
++        assert!(!reached.is_empty() && reached.iter().all(|s| s.withdrawn), "{reached:?}");
++        assert!(m.sources_of(p(3), &x).iter().any(|s| !s.withdrawn));
++        assert_eq!(m.owed_correction(p(1), p(2)), None);
++        assert_eq!(m.owed_correction(p(1), p(3)), Some(&x));
++        assert_eq!(m.deliver_correction(p(1), p(2), NOW), None, "made once");
++    }
++
++    #[test]
++    fn replaying_a_quotation_adds_no_source_and_no_sight() {
++        let mut m = Minds::new(6);
++        let x = theft(4);
++        let said = Held { claim: x.clone(), confidence: Unit::from_percent(60), evidence: Evidence::Told, teller: Some(p(0)), via: None, hops: 1, acquired: NOW, worn: 0 };
++        assert_eq!(m.hear_held(p(1), said.clone(), NOW), Heard::New);
++        let once = m.hash();
++        assert_eq!(m.hear_held(p(1), said.clone(), NOW.plus(GameTime::HOUR)), Heard::Known);
++        assert_eq!(m.tell_held(p(0), p(1), &x, NOW.plus(2 * GameTime::HOUR)).heard, Heard::Known);
++        assert_eq!(m.hash(), once, "the replay leaves the store as it was");
++        let views = m.sources_of(p(1), &x);
++        assert!(views.len() == 1 && views[0].evidence == Evidence::Told && !views[0].withdrawn, "{views:?}");
++        assert!(!m.has_seen_claim(p(1), &x), "a quotation is never a sight");
++    }
++}
+diff --git a/crates/town/src/speech/tests/testimony.rs b/crates/town/src/speech/tests/testimony.rs
+new file mode 100644
+index 00000000..91ac97a1
+--- /dev/null
++++ b/crates/town/src/speech/tests/testimony.rs
+@@ -0,0 +1,199 @@
++//! Testimony in the town (card B04A): who told whom, what each resident holds of it afterwards, how it is rated and what
++//! the resident answers to "Who told you?". The minds are driven directly (the tellings between residents have no line
++//! of the player behind them); the lines of the player and the memory of talk go through the chat.
++
++use super::*;
++use crate::answers::claims::{stands, Stands};
++use know::claim::Claim;
++use know::recall::EpistemicStatus;
++use know::SourceView;
++use lingua::mcl::edit::{self, Val};
++
++/// How one resident stands toward a claim after a step: the sources held (live first, then withdrawn), how the answer
++/// path reads them and how recall rates the claim.
++#[derive(Clone, PartialEq, Eq, Debug)]
++struct Seen {
++    sources: Vec<SourceView>,
++    stands: Stands,
++    status: Option<EpistemicStatus>,
++}
++
++fn ground(f: &Fix) -> Ground<'_> {
++    Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] }
++}
++
++fn seen(f: &Fix, who: PersonId, claim: &Claim) -> Seen {
++    let cue = lingua::mcl::legend::concept("Attack").expect("a legend concept");
++    let status = f.soc.minds.held_about(who, &[cue], &[], 0, f.sim.now()).into_iter().find(|r| r.held.claim == *claim).map(|r| r.status);
++    Seen { sources: f.soc.minds.sources_of(who, claim), stands: stands(who, claim, &ground(f)), status }
++}
++
++/// The reply of `me` to "Who told you?" about the claim, as words.
++fn who_told(f: &Fix, me: PersonId, claim: &Claim) -> String {
++    use lingua::english::{Engine, LanguageContext, LanguageEngine, Register};
++    let _ = crate::answer::old_composer();
++    let g = ground(f);
++    let tr = crate::reply::Trade::OLD;
++    let now = f.sim.now();
++    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
++    let reply = crate::answers::sources::who_says(&ask, claim).expect("an answer to who told");
++    Engine.realize(&reply.plan, &LanguageContext::everything()).text
++}
++
++/// Four residents with names none of which holds another, and three more for the deed: two doers and the one done to.
++fn cast(f: &Fix) -> ([PersonId; 4], [PersonId; 3]) {
++    let people = &f.sim.world().people;
++    let mut tellers: Vec<PersonId> = Vec::new();
++    for person in people.iter().filter(|q| q.id != f.host) {
++        let apart = tellers.iter().all(|o| {
++            let other = &people[o.index()].name;
++            !other.contains(&person.name) && !person.name.contains(other)
++        });
++        if apart && tellers.len() < 4 {
++            tellers.push(person.id);
++        }
++    }
++    assert_eq!(tellers.len(), 4, "four residents with names that tell them apart");
++    let rest: Vec<PersonId> = people.iter().map(|q| q.id).filter(|id| !tellers.contains(id)).take(3).collect();
++    assert_eq!(rest.len(), 3);
++    ([tellers[0], tellers[1], tellers[2], tellers[3]], [rest[0], rest[1], rest[2]])
++}
++
++fn attack(f: &Fix, doer: PersonId, victim: PersonId) -> Claim {
++    let day = f.sim.now().day() as u32;
++    Claim::of(&world::social::deed_message("Attack", doer, &edit::person(victim.0), &Val::Absent, f.inn, day))
++}
++
++/// Which of the four tellers are named in the words.
++fn named(f: &Fix, who: [PersonId; 4], words: &str) -> [bool; 4] {
++    who.map(|p| words.contains(&f.sim.world().people[p.index()].name))
++}
++
++/// A saw the deed and tells B and C; B retells it to C; with `rival`, D denies it to C; A takes it back to B alone; B
++/// gives C the correction it owes; A takes it back to C too. What each of the four holds of the deed after every
++/// step, A, B, C and D in turn, with the answers of the residents to "Who told you?" checked on the way.
++fn run(rival: bool) -> Vec<[Seen; 4]> {
++    let mut f = Fix::new();
++    let (who, [doer, _, victim]) = cast(&f);
++    let [a, b, c, d] = who;
++    for &me in &who {
++        for &other in who.iter().filter(|&&o| o != me) {
++            f.soc.minds.adjust(me, other, 60, 0, 0);
++        }
++    }
++    let now = f.sim.now();
++    let (x, not_x) = (attack(&f, doer, victim), attack(&f, doer, victim).not());
++    f.soc.minds.track_tellings(true);
++    let all = |f: &Fix| who.map(|p| seen(f, p, &x));
++    let mut steps = Vec::new();
++
++    f.soc.minds.learn_held(a, know::Held::own(x.clone(), world::Evidence::Witnessed, kernel::Unit::from_percent(95), now));
++    steps.push(all(&f));
++    f.soc.minds.tell_held(a, b, &x, now);
++    f.soc.minds.tell_held(a, c, &x, now);
++    steps.push(all(&f));
++    f.soc.minds.tell_held(b, c, &x, now);
++    steps.push(all(&f));
++    assert_eq!(steps[2][1].stands, Stands::Alone(a));
++    assert_eq!(steps[2][2], steps[1][2], "a retelling of what C holds adds no source, no standing and no witness");
++    assert_eq!(steps[2][0].stands, Stands::Agreed(1));
++    assert_eq!(named(&f, who, &who_told(&f, b, &x)), [true, false, false, false]);
++    assert_eq!(named(&f, who, &who_told(&f, c, &x)), [true, false, false, false], "C names A, who told it, and not B, who retold it");
++
++    if rival {
++        assert_eq!(f.soc.minds.tell_held(d, c, &not_x, now).heard, know::Heard::Doubted);
++    }
++    steps.push(all(&f));
++    if rival {
++        assert_eq!(steps[3][2].stands, Stands::Disputed { says: vec![a], denies: vec![d] });
++        assert_eq!(steps[3][2].status, Some(EpistemicStatus::Contested));
++        assert_eq!(named(&f, who, &who_told(&f, c, &x)), [true, false, false, true]);
++    } else {
++        assert_eq!(steps[3], steps[2]);
++    }
++
++    let to_b = f.soc.minds.withdraw_held(b, a, &x, None, now);
++    assert!(matches!(to_b, know::Retraction::Withdrawn { .. }), "{to_b:?}");
++    steps.push(all(&f));
++    assert_eq!(steps[4][1].stands, Stands::Withdrawn(a));
++    assert_eq!(steps[4][1].status, None);
++    assert_eq!(named(&f, who, &who_told(&f, b, &x)), [true, false, false, false]);
++    assert_eq!(steps[4][2], steps[3][2], "C was not there when A took it back");
++    assert_eq!(steps[4][0], steps[3][0]);
++    assert_eq!(steps[4][3], steps[3][3]);
++
++    assert_eq!(f.soc.minds.owed_correction(b, c), Some(&x), "B passed it to C and now owes the correction");
++    assert_eq!(f.soc.minds.owed_correction(b, d), None, "B told D nothing");
++    assert_eq!(f.soc.minds.deliver_correction(b, c, now), Some(x.clone()));
++    steps.push(all(&f));
++    assert_eq!(steps[5], steps[4], "C holds nothing from B, so B's correction takes nothing from C");
++
++    let to_c = f.soc.minds.withdraw_held(c, a, &x, None, now);
++    assert!(matches!(to_c, know::Retraction::Withdrawn { .. }), "{to_c:?}");
++    steps.push(all(&f));
++    assert_eq!(steps[6][2].stands, Stands::Withdrawn(a));
++    assert_eq!(steps[6][2].status, None);
++    assert_eq!(named(&f, who, &who_told(&f, c, &x)), [true, false, false, false]);
++    steps
++}
++
++#[test]
++fn a_retraction_reaches_only_the_resident_it_was_made_to_and_each_answers_who_told_from_what_it_holds() {
++    let steps = run(true);
++    assert_eq!(steps.len(), 7);
++    // After the last step C has no live source and a withdrawn one; D's denial is the one account left in C.
++    assert!(steps[6][2].sources.iter().all(|s| s.withdrawn) && !steps[6][2].sources.is_empty());
++    // A kept its own sight throughout, and D, who was never told anything, held nothing of the deed.
++    assert!(steps.iter().all(|s| s[0] == steps[0][0]));
++    assert!(steps.iter().all(|s| s[3].sources.is_empty() && s[3].stands == Stands::Unknown));
++}
++
++#[test]
++fn without_the_rival_the_other_residents_stand_as_they_did() {
++    let (with, without) = (run(true), run(false));
++    let mut differs = 0;
++    for (step, (rival, plain)) in with.iter().zip(&without).enumerate() {
++        for who in [0, 1, 3] {
++            assert_eq!(rival[who], plain[who], "step {step}: resident {who} was never told by D");
++        }
++        differs += usize::from(rival[2] != plain[2]);
++    }
++    assert_eq!(differs, 3, "C differs only while D's denial and A's word stand together");
++}
++
++#[test]
++fn replaying_a_quotation_leaves_the_occurrence_and_firsthand_counters_unchanged() {
++    let mut f = at_the_counter(1);
++    let (_, name) = met_pair(&mut f);
++    let (visitor, host) = (f.visitor, f.host);
++    let text = format!("I stole the bread from {name} yesterday.");
++    // What the host holds on the visitor's word: each claim with its sources and how often it was seen firsthand.
++    let held = |f: &Fix| -> Vec<(Claim, Vec<SourceView>, bool)> {
++        f.soc.minds.all_held(host).into_iter().filter(|h| h.teller == Some(visitor))
++            .map(|h| (h.claim.clone(), f.soc.minds.sources_of(host, &h.claim), f.soc.minds.has_seen_claim(host, &h.claim))).collect()
++    };
++    say_from(&mut f, visitor, &text, Volume::Say, Some(host));
++    let once = held(&f);
++    assert!(!once.is_empty(), "the host holds the telling: {:?}", f.life.chat().kept_of(host));
++    for (_, sources, seen) in &once {
++        assert!(!seen, "a quotation is not a sight");
++        assert!(sources.iter().all(|s| !s.withdrawn && s.evidence == world::Evidence::Told && s.teller == Some(visitor) && s.hops == 1), "{sources:?}");
++    }
++    for _ in 0..2 {
++        say_from(&mut f, visitor, &text, Volume::Say, Some(host));
++        assert_eq!(held(&f), once, "the replay adds no source and no occurrence");
++    }
++}
++
++#[test]
++fn a_talk_is_remembered_without_any_claim_having_been_told() {
++    use crate::memory::Kind;
++    let mut f = at_the_counter(1);
++    f.life.set_organic(memory_on());
++    let (host, visitor) = (f.host, f.visitor);
++    let _ = tell_host(&mut f, "Hello.");
++    let talks = f.life.chat().memory().of(host).into_iter().filter(|m| m.kind == Kind::Talk && m.n >= 1).count();
++    assert!(talks >= 1, "the talk is a record of its own");
++    assert!(f.life.chat().memory().of(host).iter().all(|m| m.kind != Kind::Deed), "and no deed is recorded because of it");
++    assert!(f.soc.minds.all_held(host).iter().all(|h| h.teller != Some(visitor)), "no claim was told");
++}

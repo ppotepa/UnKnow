@@ -1,0 +1,56 @@
+> /cast host
+> Do you know whether I can pay later?
+Bedre: You'll need to pay up front.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you know whether I can pay later?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+  choice: indirect-question, final construction, Payment(Later), graph deferred-pay, anchor None, attention 47, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+  choice_schema: 1
+  turn_graph: deferred-pay
+  composition: indirect-question
+  child_spans: 12..35
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: You'll need to pay up front.
+  input_fingerprint: 2dc6e66fda9d8b44
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: -
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: deferred-pay
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+  stage.intention: none
+  stage.dialogue: Payment(Later)
+  stage.source: basis=world by=arm
+  stage.plan: Refuse None
+  stage.text: You'll need to pay up front.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:fut | n1 En speaker | n2 En addressee
+  limit: unsupported
+> /parse Do you know whether I can pay later?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) whether: 
+  (info) I: PRON
+  (info) can: MOD
+  (info) pay: V
+  (info) later: ADJ
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 12..35 "whether I can pay later"

@@ -1,0 +1,80 @@
+{
+ "label": "OA-hidden-shortage",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "812efdc1dc7457b9121a0cc0784667699df6d5ab7fe017893c5a7f441f6f784e",
+ "b_script_sha256": "52dccddb0a7ac0f77fc4b0c2f029146f80756dc9d52f4230e3dcf9983549fc50",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  5.3,
+  5.8
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/hunger 95"
+ ],
+ "aligned": true,
+ "n_blocks_a": 11,
+ "n_diff_blocks": 3,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Cara: Well?",
+   "Yod: Greetings."
+  ],
+  "lines_b": [
+   "Yod: I don't have bread.",
+   "San: I don't have bread.",
+   "Cara: Bread, you said?",
+   "Falin: I don't have bread.",
+   "Tolin: I do not have bread.",
+   "Yod: Good to see you again, Cara Jorl."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Cara: Well?",
+    "Yod: Greetings."
+   ],
+   "lines_b": [
+    "Yod: I don't have bread.",
+    "San: I don't have bread.",
+    "Cara: Bread, you said?",
+    "Falin: I don't have bread.",
+    "Tolin: I do not have bread.",
+    "Yod: Good to see you again, Cara Jorl."
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Yod: Good to see you again, Cara Jorl."
+   ],
+   "lines_b": [
+    "Yod: Welcome back, Cara Jorl."
+   ]
+  },
+  {
+   "i": 9,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Yod: Welcome back, Cara Jorl."
+   ],
+   "lines_b": [
+    "Yod: Nice to see you again, Cara Jorl."
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

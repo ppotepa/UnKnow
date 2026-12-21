@@ -1,0 +1,56 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Is it true that the smith is leaving?
+  (info) Is: COP NAME
+  (info) it: PRON
+  (info) true: ADJ
+  (info) that: PRON DET
+  (info) the: DET
+  (info) smith: N
+  (info) is: COP
+  (info) leaving: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Is it true that the smith is leaving?
+Wina: What do you mean?
+> /why
+  read: Clarify, confidence 80
+  heard_text: Is it true that the smith is leaving?
+  reader: turn
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Smith given | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean?
+  input_fingerprint: be02dba061014811
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Unclear
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What do you mean?

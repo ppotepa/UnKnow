@@ -1,0 +1,53 @@
+> /cast keeper
+> Hello, is the inn nearby?
+Wina: Good morning. The Ember Plow is nearby.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Hello, is the inn nearby?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  choice: opened-question, final construction, Route { destination: Inn, query: Near }, graph near-place, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  choice_schema: 1
+  turn_graph: near-place
+  composition: opened-question
+  child_spans: 7..24
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: Good morning. The Ember Plow is nearby.
+  input_fingerprint: ee0879a0dbb530d2
+  deeds: none
+  open_question: none
+  delivered_parts: 62:1 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown | 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Inn
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: near-place
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  stage.intention: none
+  stage.dialogue: Route { destination: Inn, query: Near }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: The Ember Plow is nearby.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  limit: none
+> /parse Hello, is the inn nearby?
+  (info) Hello: NAME
+  (info) is: COP
+  (info) the: DET
+  (info) inn: N
+  (info) nearby: ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: opened-question 7..24 "is the inn nearby"

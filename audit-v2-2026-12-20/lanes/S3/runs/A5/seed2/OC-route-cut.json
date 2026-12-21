@@ -1,0 +1,102 @@
+{
+ "label": "OC-route-cut",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "32e31aec142f90e1b09d5dbb439ae589d8adf1bc07c4fcb9d00389bbf8440b63",
+ "b_script_sha256": "35d4258649675ecdbc0f536253626c18b57cdd43fb900d4a5098186575d8f454",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  4.5,
+  4.4
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject stores 9999"
+ ],
+ "aligned": true,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 4,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/chainwatch",
+  "fields": [],
+  "lines_a": [
+   "  (info) chainwatch day 60 stores 0"
+  ],
+  "lines_b": [
+   "  (info) chainwatch day 60 stores 200"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 60 stores 0"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 60 stores 200"
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 61 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 65, evidence: Told, age: 0 })",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(0), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Open }",
+    "  (info) last LEADER day:61 holder:0 kind:neurotic tasks:1 open:1 taken:0 done:0 stores:13 tax:2 carried:0"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 61 stores 200",
+    "  (info) believed food Some(Belief { value: 100, confidence: 65, evidence: Told, age: 0 })",
+    "  (info) last LEADER day:61 holder:0 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0"
+   ]
+  },
+  {
+   "i": 9,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 62 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 55, evidence: Told, age: 1 })",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(0), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Taken(PersonId(16)) }",
+    "  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(0), receiver: Anyone, deed: Guard, budget: 3, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }",
+    "  (info) errand Errand { task: 1, hand: PersonId(16), goods: None, due: 63 }",
+    "  (info) log day 62 Volunteered { task: 1, who: PersonId(16) }"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 62 stores 200",
+    "  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })",
+    "  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(0), receiver: Anyone, deed: Guard, budget: 0, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }",
+    "  (info) last LEADER day:62 holder:0 kind:neurotic tasks:1 open:1 taken:0 done:0 stores:13 tax:0 carried:0"
+   ]
+  },
+  {
+   "i": 11,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 63 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 45, evidence: Told, age: 2 })",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(0), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Taken(PersonId(16)) }",
+    "  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(0), receiver: Anyone, deed: Guard, budget: 3, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Taken(PersonId(24)) }",
+    "  (info) errand Errand { task: 2, hand: PersonId(24), goods: None, due: 64 }",
+    "  (info) log day 62 Volunteered { task: 1, who: PersonId(16) }"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 63 stores 200",
+    "  (info) believed food Some(Belief { value: 100, confidence: 45, evidence: Told, age: 2 })",
+    "  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(0), receiver: Anyone, deed: Guard, budget: 0, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Taken(PersonId(16)) }",
+    "  (info) errand Errand { task: 1, hand: PersonId(16), goods: None, due: 64 }",
+    "  (info) log day 63 Answered { task: 1, who: PersonId(5), reply: Refuse }",
+    "  (info) log day 63 Volunteered { task: 1, who: PersonId(16) }"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

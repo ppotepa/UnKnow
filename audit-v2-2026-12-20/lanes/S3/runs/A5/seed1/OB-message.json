@@ -1,0 +1,64 @@
+{
+ "label": "OB-message",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "512b5ac0aaf10a5cc2aeb6b0bbf100498dbcbf0804ca79df59f01c6bf7144d4b",
+ "b_script_sha256": "b24a9faa5bee40a5694a349cb5ded61d8c90617c2b07adc0112e51f39cf338b4",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  5.2,
+  5.1
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "aligned": true,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 6,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Kana: Well, I don't have bread.",
+   "Alta: Food, you said?",
+   "Wis: Hm, I don't have bread.",
+   "Hed: I don't have bread.",
+   "Kana: Sleep, you said?",
+   "Wina: Hello."
+  ],
+  "lines_b": [
+   "Kana: I don't have bread.",
+   "Wina: Good, you said?",
+   "Wis: I don't have bread.",
+   "Yodre: I don't have bread.",
+   "Wina: Nice to see you again, Alta Garr."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 6,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Kana: Well, I don't have bread.",
+    "Alta: Food, you said?",
+    "Wis: Hm, I don't have bread.",
+    "Hed: I don't have bread.",
+    "Kana: Sleep, you said?",
+    "Wina: Hello."
+   ],
+   "lines_b": [
+    "Kana: I don't have bread.",
+    "Wina: Good, you said?",
+    "Wis: I don't have bread.",
+    "Yodre: I don't have bread.",
+    "Wina: Nice to see you again, Alta Garr."
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

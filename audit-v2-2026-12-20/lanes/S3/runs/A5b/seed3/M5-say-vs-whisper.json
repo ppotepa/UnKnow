@@ -1,0 +1,119 @@
+{
+ "label": "M5-say-vs-whisper",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "e966968ff537e8cb2dc1654d1d1054f68ac72e2b7cb1d602cf9d4cac0af72fe3",
+ "b_script_sha256": "af4a0b46f7fe6ba65fcbed771f58e64f84569c7df86ea8059e2f4a81b6be6129",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  0.7,
+  0.7
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/whisper The keeper usually sells bread."
+ ],
+ "aligned": false,
+ "n_blocks_a": 10,
+ "n_diff_blocks": 4,
+ "first_diff": {
+  "i": 5,
+  "cmd": "The keeper usually sells bread.",
+  "fields": [],
+  "lines_a": [
+   "Rivin: I see."
+  ],
+  "lines_b": [
+   "  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house",
+   "  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown",
+   "  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon",
+   "  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house",
+   "  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin",
+   "  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "The keeper usually sells bread.",
+   "fields": [],
+   "lines_a": [
+    "Rivin: I see."
+   ],
+   "lines_b": [
+    "  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house",
+    "  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon",
+    "  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house",
+    "  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin",
+    "  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "/mem",
+   "fields": [],
+   "lines_a": [
+    "  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house",
+    "  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon",
+    "  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house",
+    "  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin",
+    "  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60"
+   ],
+   "lines_b": [
+    "  (info) person: Rivin Garrham id 28 trade keeper age 57",
+    "  (info) temperament: openness 52 discipline 78 sociability 65 warmth 14 neuroticism 13 (percent)",
+    "  (info) character: curiosity 31, patience 48, risk 37, honesty 58, empathy 68, ambition 20, loyalty 28, suspicion 62, independence 46, gossip 61, need for control 58",
+    "  (info) mood: anxiety 18 irritability 19 suspicion 20 (percent)",
+    "  (info) home: Garrham house (Home); work: Lornley Goods (Store)",
+    "  (info) needs: hunger 10 (0 fed, 100 starving)"
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/who",
+   "fields": [],
+   "lines_a": [
+    "  (info) person: Rivin Garrham id 28 trade keeper age 57",
+    "  (info) temperament: openness 52 discipline 78 sociability 65 warmth 14 neuroticism 13 (percent)",
+    "  (info) character: curiosity 31, patience 48, risk 37, honesty 58, empathy 68, ambition 20, loyalty 28, suspicion 62, independence 46, gossip 61, need for control 58",
+    "  (info) mood: anxiety 18 irritability 19 suspicion 20 (percent)",
+    "  (info) home: Garrham house (Home); work: Lornley Goods (Store)",
+    "  (info) needs: hunger 10 (0 fed, 100 starving)"
+   ],
+   "lines_b": [
+    "  (info) move 06:34-06:34 x1 heard  mcl1 Greet sp:Yoric ad:Belin c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:34-06:34 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Belin | n2 En Yoric",
+    "  (info) sight 06:32-06:40 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Belin | n2 En Yoric | n3 En Hasker house",
+    "  (info) sight 07:30-07:31 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Belin | n2 En Jolin",
+    "  (info) deed 07:35-07:35 x1 did  mcl1 Assert sp:Belin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Belin | n2 En Pask Forge | n3 Nu 60",
+    "  (info) sight 07:36-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Belin | n2 En Vad | n3 En Pask Forge"
+   ]
+  },
+  {
+   "i": 8,
+   "cmd": "/mem Belin",
+   "fields": [],
+   "lines_a": [
+    "  (info) move 06:34-06:34 x1 heard  mcl1 Greet sp:Yoric ad:Belin c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:34-06:34 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Belin | n2 En Yoric",
+    "  (info) sight 06:32-06:40 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Belin | n2 En Yoric | n3 En Hasker house",
+    "  (info) sight 07:30-07:31 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Belin | n2 En Jolin",
+    "  (info) deed 07:35-07:35 x1 did  mcl1 Assert sp:Belin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Belin | n2 En Pask Forge | n3 Nu 60",
+    "  (info) sight 07:36-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Belin | n2 En Vad | n3 En Pask Forge"
+   ],
+   "lines_b": [
+    "  (info) move 06:22-06:22 x1 heard  mcl1 Greet sp:Hera ad:Cas c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:22-06:22 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cas | n2 En Hera",
+    "  (info) sight 06:11-06:41 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cas | n2 En Hera | n3 En Lorn house",
+    "  (info) sight 06:11-07:01 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cas | n2 En Kavin | n3 En Lorn house",
+    "  (info) sight 07:03-07:06 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Cas | n2 En Yoric",
+    "  (info) sight 07:07-07:09 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Cas | n2 En Ulric"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

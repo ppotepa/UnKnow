@@ -1,0 +1,74 @@
+> /seed 3
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /inject mask Social
+  (info) module Social masked off
+> /hunger 80
+  (info) hunger set
+> Can you give me some bread?
+Rivin: I don't have bread.
+> What happened?
+Rivin: I do not know.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What happened?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice: direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 27, gap None, prior question Some(9433709829240358486), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I do not know.
+  input_fingerprint: 0837bd937d975cfa
+  deeds: none
+  open_question: none
+  delivered_parts: 77:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 27
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I do not know.
+> /wait next day
+Rivin: I must get something to eat.
+Yoric: I don't have bread.
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Well?
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Belin: Well?
+Belin: Never mind.
+Belin: I don't have timber.
+Belin: I don't have timber.
+Ulric: I don't have timber.
+  (info) waited next day; now d2 10:00

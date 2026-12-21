@@ -1,0 +1,119 @@
+{
+ "id": "MP15",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s1\\MP15.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 2.03,
+ "script": "MP15.chat",
+ "transcript": "MP15.txt",
+ "transcript_sha256": "63afbcb79235d884b93e8bc0e723e4aa90a203301cbe3951b042fcd645d9c660",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Where is the shop near the inn?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Do you want the store?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskWh(Where), confidence 92",
+    "heard_text": "Where is the shop near the inn?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 59, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked",
+    "families": "going=declined",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given",
+    "decision_meaning": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given",
+    "worded_text": "Do you want the store?",
+    "input_fingerprint": "a96c98d73cb635be",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "59",
+    "focus": "Shop",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "AskIf Some(Want)",
+    "stage.text": "Do you want the store?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked",
+   "families": "going=declined",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Where: WH NAME",
+     "is: COP",
+     "the: DET",
+     "shop: N",
+     "near: PREP ADJ",
+     "the: DET",
+     "inn: N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "wh-copula-question",
+     "verdict": "correct",
+     "message": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 quality:n4 | n1 En D Shop given | n2 En asked | n3 En D Inn given | n4 En D Near"
+    },
+    "turn_lines": [],
+    "info": [
+     "Where: WH NAME",
+     "is: COP",
+     "the: DET",
+     "shop: N",
+     "near: PREP ADJ",
+     "the: DET",
+     "inn: N",
+     "?: END",
+     "construction: wh-copula-question",
+     "verdict: correct",
+     "message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 quality:n4 | n1 En D Shop given | n2 En asked | n3 En D Inn given | n4 En D Near"
+    ]
+   }
+  }
+ ]
+}

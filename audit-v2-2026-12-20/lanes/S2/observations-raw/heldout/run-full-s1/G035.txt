@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did I give wool at the mill?
+  (info) Did: DO V NAME
+  (info) I: PRON
+  (info) give: V
+  (info) wool: 
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did I give wool at the mill?
+Wina: What do you mean?
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did I give wool at the mill?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown | n4 En D Mill given
+  choice: direct, UnresolvedRecall, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown | n4 En D Mill given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown | n4 En D Mill given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean?
+  input_fingerprint: 52c187eabd0bd218
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Thing
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown | n4 En D Mill given
+  stage.intention: none
+  stage.dialogue: Unclear
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What do you mean?

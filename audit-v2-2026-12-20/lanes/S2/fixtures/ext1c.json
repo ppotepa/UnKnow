@@ -1,0 +1,12 @@
+{
+  "schema": "s2-cases/1", "lane": "S2",
+  "note": "ext1 round three: S1's pack route (new pack ext1, v purchase (purchased) = buy). Seed 1, Alta = smith.",
+  "defaults": {"seed": 1, "time": "10:00", "role": "keeper", "profile": "full", "pre": []},
+  "cases": [
+    {"id": "P1-purchased", "kit": "ext1c", "pre": ["/switch worldgraph on"], "steps": ["I purchased bread from Alta."]},
+    {"id": "P1-purchase", "kit": "ext1c", "pre": ["/switch worldgraph on"], "steps": ["I purchase bread from Alta."]},
+    {"id": "P1-neg-acquire", "kit": "ext1c-negative", "pre": ["/switch worldgraph on"], "steps": ["I acquired bread from Alta."]},
+    {"id": "P1-control-bought", "kit": "ext1c-control", "pre": ["/switch worldgraph on"], "steps": ["I bought bread from Alta."]}
+  ],
+  "wina": [], "wina_steps": []
+}

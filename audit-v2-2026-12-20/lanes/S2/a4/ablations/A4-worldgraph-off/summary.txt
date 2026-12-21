@@ -1,0 +1,33 @@
+{
+ "ablation": "A4-worldgraph-off",
+ "source": "town speech.rs:2168, 2174, 2304; lingua worldread.rs:50",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 1,
+  "graph_changed": 0,
+  "reply_changed": 16,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 15
+ },
+ "reader_changed_cases": [
+  "W12"
+ ],
+ "reply_changed_cases": [
+  "S07",
+  "S09",
+  "S12",
+  "C06",
+  "W12",
+  "T15a",
+  "T15b",
+  "MP10a",
+  "MP10b",
+  "MP11",
+  "MP12a",
+  "MP12b",
+  "MP14a",
+  "MP14b",
+  "MP14c",
+  "MP14d"
+ ]
+}

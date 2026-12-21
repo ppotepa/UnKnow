@@ -1,0 +1,307 @@
+> /cast host
+> Do you want to trade?
+Bedre: I can sell you bread and grain.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you want to trade?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  choice: construction, Invite { barter: false }, graph invite-trade, anchor None, attention 47, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+  choice_schema: 1
+  turn_graph: invite-trade
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Sell agent:n2 theme:n3 | n2 En speaker | n3 En D Bread | n4 Ev Sell agent:n5 theme:n6 | n5 En speaker | n6 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Sell agent:n2 theme:n3 | n2 En speaker | n3 En D Bread | n4 Ev Sell agent:n5 theme:n6 | n5 En speaker | n6 En D Grain
+  worded_text: I can sell you bread and grain.
+  input_fingerprint: fa1c27c14c4ce6bd
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: invite-trade
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  stage.intention: none
+  stage.dialogue: Invite { barter: false }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I can sell you bread and grain.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+  limit: none
+> /parse Do you want to trade?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) trade: V
+  (info) ?: END
+  (info) construction: to-infinitive-question
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: invite-trade Trade { barter: false } agent=0..4 action=4..5
+> What have you got?
+Bedre: I sell bread and grain.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What have you got?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 45, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Sell agent:n2 theme:n3 | n2 En speaker | n3 En D Bread | n4 Ev Sell agent:n5 theme:n6 | n5 En speaker | n6 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Sell agent:n2 theme:n3 | n2 En speaker | n3 En D Bread | n4 Ev Sell agent:n5 theme:n6 | n5 En speaker | n6 En D Grain
+  worded_text: I sell bread and grain.
+  input_fingerprint: 08254dfc50b900f8
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 45
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I sell bread and grain.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse What have you got?
+  (info) What: WH NAME
+  (info) have: HAVE V
+  (info) you: PRON
+  (info) got: V V
+  (info) ?: END
+  (info) construction: perfect-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En asked
+> How much is bread?
+Bedre: Er, it costs 2 coins.
+> /why
+  read: AskWh(HowMuch), confidence 92
+  heard_text: How much is bread?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 60, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+  worded_text: Er, it costs 2 coins.
+  input_fingerprint: 932023a539ef2d43
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 60
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Cost)
+  stage.text: Er, it costs 2 coins.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+  limit: none
+> /parse How much is bread?
+  (info) How: WH NAME
+  (info) much: QUANT
+  (info) is: COP
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: how-much-is
+  (info) verdict: correct
+  (info) message: none
+> What did I ask you?
+Bedre: You asked me about bread.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What did I ask you?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+  choice: direct, Ordinary, graph -, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 46, gap None, prior question Some(9286026009500645586), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Bread
+  worded_text: You asked me about bread.
+  input_fingerprint: 4bdde65e414cb2a4
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=mem by=recalled
+  stage.plan: Assert Some(Ask)
+  stage.text: You asked me about bread.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+  limit: none
+> /parse What did I ask you?
+  (info) What: WH NAME
+  (info) did: DO V
+  (info) I: PRON
+  (info) ask: V
+  (info) you: PRON
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+> And what did you say?
+Bedre: I said, "Er, it costs 2 coins."
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: And what did you say?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  choice: construction, Ordinary, graph previous-words, anchor None, attention 44, gap None, prior question Some(9286026009500645586), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: previous-words
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Cost theme:n3 amount:n4 | n3 En T12 | n4 Nu 2c
+  decision_meaning: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Cost theme:n3 amount:n4 | n3 En T12 | n4 Nu 2c
+  worded_text: I said, "Er, it costs 2 coins."
+  input_fingerprint: 21db083710066c91
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Cost theme:n3 amount:n4 | n3 En T12 | n4 Nu 2c
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: previous-words
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Assert Some(Ask)
+  stage.text: I said, "Er, it costs 2 coins."
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  limit: none
+> /parse And what did you say?
+  (info) And: NAME
+  (info) what: WH
+  (info) did: DO V
+  (info) you: PRON
+  (info) say: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: previous-words ReportAnswer link=0..1 topic=1..2 agent=3..4
+> Did I pay you?
+Bedre: No, I don't think so.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did I pay you?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+  choice: past event, Ordinary, graph memory-pay, anchor None, attention 38, gap None, prior question Some(9286026009500645586), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+  choice_schema: 1
+  turn_graph: memory-pay
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: No, I don't think so.
+  input_fingerprint: 82c86c0e6e588f9e
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 38
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: memory-pay
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No thanks.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+  limit: none
+> /parse Did I pay you?
+  (info) Did: DO V NAME
+  (info) I: PRON
+  (info) pay: V
+  (info) you: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: memory-pay Memory { event: Pay, item: None } event=0..3 agent=1..2 recipient=3..4

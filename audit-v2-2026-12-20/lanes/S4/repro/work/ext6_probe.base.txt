@@ -1,0 +1,78 @@
+> /seed 1
+> /to Wina What do I need to bake?
+Wina: You need flour and you need wood.
+> /why
+  read: AskWh(What), confidence 74
+  heard_text: What do I need to bake?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (18, 22), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: bake
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood
+  worded_text: You need flour and you need wood.
+  input_fingerprint: 90f45dfa61d48402
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: You need flour and you need wood.
+> /to Wina Who bakes bread around here?
+Wina: I see.
+> /why
+  read: Assert, confidence 60
+  heard_text: Who bakes bread around here?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Baker
+  choice: direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Baker
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Baker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: aa5a2093bfda17b6
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Baker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /digest
+  tick: 5220005
+  world_hash: c4ec30862ba436f0
+  town_hash: 86b0ef262d59846e

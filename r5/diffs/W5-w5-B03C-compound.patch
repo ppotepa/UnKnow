@@ -1,0 +1,393 @@
+diff --git a/crates/lingua/src/english/noungroup.rs b/crates/lingua/src/english/noungroup.rs
+index e81748d5..131381f0 100644
+--- a/crates/lingua/src/english/noungroup.rs
++++ b/crates/lingua/src/english/noungroup.rs
+@@ -3,7 +3,8 @@
+ //! [`super::plan::NounGroup`]. A relative clause is not written here (packet 4L8).
+ //!
+ //! The order of a noun group: determiner, quantity, adjectives, head, then "of" and its noun
+-//! group. A quantity makes the head plural unless it is 1; a quantity writes the number as a word
++//! group, then "and" and the coordinated second group, if any ("Mira and Tom", "you and I"). A
++//! quantity makes the head plural unless it is 1; a quantity writes the number as a word
+ //! up to twelve and as digits above.
+ //!
+ //! Sex is `Some(true)` for a man ("he") and `Some(false)` for a woman ("she"). A third person of
+@@ -27,6 +28,10 @@ pub fn noun_words(n: &NounGroup) -> Vec<String> {
+         out.push("of".to_string());
+         out.extend(noun_words(of));
+     }
++    if let Some(other) = n.and.as_deref() {
++        out.push("and".to_string());
++        out.extend(noun_words(other));
++    }
+     out
+ }
+ 
+diff --git a/crates/lingua/src/english/noungroup_tests.rs b/crates/lingua/src/english/noungroup_tests.rs
+index b34cedc0..ebd50fec 100644
+--- a/crates/lingua/src/english/noungroup_tests.rs
++++ b/crates/lingua/src/english/noungroup_tests.rs
+@@ -4,7 +4,15 @@ use super::noungroup::{article_a, choose_pronoun, noun_words, pronoun_word};
+ use super::plan::{Case, Det, NounGroup, NounHead, Number, Person, Pronoun};
+ 
+ fn noun(det: Det, lemma: &'static str, number: Number) -> NounGroup {
+-    NounGroup { det, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: None, of: None, relative: None }
++    NounGroup { det, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: None, of: None, relative: None, and: None }
++}
++
++fn name(text: &str) -> NounGroup {
++    NounGroup { head: NounHead::Name(text.to_string()), ..noun(Det::None, "x", Number::Singular) }
++}
++
++fn pron(person: Person, number: Number) -> NounGroup {
++    NounGroup { head: NounHead::Pronoun(Pronoun { person, number, case: Case::Subject, sex: None }), ..noun(Det::None, "x", Number::Singular) }
+ }
+ 
+ fn counted(det: Det, lemma: &'static str, quantity: u32) -> NounGroup {
+@@ -181,3 +189,17 @@ fn a_number_put_straight_on_a_mass_noun_is_refused_by_the_plan() {
+     assert!(have(counted(Det::None, "apple", 2)).check().is_ok());
+     assert!(have(noun(Det::Some, "flour", Number::Singular)).check().is_ok());
+ }
++
++// ---- D-R5-1: a second head joined by "and" ----
++
++#[test]
++fn two_heads_joined_by_and_are_said_in_order_each_with_its_own_words() {
++    let pair = NounGroup { and: Some(Box::new(name("Tom"))), ..name("Mira") };
++    assert_eq!(noun_words(&pair), ["Mira", "and", "Tom"]);
++    let you_and_i = NounGroup { and: Some(Box::new(pron(Person::First, Number::Singular))), ..pron(Person::Second, Number::Singular) };
++    assert_eq!(noun_words(&you_and_i), ["you", "and", "I"]);
++    let things = NounGroup { and: Some(Box::new(noun(Det::The, "baker", Number::Singular))), ..noun(Det::The, "smith", Number::Singular) };
++    assert_eq!(noun_words(&things), ["the", "smith", "and", "the", "baker"]);
++    // A group with no second head says no "and".
++    assert!(!noun_words(&name("Mira")).contains(&"and".to_string()));
++}
+diff --git a/crates/lingua/src/english/order.rs b/crates/lingua/src/english/order.rs
+index 6042b1b0..f804c0a6 100644
+--- a/crates/lingua/src/english/order.rs
++++ b/crates/lingua/src/english/order.rs
+@@ -244,7 +244,12 @@ fn ordered(c: &Clause, embedded: bool, shared: Option<(Person, Number)>) -> Resu
+ 
+ /// Whether an argument is the placeholder of the asked argument.
+ fn is_placeholder(a: &Arg) -> bool {
+-    matches!(a, Arg::Noun(NounGroup { head: NounHead::Noun("?" | "?season" | "?far" | "?long" | "?often"), .. }))
++    matches!(a, Arg::Noun(n) if is_placeholder_group(n))
++}
++
++/// Whether a noun group is the placeholder of the asked argument.
++pub(super) fn is_placeholder_group(n: &NounGroup) -> bool {
++    matches!(n.head, NounHead::Noun("?" | "?season" | "?far" | "?long" | "?often"))
+ }
+ 
+ /// The place of the asked argument: `Some(function)` for a complement, `Some(None)` for an adjunct,
+@@ -296,27 +301,46 @@ fn complement_slot(f: &Function, a: &Arg) -> Slot {
+ 
+ /// The person and number a subject gives its verb: a pronoun's own, a name or a noun group's by its
+ /// number, and a clause's as third singular. A mass noun is singular; a quantity other than one
+-/// makes the head plural, as in the noun group.
++/// makes the head plural, as in the noun group. Two heads joined by "and" are plural, in the
++/// earlier person of the two ("you and I are", "Mira and I were").
+ fn agreement(a: &Arg) -> Result<(Person, Number), &'static str> {
+     match a {
+-        Arg::Noun(n) => Ok(match &n.head {
+-            NounHead::Pronoun(p) => (p.person.clone(), p.number.clone()),
+-            NounHead::Name(_) => (Person::Third, Number::Singular),
+-            NounHead::Noun(lemma) => {
+-                let plural = !UNCOUNTABLE.contains(lemma)
+-                    && match n.quantity {
+-                        Some(q) => q != 1,
+-                        None => n.number == Number::Plural,
+-                    };
+-                (Person::Third, if plural { Number::Plural } else { Number::Singular })
+-            }
+-        }),
++        Arg::Noun(n) => Ok(group_agreement(n)),
+         Arg::Clause(..) => Ok((Person::Third, Number::Singular)),
+         Arg::Adj(_) => Err("an adjective is not a subject"),
+         Arg::ClockHour { .. } => Err("a clock hour is not a subject"),
+     }
+ }
+ 
++/// The agreement of a noun group, with the heads joined to it by "and".
++fn group_agreement(n: &NounGroup) -> (Person, Number) {
++    let own = match &n.head {
++        NounHead::Pronoun(p) => (p.person.clone(), p.number.clone()),
++        NounHead::Name(_) => (Person::Third, Number::Singular),
++        NounHead::Noun(lemma) => {
++            let plural = !UNCOUNTABLE.contains(lemma)
++                && match n.quantity {
++                    Some(q) => q != 1,
++                    None => n.number == Number::Plural,
++                };
++            (Person::Third, if plural { Number::Plural } else { Number::Singular })
++        }
++    };
++    match n.and.as_deref() {
++        None => own,
++        Some(other) => (earlier_person(own.0, group_agreement(other).0), Number::Plural),
++    }
++}
++
++/// The earlier of two persons: first before second before third.
++fn earlier_person(a: Person, b: Person) -> Person {
++    match (a, b) {
++        (Person::First, _) | (_, Person::First) => Person::First,
++        (Person::Second, _) | (_, Person::Second) => Person::Second,
++        _ => Person::Third,
++    }
++}
++
+ /// The words of an argument: a noun group, an adjective, or a clause with its introducing word.
+ fn arg_words(a: &Arg) -> Result<Vec<String>, &'static str> {
+     match a {
+diff --git a/crates/lingua/src/english/order_tests.rs b/crates/lingua/src/english/order_tests.rs
+index 96113052..35cc1e26 100644
+--- a/crates/lingua/src/english/order_tests.rs
++++ b/crates/lingua/src/english/order_tests.rs
+@@ -19,6 +19,7 @@ fn noun(det: Det, lemma: &'static str) -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -31,6 +32,7 @@ fn pronoun(person: Person, number: Number, case: Case, sex: Option<bool>) -> Arg
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -251,7 +253,7 @@ fn i() -> Arg {
+ }
+ 
+ fn named(text: &str) -> Arg {
+-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None })
++    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None, and: None })
+ }
+ 
+ fn past(lemma: &'static str) -> VerbGroup {
+@@ -404,3 +406,76 @@ fn a_clause_with_no_subject_of_its_own_takes_the_agreement_of_the_subject_it_sha
+     assert_eq!(subject_agreement(&clause(ClauseType::Wh(Role::Agent), verb("sell"), vec![(Function::Subject, asked())], vec![])), None);
+     assert_eq!(subject_agreement(&clause(ClauseType::Statement, verb("sell"), vec![], vec![])), None);
+ }
++
++// ---- D-R5-1: a subject of two heads joined by "and" ----
++
++/// The first group with the second joined to it by "and".
++fn and(first: Arg, second: Arg) -> Arg {
++    let (Arg::Noun(mut a), Arg::Noun(b)) = (first, second) else { panic!("two noun groups") };
++    a.and = Some(Box::new(b));
++    Arg::Noun(a)
++}
++
++fn first_person_plural_is(c: &Clause) -> bool {
++    subject_agreement(c) == Some((Person::First, Number::Plural))
++}
++
++#[test]
++fn a_compound_subject_is_plural_and_takes_the_plural_verb() {
++    let mira_and_tom = || and(named("Mira"), named("Tom"));
++    let sell = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, mira_and_tom()), (Function::Object, noun(Det::None, "bread"))], vec![]);
++    assert_eq!(say(&sell), "Mira and Tom sell bread");
++    assert_eq!(subject_agreement(&sell), Some((Person::Third, Number::Plural)));
++    // One name alone is still singular: the compound is what changes the verb.
++    let one = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, named("Mira")), (Function::Object, noun(Det::None, "bread"))], vec![]);
++    assert_eq!(say(&one), "Mira sells bread");
++    let sold = clause(ClauseType::Statement, past("sell"), vec![(Function::Subject, mira_and_tom()), (Function::Object, noun(Det::None, "bread"))], vec![]);
++    assert_eq!(say(&sold), "Mira and Tom sold bread");
++}
++
++#[test]
++fn a_question_with_a_compound_subject_puts_the_plural_auxiliary_before_both_heads() {
++    let ask = |negative: bool| {
++        clause(
++            ClauseType::YesNo,
++            VerbGroup { negative, ..verb("sell") },
++            vec![(Function::Subject, and(named("Mira"), named("Tom"))), (Function::Object, noun(Det::None, "bread"))],
++            vec![],
++        )
++    };
++    assert_eq!(say(&ask(false)), "do Mira and Tom sell bread");
++    // Negation is kept, and the auxiliary stays plural.
++    assert_eq!(say(&ask(true)), "do Mira and Tom not sell bread");
++    let statement = clause(
++        ClauseType::Statement,
++        VerbGroup { negative: true, ..verb("sell") },
++        vec![(Function::Subject, and(named("Mira"), named("Tom"))), (Function::Object, noun(Det::None, "bread"))],
++        vec![],
++    );
++    assert_eq!(say(&statement), "Mira and Tom do not sell bread");
++}
++
++#[test]
++fn a_compound_subject_with_a_speaker_takes_the_earlier_person() {
++    let were = clause(
++        ClauseType::Statement,
++        past("be"),
++        vec![(Function::Subject, and(named("Mira"), i())), (Function::Prep(Prep::At), noun(Det::The, "mill"))],
++        vec![],
++    );
++    assert_eq!(say(&were), "Mira and I were at the mill");
++    assert!(first_person_plural_is(&were));
++    let you_and_i = clause(ClauseType::Statement, verb("be"), vec![(Function::Subject, and(you(), i())), (Function::Prep(Prep::At), noun(Det::The, "mill"))], vec![]);
++    assert_eq!(say(&you_and_i), "you and I are at the mill");
++    assert!(first_person_plural_is(&you_and_i));
++    let you_and_tom = clause(ClauseType::Statement, verb("be"), vec![(Function::Subject, and(you(), named("Tom")))], vec![]);
++    assert_eq!(subject_agreement(&you_and_tom), Some((Person::Second, Number::Plural)));
++}
++
++#[test]
++fn a_compound_subject_is_shared_by_the_clause_joined_after_it() {
++    let (person, number) = subject_agreement(&clause(ClauseType::Statement, verb("bake"), vec![(Function::Subject, and(named("Mira"), named("Tom")))], vec![])).expect("a subject");
++    let not_sell = clause(ClauseType::Statement, VerbGroup { negative: true, ..verb("sell") }, vec![(Function::Object, it())], vec![]);
++    let words = shared_subject_words(&not_sell, &person, &number).expect("ordered");
++    assert_eq!(words.join(" "), "do not sell it");
++}
+diff --git a/crates/lingua/src/english/plan.rs b/crates/lingua/src/english/plan.rs
+index abfe4b37..97125bc7 100644
+--- a/crates/lingua/src/english/plan.rs
++++ b/crates/lingua/src/english/plan.rs
+@@ -139,7 +139,12 @@ pub enum NounHead {
+ }
+ 
+ /// A noun group: determiner, up to three adjectives, the noun, an "of" phrase or a possessive,
+-/// number, a quantity, and a relative clause.
++/// number, a quantity, a relative clause, and a coordinated second head.
++///
++/// `and` is the group joined to this one by "and": "Mira and Tom", "you and I", "the smith and
++/// the baker". Two heads joined by "and" are plural for the verb, whatever the number of each, and
++/// take the first person before the second and the second before the third ("you and I are"). Two
++/// heads are all that one group holds; the plan check refuses a second head that has its own `and`.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct NounGroup {
+     pub det: Det,
+@@ -149,6 +154,7 @@ pub struct NounGroup {
+     pub quantity: Option<u32>,
+     pub of: Option<Box<NounGroup>>,
+     pub relative: Option<Box<Clause>>,
++    pub and: Option<Box<NounGroup>>,
+ }
+ 
+ /// A complement or adjunct filler: a noun group, a clause, or an adjective.
+@@ -208,7 +214,9 @@ const MAX_ADJECTIVES: usize = 3;
+ const MAX_CLAUSE_DEPTH: usize = 6;
+ 
+ impl Clause {
+-    /// Checks the structural rules only: one subject at most; at most three adjectives in a noun
++    /// Checks the structural rules only: one subject at most (a subject made of two heads joined by
++    /// "and" is one subject, the second head being the first one's `and`; two separate subject
++    /// arguments are still refused); at most three adjectives in a noun
+     /// group; a wh clause has a place for its question word; nesting at most six clauses deep; a
+     /// number is never put straight on a mass noun (it needs a unit, "two bags of flour"); and a
+     /// day word of an adjunct does not contradict the tense ("yesterday" with a future, "tomorrow"
+@@ -287,6 +295,15 @@ fn check_noun(n: &NounGroup) -> Result<(), &'static str> {
+     if let Some(r) = n.relative.as_deref() {
+         check_clause(r)?;
+     }
++    if let Some(a) = n.and.as_deref() {
++        if super::order::is_placeholder_group(a) {
++            return Err("the asked argument cannot be joined with \"and\"");
++        }
++        if a.and.is_some() {
++            return Err("a noun group joins two heads at most");
++        }
++        check_noun(a)?;
++    }
+     Ok(())
+ }
+ 
+@@ -310,7 +327,8 @@ fn arg_depth(a: &Arg) -> usize {
+ fn noun_depth(n: &NounGroup) -> usize {
+     let of = n.of.as_deref().map_or(0, noun_depth);
+     let relative = n.relative.as_deref().map_or(0, depth);
+-    of.max(relative)
++    let and = n.and.as_deref().map_or(0, noun_depth);
++    of.max(relative).max(and)
+ }
+ 
+ /// A trivial language for tests: its plan is the message itself, and its text is the message's
+diff --git a/crates/lingua/src/english/plan_tests.rs b/crates/lingua/src/english/plan_tests.rs
+index a2ef43f3..31a23032 100644
+--- a/crates/lingua/src/english/plan_tests.rs
++++ b/crates/lingua/src/english/plan_tests.rs
+@@ -51,6 +51,7 @@ fn noun(det: Det, word: &'static str) -> NounGroup {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     }
+ }
+ 
+@@ -67,6 +68,7 @@ fn pronoun(person: Person, case: Case) -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -92,7 +94,7 @@ fn echo_language_round_trips_the_worked_examples() {
+ 
+ #[test]
+ fn clause_check_refuses() {
+-    // Two subjects.
++    // Two separate subject arguments (not joined by "and"; a coordinated subject is one argument).
+     let mut two = bare(ClauseType::Statement, "sleep");
+     two.args = vec![
+         (Function::Subject, pronoun(Person::First, Case::Subject)),
+@@ -163,3 +165,52 @@ fn a_clause_of_each_type_builds_and_checks() {
+         assert_eq!(clause.check(), Ok(()), "{:?}", clause.kind);
+     }
+ }
++
++/// A subject group with a second head joined to it by "and".
++fn joined(first: Arg, second: Arg) -> Arg {
++    let (Arg::Noun(mut a), Arg::Noun(b)) = (first, second) else { panic!("two noun groups") };
++    a.and = Some(Box::new(b));
++    Arg::Noun(a)
++}
++
++#[test]
++fn a_subject_of_two_heads_joined_by_and_checks_but_two_separate_subjects_do_not() {
++    let sleep = |args: Vec<(Function, Arg)>| {
++        let mut c = bare(ClauseType::Statement, "sleep");
++        c.args = args;
++        c
++    };
++    let smith = || np(Det::None, "smith");
++    let baker = || np(Det::None, "baker");
++    // One subject whose head is joined to a second: accepted.
++    let coordinated = sleep(vec![(Function::Subject, joined(smith(), baker()))]);
++    assert_eq!(coordinated.check(), Ok(()));
++    assert!(matches!(&coordinated.args[0].1, Arg::Noun(n) if n.and.is_some()), "the second head is in the plan");
++    // Two subject arguments with no joining: still refused.
++    assert_eq!(sleep(vec![(Function::Subject, smith()), (Function::Subject, baker())]).check(), Err("two subjects"));
++    // A second head with a third joined to it is refused: two heads at most.
++    let three = joined(smith(), joined(baker(), np(Det::None, "miller")));
++    assert_eq!(sleep(vec![(Function::Subject, three)]).check(), Err("a noun group joins two heads at most"));
++    // The asked argument is never one head of a pair.
++    let asked = joined(smith(), np(Det::None, "?"));
++    assert_eq!(sleep(vec![(Function::Subject, asked)]).check(), Err("the asked argument cannot be joined with \"and\""));
++}
++
++#[test]
++fn a_clause_in_the_second_head_counts_toward_the_depth() {
++    // A relative clause inside the second head is checked like one inside the first.
++    let mut relative = bare(ClauseType::Statement, "rain");
++    relative.args = vec![(Function::Subject, joined(np(Det::None, "smith"), np(Det::None, "baker")))];
++    let Arg::Noun(mut inner) = np(Det::The, "miller") else { unreachable!() };
++    inner.relative = Some(Box::new(relative));
++    let mut outer = bare(ClauseType::Statement, "sleep");
++    outer.args = vec![(Function::Subject, joined(np(Det::None, "smith"), Arg::Noun(inner)))];
++    assert_eq!(outer.check(), Ok(()));
++    let mut too_deep = outer;
++    for _ in 0..5 {
++        let mut wrap = bare(ClauseType::Statement, "know");
++        wrap.args = vec![(Function::Complement, Arg::Clause(Box::new(too_deep), Embed::That))];
++        too_deep = wrap;
++    }
++    assert_eq!(too_deep.check(), Err("clauses nest deeper than six"));
++}

@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Before the frost, the farmers stored the turnips in the cellar.
+  (info) Before: PREP ADV NAME
+  (info) the: DET
+  (info) frost: 
+  (info) the: DET
+  (info) farmers: N
+  (info) stored: V V
+  (info) the: DET
+  (info) turnips: 
+  (info) in: PREP
+  (info) the: DET
+  (info) cellar: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Before the frost, the farmers stored the turnips in the cellar.
+Wina: Do you mean a stores?
+> /why
+  read: Assert, confidence 60
+  heard_text: Before the frost, the farmers stored the turnips in the cellar.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Stores
+  choice: direct, Ordinary, graph -, anchor None, attention 77, gap Some(Trouble { kind: Unexpected { span: (0, 6), expected: ["\"any\"", "\"how\"", "\"let\"", "\"ok\"", "\"okay\"", "\"there\"", "\"too\"", "\"well\"", "\"what\"", "\"which\"", "\"yes\"", "ADJ", "COP", "DET", "DO", "HAVE", "MOD", "N", "NAME", "NUM", "PLEASE", "POSS", "PRON", "SITESTART", "TIME", "V(base)", "WH", "YES"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Stores
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Stores
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Do you mean a stores?
+  input_fingerprint: 26e06499988d206e
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 77
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Do you mean a stores?

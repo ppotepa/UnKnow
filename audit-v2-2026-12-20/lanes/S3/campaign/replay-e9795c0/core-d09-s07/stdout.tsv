@@ -1,0 +1,637 @@
+hello	1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Kadre Woldham id 4 trade keeper age 27
+info	temperament: openness 59 discipline 47 sociability 72 warmth 32 neuroticism 78 (percent)
+info	character: curiosity 53, patience 23, risk 56, honesty 58, empathy 74, ambition 47, loyalty 57, suspicion 73, independence 88, gossip 42, need for control 76
+info	mood: anxiety 20 irritability 23 suspicion 37 (percent)
+info	home: Woldham house (Home); work: Lorn Goods (Store)
+info	needs: hunger 13 (0 fed, 100 starving)
+info	carries: nothing; coins 21
+info	relations: 17 people known: Hera Jorlley (smith) familiarity 40 liking -6 trust -2; Fana Dray (host) familiarity 30 liking -5 trust 8; Vana Dray (farmer) familiarity 14 liking 11 trust 34; Dad Woldham (warden) familiarity 100 liking 59 trust 100; Ildre Woldham (farmer) familiarity 100 liking 56 trust 61; Pavin Woldham (smith) familiarity 100 liking -20 trust -17; Ellin Vennley (farmer) familiarity 30 liking 5 trust -1; Cad Vennley (cooper) familiarity 30 liking 5 trust 20
+info	beliefs: 222 held, first 8: Frame { verb: Give, agent: Person(PersonId(4)), patient: Person(PersonId(13)), thing: Item(9), place: At(PlaceId(3)), time: Day(22), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(20)), patient: Person(PersonId(4)), thing: Item(9), place: At(PlaceId(22)), time: Day(1), mode: Fact } at 100%; Frame { verb: BreakPromise, agent: Person(PersonId(25)), patient: Person(PersonId(6)), thing: None, place: At(PlaceId(19)), time: Day(59), mode: Fact } at 59%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(4)), thing: Coins(6), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(13)), patient: Person(PersonId(4)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 60%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Plow (Tavern), Lorn Goods (Store), Shrine of Aelur (Shrine), Venn Forge (Workshop), Woldley Joinery (Workshop), Jorlley house (Home), Dray house (Home), Woldham house (Home), Vennley house (Home), Nesk house (Home), Yarr house (Home), Tarn house (Home), Cord house (Home), Tarnley house (Home), Jorl house (Home), Drayham house (Home), Pasker house (Home), Tarnham house (Home), Wold house (Home), Sarnham Farm (Farm), Venn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	bcb4ab16e088053f
+why	town_hash	5af3da884d1f5b0e
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Kadre	Which part of what I said do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	46
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did you lie to me?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Nx 0+0
+why	choice	construction, Challenge { why: false, lied: None, topic: None }, graph challenge, anchor None, attention 46, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	challenge
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which part of what I said do you mean?
+why	input_fingerprint	58e011639334922d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	challenge
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Nx 0+0
+why	stage.intention	none
+why	stage.dialogue	Challenge { why: false, lied: None, topic: None }
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which part of what I said do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	46
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	lie: V N
+info	to: PREP
+info	me: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: challenge Challenge { why: false, past: true, aspect: None } claim=0..3 past=0..1 recipient=3..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	46
+status	focus	-
+done
+say	Kadre	Go on. I'm listening.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	-
+done
+why	read	Clarify, confidence 80
+why	heard_text	I mean...
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Rephrase, graph unfinished-repair, anchor Dispute, attention 40, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin
+why	choice_schema	1
+why	turn_graph	unfinished-repair
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go on. I'm listening.
+why	input_fingerprint	9dab4b7c30741b45
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	unfinished-repair
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Rephrase
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Go on. I'm listening.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	-
+done
+info	I: PRON
+info	mean: V ADJ
+info	.: END
+info	.: END
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: unfinished-repair Rephrase 
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	40
+status	focus	-
+done
+say	Kadre	Um, my name is Kadre Woldham.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	36
+status	focus	Man(Kadre Woldham)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What is your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph personal-detail, anchor Dispute, attention 36, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	personal-detail
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Kadre Woldham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Kadre Woldham
+why	worded_text	Um, my name is Kadre Woldham.
+why	input_fingerprint	8d2e9fd0a3bed554
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Kadre Woldham
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Man(Kadre Woldham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	personal-detail
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	Um, my name is Kadre Woldham.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	36
+status	focus	Man(Kadre Woldham)
+done
+info	What: WH NAME
+info	is: COP
+info	your: POSS
+info	name: N V
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee
+info	turn: personal-detail Detail(Name) detail=3..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	36
+status	focus	Man(Kadre Woldham)
+done
+say	Kadre	My name is Kadre Woldham.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	Man(Kadre Woldham)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Is that your real name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph ask-real-name, anchor None, attention 33, gap None, prior question Some(463477453516446582), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Name of:n3 given | n3 En addressee
+why	choice_schema	1
+why	turn_graph	ask-real-name
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Name of:n3 given | n3 En addressee
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	broken: What do you mean, real?
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Kadre Woldham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Kadre Woldham
+why	worded_text	My name is Kadre Woldham.
+why	input_fingerprint	9952992597d113b5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Kadre Woldham
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Man(Kadre Woldham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-real-name
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	My name is Kadre Woldham.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	Man(Kadre Woldham)
+done
+info	Is: COP NAME
+info	that: PRON DET
+info	your: POSS
+info	real: 
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, real?
+info	message: none
+info	turn: ask-real-name Alias(Detail(Name)) 
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	Man(Kadre Woldham)
+done
+say	Kadre	No. I meant what I said.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	Man(Kadre Woldham)
+done
+why	read	AskIf, confidence 80
+why	heard_text	Are you lying?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:now a:ong | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 | n4 En addressee | n5 En name:0 | names Kadre Woldham
+why	choice	construction, Challenge { why: false, lied: Some(false), topic: Some(5339252029366173479) }, graph challenge, anchor None, attention 33, gap None, prior question Some(463477453516446582), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown
+why	choice_schema	1
+why	turn_graph	challenge
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 | n4 En speaker | n5 En name:0 | names Kadre Woldham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 | n4 En speaker | n5 En name:0 | names Kadre Woldham
+why	worded_text	No. I meant what I said.
+why	input_fingerprint	55ca8561faa93fee
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Man(Kadre Woldham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	challenge
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:now a:ong | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 | n4 En addressee | n5 En name:0 | names Kadre Woldham
+why	stage.intention	none
+why	stage.dialogue	Challenge { why: false, lied: Some(false), topic: Some(5339252029366173479) }
+why	stage.source	basis=held by=arm
+why	stage.plan	Assert Some(Say)
+why	stage.text	No. I meant what I said.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	Man(Kadre Woldham)
+done
+info	Are: COP NAME
+info	you: PRON
+info	lying: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: challenge Challenge { why: false, past: false, aspect: Some(Ongoing) } claim=0..3 ongoing=0..1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	Man(Kadre Woldham)
+done
+say	Kadre	Bye.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Goodbye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor Dispute, attention 29, gap None, prior question None, base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Bye.
+why	input_fingerprint	b31fa064c99723e1
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Bye.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Goodbye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Kadre	You again.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	-
+done
+why	read	Greet, confidence 92
+why	heard_text	Hello again.
+why	reader	legacy
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You again.
+why	input_fingerprint	4eaee0214e0e216e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Greetings.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	-
+done
+info	Hello: NAME
+info	again: ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	-
+done
+say	Kadre	Sorry, what do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Do you still remember my question about your name?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	6dfe9f771926f7b7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=1 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	-
+done
+info	Do: DO V
+info	you: PRON
+info	still: ADV
+info	remember: V
+info	my: POSS
+info	question: N
+info	about: PREP
+info	your: POSS
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	-
+done
+why	tick	5220008
+why	world_hash	bcb4ab16e088053f
+why	town_hash	d3e51b50cb734942
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	33
+status	focus	-
+done

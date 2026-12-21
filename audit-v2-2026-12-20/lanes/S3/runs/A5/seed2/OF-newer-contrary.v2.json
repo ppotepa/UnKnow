@@ -1,0 +1,40 @@
+{
+ "label": "OF-newer-contrary",
+ "control_identical": true,
+ "n_common_blocks": 12,
+ "n_diff_blocks": 1,
+ "cmds_only_a": [],
+ "cmds_only_b": [
+  "/inject report food 95 0"
+ ],
+ "only_b_output": {
+  "/inject report food 95 0": "  (info) injected report food=95 day 60"
+ },
+ "only_a_output": {},
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 5,
+  "cmd": "/chainwatch",
+  "fields": [],
+  "lines_a": [
+   "  (info) believed food Some(Belief { value: 10, confidence: 65, evidence: Told, age: 0 })"
+  ],
+  "lines_b": [
+   "  (info) believed food Some(Belief { value: 95, confidence: 65, evidence: Told, age: 0 })"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) believed food Some(Belief { value: 10, confidence: 65, evidence: Told, age: 0 })"
+   ],
+   "lines_b": [
+    "  (info) believed food Some(Belief { value: 95, confidence: 65, evidence: Told, age: 0 })"
+   ]
+  }
+ ]
+}

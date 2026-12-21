@@ -1,0 +1,211 @@
+diff --git a/scripts/test-gate-artifacts.ps1 b/scripts/test-gate-artifacts.ps1
+index 33974079..ec498e7a 100644
+--- a/scripts/test-gate-artifacts.ps1
++++ b/scripts/test-gate-artifacts.ps1
+@@ -166,6 +166,53 @@ try {
+     Invoke-PlannedTests @() 'sim' 8 (Get-Date) 0 $false
+     Assert-True ($script:Failures.Count -eq 0) 'a scoped run may plan nothing'
+ 
++    # 5. An empty selection that is not a legal zero: a planned binary that ran no test and printed no summary is
++    # evidence incomplete, in both modes; a legal zero beside it stays clean.
++    foreach ($parallelism in 1, 4) {
++        New-Failures
++        $silent = New-FakeBinary 'silent' 0 @('running 0 tests')
++        $zero = New-FakeBinary 'zero' 0 $empty
++        Invoke-PlannedTests @($silent, $zero) 'fixture' $parallelism (Get-Date) 0 $true
++        Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -like '*evidence incomplete*silent (pkg-silent)*printed no libtest summary*') "an empty run with no summary is named, parallelism ${parallelism}: $($script:Failures -join '; ')"
++    }
++
++    # 5b. Stale evidence: rows of an earlier run in the evidence file do not make a binary that wrote no rows complete.
++    New-Failures
++    $script:Evidence = Join-Path $work 'evidence-stale.tsv'
++    [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`tseconds`npkg-late`tlib`tlate`tlate::one`tok`t`n")
++    $late = New-FakeBinary 'late' 0 @('test result: ok. 1 passed; 0 failed; 0 ignored;')
++    Invoke-PlannedTests @($late) 'fixture' 1 (Get-Date) 0 $true
++    Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -like '*evidence incomplete*late (pkg-late)*0 test rows arrived*') "an old row of the same binary is no evidence for this run: $($script:Failures -join '; ')"
++    $script:Evidence = ''
++
++    # 6. Invoke-LineAndLayerChecks: a `python` stub stands for the three tools; their exit codes decide the gate.
++    $script:StubCodes = @{}
++    $script:StubCalls = New-Object System.Collections.Generic.List[string]
++    function python {
++        $text = $args -join ' '
++        $script:StubCalls.Add($text)
++        $key = if ($text -like '*check_layers.py*') { 'layers' } elseif ($text -like '*--mode migration*') { 'migration' } else { 'rust' }
++        $global:LASTEXITCODE = if ($script:StubCodes.ContainsKey($key)) { [int]$script:StubCodes[$key] } else { 0 }
++        "stub $key"
++    }
++    foreach ($mode in 'Fast', 'Full') {
++        $baseArgs = if ($mode -eq 'Fast') { @('--base', 'main') } else { @() }
++        foreach ($case in @(@('rust', 1, 'line gate (Rust)'), @('rust', 2, 'line gate (Rust)'), @('layers', 1, 'layer check'), @('layers', 2, 'layer check'))) {
++            New-Failures; $script:StubCodes = @{ $case[0] = $case[1] }; $script:StubCalls.Clear()
++            Invoke-LineAndLayerChecks $baseArgs
++            Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -eq $case[2]) "$mode propagates exit $($case[1]) of $($case[0]): $($script:Failures -join '; ')"
++        }
++        New-Failures; $script:StubCodes = @{}; $script:StubCalls.Clear()
++        Invoke-LineAndLayerChecks $baseArgs
++        $migrations = @($script:StubCalls | Where-Object { $_ -like '*--mode migration*' })
++        Assert-True ($script:Failures.Count -eq 0) "$mode with three green tools adds no failure"
++        Assert-True ($migrations.Count -eq @($baseArgs).Count / 2 -and @($script:StubCalls | Where-Object { $_ -like '*--mode rust*' }).Count -eq 1) "$mode runs the Rust verdict once and the migration verdict only with a base"
++    }
++    New-Failures; $script:StubCodes = @{ migration = 1 }
++    Invoke-LineAndLayerChecks @('--base', 'main')
++    Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -eq 'line gate (migration)') 'a migration finding fails Fast on its own, apart from the Rust verdict'
++    Remove-Item function:\python
++
+     Write-Host "gate artifacts: $checks checks passed"
+ }
+ finally {
+diff --git a/scripts/test_check_layers.py b/scripts/test_check_layers.py
+index 97c883ca..96707572 100644
+--- a/scripts/test_check_layers.py
++++ b/scripts/test_check_layers.py
+@@ -244,5 +244,59 @@ class Layers(unittest.TestCase):
+         self.assertIn(("know", "lingua"), edges)  # the established edge is in the real graph and allowed
+ 
+ 
++def steps(violation):
++    """The chain of a violation as (from, to, kind, optional, target, alias) rows, to compare whole."""
++    return [(e["from"], e["to"], e["kind"], e["optional"], e["target"], e["alias"]) for e in violation["chain"]]
++
++
++class LayerChains(unittest.TestCase):
++    """Chains of the accepted graph with one injected edge: the whole path, kind, condition and alias are asserted."""
++
++    def reach(self, meta, goal):
++        found = [v for v in layers["check"](meta)["violations"] if v["rule"] == "forbidden-reachable" and v["forbidden"] == goal]
++        self.assertEqual(len(found), 1, f"exactly one chain to {goal} expected")
++        return found[0]
++
++    def test_a_renamed_edge_in_the_middle_of_a_chain_keeps_its_alias_in_the_whole_chain(self):
++        meta = fixture("accepted")
++        add_dep(meta, "world", "town", rename="kernel")  # the key says kernel, the package is town
++        violation = self.reach(meta, "town")
++        self.assertEqual(steps(violation), [("sim", "world", "normal", False, None, None),
++                                            ("world", "town", "normal", False, None, "kernel")])
++        self.assertEqual((violation["root"], violation["edge"]["to"]), ("sim", "town"))
++        result = layers["check"](meta)
++        self.assertEqual(pairs(result, "reverse-edge"), [("sim", "world", "town")])
++        text = "\n".join(layers["render"](result))
++        self.assertIn("forbidden-reachable (from sim): sim -> world[normal] -> town[normal as kernel]", text)
++
++    def test_a_target_specific_optional_edge_in_a_chain_keeps_its_condition_on_that_link_only(self):
++        meta = fixture("accepted")
++        add_dep(meta, "world", "platform-win32", optional=True, target="cfg(windows)")
++        to_win = self.reach(meta, "platform-win32")
++        self.assertEqual(steps(to_win), [("sim", "world", "normal", False, None, None),
++                                         ("world", "platform-win32", "normal", True, "cfg(windows)", None)])
++        to_platform = self.reach(meta, "platform")
++        self.assertEqual([row[:2] for row in steps(to_platform)],
++                         [("sim", "world"), ("world", "platform-win32"), ("platform-win32", "platform")])
++        self.assertEqual([row[4] for row in steps(to_platform)], [None, "cfg(windows)", None])
++        self.assertIn("sim -> world[normal] -> platform-win32[normal? cfg(windows)]",
++                      "\n".join(layers["render"](layers["check"](meta))))
++
++    def test_the_same_links_as_dev_edges_are_classified_apart_and_open_no_chain(self):
++        meta = fixture("accepted")
++        add_dep(meta, "world", "town", "dev", rename="kernel")
++        add_dep(meta, "world", "platform-win32", "dev", target="cfg(windows)")
++        result = layers["check"](meta)
++        self.assertTrue(result["ok"], result["violations"])
++        self.assertEqual(result["warnings"], [])  # world is not a restricted crate: nothing to warn about
++        dev = {(e["to"], e["alias"], e["target"]) for e in layers["read_edges"](meta)[1] if e["from"] == "world" and e["kind"] == "dev"}
++        self.assertEqual(dev, {("golden", None, None), ("town", "kernel", None), ("platform-win32", None, "cfg(windows)")})
++        add_dep(meta, "sim", "town", "dev")  # a restricted crate with a dev edge: one warning with its whole chain
++        warned = layers["check"](meta)
++        self.assertTrue(warned["ok"])
++        self.assertEqual([(w["rule"], steps(w)) for w in warned["warnings"]],
++                         [("dev-edge-to-forbidden", [("sim", "town", "dev", False, None, None)])])
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/scripts/test_line_gate.py b/scripts/test_line_gate.py
+index 53882a49..cd443976 100644
+--- a/scripts/test_line_gate.py
++++ b/scripts/test_line_gate.py
+@@ -436,5 +436,49 @@ class LineGate(unittest.TestCase):
+         self.assertIn("rust verdict: 1 .rs files, 1 over 600 lines", done.stdout)
+ 
+ 
++    def test_the_boundary_holds_for_every_ending_and_final_newline_in_every_source(self):
++        cases = []
++        for n in (599, 600, 601):
++            for ending in ("\n", "\r\n"):
++                for last in (True, False):
++                    name = f"src/m{n}_{'crlf' if ending == chr(13) + chr(10) else 'lf'}_{'nl' if last else 'bare'}.rs"
++                    cases.append((name, n, n > 600))
++                    self.put(name, lines(n, ending, last))
++        self.assertEqual(len(cases), 12)
++        for source in ("worktree",):  # untracked: only the worktree sees them
++            found = {path: count for path, count in self.report(source=source)["counts"].items()}
++            for name, n, _ in cases:
++                self.assertEqual(found[name], n, name)
++        self.commit()
++        for source, args in (("commit", ()), ("index", ("--source", "index")), ("worktree", ("--source", "worktree"))):
++            report = self.report(source=source)
++            self.assertEqual([p for p, _ in report["strict"]], sorted(name for name, _, over in cases if over), source)
++            self.assertEqual(sorted(gate["rust_rows"](report)), sorted((name, 601) for name, _, over in cases if over), source)
++            self.assertEqual(self.rust(*args).returncode, 1, source)
++        self.git("rm", "-q", *[name for name, _, over in cases if over])
++        self.commit("trim")
++        for args in ((), ("--source", "index"), ("--source", "worktree")):
++            done = self.rust(*args)
++            self.assertEqual(done.returncode, 0, done.stdout)
++            self.assertIn("rust verdict: 6 .rs files, 0 over 600 lines", done.stdout)
++
++    def test_a_new_path_over_the_limit_fails_both_verdicts_while_a_moved_one_keeps_only_its_text_allowance(self):
++        self.put("src/seed.rs", lines(3))
++        self.put("docs/old.md", lines(700))
++        base = self.commit("base")
++        self.git("mv", "docs/old.md", "docs/new.md")
++        self.put("src/fresh.rs", lines(601, "\r\n", False))  # a new, untracked path, CRLF, no final newline
++        done = self.cli("--source", "worktree", "--mode", "migration", "--base", base)
++        self.assertEqual(done.returncode, 1)
++        self.assertIn("src/fresh.rs\t601\tallowed 600\tbase new", done.stdout)
++        self.assertNotIn("docs/new.md\t700\tallowed", done.stdout.split("migration against")[1])  # the move keeps 700
++        done = self.rust("--source", "worktree", "--base", base)
++        self.assertEqual(done.returncode, 1)
++        self.assertEqual([r for r in done.stdout.splitlines() if "RUST OVER" in r], ["  RUST OVER LIMIT src/fresh.rs\t601\tlimit 600"])
++        self.put("src/fresh.rs", lines(600, "\r\n", False))
++        self.assertEqual(self.rust("--source", "worktree", "--base", base).returncode, 0)
++        self.assertEqual(self.cli("--source", "worktree", "--mode", "migration", "--base", base).returncode, 0)
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/scripts/validate-refactor.ps1 b/scripts/validate-refactor.ps1
+index 72ae95f8..f4613137 100644
+--- a/scripts/validate-refactor.ps1
++++ b/scripts/validate-refactor.ps1
+@@ -50,9 +50,10 @@ function Invoke-ValidationStep([string]$Name, [string]$Program, [string[]]$Argum
+ 
+ # The whole Python discovery. The recovery integration test needs the real binaries: UKNOWN_TEST_BIN is the release folder
+ # when it holds uknown-headless.exe and trace.exe; without them that test is skipped and the skip is listed, never silent.
+-function Invoke-PythonDiscovery {
++function Invoke-PythonDiscovery([int]$ReleaseCode) {
+     $bin = Join-Path $targetPath 'release'
+-    $have = (Test-Path -LiteralPath (Join-Path $bin 'uknown-headless.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $bin 'trace.exe') -PathType Leaf)
++    # Only binaries of the release build of this window count: after a failed build the folder may hold an older one.
++    $have = $ReleaseCode -eq 0 -and (Test-Path -LiteralPath (Join-Path $bin 'uknown-headless.exe') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $bin 'trace.exe') -PathType Leaf)
+     $previousBin = $env:UKNOWN_TEST_BIN
+     try {
+         $env:UKNOWN_TEST_BIN = if ($have) { $bin } else { $null }
+@@ -62,7 +63,7 @@ function Invoke-PythonDiscovery {
+     finally { $env:UKNOWN_TEST_BIN = $previousBin }
+     $log = Join-Path $runPath 'python-discovery.log'
+     $skipped = @(Select-String -LiteralPath $log -Pattern '\.\.\. skipped' | ForEach-Object { $_.Line.Trim() })
+-    if (-not $have) { $skipped += "recovery integration: no uknown-headless.exe and trace.exe in $bin, UKNOWN_TEST_BIN was not set" }
++    if (-not $have) { $skipped += "recovery integration: no fresh uknown-headless.exe and trace.exe in $bin (release exit $ReleaseCode), UKNOWN_TEST_BIN was not set" }
+     $skipped | Set-Content -LiteralPath (Join-Path $runPath 'python-skipped.log')
+     Write-Host "Python tests skipped: $($skipped.Count)"
+     $skipped | ForEach-Object { Write-Host "  $_" }
+@@ -131,7 +132,7 @@ try {
+         $null = Invoke-ValidationStep 'probe-build' 'rtk' @('proxy', 'cargo', 'check', '-p', 'app-game', '--features', 'probe')
+         $null = Invoke-ValidationStep 'talk-tui' 'rtk' @('proxy', 'cargo', 'test', '--manifest-path', 'tools/talk-tui/Cargo.toml')
+         $release = Invoke-ValidationStep 'release' 'rtk' @('proxy', 'cargo', 'build', '--release', '-p', 'app-headless', '-p', 'app-game', '-p', 'app-trace')
+-        Invoke-PythonDiscovery
++        Invoke-PythonDiscovery $release
+         if ($release -eq 0) {
+             $engine = Join-Path $targetPath 'release\uknown-headless.exe'
+             $game = Join-Path $targetPath 'release\uknown.exe'

@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did you see me this morning?
+  (info) Did: DO V NAME
+  (info) you: PRON
+  (info) see: V
+  (info) me: PRON
+  (info) this: PRON DET
+  (info) morning: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Morning x1 given
+> Did you see me this morning?
+Wina: No, I don't think so.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did you see me this morning?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Morning x1 given
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Morning x1 given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Morning x1 given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: No, I don't think so.
+  input_fingerprint: 994818630b40e1d7
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Morning x1 given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No thanks.

@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Where is the forge?
+Wina: Jorl Forge is east of here.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: Where is the forge?
+  reader: turn
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  choice: construction, Route { destination: Forge, query: Location }, graph locate-place, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  choice_schema: 1
+  turn_graph: locate-place
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En L5
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En L5
+  worded_text: Jorl Forge is east of here.
+  input_fingerprint: 137347596baa8dca
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En L5
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Forge
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: locate-place
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Forge, query: Location }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Jorl Forge is east of here.

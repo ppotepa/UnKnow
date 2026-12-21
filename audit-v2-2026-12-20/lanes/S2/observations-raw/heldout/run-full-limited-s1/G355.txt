@@ -1,0 +1,60 @@
+> /seed 1
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse I have some bread. No, I meant I watch it.
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) some: DET
+  (info) bread: N N
+  (info) .: END
+  (info) No: DET YES NAME
+  (info) I: PRON
+  (info) meant: V V
+  (info) I: PRON
+  (info) watch: V
+  (info) it: PRON
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have some bread. No, I meant I watch it.
+Wina: I see. I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I have some bread. No, I meant I watch it.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (19, 21), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread // mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Tonic
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see. I see.
+  input_fingerprint: f0c5168e04524272
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown | 62:1 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Bread
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see. I see.

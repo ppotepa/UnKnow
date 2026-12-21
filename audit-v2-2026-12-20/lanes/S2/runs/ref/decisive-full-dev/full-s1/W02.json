@@ -1,0 +1,113 @@
+{
+ "id": "W02",
+ "kit": "W02",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\ref\\decisive-full-dev\\full-s1\\W02.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.04,
+ "script": "W02.chat",
+ "transcript": "W02.txt",
+ "transcript_sha256": "ec3bf4c1cd3346e42ea7ee1cc553fb2411f73e3e62aec5ac396e2234d58a73a0",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "What do you do?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I am a shopkeeper."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskWh(What), confidence 90",
+    "heard_text": "What do you do?",
+    "reader": "turn",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 50, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper",
+    "worded_text": "I am a shopkeeper.",
+    "input_fingerprint": "f1d59b8669d928ff",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "50",
+    "focus": "Keeper",
+    "stage.read": "reader=turn readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=self by=arm",
+    "stage.plan": "Assert Some(Be)",
+    "stage.text": "I am a shopkeeper."
+   },
+   "why_duplicate_keys": [],
+   "reader": "turn",
+   "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+   "turn_graph": "none",
+   "turns": "unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "What: WH NAME",
+     "do: DO V",
+     "you: PRON",
+     "do: DO V",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "do-question",
+     "verdict": "correct",
+     "message": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked"
+    },
+    "turn_lines": [],
+    "info": [
+     "What: WH NAME",
+     "do: DO V",
+     "you: PRON",
+     "do: DO V",
+     "?: END",
+     "construction: do-question",
+     "verdict: correct",
+     "message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked"
+    ]
+   }
+  }
+ ]
+}

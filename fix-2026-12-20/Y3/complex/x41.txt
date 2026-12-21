@@ -1,0 +1,57 @@
+> /cast keeper
+> Hi, could you tell me how old you are?
+Wina: Good morning. I am 47.
+> /why
+  read: AskWh(HowMany), confidence 90
+  heard_text: Hi, could you tell me how old you are?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  choice: indirect-question, final direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: indirect-question
+  child_spans: 22..37
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x47
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x47
+  worded_text: Good morning. I am 47.
+  input_fingerprint: bc3e1c73bba2b4a1
+  deeds: none
+  open_question: none
+  delivered_parts: 62:1 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown | 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x47
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Year
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I am 47.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  limit: unsupported
+> /parse Hi, could you tell me how old you are?
+  (info) Hi: NAME
+  (info) could: MOD
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) how: WH
+  (info) old: ADJ
+  (info) you: PRON
+  (info) are: COP
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: indirect-question 22..37 "how old you are"

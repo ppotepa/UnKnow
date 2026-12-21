@@ -1,0 +1,7 @@
+mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  valid Ok(())
+  says  Some("Yes.")
+  reads Some("mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown")
+  plan  Some("Yes.")
+
+[stderr]

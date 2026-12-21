@@ -1,0 +1,54 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Did Bran fight with Mara?
+  (info) Did: DO V NAME
+  (info) Bran: NAME
+  (info) fight: V
+  (info) with: PREP
+  (info) Mara: NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did Bran fight with Mara?
+Cara: Well, I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Bran fight with Mara?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En name:0 | names Bran
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En name:0 | names Bran
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En name:0 | n2 En name:1 | names Bran,Mara
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: Well, I don't know.
+  input_fingerprint: db812b7bc25b146a
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Man(Bran)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En name:0 | names Bran
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: Well, I don't know.

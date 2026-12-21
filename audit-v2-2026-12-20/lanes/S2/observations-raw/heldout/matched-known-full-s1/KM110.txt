@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse How much do I owe you?
+  (info) How: WH NAME
+  (info) much: QUANT
+  (info) do: DO V
+  (info) I: PRON
+  (info) owe: V
+  (info) you: PRON
+  (info) ?: END
+  (info) construction: how-many-do
+  (info) verdict: correct
+  (info) message: none
+> How much do I owe you?
+Wina: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: How much do I owe you?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 36, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: owe
+  verdict: correct
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 6aa045629b9e69c0
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 36
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

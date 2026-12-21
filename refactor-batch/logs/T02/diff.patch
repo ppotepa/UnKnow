@@ -1,0 +1,143 @@
+diff --git a/scripts/check-talk.py b/scripts/check-talk.py
+index ddf5d04..e335907 100644
+--- a/scripts/check-talk.py
++++ b/scripts/check-talk.py
+@@ -68,14 +68,9 @@ def _state_command(key, value, line_number):
+     raise fail
+ 
+ 
+-def _misspelled_directive(value, line_number):
+-    """A `#` line whose first word is near a check kind and whose next word is a turn index is a misspelled directive: an error."""
+-    words = value.split()
+-    if len(words) < 2 or not re.fullmatch(r"\d+", words[1]):
+-        return
+-    near = difflib.get_close_matches(words[0], CHECK_KINDS, n=1, cutoff=0.75)
+-    if near and near[0] != words[0] and words[0].islower():
+-        raise ValueError(f"line {line_number}: unknown directive `{words[0]}`; did you mean `{near[0]}`?")
++def _directive_parts(value):
++    """Word, turn index and pattern of a `#` line, split on any run of blanks; the pattern is kept as it is."""
++    return (re.split(r"\s+", value.strip(), 2) + ["", ""])[:3]
+ 
+ 
+ def cases(text, *, complex_inputs=False, exchange=False):
+@@ -100,7 +95,7 @@ def cases(text, *, complex_inputs=False, exchange=False):
+         if not line or (not exchange and line in ("suite complex-50" if complex_inputs else "suite conversations-50",
+                                                    "seed 1", "time 10:00", "profile full")):
+             continue
+-        key, _, value = line.partition(" ")
++        key, _, value = re.sub(r"^#\s+", "# ", line).partition(" ")
+         if key == "scenario" and exchange and not headed:
+             raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} first")
+         if key == "scenario" and re.fullmatch(r"[a-z]\d\d[a-z]?", value) and value not in found:
+@@ -120,14 +115,16 @@ def cases(text, *, complex_inputs=False, exchange=False):
+                 raise ValueError(f"line {line_number}: goal directive before a scenario")
+             case["goal"] = value[5:]
+         elif key == "#":
+-            directive, _, rest = value.lstrip().partition(" ")
++            directive, index, pattern = _directive_parts(value)
+             if directive not in CHECK_KINDS:
+-                _misspelled_directive(value, line_number)
++                # A first word near a check kind followed by a turn index is a misspelled directive: an error.
++                near = difflib.get_close_matches(directive, CHECK_KINDS, n=1, cutoff=0.75) if re.fullmatch(r"\d+", index) else []
++                if near and near[0] != directive and directive.islower():
++                    raise ValueError(f"line {line_number}: unknown directive `{directive}`; did you mean `{near[0]}`?")
+                 continue
+             if case is None:
+                 raise ValueError(f"line {line_number}: {directive} directive before a scenario")
+-            index, separator, pattern = rest.lstrip().partition(" ")
+-            if not separator or not pattern.strip():
++            if not pattern.strip():
+                 raise ValueError(f"line {line_number}: {directive} needs a turn index and pattern")
+             try:
+                 i = int(index)
+@@ -334,7 +331,8 @@ def _parse_term(tokens, i):
+     i += 1
+     flags = {}
+     while i < len(tokens) and re.fullmatch(r"[+-][A-Za-z]\w*", tokens[i]):
+-        flags[tokens[i][1:]] = tokens[i][0] == "+"
++        if flags.setdefault(tokens[i][1:], tokens[i][0] == "+") != (tokens[i][0] == "+"):
++            raise ValueError(f"flag {tokens[i][1:]!r} is both demanded and forbidden on {token!r}")
+         i += 1
+     args = []
+     if i < len(tokens) and tokens[i] == "(":
+@@ -425,13 +423,12 @@ def lint_attrs(text):
+     """
+     counts = dict(directives=0, no_polarity=0, no_tense=0, without_event=0)
+     for raw in text.splitlines():
+-        key, _, value = raw.strip().partition(" ")
++        key, _, value = re.sub(r"^#\s+", "# ", raw.strip()).partition(" ")
+         if key != "#":
+             continue
+-        directive, _, rest = value.lstrip().partition(" ")
++        directive, _, pattern = _directive_parts(value)
+         if directive != "mcl":
+             continue
+-        _, _, pattern = rest.lstrip().partition(" ")
+         spec = Mcl(pattern.strip())
+         events = _event_terms(spec.term, not spec.anywhere)
+         if not events:
+diff --git a/scripts/test_check_talk.py b/scripts/test_check_talk.py
+index cd0d683..ecf883c 100644
+--- a/scripts/test_check_talk.py
++++ b/scripts/test_check_talk.py
+@@ -326,6 +326,21 @@ class ExchangeSuite(unittest.TestCase):
+                     checker["cases"](EXCHANGE_TEXT + "\nscenario x91\n# goal G.\nresident role keeper\n"
+                                      + bad + "\nsay Hi.\n", exchange=True)
+ 
++    def test_opposite_signs_of_one_flag_on_one_node_are_refused(self):
++        for bad in ("Sell+neg-neg", "Sell-neg+neg", "Sell+neg-x+neg-neg", "$v+neg-neg", "Say(agent=speaker, topic=Steal+neg-neg)"):
++            with self.subTest(bad=bad):
++                with self.assertRaises(ValueError) as caught:
++                    checker["cases"](EXCHANGE_TEXT + "\nscenario x91\n# goal G.\nresident role keeper\n# mcl 1 chosen Assert "
++                                     + bad + "\nsay Hi.\n", exchange=True)
++                self.assertRegex(str(caught.exception), r"^line \d+: invalid mcl spec in x91: ")
++                self.assertIn("neg", str(caught.exception))
++
++    def test_a_repeated_flag_with_the_same_sign_is_harmless_and_nested_nodes_may_differ(self):
++        for good in ("Sell+neg+neg", "Say+neg(speaker, topic=Steal-neg)", "Say-neg(speaker, topic=Steal+neg)"):
++            with self.subTest(good=good):
++                checker["cases"](EXCHANGE_TEXT + "\nscenario x91\n# goal G.\nresident role keeper\n# mcl 1 chosen Assert "
++                                 + good + "\nsay Hi.\n", exchange=True)
++
+     def test_a_graph_directive_needs_its_field_and_a_known_schema(self):
+         good = ("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee"
+                 " | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour")
+@@ -442,6 +457,38 @@ class FixtureTooling(unittest.TestCase):
+         found = checker["cases"](text, exchange=True)
+         self.assertEqual([kind for kind, _ in found["x90"]["checks"][1]], list(checker["EFFECTS"]))
+ 
++    def _cases_with(self, directive):
++        text = (EXCHANGE_HEADER + "\nscenario x90\n# goal A.\nresident role keeper\n" + directive + "\nsay Hi.\n")
++        return checker["cases"](text, exchange=True)["x90"]["checks"][1]
++
++    def test_every_separator_variant_makes_the_check_or_an_error(self):
++        for directive in ("# chosen 1 xyz", "# chosen\t1 xyz", "# chosen 1\txyz", "# chosen  1  xyz",
++                          "# chosen \t 1 \t xyz", "# \tchosen 1 xyz"):
++            with self.subTest(directive=directive):
++                try:
++                    checks = self._cases_with(directive)
++                except ValueError:
++                    continue
++                self.assertEqual([(k, p.pattern) for k, p in checks if k == "chosen"], [("chosen", "xyz")])
++        for bad in ("# chosen", "# chosen 1", "# chosen\t1", "# chosen\tx xyz", "# chosne\t1 xyz", "# chosne  1 xyz"):
++            with self.subTest(bad=bad):
++                with self.assertRaises(ValueError):
++                    self._cases_with(bad)
++
++    def test_a_tab_inside_a_pattern_is_kept(self):
++        checks = self._cases_with("# chosen 1 a\tb")
++        self.assertEqual([p.pattern for k, p in checks if k == "chosen"], ["a\tb"])
++
++    def test_lint_attrs_reads_the_same_separators_as_the_parser(self):
++        for separator in (" ", "\t", "  ", " \t "):
++            text = f"# mcl{separator}1{separator}chosen AskIf ~Sell(agent=addressee)\n"
++            with self.subTest(separator=separator):
++                self.assertEqual(checker["lint_attrs"](text), dict(directives=1, no_polarity=1, no_tense=1, without_event=0))
++        for bad in ("# mcl\t1", "# mcl 1"):
++            with self.subTest(bad=bad):
++                with self.assertRaises(ValueError):
++                    checker["lint_attrs"](bad + "\n")
++
+     def test_names_trailer_is_read(self):
+         message = ("mcl1 Assert sp:speaker ad:addressee c:Sure s:None"
+                    " | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 En D Steal given")

@@ -1,0 +1,53 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Tom fight with Bran?
+  (info) Did: DO V NAME
+  (info) Tom: NAME
+  (info) fight: V
+  (info) with: PREP
+  (info) Bran: NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did Tom fight with Bran?
+Sana: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Tom fight with Bran?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En name:0 | names Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En name:0 | names Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En name:0 | n2 En name:1 | names Tom,Bran
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 752ad453a11328f1
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Man(Tom)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En name:0 | names Tom
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

@@ -1,0 +1,471 @@
+diff --git a/crates/lingua/src/mcl/codes.rs b/crates/lingua/src/mcl/codes.rs
+index ecf00bb..8b0b929 100644
+--- a/crates/lingua/src/mcl/codes.rs
++++ b/crates/lingua/src/mcl/codes.rs
+@@ -8,14 +8,42 @@
+ 
+ use super::ladder::cn;
+ use super::*;
++use std::sync::OnceLock;
++
++/// The legend names of the trades of `worldgraph::TRADES`, capitalised, in its order (code 0 first): the
++/// longest run of trades from the start that the legend has a concept for. A trade the legend lacks (a pack's
++/// `ropemaker`) ends the table, and its code, and every code after it, rides as the count of a person, as any
++/// code beyond a table does. The core's seventeen trades are all in the legend, so their codes are the old
++/// ones; `overmind::spell` reads the same rule. The list is built once, on first use.
++pub(super) static TRADES: TradeTable = TradeTable(OnceLock::new());
++
++/// `TRADES`, built on first use and then read as a `CodeTable`.
++pub(super) struct TradeTable(OnceLock<CodeTable>);
++
++impl std::ops::Deref for TradeTable {
++    type Target = CodeTable;
++    fn deref(&self) -> &CodeTable {
++        self.0.get_or_init(|| {
++            let names: Vec<&'static str> = legend_prefix(worldgraph::TRADES).into_iter().map(|n| &*Box::leak(n.into_boxed_str())).collect();
++            CodeTable { fallback: "Person", names: Box::leak(names.into_boxed_slice()) }
++        })
++    }
++}
++
++/// A word with its first letter capitalised: the legend's name of a trade.
++fn capitalised(word: &str) -> String {
++    let mut letters = word.chars();
++    match letters.next() {
++        Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
++        None => String::new(),
++    }
++}
++
++/// The capitalised names of the trades from the start of `trades` up to the first the legend has no concept for.
++fn legend_prefix(trades: &[&str]) -> Vec<String> {
++    trades.iter().map(|t| capitalised(t)).take_while(|name| legend::concept(name).is_some()).collect()
++}
+ 
+-/// The legend names of `worldgraph::TRADES`, capitalised, in its order (code 0 first). A `&'static`
+-/// list cannot be capitalised in a const, and `rungs.rs` reads `names` as legend names, so the list
+-/// is written out; the test `the_trade_legend_names_are_the_pack_trades_capitalised` holds it to the pack.
+-pub(super) const TRADES: CodeTable = CodeTable { fallback: "Person", names: &[
+-    "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
+-    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker", "Baker",
+-] };
+ pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Squirrel", "Deer", "Wolf"] };
+ pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"] };
+ pub(super) const FEELINGS: CodeTable = CodeTable { fallback: "Joy", names: &[
+@@ -96,7 +124,7 @@ mod tests {
+ 
+     #[test]
+     fn description_codes_round_trip_and_reject_non_codes() {
+-        for table in [TRADES, ANIMALS, ITEMS, FEELINGS] {
++        for table in [&*TRADES, &ANIMALS, &ITEMS, &FEELINGS] {
+             for code in u8::MIN..=u8::MAX {
+                 assert_eq!(table.decode(&table.encode(code)), Some(code));
+             }
+@@ -124,21 +152,34 @@ mod tests {
+         assert_eq!(ANIMALS.encode(1), plain("Squirrel"));
+     }
+ 
+-    /// Each trade's legend name is the pack's trade word with its first letter capitalised.
++    /// Each trade's legend name is the pack's trade word with its first letter capitalised, as far as the legend
++    /// has a concept; the core's seventeen are all there, and a trade the legend lacks ends the table.
+     #[test]
+     fn the_trade_legend_names_are_the_pack_trades_capitalised() {
+-        assert_eq!(TRADES.names.len(), worldgraph::TRADES.len());
+-        for (i, trade) in worldgraph::TRADES.iter().enumerate() {
+-            let mut letters = trade.chars();
+-            let want = match letters.next() {
+-                Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
+-                None => String::new(),
+-            };
++        let named = worldgraph::TRADES.iter().take_while(|t| legend::concept(&capitalised(t)).is_some()).count();
++        assert_eq!(TRADES.names.len(), named);
++        assert!(named >= 17, "the core's trades are in the legend");
++        for (i, trade) in worldgraph::TRADES.iter().enumerate().take(named) {
++            let want = capitalised(trade);
+             assert_eq!(TRADES.names[i], want, "trade {i}");
+             assert!(legend::concept(&want).is_some(), "no legend line for {want}");
+         }
+     }
+ 
++    /// A pack's trade with no legend line (`ropemaker`) has no name in the table: its code rides as a counted
++    /// person, and so does every trade after it, whatever the legend has for them. The table does not slide.
++    #[test]
++    fn a_trade_the_legend_lacks_ends_the_named_codes() {
++        assert_eq!(legend_prefix(&["newcomer", "host", "ropemaker", "baker"]), ["Newcomer", "Host"]);
++        assert_eq!(legend_prefix(&["ropemaker"]), Vec::<String>::new());
++        let table = CodeTable { fallback: "Person", names: &["Newcomer", "Host"] };
++        assert_eq!(table.encode(1), plain("Host"));
++        assert_eq!(table.encode(2), counted("Person", 2));
++        assert_eq!(table.decode(&counted("Person", 2)), Some(2));
++        assert_eq!(table.decode(&counted("Person", 1)), None, "a named code has one form");
++        assert_eq!(table.decode(&plain("Baker")), None, "a name past the end of the table is no code");
++    }
++
+     /// The first sixteen trade codes keep the legend names they had before the pack set the list.
+     #[test]
+     fn the_first_sixteen_trade_codes_are_the_old_ones() {
+diff --git a/crates/overmind/src/spell.rs b/crates/overmind/src/spell.rs
+index aed04ed..ae640ca 100644
+--- a/crates/overmind/src/spell.rs
++++ b/crates/overmind/src/spell.rs
+@@ -60,17 +60,35 @@ fn verb_of(concept: &str) -> Option<(&'static str, Option<Role>, Option<Role>)>
+     })
+ }
+ 
+-/// The table position of a plain description, or the count a code beyond the table rides in. A
+-/// table word matches the legend name whatever its case (`host` is the legend's `Host`).
++/// A word with its first letter capitalised: the legend's name of a trade.
++fn capitalised(word: &str) -> String {
++    let mut letters = word.chars();
++    match letters.next() {
++        Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
++        None => String::new(),
++    }
++}
++
++/// How many words from the start of `table` the legend has a concept for (the capitalised word). A table of the
++/// game's own kinds is all named; the trades are named up to the first one a pack adds with no legend line. The
++/// codes from there on ride as the count of a description, as `lingua::mcl::codes` writes them.
++fn named(table: &[&str]) -> usize {
++    table.iter().take_while(|word| legend::concept(&capitalised(word)).is_some()).count()
++}
++
++/// The table position of a plain description, or the count a code beyond the named part of the table rides
++/// in. A table word matches the legend name whatever its case (`host` is the legend's `Host`). A trade after one
++/// that the legend lacks has no name of its own, so its plain form is no code.
+ fn code(e: &Ent, table: &[&str], fallback: &str) -> Option<u8> {
+     let Ent::Desc { concept, count, qualities, of: None, .. } = e else { return None };
+     if !qualities.is_empty() {
+         return None;
+     }
+     let name = legend::name_of(*concept);
++    let named = named(table);
+     match count {
+-        None => table.iter().position(|n| n.eq_ignore_ascii_case(name)).map(|i| i as u8),
+-        Some(k) if name == fallback && usize::from(*k) >= table.len() => u8::try_from(*k).ok(),
++        None => table[..named].iter().position(|n| n.eq_ignore_ascii_case(name)).map(|i| i as u8),
++        Some(k) if name == fallback && usize::from(*k) >= named => u8::try_from(*k).ok(),
+         _ => None,
+     }
+ }
+@@ -245,7 +263,7 @@ fn spell_event(m: &Message, n: &dyn Namer) -> Option<String> {
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{code, ANIMALS};
++    use super::{capitalised, code, named, ANIMALS};
+     use lingua::mcl::{legend, Ent};
+     use world::social::beast;
+ 
+@@ -255,15 +273,6 @@ mod tests {
+         assert_eq!(ANIMALS[usize::from(beast::SQUIRREL)], "Squirrel");
+     }
+ 
+-    /// The legend name of a trade word: its first letter capitalised.
+-    fn capitalised(word: &str) -> String {
+-        let mut letters = word.chars();
+-        match letters.next() {
+-            Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
+-            None => String::new(),
+-        }
+-    }
+-
+     /// A plain description of a legend concept.
+     fn plain_of(name: &str) -> Ent {
+         Ent::Desc { concept: legend::concept(name).expect("a legend line"), count: None, qualities: Vec::new(), of: None, given: false }
+@@ -272,12 +281,37 @@ mod tests {
+     #[test]
+     fn every_world_trade_is_a_legend_line_and_has_its_code() {
+         let trades = world::social::trades();
+-        assert_eq!(trades.len(), 17);
+-        for (k, trade) in trades.iter().enumerate() {
++        // the core's seventeen are named; a trade a pack adds with no legend line is not, and rides as a count
++        assert!(named(trades) >= 17, "the core's trades are in the legend");
++        for (k, trade) in trades.iter().enumerate().take(named(trades)) {
+             assert_eq!(code(&plain_of(&capitalised(trade)), trades, "Person"), Some(k as u8), "{trade}");
+         }
+     }
+ 
++    fn person_counted(k: u16) -> Ent {
++        Ent::Desc { concept: legend::concept("Person").expect("a legend line"), count: Some(k), qualities: Vec::new(), of: None, given: false }
++    }
++
++    /// W01d: with an eighteenth trade the legend has no line for, code 17 rides as a person counted 17, as
++    /// `lingua::mcl::codes` writes it; with the table of seventeen the old code read it as no code at all.
++    #[test]
++    fn the_first_trade_without_a_legend_line_is_a_counted_person_and_the_named_codes_stay() {
++        let mut table: Vec<&str> = world::social::trades().to_vec();
++        let core = named(&table);
++        assert!(core >= 17);
++        table.push("ropemaker");
++        assert_eq!(named(&table), core, "the new trade has no legend line");
++        assert_eq!(code(&person_counted(core as u16), &table, "Person"), Some(core as u8));
++        assert_eq!(code(&person_counted(core as u16 + 1), &table, "Person"), Some(core as u8 + 1), "a code past the table rides too");
++        assert_eq!(code(&person_counted(1), &table, "Person"), None, "a named code has its plain form only");
++        assert_eq!(code(&plain_of("Baker"), &table, "Person"), Some(16));
++        // a legend name that stands after the first trade without a line is no code: lingua writes that code as a count
++        let slid = ["Newcomer", "ropemaker", "Host"];
++        assert_eq!(named(&slid), 1);
++        assert_eq!(code(&plain_of("Host"), &slid, "Person"), None);
++        assert_eq!(code(&person_counted(2), &slid, "Person"), Some(2));
++    }
++
+     #[test]
+     fn the_first_sixteen_trade_codes_are_the_old_legend_names() {
+         let old = [
+diff --git a/crates/world/src/social.rs b/crates/world/src/social.rs
+index a6077d9..7d3007f 100644
+--- a/crates/world/src/social.rs
++++ b/crates/world/src/social.rs
+@@ -50,9 +50,10 @@ pub fn trades() -> &'static [&'static str] {
+ /// The same list as `trades()`, under its old name. Callers that only index or count it keep compiling.
+ pub const TRADES: &[&str] = worldgraph::TRADES;
+ 
+-/// The kind code of a trade; 0 for none or one not known.
++/// The kind code of a trade; 0 for none or one not known. A game has at most 256 trades (the build refuses
++/// more), so a position always fits the byte; one that did not would be 0, never another trade's code.
+ pub fn kind_code(trade: &str) -> u8 {
+-    trades().iter().position(|t| *t == trade).unwrap_or(0) as u8
++    trades().iter().position(|t| *t == trade).and_then(|i| u8::try_from(i).ok()).unwrap_or(0)
+ }
+ 
+ /// The word for a kind code; the newcomer for one not known.
+@@ -442,7 +443,14 @@ mod tests {
+         assert_eq!(kind_code("juggler"), 0);
+         assert_eq!(kind_code(""), 0);
+         assert_eq!(kind_word(200), "newcomer");
+-        assert_eq!(kind_word(17), "newcomer");
++        // the first code past the list is a newcomer; the list is the pack's, so the code is its length
++        if let Ok(past) = u8::try_from(trades().len()) {
++            assert_eq!(kind_word(past), "newcomer");
++        }
++        // every code up to the list's end, as many trades as the packs give (17 with the core alone), round-trips
++        for (k, &t) in trades().iter().enumerate() {
++            assert_eq!(usize::from(kind_code(t)), k, "{t}");
++        }
+     }
+ 
+     fn val_ref(r: Who) -> Val {
+diff --git a/crates/town/src/concepts.rs b/crates/town/src/concepts.rs
+index c8facd7..bfab56c 100644
+--- a/crates/town/src/concepts.rs
++++ b/crates/town/src/concepts.rs
+@@ -174,30 +174,39 @@ pub fn place_kinds_of_mcl(c: mcl::Concept) -> &'static [PlaceKind] {
+     }
+ }
+ 
+-// Stable MCL IDs. Each concept may name more than one world trade.
+-const TRADE_CONCEPTS: &[(mcl::Concept, &[&str])] = &[
+-    (mcl::Concept(70), &["newcomer"]),
+-    (mcl::Concept(71), &["host"]),
+-    (mcl::Concept(72), &["cook"]),
+-    (mcl::Concept(73), &["keeper"]),
+-    (mcl::Concept(74), &["clerk"]),
+-    (mcl::Concept(75), &["warden"]),
+-    (mcl::Concept(76), &["acolyte"]),
+-    (mcl::Concept(77), &["smith"]),
+-    (mcl::Concept(78), &["carpenter"]),
+-    (mcl::Concept(79), &["farmer"]),
+-    (mcl::Concept(80), &["stallkeeper"]),
+-    (mcl::Concept(81), &["weaver"]),
+-    (mcl::Concept(82), &["potter"]),
+-    (mcl::Concept(83), &["tailor"]),
+-    (mcl::Concept(84), &["cooper"]),
+-    (mcl::Concept(85), &["basketmaker"]),
+-    (mcl::Concept(86), &["baker"]),
+-];
+-
+-/// Canonical MCL trade concept for a lowercase world trade string.
++/// The legend concept of a graph entry that a trade targets, if the legend has a trade line for it: the
++/// `legend` name the entry has in `game.txt` that is of the legend's class of trades (`legend Host = innkeeper`
++/// for the trade `host = innkeeper`). `None` when the legend has none, as for a trade a pack adds with no legend
++/// line; such a trade has no MCL concept here and is never read as another trade.
++pub(crate) fn legend_of_entry(g: &worldgraph::Graph, entry: &str) -> Option<mcl::Concept> {
++    let n = g.look(entry)?;
++    g.names_of("legend", n).find_map(|name| mcl::legend::concept(name).filter(|c| mcl::legend::get(*c).is_some_and(|e| e.class == mcl::legend::Class::Trade)))
++}
++
++/// The MCL trade concept of each world trade and the trades that share it, in the order of the first trade
++/// of each. It is read from the files, trade (`trade host = innkeeper`) to graph entry to legend concept
++/// (`legend Host = innkeeper`), so a pack's new trade needs no line of Rust when the legend has its concept.
++/// The core's seventeen map to the concepts 70 to 86 they always had; a concept may name more than one trade.
++fn trade_concepts() -> &'static [(mcl::Concept, &'static [&'static str])] {
++    static TABLE: std::sync::OnceLock<Vec<(mcl::Concept, &'static [&'static str])>> = std::sync::OnceLock::new();
++    TABLE.get_or_init(|| {
++        let g = worldgraph::graph();
++        let mut rows: Vec<(mcl::Concept, Vec<&'static str>)> = Vec::new();
++        for (&trade, &entry) in worldgraph::TRADES.iter().zip(worldgraph::TRADE_CONCEPTS.iter()) {
++            let Some(c) = legend_of_entry(g, entry) else { continue };
++            match rows.iter_mut().find(|row| row.0 == c) {
++                Some(row) => row.1.push(trade),
++                None => rows.push((c, vec![trade])),
++            }
++        }
++        rows.into_iter().map(|(c, words)| (c, &*Box::leak(words.into_boxed_slice()))).collect()
++    })
++}
++
++/// Canonical MCL trade concept for a lowercase world trade string; `None` for a string that is no trade of the
++/// game, and for a trade the legend has no concept for.
+ pub fn mcl_of_trade(trade: &str) -> Option<mcl::Concept> {
+-    TRADE_CONCEPTS.iter().find(|(_, words)| words.contains(&trade)).map(|(concept, _)| *concept)
++    trade_concepts().iter().find(|(_, words)| words.contains(&trade)).map(|(concept, _)| *concept)
+ }
+ 
+ /// English wording concept for a lowercase world trade string.
+@@ -207,7 +216,7 @@ pub fn eng_of_trade(trade: &str) -> Option<EngConcept> {
+ 
+ /// Lowercase world trade strings matching an MCL trade concept.
+ pub fn trades_of_mcl(c: mcl::Concept) -> &'static [&'static str] {
+-    TRADE_CONCEPTS.iter().find(|(concept, _)| *concept == c).map_or(&[], |(_, words)| *words)
++    trade_concepts().iter().find(|(concept, _)| *concept == c).map_or(&[], |(_, words)| *words)
+ }
+ 
+ /// MCL legend concept for `world::Kin`.
+diff --git a/crates/town/src/concepts_graph_tests.rs b/crates/town/src/concepts_graph_tests.rs
+index 30f83a8..9bf0b5e 100644
+--- a/crates/town/src/concepts_graph_tests.rs
++++ b/crates/town/src/concepts_graph_tests.rs
+@@ -166,28 +166,44 @@ fn each_kind_of_place_is_the_entry_of_its_legend_concept() {
+ 
+ #[test]
+ fn each_trade_is_the_entry_of_its_legend_concept_and_the_files_have_no_other() {
++    // The table is read from the files (`trade` line, then the `legend` line of the same entry), so a pack's
++    // trade is mapped when the legend has its line, and this test names the one that has none.
+     let g = graph();
+     let mut seen = 0;
+-    // The table holds the seventeen concepts 70 to 86; the game's own list has sixteen trades, and the baker is the seventeenth.
+-    for id in 70..=86u16 {
+-        let c = Concept(id);
+-        for &trade in trades_of_mcl(c) {
+-            seen += 1;
+-            assert_eq!(mcl_of_trade(trade), Some(c), "{trade}");
+-            assert_eq!(entry("trade", trade), legend_entry(c), "{trade}: the trade and the legend's {} are not one entry", legend::name_of(c));
+-        }
+-    }
+-    assert_eq!(seen, world::social::TRADES.len());
+     for &trade in world::social::TRADES.iter() {
+-        assert!(mcl_of_trade(trade).is_some(), "{trade}");
+-        entry("trade", trade);
++        let c = mcl_of_trade(trade).unwrap_or_else(|| panic!("`trade {trade}` has no `legend` line of the class of trades: the trade has no MCL concept"));
++        seen += 1;
++        assert_eq!(legend::entry(c).class, legend::Class::Trade, "{trade}");
++        assert!(trades_of_mcl(c).contains(&trade), "{trade}");
++        assert_eq!(entry("trade", trade), legend_entry(c), "{trade}: the trade and the legend's {} are not one entry", legend::name_of(c));
+     }
++    assert_eq!(seen, world::social::TRADES.len());
+     assert_eq!(g.names_in("trade").count(), seen, "game.txt has a trade the code has no more");
+     for (name, to) in g.names_in("trade") {
+         assert!(matches!(to, Named::Concept(n) if g.node(n).dom == "person"), "trade {name}");
+     }
+ }
+ 
++/// W01c: the seventeen core trades keep the legend numbers 70 to 86, which the saves and the old table had.
++#[test]
++fn the_core_trades_keep_the_legend_numbers_they_had() {
++    for (code, &trade) in world::social::TRADES.iter().enumerate().take(17) {
++        assert_eq!(mcl_of_trade(trade), Some(Concept(70 + code as u16)), "{trade}");
++        assert_eq!(trades_of_mcl(Concept(70 + code as u16)), &[trade], "{trade}");
++    }
++    assert_eq!(mcl_of_trade("unknown occupation"), None);
++}
++
++/// W01c: an entry with no legend line of a trade has no concept, and is never given another trade's: a `person`
++/// is the legend's person, not a trade, and an entry that does not exist is nothing.
++#[test]
++fn an_entry_without_a_legend_trade_has_no_concept() {
++    let g = graph();
++    assert_eq!(crate::concepts::legend_of_entry(g, "innkeeper"), Some(Concept(71)));
++    assert_eq!(crate::concepts::legend_of_entry(g, "person"), None);
++    assert_eq!(crate::concepts::legend_of_entry(g, "no_such_entry"), None);
++}
++
+ #[test]
+ fn each_kin_is_in_the_files_and_agrees_with_the_legend_but_the_child() {
+     let g = graph();
+diff --git a/crates/worldgraph/tests/pack_order.rs b/crates/worldgraph/tests/pack_order.rs
+new file mode 100644
+index 0000000..f84f005
+--- /dev/null
++++ b/crates/worldgraph/tests/pack_order.rs
+@@ -0,0 +1,80 @@
++//! What the code numbers when packs join (card W04). The build gives each trade and each recipe a
++//! code by file order: the core first, then the other packs by path. So the core's codes (trades 0 to
++//! 16, recipes 0 to 3) never move, but a pack that sorts before another moves the other's codes.
++//! The test fixes that as it is, and shows that `DATA_ID`, the digest the tables end with, tells the
++//! three sets apart, which the codes alone do not.
++
++use worldgraph::source::Source;
++use worldgraph::FILES;
++
++const CONCEPTS: &str = "{n}_role\n  is: craft_role\n\n{n}_act\n  is: craft_act\n  frame: make\n    agent: baker\n    material: flour\n    place: bakery\n    result: bread\n";
++const WORDS: &str = "n {n}_role = {n}_role\nv {n} act = {n}_act\n";
++const GAME: &str = "trade {n}_role = {n}_role\nrecipe {n}_act = flour*1>loaf*2;minutes=30\n";
++
++/// The files of the world with the packs `names` added, each with one trade and one recipe of its own.
++fn tables_with(names: &[&str]) -> String {
++    let texts: Vec<[String; 3]> = names.iter().map(|n| [CONCEPTS, WORDS, GAME].map(|t| t.replace("{n}", n))).collect();
++    let paths: Vec<[String; 3]> = names
++        .iter()
++        .map(|n| [format!("packs/{n}/concepts/a.txt"), format!("packs/{n}/en/words.txt"), format!("packs/{n}/game.txt")])
++        .collect();
++    let mut files: Vec<(&str, &str)> = FILES.to_vec();
++    for (p, t) in paths.iter().zip(&texts) {
++        for k in 0..3 {
++            files.push((p[k].as_str(), t[k].as_str()));
++        }
++    }
++    let src = Source::read(&files, None).unwrap_or_else(|e| panic!("{}", e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")));
++    worldgraph::tables::generate(&src)
++}
++
++/// The quoted names of a generated list, in order.
++fn names_of(text: &str, decl: &str) -> Vec<String> {
++    let at = text.find(decl).unwrap_or_else(|| panic!("no `{decl}`"));
++    let body = &text[at..];
++    let body = &body[..body.find("];").expect("the list ends")];
++    body.split('"').skip(1).step_by(2).map(str::to_string).collect()
++}
++
++/// The activities of the recipe rows, in order.
++fn activities(text: &str) -> Vec<String> {
++    let at = text.find("RECIPES:").expect("RECIPES");
++    let end = text.find("COOK_ORDER").expect("COOK_ORDER");
++    text[at..end].split("RecipeRow { activity: \"").skip(1).map(|r| r[..r.find('"').unwrap()].to_string()).collect()
++}
++
++fn data_id(text: &str) -> &str {
++    let at = text.find("DATA_ID: u64 = ").expect("DATA_ID");
++    text[at..].lines().next().unwrap()
++}
++
++#[test]
++fn joining_a_pack_never_moves_the_core_but_may_move_another_pack() {
++    let core = tables_with(&[]);
++    let zeta = tables_with(&["zeta"]);
++    let both = tables_with(&["alpha", "zeta"]);
++
++    // the core keeps trades 0 to 16 and recipes 0 to 3 in every set
++    for set in [&zeta, &both] {
++        assert_eq!(names_of(set, "TRADES:")[..17], names_of(&core, "TRADES:")[..]);
++        assert_eq!(activities(set)[..4], activities(&core)[..]);
++    }
++    assert_eq!(names_of(&core, "TRADES:").len(), 17);
++
++    // zeta is trade 17 and recipe 4 when it is alone, and trade 18 and recipe 5 after alpha:
++    // the order of the packs is by path, so a pack added later but sorting first moves the other
++    let trades = names_of(&zeta, "TRADES:");
++    assert_eq!((trades[17].as_str(), activities(&zeta)[4].as_str()), ("zeta_role", "zeta_act"));
++    let trades = names_of(&both, "TRADES:");
++    assert_eq!((trades[17].as_str(), trades[18].as_str()), ("alpha_role", "zeta_role"));
++    // the trade's concept goes with it: the same positions in TRADE_CONCEPTS (W01a: a profession from a pack alone)
++    let concepts = names_of(&both, "TRADE_CONCEPTS:");
++    assert_eq!(concepts[..17], names_of(&core, "TRADE_CONCEPTS:")[..]);
++    assert_eq!((concepts[17].as_str(), concepts[18].as_str()), ("alpha_role", "zeta_role"));
++    assert_eq!((activities(&both)[4].as_str(), activities(&both)[5].as_str()), ("alpha_act", "zeta_act"));
++
++    // the digest tells the three sets apart, and is the same when the tables are made again
++    assert_ne!(data_id(&core), data_id(&zeta));
++    assert_ne!(data_id(&zeta), data_id(&both));
++    assert_eq!(data_id(&both), data_id(&tables_with(&["alpha", "zeta"])));
++}

@@ -1,0 +1,105 @@
+P32a report (agent H4): what a resident can tell of walking, seeing and reach
+
+Packet P32a. Branch lg/p32-movement, cut from lg/p09-live (f505598). Commits:
+  0145a01 answers/movement.rs (and mod.rs line)
+  820514d movement.rs comment corrections (line references)
+  8bc166d answers/reach.rs (and mod.rs line)
+Files: crates/town/src/answers/movement.rs (198 lines), reach.rs (154 lines), mod.rs (+2 lines).
+Nothing else touched. No build, no cargo, no test run, no new tests.
+
+== 1. Engine line each function rests on ==
+
+movement.rs
+- own: Sim::bodies (sim lib.rs:505); Body.moving (lib.rs:105); Body.inside (lib.rs:103); Sim::bound_for (sim errand.rs:161).
+  Walk set: Sim::plan (lib.rs:1002-1030). Walk end: Sim::arrive (lib.rs:1032-1043), step_walkers (lib.rs:1045-1080).
+  Route dropped: set_terrain (lib.rs:971-1000). Places: world Place.indoor (world lib.rs:157).
+- next: Person.routine (world lib.rs:267); the slot loop mirrors Sim::slot_starts (lib.rs:939-967);
+  Sim::errand (errand.rs:55); on_errand (errand.rs:168); Sim::avoids (errand.rs:126); shun (errand.rs:183).
+  Not applied: stays_in (lib.rs:1327, private). Jitter: SLOT_JITTER (lib.rs:33, private).
+- of: witness rule remember_sights (speech.rs:3174-3205): sleeper check speech.rs:3183, pair rule 3188-3197,
+  sight distance Profile.sight_tiles (memory.rs:199, set at memory.rs:228).
+- remembered: Memory.of (memory.rs:515); Mem (memory.rs:86); Kind (memory.rs:21); Ev (memory.rs:56);
+  record of sight: sight() (memory.rs:360); place node read like place_of (memory.rs:673).
+
+reach.rs
+- seen (things): handle::visible (handle.rs:143) -> seen (handle.rs:120) -> root_seen (handle.rs:108);
+  SIGHT_OUTDOORS 4 (handle.rs:90), SIGHT_HELD 2 (handle.rs:91), is_closed (handle.rs:103).
+- near (things): handle::reachable (handle.rs:149); REACH 1 (handle.rs:92).
+- allowed (things): world::things::check (things.rs:933-973) with Operation::Take; grip (things.rs:807-849);
+  may_take (things.rs:757-763); hidden_by (things.rs:766); Things::root (things.rs:469).
+- seen/near/allowed (places): witness rule speech.rs:3190-3191 for "inside another place"; entry tile world lib.rs:155.
+  allowed (places): Unknown; the home welcome rule is app-game objects.rs:117-124 (not in town).
+- shut: openable kinds Barrel (things.rs:124), Chest (things.rs:129); door state app-game objects.rs:111-112;
+  gate state world map objects.rs:116 (not addressable: no tile target).
+
+== 2. What a resident cannot honestly tell ==
+- Where a walk set out from: the engine keeps no origin (Sim::plan takes at_place and forgets it, lib.rs:1002-1030).
+  Trip.from is always None.
+- Where a walk leads, as seen by someone else: the witness rule gives position, not heading. Seen::Walking has towards None.
+- Whether a visitor is walking: visitors have no Body. A seen visitor is Unknown.
+- The exact minute a routine slot begins: a seeded offset of up to 15 minutes (lib.rs:33). next() gives the slot minute.
+- Whether a social or errand slot is kept at home by mood (lib.rs:1327, private).
+- Whether a place is in sight from outside: no town rule. Seen is Unknown.
+- Whether a resident may enter a house: no town rule. Allowed is Unknown.
+- Whether a walk seen earlier is still under way: a Sight record is a snapshot (day, first and last minute).
+- Whether whom is asleep: the witness rule checks only the observer's sleep (speech.rs:3183).
+- Heard or told walks: not produced. Told is never written live (memory.rs:827 and day.rs:178 are tests only).
+
+== 3. Visitor questions these values could answer (for the language workers) ==
+1. Where are you going now? (own: to)
+2. Have you got there yet? (own: state Arrived or Walking)
+3. Are you at the mill now? (own: to, Arrived)
+4. Where do you usually go after this? (next: place)
+5. When do you usually head there? (next: minute, +-15 min)
+6. Is Yora walking or standing still? (of: Walking or Here)
+7. Where did you last see Yora? (remembered: place, time)
+8. Did you see Yora at the field? (remembered, with place)
+9. Can you see the baker's loaves from here? (reach seen)
+10. Could you reach that loaf on the counter? (reach near)
+11. Could you take the axe on the table? (reach allowed)
+12. Is the chest open? (shut)
+13. Are you inside the inn? (place near/seen)
+14. Is the smithy in sight from here? (place seen: Unknown outside)
+15. Which way did Yora go? (cannot: towards is always None)
+
+== 4. Cases to test at the end (case: input: expected) ==
+- own walking: body moving, walker to mill: Trip to mill, Walking.
+- own arrived indoors: body at inn, inside = inn, not moving: Arrived at inn.
+- own walk not arrived: body outdoors at entry, not moving, at_place None: None.
+- next, errand live Place(mill) at 09:00, routine slot at 10:00 to field: next = (mill, 10:00).
+- next, errand Person(x) live: None.
+- next, avoided field at slot: next = (home, slot time).
+- next after last slot: first slot of tomorrow.
+- of, same indoor place, Yora walking: Walking { towards: None }.
+- of, outdoors, distance one tile more than sight_tiles: Unknown.
+- of, me asleep in same place: Unknown.
+- remembered, Sight record of Yora at mill at 08:00, now 09:00: Remembered(mill, 08:00, Saw).
+- remembered, record later than now: not returned.
+- seen, closed chest in the resident's room in sight: seen Yes (the chest itself is visible), shut Some(true); a thing inside it: seen No.
+- near, thing one tile away on the table: near Yes.
+- allowed, thing owned by another person held by them: allowed No.
+- allowed, place-owned thing, me outside that place: allowed No.
+- shut, door: None (not addressed).
+
+== 5. Deviations and changes the coordinator should decide ==
+- of() takes no memory: Ground does not carry it (Chat holds Memory, speech.rs:2223). remembered() takes &Memory and the caller merges. Smallest change: add memory to of().
+- Trip.from: smallest change is a sim field set in Sim::plan (lib.rs:1002-1030) with a public accessor. Not done (sim is out of scope).
+- Two sight distances: things 4 tiles (handle.rs:90) versus people profile.sight_tiles (speech.rs:3192). Packet asked for the witness rule, applied to people and to inside-place tests only.
+- Sleep rule applied to observers of people only (speech.rs:3183), not to things (handle has none).
+- Gate and door state left out (app-game / world map). Smallest change: Target::Tile for gates.
+- Source: Heard and Told are declared but never produced (Told only in tests).
+- Permission for things: check is called with the stand placed where the thing lies (reach set aside). Place-owned things are decided from where the resident stands. Not a pure engine call: smallest change is to split grip into reach and permission in world/src/things.rs.
+
+== 6. Could not be sure would compile (no compiler run) ==
+- handle::visible iteration: closure pattern |(t, _)| over &(ThingId, Seen).
+- Stock { holds: &[] } and check(.., &[], ..) type inference.
+- .map(PlaceId) as a tuple constructor (kernel id macro, u32).
+- match g.living (Option<&Living>, Copy) inside reach().
+- const UNKNOWN: Reach (all variants).
+- Source::Heard and Source::Told unused: covered by #![allow(dead_code)].
+
+== 7. Not checked ==
+- Actual runtime behaviour of any function (no tests run, none written).
+- Whether shun and on_errand agree on the sleep case beyond the reading above.
+- Walker behaviour when a path is re-planned (defer_plan not read).
+- The town's Stand list when visitors overlap residents (overheard placed stands, lib.rs:446-456).

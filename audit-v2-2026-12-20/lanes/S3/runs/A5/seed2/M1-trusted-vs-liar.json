@@ -1,0 +1,138 @@
+{
+ "label": "M1-trusted-vs-liar",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "3d84914724a4e2614ead9d424aae484fd28b6f62f318ec7cb71a8a88fb62135d",
+ "b_script_sha256": "5615b993042f6e2172bdf4f8bbf4c600efa1ce9076c199eef1ca9ef5c2e12b0b",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  0.9,
+  1.1
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject liar smith keeper"
+ ],
+ "aligned": false,
+ "n_blocks_a": 9,
+ "n_diff_blocks": 4,
+ "first_diff": {
+  "i": 4,
+  "cmd": "/inject trust keeper smith 40",
+  "fields": [],
+  "lines_a": [
+   "  (info) trust adjusted"
+  ],
+  "lines_b": [
+   "  (info) kept: refused: concept"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 4,
+   "cmd": "/inject trust keeper smith 40",
+   "fields": [],
+   "lines_a": [
+    "  (info) trust adjusted"
+   ],
+   "lines_b": [
+    "  (info) kept: refused: concept"
+   ]
+  },
+  {
+   "i": 5,
+   "cmd": "/knows \"The mill is closed.\" from smith",
+   "fields": [],
+   "lines_a": [
+    "  (info) kept: refused: concept"
+   ],
+   "lines_b": [
+    "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+    "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+    "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+    "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+    "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "/mem",
+   "fields": [],
+   "lines_a": [
+    "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+    "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+    "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+    "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+    "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods"
+   ],
+   "lines_b": [
+    "Cara: I don't know."
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "What happened?",
+   "fields": [
+    "change",
+    "child_spans",
+    "choice",
+    "choice_schema",
+    "chosen",
+    "composition",
+    "counterpart",
+    "decision_meaning",
+    "deeds",
+    "delivered_parts",
+    "earlier",
+    "families",
+    "focus",
+    "heard_text",
+    "input_fingerprint",
+    "kept",
+    "listening",
+    "obligations",
+    "open_question",
+    "read",
+    "reader",
+    "reply",
+    "stage.construction",
+    "stage.dialogue",
+    "stage.intention",
+    "stage.message",
+    "stage.plan",
+    "stage.read",
+    "stage.source",
+    "stage.text",
+    "thread",
+    "turn_graph",
+    "turns",
+    "unknown",
+    "verdict",
+    "worded_text"
+   ],
+   "a": {
+    "change": null,
+    "child_spans": null,
+    "choice": null,
+    "choice_schema": null,
+    "chosen": null,
+    "composition": null,
+    "counterpart": null,
+    "decision_meaning": null
+   },
+   "b": {
+    "change": "none",
+    "child_spans": "none",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "choice_schema": "1",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "composition": "none",
+    "counterpart": "none",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown"
+   }
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

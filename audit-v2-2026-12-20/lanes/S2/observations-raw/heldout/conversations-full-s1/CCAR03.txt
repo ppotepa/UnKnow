@@ -1,0 +1,16 @@
+> Did you help Tom?
+  reply: I don't know.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:past | n1 En addressee | n2 En name:0 | names Tom
+> Why not?
+  reply: Why what?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+> The stew, at the inn.
+  reply: I see.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:ale
+> Where were we?
+  reply: I don't know.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En asked

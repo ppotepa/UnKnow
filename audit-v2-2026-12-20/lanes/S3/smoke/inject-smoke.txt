@@ -1,0 +1,43 @@
+> /seed 2
+> /profile full
+> /leader neurotic
+> /chainwatch
+  (info) chainwatch day 60 stores 152
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 0
+  (info) last -
+> /inject report food 10 0
+  (info) injected report food=10 day 60
+> /inject stores 5
+  (info) stores now 157
+> /chainwatch
+  (info) chainwatch day 60 stores 157
+  (info) believed food Some(Belief { value: 10, confidence: 65, evidence: Told, age: 0 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 1
+  (info) last -
+> /wait next day
+Cara: Well?
+Cara: Never mind.
+Yod: Greetings.
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch day 61 stores 157
+  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 90, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 2
+  (info) last LEADER day:61 holder:0 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /digest
+  tick: 5306400
+  world_hash: 9ca82ffa456fb0b0
+  town_hash: 61f4b03b6c212c87

@@ -1,0 +1,620 @@
+hello	1
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Toric Lornley id 29 trade host age 68
+info	temperament: openness 66 discipline 54 sociability 47 warmth 70 neuroticism 50 (percent)
+info	character: curiosity 42, patience 44, risk 61, honesty 27, empathy 37, ambition 64, loyalty 34, suspicion 65, independence 75, gossip 49, need for control 29
+info	mood: anxiety 32 irritability 35 suspicion 20 (percent)
+info	home: Lornley house (Home); work: The Crooked Hound (Tavern)
+info	needs: hunger 21 (0 fed, 100 starving)
+info	carries: nothing; coins 28
+info	relations: 18 people known: Wid Quill (clerk) familiarity 46 liking 17 trust 21; Todre Quill (farmer) familiarity 40 liking 17 trust 30; Rin Quill (carpenter) familiarity 56 liking 25 trust 43; Nota Garr (smith) familiarity 22 liking -48 trust -52; Dadre Garr (cook) familiarity 70 liking 24 trust 17; Elna Harlham (farmer) familiarity 16 liking 7 trust 4; San Harl (farmer) familiarity 37 liking 46 trust 35; Ilna Harl (warden) familiarity 56 liking 33 trust 47
+info	beliefs: 215 held, first 8: Frame { verb: Give, agent: Person(PersonId(29)), patient: Person(PersonId(16)), thing: Item(9), place: At(PlaceId(2)), time: Day(30), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(3)), patient: Person(PersonId(29)), thing: None, place: At(PlaceId(6)), time: Day(26), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(29)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(2)), time: Day(46), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(3)), patient: Person(PersonId(29)), thing: Coins(8), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(21)), patient: Person(PersonId(29)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(28)), patient: Person(PersonId(29)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 68%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Crooked Hound (Tavern), Quillley Goods (Store), Shrine of Thaur (Shrine), Haskham Forge (Workshop), Ruskham Joinery (Workshop), Quill house (Home), Wold house (Home), Garr house (Home), Harlham house (Home), Harl house (Home), Woldham house (Home), Hask house (Home), Yarr house (Home), Cordham house (Home), Tarnley house (Home), Cord house (Home), Jorlley house (Home), Lornley house (Home), Harlham Farm (Farm), Kell Farm (Farm), Quill Farm (Farm), Woldley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	1f4c0025f0c321cc
+why	town_hash	21b21554473c5829
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Toric	The what?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	40
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Where is the
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 40, gap Some(Trouble { kind: Open { slot: Noun, said: ["Where", "is", "the"], verb: None, need: None }, certain: true }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: The what?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	The what?
+why	input_fingerprint	0d2ba60d05bb9c90
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	The what?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	40
+status	focus	-
+done
+info	Where: WH NAME
+info	is: COP
+info	the: DET
+info	construction: none
+info	verdict: broken: The what?
+info	message: none
+info	open slots: ADJ N NUM SITESTART locate-place.destination=Destination
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	40
+status	focus	-
+done
+say	Toric	The Crooked Hound is right here.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	41
+status	focus	Inn
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Inn.
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	choice	open slot, Route { destination: Inn, query: Location }, graph nominal-fragment, anchor Words, attention 41, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Inn
+why	choice_schema	1
+why	turn_graph	nominal-fragment
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Inn
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	The Crooked Hound is right here.
+why	input_fingerprint	b9e98077647c05b1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	nominal-fragment
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Location }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The Crooked Hound is right here.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	41
+status	focus	Inn
+done
+info	Inn: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: nominal-fragment Nominal(Inn) fragment=0..1 item=0..1
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	41
+status	focus	Inn
+done
+say	Toric	Want what?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	33
+status	focus	Inn
+done
+why	read	Assert, confidence 86
+why	heard_text	I want
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Inn, query: Location, id: Some(2) }, attention 33, gap Some(Trouble { kind: Open { slot: Complement, said: ["I", "want"], verb: Some("want"), need: Some("theme|topic") }, certain: true }), prior question Some(2759254305711604138), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: Want what?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Want what?
+why	input_fingerprint	8e69e8dca47b10a6
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Want what?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	33
+status	focus	Inn
+done
+info	I: PRON
+info	want: V
+info	construction: none
+info	verdict: broken: Want what?
+info	message: none
+info	open slots: "to" ADJ ADV DET END N NAME NUM POSS PREP PRON SITESTART THERE TIME counted-wish.goods=Measures trade-wish="to"
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	33
+status	focus	Inn
+done
+say	Toric	It costs 2 coins.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	45
+status	focus	Bread 2c
+done
+why	read	Assert, confidence 92
+why	heard_text	Bread.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	choice	open slot, Ordinary, graph nominal-fragment, anchor Words, attention 45, gap None, prior question Some(2759254305711604138), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Bread
+why	choice_schema	1
+why	turn_graph	nominal-fragment
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	worded_text	It costs 2 coins.
+why	input_fingerprint	53ffae6c086c22b7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	nominal-fragment
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	stage.intention	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	It costs 2 coins.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	45
+status	focus	Bread 2c
+done
+info	Bread: N N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: nominal-fragment Nominal(Bread) fragment=0..1 item=0..1
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	45
+status	focus	Bread 2c
+done
+say	Toric	I told you already: it costs 2 coins.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+why	read	AskWh(HowMuch), confidence 80
+why	heard_text	How much is it?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	choice	construction, Ordinary, graph price-of-topic, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 51, gap None, prior question Some(2759254305711604138), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	choice_schema	1
+why	turn_graph	price-of-topic
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	worded_text	I told you already: it costs 2 coins.
+why	input_fingerprint	9519918a59ff28ce
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	51
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	price-of-topic
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	It costs 2 coins.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+info	How: WH NAME
+info	much: QUANT
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: how-much-is
+info	verdict: correct
+info	message: none
+info	turn: price-of-topic Goods { action: Price, item: None, count: None } query=2..4 item-ref=3..4
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+say	Toric	Here you are.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+why	read	Promise, confidence 80
+why	heard_text	I'll take it.
+why	reader	legacy
+why	chosen	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	choice	construction, Take(Quote { me: PersonId(29), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 }), graph take-single, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 51, gap None, prior question Some(13703681086602894926), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+why	choice_schema	1
+why	turn_graph	take-single
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	stored
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	worded_text	Here you are.
+why	input_fingerprint	c67f8a06b093fcfe
+why	deeds	applied sell thing=12 qty=1 coins=2
+why	open_question	none
+why	delivered_parts	none
+why	change	coins -2, owned loaf +1
+why	counterpart	resident coins +2, resident loaf -1
+why	obligations	none
+why	thread	open
+why	listening	51
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	take-single
+why	stage.message	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	stage.intention	none
+why	stage.dialogue	Take(Quote { me: PersonId(29), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 })
+why	stage.source	basis=world by=arm
+why	stage.plan	Accept Some(Sell)
+why	stage.text	Here you are.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+info	I: PRON
+info	will: MOD
+info	take: V
+info	it: PRON
+info	.: END
+info	construction: modal-statement
+info	verdict: correct
+info	message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown
+info	turn: take-single TakeSingle purchase=0..3 buyer=0..1 item-ref=3..4
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	51
+status	focus	Bread 2c
+done
+say	Toric	Sorry, what do you mean?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	35
+status	focus	Bread 2c
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I buy anything just now?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 35, gap None, prior question Some(13703681086602894926), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	2a8eac6577867a39
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	35
+status	focus	Bread 2c
+done
+info	Did: DO V NAME
+info	I: PRON
+info	buy: V
+info	anything: PRON
+info	just: ADV
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	35
+status	focus	Bread 2c
+done
+say	Toric	I see.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	27
+status	focus	Bread 2c
+done
+why	read	Assert, confidence 60
+why	heard_text	Where did you say the inn was?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:tavern
+why	choice	direct, Ordinary, graph -, anchor Words, attention 27, gap Some(Trouble { kind: Unexpected { span: (26, 29), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(13703681086602894926), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:tavern
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:tavern
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	dfdcf08b450d8a0c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	90:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:tavern
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	27
+status	focus	Bread 2c
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	the: DET
+info	inn: N
+info	was: COP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	27
+status	focus	Bread 2c
+done
+why	tick	5220020
+why	world_hash	1f4c0025f0c321cc
+why	town_hash	53d6ce309ef3bea9
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Toric Lornley, host
+status	thread	open
+status	listening	27
+status	focus	Bread 2c
+done

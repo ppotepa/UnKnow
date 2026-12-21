@@ -1,0 +1,24 @@
+{
+ "label": "M2-mask-social",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "7e41f2958ce73c000d993bac16a6aa4e0857e0f731ea87d7193457d634d54c82",
+ "b_script_sha256": "b871baed02b49102dd7f82fa8ac0391ddd319a5e1f1a6f7f241e14e74ba7fd64",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  2.7,
+  2.9
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject mask Social"
+ ],
+ "aligned": true,
+ "n_blocks_a": 9,
+ "n_diff_blocks": 0,
+ "first_diff": null,
+ "diffs": [],
+ "verdict_hint": "identical outputs on shared commands"
+}

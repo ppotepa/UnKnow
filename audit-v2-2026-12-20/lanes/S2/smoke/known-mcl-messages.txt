@@ -1,0 +1,386 @@
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Anna
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Good
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Axe given | n2 En D Inn given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En unknown | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En speaker
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En asked | n2 En D Axe given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x2
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Egg x12
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Axe
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En unknown | n2 En D Key given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Tomorrow
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En D Farm given | n3 En D Yesterday
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Bread given | n2 En D Yesterday | n3 En D Good
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 time:n3 t:past neg | n1 En speaker | n2 En unknown | n3 En D Yesterday
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Bread | n3 En unknown | n4 En D Tomorrow
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 m:must | n1 En speaker
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En unknown | n3 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 | n1 En speaker | n2 En D Bread
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Axe | n3 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 | n1 En unknown | n2 En D Wall
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En unknown | n2 En unknown
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Bread | n3 En addressee
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 time:n3 | n1 En addressee | n2 En unknown | n3 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Egg q:Plural | n2 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Good
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Bread | n3 En D Baker given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 5c
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Wood
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Key given | n2 En D Table given
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En unknown | n3 Nu 2
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Wood | n4 Ev Be theme:n5 quality:n6 | n5 En D Roof given | n6 En D Broken
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Better
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Bread given
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Axe given | n2 En D Place q:Plural
+mcl1 Warn sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D River given | n2 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 t:fut | n1 En speaker | n2 Nu 4c | n3 En addressee | n4 En D Bread given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Axe of:n3 given | n3 En speaker
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 | n1 En speaker | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 time:n3 t:now a:ong | n1 En speaker | n2 En D Baker given | n3 En D Tomorrow
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En unknown | n3 En D Rain | n4 Ev Be theme:n5 quality:n6 | n5 En D Road given | n6 En D Bad
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En unknown | n3 En D Rain | n4 Ev Stay agent:n5 place:n6 | n5 En speaker | n6 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Ready
+mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bridge given | n2 En D Broken
+mcl1 Assert sp:speaker ad:addressee c:Guess s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Ready
+mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Ready
+mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Be theme:n3 quality:n4 | n3 En unknown | n4 En D Tired
+mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now m:must | n1 En addressee | n2 En D Baker given
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En unknown | n3 En unknown
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En speaker | n2 En addressee
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En D Bread | n3 En unknown
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 neg | n1 En speaker | n2 En D Person | n3 Nx 0+0
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En addressee | n2 En D Bread
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D River given | n3 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Cold
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Aid agent:n3 recipient:n4 | n3 En addressee | n4 En speaker
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 until:n3 | n1 En speaker | n2 En unknown | n3 En D Tomorrow
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread | n2 En unknown
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En D Bread given | n3 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n5 | n1 Ev Tell agent:n2 recipient:n3 topic:n4 | n2 En addressee | n3 En speaker | n4 Nx 0+0 | n5 Ev Come agent:n6 goal:n7 | n6 En speaker | n7 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n5 | n1 Ev Leave agent:n2 source:n3 time:n4 t:past | n2 En speaker | n3 En unknown | n4 En D Earlier | n5 Ev Be theme:n6 place:n7 t:now | n6 En speaker | n7 En D Home q:Plural
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n4 | n1 Ev Be theme:n2 quality:n3 neg | n2 En unknown | n3 En D Rain | n4 Ev Start agent:n5 time:n6 t:fut | n5 En unknown | n6 En D Tomorrow
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En speaker | n2 En D Week
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now m:must | n1 En addressee | n2 En D Tired
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En unknown | n2 En D Mayor given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Smith given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En unknown
+mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En D Baker given | n2 Ev Be theme:n3 time:n4 quality:n5 t:fut | n3 En unknown | n4 En D Tomorrow | n5 En unknown
+mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Sell agent:n3 theme:n4 | n3 En D Inn given | n4 En D Meal q:Plural
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En asked | n2 En D Axe given | n3 En addressee
+mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Lost
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Bed
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n5 | n1 Ev Be theme:n2 place:n3 quality:n4 | n2 En addressee | n3 En unknown | n4 En D Price given | n5 Ev Buy agent:n6 theme:n7 amount:n8 | n6 En speaker | n7 En unknown | n8 Nu 2
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n4 | n1 Ev Be theme:n2 quality:n3 neg | n2 En unknown | n3 En unknown | n4 Ev Be theme:n5 quality:n6 | n5 En unknown | n6 En D Hungry
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.unlikely n1 n5 | n1 Ev Have agent:n2 theme:n3 | n2 En addressee | n3 En D Bag of:n4 given | n4 En speaker | n5 Ev Be theme:n6 quality:n7 | n6 En speaker | n7 En D Grateful
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.counter n1 n4 | n1 Ev Be theme:n2 place:n3 | n2 En unknown | n3 En D Rain | n4 Ev Be theme:n5 quality:n6 | n5 En D Harvest given | n6 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 | n1 En unknown | n2 En unknown | n3 Nu 0
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 quality:n4 t:now neg | n1 En D Road given | n2 En D River | n3 En D Today | n4 En unknown
+mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 | n1 En speaker | n2 En speaker | n3 En addressee | n4 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En unknown | n3 En unknown
+mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En speaker | n3 En unknown
+mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Shop | n2 En D Near
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 3c
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Axe of:n3 given | n3 En addressee | n4 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Wheat | n3 En speaker
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Wheat | n3 En speaker
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Apologise sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En addressee | n2 En speaker
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En addressee | n2 En speaker
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En addressee | n2 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En addressee | n2 En unknown
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 t:now m:can | n1 En addressee | n2 En speaker
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En unknown | n4 Nu 1c
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En unknown | n4 Nu 1c
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 t:now m:should | n1 En speaker | n2 En D Road
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 t:now m:should | n1 En speaker | n2 En D Road
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 t:now m:should | n1 En speaker | n2 En D Road
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 | n1 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Ada
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Tom
+mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Town given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Town given | n2 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Reward given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Reward given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Tired
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Tired
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Lost
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Lost
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Cold
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Cold
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Wet
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Wet
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Coin q:Plural
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Coin q:Plural
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D New
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D New
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Remember agent:n1 topic:n2 | n1 En addressee | n2 En speaker
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En speaker
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Today
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Morning x1 given
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En speaker
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Well given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Name of:n4 given | n4 En speaker
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En addressee | n2 En speaker | n3 En D Yesterday | n4 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En addressee | n2 En D Bread | n3 En speaker
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En speaker | n2 En D Bread | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En asked | n3 En addressee
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En addressee | n2 En D Apple | n3 En speaker
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En name:0 | n3 En D Today | names Alta
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En name:0 | n2 En asked | n3 En D Morning x1 given | names Alta
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En asked | n2 En D Market given | n3 En D Morning x1 given
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:past | n1 En D Person | n2 En unknown | n3 En D Today
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En asked | n2 En D Bread | n3 En D Today
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Yesterday | n3 En unknown
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En speaker | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En addressee | n2 En D Bread | n3 En speaker | n4 En D Yesterday
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 place:n3 time:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Well given | n4 En D Morning x1 given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Yesterday | n3 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En speaker | n2 En D Bread x2 | n3 En addressee
+mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En unknown | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En D Farm given | n3 En D Yesterday
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 | n1 En speaker | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 time:n3 t:past neg | n1 En speaker | n2 En unknown | n3 En D Yesterday
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Bread | n3 En unknown | n4 En D Tomorrow
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En unknown | n3 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:now m:must | n1 En addressee | n2 En D Baker given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lose agent:n1 theme:n2 t:now a:done | n1 En speaker | n2 En D Axe of:n3 given | n3 En speaker
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 | n1 En speaker | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Good
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Hungry
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Axe given | n2 En D Inn given
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Bread given | n2 En D Yesterday | n3 En D Good
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 time:n3 | n1 En addressee | n2 En unknown | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En speaker | n3 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En addressee | n2 En D Bread
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Axe | n3 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Apple q:Plural | n3 En asked
+mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En unknown | n3 En unknown
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En speaker
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 t:past | n1 En speaker | n2 En addressee
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Look agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En D Work
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:now a:ong | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Baker given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En name:0 | n2 En asked | n3 En D Morning x1 given | names Alta
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Good
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Hungry
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En speaker | n2 En D Yesterday | n3 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En asked | n2 En D Axe given
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 time:n3 t:past | n1 En asked | n2 En D Bread | n3 En D Today
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:past | n1 En asked | n2 En D Market given | n3 En D Morning x1 given
+mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En speaker
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En unknown | n3 En speaker
+mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 neg | n1 En addressee | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Wood | n3 En addressee
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Wood of:n5 given | n5 En speaker
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Lamp q:Plural | n3 En asked
+mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Season given | n2 En asked
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Wolf q:Plural | n2 En unknown | n3 En D Near
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Road | n3 En D Farm given
+mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood given | n3 En unknown | n4 En D Tomorrow
+mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Market given | n2 En asked
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown

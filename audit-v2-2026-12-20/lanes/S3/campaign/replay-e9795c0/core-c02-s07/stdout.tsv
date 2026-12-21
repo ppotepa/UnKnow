@@ -1,0 +1,638 @@
+hello	1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Fana Dray id 1 trade host age 41
+info	temperament: openness 66 discipline 48 sociability 55 warmth 58 neuroticism 60 (percent)
+info	character: curiosity 65, patience 52, risk 74, honesty 24, empathy 21, ambition 62, loyalty 43, suspicion 83, independence 50, gossip 22, need for control 49
+info	mood: anxiety 20 irritability 22 suspicion 37 (percent)
+info	home: Dray house (Home); work: The Mossy Plow (Tavern)
+info	needs: hunger 16 (0 fed, 100 starving)
+info	carries: nothing; coins 23
+info	relations: 15 people known: Hera Jorlley (smith) familiarity 58 liking 20 trust 35; Vana Dray (farmer) familiarity 95 liking 82 trust 76; Dad Woldham (warden) familiarity 52 liking 14 trust 35; Kadre Woldham (keeper) familiarity 30 liking 13 trust 36; Ildre Woldham (farmer) familiarity 33 liking -1 trust 6; Pavin Woldham (smith) familiarity 38 liking 5 trust 4; Ellin Vennley (farmer) familiarity 32 liking 11 trust 30; Almon Vennley (farmer) familiarity 12 liking -2 trust -4
+info	beliefs: 198 held, first 8: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(21)), thing: Coins(10), place: At(PlaceId(2)), time: Day(3), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Item(8), place: At(PlaceId(2)), time: Day(11), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(1)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(2)), time: Day(0), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(6)), patient: Person(PersonId(1)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(21)), patient: Person(PersonId(1)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(26)), patient: Person(PersonId(1)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(1)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 74%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Plow (Tavern), Lorn Goods (Store), Shrine of Aelur (Shrine), Venn Forge (Workshop), Woldley Joinery (Workshop), Jorlley house (Home), Dray house (Home), Woldham house (Home), Vennley house (Home), Nesk house (Home), Yarr house (Home), Tarn house (Home), Cord house (Home), Tarnley house (Home), Jorl house (Home), Drayham house (Home), Pasker house (Home), Tarnham house (Home), Wold house (Home), Sarnham Farm (Farm), Venn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	bcb4ab16e088053f
+why	town_hash	5af3da884d1f5b0e
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Fana	The bread costs 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	79
+status	focus	Bread 2c
+done
+why	read	AskWh(HowMuch), confidence 92
+why	heard_text	How much is a loaf of bread?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 79, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	worded_text	The bread costs 2 coins.
+why	input_fingerprint	0d348c0b05bc5238
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	79
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	The bread costs 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	79
+status	focus	Bread 2c
+done
+info	How: WH NAME
+info	much: QUANT
+info	is: COP
+info	a: DET
+info	loaf: N
+info	of: PREP
+info	bread: N N
+info	?: END
+info	construction: how-much-is
+info	verdict: correct
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	79
+status	focus	Bread 2c
+done
+say	Fana	2 coins is the lowest I can go.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	80
+status	focus	Buy
+done
+why	read	Refuse, confidence 80
+why	heard_text	That's too expensive.
+why	reader	legacy
+why	chosen	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	choice	construction, Ordinary, graph decline-price, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 80, gap None, prior question Some(9858521013095634463), base mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	choice_schema	1
+why	turn_graph	decline-price
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	worded_text	2 coins is the lowest I can go.
+why	input_fingerprint	00bbf0111ec20c88
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	80
+why	focus	Buy
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	decline-price
+why	stage.message	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	2 coins is the lowest I can go.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	80
+status	focus	Buy
+done
+info	That: PRON DET
+info	is: COP
+info	too: ADV
+info	expensive: ADJ
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: decline-price HighPrice objection=3..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	80
+status	focus	Buy
+done
+say	Fana	No, I need 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	56
+status	focus	Cost 1c
+done
+why	read	Propose, confidence 80
+why	heard_text	Would you take one coin?
+why	reader	legacy
+why	chosen	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
+why	choice	construction, Take(Quote { me: PersonId(1), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 }), graph counteroffer, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 56, gap None, prior question Some(9858521013095634463), base mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
+why	choice_schema	1
+why	turn_graph	counteroffer
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	worded_text	No, I need 2 coins.
+why	input_fingerprint	af493b8650a7182f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	56
+why	focus	Cost 1c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	counteroffer
+why	stage.message	mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
+why	stage.intention	none
+why	stage.dialogue	Take(Quote { me: PersonId(1), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 })
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	No, I need 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	56
+status	focus	Cost 1c
+done
+info	Would: MOD NAME
+info	you: PRON
+info	take: V
+info	one: NUM
+info	coin: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: counteroffer Counter(1) recipient=0..3 count=3..4 unit=4..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	56
+status	focus	Cost 1c
+done
+say	Fana	Here you are.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	65
+status	focus	Bread 2c
+done
+why	read	Promise, confidence 80
+why	heard_text	Fine, I'll take it.
+why	reader	legacy
+why	chosen	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	choice	construction, Take(Quote { me: PersonId(1), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 }), graph take-single, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 65, gap None, prior question Some(9858521013095634463), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+why	choice_schema	1
+why	turn_graph	take-single
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	worded_text	Here you are.
+why	input_fingerprint	b48f099365fd14af
+why	deeds	applied sell thing=12 qty=1 coins=2
+why	open_question	none
+why	delivered_parts	none
+why	change	coins -2, owned loaf +1
+why	counterpart	resident coins +2, resident loaf -1
+why	obligations	none
+why	thread	open
+why	listening	65
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	take-single
+why	stage.message	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	stage.intention	none
+why	stage.dialogue	Take(Quote { me: PersonId(1), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 })
+why	stage.source	basis=world by=arm
+why	stage.plan	Accept Some(Sell)
+why	stage.text	Here you are.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	65
+status	focus	Bread 2c
+done
+info	Fine: ADJ
+info	I: PRON
+info	will: MOD
+info	take: V
+info	it: PRON
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: take-single TakeSingle purchase=0..4 answer=0..1 buyer=1..2 item-ref=4..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	65
+status	focus	Bread 2c
+done
+say	Fana	You bought one loaf for 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	46
+status	focus	Bread 2c
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What did I buy?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 46, gap None, prior question Some(9858521013095634463), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past a:done | n1 En addressee | n2 En D Bread x1 | n3 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past a:done | n1 En addressee | n2 En D Bread x1 | n3 Nu 2c
+why	worded_text	You bought one loaf for 2 coins.
+why	input_fingerprint	a9ddb7f66e0911db
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=recalled
+why	stage.plan	Assert Some(Buy)
+why	stage.text	You bought one loaf for 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	46
+status	focus	Bread 2c
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	buy: V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En asked
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	46
+status	focus	Bread 2c
+done
+say	Fana	What do you mean, first offer?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	33
+status	focus	Bread 2c
+done
+why	read	AskIf, confidence 74
+why	heard_text	Did you take my first offer?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 33, gap Some(Trouble { kind: Unexpected { span: (22, 27), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(9858521013095634463), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	first offer
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean, first offer?
+why	input_fingerprint	b5022f044639cc2e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	What do you mean, first offer?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	33
+status	focus	Bread 2c
+done
+info	Did: DO V NAME
+info	you: PRON
+info	take: V
+info	my: POSS
+info	first: 
+info	offer: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	33
+status	focus	Bread 2c
+done
+say	Fana	2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	32
+status	focus	Bread 2c
+done
+why	read	AskWh(HowMuch), confidence 86
+why	heard_text	How much did I actually pay?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor Words, attention 32, gap None, prior question Some(9858521013095634463), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En addressee | n2 En speaker | n3 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En addressee | n2 En speaker | n3 Nu 2c
+why	worded_text	2 coins.
+why	input_fingerprint	2f33d12c428284e6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=recalled
+why	stage.plan	Assert Some(Pay)
+why	stage.text	You paid me 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	32
+status	focus	Bread 2c
+done
+info	How: WH NAME
+info	much: QUANT
+info	did: DO V
+info	I: PRON
+info	actually: 
+info	pay: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	32
+status	focus	Bread 2c
+done
+say	Fana	I have seven loaves. The bread costs 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	45
+status	focus	Bread 2c
+done
+why	read	AskIf, confidence 92
+why	heard_text	Do you have another loaf?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread x1
+why	choice	direct, Ordinary, graph -, anchor None, attention 45, gap None, prior question Some(9858521013095634463), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread x1
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread x1
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	worded_text	I have seven loaves. The bread costs 2 coins.
+why	input_fingerprint	fc43a69417070c36
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x7 | 86:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread x1
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	I have seven loaves. The bread costs 2 coins.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	45
+status	focus	Bread 2c
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	another: DET
+info	loaf: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	45
+status	focus	Bread 2c
+done
+why	tick	5220021
+why	world_hash	bcb4ab16e088053f
+why	town_hash	1fce1592589dac6c
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	45
+status	focus	Bread 2c
+done

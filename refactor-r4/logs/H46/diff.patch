@@ -1,0 +1,147 @@
+diff --git a/crates/app-headless/src/chatlab/session/why_facts.rs b/crates/app-headless/src/chatlab/session/why_facts.rs
+index 166c8f5e..aa43b38b 100644
+--- a/crates/app-headless/src/chatlab/session/why_facts.rs
++++ b/crates/app-headless/src/chatlab/session/why_facts.rs
+@@ -68,6 +68,96 @@ mod tests {
+         assert_eq!(limit(None), "none");
+     }
+ 
++    /// A trace that carries `observed` and nothing else of interest: controlled data for the facts, no town.
++    fn trace(observed: Option<Observed>) -> ReadTrace {
++        ReadTrace {
++            reader: "graph",
++            choice: None,
++            composition: None,
++            graph: None,
++            earlier: None,
++            child_spans: Vec::new(),
++            observed,
++            line: 1,
++            listener: kernel::PersonId(0),
++            text: String::new(),
++            conv: false,
++            cx: lingua::english::LanguageContext::everything(),
++            analysis: Default::default(),
++        }
++    }
++
++    fn observed(moves: &[&str], tied: usize, chosen: bool, limit: Limit, used: Option<&[&str]>) -> Observed {
++        Observed {
++            verdict: town::speech::observe::Verdict::Several,
++            moves: moves.iter().map(|m| m.to_string()).collect(),
++            tied,
++            chosen,
++            limit,
++            used: used.map(|u| u.iter().map(|m| m.to_string()).collect()),
++        }
++    }
++
++    /// The five facts, in the order of `/why`: chosen, observer, used, tied, limit.
++    fn facts(o: Option<Observed>) -> [String; 5] {
++        let t = trace(o);
++        let t = Some(&t);
++        [chosen_moves(t), observer_moves(t), used_moves(t), tied(t), limit(t).to_string()]
++    }
++
++    #[test]
++    fn a_trace_without_an_observation_is_none_everywhere_and_is_not_a_full_choice() {
++        // The observation is kept for the player's lines only (`route.rs`: `player.then(|| observe(..))`); a trace of
++        // anyone else's line has none, and the look says so instead of a count of zero turns tied.
++        assert_eq!(facts(None), ["none", "none", "none", "0", "none"]);
++    }
++
++    #[test]
++    fn one_complete_turn_is_a_full_choice_and_its_moves_are_the_listeners() {
++        let o = observed(&["Assert a", "Ask b"], 1, true, Limit::None, Some(&["Assert a", "Ask b"]));
++        assert_eq!(facts(Some(o)), ["Assert a || Ask b", "Assert a || Ask b", "Assert a || Ask b", "1", "none"]);
++    }
++
++    #[test]
++    fn a_real_tie_has_observer_moves_but_no_chosen_moves() {
++        let o = observed(&["Assert a"], 2, false, Limit::None, Some(&["Assert z"]));
++        // The first of two equals is shown as the observer's, never as the turn that stands; the used moves differ.
++        assert_eq!(facts(Some(o)), ["none", "Assert a", "Assert z", "2", "none"]);
++    }
++
++    #[test]
++    fn one_candidate_with_a_gap_is_not_a_choice_although_nothing_is_tied() {
++        // `tied` counts turns at the best confidence and `chosen` also needs nothing unread: one candidate (`tied` 1)
++        // with a gap is `chosen` false. So `chosen_moves` none does not mean `tied` is not 1 (`plan/turn.rs: only`).
++        let o = observed(&["Assert a"], 1, false, Limit::None, None);
++        assert_eq!(facts(Some(o)), ["none", "Assert a", "none", "1", "none"]);
++    }
++
++    #[test]
++    fn a_search_cut_short_says_unspecified_and_keeps_the_first_turn_apart() {
++        let cut = observed(&["Assert a"], 1, false, Limit::Unspecified, Some(&["Assert a"]));
++        assert_eq!(facts(Some(cut)), ["none", "Assert a", "Assert a", "1", "unspecified"]);
++        // A cut and a tie together: both facts are kept, neither hides the other.
++        let both = observed(&["Assert a"], 3, false, Limit::Unspecified, None);
++        assert_eq!(facts(Some(both)), ["none", "Assert a", "none", "3", "unspecified"]);
++    }
++
++    #[test]
++    fn a_turn_refused_for_its_length_has_no_moves_and_an_unspecified_limit() {
++        // `read_turn_at`: over the word budget the whole turn is refused (no turns, an unsupported gap, `truncated`).
++        let o = observed(&[], 0, false, Limit::Unspecified, None);
++        assert_eq!(facts(Some(o)), ["none", "none", "none", "0", "unspecified"]);
++        // The same refusal with an unsupported span in the analysis says `unsupported` only when no limit was seen.
++        let mut t = trace(Some(observed(&[], 0, false, Limit::None, None)));
++        t.analysis.unsupported = Some((0, 4));
++        assert_eq!(limit(Some(&t)), "unsupported");
++        t.observed = Some(observed(&[], 0, false, Limit::Unspecified, None));
++        assert_eq!(limit(Some(&t)), "unspecified", "the limit comes first");
++        // No observation at all, and an unsupported span: still the span.
++        t.observed = None;
++        assert_eq!(limit(Some(&t)), "unsupported");
++    }
++
+     #[test]
+     fn why_keeps_the_observers_moves_apart_from_the_used_ones() {
+         let mut s = Session::new(Scene::default()).unwrap();
+@@ -77,13 +167,18 @@ mod tests {
+         let chosen = value(&why, "chosen_moves").expect("a chosen_moves key");
+         let tied = value(&why, "tied").expect("a tied key");
+         assert!(value(&why, "used_moves").is_some());
+-        // The moves are the listener's only when the observer chose one turn.
+-        if chosen == "none" { assert_ne!(tied, "1", "{why:?}") } else { assert_eq!(chosen, observer); assert_eq!(tied, "1") }
++        // The moves are the listener's only when the observer chose one turn. A chosen turn has exactly one at the best
++        // confidence; a chosen `none` can have `tied` of 1 (one candidate with a gap) or more, so only the first holds.
++        if chosen != "none" {
++            assert_eq!((chosen.as_str(), tied.as_str()), (observer.as_str(), "1"), "{why:?}");
++        } else {
++            assert!(tied.parse::<usize>().is_ok(), "{why:?}");
++        }
+     }
+ 
+     #[test]
+-    fn why_names_an_unknown_limit_cause_as_unspecified() {
+-        // A line far beyond the word budget cannot be read to its end; the look must say a limit was hit without a cause.
++    fn why_after_a_line_over_the_word_budget_reports_no_moves_and_never_a_guessed_cause() {
++        // 242 words, far over the 24-word budget of the chart (`graph::MAX_WORDS`): the whole turn is refused (`read_turn_at`), so there are no moves of any kind to show.
+         let long = std::iter::repeat("He took it and").take(60).collect::<Vec<_>>().join(" ") + " he left.";
+         let mut s = Session::new(Scene::default()).unwrap();
+         s.apply(&long);
+@@ -91,6 +186,22 @@ mod tests {
+         let limit = value(&why, "limit").expect("a limit key");
+         assert!(["none", "unspecified", "unsupported"].contains(&limit.as_str()), "{limit}");
+         assert!(!["turns", "moves"].contains(&limit.as_str()), "the cause is never guessed: {limit}");
++        for key in ["chosen_moves", "observer_moves"] {
++            assert_eq!(value(&why, key).as_deref(), Some("none"), "{key}: a refused turn has no moves to show");
++        }
++        assert_eq!(value(&why, "tied").as_deref(), Some("0"));
++    }
++    }
++
++    #[test]
++    fn what_was_observed_at_the_player_only_is_shown_for_the_one_listener_asked() {
++        // The look takes the last trace of the line the player said; a second look and a second line keep the same keys.
++        let mut s = Session::new(Scene::default()).unwrap();
++        s.apply("Hello.");
++        let keys = |why: &[Event]| why.iter().filter_map(|e| if let Event::Why { key, .. } = e { Some(key.clone()) } else { None }).collect::<Vec<_>>();
++        let first = keys(&s.apply("/why"));
++        s.apply("Where is the inn?");
++        assert_eq!(keys(&s.apply("/why")), first, "the same facts in the same order");
+     }
+ 
+     #[test]

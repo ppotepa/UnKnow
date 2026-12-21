@@ -1,0 +1,53 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Would you mind helping me?
+  (info) Would: MOD NAME
+  (info) you: PRON
+  (info) mind: 
+  (info) helping: V
+  (info) me: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Would you mind helping me?
+Wina: What do you need?
+> /why
+  read: Request, confidence 92
+  heard_text: Would you mind helping me?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (15, 22), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  decision_meaning: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  worded_text: What do you need?
+  input_fingerprint: ecfc56fc03f176db
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En addressee | n2 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: AskWh(What) Some(Need)
+  stage.text: What do you need?

@@ -1,0 +1,113 @@
+{
+ "id": "C03",
+ "kit": "C03",
+ "profile": "dev-talk",
+ "seed": 3,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\ref\\decisive-full-dev\\dev-talk-s3\\C03.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.37,
+ "script": "C03.chat",
+ "transcript": "C03.txt",
+ "transcript_sha256": "329ada7871ac51a779a8cf1a1044377ebe3601a6b3f95d6dae18398716553b7c",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I fought with John.",
+   "replies": [
+    {
+     "who": "Rivin",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "I fought with John.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En speaker",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En speaker | n2 En name:0 | names John",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "unread",
+    "kept": "refused: lost",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "27e764cae6b89615",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "100",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En speaker",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=unset by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En speaker",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En speaker | n2 En name:0 | names John",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "fought: V V",
+     "with: PREP",
+     "John: NAME",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "fought: V V",
+     "with: PREP",
+     "John: NAME",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

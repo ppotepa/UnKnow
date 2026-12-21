@@ -1,0 +1,110 @@
+{
+ "id": "C11",
+ "kit": "C11",
+ "profile": "full",
+ "seed": 2,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s2\\C11.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 2.13,
+ "script": "C11.chat",
+ "transcript": "C11.txt",
+ "transcript_sha256": "9d72ec9743dd95f813b2fb2205a4da4cc3889007564a58a303857369380c1f7a",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I fought in the war.",
+   "replies": [
+    {
+     "who": "Cara",
+     "text": "The what?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 74",
+    "heard_text": "I fought in the war.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 place:n2 t:past | n1 En speaker | n2 En unknown",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 24, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 place:n2 t:past | n1 En speaker | n2 En unknown",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 place:n2 t:past | n1 En speaker | n2 En unknown",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "war",
+    "verdict": "correct",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "The what?",
+    "input_fingerprint": "c1f6d7e56df1cee4",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "24",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=1 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "The what?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 place:n2 t:past | n1 En speaker | n2 En unknown",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 place:n2 t:past | n1 En speaker | n2 En unknown",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "war",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "fought: V V",
+     "in: PREP",
+     "the: DET",
+     "war: N",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "simple-statement",
+     "verdict": "correct",
+     "message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 place:n2 t:past | n1 En speaker | n2 En entry:war"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "fought: V V",
+     "in: PREP",
+     "the: DET",
+     "war: N",
+     ".: END",
+     "construction: simple-statement",
+     "verdict: correct",
+     "message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 place:n2 t:past | n1 En speaker | n2 En entry:war"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,629 @@
+hello	1
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Sas Lorn id 15 trade smith age 35
+info	temperament: openness 41 discipline 80 sociability 68 warmth 49 neuroticism 46 (percent)
+info	character: curiosity 39, patience 56, risk 17, honesty 53, empathy 17, ambition 42, loyalty 38, suspicion 47, independence 54, gossip 56, need for control 16
+info	mood: anxiety 20 irritability 18 suspicion 19 (percent)
+info	home: Lorn house (Home); work: Corder Forge (Workshop)
+info	needs: hunger 27 (0 fed, 100 starving)
+info	carries: hammer x1; coins 20
+info	relations: 13 people known: Yomon Drayham (cook) familiarity 32 liking -16 trust -18; Ullin Neskley (cook) familiarity 14 liking 4 trust 19; Bed Yarrham (basketmaker) familiarity 14 liking 5 trust 24; Widre Yarrham (farmer) familiarity 18 liking -33 trust -37; Ellin Lorn (cook) familiarity 100 liking 42 trust 87; Bes Lorn (weaver) familiarity 44 liking 29 trust 53; Pavin Fenner (stallkeeper) familiarity 24 liking -45 trust -48; Heta Fenner (smith) familiarity 90 liking 45 trust 48
+info	beliefs: 154 held, first 8: Frame { verb: Steal, agent: Person(PersonId(28)), patient: Person(PersonId(15)), thing: Coins(7), place: At(PlaceId(3)), time: Day(46), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(14)), patient: Person(PersonId(15)), thing: Item(8), place: At(PlaceId(13)), time: Day(59), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(15)), patient: Person(PersonId(13)), thing: Item(5), place: At(PlaceId(5)), time: Day(54), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(15)), patient: Person(PersonId(28)), thing: Item(7), place: At(PlaceId(5)), time: Day(44), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(20)), patient: Person(PersonId(17)), thing: None, place: At(PlaceId(15)), time: Day(34), mode: Fact } at 78%; Frame { verb: BreakPromise, agent: Person(PersonId(14)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(13)), time: Day(35), mode: Fact } at 94%; Frame { verb: BreakPromise, agent: Person(PersonId(18)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(23)), time: Day(43), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(15)), patient: Person(PersonId(9)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Ember Cup (Tavern), Marl Goods (Store), Shrine of Thaa (Shrine), Corder Forge (Workshop), Paskley Joinery (Workshop), Garrham house (Home), Drayham house (Home), Sarnham house (Home), Marl house (Home), Neskley house (Home), Yarrham house (Home), Lorn house (Home), Fenner house (Home), Venn house (Home), Sarn house (Home), Tarnley house (Home), Fenn house (Home), Lornley house (Home), Nesker house (Home), Nesk Farm (Farm), Brantley Farm (Farm), Brantley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	a03cdc61e3c16529
+why	town_hash	906871d59705d1d2
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Sas	Hm, I am working at Corder Forge.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	41
+status	focus	Place(Corder Forge)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What are you doing?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 a:ong | n1 En speaker | n2 En name:0 | names Corder Forge
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 a:ong | n1 En speaker | n2 En name:0 | names Corder Forge
+why	worded_text	Hm, I am working at Corder Forge.
+why	input_fingerprint	b17afd308f59c7d5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 a:ong | n1 En speaker | n2 En name:0 | names Corder Forge
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Place(Corder Forge)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	Hm, I am working at Corder Forge.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	41
+status	focus	Place(Corder Forge)
+done
+info	What: WH NAME
+info	are: COP
+info	you: PRON
+info	doing: V
+info	?: END
+info	construction: progressive-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En asked
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	41
+status	focus	Place(Corder Forge)
+done
+say	Sas	I work at Corder Forge.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	35
+status	focus	Place(Corder Forge)
+done
+why	read	AskWh(Where), confidence 90
+why	heard_text	Where do you work?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Address(Work), attention 35, gap None, prior question Some(6615054898043764568), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	families	caring=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Corder Forge
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Corder Forge
+why	worded_text	I work at Corder Forge.
+why	input_fingerprint	81bf82f8135aea19
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Corder Forge
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Place(Corder Forge)
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I work at Corder Forge.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	35
+status	focus	Place(Corder Forge)
+done
+info	Where: WH NAME
+info	do: DO V
+info	you: PRON
+info	work: N N V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	35
+status	focus	Place(Corder Forge)
+done
+say	Sas	Do you want the well?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	32
+status	focus	Well
+done
+why	read	AskIf, confidence 92
+why	heard_text	Is that near the well?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En D Well given | names Corder Forge
+why	choice	direct, Ordinary, graph -, anchor Address(Work), attention 32, gap None, prior question Some(17408090365834890808), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En D Well given | names Corder Forge
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En D Well given | names Corder Forge
+why	families	going=declined
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Well given
+why	decision_meaning	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Well given
+why	worded_text	Do you want the well?
+why	input_fingerprint	bed5298434f816c8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Well given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En D Well given | names Corder Forge
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	AskIf Some(Want)
+why	stage.text	Do you want the well?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	32
+status	focus	Well
+done
+info	Is: COP NAME
+info	that: PRON DET
+info	near: PREP ADJ
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	32
+status	focus	Well
+done
+say	Sas	Which place do you mean?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	29
+status	focus	Well
+done
+why	read	Clarify, confidence 80
+why	heard_text	How far is it?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, WhichPlace, graph distance-to, anchor None, attention 29, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D Well given | n3 En asked
+why	choice_schema	1
+why	turn_graph	distance-to
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D Well given | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which place do you mean?
+why	input_fingerprint	d02c1e1cc7da71bc
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	distance-to
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	WhichPlace
+why	stage.source	basis=world by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which place do you mean?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	29
+status	focus	Well
+done
+info	How: WH NAME
+info	far: ADJ
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: distance-to Route { query: Distance, destination: None } target=3..4 pronoun=3..4
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	29
+status	focus	Well
+done
+say	Sas	I work at Corder Forge.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	27
+status	focus	Place(Corder Forge)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who works there with you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En asked | n2 En addressee
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En asked | n2 En addressee
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En asked | n2 En addressee
+why	families	common=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Corder Forge
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Corder Forge
+why	worded_text	I work at Corder Forge.
+why	input_fingerprint	2d9d77b82b1a8844
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Corder Forge
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Place(Corder Forge)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En asked | n2 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I work at Corder Forge.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	27
+status	focus	Place(Corder Forge)
+done
+info	Who: WH NAME
+info	works: V
+info	there: THERE ADV
+info	with: PREP
+info	you: PRON
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 place:n3 | n1 En asked | n2 En addressee | n3 En unknown
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	27
+status	focus	Place(Corder Forge)
+done
+say	Sas	I am not going.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	25
+status	focus	Go
+done
+why	read	AskIf, confidence 92
+why	heard_text	Are you going there today?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:now a:ong | n1 En addressee | n2 En L5 | n3 En D Today
+why	choice	direct, Ordinary, graph -, anchor Address(Work), attention 25, gap None, prior question Some(13270262011172471900), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:now a:ong | n1 En addressee | n2 En L5 | n3 En D Today
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:now a:ong | n1 En addressee | n2 En L5 | n3 En D Today
+why	families	going=answered
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 a:ong neg | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 a:ong neg | n1 En speaker | n2 En unknown
+why	worded_text	I am not going.
+why	input_fingerprint	724162753d48265c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 a:ong neg | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Go
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:now a:ong | n1 En addressee | n2 En L5 | n3 En D Today
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=arm
+why	stage.plan	Assert Some(Go)
+why	stage.text	I am not going.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	25
+status	focus	Go
+done
+info	Are: COP NAME
+info	you: PRON
+info	going: V
+info	there: THERE ADV
+info	today: TIME N N ADV
+info	?: END
+info	construction: progressive-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:now a:ong | n1 En addressee | n2 En unknown | n3 En D Today
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	open
+status	listening	25
+status	focus	Go
+done
+say	Sas	What?
+say	Sas	I am busy right now.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Could you tell me how to get there?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 26, gap Some(Trouble { kind: Unexpected { span: (18, 21), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(15529411802999706409), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	dcd130090c0880b3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Could: MOD NAME
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	how: WH
+info	to: PREP
+info	get: V
+info	there: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Sas	You're welcome.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Thank, confidence 80
+why	heard_text	Thanks.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor None, attention 35, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You're welcome.
+why	input_fingerprint	ab4950a27a7049f2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Thanks: V N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..1
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220021
+why	world_hash	a03cdc61e3c16529
+why	town_hash	106d4b054039011b
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sas Lorn, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done

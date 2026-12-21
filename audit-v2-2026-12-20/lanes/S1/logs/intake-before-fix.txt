@@ -1,0 +1,69 @@
+# Intake check
+
+## S1: 144 records, 57 with problems
+problem counts: bad-provenance 48, binary-not-sha256 9, non-pass-without-cause 2, pass-not-reproduced 8
+- S1/results/A3-e9795c0.jsonl:1 id=T08 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:2 id=T17 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:3 id=T18 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:4 id=M01 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:5 id=B01 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:6 id=B02 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:7 id=B03 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:8 id=B04 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:9 id=B05 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:10 id=B06 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:11 id=T20 status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3-e9795c0.jsonl:12 id=M05 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:13 id=T20 status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3-e9795c0.jsonl:14 id=T08 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:15 id=T17 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:16 id=T18 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:17 id=M01 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:18 id=B01 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:19 id=B02 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:20 id=B03 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:21 id=B04 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:22 id=B05 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:23 id=B06 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:24 id=T20 status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3-e9795c0.jsonl:25 id=M05 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:26 id=T20 status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3-e9795c0.jsonl:27 id=T08 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:28 id=T17 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:29 id=T18 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:30 id=M01 status=FAIL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:31 id=B01 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:32 id=B02 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:33 id=B03 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:34 id=B04 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:35 id=B05 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:36 id=B06 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:37 id=T20 status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3-e9795c0.jsonl:38 id=M05 status=PARTIAL: bad-provenance
+- S1/results/A3-e9795c0.jsonl:39 id=T20 status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3-e9795c0.jsonl:40 id=T22 status=UNVERIFIED: bad-provenance, non-pass-without-cause
+- S1/results/A3-e9795c0.jsonl:41 id=M03 status=UNVERIFIED: bad-provenance, non-pass-without-cause
+- S1/results/A3.jsonl:73 id=M03 status=PARTIAL: binary-not-sha256
+- S1/results/A3.jsonl:74 id=M06 status=PASS: binary-not-sha256
+- S1/results/A3.jsonl:75 id=M07 status=PASS: binary-not-sha256
+- S1/results/A3.jsonl:76 id=M05 status=PARTIAL: binary-not-sha256
+- S1/results/A3.jsonl:77 id=T20 status=PARTIAL: binary-not-sha256
+- S1/results/A3.jsonl:78 id=T22 status=PARTIAL: binary-not-sha256
+- S1/results/A3.jsonl:79 id=M10 status=UNVERIFIED: binary-not-sha256
+- S1/results/A3.jsonl:80 id=M09 status=UNVERIFIED: binary-not-sha256
+- S1/results/A3.jsonl:84 id=unmodified-state-equality status=PASS: binary-not-sha256
+- S1/results/A3.jsonl:97 id=T20 status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3.jsonl:98 id=M05 status=PARTIAL: bad-provenance
+- S1/results/A3.jsonl:99 id=T21 status=UNVERIFIED: bad-provenance
+- S1/results/A3.jsonl:100 id=M08 status=UNVERIFIED: bad-provenance
+- S1/results/A3.jsonl:101 id=T19-leak-whisper (S1 side; S3 owns T19) status=UNVERIFIED: bad-provenance
+- S1/results/A3.jsonl:102 id=T21-unit status=PASS: bad-provenance, pass-not-reproduced
+- S1/results/A3.jsonl:103 id=T21 status=UNVERIFIED: bad-provenance
+
+## S2: 564 records, 0 with problems
+
+## S3: 114 records, 0 with problems
+
+## S4: 720 records, 0 with problems
+
+TOTAL records with problems: 57 of 1542

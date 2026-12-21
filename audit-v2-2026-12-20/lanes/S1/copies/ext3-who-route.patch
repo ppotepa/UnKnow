@@ -1,0 +1,16 @@
+diff -ruN -x target -x '*.log' pristine/world/packs/ext3/concepts/ext3-cut.txt S1/world/packs/ext3/concepts/ext3-cut.txt
+--- pristine/world/packs/ext3/concepts/ext3-cut.txt	1970-01-01 01:00:00.000000000 +0100
++++ S1/world/packs/ext3/concepts/ext3-cut.txt	2026-12-20 10:44:36.839643200 +0100
+@@ -0,0 +1,7 @@
++cut_cloth
++  is: craft_act
++  frame: make
++    agent: tailor
++    material: cloth
++    instrument: knife
++    result: cloth
+diff -ruN -x target -x '*.log' pristine/world/packs/ext3/en/words.txt S1/world/packs/ext3/en/words.txt
+--- pristine/world/packs/ext3/en/words.txt	1970-01-01 01:00:00.000000000 +0100
++++ S1/world/packs/ext3/en/words.txt	2026-12-20 10:44:36.839643200 +0100
+@@ -0,0 +1 @@
++v cut (cut) = cut_cloth

@@ -1,0 +1,56 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Did Mara ask Tom about the harvest?
+  (info) Did: DO V NAME
+  (info) Mara: NAME
+  (info) ask: V
+  (info) Tom: NAME
+  (info) about: PREP
+  (info) the: DET
+  (info) harvest: V N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+> Did Mara ask Tom about the harvest?
+Cara: Well, I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Mara ask Tom about the harvest?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: Well, I don't know.
+  input_fingerprint: 6b5f48ac3d9fd3f6
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Man(Mara)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: Well, I don't know.

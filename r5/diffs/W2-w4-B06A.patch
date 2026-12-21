@@ -1,0 +1,644 @@
+diff --git a/crates/town/src/features.rs b/crates/town/src/features.rs
+index 36a0faf1..270110da 100644
+--- a/crates/town/src/features.rs
++++ b/crates/town/src/features.rs
+@@ -69,6 +69,12 @@ impl Organic {
+         "canon", "norms", "learning", "basis", "worldgraph", "peel",
+     ];
+ 
++    /// Which switches the group-talk paths read (R5 card B06A): `overhear` (a third party keeps only the words its own
++    /// ear caught, `speech/route.rs`), `turns` (open questions and who waits on whom, `turns.rs`), `listening` and
++    /// `memory` (per-member attention and what a member remembers of a talk). The floor (`floor.rs`) and its look
++    /// (`floor/life.rs`) run in organic mode whatever the switches; `Life::group_turn` (`conversation.rs`) is the
++    /// legacy control and returns early in organic mode.
++    ///
+     /// Every feature on, `worldgraph` too (the owner turned it on, 2026-12-19): the recorded results of the `full` profile
+     /// are to be recorded again with it.
+     pub const fn all() -> Organic {
+diff --git a/crates/town/src/floor.rs b/crates/town/src/floor.rs
+index ae4fe3ba..de1fcf5f 100644
+--- a/crates/town/src/floor.rs
++++ b/crates/town/src/floor.rs
+@@ -42,6 +42,9 @@ const QUEUE_FOR: u64 = 5 * GameTime::MINUTE;
+ const INTERRUPT_GAP: u64 = 10 * GameTime::MINUTE;
+ /// A resident who has joined (or left) a group does not do so again for this long.
+ const JOIN_GAP: u64 = 30 * GameTime::MINUTE;
++/// Two voices answering each other turn after turn (with no third voice and no quiet spell between) may do so this
++/// many times; then the floor is quiet for `QUIET` unless something else is said. This bounds a talk that adds no news.
++pub const RUN_MAX: u8 = 8;
+ const GROUPS_MAX: usize = 32;
+ const MEMBERS_MAX: usize = 12;
+ const QUEUE_MAX: usize = 8;
+@@ -70,6 +73,8 @@ pub enum Why {
+     NoCredit,
+     /// Someone has been waiting longer.
+     Queue,
++    /// Two voices have answered each other `RUN_MAX` times running: the floor is quiet for a spell.
++    Run,
+ }
+ 
+ /// What the floor decided about a line about to be said.
+@@ -175,6 +180,8 @@ impl Roles {
+ #[derive(Clone, Debug)]
+ struct Member {
+     who: PersonId,
++    /// When it came into the group. Membership grants no history: nothing said before this is the member's.
++    since: GameTime,
+     /// When it last spoke or was spoken to.
+     last: GameTime,
+     credit: u8,
+@@ -197,6 +204,8 @@ struct Group {
+     last: Option<Turn>,
+     queue: Vec<(PersonId, GameTime)>,
+     interrupted: Vec<(PersonId, GameTime)>,
++    /// How many turns in a row the last two voices have answered each other (see `RUN_MAX`).
++    run: u8,
+ }
+ 
+ /// Counts of what the floor did, for reading.
+@@ -209,6 +218,16 @@ pub struct Tally {
+     pub quiet: u32,
+     pub no_credit: u32,
+     pub queue: u32,
++    pub run: u32,
++}
++
++/// A line that was held back: who waited, in which group, when, and why (bounded; repeats of the same wait are one entry).
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Deferral {
++    pub who: PersonId,
++    pub group: u32,
++    pub at: GameTime,
++    pub why: Why,
+ }
+ 
+ /// The floors of every local group, and what became of those who came and went.
+@@ -219,6 +238,7 @@ pub struct Floor {
+     joined: Vec<Joined>,
+     left: Vec<Left>,
+     interruptions: Vec<Interruption>,
++    deferrals: Vec<Deferral>,
+     roles: Vec<Roles>,
+     /// Residents sent walking to a group: (who, toward whom, until).
+     walking: Vec<(PersonId, PersonId, GameTime)>,
+@@ -247,7 +267,7 @@ impl Floor {
+     pub fn hash_into(&self, h: &mut kernel::Hash64) {
+         h.u8(0xF1).u32(self.next).u64(self.groups.len() as u64);
+         for g in &self.groups {
+-            h.u32(g.id).u32(g.place.map_or(u32::MAX, |p| p.0)).u64(g.members.len() as u64);
++            h.u32(g.id).u32(g.place.map_or(u32::MAX, |p| p.0)).u64(g.members.len() as u64).u8(g.run);
+             for m in &g.members {
+                 h.u32(m.who.0).u64(m.last.0).u8(m.credit).u64(m.refilled.0);
+             }
+@@ -268,7 +288,7 @@ impl Floor {
+             h.u32(a.0).u32(b.0).u64(until.0);
+         }
+         let t = &self.tally;
+-        for n in [t.allowed, t.interrupted, t.overlap, t.their_turn, t.quiet, t.no_credit, t.queue] {
++        for n in [t.allowed, t.interrupted, t.overlap, t.their_turn, t.quiet, t.no_credit, t.queue, t.run] {
+             h.u32(n);
+         }
+     }
+@@ -285,6 +305,16 @@ impl Floor {
+         &self.interruptions
+     }
+ 
++    /// Who was held back, in which group, when and why (oldest first, bounded).
++    pub fn deferrals(&self) -> &[Deferral] {
++        &self.deferrals
++    }
++
++    /// When `who` came into its group, if it is in one.
++    pub fn member_since(&self, who: PersonId) -> Option<GameTime> {
++        self.groups.iter().flat_map(|g| g.members.iter()).find(|m| m.who == who).map(|m| m.since)
++    }
++
+     pub fn roles(&self) -> &[Roles] {
+         &self.roles
+     }
+@@ -371,19 +401,21 @@ impl Floor {
+                 if g.members.len() >= MEMBERS_MAX {
+                     g.members.remove(0);
+                 }
+-                g.members.push(Member { who, last: now, credit: CREDIT_MAX, refilled: now });
++                g.members.push(Member { who, since: now, last: now, credit: CREDIT_MAX, refilled: now });
+                 g.members.last_mut().expect("just pushed")
+             }
+         }
+     }
+ 
+-    /// One credit comes back for every `REFILL` since the last.
++    /// One credit comes back for every `REFILL` since the last. The part of a step not yet whole carries over, so
++    /// how often this is asked (a check of the floor, a turn) changes nothing; a full purse starts counting afresh.
+     fn refill(m: &mut Member, now: GameTime) {
+-        let n = (now.since(m.refilled) / REFILL).min(u64::from(CREDIT_MAX)) as u8;
+-        if n > 0 {
+-            m.credit = (m.credit + n).min(CREDIT_MAX);
+-            m.refilled = now;
++        let full = now.since(m.refilled) / REFILL;
++        if full == 0 {
++            return;
+         }
++        m.credit = (u64::from(m.credit) + full).min(u64::from(CREDIT_MAX)) as u8;
++        m.refilled = if m.credit >= CREDIT_MAX { now } else { m.refilled.plus(full * REFILL) };
+     }
+ 
+     /// When the line being said in `me`'s group ends, if it is still being said.
+@@ -411,7 +443,7 @@ impl Floor {
+                 if self.groups.len() >= GROUPS_MAX {
+                     self.groups.remove(0);
+                 }
+-                self.groups.push(Group { id: self.next, place: speaker.place, members: Vec::new(), last: None, queue: Vec::new(), interrupted: Vec::new() });
++                self.groups.push(Group { id: self.next, place: speaker.place, members: Vec::new(), last: None, queue: Vec::new(), interrupted: Vec::new(), run: 0 });
+                 self.groups.len() - 1
+             }
+         };
+@@ -437,6 +469,9 @@ impl Floor {
+             }
+             Self::member_mut(g, t, now).last = now;
+         }
++        // Two voices answering each other, turn on turn, are counted; a third voice or a quiet spell ends the run.
++        let answering = g.last.is_some_and(|p| Some(speaker.who) == p.to && to == Some(p.speaker) && now.since(p.at) < QUIET);
++        g.run = if answering { g.run.saturating_add(1) } else { 0 };
+         g.last = Some(Turn { speaker: speaker.who, to, at: now, ends: now.plus(u64::from(duration.max(1))) });
+         g.queue.retain(|&(w, _)| w != speaker.who);
+         for j in joined {
+diff --git a/crates/town/src/floor/life.rs b/crates/town/src/floor/life.rs
+index fe168df6..bfd3b690 100644
+--- a/crates/town/src/floor/life.rs
++++ b/crates/town/src/floor/life.rs
+@@ -30,7 +30,9 @@ impl Life {
+         self.chat_stands(sim).into_iter().filter(|s| s.who.index() >= self.folk || !asleep(sim, s.who)).collect()
+     }
+ 
+-    /// Whether the floor lets `who` say the candidate now (organic mode; a group of three or more).
++    /// Whether the floor lets `who` say the candidate now (organic mode; a group of three or more). A check grants no
++    /// membership and spends no credit; a line that is said spends it (`Floor::note_turn`). A line held back is
++    /// logged with who waited and why (`Floor::deferrals`).
+     pub(crate) fn floor_allows(&mut self, who: PersonId, me: &Stand, c: &Candidate, cx: &Ctx) -> bool {
+         let now = cx.sim.now();
+         let stands = self.sounding(cx.sim);
+diff --git a/crates/town/src/floor/permit.rs b/crates/town/src/floor/permit.rs
+index bc9e2118..e3d51308 100644
+--- a/crates/town/src/floor/permit.rs
++++ b/crates/town/src/floor/permit.rs
+@@ -6,6 +6,11 @@ impl Floor {
+     /// Decides whether `me` may start a line now. `near` counts the awake people within hearing of
+     /// `me` besides itself; the floor governs groups of at least three. `answer` marks a reply to
+     /// the line just said to `me`: it is the floor's own next turn.
++    ///
++    /// A check is not a line: it grants `me` no membership and charges no credit (credit is spent in `note_turn`, by a
++    /// line actually said). A permit is a reservation of the caller's own turn: the caller says the line at once, which
++    /// takes the floor, so a second bid in the same instant meets `Overlap`. Callers visit residents by ascending
++    /// person id, which breaks a tie of equal new bids; a bid held back queues by (time, person id).
+     pub fn permit(&mut self, me: &Stand, stands: &[Stand], near: usize, value: Value, answer: bool, now: GameTime) -> Permit {
+         if near + 1 < GROUP_MIN {
+             return Permit::Allow;
+@@ -37,12 +42,21 @@ impl Floor {
+                 }
+             };
+         }
+-        let m = Self::member_mut(g, me.who, now);
+-        Self::refill(m, now);
+-        let credit = m.credit;
++        // One who is not a member yet holds a full purse; asking does not make it a member.
++        let credit = match g.members.iter_mut().find(|m| m.who == me.who) {
++            Some(m) => {
++                Self::refill(m, now);
++                m.credit
++            }
++            None => CREDIT_MAX,
++        };
+         let theirs = turn.is_some_and(|t| t.to == Some(me.who) && now < t.ends.plus(BEAT));
++        // Two voices that have answered each other `RUN_MAX` times running let the floor fall quiet for a spell.
++        let tired = answer && g.run >= RUN_MAX && g.last.is_some_and(|t| now.since(t.at) < QUIET);
+         let why = if overlap {
+             Some(Why::Overlap)
++        } else if tired {
++            Some(Why::Run)
+         } else if turn.is_some_and(|t| now < t.ends.plus(BEAT)) && !theirs && !answer {
+             Some(Why::TheirTurn)
+         } else if value == Value::Low && !answer && g.last.is_some_and(|t| now.since(t.at) < QUIET) {
+@@ -51,7 +65,8 @@ impl Floor {
+             Some(Why::NoCredit)
+         } else if !answer && !theirs && value != Value::Low {
+             // Served in order: the first still waiting that could speak goes first.
+-            let head = g.queue.iter().find(|&&(w, _)| g.members.iter().any(|m| m.who == w && m.credit > 0));
++            let spare = |w: PersonId| g.members.iter().find(|m| m.who == w).is_none_or(|m| m.credit > 0);
++            let head = g.queue.iter().find(|&&(w, _)| spare(w));
+             head.filter(|&&(w, _)| w != me.who).map(|_| Why::Queue)
+         } else {
+             None
+@@ -63,9 +78,15 @@ impl Floor {
+                 Permit::Allow
+             }
+             Some(why) => {
+-                // Small talk and the spent do not queue.
+-                if value != Value::Low && why != Why::NoCredit && !g.queue.iter().any(|&(w, _)| w == me.who) {
++                // Small talk, the spent and the tired do not queue.
++                if value != Value::Low && !matches!(why, Why::NoCredit | Why::Run) && !g.queue.iter().any(|&(w, _)| w == me.who) {
+                     push_bounded(&mut g.queue, (me.who, now), QUEUE_MAX);
++                    // Equal new bids wait in the order of their person ids, whichever was asked first.
++                    g.queue.sort_by_key(|&(w, at)| (at.0, w.0));
++                }
++                let gid = g.id;
++                if !self.deferrals.last().is_some_and(|d| d.who == me.who && d.group == gid && d.why == why) {
++                    push_bounded(&mut self.deferrals, Deferral { who: me.who, group: gid, at: now, why }, LOG_MAX);
+                 }
+                 match why {
+                     Why::Overlap => self.tally.overlap += 1,
+@@ -73,6 +94,7 @@ impl Floor {
+                     Why::Quiet => self.tally.quiet += 1,
+                     Why::NoCredit => self.tally.no_credit += 1,
+                     Why::Queue => self.tally.queue += 1,
++                    Why::Run => self.tally.run += 1,
+                 }
+                 Permit::Defer(why)
+             }
+diff --git a/crates/town/src/floor/tests.rs b/crates/town/src/floor/tests.rs
+index 1e9c6462..d75609fb 100644
+--- a/crates/town/src/floor/tests.rs
++++ b/crates/town/src/floor/tests.rs
+@@ -192,3 +192,157 @@ fn walking_to_a_group_ends_on_arrival_or_when_time_runs_out() {
+     assert_eq!(f.arrived(&st, t(40)), vec![(PersonId(3), false)]);
+     assert!(!f.is_walking(PersonId(3)));
+ }
++
++// --- Independent conversations in one room (R5 card B06A, O10) -------------------------------------------------
++
++#[test]
++fn a_check_grants_no_membership_and_charges_no_credit() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 1);
++    let members = f.members_of(PersonId(0));
++    assert!(!members.contains(&PersonId(3)) && f.credit(PersonId(3)).is_none());
++    let credit_of_1 = f.credit(PersonId(1)).expect("the one spoken to is a member");
++    for k in 1..3u64 {
++        // The outsider and the member both ask, over and over, and are held back; asking is no turn.
++        assert!(matches!(ask(&mut f, &st, 3, Value::Normal, false, k), Permit::Defer(_)));
++        assert!(matches!(ask(&mut f, &st, 1, Value::Normal, false, k), Permit::Defer(_)));
++    }
++    assert_eq!(f.members_of(PersonId(0)), members, "asking made nobody a member");
++    assert_eq!(f.credit(PersonId(3)), None);
++    assert_eq!(f.credit(PersonId(1)), Some(credit_of_1), "asking spent no credit");
++}
++
++#[test]
++fn credit_comes_back_by_the_clock_not_by_how_often_it_is_asked() {
++    // Person 0 spends its three credits; then it is asked after, once in a while or every minute.
++    let run = |checks: &[u64]| {
++        let mut f = Floor::default();
++        let st = room();
++        for k in 0..3u64 {
++            say(&mut f, &st, 0, None, k * 100, k + 1);
++        }
++        assert_eq!(f.credit(PersonId(0)), Some(0));
++        for &secs in checks {
++            let _ = ask(&mut f, &st, 0, Value::Normal, false, secs);
++        }
++        f.credit(PersonId(0))
++    };
++    let rarely = run(&[2000, 2400]);
++    let often = run(&(1..=40).map(|m| m * 60).collect::<Vec<u64>>());
++    // Two refill steps of twenty minutes have passed by minute forty.
++    assert_eq!(rarely, Some(2), "{rarely:?}");
++    assert_eq!(often, rarely);
++}
++
++#[test]
++fn equal_new_bids_wait_in_the_order_of_their_person_ids() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, None, 0, 1);
++    // 3 asks before 2, in the same instant, while the line is being said.
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
++    // The beat is over: the lower id is first, the higher waits for it.
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 60), Permit::Defer(Why::Queue));
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 60), Permit::Allow);
++}
++
++#[test]
++fn one_permission_per_contested_turn_in_a_room_of_four() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, None, 0, 1);
++    // Two bid at the same instant once the floor is free: the one asked first gets it and says its line at once.
++    assert_eq!(ask(&mut f, &st, 1, Value::Normal, false, 60), Permit::Allow);
++    say(&mut f, &st, 1, None, 60, 2);
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 60), Permit::Defer(Why::Overlap));
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 60), Permit::Defer(Why::Overlap));
++    // The same holds when the ids are swapped: whoever bids first and says its line holds the floor.
++    let mut g = Floor::default();
++    say(&mut g, &st, 0, None, 0, 1);
++    assert_eq!(ask(&mut g, &st, 3, Value::Normal, false, 60), Permit::Allow);
++    say(&mut g, &st, 3, None, 60, 2);
++    assert_eq!(ask(&mut g, &st, 1, Value::Normal, false, 60), Permit::Defer(Why::Overlap));
++}
++
++#[test]
++fn who_waited_and_why_is_logged_once_per_wait() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 1);
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 2), Permit::Defer(Why::Overlap));
++    assert_eq!(f.deferrals().len(), 1, "the same wait is one entry");
++    let d = f.deferrals()[0];
++    assert_eq!((d.who, d.why, d.at, Some(d.group)), (PersonId(2), Why::Overlap, t(1), f.group_of(PersonId(0))));
++    // Later the reason changes: the line has ended, and the floor is the addressee's for a beat.
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 10), Permit::Defer(Why::TheirTurn));
++    assert_eq!(f.deferrals().iter().map(|d| (d.who.0, d.why)).collect::<Vec<_>>(), vec![(2, Why::Overlap), (2, Why::TheirTurn)]);
++    // An allowed line is no wait.
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 60), Permit::Allow);
++    assert_eq!(f.deferrals().len(), 2);
++}
++
++#[test]
++fn two_voices_answering_each_other_fall_quiet_after_a_bound_and_speak_again_after_a_spell() {
++    let mut f = Floor::default();
++    let st = room();
++    // 0 and 1 answer each other every ten seconds; the others have nothing to add.
++    let mut said = 0usize;
++    let mut stopped = None;
++    for k in 0..40u64 {
++        let (me, other) = if k % 2 == 0 { (0u32, 1u32) } else { (1, 0) };
++        let secs = k * 10;
++        let p = if k == 0 { ask(&mut f, &st, me, Value::Normal, false, secs) } else { ask(&mut f, &st, me, Value::Normal, true, secs) };
++        if p == Permit::Allow {
++            say(&mut f, &st, me, Some(other), secs, k + 1);
++            said += 1;
++        } else {
++            stopped = Some(p);
++            break;
++        }
++    }
++    assert_eq!(stopped, Some(Permit::Defer(Why::Run)), "the exchange ended by the bound");
++    assert_eq!(said, usize::from(RUN_MAX) + 1, "{said} lines");
++    assert_eq!(f.tally().run, 1);
++    // Asking again at once changes nothing; after a quiet spell the same voice is let speak and the run starts afresh.
++    assert_eq!(ask(&mut f, &st, 1, Value::Normal, true, 200), Permit::Defer(Why::Run));
++    assert_eq!(ask(&mut f, &st, 1, Value::Normal, true, 80 + QUIET), Permit::Allow);
++    say(&mut f, &st, 1, Some(0), 80 + QUIET, 99);
++    assert_eq!(ask(&mut f, &st, 0, Value::Normal, true, 100 + QUIET), Permit::Allow);
++}
++
++#[test]
++fn a_third_voice_ends_the_run_of_two() {
++    let mut f = Floor::default();
++    let st = room();
++    for k in 0..6u64 {
++        let (me, other) = if k % 2 == 0 { (0u32, 1u32) } else { (1, 0) };
++        say(&mut f, &st, me, Some(other), k * 10, k + 1);
++    }
++    // 2 breaks in; 0 and 1 may answer one another again for another full run.
++    say(&mut f, &st, 2, Some(0), 70, 50);
++    for k in 0..=u64::from(RUN_MAX) {
++        let (me, other) = if k % 2 == 0 { (0u32, 1u32) } else { (1, 0) };
++        let secs = 100 + k * 10;
++        let p = ask(&mut f, &st, me, Value::Normal, true, secs);
++        assert_eq!(p, Permit::Allow, "turn {k} after the third voice");
++        say(&mut f, &st, me, Some(other), secs, 60 + k);
++    }
++}
++
++#[test]
++fn joining_grants_no_history() {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 1);
++    assert!(f.join(PersonId(3), PersonId(0), Concept::Wheat, t(50)).is_some());
++    // 3 is a member from the time it joined, not from the start of the talk; the line said before is not its own.
++    assert_eq!(f.member_since(PersonId(3)), Some(t(50)));
++    assert_eq!(f.member_since(PersonId(0)), Some(t(0)));
++    assert_eq!(f.roles_of(1).and_then(|r| r.of(PersonId(3))), Some(Role::Bystander), "it only overheard that line");
++    // The next line has it as a side participant.
++    let r = say(&mut f, &st, 1, Some(0), 60, 2);
++    assert_eq!(r.of(PersonId(3)), Some(Role::Side));
++}
+diff --git a/crates/town/src/overhear/tests.rs b/crates/town/src/overhear/tests.rs
+index c04d6de3..05d7c707 100644
+--- a/crates/town/src/overhear/tests.rs
++++ b/crates/town/src/overhear/tests.rs
+@@ -436,3 +436,133 @@ fn both_clauses_of_a_two_clause_line_come_back_in_the_order_said() {
+     let reversed = kept_by_bystander(&s, "I have no salt. I have no bread.");
+     assert_eq!(claims(&reversed), vec![salt[0].claim.clone(), bread[0].claim.clone()], "both claims, salt first");
+ }
++
++// --- Independent conversations in one room (R5 card B06A, O10.01 to O10.03, O10.08) ------------------------------
++
++use crate::floor::Role;
++use crate::organic::SpeechId;
++use crate::speech::{Delivery, Reach};
++
++impl Scene {
++    /// The player says a line in a room where each of `near` stands `tiles` from the player; everyone else is far away in
++    /// another room. Gives the id of the line and what became of it for each listener.
++    fn said_to_room(&mut self, text: &str, volume: Volume, to: Option<PersonId>, near: &[(PersonId, i32)]) -> (u64, Vec<Delivery>) {
++        let room = Some(kernel::PlaceId(0));
++        let mut stands = crate::speech::resident_stands(&self.sim);
++        for s in stands.iter_mut() {
++            s.place = Some(kernel::PlaceId(1));
++            s.tile = Pos::new(40, 40);
++        }
++        let from = Stand { who: self.player, place: room, tile: Pos::new(10, 10) };
++        for &(who, tiles) in near {
++            stands[who.index()] = Stand { who, place: room, tile: Pos::new(10 + tiles, 10) };
++        }
++        stands.push(from);
++        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands, quote: None, requests: &[] };
++        let id = self.next;
++        self.next += 1;
++        let u = Utter { id, speaker: self.player, from, text: text.to_string(), volume, to };
++        let now = self.sim.now();
++        let out = self.chat.say_with(u, now, &g, None);
++        (id, out)
++    }
++
++    /// The people who heard line `id` at all (as recorded for each ear).
++    fn ears_of(&self, id: u64) -> Vec<PersonId> {
++        self.chat.heard_log().iter().filter(|h| h.speech == SpeechId(id)).map(|h| h.listener).collect()
++    }
++}
++
++#[test]
++fn each_listener_catches_its_own_words_and_never_a_word_that_was_not_said() {
++    let (mut lines, mut lost, mut pairs, mut differ) = (0usize, 0usize, 0usize, 0usize);
++    for seed in 3..9u64 {
++        for at in [4, 5] {
++            let mut s = Scene::new(seed, true);
++            let (a, b) = (s.a, s.b);
++            let said = line(&s);
++            let (id, out) = s.said_to_room(&said, Volume::Say, None, &[(b, at), (a, at + 1)]);
++            lines += 1;
++            let mut who: Vec<u32> = out.iter().map(|d| d.listener.0).collect();
++            let n = who.len();
++            who.sort_unstable();
++            who.dedup();
++            assert_eq!(who.len(), n, "one delivery per listener");
++            let words: Vec<&str> = said.split_whitespace().collect();
++            for d in out.iter().filter(|d| d.reach != Reach::OutOfRange) {
++                // Only words of the line, or the gap that took one: never a word filled in from the plan or the full line.
++                assert!(d.heard.split_whitespace().all(|w| w == "..." || words.contains(&w)), "{:?} of {said:?}", d.heard);
++                let record = s.chat.heard_log().iter().find(|h| h.speech == SpeechId(id) && h.listener == d.listener).expect("what it caught is on record");
++                assert_eq!(record.perceived_surface, d.heard, "the delivery is what its own ear caught");
++                lost += usize::from(d.heard.contains("..."));
++            }
++            let caught = |w: PersonId| out.iter().find(|d| d.listener == w && d.reach != Reach::OutOfRange).map(|d| d.heard.clone());
++            if let (Some(x), Some(y)) = (caught(a), caught(b)) {
++                pairs += 1;
++                differ += usize::from(x != y);
++            }
++        }
++    }
++    assert!(lost > 0, "some words were lost over {lines} lines");
++    assert!(pairs > 0 && differ > 0, "two ears at different distances do not catch the same words: {differ} of {pairs}");
++}
++
++#[test]
++fn only_the_one_addressed_may_answer_whoever_stands_nearer_and_with_ids_swapped() {
++    for (to_a, a_tiles, b_tiles) in [(true, 1, 2), (true, 2, 1), (false, 1, 2), (false, 2, 1)] {
++        let mut s = Scene::new(3, true);
++        let (a, b, c) = (s.a, s.b, s.c);
++        let (target, other) = if to_a { (a, b) } else { (b, a) };
++        let (id, out) = s.said_to_room("Do you have bread?", Volume::Say, Some(target), &[(a, a_tiles), (b, b_tiles), (c, 2)]);
++        let reach = |w: PersonId| out.iter().find(|d| d.listener == w).map(|d| d.reach).expect("a delivery for each");
++        assert!(reach(target) != Reach::OutOfRange, "the one addressed heard it");
++        for bystander in [other, c] {
++            assert!(!matches!(reach(bystander), Reach::Attentive | Reach::Responding), "{bystander:?} is no addressee: {:?}", reach(bystander));
++        }
++        // The floor knows the part each one played in the line.
++        let roles = s.chat.floor().roles_of(id).expect("the line has its roles");
++        assert_eq!(roles.addressee, Some(target));
++        assert!(roles.of(other).is_some() && roles.of(c).is_some() && roles.of(target) == Some(Role::Addressee));
++    }
++}
++
++#[test]
++fn a_whisper_is_heard_by_the_one_whispered_to_alone_at_equal_distance_and_with_ids_swapped() {
++    for to_a in [true, false] {
++        let mut s = Scene::new(3, true);
++        let (a, b, c) = (s.a, s.b, s.c);
++        let (target, others) = if to_a { (a, [b, c]) } else { (b, [a, c]) };
++        let text = line(&s);
++        // Everyone stands the same distance from the whisperer.
++        let (id, out) = s.said_to_room(&text, Volume::Whisper, Some(target), &[(a, 1), (b, 1), (c, 1)]);
++        assert!(s.ears_of(id).contains(&target), "the one whispered to heard it");
++        for w in others {
++            let d = out.iter().find(|d| d.listener == w).expect("a delivery for each");
++            assert_eq!((d.reach, d.understood, d.heard.as_str()), (Reach::OutOfRange, false, ""), "{w:?}");
++            assert!(!s.ears_of(id).contains(&w), "no ear of {w:?} caught a word");
++            assert_eq!(s.chat.kept_of(w), None);
++            assert!(s.chat.take_heard().iter().all(|(who, _)| *who != w), "nothing kept for {w:?}");
++            assert_eq!(s.chat.floor().roles_of(id).and_then(|r| r.of(w)), None, "no part in a line it never heard");
++        }
++    }
++}
++
++#[test]
++fn one_who_arrives_after_a_whisper_has_nothing_of_it() {
++    let mut s = Scene::new(3, true);
++    let (a, b, d) = (s.a, s.b, s.d);
++    let secret = line(&s);
++    // The player whispers to `a`, with `b` beside it; `d` is not there yet.
++    let (whisper, _) = s.said_to_room(&secret, Volume::Whisper, Some(a), &[(a, 1), (b, 1)]);
++    assert!(s.chat.take_heard().iter().all(|(w, _)| *w != b && *w != d));
++    // `d` arrives, and the next thing said in the open is a question to `a`.
++    let (open, out) = s.said_to_room("Do you have bread?", Volume::Say, Some(a), &[(a, 1), (b, 1), (d, 1)]);
++    assert!(s.ears_of(whisper).iter().all(|w| *w != d && *w != b), "the whisper reached no ear but its own");
++    assert!(s.ears_of(open).contains(&d), "it heard the open line");
++    let late = out.iter().find(|x| x.listener == d).expect("a delivery for the newcomer");
++    assert!(!matches!(late.reach, Reach::Attentive | Reach::Responding), "{:?}", late.reach);
++    let floor = s.chat.floor();
++    assert_eq!(floor.roles_of(whisper).and_then(|r| r.of(d)), None, "no part in the whisper");
++    assert_eq!(floor.roles_of(open).and_then(|r| r.of(d)), Some(Role::Bystander), "a bystander of the open line");
++    assert_eq!(floor.member_since(d), None, "standing near makes no one a member of the talk");
++}
+diff --git a/crates/town/src/speech/conv.rs b/crates/town/src/speech/conv.rs
+index 64620770..0865edef 100644
+--- a/crates/town/src/speech/conv.rs
++++ b/crates/town/src/speech/conv.rs
+@@ -280,9 +280,17 @@ impl Chat {
+         }
+     }
+ 
+-    /// A townsperson: anyone not set as a visitor.
++    /// The talk `a` and `b` are in. A pair has one talk at a time (a new one replaces the old, `Chat::engage`); were more
++    /// than one to match, the open one wins, then the newest, then the lowest id, so the choice never rests on list order.
++    /// Questions of one pair on several topics live inside the one talk (`Conv::opens`, at most `expect::MAX_OPEN` for a
++    /// pair, each tied to the speech that asked it); a talk with no word for `STALE` is dropped by `Chat::expire`.
+     pub(super) fn conv_of(&self, a: PersonId, b: PersonId) -> Option<usize> {
+-        self.convs.iter().position(|c| c.members.iter().any(|m| m.who == a) && c.members.iter().any(|m| m.who == b))
++        self.convs
++            .iter()
++            .enumerate()
++            .filter(|(_, c)| c.members.iter().any(|m| m.who == a) && c.members.iter().any(|m| m.who == b))
++            .max_by_key(|(_, c)| (!c.closed, c.last_at, std::cmp::Reverse(c.id)))
++            .map(|(i, _)| i)
+     }
+ 
+     /// The next player turn spends the opportunity, even if addressed elsewhere or lost.
+@@ -378,3 +386,62 @@ impl Chat {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn talk(id: u32, a: u32, b: u32, at: u64, closed: bool) -> Conv {
++        let member = |who: u32| Member { who: PersonId(who), engagement: 100, last: GameTime(at) };
++        Conv {
++            id,
++            members: vec![member(a), member(b)],
++            ctx: Context::new(id),
++            refs: Vec::new(),
++            last: None,
++            mentions: Vec::new(),
++            last_at: GameTime(at),
++            closed,
++            newest: Vec::new(),
++            quote: None,
++            open: Vec::new(),
++            pardoned: Vec::new(),
++            haggled: 0,
++            last_said: None,
++            dispute: None,
++            locations: Vec::new(),
++            anchor: interpret::Anchor::None,
++            story: None,
++            suspended: None,
++            claim: None,
++            reports: Vec::new(),
++            follow_topic: None,
++            asked: None,
++            clarification: None,
++            exchange: None,
++            started: GameTime(at),
++            guess: None,
++            opens: Vec::new(),
++        }
++    }
++
++    #[test]
++    fn a_pair_with_several_talks_gets_the_open_newest_one_whatever_the_order() {
++        let (a, b) = (PersonId(1), PersonId(2));
++        let mut chosen = Vec::new();
++        for order in [[0usize, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2]] {
++            let mut chat = Chat::new();
++            let mut talks = vec![Some(talk(1, 1, 2, 500, true)), Some(talk(2, 1, 2, 100, false)), Some(talk(3, 1, 2, 300, false)), Some(talk(4, 1, 9, 900, false))];
++            for i in order {
++                chat.convs.push(talks[i].take().expect("each talk once"));
++            }
++            let i = chat.conv_of(a, b).expect("the pair is talking");
++            chosen.push(chat.convs[i].id);
++            // The other pair's talk is its own, and a pair with no talk has none.
++            assert_eq!(chat.conv_of(PersonId(9), a).map(|j| chat.convs[j].id), Some(4));
++            assert_eq!(chat.conv_of(b, PersonId(9)), None);
++        }
++        // The closed talk (newest of all) never wins over an open one; of two open, the newer.
++        assert_eq!(chosen, vec![3, 3, 3]);
++    }
++}

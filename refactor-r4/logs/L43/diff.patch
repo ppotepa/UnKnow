@@ -1,0 +1,66 @@
+diff --git a/crates/lingua/src/english/graph/tests.rs b/crates/lingua/src/english/graph/tests.rs
+index 7cf5f3aa..db7b66ae 100644
+--- a/crates/lingua/src/english/graph/tests.rs
++++ b/crates/lingua/src/english/graph/tests.rs
+@@ -522,3 +522,61 @@ fn a_recognised_courtesy_does_not_hide_the_broken_clause_after_it() {
+         assert!(trouble(line, &heard).is_some(), "{line}");
+     }
+ }
++
++// Source spans of the greetings (L43): `Move::source` is a byte range of the line (`plan/turn.rs`), so a test can ask
++// WHICH words a greeting covers, not only whether some greeting was read. Written by reading the source; not compiled or run.
++
++/// The byte ranges of the moves that greet, in the order of the turns.
++fn greeting_spans(line: &str) -> Vec<std::ops::Range<usize>> {
++    let (read, _) = crate::english::turns::read_turn(line, &cx());
++    read.turns.iter().flat_map(|t| t.moves.iter()).filter(|m| m.meaning.act == crate::mcl::Act::Greet).map(|m| m.source.clone()).collect()
++}
++
++/// Whether a span covers the words `part` of `line` (a merged move of both clauses covers them as a move of its own does).
++fn covers(span: &std::ops::Range<usize>, line: &str, part: &str) -> bool {
++    let at = line.find(part).unwrap_or_else(|| panic!("{part:?} is not in {line:?}"));
++    span.start <= at && span.end >= at + part.len() && span.end <= line.len()
++}
++
++#[test]
++fn a_greeting_after_hello_or_a_name_covers_the_second_clause() {
++    for line in ["Hello. Nice to meet you.", "Pawel. Nice to meet you."] {
++        let spans = greeting_spans(line);
++        // A move of its own for the second clause, or one documented merge that spans both: either way some greeting covers it.
++        assert!(spans.iter().any(|s| covers(s, line, "Nice to meet you")), "{line}: no greeting covers the second clause; greetings: {spans:?}");
++    }
++    // With "Hello" the first clause greets too; the greeting is not only the first word.
++    let line = "Hello. Nice to meet you.";
++    assert!(greeting_spans(line).iter().any(|s| covers(s, line, "Hello")), "{line}");
++}
++
++#[test]
++fn hello_alone_is_one_greeting_over_its_word() {
++    let line = "Hello.";
++    let spans = greeting_spans(line);
++    assert!(!spans.is_empty() && spans.iter().all(|s| covers(s, line, "Hello")), "{spans:?}");
++}
++
++/// The control: a second clause that cannot be read is not covered by a greeting, so the test above would fail on it.
++#[test]
++fn an_unreadable_second_clause_is_not_covered_by_the_hello_before_it() {
++    let line = "Hello. Zzq xqv wlk.";
++    assert!(!greeting_spans(line).iter().any(|s| covers(s, line, "Zzq xqv wlk")), "{line}: {:?}", greeting_spans(line));
++}
++
++#[test]
++fn the_error_after_a_courtesy_is_placed_in_the_second_clause() {
++    let (line, cx) = ("Nice to meet you. I buy the", cx());
++    let Verdict::Broken(t) = view(line, &cx).verdict else { panic!("{line}: the cut clause is named") };
++    let first = ["nice", "to", "meet", "you"];
++    match t.kind {
++        // the words the open slot stops at are those of the second clause, ending where the line does
++        Kind::Open { said, .. } => {
++            let said: Vec<String> = said.iter().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()).collect();
++            assert!(!said.is_empty() && said.iter().all(|w| !first.contains(&w.as_str())), "{line}: the open slot is in the first clause: {said:?}");
++            assert_eq!(said.last().map(String::as_str), Some("the"), "{said:?}");
++        }
++        // a span past the four words of the courtesy (words or bytes: both are 4 or more where the second clause starts)
++        Kind::Unknown { span, .. } | Kind::Unexpected { span, .. } => assert!(span.0 >= 4, "{line}: {span:?}"),
++    }
++}

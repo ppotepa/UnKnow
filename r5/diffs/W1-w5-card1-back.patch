@@ -1,0 +1,98 @@
+diff --git a/crates/lingua/src/english/reference/back.rs b/crates/lingua/src/english/reference/back.rs
+index 2749208f..0cb997b2 100644
+--- a/crates/lingua/src/english/reference/back.rs
++++ b/crates/lingua/src/english/reference/back.rs
+@@ -5,6 +5,7 @@
+ //! the question itself: the town keeps the open questions, picks the ones the pointer [`BackReference::points_to`] and binds
+ //! an answer only when exactly one is left and it has not expired (`speech/expect.rs` `bind_referred`, `lapsed`).
+ 
++use super::chart;
+ use super::super::token::{tokenize, TK};
+ use super::*;
+ use crate::mcl::{Ent, Message, Node};
+@@ -42,21 +43,39 @@ fn cut(text: &str) -> (&str, Option<&str>) {
+     }
+ }
+ 
++/// The constructions of the grammar that are a lead-in pointing back (`languages/en/grammar.txt`).
++const LEAD_INS: [&str; 2] = ["back-reference-about", "back-reference-to"];
++
++/// What the parse of a lead-in holds in its typed slots: the words under the topic slot (`o`) and, when the construction has
++/// one, under the asker slot (`a`). Nothing is read by position or by the word.
++struct Slots {
++    topic: Vec<String>,
++    asker: Option<Vec<String>>,
++}
++
++/// The slots of the chart's parse of a lead-in as one of the two constructions; none when the chart accepts it as neither.
++fn slots_of(lead: &str) -> Option<Slots> {
++    chart::picked(&format!("{lead}."), &LEAD_INS, |_, tree, words| {
++        let topic = chart::said_under(tree, words, "o")?;
++        Some(Slots { topic, asker: chart::said_under(tree, words, "a") })
++    })
++}
++
+ /// The pointer a line makes back to an earlier question, or none when the line has no such lead-in. Needs the reader's grammar to
+-/// accept the lead-in as one of the two constructions, and a topic it can name (a known noun group or a name).
++/// accept the lead-in as one of the two constructions, and a topic it can name (a known noun group or a name). The topic and the
++/// asker are the words of the construction's own slots, read as arguments; the lead-in is not sliced by position.
+ pub fn back_reference(text: &str, cx: &LanguageContext) -> Option<BackReference> {
+     let (lead, rest) = cut(text);
+     let lead = lead.trim().trim_end_matches(|c: char| c.is_ascii_punctuation() || c == '\u{2014}' || c == '\u{2013}' || c == '\u{2026}' || c.is_whitespace());
+-    let shape = super::super::graph::view(&format!("{lead}."), cx).construction?;
+-    let words: Vec<(String, String)> = tokenize(lead).into_iter().filter(|t| matches!(t.k, TK::Word)).map(|t| (t.t, t.orig)).collect();
+-    let (asker, topic) = match (shape.as_str(), words.as_slice()) {
+-        ("back-reference-about", [(about, _), topic @ .., (who, _), (asked, _)]) if about == "about" && asked == "asked" => {
+-            (if who == "you" { Asker::Listener } else { Asker::Speaker }, topic)
+-        }
+-        ("back-reference-to", [(back, _), (to, _), topic @ ..]) if back == "back" && to == "to" => (Asker::Unsaid, topic),
+-        _ => return None,
++    let slots = slots_of(lead)?;
++    // a construction with no asker slot ("Back to the price") does not say who asked; one with it names the asker as an argument
++    let asker = match slots.asker.as_deref().map(|said| super::super::read::arg_of_text(said, cx)) {
++        None => Asker::Unsaid,
++        Some(Some(Arg::Addressee)) => Asker::Listener,
++        Some(Some(Arg::Speaker)) => Asker::Speaker,
++        Some(_) => return None,
+     };
+-    let topic = super::super::read::arg_of_text(&topic.iter().map(|(_, o)| o.clone()).collect::<Vec<_>>(), cx)?;
++    let topic = super::super::read::arg_of_text(&slots.topic, cx)?;
+     matches!(topic, Arg::Thing { .. } | Arg::Name(_)).then_some(())?;
+     Some(BackReference { topic, asker, rest: rest.map(str::to_string) })
+ }
+diff --git a/crates/lingua/src/english/reference/chart.rs b/crates/lingua/src/english/reference/chart.rs
+new file mode 100644
+index 00000000..22d917f9
+--- /dev/null
++++ b/crates/lingua/src/english/reference/chart.rs
+@@ -0,0 +1,30 @@
++//! What the chart says of a short line by the constructions it matches: the typed slots of a parse, for the readers of this
++//! folder that vouch for a lead-in or a request to mend the talk (`back.rs`, `repair.rs`). They decide by the construction
++//! and its labelled slots, never by the position or the spelling of a word.
++
++use super::super::graph::{self, classes::Word};
++
++/// The parse of `line` as one of the constructions `accept`, handed to `pick` with the construction's name, its tree and the
++/// words of the line; the first parse `pick` takes. None when the chart accepts the line as none of them, or the line is
++/// longer than the chart reads.
++pub(super) fn picked<R>(line: &str, accept: &[&str], pick: impl Fn(&str, &grammar::Tree, &[Word]) -> Option<R>) -> Option<R> {
++    if graph::over_limit(line).is_some() {
++        return None;
++    }
++    let words = graph::classes::classify(line);
++    graph::with_grammar(|g| {
++        let found = graph::alternatives_noted(g, &words, &graph::tokens(g, &words));
++        found.parses.iter().find_map(|p| {
++            let name = g.constructions()[p.construction].name.as_str();
++            accept.contains(&name).then_some(())?;
++            pick(name, &p.tree, &words)
++        })
++    })
++    .flatten()
++}
++
++/// The words, as written, under a labelled slot of the root of a parse.
++pub(super) fn said_under(tree: &grammar::Tree, words: &[Word], label: &str) -> Option<Vec<String>> {
++    let node = tree.kid(0, label)?;
++    Some(tree.leaves(node).into_iter().filter_map(|i| tree.nodes[i].leaf.as_ref()).map(|l| words[l.token].orig.clone()).collect())
++}

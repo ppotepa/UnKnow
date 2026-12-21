@@ -1,0 +1,8 @@
+> Will you come to the shop?
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 t:fut | n1 En addressee | n2 En D Shop given
+> The mill, from the shop.
+  reply: Do you mean a market or a mill?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Market

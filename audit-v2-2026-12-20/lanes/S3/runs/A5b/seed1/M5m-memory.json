@@ -1,0 +1,119 @@
+{
+ "label": "M5m-memory",
+ "kind": "measure",
+ "engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "a_script_sha256": "edaed2c389b70cafba499074c71b710fe89504b5ed9e883b2af2e02914ce40d5",
+ "b_script_sha256": "fc6640529cb2b334b7cdf85f770dc635e87245dbb0a70fdcfcbd97415146bf2a",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  0.8,
+  0.8
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/whisper The keeper usually sells bread."
+ ],
+ "aligned": false,
+ "n_blocks_a": 10,
+ "n_diff_blocks": 4,
+ "first_diff": {
+  "i": 5,
+  "cmd": "The keeper usually sells bread.",
+  "fields": [],
+  "lines_a": [
+   "Wina: I see."
+  ],
+  "lines_b": [
+   "  (info) Attack: agent Yora, patient Wila, place Woldley Farm, day 56 (94%, from own)",
+   "  (info) Attack: agent Wina, patient Wiric, place Sarner Goods, day 21 (100%, from own)",
+   "  (info) Give: agent Kas, patient Wina, thing Item(5), place Jorl Forge, day 7 (100%, from own)",
+   "  (info) Give: agent Wina, patient Alta, thing Item(8), place Sarner Goods, day 40 (100%, from own)",
+   "  (info) Aid: agent Vad, patient Fana, place Venn Joinery, day 58 (57%, from Fana)",
+   "  (info) Owe: agent Wina, patient Fana, thing Coins(14) (100%, from own)"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "The keeper usually sells bread.",
+   "fields": [],
+   "lines_a": [
+    "Wina: I see."
+   ],
+   "lines_b": [
+    "  (info) Attack: agent Yora, patient Wila, place Woldley Farm, day 56 (94%, from own)",
+    "  (info) Attack: agent Wina, patient Wiric, place Sarner Goods, day 21 (100%, from own)",
+    "  (info) Give: agent Kas, patient Wina, thing Item(5), place Jorl Forge, day 7 (100%, from own)",
+    "  (info) Give: agent Wina, patient Alta, thing Item(8), place Sarner Goods, day 40 (100%, from own)",
+    "  (info) Aid: agent Vad, patient Fana, place Venn Joinery, day 58 (57%, from Fana)",
+    "  (info) Owe: agent Wina, patient Fana, thing Coins(14) (100%, from own)"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "/memory",
+   "fields": [],
+   "lines_a": [
+    "  (info) Attack: agent Yora, patient Wila, place Woldley Farm, day 56 (94%, from own)",
+    "  (info) Attack: agent Wina, patient Wiric, place Sarner Goods, day 21 (100%, from own)",
+    "  (info) Give: agent Kas, patient Wina, thing Item(5), place Jorl Forge, day 7 (100%, from own)",
+    "  (info) Give: agent Wina, patient Alta, thing Item(8), place Sarner Goods, day 40 (100%, from own)",
+    "  (info) Aid: agent Vad, patient Fana, place Venn Joinery, day 58 (57%, from Fana)",
+    "  (info) Owe: agent Wina, patient Fana, thing Coins(14) (100%, from own)"
+   ],
+   "lines_b": [
+    "  (info) person: Wina Drayley id 27 trade keeper age 47",
+    "  (info) temperament: openness 94 discipline 72 sociability 42 warmth 45 neuroticism 29 (percent)",
+    "  (info) character: curiosity 58, patience 92, risk 45, honesty 25, empathy 79, ambition 35, loyalty 35, suspicion 56, independence 54, gossip 58, need for control 29",
+    "  (info) mood: anxiety 19 irritability 29 suspicion 20 (percent)",
+    "  (info) home: Drayley house (Home); work: Sarner Goods (Store)",
+    "  (info) needs: hunger 17 (0 fed, 100 starving)"
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/who",
+   "fields": [],
+   "lines_a": [
+    "  (info) person: Wina Drayley id 27 trade keeper age 47",
+    "  (info) temperament: openness 94 discipline 72 sociability 42 warmth 45 neuroticism 29 (percent)",
+    "  (info) character: curiosity 58, patience 92, risk 45, honesty 25, empathy 79, ambition 35, loyalty 35, suspicion 56, independence 54, gossip 58, need for control 29",
+    "  (info) mood: anxiety 19 irritability 29 suspicion 20 (percent)",
+    "  (info) home: Drayley house (Home); work: Sarner Goods (Store)",
+    "  (info) needs: hunger 17 (0 fed, 100 starving)"
+   ],
+   "lines_b": [
+    "  (info) move 06:35-06:35 x1 heard  mcl1 Greet sp:Kan ad:Alta c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:35-06:35 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Alta | n2 En Kan",
+    "  (info) sight 06:33-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Alta | n2 En Kan | n3 En Garr house",
+    "  (info) sight 07:17-07:18 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Alta | n2 En Heta",
+    "  (info) deed 07:23-07:23 x1 did  mcl1 Assert sp:Alta ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Alta | n2 En Jorl Forge | n3 Nu 60",
+    "  (info) sight 07:53-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Alta | n2 En Kas | n3 En Jorl Forge"
+   ]
+  },
+  {
+   "i": 8,
+   "cmd": "/mem Alta",
+   "fields": [],
+   "lines_a": [
+    "  (info) move 06:35-06:35 x1 heard  mcl1 Greet sp:Kan ad:Alta c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:35-06:35 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Alta | n2 En Kan",
+    "  (info) sight 06:33-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Alta | n2 En Kan | n3 En Garr house",
+    "  (info) sight 07:17-07:18 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Alta | n2 En Heta",
+    "  (info) deed 07:23-07:23 x1 did  mcl1 Assert sp:Alta ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Alta | n2 En Jorl Forge | n3 Nu 60",
+    "  (info) sight 07:53-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Alta | n2 En Kas | n3 En Jorl Forge"
+   ],
+   "lines_b": [
+    "  (info) talk 07:19-07:19 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Yora | n2 En Fas",
+    "  (info) move 07:19-07:19 x1 heard  mcl1 Greet sp:Fas ad:Yora c:Sure s:None | n0 En unknown",
+    "  (info) sight 07:17-07:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Yora | n2 En Fas | n3 En Harlley house",
+    "  (info) sight 07:17-07:36 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Yora | n2 En Bedre | n3 En Harlley house",
+    "  (info) sight 08:11-08:12 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Yora | n2 En Elna",
+    "  (info) deed 08:31-08:31 x1 did  mcl1 Assert sp:Yora ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Yora | n2 En Woldley Farm | n3 Nu 60"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

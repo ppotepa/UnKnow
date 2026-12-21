@@ -1,0 +1,73 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /add farmer at 4
+> /inject trust keeper smith 40
+  (info) trust adjusted
+> /knows "The keeper usually sells bread." from smith
+  (info) kept: refused: name
+> /mem
+  (info) sight 07:17-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Kana
+  (info) sight 07:20-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Yodre
+  (info) deed 07:21-07:21 x1 did  mcl1 Assert sp:Wina ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Wina | n2 En Sarner Goods | n3 Nu 60
+  (info) talk 07:52-07:52 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Wina | n2 En Wis
+  (info) move 07:52-07:52 x1 heard  mcl1 Greet sp:Wis ad:Wina c:Sure s:None | n0 En unknown
+  (info) sight 07:50-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Wis | n3 En Sarner Goods
+  (info) sight 07:56-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Sara | n3 En Sarner Goods
+  (info) sight 07:57-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Kana | n3 En Sarner Goods
+> /who
+  (info) person: Wina Drayley id 27 trade keeper age 47
+  (info) temperament: openness 94 discipline 72 sociability 42 warmth 45 neuroticism 29 (percent)
+  (info) character: curiosity 58, patience 92, risk 45, honesty 25, empathy 79, ambition 35, loyalty 35, suspicion 56, independence 54, gossip 58, need for control 29
+  (info) mood: anxiety 19 irritability 29 suspicion 20 (percent)
+  (info) home: Drayley house (Home); work: Sarner Goods (Store)
+  (info) needs: hunger 17 (0 fed, 100 starving)
+  (info) carries: nothing; coins 37
+  (info) relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -2 trust 47; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15
+  (info) beliefs: 195 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 94%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(20)), patient: Person(PersonId(27)), thing: Item(5), place: At(PlaceId(5)), time: Day(7), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(7)), thing: Item(8), place: At(PlaceId(3)), time: Day(40), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(12)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(6)), time: Day(58), mode: Fact } at 57%; Frame { verb: Owe, agent: Person(PersonId(27)), patient: Person(PersonId(14)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 65%
+  (info) places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  (info) of the player: familiarity 0 liking 0 trust 0
+  (info) standing by: Alta Garr (smith)
+  (info) standing by: Yora Harlley (farmer)
+> Do you sell bread?
+Wina: I've no bread for sale.
+> What happened?
+Wina: I don't know.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What happened?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice: direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 42, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: a0323be3ceabec3b
+  deeds: none
+  open_question: none
+  delivered_parts: 65:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

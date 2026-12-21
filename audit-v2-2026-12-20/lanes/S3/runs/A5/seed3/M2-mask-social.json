@@ -1,0 +1,38 @@
+{
+ "label": "M2-mask-social",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "955c80892685c747a979643dccbb7ffde3823d3f791c9cb3f0afe452bfe96fb3",
+ "b_script_sha256": "52dd300bedb4a3b7e35e523cc9fa45a8e197442d2bbb5905b7d291109a8c624d",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  3.8,
+  3.6
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject mask Social"
+ ],
+ "aligned": true,
+ "n_blocks_a": 9,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 8,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [],
+  "lines_b": []
+ },
+ "diffs": [
+  {
+   "i": 8,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [],
+   "lines_b": []
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

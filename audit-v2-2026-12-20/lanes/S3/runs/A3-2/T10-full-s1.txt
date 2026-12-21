@@ -1,0 +1,144 @@
+> /seed 1
+> /profile full
+> Can I buy flour?
+Wina: I don't have flour.
+> /why
+  read: Request, confidence 92
+  heard_text: Can I buy flour?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Flour
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Flour
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Flour
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Flour
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Flour
+  worded_text: I don't have flour.
+  input_fingerprint: 4eab89a9e27740b2
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Flour
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Flour
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have flour.
+> /parse Can I buy flour?
+  (info) Can: MOD NAME
+  (info) I: PRON
+  (info) buy: V
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: modal-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Flour
+> Can I buy wood?
+Wina: I don't have timber.
+> /why
+  read: Request, confidence 92
+  heard_text: Can I buy wood?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Wood
+  choice: direct, Ordinary, graph -, anchor NoStock { item: Flour, lied: false }, attention 42, gap None, prior question Some(8194790775406987189), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Wood
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Wood
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  worded_text: I don't have timber.
+  input_fingerprint: bef5e27934a31357
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Wood
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have timber.
+> /parse Can I buy wood?
+  (info) Can: MOD NAME
+  (info) I: PRON
+  (info) buy: V
+  (info) wood: N N
+  (info) ?: END
+  (info) construction: modal-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Wood
+> Flour.
+Wina: I see.
+> /why
+  read: Assert, confidence 60
+  heard_text: Flour.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  choice: direct, Ordinary, graph nominal-fragment, anchor NoStock { item: Wood, lied: false }, attention 49, gap None, prior question Some(8790314387446331340), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  choice_schema: 1
+  turn_graph: nominal-fragment
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 5a6a49fb28080334
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: nominal-fragment
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse Flour.
+  (info) Flour: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: nominal-fragment Nominal(Flour) fragment=0..1 item=0..1

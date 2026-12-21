@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Pleased to meet you, I'm Tom.
+  (info) Pleased: V V NAME
+  (info) to: PREP
+  (info) meet: V
+  (info) you: PRON
+  (info) I: PRON
+  (info) am: COP
+  (info) Tom: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Pleased to meet you, I'm Tom.
+Wina: Hello.
+> /why
+  read: Greet, confidence 92
+  heard_text: Pleased to meet you, I'm Tom.
+  reader: legacy
+  chosen: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (8, 10), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Hello.
+  input_fingerprint: 94826718bb523b95
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Greet None
+  stage.text: Hello.

@@ -1,0 +1,55 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse If I quarrel, would you know?
+  (info) If: NAME
+  (info) I: PRON
+  (info) quarrel: V
+  (info) would: MOD
+  (info) you: PRON
+  (info) know: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> If I quarrel, would you know?
+Cara: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: If I quarrel, would you know?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 46, gap Some(Trouble { kind: Unexpected { span: (3, 4), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 | n1 En speaker | n2 En unknown // mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 674e835223d962ec
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

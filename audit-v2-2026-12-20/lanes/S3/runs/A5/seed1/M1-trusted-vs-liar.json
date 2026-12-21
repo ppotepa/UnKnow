@@ -1,0 +1,140 @@
+{
+ "label": "M1-trusted-vs-liar",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "f3f9fbae9fd733856ff244ff3f6684710840957fc5eeca39c4f755e5bac28213",
+ "b_script_sha256": "85cbbd255681715b14f7a70fb4964e90d8ca543acf0cebe288803a8c8176d55d",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  1.1,
+  1.2
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject liar smith keeper"
+ ],
+ "aligned": false,
+ "n_blocks_a": 9,
+ "n_diff_blocks": 4,
+ "first_diff": {
+  "i": 4,
+  "cmd": "/inject trust keeper smith 40",
+  "fields": [],
+  "lines_a": [
+   "  (info) trust adjusted"
+  ],
+  "lines_b": [
+   "  (info) kept: refused: concept"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 4,
+   "cmd": "/inject trust keeper smith 40",
+   "fields": [],
+   "lines_a": [
+    "  (info) trust adjusted"
+   ],
+   "lines_b": [
+    "  (info) kept: refused: concept"
+   ]
+  },
+  {
+   "i": 5,
+   "cmd": "/knows \"The mill is closed.\" from smith",
+   "fields": [],
+   "lines_a": [
+    "  (info) kept: refused: concept"
+   ],
+   "lines_b": [
+    "  (info) sight 07:17-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Kana",
+    "  (info) sight 07:20-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Yodre",
+    "  (info) deed 07:21-07:21 x1 did  mcl1 Assert sp:Wina ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Wina | n2 En Sarner Goods | n3 Nu 60",
+    "  (info) talk 07:52-07:52 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Wina | n2 En Wis",
+    "  (info) move 07:52-07:52 x1 heard  mcl1 Greet sp:Wis ad:Wina c:Sure s:None | n0 En unknown",
+    "  (info) sight 07:50-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Wis | n3 En Sarner Goods"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "/mem",
+   "fields": [],
+   "lines_a": [
+    "  (info) sight 07:17-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Kana",
+    "  (info) sight 07:20-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Yodre",
+    "  (info) deed 07:21-07:21 x1 did  mcl1 Assert sp:Wina ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Wina | n2 En Sarner Goods | n3 Nu 60",
+    "  (info) talk 07:52-07:52 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Wina | n2 En Wis",
+    "  (info) move 07:52-07:52 x1 heard  mcl1 Greet sp:Wis ad:Wina c:Sure s:None | n0 En unknown",
+    "  (info) sight 07:50-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Wis | n3 En Sarner Goods"
+   ],
+   "lines_b": [
+    "Wina: I don't know."
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "What happened?",
+   "fields": [
+    "change",
+    "child_spans",
+    "choice",
+    "choice_schema",
+    "chosen",
+    "composition",
+    "counterpart",
+    "decision_meaning",
+    "deeds",
+    "delivered_parts",
+    "earlier",
+    "families",
+    "focus",
+    "heard_text",
+    "input_fingerprint",
+    "kept",
+    "listening",
+    "obligations",
+    "open_question",
+    "read",
+    "reader",
+    "reply",
+    "stage.construction",
+    "stage.dialogue",
+    "stage.intention",
+    "stage.message",
+    "stage.plan",
+    "stage.read",
+    "stage.source",
+    "stage.text",
+    "thread",
+    "turn_graph",
+    "turns",
+    "unknown",
+    "verdict",
+    "worded_text"
+   ],
+   "a": {
+    "change": null,
+    "child_spans": null,
+    "choice": null,
+    "choice_schema": null,
+    "chosen": null,
+    "composition": null,
+    "counterpart": null,
+    "decision_meaning": null
+   },
+   "b": {
+    "change": "none",
+    "child_spans": "none",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "choice_schema": "1",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "composition": "none",
+    "counterpart": "none",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown"
+   }
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

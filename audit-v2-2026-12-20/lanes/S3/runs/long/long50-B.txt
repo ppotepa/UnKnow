@@ -1,0 +1,150 @@
+> /seed 1
+> /profile full
+> /add smith at 3
+> /time 09:30
+> What are you going to do today?
+Wina: Sorry, what do you mean?
+> What do you need to do that?
+Wina: Which one?
+> Will you need your hammer?
+Wina: Ask the smith.
+> Can I borrow it later?
+Wina: I don't have hammers.
+> Do you know if I have a hammer?
+Wina: I told you already: I don't have hammers.
+> /wait next day
+Wina: Anyway, which one?
+Alta: Well?
+Alta: Never mind.
+Wina: Well?
+Wina: Never mind.
+Kana: Sleep, you said?
+Alta: Well?
+Alta: Never mind.
+Wis: Hey, Wina Drayley!
+Wina: Hello.
+Wis: Hello, Kana Brantham!
+Sara: Hey, Wis Dray!
+  (info) waited next day; now d2 09:30
+> Did you do what you planned yesterday?
+Wina: Sorry, what do you mean?
+> Where did you go yesterday?
+Wina: I don't know.
+> What was the first thing you did?
+Wina: Sorry, what do you mean?
+> I remember we talked about a hammer.
+Wina: I see.
+> Did you actually lend it to me?
+Wina: No, I don't think so.
+> Did I say I would bring it back?
+Wina: Sorry, what do you mean?
+> When, if you remember?
+Wina: Which part?
+> Before we go on, how are you today?
+Wina: I lost you there.
+> Now back to yesterday.
+Wina: I see.
+> Who else was there?
+Wina: What?
+> Were you there yourself?
+Wina: I see.
+> Can you tell me exactly where it happened?
+Wina: Ask the smith.
+Wina: I am busy right now.
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+Wina: Another time, perhaps.
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Kana: Welcome back, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d3 09:30
+> Is it late?
+Wina: It isn't late.
+> What day is it?
+Wina: It is Sunday, the 7th day of autumn.
+> Where did you work today?
+Wina: Well, I work at Sarner Goods.
+> Did you see me this evening?
+Wina: No, I don't think so.
+> Did I ask you the time just now?
+Wina: I don't remember that.
+> /wait 12m
+  (info) waited 12m; now d3 09:42
+> What day is it now?
+Wina: As I told you, it is Sunday, the 7th day of autumn.
+> Did we talk yesterday?
+Wina: Yes, yesterday morning.
+> What did we talk about?
+Wina: Yes, a moment ago.
+> Did you go home after work?
+Wina: I see.
+> Where is your home?
+Wina: I live at Drayley house.
+> Did you get there before midnight?
+Wina: Sorry, what do you mean?
+> Were you still there this morning?
+Wina: I don't know.
+> Before we go on, how are you today?
+Wina: Sorry, what do you mean?
+Wina: I should get back to work.
+> Now back to yesterday.
+  (info) no reply
+> Who else was there?
+  (info) no reply
+> Were you there yourself?
+  (info) no reply
+> Can you tell me exactly where it happened?
+Wina: Another time, perhaps.
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+  (info) no reply
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Yodre: Hello.
+Alta: Well?
+Alta: Never mind.
+Wis: Nice to see you again, Wina Drayley.
+Wina: Hello, you said?
+Wis: Good to see you again, Kana Brantham.
+  (info) waited next day; now d4 09:30
+> Good morning.
+Wina: Welcome back.
+> Did you sell any bread this morning?
+Wina: No, I don't think so.
+> Have you any bread for sale now?
+Wina: What do you mean, sale?
+> What do you charge for one loaf?
+Wina: What do you mean, charge?
+> I'll take one loaf.
+Wina: Well, I don't have bread.
+> Did I buy anything just now?
+Wina: Sorry, what do you mean?
+> /wait next day
+Sara: Nice to see you again, Wis Dray.
+Alta: Well?
+Alta: Never mind.
+Sara: Hello.
+Wis: Hi.
+Wina: Good to see you again, Alta Garr.
+Fana: Hello.
+  (info) waited next day; now d5 09:30
+> What did you do yesterday?
+Wina: I went to Sarner Goods yesterday. I talked to Alta Garr yesterday. I talked to you about bread yesterday.
+> Did you sell me a loaf yesterday?
+Wina: No, I don't think so.
+> Did we talk about wheat too?
+Wina: Well, I don't know.
+> What did you say about the price?
+Wina: Just so you know, I am not sure.

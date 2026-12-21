@@ -1,0 +1,8 @@
+> Did the miller buy the flour for two coins?
+  reply: What do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 amount:n3 t:past | n1 En D Person given | n2 En D Flour given | n3 Nu 2c
+> The bread, for two coins.
+  reply: Say it another way?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Bread given | n3 Nu 2c

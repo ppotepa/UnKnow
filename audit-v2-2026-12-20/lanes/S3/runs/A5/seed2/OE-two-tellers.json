@@ -1,0 +1,24 @@
+{
+ "label": "OE-two-tellers",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "9a944a1f2ce2c1a4af9aa751340ae9c81fcac9553f8ffb52aa07e21e708c1de5",
+ "b_script_sha256": "fcad402f5ef08d31bb845832bddbc807e2250f0d169d5f99818b156b63de29fc",
+ "exit_a": 0,
+ "exit_b": 1,
+ "wall_s": [
+  3.6,
+  3.7
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/knows \"There is no bread in the town.\" from keeper"
+ ],
+ "aligned": true,
+ "n_blocks_a": 11,
+ "n_diff_blocks": 0,
+ "first_diff": null,
+ "diffs": [],
+ "verdict_hint": "identical outputs on shared commands"
+}

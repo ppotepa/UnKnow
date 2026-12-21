@@ -1,0 +1,72 @@
+{
+ "label": "M5-say-vs-whisper",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "5c65dff16f5f5d0d0c4e51c5b1e3363ad71838e4f63fd3aa9d37d407b95ff398",
+ "b_script_sha256": "d081eebbf2e9bd530955dd7e5835aa62a2ac389de01d290b11e8792dc8e76936",
+ "exit_a": 1,
+ "exit_b": 1,
+ "wall_s": [
+  0.9,
+  1.2
+ ],
+ "control_identical": true,
+ "exit_a2": 1,
+ "commands_only_in_b": [
+  "/whisper The baker is stealing flour."
+ ],
+ "aligned": false,
+ "n_blocks_a": 7,
+ "n_diff_blocks": 2,
+ "first_diff": {
+  "i": 4,
+  "cmd": "The baker is stealing flour.",
+  "fields": [],
+  "lines_a": [
+   "Cara: I see."
+  ],
+  "lines_b": [
+   "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+   "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+   "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+   "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+   "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods",
+   "  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Cara | n2 En P30 | n3 En D Flour"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 4,
+   "cmd": "The baker is stealing flour.",
+   "fields": [],
+   "lines_a": [
+    "Cara: I see."
+   ],
+   "lines_b": [
+    "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+    "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+    "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+    "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+    "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods",
+    "  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Cara | n2 En P30 | n3 En D Flour"
+   ]
+  },
+  {
+   "i": 5,
+   "cmd": "/mem",
+   "fields": [],
+   "lines_a": [
+    "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+    "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+    "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+    "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+    "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods",
+    "  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Cara | n2 En P30 | n3 En D Flour"
+   ],
+   "lines_b": [
+    "error: nobody is named \"smith\""
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

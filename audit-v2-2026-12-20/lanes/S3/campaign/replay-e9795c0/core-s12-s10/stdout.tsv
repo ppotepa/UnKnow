@@ -1,0 +1,621 @@
+hello	1
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Lelin Brantley id 0 trade farmer age 58
+info	temperament: openness 47 discipline 41 sociability 87 warmth 90 neuroticism 57 (percent)
+info	character: curiosity 19, patience 59, risk 31, honesty 44, empathy 69, ambition 65, loyalty 41, suspicion 38, independence 92, gossip 57, need for control 50
+info	mood: anxiety 22 irritability 21 suspicion 20 (percent)
+info	home: Brantley house (Home); work: Brant Farm (Farm)
+info	needs: hunger 17 (0 fed, 100 starving)
+info	carries: spade x1; coins 16
+info	relations: 18 people known: Wila Brantley (acolyte) familiarity 100 liking 2 trust 58; Win Brantley (farmer) familiarity 100 liking 11 trust 32; Pas Brantley (farmer) familiarity 42 liking 21 trust 41; Kalin Brant (keeper) familiarity 22 liking -4 trust 8; Wis Jorlham (farmer) familiarity 45 liking -61 trust -46; Ledre Harlham (smith) familiarity 50 liking -11 trust 26; Nodre Rusk (smith) familiarity 29 liking -13 trust -30; Jomon Venn (host) familiarity 28 liking -3 trust 3
+info	beliefs: 218 held, first 8: Frame { verb: Attack, agent: Person(PersonId(5)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(21)), time: Day(44), mode: Fact } at 60%; Frame { verb: Attack, agent: Person(PersonId(6)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(22)), time: Day(39), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(29)), thing: None, place: At(PlaceId(4)), time: Day(47), mode: Fact } at 65%; Frame { verb: Steal, agent: Person(PersonId(20)), patient: Person(PersonId(17)), thing: Coins(7), place: At(PlaceId(3)), time: Day(38), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(9)), thing: Item(9), place: At(PlaceId(20)), time: Day(24), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(0)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(20)), time: Day(36), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(28)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(22)), time: Day(37), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(15)), patient: Person(PersonId(0)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Hound (Tavern), Nesk Goods (Store), Shrine of Ishis (Shrine), Quill Forge (Workshop), Lornley Joinery (Workshop), Brantley house (Home), Brant house (Home), Jorlham house (Home), Harlham house (Home), Rusk house (Home), Venn house (Home), Drayham house (Home), Tarnley house (Home), Venner house (Home), Yarrer house (Home), Kell house (Home), Haskham house (Home), Woldley Farm (Farm), Brant Farm (Farm), Dray Farm (Farm), Lorn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	f8a7403539864af0
+why	town_hash	4b110ffa35b6b8f4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Lelin	Nobody needs help.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	26
+status	focus	Man(nobody)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who needs help?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice	direct, Ordinary, graph -, anchor None, attention 26, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En unknown | n2 En D Help
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En unknown | n2 En D Help
+why	worded_text	Nobody needs help.
+why	input_fingerprint	96a239d4e4b458ea
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En unknown | n2 En D Help
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	26
+why	focus	Man(nobody)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	Nobody needs help.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	26
+status	focus	Man(nobody)
+done
+info	Who: WH NAME
+info	needs: V
+info	help: N N V
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	26
+status	focus	Man(nobody)
+done
+say	Lelin	As I told you, nobody needs help.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(nobody)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Is anyone in trouble?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice	construction, Ordinary, graph need-help, anchor None, attention 29, gap None, prior question Some(10520868863788467866), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice_schema	1
+why	turn_graph	need-help
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En unknown | n2 En D Help
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En unknown | n2 En D Help
+why	worded_text	As I told you, nobody needs help.
+why	input_fingerprint	609a4778e1e31746
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En unknown | n2 En D Help
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Man(nobody)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	need-help
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	Nobody needs help.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(nobody)
+done
+info	Is: COP NAME
+info	anyone: PRON
+info	in: PREP
+info	trouble: N
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En D Trouble
+info	turn: need-help Alias(Help) person=1..2 state=2..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(nobody)
+done
+say	Lelin	I haven't heard of any new trouble.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Help
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Anyone else in trouble?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice	construction, Notice(OtherHelp), graph other-needs, anchor None, attention 29, gap None, prior question Some(10520868863788467866), base -
+why	choice_schema	1
+why	turn_graph	other-needs
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D Trouble q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D Trouble q:New
+why	worded_text	I haven't heard of any new trouble.
+why	input_fingerprint	e1cce1516d8c1c28
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Help
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	other-needs
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Notice(OtherHelp)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard of any new trouble.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Help
+done
+info	Anyone: PRON NAME
+info	else: ADV
+info	in: PREP
+info	trouble: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: other-needs Notice(OtherHelp) other=1..2 state=2..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Help
+done
+say	Lelin	No, thank you. I'm managing.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	27
+status	focus	Help
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you need a hand?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Help
+why	choice	construction, Personal(Help, None), graph ask-personal-help, anchor None, attention 27, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	choice_schema	1
+why	turn_graph	ask-personal-help
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Help
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Help
+why	worded_text	No, thank you. I'm managing.
+why	input_fingerprint	561f14f3aac4dd49
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Help
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-personal-help
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Personal(Help, None)
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	No, thank you. I'm managing.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	27
+status	focus	Help
+done
+info	Do: DO V
+info	you: PRON
+info	need: V
+info	a: DET
+info	hand: V N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-personal-help Personal(Help) agent=1..2 theme=3..5
+info	turn: ask-needed-goods Personal(Help) agent=1..2 goods=3..5 item=4..5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	27
+status	focus	Help
+done
+say	Lelin	I don't know of any jobs right now.
+say	Lelin	I am busy right now.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Any jobs available?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+why	choice	construction, Notice(Jobs), graph job-opening, anchor None, attention 22, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+why	choice_schema	1
+why	turn_graph	job-opening
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+why	worded_text	I don't know of any jobs right now.
+why	input_fingerprint	717da7bc193bcf72
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	job-opening
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+why	stage.intention	none
+why	stage.dialogue	Notice(Jobs)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know of any jobs right now.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Any: DET
+info	jobs: N
+info	available: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: job-opening Notice(Jobs) subject=1..2
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Lelin	Another time, perhaps.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is anyone hiring?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+why	choice	construction, Notice(Hiring), graph hiring, anchor None, attention 32, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	choice_schema	1
+why	turn_graph	hiring
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Another time, perhaps.
+why	input_fingerprint	64d6856462c2862f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	anyone: PRON
+info	hiring: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: hiring Notice(Hiring) agent=1..2
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What exactly do they need?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En D Job given | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap Some(Trouble { kind: Unexpected { span: (13, 15), expected: ["ADJ", "ADV", "COP", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En D Job given | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En D Job given | n2 En asked
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	ee35b1d633603b15
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	exactly: 
+info	do: DO V
+info	they: PRON
+info	need: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	Am I offering to help, or did I say I'd already helped?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_posted
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap Some(Trouble { kind: Unexpected { span: (26, 29), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_posted
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_posted
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	4f1ad1c5c5cab3e8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Am: COP NAME
+info	I: PRON
+info	offering: V
+info	to: PREP
+info	help: N N V
+info	or: 
+info	did: DO V
+info	I: PRON
+info	say: V
+info	I: PRON
+info	would: MOD
+info	already: ADV
+info	helped: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220010
+why	world_hash	f8a7403539864af0
+why	town_hash	c11bbd3b07bfc7a5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

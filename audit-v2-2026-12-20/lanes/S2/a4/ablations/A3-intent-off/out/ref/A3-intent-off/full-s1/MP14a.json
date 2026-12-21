@@ -1,0 +1,194 @@
+{
+ "id": "MP14a",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch intent off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A3-intent-off\\out\\ref\\A3-intent-off\\full-s1\\MP14a.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.88,
+ "script": "MP14a.chat",
+ "transcript": "MP14a.txt",
+ "transcript_sha256": "391c7daf7c9c87ca046916f6f53b23bdc9c084c0152bc212ac4c6fa1da1cb41e",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Do you have flour?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I don't have flour."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Do you have flour?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Flour",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Flour",
+    "worded_text": "I don't have flour.",
+    "input_fingerprint": "ee3c074cacad4ac9",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Flour",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "Have",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=world by=arm",
+    "stage.plan": "Assert Some(Have)",
+    "stage.text": "I don't have flour."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+   "turn_graph": "none",
+   "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Do: DO V",
+     "you: PRON",
+     "have: HAVE V",
+     "flour: N N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "do-question",
+     "verdict": "correct",
+     "message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Flour"
+    },
+    "turn_lines": [
+     "stock-available Goods { action: Available, item: Some(Flour), count: None } goods=3..4 item=3..4"
+    ],
+    "info": [
+     "Do: DO V",
+     "you: PRON",
+     "have: HAVE V",
+     "flour: N N",
+     "?: END",
+     "construction: do-question",
+     "verdict: correct",
+     "message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+     "turn: stock-available Goods { action: Available, item: Some(Flour), count: None } goods=3..4 item=3..4"
+    ]
+   }
+  },
+  {
+   "turn": 2,
+   "input": "Five bags.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Do you mean a gloves?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 60",
+    "heard_text": "Five bags.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:gloves",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:gloves",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "unread",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+    "worded_text": "Do you mean a gloves?",
+    "input_fingerprint": "28143cc72c1c0ea1",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "48",
+    "focus": "Have",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "Do you mean a gloves?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:gloves",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:gloves",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Five: NUM NAME",
+     "bags: N",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "Five: NUM NAME",
+     "bags: N",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

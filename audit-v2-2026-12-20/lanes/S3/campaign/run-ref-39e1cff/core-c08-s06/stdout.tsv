@@ -1,0 +1,648 @@
+hello	1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Ulric Garrley id 29 trade smith age 45
+info	temperament: openness 29 discipline 42 sociability 77 warmth 38 neuroticism 43 (percent)
+info	character: curiosity 63, patience 61, risk 25, honesty 31, empathy 28, ambition 69, loyalty 22, suspicion 30, independence 37, gossip 27, need for control 79
+info	mood: anxiety 22 irritability 21 suspicion 23 (percent)
+info	home: Garrley house (Home); work: Paskley Forge (Workshop)
+info	needs: hunger 13 (0 fed, 100 starving)
+info	carries: hammer x1; coins 35
+info	relations: 7 people known: Tos Lornham (farmer) familiarity 21 liking -18 trust -20; Samon Harl (farmer) familiarity 46 liking 6 trust -5; Jon Hask (farmer) familiarity 18 liking 17 trust 48; Bemon Hask (basketmaker) familiarity 18 liking 23 trust 51; Faric Drayham (host) familiarity 18 liking 1 trust 23; Pala Fennham (warden) familiarity 18 liking 13 trust 29; Wid Woldham (stallkeeper) familiarity 18 liking 6 trust 6
+info	beliefs: 79 held, first 8: Frame { verb: Rescue, agent: Person(PersonId(27)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(2)), time: Day(29), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(9)), patient: Person(PersonId(29)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(15)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(17)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(26)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(9)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 68%; Frame { verb: Exist, agent: Unknown, patient: Unknown, thing: None, place: Unknown, time: Unknown, mode: Fact } at 65%; Frame { verb: Exist, agent: Unknown, patient: Unknown, thing: None, place: Unknown, time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Pale Kettle (Tavern), Haskham Goods (Store), Shrine of Thaur (Shrine), Paskley Forge (Workshop), Cordham Joinery (Workshop), Yarr house (Home), Garrham house (Home), Wold house (Home), Jorlham house (Home), Lornham house (Home), Harl house (Home), Fenn house (Home), Hask house (Home), Paskley house (Home), Fenner house (Home), Drayham house (Home), Fennham house (Home), Woldham house (Home), Garrley house (Home), Hask Farm (Farm), Sarnham Farm (Farm), Jorlley Farm (Farm), Marlham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	2b728ae7a1496d11
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Ulric	I don't sell the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	78
+status	focus	Sell
+done
+why	read	AskIf, confidence 92
+why	heard_text	Do you sell hammers?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+why	choice	direct, Ordinary, graph -, anchor None, attention 78, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+why	worded_text	I don't sell the hammer.
+why	input_fingerprint	48a349a12b4e05e0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	58:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	78
+why	focus	Sell
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I don't sell the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	78
+status	focus	Sell
+done
+info	Do: DO V
+info	you: PRON
+info	sell: V
+info	hammers: N V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	78
+status	focus	Sell
+done
+say	Ulric	As I told you, I don't sell the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	79
+status	focus	Sell
+done
+why	read	AskWh(HowMuch), confidence 80
+why	heard_text	What would a hammer cost?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Hammer given | n2 En asked
+why	choice	construction, Ordinary, graph ask-price, anchor None, attention 79, gap None, prior question Some(18237690543303386639), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Hammer given | n2 En asked
+why	choice_schema	1
+why	turn_graph	ask-price
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+why	worded_text	As I told you, I don't sell the hammer.
+why	input_fingerprint	492ce90bbe7a69fe
+why	deeds	none
+why	open_question	none
+why	delivered_parts	60:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	79
+why	focus	Sell
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-price
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Hammer given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I don't sell the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	79
+status	focus	Sell
+done
+info	What: WH NAME
+info	would: MOD
+info	a: DET
+info	hammer: N V
+info	cost: V V V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: conditional-price Goods { action: Price, item: Some(Hammer), count: None } goods=2..4 item=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	79
+status	focus	Sell
+done
+say	Ulric	I won't lend you the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	76
+status	focus	Lend
+done
+why	read	Request, confidence 80
+why	heard_text	Can I use yours instead?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+why	choice	construction, Ordinary, graph ask-personal-use, anchor None, attention 76, gap None, prior question Some(4838933419734394615), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	choice_schema	1
+why	turn_graph	ask-personal-use
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	I won't lend you the hammer.
+why	input_fingerprint	03b2c402b672970b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	76
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-personal-use
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	76
+status	focus	Lend
+done
+info	Can: MOD NAME
+info	I: PRON
+info	use: V
+info	yours: PRON
+info	instead: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-personal-use Goods { action: Borrow { yours: true }, item: None, count: None } owner=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	76
+status	focus	Lend
+done
+say	Ulric	As I told you, I won't lend you the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	72
+status	focus	Lend
+done
+why	read	Request, confidence 80
+why	heard_text	I can give it back tomorrow.
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 until:n4 | n1 En speaker | n2 En D Hammer given | n3 En addressee | n4 En D Tomorrow
+why	choice	construction, Ordinary, graph return-date, anchor Loan { item: Hammer, ground: Trust }, attention 72, gap None, prior question Some(13011632256981919677), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:debt
+why	choice_schema	1
+why	turn_graph	return-date
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:debt
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	As I told you, I won't lend you the hammer.
+why	input_fingerprint	a9e9150af2fb4ee1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	64:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	72
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	return-date
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 until:n4 | n1 En speaker | n2 En D Hammer given | n3 En addressee | n4 En D Tomorrow
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	72
+status	focus	Lend
+done
+info	I: PRON
+info	can: MOD
+info	give: V
+info	it: PRON
+info	back: ADV N
+info	tomorrow: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: return-date Goods { action: ShortLoan, item: None, count: None } commitment=0..5 time=5..6
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	72
+status	focus	Lend
+done
+say	Ulric	I use the hammer for work.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	49
+status	focus	Thing
+done
+why	read	AskWh(What), confidence 60
+why	heard_text	What do you need it for?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T36 | n3 En asked
+why	choice	construction, Personal(Purpose, Some(Hammer)), graph ask-about-tool, anchor Loan { item: Hammer, ground: Trust }, attention 49, gap None, prior question Some(6097615525245215440), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T36 | n3 En asked
+why	choice_schema	1
+why	turn_graph	ask-about-tool
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T36 | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer given
+why	worded_text	I use the hammer for work.
+why	input_fingerprint	aa9e608da18bacdd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	49
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-about-tool
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T36 | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Personal(Purpose, Some(Hammer))
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Use)
+why	stage.text	I use the hammer for work.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	49
+status	focus	Thing
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	need: V
+info	it: PRON
+info	for: PREP
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En unknown | n3 En asked
+info	turn: ask-about-tool Personal(Purpose) agent=2..3 theme=4..5
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	49
+status	focus	Thing
+done
+say	Ulric	I don't remember that.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+why	read	Clarify, confidence 80
+why	heard_text	What did I ask to borrow?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	unresolved speech event, UnresolvedRecall, graph -, anchor None, attention 38, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't remember that.
+why	input_fingerprint	ffdbaf16fb0f151a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	UnresolvedRecall
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't remember that.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	ask: V
+info	to: PREP
+info	borrow: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+say	Ulric	What?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	29
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I end up buying the hammer?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (6, 9), expected: ["ADV", "V(base)"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	end up
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	840b5ff4ebbe4220
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	29
+status	focus	Thing
+done
+info	Did: DO V NAME
+info	I: PRON
+info	end: N
+info	up: 
+info	buying: V
+info	the: DET
+info	hammer: N V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	29
+status	focus	Thing
+done
+say	Ulric	Which word?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	29
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Do you have one you can spare?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 29, gap Some(Trouble { kind: Unexpected { span: (20, 23), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which word?
+why	input_fingerprint	3f14f4d72ab0d3dd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which word?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	29
+status	focus	Thing
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	one: NUM
+info	you: PRON
+info	can: MOD
+info	spare: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	29
+status	focus	Thing
+done
+why	tick	5220028
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	8880bb394be13bdb
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulric Garrley, smith
+status	thread	open
+status	listening	29
+status	focus	Thing
+done

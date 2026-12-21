@@ -1,0 +1,8 @@
+> Could I buy the bread from you if you had any?
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: none
+> The bread, for two coins.
+  reply: Say it another way?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Bread given | n3 Nu 2c

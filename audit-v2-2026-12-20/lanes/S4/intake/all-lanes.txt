@@ -1,0 +1,11 @@
+# Intake check
+
+## S1: 125 records, 0 with problems
+
+## S2: 4259 records, 0 with problems
+
+## S3: 117 records, 0 with problems
+
+## S4: 1525 records, 0 with problems
+
+TOTAL records with problems: 0 of 6026

@@ -1,0 +1,42 @@
+{
+ "label": "M2-mask-social-seed9",
+ "kind": "dev-smoke",
+ "engine_sha256": "07ecf55c4a415bc0c17a965527ae126295072b02416b73d9c19eaa8f0c4cd973",
+ "a_script_sha256": "916bf24ed4d82e25cdfa256298dd9351c42e81629493cc987c6a0c155463f3e3",
+ "b_script_sha256": "e1239516ee26671189e771251e0da212253e8f56e4f04cec4b6a39a837d65b21",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  18.2,
+  17.4
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject mask Social"
+ ],
+ "aligned": true,
+ "n_blocks_a": 9,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 8,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Vala: I don't have timber."
+  ],
+  "lines_b": []
+ },
+ "diffs": [
+  {
+   "i": 8,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Vala: I don't have timber."
+   ],
+   "lines_b": []
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

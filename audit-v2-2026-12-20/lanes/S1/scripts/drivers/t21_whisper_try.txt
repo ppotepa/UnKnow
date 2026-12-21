@@ -1,0 +1,4 @@
+grant meat
+whisper "a middle-aged grey-haired stranger in yellow" "Do you want the meat?"
+wait reply secs=20
+state

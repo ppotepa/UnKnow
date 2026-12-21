@@ -1,0 +1,2 @@
+A02 before: scripts/ has no line counter; gate.ps1 and validate-refactor.ps1 do not check line counts (rg 'lines|600' shows none).
+scripts/gate.ps1:99:    # The 600-line rule, report only for now: its summary lines are shown, a violation does not fail the gate yet.

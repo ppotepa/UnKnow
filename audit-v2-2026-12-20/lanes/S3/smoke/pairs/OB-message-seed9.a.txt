@@ -1,0 +1,85 @@
+> /seed 9
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /hunger 95
+  (info) hunger set
+> /chainwatch
+  (info) chainwatch day 60 stores 137
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 0
+  (info) last -
+> /wait next day
+Ris: Well?
+Ris: Never mind.
+Rin: Well?
+Rin: Never mind.
+Savin: Well?
+Savin: Never mind.
+Gara: Well?
+Gara: Never mind.
+Cata: Well?
+Cata: Never mind.
+Alta: Never mind.
+Ulra: The two loaves cost 3 coins.
+Alta: Yes, of course.
+Ulra: Here you are.
+Ulra: You are very welcome.
+Ulra: Well?
+Ulra: Never mind.
+Wira: Hm, I don't have bread.
+Ris: Well?
+Ris: Never mind.
+Ris: I don't have wood.
+Vala: I don't have timber.
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch day 61 stores 137
+  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 2
+  (info) last LEADER day:61 holder:8 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Wilin: Hello.
+Ris: Well?
+Ris: Never mind.
+Alvin: Welcome back, Alta Haskley.
+Alvin: Good to see you again, Ord Haskley.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch day 62 stores 137
+  (info) believed food Some(Belief { value: 100, confidence: 45, evidence: Told, age: 2 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 75, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 3
+  (info) last LEADER day:62 holder:8 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Wilin: Welcome back, Alvin Fenn.
+Ris: Well?
+Ris: Never mind.
+Ord: Good to see you again, Alta Haskley.
+Gara: Hello.
+  (info) waited next day; now d4 10:00
+> /chainwatch
+  (info) chainwatch day 63 stores 137
+  (info) believed food Some(Belief { value: 100, confidence: 35, evidence: Told, age: 3 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 4
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(8), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }
+  (info) last LEADER day:63 holder:8 kind:neurotic tasks:1 open:1 taken:0 done:0 stores:17 tax:0 carried:0

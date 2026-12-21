@@ -1,0 +1,300 @@
+> /cast keeper
+> Hello there, friend.
+Wina: Hello.
+> /why
+  read: Greet, confidence 80
+  heard_text: Hello there, friend.
+  reader: turn
+  chosen: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph greet, anchor None, attention 44, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: greet
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Hello.
+  input_fingerprint: 4a96a17d22760076
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: greet
+  stage.message: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Greet None
+  stage.text: Hello.
+  chosen_moves: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Hello there, friend.
+  (info) Hello: NAME
+  (info) there: THERE ADV
+  (info) friend: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: greeting Courtesy(Greet) opening=0..2 listener=2..3
+> Who are you?
+Wina: I am a shopkeeper. My name is Wina Drayley.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Who are you?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: owing=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  worded_text: I am a shopkeeper. My name is Wina Drayley.
+  input_fingerprint: 995507f56cd48647
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper | 64:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Man(Wina Drayley)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I am a shopkeeper. My name is Wina Drayley.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse Who are you?
+  (info) Who: WH NAME
+  (info) are: COP
+  (info) you: PRON
+  (info) ?: END
+  (info) construction: wh-copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En addressee
+> And your name?
+Wina: Well, my name is Wina Drayley.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: And your name?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: construction, Ordinary, graph another-name, anchor None, attention 39, gap None, prior question Some(2099066319802985471), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: another-name
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: owing=declined
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  worded_text: Well, my name is Wina Drayley.
+  input_fingerprint: 467fbca56230f8f1
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Man(Wina Drayley)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: another-name
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Name)
+  stage.text: Well, my name is Wina Drayley.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse And your name?
+  (info) And: NAME
+  (info) your: POSS
+  (info) name: N V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: another-name Alias(Detail(Name)) link=0..1 topic=2..3
+> What do you do?
+Wina: I am a shopkeeper.
+> /why
+  read: AskWh(What), confidence 90
+  heard_text: What do you do?
+  reader: turn
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question Some(2099066319802985471), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  worded_text: I am a shopkeeper.
+  input_fingerprint: f1d59b8669d928ff
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Keeper
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I am a shopkeeper.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse What do you do?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) do: DO V
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+> Who works here?
+Wina: I work at Sarner Goods.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Who works here?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L3
+  choice: direct, Ordinary, graph -, anchor None, attention 35, gap None, prior question Some(16047553686164340019), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L3
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L3
+  families: common=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  worded_text: I work at Sarner Goods.
+  input_fingerprint: cda439ec82b45b6e
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 35
+  focus: Place(Sarner Goods)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L3
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: I work at Sarner Goods.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L3
+  limit: none
+> /parse Who works here?
+  (info) Who: WH NAME
+  (info) works: V
+  (info) here: THERE ADV
+  (info) ?: END
+  (info) construction: subject-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En unknown
+> Is that your trade?
+Wina: I told you already: I am a shopkeeper.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: Is that your trade?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: construction, Ordinary, graph trade-check, anchor Address(Work), attention 35, gap None, prior question Some(2103890485281341024), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En name:0 | n2 En unknown | names Sarner Goods
+  choice_schema: 1
+  turn_graph: trade-check
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En name:0 | n2 En unknown | names Sarner Goods
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  worded_text: I told you already: I am a shopkeeper.
+  input_fingerprint: d3307dafe9ea3a0d
+  deeds: none
+  open_question: none
+  delivered_parts: 72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 35
+  focus: Keeper
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: trade-check
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I am a shopkeeper.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En name:0 | n2 En unknown | names Sarner Goods
+  limit: none
+> /parse Is that your trade?
+  (info) Is: COP NAME
+  (info) that: PRON DET
+  (info) your: POSS
+  (info) trade: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: trade-check Alias(Detail(Profession)) 

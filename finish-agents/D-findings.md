@@ -1,0 +1,45 @@
+# D-findings (faza D-static, tylko czytanie; worktree E:\Git\uknown-lingua-wt\p38, 0dd2057)
+
+Bez kompilacji, bez slotu, bez zmian w kodzie. Sciezki wzgledne do crates\.
+
+## 1. Wycofanie rodzin do Legacy
+- PASS (rodziny pytane zdarzeniem): town\src\answers\families.rs:354-361 - w Legacy `continue`, nikt nie jest pytany; `run` nie wolany. Trace tylko gdy `is_mine`.
+- PASS (wejscia przez forme/supozycje): families.rs:306-311 `choose` w Legacy zwraca None bez wolania odpowiedzi; uzyte w reply.rs:919 (Sources), :1262 (Family), :1324 i :1581 (Exchange), families.rs:349 (Ways supposition).
+- PASS (domyslne): modes.rs:82-86 Default = SELECTED; modes.rs:101-117 parse; command.rs:146 + :268 wiaza `/families` do FamilyModes::parse.
+- PASS (brak spadku na lagodniejsza galaz dla pytan Family): reply.rs:935-941 - dla trybu != Selected idzie stara trasa z `Modes::LEGACY`, ale wynik filtrowany: bez czynu (`deed().is_none()`) i tylko Assert/Clarify/Refuse; nieznane slowa -> Clarify (reply.rs:933).
+- FAIL/RYZYKO (zasada masterplan 11.1): (a) reply.rs:1588-1591 - w Exchange=Legacy/Observe po `choose` kod PRZECHODZI do starej sciezki `match utt.act` (reply.rs:1599-1605: `bid_for` -> moze zbudowac czyn Sell/oferte). Filtr z :940 dotyczy tylko galezi `Dialogue::Family`; `Dialogue::AskedToBuy` ma wlasne wejscie (reply.rs:1322-1326, tam Legacy daje DontKnow - OK), ale sciezka zwykla (nieprzypisana do Family) w trybie Legacy dla Exchange nie ma filtra "bez czynu" - jedyna ochrona to speech.rs:2506 (information_only) i guard_sales reply.rs:948. (b) reply.rs:1551 `clear` liczone z `family.is_some()`, wiec w Legacy niepewny odczyt (confidence<50) wpada w stara galaz dalej; bez testu nie da sie wykazac, ze jest ona nie-lagodniejsza. UNKNOWN do potwierdzenia przez B (`/families all=legacy` + linie z W05/W10/W13).
+- UNKNOWN: Truth (reply.rs:910-932) w Legacy daje "DontKnow" (nie wpada do starej); OK, ale nie ma testu.
+
+## 2. Autoryzacja sprzedazy / brak czynow z cytatow i warunkow (dec. 266, 269)
+- town\speech.rs:1521-1523 (nowe miejsce weta, numeracja z R3 przesunieta): weto `information_only = blurred || read_turn(&text, Context::default()).protects_deeds()` ustawiane dla kazdego `visitor`, niezaleznie od profilu (poprawka 33e0fcd). PASS dla "weto zalezne od profilu".
+- FAIL (maly): lingua\src\plan\turn.rs:226-233 `protects_deeds` uzywa `scope > Scope::Asked` - ruchy ze scope `Asked` ("I am asking if ...") NIE chronia, choc doc Scope (turn.rs:16) mowi "Only a Direct move may ever lead to a deed". Dodatkowo `read_turn` z `Context::default()` (speech.rs:1522), nie z `cx` ze :1496 - inny kontekst niz uzyty do planowania (UNKNOWN czy wynik rozni sie).
+- PASS (konserwatywne): weto liczone z dowolnego ruchu najlepszych remisow (turn.rs:231-232) blokuje za duzo, nie za malo; puste `turns` (declined) -> false (zgodne z tabela lingua.md:3137, starszy czytnik wolno).
+- UNKNOWN: speech.rs:2506-2510 blokuje tylko gdy `turn.deed().is_some()` - czyn powstaly poza `Turn::deed()` (np. `earlier` jest pokryte :2507) nie znaleziony statycznie; zadnej innej sciezki nie widze, ale nie ma testu.
+- lingua\english\turns.rs:789-838 (zakres warunkowy przy wariantach): `link_clauses` ustawia Supposed na obu koncach (turns.rs:99-106), warianty biora `stricter(mv.scope, base.scope)` (:813; stricter=max, :91) lub scope bazy (:828). Statycznie PASS dla remisow i alternatyw. UNKNOWN: galaz `questions::read` (:789-805) nadaje `Scope::Direct` bez linkow - czy zdanie warunkowe moze tu trafic (R3-1) wymaga uruchomienia (B: R3-1, R3-2).
+- W15/W16: FAIL (brak): crates\town\tests\ zawiera tylko seed_board.rs; zero trafien `w15|w16`. Rewalidacja przy wykonaniu: speech.rs:3359-3361 `apply(Deed::Sell)` sprawdza `in_stock`, a ledger.sell zwraca Result (niewystarczajace srodki -> false, :3369); wlasciciel/wygasniecie sprawdzane w reply.rs:898 (owner, q.me, in_stock) i view.rs STALE, nie w `apply`. Pelny magazyn odbiorcy: UNKNOWN (nie widac w apply).
+
+## 3. Zrodla/konflikty a uprawnienia imion (dec. 269)
+- PASS (potwierdzone w kodzie): answers\sources.rs:51-53 `teller` -> `disclosed_person`; wszystkie sciezki (:34, :86, :98, :102, :107-112, :128-136, :154-155) przechodza przez `teller`. quarrels.rs:71 (`first`) i :96 (`matter`) tez przez `disclosed_person`. families.rs:229-239 `disclosed_person`: `tr.known` (uprawnienia gosc) AND `nameable` (znajomosc rezydenta, day.rs:177-179). Zalozenie "tr.known == None -> nic nie sledzone -> wolno" jak speech.rs:852.
+- UWAGA: day.rs:177-179 `nameable` sam nie zna uprawnien goscia - ochrona tylko przez wywolujacego (`disclosed_person`); telling.rs:139 i day.rs:155,232 wolaja `nameable` BEZ `tr.known` - UNKNOWN czy to wyciek (poza zakresem punktu; do known limits). news.rs:141 `who` tez nie sprawdza `known`; w sources trafia tylko przez `claim_told` (sources.rs:41) - UNKNOWN.
+- quarrels.rs:47-55 kierunek rol (R3-17): `fits` + symetria tylko dla Quarrel - zgodne z R3, nie ruszac.
+
+## 4. Martwy kod
+- `town\speech\thread.rs`: PASS (usuniete) - pliku nie ma w town\src\speech\ (jest 8 plikow, bez thread.rs); `mod view;` speech.rs:46, brak `mod thread`. Dec. 265 spelniona.
+- `know::deliver_correction` (know\src\withdraw.rs:223) i `track_tellings` (:190): brak wywolujacych w calym repo (grep po *.rs); pole `tellings` hashowane tylko gdy wlaczone (know\lib.rs:169). Usuniecie = zmiana publicznego API crate `know` + hash: PROPOZYCJA "zostaw", uzasadnienie: opt-in niepodlaczone (dec. 266), R3-8 odroczone.
+- `speech\view.rs::view_of` (:135): wolajacy tylko testy :245-348 (`mod view` w speech.rs:46, nie cfg(test)) -> kompilator ostrzega o dead code; PROPOZYCJA: `#[cfg(test)]` na metodzie (rownowaznosc: kompilator + testy), nie usuwac testow.
+- `lingua\english\frame.rs:453 node_of`: zero wolajacych (grep: tylko def.; `node_of_n` osobna funkcja), warning "never used" (VAL check-lingua.log). PROPOZYCJA: usunac (3 linie), dowod = brak wywolan + kompilacja.
+- `lingua\english\recall.rs:1131`: ostrzezenie dotyczy `pub fn read(text:&str)->Option<Reading>` ("never used", check-lingua.log). Wiersze 1120-1144 w pliku to dane testowe z ostrzezenia o numeracji (grep `read(` w pliku: brak wolajacych). PROPOZYCJA: usunac po sprawdzeniu `cargo check` (dowod: kompilator).
+- Pozostale ostrzezenia z logow (A5 `warnings.txt` NIE ISTNIEJE w VAL; uzylem check-*.log/clippy-workspace.log): town: reply.rs:3077 unused imports, admit.rs:334, answer.rs:181, chain.rs:397, said_record.rs:179 (importy w mod tests), answers\day.rs:310 `reply`, answers\people.rs:176/182 `plan`/`assert`, :186 pola, answers\time.rs:107 `thing_arg`, motive.rs:872 TRAIT_BOUND, floor.rs:865, memory.rs:1074, speech.rs:5141 / claims.rs:375 pole `noise`; app-headless dialogs: play.rs:123 `run_script`, gen.rs:127/140 pola. Lista do zawezenia po dostarczeniu `warnings.txt` z A.
+
+## 5. Znane defekty z handoffu
+- chain.rs:359 (`Reply::Accept => {}`): NIE POTWIERDZONE jako defekt - zadanie jest juz Taken przed dekretem: overmind\src\leader.rs:364 i :368 (`self.take(id, who)` w `govern` przed `Decree::Order/Hire`), a chain.rs:266 wybiera ochotnikow tylko `state == Open`. PASS (dla Hire/Order); handoff opisuje zdarzenie przy zmianie miedzy dekretem a odpowiedzia - brak sciezki statycznie. UNKNOWN dla `take` gracza (chain.rs:225-236 `take`: ok, sprawdza Open).
+- Brak zapisu, kto zniwowal: FAIL (potwierdzone) - town\src\living.rs:72-86 `LivingReport` nie ma pola zbioru; `harvest` (living.rs:802-838) zapisuje tylko `idle_for_lack`. Pamiec zdarzen nie dostaje wpisu. (poza reguła selekcji: known limit, chyba ze B/C potwierdzi)
+- `answers\common.rs::deadline` (:137-143): FAIL (potwierdzone) - zdanie `Do`, agent Unknown, thing `The(Thing)`, Must, Future, Sure: "Someone must do the thing on <day>" - zle sformulowane. Naprawa wymaga zmiany realizacji (Say), nie tylko tekstu.
+- Numeracja dni: PASS - konwencja jest wewnetrznie spojna: `Time::Day(n)` = surowy indeks (when.rs:8-9), konwersja +1 na granicy angielskiej (lingua\english\tests.rs:276 `day 5` <-> `Time::Day(4)`; day.rs:462 `Time::Day(1)` <-> "day 2"). Surowy indeks bez konwersji w: when.rs:143 `span`, day.rs:278, hear.rs:388-390, people.rs:337-350, place.rs:220/457, news.rs:158-160 (porownania z indeksem) i news.rs:180 `d+1` (tylko porzadkowanie). Nie znalazlem miejsca, gdzie surowy indeks trafia do tekstu bez konwersji; reply.rs nie uzywa `Time::Day`. UNKNOWN: pelnosc - brak uruchomienia.
+
+## Propozycja napraw wg reguly selekcji
+(a) 3 High R3: 1) turn.rs:233 `> Asked` -> `>= Asked`? (decyzja: czy Asked ma chronic; test w lingua); 2) R3-1 (turns.rs:789-805) tylko jesli B potwierdzi; 3) R3-3 juz PASS - tylko test regresji.
+(b) wg B/C: Exchange=Legacy fall-through (reply.rs:1588-1605) jesli B pokaze czyn; deadline (common.rs:141).
+(c) chain.rs:359 - NIE naprawiac (niepotwierdzone); usunac: frame.rs:453 `node_of`, recall.rs:1131 `read`, nieuzywane importy/funkcje z A5.
+Testy W15/W16 do napisania w crates\town\tests\.
+Known limits (odroczone): deliver_correction/track_tellings (R3-8), harvest bez autora, nameable bez `known` (telling.rs:139, day.rs:155/232), pozostale R3 Medium/Low.

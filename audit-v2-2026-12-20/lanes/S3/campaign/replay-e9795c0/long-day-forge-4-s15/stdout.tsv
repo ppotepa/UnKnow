@@ -1,0 +1,1479 @@
+hello	1
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Illa Pask id 1 trade smith age 44
+info	temperament: openness 84 discipline 72 sociability 44 warmth 51 neuroticism 36 (percent)
+info	character: curiosity 26, patience 22, risk 34, honesty 52, empathy 22, ambition 25, loyalty 62, suspicion 43, independence 59, gossip 12, need for control 79
+info	mood: anxiety 22 irritability 21 suspicion 34 (percent)
+info	home: Pask house (Home); work: Corder Forge (Workshop)
+info	needs: hunger 28 (0 fed, 100 starving)
+info	carries: hammer x1; coins 11
+info	relations: 11 people known: Yodre Pask (carpenter) familiarity 72 liking 27 trust 57; Ulta Quill (farmer) familiarity 42 liking 17 trust 34; Ilric Quill (farmer) familiarity 42 liking 7 trust 10; Fadre Woldham (farmer) familiarity 42 liking 12 trust 45; Wis Woldham (farmer) familiarity 42 liking 4 trust 27; Yon Yarrley (farmer) familiarity 30 liking 1 trust -9; Dan Yarrley (carpenter) familiarity 22 liking 21 trust 42; Daric Tarner (smith) familiarity 91 liking 57 trust 84
+info	beliefs: 158 held, first 8: Frame { verb: Attack, agent: Person(PersonId(22)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(28), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(6)), thing: Item(7), place: At(PlaceId(5)), time: Day(9), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(6)), patient: Person(PersonId(18)), thing: Item(9), place: At(PlaceId(22)), time: Day(48), mode: Fact } at 82%; Frame { verb: Give, agent: Person(PersonId(19)), patient: Person(PersonId(1)), thing: Item(8), place: At(PlaceId(2)), time: Day(8), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(27)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(22)), time: Day(17), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(23)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(0)), time: Day(28), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(1)), thing: Coins(8), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(6)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Ember Hound (Tavern), Hasker Goods (Store), Shrine of Oruur (Shrine), Corder Forge (Workshop), Wold Joinery (Workshop), Pask house (Home), Quill house (Home), Woldham house (Home), Yarr house (Home), Lorner house (Home), Lorn house (Home), Fennham house (Home), Yarrley house (Home), Tarner house (Home), Pasker house (Home), Cord house (Home), Branter house (Home), Keller house (Home), Tarn house (Home), Jorlham Farm (Farm), Paskley Farm (Farm), Pasker Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5211900
+why	world_hash	fe17bac7d0ad391d
+why	town_hash	d9c3d3950e7c72ad
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Illa	Sorry, what do you mean?
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	39
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What are you going to do today?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap Some(Trouble { kind: Unexpected { span: (22, 24), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	5383bafa1226e046
+why	deeds	none
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	39
+status	focus	-
+done
+info	What: WH NAME
+info	are: COP
+info	you: PRON
+info	going: V
+info	to: PREP
+info	do: DO V
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	39
+status	focus	-
+done
+say	Illa	Which one?
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	31
+status	focus	-
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What do you need to do that?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Words, attention 31, gap Some(Trouble { kind: Unexpected { span: (20, 22), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Which one?
+why	input_fingerprint	159acf6c062fbf67
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	31
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Which one?
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	31
+status	focus	-
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	need: V
+info	to: PREP
+info	do: DO V
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	31
+status	focus	-
+done
+say	Illa	I don't know.
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	44
+status	focus	Hammer
+done
+why	read	AskIf, confidence 92
+why	heard_text	Will you need your hammer?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Hammer of:n3 given | n3 En addressee
+why	choice	direct, Ordinary, graph -, anchor Words, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Hammer of:n3 given | n3 En addressee
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Hammer of:n3 given | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know.
+why	input_fingerprint	0ab72e7e4f708bc2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Hammer
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Hammer of:n3 given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	44
+status	focus	Hammer
+done
+info	Will: MOD NAME
+info	you: PRON
+info	need: V
+info	your: POSS
+info	hammer: N V
+info	?: END
+info	construction: modal-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:fut | n1 En addressee | n2 En D Hammer of:n3 given | n3 En addressee
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	44
+status	focus	Hammer
+done
+say	Illa	I won't lend you the hammer.
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	51
+status	focus	Lend
+done
+why	read	Request, confidence 92
+why	heard_text	Can I borrow it later?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 t:fut | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 51, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 t:fut | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 t:fut | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	I won't lend you the hammer.
+why	input_fingerprint	5ad1d9b82d534266
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	51
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 t:fut | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	51
+status	focus	Lend
+done
+info	Can: MOD NAME
+info	I: PRON
+info	borrow: V
+info	it: PRON
+info	later: ADJ
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	51
+status	focus	Lend
+done
+say	Illa	I have two hammers.
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	52
+status	focus	Hammer
+done
+why	read	AskIf, confidence 92
+why	heard_text	Do you know if I have a hammer?
+why	reader	composition
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer
+why	choice	indirect-question, final direct, Ordinary, graph -, anchor Loan { item: Hammer, ground: Trust }, attention 52, gap None, prior question Some(8681952456735916879), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer
+why	choice_schema	1
+why	turn_graph	none
+why	composition	indirect-question
+why	child_spans	12..30
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer x2
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer x2
+why	worded_text	I have two hammers.
+why	input_fingerprint	b00c64862d93d6ac
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer x2
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	52
+why	focus	Hammer
+why	stage.read	reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I have two hammers.
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	52
+status	focus	Hammer
+done
+info	Do: DO V
+info	you: PRON
+info	know: V
+info	if: 
+info	I: PRON
+info	have: HAVE V
+info	a: DET
+info	hammer: N V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: indirect-question 12..30 "if I have a hammer"
+status	seed	15
+status	profile	full
+status	clock	d1 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	52
+status	focus	Hammer
+done
+say	Illa	Anyway, which one?
+info	waited next day; now d2 07:45
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Illa	What?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	24
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you do what you planned yesterday?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 24, gap Some(Trouble { kind: Unexpected { span: (11, 15), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	planned
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	7c1d730466623cdf
+why	deeds	none
+why	open_question	none
+why	delivered_parts	197:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	24
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	24
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	do: DO V
+info	what: WH
+info	you: PRON
+info	planned: V V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	24
+status	focus	-
+done
+say	Illa	I do not know.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	25
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where did you go yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	choice	direct, Ordinary, graph -, anchor Words, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	families	going=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	ac770f7d1637d1c6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	199:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	25
+status	focus	-
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	go: V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	25
+status	focus	-
+done
+say	Illa	What?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	22
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What was the first thing you did?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 22, gap Some(Trouble { kind: Unexpected { span: (29, 32), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	first
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	8ad6b4ba18f58df4
+why	deeds	none
+why	open_question	none
+why	delivered_parts	201:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	22
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	22
+status	focus	-
+done
+info	What: WH NAME
+info	was: COP
+info	the: DET
+info	first: 
+info	thing: N
+info	you: PRON
+info	did: DO V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	22
+status	focus	-
+done
+say	Illa	Which word?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	27
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Wait, which place did you mean?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 27, gap Some(Trouble { kind: Unexpected { span: (6, 11), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "PLEASE", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 | n1 En addressee | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which word?
+why	input_fingerprint	02d7ad231e1ebb9e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which word?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	27
+status	focus	-
+done
+info	Wait: V
+info	which: WH
+info	place: N
+info	did: DO V
+info	you: PRON
+info	mean: V ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	27
+status	focus	-
+done
+say	Illa	I do not know.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	24
+status	focus	Well
+done
+why	read	AskIf, confidence 92
+why	heard_text	Is that close to the well?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Well given | n3 En D Near
+why	choice	direct, Ordinary, graph -, anchor Words, attention 24, gap Some(Trouble { kind: Unexpected { span: (17, 20), expected: ["V(base)"] }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Well given | n3 En D Near
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Well given | n3 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	0abb3ff00e765b0a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	205:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	24
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En D Well given | n3 En D Near
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	24
+status	focus	Well
+done
+info	Is: COP NAME
+info	that: PRON DET
+info	close: V
+info	to: PREP
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	24
+status	focus	Well
+done
+say	Illa	Do you mean the day that is now?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	22
+status	focus	Well
+done
+why	read	Assert, confidence 60
+why	heard_text	Let's go back to your work yesterday.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	choice	direct, Ordinary, graph -, anchor None, attention 22, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Do you mean the day that is now?
+why	input_fingerprint	c31a39afafffa377
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	22
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Do you mean the day that is now?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	22
+status	focus	Well
+done
+info	Let: V V V
+info	us: PRON
+info	go: V
+info	back: ADV N
+info	to: PREP
+info	your: POSS
+info	work: N N V
+info	yesterday: TIME N N ADV
+info	.: END
+info	construction: lets
+info	verdict: correct
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	22
+status	focus	Well
+done
+say	Illa	I do not know.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	19
+status	focus	Well
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What came next?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En asked | n2 En unknown
+why	choice	direct, Ordinary, graph -, anchor Words, attention 19, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En asked | n2 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	c2e9dcd3759cbe8d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	209:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	19
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En asked | n2 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	19
+status	focus	Well
+done
+info	What: WH NAME
+info	came: V
+info	next: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	open
+status	listening	19
+status	focus	Well
+done
+say	Illa	What?
+say	Illa	I am busy right now.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Hang on, which event did you mean?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 15, gap Some(Trouble { kind: Unexpected { span: (9, 14), expected: ["ADJ", "DET", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	event
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	058206c8fb60ab18
+why	deeds	none
+why	open_question	none
+why	delivered_parts	211:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Hang: V
+info	on: PREP
+info	which: WH
+info	event: 
+info	did: DO V
+info	you: PRON
+info	mean: V ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you say before or after?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	17788b03c7287363
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	say: V
+info	before: PREP ADV
+info	or: 
+info	after: PREP
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What was the first place you mentioned?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 24, gap Some(Trouble { kind: Unexpected { span: (29, 38), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	first, mentioned
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	ed7ebcb78227b06c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	was: COP
+info	the: DET
+info	first: 
+info	place: N
+info	you: PRON
+info	mentioned: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Was there anyone you knew there?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap Some(Trouble { kind: Unexpected { span: (21, 25), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	77a24d8a428e2cf9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Was: COP NAME
+info	there: THERE ADV
+info	anyone: PRON
+info	you: PRON
+info	knew: V
+info	there: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	Did anything surprise you?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Surprised
+why	choice	direct, Ordinary, graph -, anchor None, attention 31, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Surprised
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Surprised
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	02b620e4feb08878
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	anything: PRON
+info	surprise: V N
+info	you: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Illa	Another time, perhaps.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Do you know what happened later?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (12, 16), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Another time, perhaps.
+why	input_fingerprint	bbe932914241d19e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Do: DO V
+info	you: PRON
+info	know: V
+info	what: WH
+info	happened: V V
+info	later: ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	Just the short version, please.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Happy
+why	choice	direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unexpected { span: (0, 4), expected: ["\"any\"", "\"how\"", "\"let\"", "\"ok\"", "\"okay\"", "\"there\"", "\"too\"", "\"well\"", "\"what\"", "\"which\"", "\"yes\"", "ADJ", "COP", "DET", "DO", "HAVE", "MOD", "N", "NAME", "NUM", "PLEASE", "POSS", "PRON", "SITESTART", "TIME", "V(base)", "WH", "YES"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Happy
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Happy
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	78cb09b3bc3a319c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Just: ADV
+info	the: DET
+info	short: ADJ
+info	version: 
+info	please: PLEASE V
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Illa	You're welcome.
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Thank, confidence 80
+why	heard_text	Thank you.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor None, attention 29, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You're welcome.
+why	input_fingerprint	1a0a33e78ec3d84d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Thank: V
+info	you: PRON
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..2
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5298328
+why	world_hash	5306c2657edf6379
+why	town_hash	46e57c1ee150b4b0
+status	seed	15
+status	profile	full
+status	clock	d2 07:45
+status	place	any
+status	cast	Illa Pask, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done

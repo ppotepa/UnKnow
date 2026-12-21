@@ -1,0 +1,293 @@
+diff --git a/crates/lingua/src/english/reference.rs b/crates/lingua/src/english/reference.rs
+index 79bc85d1..8313de11 100644
+--- a/crates/lingua/src/english/reference.rs
++++ b/crates/lingua/src/english/reference.rs
+@@ -10,7 +10,8 @@
+ //! * "Why not?" asks the reason of the last refusal;
+ //! * "the cheaper one", "the other one", "the first one" pick one of the things mentioned;
+ //! * "it", "he", "she", "they" left unresolved by the parser take the newest record that fits;
+-//! * "How much?" after a mention of goods asks the price of those goods.
++//! * "How much?" after a mention of goods asks the price of those goods;
++//! * "About the bread you asked, ...", "Back to the price -" point back to an earlier question ([`back_reference`]).
+ //!
+ //! Nothing is guessed: with no record, or two that fit equally, the reading keeps the pronoun
+ //! (`Arg::Third`) or marks the line `ambiguous_ref`, and the repair question "Which one do you
+@@ -18,6 +19,8 @@
+ 
+ use super::*;
+ 
++mod back;
++pub use self::back::{back_reference, Asker, BackReference};
+ mod resolve;
+ pub use self::resolve::resolve;
+ use self::resolve::compare;
+@@ -48,13 +51,16 @@ pub struct Mention {
+     pub plural: bool,
+     /// The utterance itself, for a refusal.
+     pub said: Option<Box<Utterance>>,
++    /// The quality said of the thing ("The apple is red."): what tells it from another of its concept, for "the red one"
++    /// (`resolve_which_one`). None when no quality was said of it.
++    pub quality: Option<Quality>,
+ }
+ 
+ /// How many records a context keeps.
+ pub const KEEP: usize = 12;
+ 
+ fn mention(kind: Kind, concept: Concept) -> Mention {
+-    Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None }
++    Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None }
+ }
+ 
+ fn is_person_concept(c: Concept) -> bool {
+@@ -108,6 +114,18 @@ fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
+     }
+     let start = out.len();
+     let priced = matches!(c.pred, Concept::Cost | Concept::Sell | Concept::Buy);
++    // "The apple is red.": the quality is said of the subject, the agent or, with no agent, the thing
++    let described = if c.pred == Concept::Be && !c.neg && c.quality.is_some() {
++        if matches!(c.agent, Arg::Thing { .. }) {
++            Some(0)
++        } else if c.agent == Arg::None && matches!(c.thing, Arg::Thing { .. }) {
++            Some(2)
++        } else {
++            None
++        }
++    } else {
++        None
++    };
+     for (slot, arg) in [(0, &c.agent), (1, &c.patient), (2, &c.thing), (3, &c.place), (4, &c.owner)] {
+         match arg {
+             Arg::Name(n) => {
+@@ -136,6 +154,9 @@ fn collect_clause_mentions(c: &Content, out: &mut Vec<Mention>) {
+                 if priced && kind == Kind::Thing {
+                     m.coins = c.coins;
+                 }
++                if kind == Kind::Thing && described == Some(slot) {
++                    m.quality = c.quality;
++                }
+                 if !out.iter().any(|o| same(o, &m)) {
+                     out.push(m);
+                 }
+@@ -201,6 +222,10 @@ fn same(a: &Mention, b: &Mention) -> bool {
+     if !ids_ok || a.concept != b.concept {
+         return false;
+     }
++    // two things of one concept that were told apart by different qualities, and not known to be one by id, are two
++    if a.kind == Kind::Thing && a.quality.is_some() && b.quality.is_some() && a.quality != b.quality && !(a.id.is_some() && a.id == b.id) {
++        return false;
++    }
+     if a.name == b.name {
+         return true;
+     }
+@@ -217,6 +242,7 @@ pub fn note(records: &mut Vec<Mention>, u: &Utterance) {
+             m.id = m.id.or(old.id);
+             m.name = m.name.or(old.name);
+             m.plural |= old.plural;
++            m.quality = m.quality.or(old.quality);
+         }
+         records.insert(0, m);
+     }
+diff --git a/crates/lingua/src/english/reference/resolve.rs b/crates/lingua/src/english/reference/resolve.rs
+index 95332ca7..ee78f4ff 100644
+--- a/crates/lingua/src/english/reference/resolve.rs
++++ b/crates/lingua/src/english/reference/resolve.rs
+@@ -107,8 +107,10 @@ pub(super) fn resolve_qud_fragment(text: &str, cx: &LanguageContext) -> Option<A
+ /// of the town): a typed filler of that one pending slot, `Be` of the thing with the quality said (the shape `roles_missing` lets
+ /// an answer of "which one" have). It binds only while the question is the last line and a pair is at hand, that is, at least two
+ /// things were spoken of; with none the question is stale and the line is read as it stands. The things are of one concept (the
+-/// pair differs by an attribute): the filler names it, with no referent, since a mention carries no quality to tell the two by,
+-/// so the town matches the quality against its own pair or asks again. Things of different concepts leave the filler disputed
++/// pair differs by an attribute): when the mentions carry a quality (`Mention::quality`) the filler names the one thing that has
++/// it, with its referent, provided every other thing is known to differ; two with the quality are a tie (`ambiguous_ref`,
++/// confidence 60: the repair asks again). When they carry none the filler names the concept with no referent, so the town
++/// matches the quality against its own pair or asks again. Things of different concepts leave the filler disputed
+ /// (`ambiguous_ref`, confidence 60, the newest concept), as `compare` does for a tie. A line that says more than the fragment
+ /// ("I want the red one.", "The red one is cheap.", "The red one?") is no filler: a new statement or question supersedes it.
+ pub(super) fn resolve_which_one(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+@@ -132,13 +134,24 @@ pub(super) fn resolve_which_one(text: &str, cx: &LanguageContext) -> Option<Anal
+     if set.len() < 2 {
+         return None;
+     }
+-    let newest = set.last()?.concept;
+-    let mixed = set.iter().any(|m| m.concept != newest);
++    // what the mentions say of themselves (`Mention::quality`): one thing told by the quality, all the others known to differ,
++    // is the pick; two or more with it are a tie; none known leaves the town to match the quality against its own pair
++    let named: Vec<&&Mention> = set.iter().filter(|m| m.quality == Some(quality)).collect();
++    let others_differ = set.iter().all(|m| m.quality.is_some());
++    let (concept, referent, disputed, confidence) = match named.as_slice() {
++        [one] if others_differ => (one.concept, one.id, false, 85),
++        [_, _, ..] => (named[named.len() - 1].concept, None, true, 60),
++        _ => {
++            let newest = set.last()?.concept;
++            let mixed = set.iter().any(|m| m.concept != newest);
++            (newest, None, mixed, if mixed { 60 } else { 80 })
++        }
++    };
+     let mut c = Content::new(Concept::Be);
+-    c.thing = Arg::Thing { concept: newest, det: Det::The, referent: None };
++    c.thing = Arg::Thing { concept, det: Det::The, referent };
+     c.quality = Some(quality);
+-    let mut a = reading(Act::Assert, Some(c), if mixed { 60 } else { 80 });
+-    a.ambiguous_ref = mixed;
++    let mut a = reading(Act::Assert, Some(c), confidence);
++    a.ambiguous_ref = disputed;
+     Some(a)
+ }
+ 
+diff --git a/crates/lingua/src/english/reference/focus_qud_tests.rs b/crates/lingua/src/english/reference/focus_qud_tests.rs
+index 4ddea52d..ff57ee7a 100644
+--- a/crates/lingua/src/english/reference/focus_qud_tests.rs
++++ b/crates/lingua/src/english/reference/focus_qud_tests.rs
+@@ -245,3 +245,71 @@ fn a_quality_over_things_of_two_kinds_stays_disputed() {
+     assert_eq!(repair(&a, &[]), Some(Repair::AmbiguousReferent));
+     assert!(a.readings[0].confidence < 70);
+ }
++
++/// The pair at hand with the quality each mention carries, by id.
++fn told_apart(things: &[(Concept, u32, Option<Quality>)]) -> LanguageContext {
++    let pair: Vec<(Concept, u32)> = things.iter().map(|&(c, id, _)| (c, id)).collect();
++    let mut cx = which_one_context(&pair);
++    for m in cx.mentions.iter_mut() {
++        m.quality = things.iter().find(|t| Some(t.1) == m.id).and_then(|t| t.2);
++    }
++    assert_eq!(cx.mentions.len(), things.len(), "every thing of the pair is a mention");
++    cx
++}
++
++fn the_asked_thing(a: &Analysis) -> (Arg, Option<Quality>) {
++    let c = a.readings[0].utt.content.as_ref().expect("a filler has content");
++    (c.thing.clone(), c.quality)
++}
++
++#[test]
++fn a_quality_said_of_a_thing_stays_with_its_mention_and_tells_two_of_one_kind_apart() {
++    let mut mentions = Vec::new();
++    for (id, quality) in [(1, Quality::Red), (2, Quality::Old)] {
++        let u = say::Say::new(Act::Assert, Concept::Be).thing(say::Np::Det(Concept::Apple, Det::The, Some(id))).quality(quality).plan().utt;
++        note(&mut mentions, &u);
++    }
++    let apples: Vec<(Option<u32>, Option<Quality>)> = mentions.iter().filter(|m| m.kind == Kind::Thing && m.concept == Concept::Apple).map(|m| (m.id, m.quality)).collect();
++    assert_eq!(apples, vec![(Some(2), Some(Quality::Old)), (Some(1), Some(Quality::Red))], "{mentions:?}");
++    // the same two with no ids are still two, since their qualities differ
++    let mut bare = Vec::new();
++    for quality in [Quality::Red, Quality::Old] {
++        let u = say::Say::new(Act::Assert, Concept::Be).thing(say::Np::The(Concept::Apple)).quality(quality).plan().utt;
++        note(&mut bare, &u);
++    }
++    assert_eq!(bare.iter().filter(|m| m.concept == Concept::Apple).count(), 2, "{bare:?}");
++}
++
++#[test]
++fn the_red_one_picks_the_mentioned_thing_that_is_red() {
++    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, Some(Quality::Old))]);
++    for (line, quality, id) in [("The red one.", Quality::Red, 1), ("The old one.", Quality::Old, 2)] {
++        let a = Engine.analyze(line, &cx);
++        assert!(!a.ambiguous_ref && a.unsupported.is_none(), "{line}: {a:?}");
++        assert_eq!(the_asked_thing(&a), (Arg::Thing { concept: Concept::Apple, det: Det::The, referent: Some(id) }, Some(quality)), "{line}");
++        assert!(a.readings[0].confidence >= 80, "{line}");
++    }
++}
++
++#[test]
++fn two_things_that_are_both_red_are_a_tie_and_the_repair_asks_again() {
++    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, Some(Quality::Red))]);
++    let a = Engine.analyze("The red one.", &cx);
++    assert!(a.ambiguous_ref, "{a:?}");
++    assert_eq!(repair(&a, &[]), Some(Repair::AmbiguousReferent));
++    assert!(a.readings[0].confidence < 70);
++    assert_eq!(the_asked_thing(&a).0, Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None });
++}
++
++#[test]
++fn a_quality_only_one_thing_is_known_to_have_is_no_pick_while_the_other_is_unknown() {
++    // the other apple is not known to be not red: the filler names the concept only, as when no quality was told
++    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, None)]);
++    let a = Engine.analyze("The red one.", &cx);
++    assert!(!a.ambiguous_ref, "{a:?}");
++    assert_eq!(the_asked_thing(&a).0, Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None });
++    // a quality that none of them has picks nothing either
++    let cx = told_apart(&[(Concept::Apple, 1, Some(Quality::Red)), (Concept::Apple, 2, Some(Quality::Old))]);
++    let a = Engine.analyze("The new one.", &cx);
++    assert_eq!(the_asked_thing(&a), (Arg::Thing { concept: Concept::Apple, det: Det::The, referent: None }, Some(Quality::New)));
++}
+diff --git a/crates/lingua/src/english/frame/direct.rs b/crates/lingua/src/english/frame/direct.rs
+index 996ac5b7..f1780f2e 100644
+--- a/crates/lingua/src/english/frame/direct.rs
++++ b/crates/lingua/src/english/frame/direct.rs
+@@ -87,7 +87,7 @@ pub(super) fn direct(text: &str, cx: &LanguageContext) -> Option<Reading> {
+             flush(&mut word, &mut there);
+             let mut at = cx.clone();
+             at.here = None;
+-            at.mentions.insert(0, super::super::reference::Mention { kind: super::super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None });
++            at.mentions.insert(0, super::super::reference::Mention { kind: super::super::reference::Kind::Place, concept: crate::concepts::Concept::Place, name: None, id: Some(id), coins: None, plural: false, said: None, quality: None });
+             return direct_text(&there, &at);
+         }
+     }
+diff --git a/crates/lingua/src/english/number_tests.rs b/crates/lingua/src/english/number_tests.rs
+index 8c19c034..831eb446 100644
+--- a/crates/lingua/src/english/number_tests.rs
++++ b/crates/lingua/src/english/number_tests.rs
+@@ -28,7 +28,7 @@ fn here(id: u32) -> LanguageContext {
+ }
+ 
+ fn spoken_of(id: u32) -> Mention {
+-    Mention { kind: Kind::Place, concept: C::Market, name: None, id: Some(id), coins: None, plural: false, said: None }
++    Mention { kind: Kind::Place, concept: C::Market, name: None, id: Some(id), coins: None, plural: false, said: None, quality: None }
+ }
+ 
+ #[test]
+diff --git a/crates/lingua/src/english/port/listener.rs b/crates/lingua/src/english/port/listener.rs
+index ce17b4f1..31b4c3ae 100644
+--- a/crates/lingua/src/english/port/listener.rs
++++ b/crates/lingua/src/english/port/listener.rs
+@@ -126,7 +126,7 @@ fn context_of(view: &ListenerView<'_>) -> (LanguageContext, Vec<Loss>) {
+         if m.kind == MentionKind::Refusal && said.is_none() {
+             lost.push(Loss::RefusalWithoutWords(at));
+         }
+-        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said });
++        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality: None });
+     }
+     let last = own.and_then(|t| t.last.clone());
+     if view.prior.is_some() && last.is_none() {
+diff --git a/crates/lingua/src/english/port/listener/tests.rs b/crates/lingua/src/english/port/listener/tests.rs
+index f13a6918..af2e9c2a 100644
+--- a/crates/lingua/src/english/port/listener/tests.rs
++++ b/crates/lingua/src/english/port/listener/tests.rs
+@@ -17,9 +17,9 @@ fn rich() -> LanguageContext {
+     let said = Utterance { act: Act::Assert, content: None, cue: None };
+     cx.last = Some(said.clone());
+     cx.mentions = vec![
+-        Mention { kind: Kind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Some(Box::new(said)) },
+-        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None },
+-        Mention { kind: Kind::Person, concept: Concept::Man, name: Some("Hera".to_string()), id: Some(4), coins: None, plural: false, said: None },
++        Mention { kind: Kind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Some(Box::new(said)), quality: None },
++        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None, quality: None },
++        Mention { kind: Kind::Person, concept: Concept::Man, name: Some("Hera".to_string()), id: Some(4), coins: None, plural: false, said: None, quality: None },
+     ];
+     cx.speaker_name = Some("Ilka".to_string());
+     cx.addressee_name = Some("Hera".to_string());
+diff --git a/crates/town/src/speech/view.rs b/crates/town/src/speech/view.rs
+index 89c9a324..8fdda726 100644
+--- a/crates/town/src/speech/view.rs
++++ b/crates/town/src/speech/view.rs
+@@ -326,6 +326,7 @@ mod tests {
+             coins: None,
+             plural: false,
+             said: None,
++            quality: None,
+         };
+         for over in [0usize, 1] {
+             let mut talk = conv(1, HOST, ONE, NOW);
+diff --git a/crates/town/src/episodes/tests.rs b/crates/town/src/episodes/tests.rs
+index 2dcb44f4..c28dc3f2 100644
+--- a/crates/town/src/episodes/tests.rs
++++ b/crates/town/src/episodes/tests.rs
+@@ -26,7 +26,7 @@ fn a_pair_keeps_a_bounded_list_and_the_oldest_goes() {
+ #[test]
+ fn an_episode_fades_by_the_day_topics_first_then_questions_then_all() {
+     let mut e = Episodes::default();
+-    e.turn(Turn { mentions: vec![Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(2), plural: false, said: None }], ..turn(1, 100, Act::AskWh(lingua::english::Wh::HowMuch), Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
++    e.turn(Turn { mentions: vec![Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(2), plural: false, said: None, quality: None }], ..turn(1, 100, Act::AskWh(lingua::english::Wh::HowMuch), Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
+     e.settle(&[], GameTime(200));
+     assert!(e.recent_topics(ME, YOU, GameTime(300)).is_some(), "within the day");
+     assert!(e.recent_topics(ME, YOU, GameTime(day(1) + 300)).is_none(), "not after the day");

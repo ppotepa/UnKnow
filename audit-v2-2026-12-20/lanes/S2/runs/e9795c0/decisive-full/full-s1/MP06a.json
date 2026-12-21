@@ -1,0 +1,202 @@
+{
+ "id": "MP06a",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s1\\MP06a.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.49,
+ "script": "MP06a.chat",
+ "transcript": "MP06a.txt",
+ "transcript_sha256": "cbeed0401761562e866a23392df0e33309e767bb067fa0943df57973c7cbea66",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I owe Ada three coins.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 70",
+    "heard_text": "I owe Ada three coins.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: name",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "7dd563e5fcc85212",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada",
+   "turn_graph": "none",
+   "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "owe: V",
+     "Ada: NAME",
+     "three: NUM",
+     "coins: N",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "simple-statement",
+     "verdict": "correct",
+     "message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "owe: V",
+     "Ada: NAME",
+     "three: NUM",
+     "coins: N",
+     ".: END",
+     "construction: simple-statement",
+     "verdict: correct",
+     "message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 3c | n3 En name:0 | names Ada"
+    ]
+   }
+  },
+  {
+   "turn": 2,
+   "input": "I paid Ada three coins.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "I paid Ada three coins.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: name",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "73dd61af13b1c4ab",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "64:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "42",
+    "focus": "Man(Ada)",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada",
+   "turn_graph": "none",
+   "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "paid: V V",
+     "Ada: NAME",
+     "three: NUM",
+     "coins: N",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "simple-statement",
+     "verdict": "correct",
+     "message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "paid: V V",
+     "Ada: NAME",
+     "three: NUM",
+     "coins: N",
+     ".: END",
+     "construction: simple-statement",
+     "verdict: correct",
+     "message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En speaker | n2 En name:0 | n3 Nu 3c | names Ada"
+    ]
+   }
+  }
+ ]
+}

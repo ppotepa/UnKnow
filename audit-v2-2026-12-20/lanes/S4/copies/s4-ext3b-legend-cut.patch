@@ -1,0 +1,23 @@
+diff -ruN -x target /f/ukaudit/pristine/world/packs/ext3/concepts/ext3-cut.txt /f/ukaudit/S4/world/packs/ext3/concepts/ext3-cut.txt
+--- /f/ukaudit/pristine/world/packs/ext3/concepts/ext3-cut.txt	1970-01-01 01:00:00.000000000 +0100
++++ /f/ukaudit/S4/world/packs/ext3/concepts/ext3-cut.txt	2026-12-20 10:42:44.376878500 +0100
+@@ -0,0 +1,8 @@
++# Extension 3 (S1 audit): a second sense of the ambiguous verb cut, for cloth (object type cloth). The old sense cut stone is untouched.
++cut_cloth
++  is: craft_act
++  frame: make
++    agent: tailor
++    material: cloth
++    instrument: knife
++    result: cloth
+diff -ruN -x target /f/ukaudit/pristine/world/packs/ext3/en/words.txt /f/ukaudit/S4/world/packs/ext3/en/words.txt
+--- /f/ukaudit/pristine/world/packs/ext3/en/words.txt	1970-01-01 01:00:00.000000000 +0100
++++ /f/ukaudit/S4/world/packs/ext3/en/words.txt	2026-12-20 10:42:44.377875300 +0100
+@@ -0,0 +1,2 @@
++# Extension 3 (S1 audit)
++v cut (cut) = cut_cloth
+diff -ruN -x target /f/ukaudit/pristine/world/packs/ext3/game.txt /f/ukaudit/S4/world/packs/ext3/game.txt
+--- /f/ukaudit/pristine/world/packs/ext3/game.txt	1970-01-01 01:00:00.000000000 +0100
++++ /f/ukaudit/S4/world/packs/ext3/game.txt	2026-12-20 10:42:44.379876400 +0100
+@@ -0,0 +1 @@
++legend Cut = cut_cloth

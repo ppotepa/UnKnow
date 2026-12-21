@@ -1,0 +1,117 @@
+{
+ "id": "B02",
+ "kit": "B02",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/families all=legacy"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A0-families-legacy\\out\\ref\\A0-families-legacy\\full-s1\\B02.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.55,
+ "script": "B02.chat",
+ "transcript": "B02.txt",
+ "transcript_sha256": "ca1bbc7c6a888630980a5eb811418fdcf9843c3bee96494677552b0ab746a404",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Ada lent me the saw.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "Ada lent me the saw.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: name",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "796ba6e8edf10471",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "Man(Ada)",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada",
+   "turn_graph": "none",
+   "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Ada: NAME",
+     "lent: V V",
+     "me: PRON",
+     "the: DET",
+     "saw: N V V",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "simple-statement",
+     "verdict": "correct",
+     "message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada"
+    },
+    "turn_lines": [],
+    "info": [
+     "Ada: NAME",
+     "lent: V V",
+     "me: PRON",
+     "the: DET",
+     "saw: N V V",
+     ".: END",
+     "construction: simple-statement",
+     "verdict: correct",
+     "message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En speaker | names Ada"
+    ]
+   }
+  }
+ ]
+}

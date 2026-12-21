@@ -1,0 +1,10 @@
+# S4 reviewed by S1 (R5.1, HEAD aceeee20; static, nothing compiled)
+Priority answer: the full-profile effect test is sound. `full_effect::classify` = Lost first, then Masked (either control), Positive only when BOTH controls are `Eligible{differs:true}`; `pair` (oracle.rs) returns Eligible only with admission held and no Measured/Recovery cause in either arm. `verdict` fails on zero positives (empty run too, unit-tested); masked/lost are printed (G7FULLSKIP), never forced; no code sets a cause or seed to dodge masking. Declared seeds 1,2,3..=20; same_start checks hash/tick/clerk/recipient/place/switches. Symbols checked by Read: all resolve (Frozen derives need Organic/SpeechMode PartialEq+Debug: both derive). Settlement/damage/paid/pairs tests: symbols and visibility resolve.
+
+Findings
+1. g7_tests.rs:~410 (the `assert_ne!(silence.morning.cause, Measured)`) WEAK: tautology, a Measured silence arm would already be Pair::Masked and never reach Positive. Fix: drop it, or assert `told.morning.selected.told_outranked == false` (already there) only.
+2. g7_tests.rs:~395-405 WEAK (control honesty): bread arm is never checked as delivered; a bread arm that lost its line equals silence, so "against bread" does not discriminate. Fix: `assert!(delivered(bread.clerk()))` (and Has stock via admission(.., Stock::Has)) for each positive seed.
+3. row.rs:~165 (`mod tests` mid-file, followed by `tsv`, `emit`) STYLE: clippy::items_after_test_module warns (fails under -D warnings). Fix: move `mod tests` to file end.
+4. S4.1 F006 slow test cost WEAK: 60 normal-size runs plus up to 2 per positive; fine in slow tier, but no assertion that at least N seeds were non-lost (a mostly-lost run passes on one positive). Fix: optional, report lost count.
+5. S4.3 `chain/tests/settlement.rs` (unrun) risk only: `tasks::known(first,..)` may not list the issuer's own task, making the `.expect("the issuer made the task")` panic; verify at first run.
+No COMPILE findings; no new #[ignore], floats, hashmaps, or string matching in town; files <600 lines.

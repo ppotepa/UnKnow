@@ -1,0 +1,643 @@
+hello	1
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Dara Quill id 1 trade farmer age 72
+info	temperament: openness 6 discipline 55 sociability 63 warmth 19 neuroticism 15 (percent)
+info	character: curiosity 62, patience 40, risk 25, honesty 47, empathy 64, ambition 69, loyalty 42, suspicion 45, independence 41, gossip 39, need for control 52
+info	mood: anxiety 30 irritability 38 suspicion 22 (percent)
+info	home: Quill house (Home); work: Harlham Farm (Farm)
+info	needs: hunger 21 (0 fed, 100 starving)
+info	carries: spade x1; coins 27
+info	relations: 12 people known: Wid Quill (clerk) familiarity 100 liking 29 trust 34; Todre Quill (farmer) familiarity 100 liking 40 trust 49; Rin Quill (carpenter) familiarity 100 liking 100 trust 100; Allin Garr (smith) familiarity 38 liking 1 trust 7; San Harl (farmer) familiarity 82 liking 86 trust 67; Sana Woldham (keeper) familiarity 18 liking 6 trust -3; Alna Woldham (farmer) familiarity 34 liking 4 trust 23; Tod Hask (farmer) familiarity 61 liking 50 trust 43
+info	beliefs: 194 held, first 8: Frame { verb: Steal, agent: Person(PersonId(17)), patient: Person(PersonId(8)), thing: Coins(5), place: At(PlaceId(20)), time: Day(26), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(9)), patient: Person(PersonId(1)), thing: Item(7), place: At(PlaceId(20)), time: Day(53), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(21)), patient: Person(PersonId(1)), thing: Item(5), place: At(PlaceId(20)), time: Day(23), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(0)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(3)), time: Day(39), mode: Fact } at 94%; Frame { verb: Rescue, agent: Person(PersonId(22)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(3)), time: Day(16), mode: Fact } at 60%; Frame { verb: BreakPromise, agent: Person(PersonId(9)), patient: Person(PersonId(28)), thing: None, place: At(PlaceId(20)), time: Day(42), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(15)), patient: Person(PersonId(1)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(21)), patient: Person(PersonId(1)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Crooked Hound (Tavern), Quillley Goods (Store), Shrine of Thaur (Shrine), Haskham Forge (Workshop), Ruskham Joinery (Workshop), Quill house (Home), Wold house (Home), Garr house (Home), Harlham house (Home), Harl house (Home), Woldham house (Home), Hask house (Home), Yarr house (Home), Cordham house (Home), Tarnley house (Home), Cord house (Home), Jorlley house (Home), Lornley house (Home), Harlham Farm (Farm), Kell Farm (Farm), Quill Farm (Farm), Woldley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	1f4c0025f0c321cc
+why	town_hash	21b21554473c5829
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Dara	No, I'm not buying grain right now.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	86
+status	focus	Grain
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you buy grain?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+why	choice	construction, Ordinary, graph ask-buyer, anchor None, attention 86, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+why	choice_schema	1
+why	turn_graph	ask-buyer
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+why	families	exchange=answered
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+why	worded_text	No, I'm not buying grain right now.
+why	input_fingerprint	686cff5b3c83fc17
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	86
+why	focus	Grain
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-buyer
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=arm
+why	stage.plan	Assert Some(Buy)
+why	stage.text	No, I'm not buying grain right now.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	86
+status	focus	Grain
+done
+info	Do: DO V
+info	you: PRON
+info	buy: V
+info	grain: N N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+info	turn: ask-buyer Goods { action: Bid, item: Some(Grain), count: None } buyer=0..2 goods=3..4 item=3..4
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	86
+status	focus	Grain
+done
+say	Dara	Thanks, but I'm not looking to buy wheat.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	82
+status	focus	Wheat
+done
+why	read	Offer, confidence 80
+why	heard_text	I have wheat to sell.
+why	reader	legacy
+why	chosen	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Wheat given | n3 En addressee
+why	choice	construction, Ordinary, graph player-sells, anchor Buyer { item: Grain, qty: None, interested: false }, attention 82, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+why	choice_schema	1
+why	turn_graph	player-sells
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	stored
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	worded_text	Thanks, but I'm not looking to buy wheat.
+why	input_fingerprint	a419c281a0f4d7f8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	82
+why	focus	Wheat
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	player-sells
+why	stage.message	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Wheat given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Buy)
+why	stage.text	Thanks, but I'm not looking to buy wheat.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	82
+status	focus	Wheat
+done
+info	I: PRON
+info	have: HAVE V
+info	wheat: N N
+info	to: PREP
+info	sell: V
+info	.: END
+info	construction: to-infinitive-statement
+info	verdict: correct
+info	message: none
+info	turn: player-sells Goods { action: OfferSale, item: Some(Wheat), count: None } seller=0..1 item=2..3
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	82
+status	focus	Wheat
+done
+say	Dara	No, I'm not buying wheat right now.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	82
+status	focus	Wheat
+done
+why	read	AskIf, confidence 80
+why	heard_text	Would you buy it?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Wheat given | n3 En speaker
+why	choice	construction, Ordinary, graph ask-buyer-pronoun, anchor Buyer { item: Wheat, qty: None, interested: false }, attention 82, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+why	choice_schema	1
+why	turn_graph	ask-buyer-pronoun
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+why	families	exchange=answered
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	worded_text	No, I'm not buying wheat right now.
+why	input_fingerprint	af9e140b822a9358
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	82
+why	focus	Wheat
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-buyer-pronoun
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Wheat given | n3 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=arm
+why	stage.plan	Assert Some(Buy)
+why	stage.text	No, I'm not buying wheat right now.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	82
+status	focus	Wheat
+done
+info	Would: MOD NAME
+info	you: PRON
+info	buy: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-buyer-pronoun Goods { action: Bid, item: None, count: None } buyer=0..2 pronoun=3..4
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	82
+status	focus	Wheat
+done
+say	Dara	I can't offer you anything for wheat.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	79
+status	focus	Wheat
+done
+why	read	AskWh(HowMuch), confidence 80
+why	heard_text	How much would you pay?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Wheat given | n3 En speaker | n4 En asked
+why	choice	construction, Ordinary, graph buyers-price, anchor Buyer { item: Wheat, qty: None, interested: false }, attention 79, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En addressee | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	buyers-price
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En addressee | n2 En unknown | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	worded_text	I can't offer you anything for wheat.
+why	input_fingerprint	f7f4b848790381be
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	79
+why	focus	Wheat
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	buyers-price
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Wheat given | n3 En speaker | n4 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Buy)
+why	stage.text	I can't offer you anything for wheat.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	79
+status	focus	Wheat
+done
+info	How: WH NAME
+info	much: QUANT
+info	would: MOD
+info	you: PRON
+info	pay: V
+info	?: END
+info	construction: how-many-do
+info	verdict: correct
+info	message: none
+info	turn: buyers-price Goods { action: BidAmount, item: None, count: None } buyer=3..4
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	79
+status	focus	Wheat
+done
+say	Dara	All right.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	55
+status	focus	Do
+done
+why	read	Refuse, confidence 80
+why	heard_text	No deal.
+why	reader	legacy
+why	chosen	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Payment(Withdraw), graph withdraw, anchor Buyer { item: Wheat, qty: None, interested: false }, attention 55, gap None, prior question None, base mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	withdraw
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	All right.
+why	input_fingerprint	637ec8aeb1eb17f9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	55
+why	focus	Do
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	withdraw
+why	stage.message	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Payment(Withdraw)
+why	stage.source	basis=world by=arm
+why	stage.plan	Accept None
+why	stage.text	All right.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	55
+status	focus	Do
+done
+info	No: DET YES NAME
+info	deal: V
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: withdraw Payment(Withdraw) refusal=0..2
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	55
+status	focus	Do
+done
+say	Dara	I see.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	47
+status	focus	Do
+done
+why	read	Assert, confidence 60
+why	heard_text	Was I the one selling or buying?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Price
+why	choice	direct, Ordinary, graph -, anchor None, attention 47, gap Some(Trouble { kind: Unexpected { span: (14, 21), expected: ["ADJ", "N"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Price
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Price
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	437b38de5cd25b1d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Do
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Price
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	47
+status	focus	Do
+done
+info	Was: COP NAME
+info	I: PRON
+info	the: DET
+info	one: NUM
+info	selling: V
+info	or: 
+info	buying: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	47
+status	focus	Do
+done
+say	Dara	No, I don't think so.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+why	read	AskIf, confidence 92
+why	heard_text	Did you pay me anything?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En addressee | n2 En speaker
+why	choice	direct, Ordinary, graph -, anchor None, attention 38, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En addressee | n2 En speaker
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	e406feefe5abf0fb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En addressee | n2 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thank you.
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+info	Did: DO V NAME
+info	you: PRON
+info	pay: V
+info	me: PRON
+info	anything: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 t:past | n1 En addressee | n2 En speaker | n3 En unknown
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+say	Dara	Sorry, what do you mean?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	32
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	How much would you pay for one sack?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	1020bd3ca5c3d68a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	90:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=1 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	32
+status	focus	Thing
+done
+info	How: WH NAME
+info	much: QUANT
+info	would: MOD
+info	you: PRON
+info	pay: V
+info	for: PREP
+info	one: NUM
+info	sack: N
+info	?: END
+info	construction: how-many-do
+info	verdict: correct
+info	message: none
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	32
+status	focus	Thing
+done
+why	tick	5220012
+why	world_hash	1f4c0025f0c321cc
+why	town_hash	2064cdbfa9878559
+status	seed	4
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Dara Quill, farmer
+status	thread	open
+status	listening	32
+status	focus	Thing
+done

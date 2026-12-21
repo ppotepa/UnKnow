@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Have you heard of dragons?
+Wina: I heard that dragons live at the mountain.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Have you heard of dragons?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Live agent:n1 place:n2 | n1 En K Dragon | n2 En D Mountains given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Live agent:n1 place:n2 | n1 En K Dragon | n2 En D Mountains given
+  worded_text: I heard that dragons live at the mountain.
+  input_fingerprint: da4042dc57a7d155
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Live agent:n1 place:n2 | n1 En K Dragon | n2 En D Mountains given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Dragon
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=canon by=arm
+  stage.plan: Assert Some(Live)
+  stage.text: I heard that dragons live at the mountain.

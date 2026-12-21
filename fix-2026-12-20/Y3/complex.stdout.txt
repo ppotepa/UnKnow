@@ -1,0 +1,1 @@
+50 scenarios, 50 turns, 337 expectations, 1 scenarios flagged (1 turns), 50 without a sentence graph, 0 without either graph (0 with open slots), 27.6 s

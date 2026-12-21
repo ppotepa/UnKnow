@@ -1,0 +1,119 @@
+{
+ "id": "W12",
+ "kit": "W12",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch intent off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A3-intent-off\\out\\ref\\A3-intent-off\\full-s1\\W12.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.81,
+ "script": "W12.chat",
+ "transcript": "W12.txt",
+ "transcript_sha256": "fadc095a2721889fd1e8f8a5790cf18d9f9cd52da1bf15d61570c228b87c0d63",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "What if I sold you flour?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 60",
+    "heard_text": "What if I sold you flour?",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "stored",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "bed3232b2f37f990",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "55",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+   "turn_graph": "none",
+   "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:bakery",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "What: WH NAME",
+     "if: ",
+     "I: PRON",
+     "sold: V V",
+     "you: PRON",
+     "flour: N N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "What: WH NAME",
+     "if: ",
+     "I: PRON",
+     "sold: V V",
+     "you: PRON",
+     "flour: N N",
+     "?: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

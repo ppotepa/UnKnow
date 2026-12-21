@@ -1,0 +1,140 @@
+diff --git a/crates/town/src/speech/turn_talk.rs b/crates/town/src/speech/turn_talk.rs
+index e1367af7..ee9d83ad 100644
+--- a/crates/town/src/speech/turn_talk.rs
++++ b/crates/town/src/speech/turn_talk.rs
+@@ -170,8 +170,17 @@ impl Chat {
+                 self.floor.end_thread(speech, CloseWhy::Topic);
+                 continue;
+             }
+-            let plans = self.floor.take_rest(speech);
+-            let Some(first) = plans.first().cloned() else { continue };
++            let mut plans = self.floor.take_rest(speech);
++            // The offer may have changed while the line waited (S2 investigation 3): a part that states a count or a price of
++            // stock the resident no longer holds as it was is not said; if none is left the thread ends.
++            {
++                let g = gm.ground();
++                plans.retain(|plan| !plan.utt.content.as_ref().is_some_and(|c| offer_lapsed(c, |item| crate::turns::stock_count(me, item, &g))));
++            }
++            let Some(first) = plans.first().cloned() else {
++                self.floor.end_thread(speech, CloseWhy::Topic);
++                continue;
++            };
+             let (cx, var) = {
+                 let g = gm.ground();
+                 let mut cx = self.lang(me, to, &g);
+@@ -316,3 +325,43 @@ impl Chat {
+         out
+     }
+ }
++
++/// Whether a part kept for a cut-off reply no longer holds: a price (`Cost`) of something none is left of, or "I have N" of
++/// something held in another number now. `held` gives the stock of an item as the resident holds it, None when it is not tracked,
++/// and then nothing lapses. A typed reading of the part's content, never of its words.
++pub(super) fn offer_lapsed(c: &lingua::english::Content, held: impl Fn(Concept) -> Option<u32>) -> bool {
++    if c.neg {
++        return false;
++    }
++    let Arg::Thing { concept, .. } = c.thing else { return false };
++    match (c.pred, c.qty) {
++        (Concept::Cost, _) => held(concept) == Some(0),
++        (Concept::Have, Some(n)) if c.agent == Arg::Speaker => held(concept).is_some_and(|now| now != n),
++        _ => false,
++    }
++}
++
++#[cfg(test)]
++mod lapse_tests {
++    use super::*;
++
++    fn content(say: Say) -> lingua::english::Content {
++        say.plan().utt.content.expect("a plan with content")
++    }
++
++    #[test]
++    fn a_price_or_a_count_that_no_longer_holds_is_not_said_after_the_pause() {
++        let price = content(Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Bread)).coins(2));
++        let count = content(Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).qty(3));
++        assert!(matches!(price.thing, Arg::Thing { .. }), "the fixture names the thing");
++        // Sold out: the price lapses, and a count of three does too.
++        assert!(offer_lapsed(&price, |_| Some(0)));
++        assert!(offer_lapsed(&count, |_| Some(0)));
++        // A different count lapses the count only; the price still stands while some is left.
++        assert!(offer_lapsed(&count, |_| Some(2)));
++        assert!(!offer_lapsed(&price, |_| Some(2)));
++        // Unchanged, or not tracked: said as planned.
++        assert!(!offer_lapsed(&count, |_| Some(3)));
++        assert!(!offer_lapsed(&price, |_| None) && !offer_lapsed(&count, |_| None));
++    }
++}
+diff --git a/crates/town/src/speech/tests/variant_domains.rs b/crates/town/src/speech/tests/variant_domains.rs
+new file mode 100644
+index 00000000..6df9bb79
+--- /dev/null
++++ b/crates/town/src/speech/tests/variant_domains.rs
+@@ -0,0 +1,66 @@
++//! Which domains of speech vary, and the ten-minute boundary of the item word that waits for a sale (cards F208, F210, R5.1 S2.5).
++
++use super::*;
++use crate::variants::{Domain, ITEM_WAIT, EXPOSE_STEP, REINFORCE_STEP};
++use lingua::english::say::Say;
++use lingua::english::{Act, Register};
++
++fn ground<'a>(f: &'a Fix, stands: &[Stand]) -> Ground<'a> {
++    Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.to_vec(), quote: None, requests: &[] }
++}
++
++fn said_with(chat: &mut Chat, g: &Ground, from: Stand, to: PersonId, text: &str, lv: LineVar, at: GameTime) {
++    chat.set_next_line_var(lv);
++    let id = chat.fresh_id();
++    let u = Utter { id, speaker: from.who, from, text: text.into(), volume: Volume::Say, to: Some(to) };
++    chat.say(u, at, g);
++}
++
++#[test]
++fn only_a_greeting_and_an_item_word_vary_and_nothing_varies_while_variants_are_off() {
++    let who = PersonId(0);
++    let greet = Say::bare(Act::Greet).plan();
++    let curt = Say::bare(Act::Greet).register(Register::Curt).plan();
++    let pardon = Say::bare(Act::Clarify).plan();
++    let price = Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Bread)).coins(2).plan();
++
++    let off = Chat::new();
++    for plan in [&greet, &price, &pardon] {
++        let (_, lv) = off.vary(who, plan);
++        assert_eq!((lv.greeting, lv.item), (None, None), "variants off: no form is chosen");
++    }
++
++    let mut on = Chat::new();
++    on.set_variants(Variants::new(7, &[0, 0]));
++    let mut chosen = 0;
++    let (_, lv) = on.vary(who, &greet);
++    assert!(lv.greeting.is_some_and(|v| v.domain == Domain::Greeting) && lv.item.is_none());
++    chosen += 1;
++    let (_, lv) = on.vary(who, &price);
++    assert!(lv.item.is_some_and(|v| v.domain == Domain::ItemWord) && lv.greeting.is_none());
++    chosen += 1;
++    // A curt greeting and a bare "Pardon?" carry no variant: seeded customs are not invented for them.
++    for plan in [&curt, &pardon] {
++        let (_, lv) = on.vary(who, plan);
++        assert_eq!((lv.greeting, lv.item), (None, None));
++    }
++    assert_eq!(chosen, 2, "the selection matched both varying domains");
++}
++
++#[test]
++fn an_item_word_is_paid_by_a_sale_one_second_before_the_wait_ends_and_at_its_end_and_not_one_second_after() {
++    let run = |wait: u64| {
++        let mut f = Fix::new();
++        let (mut chat, [a, ..], me, stands) = variant_chat(&mut f);
++        let item = (0..4).map(|id| Variant { domain: Domain::ItemWord, id }).find(|x| chat.variants().weight(a, *x) == 0).expect("an item word a does not hold");
++        let now = f.sim.now();
++        let g = ground(&f, &stands);
++        said_with(&mut chat, &g, me, a, "How much is timber?", LineVar { greeting: None, item: Some(item) }, now);
++        assert_eq!(chat.variants().weight(a, item), EXPOSE_STEP, "the word was taken up");
++        chat.note_trade_words([a, me.who], true, now.plus(wait));
++        chat.variants().weight(a, item) - EXPOSE_STEP
++    };
++    assert_eq!(run(ITEM_WAIT - 1), REINFORCE_STEP, "one second before the end the sale still pays");
++    assert_eq!(run(ITEM_WAIT), REINFORCE_STEP, "at the end of the wait it still pays");
++    assert_eq!(run(ITEM_WAIT + 1), 0, "one second after it pays nothing");
++}

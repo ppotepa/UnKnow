@@ -1,0 +1,1373 @@
+hello	1
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Fan Tarner id 19 trade host age 56
+info	temperament: openness 11 discipline 30 sociability 70 warmth 44 neuroticism 66 (percent)
+info	character: curiosity 48, patience 35, risk 57, honesty 85, empathy 90, ambition 57, loyalty 36, suspicion 46, independence 32, gossip 79, need for control 29
+info	mood: anxiety 20 irritability 21 suspicion 31 (percent)
+info	home: Tarner house (Home); work: The Ember Hound (Tavern)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: nothing; coins 13
+info	relations: 18 people known: Illa Pask (smith) familiarity 83 liking 33 trust 29; Ulta Quill (farmer) familiarity 58 liking 3 trust 8; Wis Woldham (farmer) familiarity 52 liking -6 trust -2; Uld Yarr (keeper) familiarity 78 liking 5 trust 6; Ellin Lorner (carpenter) familiarity 23 liking -36 trust -33; Yora Lorn (farmer) familiarity 16 liking 0 trust 15; Uldre Lorn (farmer) familiarity 44 liking 8 trust -4; Rivin Fennham (cook) familiarity 24 liking 8 trust 0
+info	beliefs: 214 held, first 8: Frame { verb: Give, agent: Person(PersonId(6)), patient: Person(PersonId(18)), thing: Item(9), place: At(PlaceId(22)), time: Day(48), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(19)), patient: Person(PersonId(1)), thing: Item(8), place: At(PlaceId(2)), time: Day(8), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(24)), patient: Person(PersonId(19)), thing: Item(7), place: At(PlaceId(23)), time: Day(52), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(27)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(22)), time: Day(17), mode: Fact } at 94%; Frame { verb: Insult, agent: Person(PersonId(12)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(23)), time: Day(31), mode: Fact } at 70%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(19)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(28)), patient: Person(PersonId(19)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 85%
+info	places in town: Market Square (Square), The Well (Well), The Ember Hound (Tavern), Hasker Goods (Store), Shrine of Oruur (Shrine), Corder Forge (Workshop), Wold Joinery (Workshop), Pask house (Home), Quill house (Home), Woldham house (Home), Yarr house (Home), Lorner house (Home), Lorn house (Home), Fennham house (Home), Yarrley house (Home), Tarner house (Home), Pasker house (Home), Cord house (Home), Branter house (Home), Keller house (Home), Tarn house (Home), Jorlham Farm (Farm), Paskley Farm (Farm), Pasker Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270100
+why	world_hash	fe17bac7d0ad391d
+why	town_hash	cb406f1c22d14694
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Fan	Go away, I'm sleeping.
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go away, I'm sleeping.
+why	input_fingerprint	1d8bc08ab2165737
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	it: PRON
+info	late: ADV ADJ
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	d45f4652836f220a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: what-noun-is-it
+info	verdict: correct
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	3ade6dba42c3f575
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	work: N N V
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	daf158940e4b88f7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	me: PRON
+info	this: PRON DET
+info	evening: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Evening x1 given
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	527184f6f26c58e4
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	you: PRON
+info	the: DET
+info	time: N
+info	just: ADV
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	waited 12m; now d2 00:07
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	c843a40fb9cb58c0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	3c43ada82ad549c1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	we: PRON
+info	talk: V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 time:n2 t:past | n1 En speaker | n2 En D Yesterday
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	d89e625f1e1c1b82
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	we: PRON
+info	talk: V
+info	about: PREP
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En speaker | n2 En asked
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	696add7c5bd24437
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	go: V
+info	home: N
+info	after: PREP
+info	work: N N V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	4d2349c5d5341086
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	is: COP
+info	your: POSS
+info	home: N
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 | n1 En D Home of:n2 given | n2 En addressee | n3 En asked
+info	turn: where-home Residence(Where) location=0..1 place=2..4
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	1ca7444e1a9a2043
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	get: V
+info	there: THERE ADV
+info	before: PREP ADV
+info	midnight: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	100f0c03890a3d5a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	still: ADV
+info	there: THERE ADV
+info	this: PRON DET
+info	morning: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	74b4c7e82d76dd64
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Before: PREP ADV NAME
+info	we: PRON
+info	go: V
+info	on: PREP
+info	how: WH
+info	are: COP
+info	you: PRON
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	88df24acf1aabfff
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Now: TIME ADV
+info	back: ADV N
+info	to: PREP
+info	yesterday: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	47a0615c586da74c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	else: ADV
+info	was: COP
+info	there: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	f6c9abd15d5a2914
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	a6133257b99badeb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Can: MOD NAME
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	exactly: 
+info	where: WH
+info	it: PRON
+info	happened: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	ca8414b188954260
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	before: PREP ADV
+info	or: 
+info	after: PREP
+info	we: PRON
+info	met: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	2dad79e94c7b127d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	happened: V V
+info	next: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: story-what-next Story(Next) 
+status	seed	15
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	15
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	bbb6186aae5f5b3e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	15
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	anything: PRON
+info	you: PRON
+info	are: COP
+info	unsure: 
+info	of: PREP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	15
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270880
+why	world_hash	fe17bac7d0ad391d
+why	town_hash	e7a3ae0b3e0c3bc4
+status	seed	15
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Fan Tarner, host
+status	thread	none
+status	listening	-
+status	focus	-
+done

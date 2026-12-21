@@ -1,0 +1,648 @@
+hello	1
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Kalin Brant id 4 trade keeper age 58
+info	temperament: openness 53 discipline 39 sociability 80 warmth 17 neuroticism 48 (percent)
+info	character: curiosity 53, patience 23, risk 49, honesty 60, empathy 49, ambition 27, loyalty 43, suspicion 82, independence 36, gossip 36, need for control 26
+info	mood: anxiety 22 irritability 20 suspicion 21 (percent)
+info	home: Brant house (Home); work: Nesk Goods (Store)
+info	needs: hunger 11 (0 fed, 100 starving)
+info	carries: nothing; coins 20
+info	relations: 17 people known: Lelin Brantley (farmer) familiarity 22 liking 15 trust 23; Pas Brantley (farmer) familiarity 33 liking -60 trust -57; Rid Jorlham (farmer) familiarity 22 liking 23 trust 26; Wis Jorlham (farmer) familiarity 14 liking 11 trust 9; Ord Harlham (farmer) familiarity 22 liking 18 trust 20; Ledre Harlham (smith) familiarity 39 liking -39 trust -34; Jomon Venn (host) familiarity 22 liking 21 trust 31; Elric Drayham (weaver) familiarity 19 liking 35 trust 3
+info	beliefs: 205 held, first 8: Frame { verb: Attack, agent: Person(PersonId(5)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(21)), time: Day(44), mode: Fact } at 94%; Frame { verb: Steal, agent: Person(PersonId(20)), patient: Person(PersonId(17)), thing: Coins(7), place: At(PlaceId(3)), time: Day(38), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(7)), thing: Item(5), place: At(PlaceId(19)), time: Day(44), mode: Fact } at 60%; Frame { verb: Rescue, agent: Person(PersonId(0)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(20)), time: Day(36), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(20)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(3)), time: Day(3), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(26)), patient: Person(PersonId(4)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 60%; Frame { verb: Dwell, agent: Person(PersonId(9)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 63%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Hound (Tavern), Nesk Goods (Store), Shrine of Ishis (Shrine), Quill Forge (Workshop), Lornley Joinery (Workshop), Brantley house (Home), Brant house (Home), Jorlham house (Home), Harlham house (Home), Rusk house (Home), Venn house (Home), Drayham house (Home), Tarnley house (Home), Venner house (Home), Yarrer house (Home), Kell house (Home), Haskham house (Home), Woldley Farm (Farm), Brant Farm (Farm), Dray Farm (Farm), Lorn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	f8a7403539864af0
+why	town_hash	4b110ffa35b6b8f4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Kalin	I don't have timber.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	40
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have any wood?
+why	reader	turn
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood given
+why	choice	construction, Ordinary, graph stock-available, anchor None, attention 40, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood given
+why	choice_schema	1
+why	turn_graph	stock-available
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	worded_text	I don't have timber.
+why	input_fingerprint	abe0ac0064d8f153
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	Have
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	stock-available
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have timber.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	40
+status	focus	Have
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	any: DET
+info	wood: N N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+info	turn: stock-available Goods { action: Available, item: Some(Wood), count: None } quantity=3..4 goods=4..5 item=4..5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	40
+status	focus	Have
+done
+say	Kalin	I don't have bread.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	49
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	And bread?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+why	choice	topic of preceding question, Ordinary, graph change-topic, anchor NoStock { item: Wood, lied: false }, attention 49, gap None, prior question Some(11348524266056841930), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+why	choice_schema	1
+why	turn_graph	change-topic
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	worded_text	I don't have bread.
+why	input_fingerprint	35cda2c3d3f02bc5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	49
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	change-topic
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have bread.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	49
+status	focus	Have
+done
+info	And: NAME
+info	bread: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: change-topic Topic(Bread) link=0..1 topic=1..2
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	49
+status	focus	Have
+done
+say	Kalin	I don't have apples.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	40
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	What about apples?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple
+why	choice	topic of preceding question, Ordinary, graph change-topic, anchor NoStock { item: Bread, lied: false }, attention 40, gap None, prior question Some(13200782273342351972), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple q:Plural
+why	choice_schema	1
+why	turn_graph	change-topic
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple q:Plural
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Apple q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Apple q:Plural
+why	worded_text	I don't have apples.
+why	input_fingerprint	faaeaedaee62fbf8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Apple q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	change-topic
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have apples.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	40
+status	focus	Have
+done
+info	What: WH NAME
+info	about: PREP
+info	apples: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: change-topic Topic(Apple) link=0..2 topic=2..3
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	40
+status	focus	Have
+done
+say	Kalin	Yes, a moment ago.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	39
+status	focus	Apple
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did I ask about apples?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Apple
+why	choice	past event, Ordinary, graph memory-ask, anchor None, attention 39, gap None, prior question Some(3585246766668971814), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Apple q:Plural
+why	choice_schema	1
+why	turn_graph	memory-ask
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Apple q:Plural
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Yes, a moment ago.
+why	input_fingerprint	19956b0059e8914b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Apple
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	memory-ask
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Apple
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=mem by=recalled
+why	stage.plan	Accept None
+why	stage.text	Yes of course.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	39
+status	focus	Apple
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	about: PREP
+info	apples: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: memory-ask Memory { event: Ask, item: Some(Apple) } event=0..3 past=0..1 agent=1..2 subject=3..5 topic=4..5 item=4..5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	39
+status	focus	Apple
+done
+say	Kalin	No, I don't think so.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	34
+status	focus	Iron
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did I ask about iron?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Iron
+why	choice	past event, Ordinary, graph memory-ask, anchor None, attention 34, gap None, prior question Some(3585246766668971814), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Iron
+why	choice_schema	1
+why	turn_graph	memory-ask
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Iron
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	14357af27dbf51fe
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Iron
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	memory-ask
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Iron
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	34
+status	focus	Iron
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	about: PREP
+info	iron: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: memory-ask Memory { event: Ask, item: Some(Iron) } event=0..3 past=0..1 agent=1..2 subject=3..5 topic=4..5 item=4..5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	34
+status	focus	Iron
+done
+say	Kalin	I see. Ask the smith.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	32
+status	focus	Smith
+done
+why	read	Assert, confidence 92
+why	heard_text	You said something about apples. What was it?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Apple q:Plural | n3 Nx 0+0
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap Some(Trouble { kind: Unexpected { span: (33, 37), expected: [] }, certain: false }), prior question Some(3585246766668971814), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Apple q:Plural | n3 Nx 0+0
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Iron given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: lost
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see. Ask the smith.
+why	input_fingerprint	9be4c933334232de
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown | 83:1 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Smith
+why	stage.read	reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Apple q:Plural | n3 Nx 0+0
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see. Ask the smith.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	32
+status	focus	Smith
+done
+info	You: PRON
+info	said: V V
+info	something: PRON
+info	about: PREP
+info	apples: N
+info	.: END
+info	What: WH NAME
+info	was: COP
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	32
+status	focus	Smith
+done
+say	Kalin	Sorry, what do you mean?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	32
+status	focus	Smith
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Was I asking for an apple or buying one?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap Some(Trouble { kind: Unexpected { span: (29, 35), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(3585246766668971814), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	7fc4738086fb684e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Smith
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	32
+status	focus	Smith
+done
+info	Was: COP NAME
+info	I: PRON
+info	asking: V
+info	for: PREP
+info	an: DET
+info	apple: N
+info	or: 
+info	buying: V
+info	one: NUM
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	open
+status	listening	32
+status	focus	Smith
+done
+say	Kalin	I don't have irons.
+say	Kalin	I should get back to work.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have any iron?
+why	reader	turn
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Iron given
+why	choice	construction, Ordinary, graph stock-available, anchor Words, attention 30, gap None, prior question Some(3585246766668971814), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Iron given
+why	choice_schema	1
+why	turn_graph	stock-available
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Iron
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Iron
+why	worded_text	I don't have irons.
+why	input_fingerprint	c26510c68137d46f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	87:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Iron
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	stock-available
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Iron given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have irons.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	any: DET
+info	iron: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Iron
+info	turn: stock-available Goods { action: Available, item: Some(Iron), count: None } quantity=3..4 goods=4..5 item=4..5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220013
+why	world_hash	f8a7403539864af0
+why	town_hash	5db0f453442fa590
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kalin Brant, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

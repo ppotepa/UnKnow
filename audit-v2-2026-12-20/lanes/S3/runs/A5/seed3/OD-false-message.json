@@ -1,0 +1,48 @@
+{
+ "label": "OD-false-message",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "1f8ebe3ecc9a3bdb565a94300b1960133e5c4c7af5068ee1a75f47ccae83b2cf",
+ "b_script_sha256": "41c21a34fe0d6997de29e102c0d6f4741c9c693f4d8ceeff1c4a706a360ab5ad",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  8.0,
+  5.4
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "aligned": true,
+ "n_blocks_a": 11,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Vamon: Well?",
+   "Belin: I don't have wood."
+  ],
+  "lines_b": [
+   "Belin: I don't have timber."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Vamon: Well?",
+    "Belin: I don't have wood."
+   ],
+   "lines_b": [
+    "Belin: I don't have timber."
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

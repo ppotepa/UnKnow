@@ -1,0 +1,31 @@
+08:00 goto inn
+08:05 say I come from Varn.
+08:08 say I'm from Varn.
+08:11 say I am from the north.
+08:14 say I come from the south.
+08:17 say I'm from a village far away.
+08:20 say I'm from the coast.
+08:23 say I came from the city.
+08:26 say I live in Varn.
+08:29 say I was born in Varn.
+08:32 say I grew up by the river.
+08:35 say My home is in the hills.
+08:38 say I'm not from here.
+08:41 say I'm from around here.
+08:44 say I came from the east road.
+08:47 say I walked here from Varn.
+08:50 say I came over the mountains.
+08:53 say I've come a long way.
+08:56 say I come from a small town.
+08:59 say My village is two days away.
+09:02 say I am from Ostrel.
+09:05 say I lived in the forest.
+09:08 say I left my home last month.
+09:11 say I came by the road.
+09:14 say I'm from the next town.
+09:17 say Where I come from, there is no bread.
+09:20 say I'm a stranger here.
+09:23 say I'm not from this town.
+09:26 say My family is from Varn.
+09:29 say I came here from the north with my cart.
+09:32 say I come from far away.

@@ -1,0 +1,640 @@
+hello	1
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Aldre Fenner id 3 trade keeper age 42
+info	temperament: openness 77 discipline 47 sociability 50 warmth 72 neuroticism 79 (percent)
+info	character: curiosity 53, patience 46, risk 51, honesty 84, empathy 41, ambition 49, loyalty 47, suspicion 42, independence 70, gossip 55, need for control 32
+info	mood: anxiety 29 irritability 30 suspicion 19 (percent)
+info	home: Fenner house (Home); work: Keller Goods (Store)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: nothing; coins 18
+info	relations: 17 people known: Todre Nesk (host) familiarity 36 liking 12 trust 26; Ildre Kellley (farmer) familiarity 36 liking 0 trust 20; Ris Kellley (farmer) familiarity 14 liking -4 trust -4; Sas Fenner (cook) familiarity 67 liking 17 trust 35; Ilna Rusk (warden) familiarity 30 liking -3 trust 10; Als Tarnham (farmer) familiarity 20 liking 7 trust 14; Valin Quill (farmer) familiarity 36 liking 7 trust 2; Rid Quill (cook) familiarity 19 liking -56 trust -25
+info	beliefs: 184 held, first 8: Frame { verb: Steal, agent: Person(PersonId(15)), patient: Person(PersonId(18)), thing: Coins(9), place: At(PlaceId(23)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(3)), patient: Person(PersonId(21)), thing: Item(5), place: At(PlaceId(3)), time: Day(35), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(3)), patient: Person(PersonId(23)), thing: Item(7), place: At(PlaceId(3)), time: Day(7), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(15)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(23)), time: Day(22), mode: Fact } at 79%; Frame { verb: Rescue, agent: Person(PersonId(26)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(24)), time: Day(49), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(1)), patient: Person(PersonId(16)), thing: None, place: At(PlaceId(22)), time: Day(16), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(3)), patient: Person(PersonId(4)), thing: Coins(6), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(26)), patient: Person(PersonId(3)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Lantern (Tavern), Keller Goods (Store), Shrine of Ishis (Shrine), Branter Forge (Workshop), Jorlham Joinery (Workshop), Nesk house (Home), Kellley house (Home), Fenner house (Home), Rusk house (Home), Harlley house (Home), Tarnham house (Home), Venner house (Home), Quill house (Home), Haskham house (Home), Tarn house (Home), Harl house (Home), Yarrer house (Home), Garr house (Home), Pask house (Home), Drayer house (Home), Venner Farm (Farm), Rusker Farm (Farm), Quillley Farm (Farm), Harl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	14cf9a639a69878f
+why	town_hash	1d47cd3a508efded
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Aldre	I won't lend you 10 coins.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Lend
+done
+why	read	Request, confidence 92
+why	heard_text	Can you lend me ten coins?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+why	choice	direct, Ordinary, graph -, anchor None, attention 34, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+why	worded_text	I won't lend you 10 coins.
+why	input_fingerprint	1ac0efb32eb4f225
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Lend
+why	stage.read	reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you 10 coins.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Lend
+done
+info	Can: MOD NAME
+info	you: PRON
+info	lend: V
+info	me: PRON
+info	ten: NUM
+info	coins: N
+info	?: END
+info	construction: modal-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	Lend
+done
+say	Aldre	Even so, I won't lend you the coins.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	32
+status	focus	Lend
+done
+why	read	Promise, confidence 80
+why	heard_text	I'll pay you back tomorrow.
+why	reader	legacy
+why	chosen	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow
+why	choice	construction, Payment(Repay), graph promise-repayment, anchor Loan { item: Coin, ground: CoinPolicy }, attention 32, gap None, prior question Some(8744508441538861170), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:in_debt
+why	choice_schema	1
+why	turn_graph	promise-repayment
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:in_debt
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Even so, I won't lend you the coins.
+why	input_fingerprint	edce6c405c9f5e0f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	promise-repayment
+why	stage.message	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow
+why	stage.intention	none
+why	stage.dialogue	Payment(Repay)
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse None
+why	stage.text	Even so, I won't lend you the coins.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	32
+status	focus	Lend
+done
+info	I: PRON
+info	will: MOD
+info	pay: V
+info	you: PRON
+info	back: ADV N
+info	tomorrow: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: promise-repayment Payment(Repay) time=5..6
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	32
+status	focus	Lend
+done
+say	Aldre	I won't lend you 1 coin.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	30
+status	focus	Lend
+done
+why	read	Request, confidence 80
+why	heard_text	What about one coin?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 Nu 1c | n3 En speaker
+why	choice	construction, Ordinary, graph revise-sum, anchor Loan { item: Coin, ground: CoinPolicy }, attention 30, gap None, prior question Some(8744508441538861170), base mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
+why	choice_schema	1
+why	turn_graph	revise-sum
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 1c | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 1c | n3 En addressee
+why	worded_text	I won't lend you 1 coin.
+why	input_fingerprint	0d09fc91c7e397c7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 1c | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	30
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	revise-sum
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 Nu 1c | n3 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you 1 coin.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	30
+status	focus	Lend
+done
+info	What: WH NAME
+info	about: PREP
+info	one: NUM
+info	coin: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: revise-sum Goods { action: ReviseSum, item: None, count: Some(1) } count=2..3 unit=3..4
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	30
+status	focus	Lend
+done
+say	Aldre	No, you don't owe me anything.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	28
+status	focus	Lend
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do I owe you anything?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	choice	direct, Ordinary, graph -, anchor Loan { item: Coin, ground: CoinPolicy }, attention 28, gap None, prior question Some(13739862259752126264), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, you don't owe me anything.
+why	input_fingerprint	1a5ed80028b823e2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	28
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	28
+status	focus	Lend
+done
+info	Do: DO V
+info	I: PRON
+info	owe: V
+info	you: PRON
+info	anything: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En unknown | n3 En addressee
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	28
+status	focus	Lend
+done
+say	Aldre	Bye.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Goodbye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 27, gap None, prior question Some(13739862259752126264), base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Bye.
+why	input_fingerprint	246123cbd87cdfb3
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Bye.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Goodbye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Aldre	Back already?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+why	read	Greet, confidence 92
+why	heard_text	Hello again.
+why	reader	legacy
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 34, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Back already?
+why	input_fingerprint	3e264097ae5441ec
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Good morning.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+info	Hello: NAME
+info	again: ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+say	Aldre	Sorry, what do you mean?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	36
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Do I have anything to pay back?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 36, gap Some(Trouble { kind: Unexpected { span: (22, 25), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	8fe01873f363acf8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	36
+status	focus	-
+done
+info	Do: DO V
+info	I: PRON
+info	have: HAVE V
+info	anything: PRON
+info	to: PREP
+info	pay: V
+info	back: ADV N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	36
+status	focus	-
+done
+say	Aldre	I lost you there.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	36
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you lend me one coin or ten?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 36, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	I lost you there.
+why	input_fingerprint	3b5049bb243f5ffd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	I lost you there.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	36
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	lend: V
+info	me: PRON
+info	one: NUM
+info	coin: N
+info	or: 
+info	ten: NUM
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	36
+status	focus	-
+done
+why	tick	5220018
+why	world_hash	14cf9a639a69878f
+why	town_hash	3426425def124cee
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Aldre Fenner, keeper
+status	thread	open
+status	listening	36
+status	focus	-
+done

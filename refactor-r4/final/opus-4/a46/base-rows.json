@@ -1,0 +1,156 @@
+[
+  {
+    "label": "base",
+    "step": "cold",
+    "seconds": 37.82,
+    "exit": 0,
+    "compiled": "worldgraph kernel lingua grammar mind world know sim talk phrase overmind town"
+  },
+  {
+    "label": "base",
+    "step": "nochange",
+    "seconds": 0.1,
+    "exit": 0,
+    "compiled": ""
+  },
+  {
+    "label": "base",
+    "step": "pricing-edit1",
+    "seconds": 2.29,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-revert1",
+    "seconds": 2.29,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-edit2",
+    "seconds": 2.33,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-revert2",
+    "seconds": 2.26,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-edit3",
+    "seconds": 2.28,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-revert3",
+    "seconds": 2.3,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-edit4",
+    "seconds": 2.23,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-revert4",
+    "seconds": 2.22,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-edit5",
+    "seconds": 2.26,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "pricing-revert5",
+    "seconds": 2.35,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-edit1",
+    "seconds": 2.52,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-revert1",
+    "seconds": 2.56,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-edit2",
+    "seconds": 2.41,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-revert2",
+    "seconds": 2.37,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-edit3",
+    "seconds": 2.48,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-revert3",
+    "seconds": 2.39,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-edit4",
+    "seconds": 2.28,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-revert4",
+    "seconds": 2.32,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-edit5",
+    "seconds": 2.26,
+    "exit": 0,
+    "compiled": "town"
+  },
+  {
+    "label": "base",
+    "step": "reply-revert5",
+    "seconds": 2.29,
+    "exit": 0,
+    "compiled": "town"
+  }
+]

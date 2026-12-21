@@ -1,0 +1,635 @@
+hello	1
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Yora Harlley id 2 trade farmer age 44
+info	temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+info	character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+info	mood: anxiety 18 irritability 28 suspicion 21 (percent)
+info	home: Harlley house (Home); work: Woldley Farm (Farm)
+info	needs: hunger 10 (0 fed, 100 starving)
+info	carries: spade x1; coins 16
+info	relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+info	beliefs: 129 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+info	places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+info	standing by: Alta Garr (smith)
+info	standing by: Wina Drayley (keeper)
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	c4ec30862ba436f0
+why	town_hash	abfae08a6b5b6ee0
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Yora	My name is Yora Harlley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph another-name, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	another-name
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	broken: My name what?
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Yora Harlley
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Yora Harlley
+why	worded_text	My name is Yora Harlley.
+why	input_fingerprint	30bb832b55656564
+why	deeds	none
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Yora Harlley
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Man(Yora Harlley)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	another-name
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	My name is Yora Harlley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+info	Your: POSS NAME
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: My name what?
+info	message: none
+info	turn: another-name Alias(Detail(Name)) topic=1..2
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+say	Alta	I am a smith.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+why	read	AskWh(What), confidence 90
+why	heard_text	What do you do?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 53, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	worded_text	I am a smith.
+why	input_fingerprint	e0df0dec2cd961f6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	53
+why	focus	Smith
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a smith.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+say	Wina	Well, ... name ... Wina Drayley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph another-name, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	another-name
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	broken: My name what?
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+why	worded_text	Well, my name is Wina Drayley.
+why	input_fingerprint	ae07cbcece38d152
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	another-name
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	Well, my name is Wina Drayley.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+info	Your: POSS NAME
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: My name what?
+info	message: none
+info	turn: another-name Alias(Detail(Name)) topic=1..2
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	25
+status	focus	Man(Yora Harlley)
+done
+say	Yora	I see.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	26
+status	focus	Man(Yora Harlley)
+done
+why	read	Assert, confidence 60
+why	heard_text	What did you say your name was?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	choice	direct, Ordinary, graph -, anchor None, attention 26, gap Some(Trouble { kind: Unexpected { span: (27, 30), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(14822056657434405550), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	ecc897e1e8d5b15e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	26
+why	focus	Man(Yora Harlley)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	26
+status	focus	Man(Yora Harlley)
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	your: POSS
+info	name: N V
+info	was: COP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	26
+status	focus	Man(Yora Harlley)
+done
+say	Yora	What?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	How do you know that?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 29, gap None, prior question Some(14822056657434405550), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	c1df410d32a055da
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Man(Yora Harlley)
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+info	How: WH NAME
+info	do: DO V
+info	you: PRON
+info	know: V
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+say	Wina	... ... mean ... story or ... ...
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+why	read	Assert, confidence 60
+why	heard_text	... told ...
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: concept
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Do you mean a story or a falsehood?
+why	input_fingerprint	ed8f6a6a134f0c59
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Do you mean a story or a falsehood?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+info	Who: WH NAME
+info	told: V V
+info	you: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+say	Yora	Which word?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Was that what I said, or what someone told you?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 29, gap Some(Trouble { kind: Unexpected { span: (9, 13), expected: ["ADJ", "ADV", "DET", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "V(base)", "V(ing)"] }, certain: false }), prior question Some(14822056657434405550), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which word?
+why	input_fingerprint	6a9f373e1693e051
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Man(Yora Harlley)
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which word?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	what: WH
+info	I: PRON
+info	said: V V
+info	or: 
+info	what: WH
+info	someone: PRON
+info	told: V V
+info	you: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	29
+status	focus	Man(Yora Harlley)
+done
+say	Yora	What do you mean by that?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Yora Harlley)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What are you sure about?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 27, gap None, prior question Some(14822056657434405550), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean by that?
+why	input_fingerprint	0782a782fc2ce83a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Man(Yora Harlley)
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean by that?
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Yora Harlley)
+done
+info	What: WH NAME
+info	are: COP
+info	you: PRON
+info	sure: ADJ
+info	about: PREP
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Yora Harlley)
+done
+why	tick	5220019
+why	world_hash	c4ec30862ba436f0
+why	town_hash	b54e3af89fdc16d2
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Yora Harlley, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Yora Harlley)
+done

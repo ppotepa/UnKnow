@@ -1,0 +1,300 @@
+1	A	Hello.	Responding	Greet	Hello.	Responding	Greet	Hi.
+2	A	Hi.	Responding	Greet	Hello.	Responding	Greet	Hi.
+3	A	Hey.	Responding	Greet	Hello.	Responding	Greet	Hi.
+4	A	Good morning.	Responding	Greet	Hello.	Ignored	Greet	Hi.
+5	A	Good afternoon.	Responding	Greet	Hello.	Understood	Greet	Hi.
+6	A	Good evening.	Responding	Greet	Hello.	Understood	Greet	Hi.
+7	A	Good day.	Responding	Greet	Hello.	Responding	Greet	You again.
+8	A	Good day to you.	Responding	Greet	Hello.	Responding	Greet	Hi.
+9	A	Hello there.	Responding	Greet	Hello.	Responding	Greet	Hi.
+10	A	Hi there.	Responding	Greet	Hello.	Ignored	Greet	Hello again.
+11	A	Hello, everyone.	Responding	Greet	Hello.	Understood	Greet	Hi.
+12	A	Morning!	Responding	Greet	Hey.	Understood	Greet	Hi.
+13	A	Greetings.	Responding	Greet	Hey.	Responding	Greet	Back already?
+14	A	Hello, friend.	Responding	Greet	Hello.	Responding	Greet	Hi.
+15	A	How are you?	Responding	Assert	I am well.	Responding	Assert	I am fine.
+16	A	How do you do?	Responding	Assert	I am well.	Ignored	Assert	I am fine.
+17	A	How are you today?	Responding	Assert	I am well.	Understood	Assert	As I said, I am fine.
+18	A	Nice to meet you.	Responding	Clarify	Sorry, what do you mean?	Understood	Greet	Hi.
+19	A	Pleased to meet you.	Responding	Greet	Hello.	Responding	Greet	Hello again.
+20	A	Hello, how are you?	Responding	Assert	I am well.	Responding	Assert	Hi. As I told you, I am fine.
+21	A	Hi, how's it going?	Responding	Clarify	Which one do you mean?	Responding	Assert	Hi. As you heard, I am fine.
+22	A	Good morning, how are you?	Responding	Assert	I am well.	Ignored	Assert	Hi. I am fine.
+23	A	Hello, nice weather today.	Responding	Greet	Hello.	Understood	Greet	Hi.
+24	A	Hey, what's up?	Responding	Clarify	Which one do you mean?	Understood	Assert	Hi. As I told you, I am fine.
+25	A	Hello, is anyone here?	Responding	Assert	I don't know.	Responding	Assert	Hello. I don't know.
+26	A	Good morning to you all.	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	What?
+27	A	Hi, can I sit here?	Responding	Clarify	Sorry?	Responding	Clarify	Which word?
+28	A	Hello again.	Responding	Greet	Hello.	Responding	Greet	Hi.
+29	A	Well met.	Responding	Greet	Hello.	Responding	Greet	Hi.
+30	A	Evening.	Responding	Greet	Hello.	Responding	Greet	Hi.
+31	B	My name is Anna.	Understood	None	None	Understood	None	None
+32	B	I am Anna.	Understood	None	None	Understood	None	None
+33	B	I'm Anna.	Understood	None	None	Understood	None	None
+34	B	I'm called Anna.	Understood	None	None	Understood	None	None
+35	B	I am called Tomas.	Understood	None	None	Understood	None	None
+36	B	Call me Tomas.	Understood	None	None	Understood	None	None
+37	B	You can call me Tom.	Understood	None	None	Understood	None	None
+38	B	People call me Tomas.	Understood	None	None	Understood	None	None
+39	B	They call me Red.	Understood	None	None	Understood	None	None
+40	B	The name is Ilka.	Understood	None	None	Understood	None	None
+41	B	Name's Ilka.	Heard	None	None	Understood	None	None
+42	B	Anna is my name.	Understood	None	None	Understood	None	None
+43	B	My name's Brann.	Heard	None	None	Understood	None	None
+44	B	I'm Brann, by the way.	Understood	None	None	Understood	None	None
+45	B	Hello, I'm Mira.	Understood	None	None	Understood	None	None
+46	B	Hi, my name is Oren.	Understood	None	None	Understood	None	None
+47	B	Good morning, I am Oren.	Understood	None	None	Understood	None	None
+48	B	I am Oren Vale.	Understood	None	None	Understood	None	None
+49	B	My full name is Oren Vale.	Understood	None	None	Understood	None	None
+50	B	My first name is Oren.	Heard	None	None	Heard	None	None
+51	B	My surname is Vale.	Heard	None	None	Heard	None	None
+52	B	Everyone calls me Mira.	Heard	None	None	Understood	None	None
+53	B	Let me introduce myself: I'm Mira.	Heard	None	None	Understood	None	None
+54	B	Allow me to introduce myself. I am Mira.	Heard	None	None	Heard	None	None
+55	B	I should introduce myself. My name is Kael.	Heard	None	None	Heard	None	None
+56	B	I'm Kael, and you?	Heard	None	None	Heard	None	None
+57	B	I'm Kael. What's your name?	Understood	None	None	Understood	None	None
+58	B	My name is Kael. Who are you?	Understood	None	None	Understood	None	None
+59	B	This is Kael speaking.	Heard	None	None	Heard	None	None
+60	B	It's me, Kael.	Understood	None	None	Understood	None	None
+61	C	I am a baker.	Understood	None	None	Understood	None	None
+62	C	I'm a baker.	Understood	None	None	Understood	None	None
+63	C	I am a carpenter.	Heard	None	None	Understood	None	None
+64	C	I'm a smith.	Heard	None	None	Understood	None	None
+65	C	I work as a miller.	Heard	None	None	Understood	None	None
+66	C	I work as a farmer.	Heard	None	None	Understood	None	None
+67	C	I'm a trader.	Heard	None	None	Understood	None	None
+68	C	I am a merchant.	Heard	None	None	Understood	None	None
+69	C	I am a hunter.	Heard	None	None	Heard	None	None
+70	C	I'm a fisherman.	Heard	None	None	Heard	None	None
+71	C	I am a weaver.	Understood	None	None	Understood	None	None
+72	C	I'm a healer.	Heard	None	None	Heard	None	None
+73	C	I'm a cook.	Understood	None	None	Understood	None	None
+74	C	I'm a woodcutter.	Heard	None	None	Heard	None	None
+75	C	I'm a shepherd.	Heard	None	None	Heard	None	None
+76	C	I bake bread.	Heard	None	None	Understood	None	None
+77	C	I make tools.	Heard	None	None	Understood	None	None
+78	C	I sell cloth.	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	What?
+79	C	I trade in salt.	Responding	Clarify	Sorry?	Responding	Clarify	Do you mean ham?
+80	C	I build houses.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+81	C	I grow wheat.	Responding	Clarify	Sorry, what do you mean?	Responding	Exclaim	I see.
+82	C	I catch fish.	Responding	Clarify	Sorry?	Responding	Clarify	Do you mean a trout or a perch?
+83	C	I work with wood.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+84	C	I work at the mill.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+85	C	I used to be a soldier.	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	Do you mean conscription or a fortress?
+86	C	I was a farmer before.	Responding	Clarify	I don't follow.	Responding	Clarify	What?
+87	C	I'm looking for work.	Responding	Exclaim	I see. Kana Brantham needs help.	Responding	Assert	Kana Brantham needs help.
+88	C	I don't have a job.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+89	C	I'm a carpenter from the north.	Responding	Clarify	What is a carpenter?	Responding	Exclaim	I see.
+90	C	By trade I am a mason.	Responding	Clarify	Sorry, what do you mean?	Ignored	None	None
+91	D	I come from Varn.	Understood	None	None	Understood	None	None
+92	D	I'm from Varn.	Understood	None	None	Understood	None	None
+93	D	I am from the north.	Understood	None	None	Understood	None	None
+94	D	I come from the south.	Understood	None	None	Understood	None	None
+95	D	I'm from a village far away.	Heard	None	None	Understood	None	None
+96	D	I'm from the coast.	Understood	None	None	Understood	None	None
+97	D	I came from the city.	Heard	None	None	Heard	None	None
+98	D	I live in Varn.	Understood	None	None	Understood	None	None
+99	D	I was born in Varn.	Heard	None	None	Heard	None	None
+100	D	I grew up by the river.	Heard	None	None	Understood	None	None
+101	D	My home is in the hills.	Heard	None	None	Heard	None	None
+102	D	I'm not from here.	Understood	None	None	Understood	None	None
+103	D	I'm from around here.	Heard	None	None	Understood	None	None
+104	D	I came from the east road.	Understood	None	None	Understood	None	None
+105	D	I walked here from Varn.	Understood	None	None	Understood	None	None
+106	D	I came over the mountains.	Understood	None	None	Understood	None	None
+107	D	I've come a long way.	Understood	None	None	Understood	None	None
+108	D	I come from a small town.	Understood	None	None	Understood	None	None
+109	D	My village is two days away.	Heard	None	None	Heard	None	None
+110	D	I am from Ostrel.	Understood	None	None	Understood	None	None
+111	D	I lived in the forest.	Understood	None	None	Understood	None	None
+112	D	I left my home last month.	Heard	None	None	Understood	None	None
+113	D	I came by the road.	Understood	None	None	Understood	None	None
+114	D	I'm from the next town.	Understood	None	None	Understood	None	None
+115	D	Where I come from, there is no bread.	Heard	None	None	Heard	None	None
+116	D	I'm a stranger here.	Understood	None	None	Understood	None	None
+117	D	I'm not from this town.	Understood	None	None	Understood	None	None
+118	D	My family is from Varn.	Understood	None	None	Understood	None	None
+119	D	I came here from the north with my cart.	Heard	None	None	Understood	None	None
+120	D	I come from far away.	Heard	None	None	Understood	None	None
+121	E	I am new here.	Understood	None	None	Understood	None	None
+122	E	I'm new in town.	Understood	None	None	Understood	None	None
+123	E	I just arrived.	Understood	None	None	Understood	None	None
+124	E	I arrived today.	Understood	None	None	Understood	None	None
+125	E	I arrived this morning.	Understood	None	None	Understood	None	None
+126	E	I got here yesterday.	Understood	None	None	Understood	None	None
+127	E	I have just arrived in town.	Understood	None	None	Understood	None	None
+128	E	This is my first day here.	Heard	None	None	Heard	None	None
+129	E	I'm only passing through.	Heard	None	None	Understood	None	None
+130	E	I'm staying for a few days.	Understood	None	None	Understood	None	None
+131	E	I'm here to trade.	Heard	None	None	Heard	None	None
+132	E	I'm here to buy bread.	Responding	Assert	Bread costs 2 coins.	Responding	Assert	The bread costs 2 coins.
+133	E	I came to sell my goods.	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	Do you mean a shop or a market?
+134	E	I came to find work.	Responding	Clarify	Say that again?	Responding	Clarify	Do you mean a ladder?
+135	E	I'm looking for a place to stay.	Responding	Offer	You can sleep at The Ember Plow.	Responding	Offer	You can sleep at The Ember Plow.
+136	E	I'm looking for a room.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+137	E	I'm looking for the smith.	Responding	Clarify	What do you mean?	Responding	Assert	I do not know of a smith.
+138	E	I'm looking for my brother.	Responding	Exclaim	I see.	Ignored	None	None
+139	E	I want to settle here.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+140	E	I want to live here.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+141	E	I plan to stay.	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	Do you mean a map?
+142	E	I don't know anyone here.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+143	E	I don't know this town.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+144	E	I am lost.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+145	E	I need a place to sleep.	Responding	Offer	You can sleep at The Ember Plow.	Ignored	Offer	You can sleep at The Ember Plow.
+146	E	I'm waiting for a friend.	Responding	Exclaim	I see.	Understood	Exclaim	I see.
+147	E	I came to see the market.	Responding	Clarify	Sorry, what do you mean?	Understood	Clarify	Do you mean a tunic?
+148	E	I'm on my way to Varn.	Responding	Exclaim	I see.	Understood	Exclaim	I see.
+149	E	I'm traveling north.	Responding	Clarify	Sorry, what do you mean?	Heard	Clarify	What do you mean, traveling?
+150	E	I will leave tomorrow.	Responding	Clarify	Sorry?	Understood	Clarify	What do you mean?
+151	F	I am tired.	Understood	None	None	Understood	None	None
+152	F	I'm hungry.	Understood	None	None	Understood	None	None
+153	F	I am thirsty.	Heard	None	None	Heard	None	None
+154	F	I'm cold.	Understood	None	None	Understood	None	None
+155	F	I'm happy to be here.	Heard	None	None	Understood	None	None
+156	F	I am glad to meet you.	Heard	None	None	Responding	Greet	Hi.
+157	F	I'm fine.	Understood	None	None	Responding	Exclaim	I see.
+158	F	I am well, thank you.	Understood	None	None	Responding	Exclaim	I see.
+159	F	I'm not well.	Understood	None	None	Ignored	None	None
+160	F	I feel sick.	Understood	None	None	Responding	Clarify	What?
+161	F	I'm sad.	Understood	None	None	Responding	Exclaim	I see.
+162	F	I am angry.	Understood	None	None	Responding	Exclaim	I see.
+163	F	I'm worried.	Heard	None	None	Responding	Clarify	What do you mean, worried?
+164	F	I'm scared.	Heard	None	None	Responding	Clarify	Which word?
+165	F	I am bored.	Heard	None	None	Responding	Clarify	Say it another way?
+166	F	I'm busy.	Understood	None	None	Responding	Exclaim	I see.
+167	F	I'm in a hurry.	Heard	None	None	Responding	Clarify	I lost you there.
+168	F	I'm sorry.	Understood	None	None	Responding	Exclaim	Never mind.
+169	F	I'm sorry to bother you.	Understood	None	None	Responding	Exclaim	Never mind.
+170	F	I am grateful.	Understood	None	None	Responding	Exclaim	No problem.
+171	F	I'm cold and hungry.	Heard	None	None	Ignored	None	None
+172	F	I'm very tired after the road.	Heard	None	None	Responding	Clarify	Do you mean a crossroads?
+173	F	I feel better now.	Understood	None	None	Responding	Clarify	What?
+174	F	I'm a little lost.	Heard	None	None	Responding	Clarify	Do you mean having lost a husband or a wife or not knowing where you are or which way to go?
+175	F	I am ready.	Understood	None	None	Responding	Exclaim	I see.
+176	F	I'm not sure.	Understood	None	None	Responding	Exclaim	I see.
+177	F	I am old.	Understood	None	None	Responding	Exclaim	I see.
+178	F	I'm young.	Understood	None	None	Ignored	None	None
+179	F	I am strong.	Heard	None	None	Responding	Clarify	What do you mean, strong?
+180	F	I'm poor.	Understood	None	None	Responding	Exclaim	I see.
+181	G	I have bread.	Understood	None	None	Understood	None	None
+182	G	I have three coins.	Understood	None	None	Understood	None	None
+183	G	I have no money.	Understood	None	None	Understood	None	None
+184	G	I have a cart.	Heard	None	None	Understood	None	None
+185	G	I have a horse.	Heard	None	None	Understood	None	None
+186	G	I have some wheat to sell.	Heard	None	None	Understood	None	None
+187	G	I've got tools.	Understood	None	None	Understood	None	None
+188	G	I don't have any food.	Understood	None	None	Understood	None	None
+189	G	I need bread.	Understood	None	None	Understood	None	None
+190	G	I need work.	Understood	None	None	Understood	None	None
+191	G	I need help.	Responding	None	None	Responding	AskIf	Well?
+192	G	I need a hammer.	Responding	Clarify	What is a hammer?	Responding	Exclaim	I see.
+193	G	I want to buy flour.	Responding	Assert	I don't have flour.	Responding	Exclaim	I see.
+194	G	I want to sell salt.	Responding	Exclaim	I see.	Ignored	None	None
+195	G	I would like some water.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+196	G	I'd like a room.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+197	G	I can pay.	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	What?
+198	G	I can't pay now.	Responding	Clarify	Hm?	Responding	Clarify	Which word?
+199	G	I owe you two coins.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+200	G	I can work.	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	What?
+201	G	I can carry things.	Responding	Clarify	I didn't catch that.	Responding	Clarify	I lost you there.
+202	G	I can build.	Responding	Clarify	Say that again?	Responding	Clarify	Which part?
+203	G	I know how to bake.	Responding	Clarify	Come again?	Responding	Clarify	Do you mean a secret?
+204	G	I can read.	Responding	Clarify	Sorry?	Responding	Clarify	What?
+205	G	I have a letter for the smith.	Responding	Clarify	What is a letter?	Responding	Exclaim	I see.
+206	G	I have news from Varn.	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+207	G	I lost my purse.	Responding	Exclaim	I am very sorry to hear that. Could you tell me where your purse is?	Responding	Exclaim	I see.
+208	G	My cart is broken.	Responding	Clarify	What do you mean?	Ignored	None	None
+209	G	I sold my horse.	Responding	Clarify	Say that again?	Responding	Clarify	What do you mean, horse?
+210	G	I bought bread yesterday.	Responding	Exclaim	I see.	Responding	Refuse	No, I don't think so.
+211	H	I am thirty years old.	Understood	None	None	Understood	None	None
+212	H	I'm twenty.	Understood	None	None	Understood	None	None
+213	H	I have a wife.	Heard	None	None	Understood	None	None
+214	H	I have two children.	Understood	None	None	Understood	None	None
+215	H	I'm married.	Heard	None	None	Heard	None	None
+216	H	I'm not married.	Heard	None	None	Heard	None	None
+217	H	My wife is a weaver.	Heard	None	None	Heard	None	None
+218	H	My brother lives here.	Understood	None	None	Understood	None	None
+219	H	My father was a smith.	Heard	None	None	Heard	None	None
+220	H	My mother is ill.	Heard	None	None	Heard	None	None
+221	H	I have a sister in Varn.	Heard	None	None	Heard	None	None
+222	H	I live alone.	Heard	None	None	Heard	None	None
+223	H	I live with my family.	Understood	None	None	Understood	None	None
+224	H	I like bread.	Understood	None	None	Understood	None	None
+225	H	I don't like fish.	Understood	None	None	Understood	None	None
+226	H	I love this town.	Heard	None	None	Understood	None	None
+227	H	I like music.	Heard	None	None	Heard	None	None
+228	H	I don't drink.	Understood	None	None	Understood	None	None
+229	H	I can't swim.	Heard	None	None	Heard	None	None
+230	H	I'm a friend of Mira.	Understood	None	None	Understood	None	None
+231	H	I know Mira.	Understood	None	None	Understood	None	None
+232	H	I met Tomas yesterday.	Heard	None	None	Understood	None	None
+233	H	Mira sent me.	Heard	None	None	Understood	None	None
+234	H	Tomas told me about you.	Understood	None	None	Understood	None	None
+235	H	I am Mira's brother.	Understood	None	None	Understood	None	None
+236	H	I'm your new neighbour.	Understood	None	None	Understood	None	None
+237	H	I'm the new baker.	Understood	None	None	Understood	None	None
+238	H	I'm the one who called.	Heard	None	None	Understood	None	None
+239	H	I was here last year.	Understood	None	None	Understood	None	None
+240	H	I remember you.	Understood	None	None	Understood	None	None
+241	I	My name is Anna, I am a baker.	Heard	None	None	Heard	None	None
+242	I	My name is Pawel, I am a trader.	Heard	None	None	Heard	None	None
+243	I	I'm Anna and I'm a baker.	Heard	None	None	Heard	None	None
+244	I	I am Tomas, a carpenter from Varn.	Heard	None	None	Understood	None	None
+245	I	Hello, I'm Mira, I'm new here.	Heard	None	None	Heard	None	None
+246	I	Good morning, my name is Oren and I come from the north.	Heard	None	None	Heard	None	None
+247	I	Hi, I'm Kael. I just arrived.	Heard	None	None	Understood	None	None
+248	I	My name is Ilka. I'm looking for work.	Understood	None	None	Understood	None	None
+249	I	I'm Brann, the new smith.	Heard	None	None	Understood	None	None
+250	I	I am Anna, I come from Varn and I bake bread.	Heard	None	None	Understood	None	None
+251	I	Hello! My name is Tomas. Nice to meet you.	Heard	None	None	Understood	None	None
+252	I	I'm Mira, from the coast.	Understood	None	None	Understood	None	None
+253	I	My name is Oren, and I have only just arrived in town.	Heard	None	None	Heard	None	None
+254	I	I'm Kael, a hunter. I'm hungry.	Heard	None	None	Heard	None	None
+255	I	Hello, I am a trader and I sell salt.	Heard	None	None	Understood	None	None
+256	I	I'm a baker from Varn.	Understood	None	None	Understood	None	None
+257	I	I'm new here and I need work.	Understood	None	None	Understood	None	None
+258	I	I just arrived and I'm looking for a room.	Understood	None	None	Understood	None	None
+259	I	My name is Ilka, I'm tired from the road.	Heard	None	None	Heard	None	None
+260	I	I'm Anna. I have bread to sell.	Heard	None	None	Heard	None	None
+261	I	Hi, I'm Tomas, Mira's brother.	Understood	None	None	Understood	None	None
+262	I	My name is Brann and I'm a friend of Mira.	Heard	None	None	Heard	None	None
+263	I	I'm Oren, I'm thirty and I'm a farmer.	Heard	None	None	Heard	None	None
+264	I	Good evening, I'm Kael, I'll stay one night.	Heard	None	None	Heard	None	None
+265	I	Hello, I'm Mira, what's your name?	Heard	None	None	Heard	None	None
+266	I	My name is Anna. What's yours?	Heard	None	None	Heard	None	None
+267	I	I am Tomas. And you are?	Understood	None	None	Understood	None	None
+268	I	I'm a carpenter, my name is Brann.	Heard	None	None	Heard	None	None
+269	I	Pleased to meet you, I am Ilka.	Heard	None	None	Responding	Greet	Hi, Tomas.
+270	I	Nice to meet you, I'm Oren.	Heard	None	None	Responding	Greet	Hi, Tomas.
+271	J	hi	Responding	Greet	Hello.	Responding	Greet	Hi.
+272	J	hello	Responding	Greet	Hello.	Responding	Greet	Hi.
+273	J	hey there	Responding	Greet	Hello.	Responding	Greet	Hi.
+274	J	yo	Responding	Greet	Hello.	Ignored	Greet	Hi.
+275	J	sup	Responding	Greet	Hello.	Understood	Greet	Hi.
+276	J	hiya	Responding	Greet	Hello.	Understood	Greet	Hi.
+277	J	morning	Responding	Greet	Hello.	Responding	Greet	You again.
+278	J	im Anna	Responding	Greet	Hello, Anna.	Responding	Clarify	What do you mean?
+279	J	i am anna	Responding	Clarify	What do you mean?	Responding	Clarify	What do you mean, anna?
+280	J	my name is anna	Responding	Clarify	I don't follow.	Responding	Clarify	Which part?
+281	J	my names anna	Responding	Clarify	Sorry, what do you mean?	Responding	Exclaim	I see.
+282	J	im called wren, nice to meet you	Responding	Clarify	Come again?	Responding	Clarify	Do you mean a name?
+283	J	name's wren	Responding	Clarify	Hm?	Responding	Exclaim	I see.
+284	J	im a baker	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+285	J	im from varn	Responding	Clarify	Sorry?	Responding	Clarify	I lost you there.
+286	J	im new here	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+287	J	just got here	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	What?
+288	J	new in town	Responding	Clarify	Come again?	Responding	Exclaim	I see.
+289	J	hello im mira	Responding	Clarify	Sorry?	Responding	Clarify	Say it another way?
+290	J	hi im tomas the smith	Responding	Clarify	Sorry?	Responding	Clarify	Say it another way?
+291	J	helo	Responding	Greet	Hello, Anna.	Responding	Greet	Hi, Anna.
+292	J	hellow	Responding	Clarify	Sorry, what do you mean?	Responding	Clarify	What do you mean, hellow?
+293	J	hi!!	Responding	Greet	Hello, Anna.	Responding	Greet	Hi, Anna.
+294	J	HELLO	Responding	Greet	Hey, Anna.	Responding	Greet	Hi, Anna.
+295	J	Hello?	Responding	Greet	Hello, Anna.	Responding	Greet	Hi, Anna.
+296	J	Hi, I'm Mira :)	Responding	Greet	Hello, Mira.	Ignored	None	None
+297	J	hey, i'm kael, whats up	Responding	Clarify	Sorry, what do you mean?	Heard	None	None
+298	J	im tired	Responding	Exclaim	I see.	Responding	Exclaim	I see.
+299	J	im hungry lol	Responding	Clarify	Come again?	Responding	Clarify	Which part?
+300	J	nice to meet u	Responding	Clarify	Sorry, what do you mean?	Responding	Greet	Hi, Anna.

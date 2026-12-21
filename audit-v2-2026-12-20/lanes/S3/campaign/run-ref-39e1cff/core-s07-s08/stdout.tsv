@@ -1,0 +1,633 @@
+hello	1
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Todre Nesk id 0 trade host age 56
+info	temperament: openness 52 discipline 36 sociability 22 warmth 54 neuroticism 52 (percent)
+info	character: curiosity 55, patience 72, risk 5, honesty 25, empathy 69, ambition 21, loyalty 52, suspicion 60, independence 90, gossip 47, need for control 78
+info	mood: anxiety 29 irritability 30 suspicion 19 (percent)
+info	home: Nesk house (Home); work: The Mossy Lantern (Tavern)
+info	needs: hunger 21 (0 fed, 100 starving)
+info	carries: nothing; coins 37
+info	relations: 19 people known: Ildre Kellley (farmer) familiarity 40 liking 8 trust 18; Ris Kellley (farmer) familiarity 14 liking 3 trust 25; Aldre Fenner (keeper) familiarity 36 liking 9 trust 22; Sas Fenner (cook) familiarity 40 liking 8 trust 2; Cata Harlley (cooper) familiarity 32 liking 11 trust 40; Belin Tarnham (farmer) familiarity 77 liking 31 trust 43; Als Tarnham (farmer) familiarity 20 liking 5 trust -6; Man Tarnham (carpenter) familiarity 40 liking 28 trust 48
+info	beliefs: 226 held, first 8: Frame { verb: Steal, agent: Person(PersonId(15)), patient: Person(PersonId(18)), thing: Coins(9), place: At(PlaceId(23)), time: Day(21), mode: Fact } at 71%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(22)), thing: Item(5), place: At(PlaceId(2)), time: Day(35), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(10)), patient: Person(PersonId(0)), thing: Item(5), place: At(PlaceId(6)), time: Day(27), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(15)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(23)), time: Day(22), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(26)), patient: Person(PersonId(27)), thing: None, place: At(PlaceId(24)), time: Day(49), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(0)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(8)), patient: Person(PersonId(0)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(27)), patient: Person(PersonId(0)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Lantern (Tavern), Keller Goods (Store), Shrine of Ishis (Shrine), Branter Forge (Workshop), Jorlham Joinery (Workshop), Nesk house (Home), Kellley house (Home), Fenner house (Home), Rusk house (Home), Harlley house (Home), Tarnham house (Home), Venner house (Home), Quill house (Home), Haskham house (Home), Tarn house (Home), Harl house (Home), Yarrer house (Home), Garr house (Home), Pask house (Home), Drayer house (Home), Venner Farm (Farm), Rusker Farm (Farm), Quillley Farm (Farm), Harl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	14cf9a639a69878f
+why	town_hash	6f2991bf344f69f0
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Todre	The Mossy Lantern is right here.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	54
+status	focus	Inn
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is there an inn nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	choice	construction, Route { destination: Inn, query: Near }, graph near-place, anchor None, attention 54, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	choice_schema	1
+why	turn_graph	near-place
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	The Mossy Lantern is right here.
+why	input_fingerprint	e58246b69d76f85d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	54
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	near-place
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Near }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The Mossy Lantern is right here.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	54
+status	focus	Inn
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	an: DET
+info	inn: N
+info	nearby: ADV
+info	?: END
+info	construction: is-there
+info	verdict: correct
+info	message: none
+info	turn: near-place Route { query: Near, destination: Some(Inn) } destination=2..4 place=3..4 distance=4..5
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	54
+status	focus	Inn
+done
+say	Todre	You can sleep at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	43
+status	focus	Place(The Mossy Lantern)
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where can I sleep?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Inn, query: Near, id: Some(2) }, attention 43, gap None, prior question Some(12285875822637100061), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Mossy Lantern
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Mossy Lantern
+why	worded_text	You can sleep at The Mossy Lantern.
+why	input_fingerprint	bcd839de0a92081d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Mossy Lantern
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	Place(The Mossy Lantern)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	43
+status	focus	Place(The Mossy Lantern)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	sleep: V
+info	?: END
+info	construction: modal-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	43
+status	focus	Place(The Mossy Lantern)
+done
+say	Todre	You can sleep at The Mossy Lantern tonight.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	37
+status	focus	Place(The Mossy Lantern)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	A bed tonight?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	choice	construction, Ordinary, graph room, anchor None, attention 37, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	choice_schema	1
+why	turn_graph	room
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Mossy Lantern
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Mossy Lantern
+why	worded_text	You can sleep at The Mossy Lantern tonight.
+why	input_fingerprint	bea5a8c378d47051
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Mossy Lantern
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Place(The Mossy Lantern)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	room
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Mossy Lantern tonight.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	37
+status	focus	Place(The Mossy Lantern)
+done
+info	A: DET
+info	bed: N V
+info	tonight: TIME
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: room SleepTonight facility=1..2 time=2..3
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	37
+status	focus	Place(The Mossy Lantern)
+done
+say	Todre	You can eat at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	39
+status	focus	Place(The Mossy Lantern)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where can I eat?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	choice	construction, Ordinary, graph meal-place, anchor None, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	meal-place
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Mossy Lantern
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Mossy Lantern
+why	worded_text	You can eat at The Mossy Lantern.
+why	input_fingerprint	dfaafd717b24f7e7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	79:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Mossy Lantern
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Place(The Mossy Lantern)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	39
+status	focus	Place(The Mossy Lantern)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	eat: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: meal-place Meal(None) place=0..1 visitor=1..3
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	39
+status	focus	Place(The Mossy Lantern)
+done
+say	Todre	You can eat a meal at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	43
+status	focus	Meal
+done
+why	read	AskIf, confidence 80
+why	heard_text	Food at the inn?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	choice	construction, Ordinary, graph meal-at, anchor None, attention 43, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	choice_schema	1
+why	turn_graph	meal-at
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Mossy Lantern
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Mossy Lantern
+why	worded_text	You can eat a meal at The Mossy Lantern.
+why	input_fingerprint	8d5c359783f673cc
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Mossy Lantern
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-at
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat a meal at The Mossy Lantern.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	43
+status	focus	Meal
+done
+info	Food: N N
+info	at: PREP
+info	the: DET
+info	inn: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: meal-at Meal(Some(Inn)) theme=0..1 site=2..4 place=3..4
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	43
+status	focus	Meal
+done
+say	Todre	You are very welcome.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	33
+status	focus	Meal
+done
+why	read	Thank, confidence 92
+why	heard_text	Thanks for your time.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor None, attention 33, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	ebd1d5bf25dfcbee
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	33
+status	focus	Meal
+done
+info	Thanks: V N
+info	for: PREP
+info	your: POSS
+info	time: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=1..4
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	open
+status	listening	33
+status	focus	Meal
+done
+say	Todre	I don't have beds.
+say	Todre	I should get back to work.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(HowMuch), confidence 92
+why	heard_text	How much would a bed cost?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 30, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	worded_text	I don't have beds.
+why	input_fingerprint	d03528d5f1b17e9f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have beds.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	How: WH NAME
+info	much: QUANT
+info	would: MOD
+info	a: DET
+info	bed: N V
+info	cost: V V V
+info	?: END
+info	construction: how-many-do
+info	verdict: correct
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 56
+why	heard_text	Is food available at the same place?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 35, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	families	unobserved
+why	earlier	none
+why	unknown	available, same
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	5f9ee7993e49575c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	food: N N
+info	available: 
+info	at: PREP
+info	the: DET
+info	same: ADJ
+info	place: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220015
+why	world_hash	14cf9a639a69878f
+why	town_hash	caf8c60ce7482518
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Todre Nesk, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

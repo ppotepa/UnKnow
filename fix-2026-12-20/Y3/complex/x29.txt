@@ -1,0 +1,56 @@
+> /cast smith
+> I wonder if I can borrow your hammer.
+Alta: I won't lend you the hammer.
+> /why
+  read: Request, confidence 80
+  heard_text: I wonder if I can borrow your hammer.
+  reader: composition
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+  choice: indirect-question, final construction, Ordinary, graph ask-loan, anchor None, attention 79, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+  choice_schema: 1
+  turn_graph: ask-loan
+  composition: indirect-question
+  child_spans: 9..36
+  turns: unobserved: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  worded_text: I won't lend you the hammer.
+  input_fingerprint: e56011563b32572d
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 79
+  focus: Lend
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-loan
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Lend)
+  stage.text: I won't lend you the hammer.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+  limit: none
+> /parse I wonder if I can borrow your hammer.
+  (info) I: PRON
+  (info) wonder: V
+  (info) if: 
+  (info) I: PRON
+  (info) can: MOD
+  (info) borrow: V
+  (info) your: POSS
+  (info) hammer: N V
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 9..36 "if I can borrow your hammer"

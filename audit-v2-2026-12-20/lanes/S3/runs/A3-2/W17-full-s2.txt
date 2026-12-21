@@ -1,0 +1,111 @@
+> /seed 2
+> /profile full
+> /add smith at 3
+> Do you have bread?
+Cara: Well, I don't have bread.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you have bread?
+  reader: turn
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice: construction, Ordinary, graph stock-available, anchor None, attention 58, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice_schema: 1
+  turn_graph: stock-available
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  worded_text: Well, I don't have bread.
+  input_fingerprint: 3b32414dabc07a66
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 58
+  focus: Have
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: stock-available
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: Well, I don't have bread.
+> /parse Do you have bread?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  (info) turn: stock-available Goods { action: Available, item: Some(Bread), count: None } goods=3..4 item=3..4
+> /to smith Do you have apples?
+error: no one standing by or spoken with is named "smith"
+> What about that?
+Cara: I don't have bread.
+> /why
+  read: AskIf, confidence 92
+  heard_text: What about that?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  choice: direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 60, gap Some(Trouble { kind: Unexpected { span: (5, 10), expected: ["ADV", "COP", "DO", "HAVE", "MOD", "N", "V(fin)"] }, certain: false }), prior question Some(3120244635810840345), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: stored
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  worded_text: I don't have bread.
+  input_fingerprint: 5a2f06f6bbeef67a
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 60
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have bread.
+> /parse What about that?
+  (info) What: WH NAME
+  (info) about: PREP
+  (info) that: PRON DET
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> /mem
+  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house
+  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60
+  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown
+  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod
+  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods
+  (info) move 10:00-10:00 x1 heard  mcl1 AskIf sp:P30 ad:Cara c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  (info) move 10:00-10:00 x2 did  mcl1 Assert sp:Cara ad:P30 c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En Cara | n2 En D Bread
+  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Cara c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  (info) talk 10:00-10:00 x2 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Cara | n2 En P30 | n3 En D Bread

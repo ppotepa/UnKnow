@@ -1,0 +1,252 @@
+> /cast farmer
+> My name is Rowan.
+Yora: What do you mean?
+> /why
+  read: Assert, confidence 92
+  heard_text: My name is Rowan.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+  choice: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: name
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean?
+  input_fingerprint: 83f3d0595ee8ea5e
+  deeds: suppressed named
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Man(Rowan)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert Some(Name)
+  stage.text: What do you mean?
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+  limit: none
+> /parse My name is Rowan.
+  (info) My: POSS NAME
+  (info) name: N V
+  (info) is: COP
+  (info) Rowan: NAME
+  (info) .: END
+  (info) construction: copula-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+> What is my name?
+Yora: Your name is Rowan.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What is my name?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+  choice: direct, Ordinary, graph -, anchor Words, attention 23, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+  worded_text: Your name is Rowan.
+  input_fingerprint: dc68a8c87cea304d
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 23
+  focus: Man(Rowan)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=told by=arm
+  stage.plan: Assert Some(Name)
+  stage.text: Your name is Rowan.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+  limit: none
+> /parse What is my name?
+  (info) What: WH NAME
+  (info) is: COP
+  (info) my: POSS
+  (info) name: N V
+  (info) ?: END
+  (info) construction: wh-copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En speaker
+> What do you grow?
+Yora: I grow grain.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What do you grow?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: construction, Work(Crop, None), graph farm-crop, anchor None, attention 22, gap None, prior question Some(15776928790590027080), base -
+  choice_schema: 1
+  turn_graph: farm-crop
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+  worded_text: I grow grain.
+  input_fingerprint: 67d10eda26cab127
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 22
+  focus: Man(Rowan)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: farm-crop
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Work(Crop, None)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: I grow grain.
+  chosen_moves: none
+  limit: unsupported
+> /parse What do you grow?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) grow: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: farm-crop Work(Crop) crop=0..1 worker=2..3
+> Do you know my name?
+Yora: Your name is Rowan.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do you know my name?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+  choice: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+  worded_text: Your name is Rowan.
+  input_fingerprint: ea5a98190947174b
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Man(Rowan)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=told by=arm
+  stage.plan: Assert Some(Name)
+  stage.text: Your name is Rowan.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+  limit: none
+> /parse Do you know my name?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) my: POSS
+  (info) name: N V
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+> Thank you.
+Yora: No problem.
+> /why
+  read: Thank, confidence 80
+  heard_text: Thank you.
+  reader: turn
+  chosen: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph thank, anchor None, attention 21, gap None, prior question Some(3993057667431658635), base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: thank
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  worded_text: No problem.
+  input_fingerprint: 629264edf97eb6a1
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 21
+  focus: Man(Rowan)
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: thank
+  stage.message: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(HelpV)
+  stage.text: No problem.
+  chosen_moves: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Thank you.
+  (info) Thank: V
+  (info) you: PRON
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: gratitude Courtesy(Thank) thanks=0..2

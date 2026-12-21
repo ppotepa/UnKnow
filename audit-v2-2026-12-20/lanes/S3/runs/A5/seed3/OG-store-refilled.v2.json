@@ -1,0 +1,100 @@
+{
+ "label": "OG-store-refilled",
+ "control_identical": true,
+ "n_common_blocks": 14,
+ "n_diff_blocks": 4,
+ "cmds_only_a": [],
+ "cmds_only_b": [
+  "/inject stores 9999"
+ ],
+ "only_b_output": {
+  "/inject stores 9999": "  (info) stores now 200"
+ },
+ "only_a_output": {},
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 7,
+  "cmd": "/chainwatch",
+  "fields": [],
+  "lines_a": [
+   "  (info) chainwatch day 61 stores 0"
+  ],
+  "lines_b": [
+   "  (info) chainwatch day 61 stores 200"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 7,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 61 stores 0"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 61 stores 200"
+   ]
+  },
+  {
+   "i": 9,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 62 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 55, evidence: Told, age: 1 })",
+    "  (info) picture reports 3",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(24), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Taken(PersonId(21)) }",
+    "  (info) errand Errand { task: 1, hand: PersonId(21), goods: None, due: 63 }",
+    "  (info) log day 62 Volunteered { task: 1, who: PersonId(21) }"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 62 stores 200",
+    "  (info) believed food Some(Belief { value: 100, confidence: 65, evidence: Told, age: 0 })",
+    "  (info) picture reports 4",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(24), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Lapsed(CauseGone) }",
+    "  (info) last LEADER day:62 holder:24 kind:neurotic tasks:1 open:0 taken:0 done:0 stores:25 tax:1 carried:0"
+   ]
+  },
+  {
+   "i": 11,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 63 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 45, evidence: Told, age: 2 })",
+    "  (info) picture reports 4",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(24), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Taken(PersonId(21)) }",
+    "  (info) log day 62 Volunteered { task: 1, who: PersonId(21) }",
+    "  (info) log day 63 Done { task: 1, who: PersonId(21) }"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 63 stores 200",
+    "  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })",
+    "  (info) picture reports 5",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(24), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Lapsed(CauseGone) }",
+    "  (info) last LEADER day:63 holder:24 kind:neurotic tasks:2 open:1 taken:0 done:0 stores:26 tax:0 carried:0"
+   ]
+  },
+  {
+   "i": 13,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 64 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 35, evidence: Told, age: 3 })",
+    "  (info) picture reports 5",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(24), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Done }",
+    "  (info) task Task { id: 3, cause: Cause { measure: Food, believed: 0, confidence: 35, reported_on: 61 }, author: PersonId(24), receiver: Anyone, deed: Bring, budget: 48, deadline: 67, made_on: 64, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Open }",
+    "  (info) log day 62 Volunteered { task: 1, who: PersonId(21) }"
+   ],
+   "lines_b": [
+    "  (info) chainwatch day 64 stores 200",
+    "  (info) believed food Some(Belief { value: 100, confidence: 45, evidence: Told, age: 2 })",
+    "  (info) picture reports 6",
+    "  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(24), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Lapsed(CauseGone) }",
+    "  (info) last LEADER day:64 holder:24 kind:neurotic tasks:2 open:0 taken:0 done:0 stores:26 tax:0 carried:0"
+   ]
+  }
+ ]
+}

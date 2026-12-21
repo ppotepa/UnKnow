@@ -1,0 +1,9 @@
+# T21/M08 positive control (copy-patch S1-001, debug client of the copy): reach holds, exactly one transfer expected.
+grant meat
+inventory
+say Do you want the meat?
+wait reply secs=20
+state
+wait minutes=2
+inventory
+journal

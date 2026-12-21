@@ -1,0 +1,55 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse I have not paid Ada yet.
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) not: NOT
+  (info) paid: V V
+  (info) Ada: NAME
+  (info) yet: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> I have not paid Ada yet.
+Cara: I see.
+> /why
+  read: Assert, confidence 60
+  heard_text: I have not paid Ada yet.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:wage
+  choice: direct, Ordinary, graph -, anchor None, attention 49, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:wage
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:wage
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 0b728b96a3d42386
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:wage
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

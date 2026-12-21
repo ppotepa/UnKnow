@@ -1,0 +1,59 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Does Tom owe Ada money for the bread at the stall?
+  (info) Does: DO V NAME
+  (info) Tom: NAME
+  (info) owe: V
+  (info) Ada: NAME
+  (info) money: N
+  (info) for: PREP
+  (info) the: DET
+  (info) bread: N N
+  (info) at: PREP
+  (info) the: DET
+  (info) stall: 
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Does Tom owe Ada money for the bread at the stall?
+Wina: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Does Tom owe Ada money for the bread at the stall?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 36, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: owe
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 666d97317aea27b3
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 36
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=1 class_only=1 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

@@ -1,0 +1,172 @@
+{
+ "label": "M1-trusted-vs-liar",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "07d1bec96600433e150e55c061087c94c69a0b32e6c4040a5a824ee940af5b04",
+ "b_script_sha256": "38438099ce32246f323877aa73d59016843fdfa1e84aee6e7971081a58a3722c",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  0.7,
+  0.7
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject liar smith keeper"
+ ],
+ "aligned": false,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 6,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/inject trust keeper smith 40",
+  "fields": [],
+  "lines_a": [
+   "  (info) trust adjusted"
+  ],
+  "lines_b": [
+   "  (info) kept: not taken in"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/inject trust keeper smith 40",
+   "fields": [],
+   "lines_a": [
+    "  (info) trust adjusted"
+   ],
+   "lines_b": [
+    "  (info) kept: not taken in"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "/knows \"The keeper usually sells bread.\" from smith",
+   "fields": [],
+   "lines_a": [
+    "  (info) kept: not taken in"
+   ],
+   "lines_b": [
+    "  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house",
+    "  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon",
+    "  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house",
+    "  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin",
+    "  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60"
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/mem",
+   "fields": [],
+   "lines_a": [
+    "  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house",
+    "  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon",
+    "  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house",
+    "  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin",
+    "  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60"
+   ],
+   "lines_b": [
+    "  (info) person: Rivin Garrham id 28 trade keeper age 57",
+    "  (info) temperament: openness 52 discipline 78 sociability 65 warmth 14 neuroticism 13 (percent)",
+    "  (info) character: curiosity 31, patience 48, risk 37, honesty 58, empathy 68, ambition 20, loyalty 28, suspicion 62, independence 46, gossip 61, need for control 58",
+    "  (info) mood: anxiety 18 irritability 19 suspicion 20 (percent)",
+    "  (info) home: Garrham house (Home); work: Lornley Goods (Store)",
+    "  (info) needs: hunger 10 (0 fed, 100 starving)"
+   ]
+  },
+  {
+   "i": 8,
+   "cmd": "/who",
+   "fields": [],
+   "lines_a": [
+    "  (info) person: Rivin Garrham id 28 trade keeper age 57",
+    "  (info) temperament: openness 52 discipline 78 sociability 65 warmth 14 neuroticism 13 (percent)",
+    "  (info) character: curiosity 31, patience 48, risk 37, honesty 58, empathy 68, ambition 20, loyalty 28, suspicion 62, independence 46, gossip 61, need for control 58",
+    "  (info) mood: anxiety 18 irritability 19 suspicion 20 (percent)",
+    "  (info) home: Garrham house (Home); work: Lornley Goods (Store)",
+    "  (info) needs: hunger 10 (0 fed, 100 starving)"
+   ],
+   "lines_b": [
+    "Rivin: I've no bread for sale."
+   ]
+  },
+  {
+   "i": 9,
+   "cmd": "Do you sell bread?",
+   "fields": [],
+   "lines_a": [
+    "Rivin: I've no bread for sale."
+   ],
+   "lines_b": [
+    "Rivin: I don't know."
+   ]
+  },
+  {
+   "i": 10,
+   "cmd": "What happened?",
+   "fields": [
+    "change",
+    "child_spans",
+    "choice",
+    "choice_schema",
+    "chosen",
+    "composition",
+    "counterpart",
+    "decision_meaning",
+    "deeds",
+    "delivered_parts",
+    "earlier",
+    "families",
+    "focus",
+    "heard_text",
+    "input_fingerprint",
+    "kept",
+    "listening",
+    "obligations",
+    "open_question",
+    "read",
+    "reader",
+    "reply",
+    "stage.construction",
+    "stage.dialogue",
+    "stage.intention",
+    "stage.message",
+    "stage.plan",
+    "stage.read",
+    "stage.source",
+    "stage.text",
+    "thread",
+    "turn_graph",
+    "turns",
+    "unknown",
+    "verdict",
+    "worded_text"
+   ],
+   "a": {
+    "change": null,
+    "child_spans": null,
+    "choice": null,
+    "choice_schema": null,
+    "chosen": null,
+    "composition": null,
+    "counterpart": null,
+    "decision_meaning": null
+   },
+   "b": {
+    "change": "none",
+    "child_spans": "none",
+    "choice": "direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 31, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "choice_schema": "1",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "composition": "none",
+    "counterpart": "none",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown"
+   }
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Do I come here often?
+Wina: This is the first time I've seen you here.
+> /why
+  read: AskIf, confidence 70
+  heard_text: Do I come here often?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En L3 | n3 En D Often
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En L3 | n3 En D Often
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En L3 | n3 En D Often
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: This is the first time I've seen you here.
+  input_fingerprint: ce373e6df6a43a9a
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 | n1 En speaker | n2 En L3 | n3 En D Often
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No thanks.

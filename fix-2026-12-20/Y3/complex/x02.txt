@@ -1,0 +1,54 @@
+> /cast keeper
+> Hello Wina, where do you work?
+Wina: Good morning. I work at Sarner Goods.
+> /why
+  read: AskWh(Where), confidence 90
+  heard_text: Hello Wina, where do you work?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+  choice: opened-question, final direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: opened-question
+  child_spans: 12..29
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+  families: caring=declined
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  worded_text: Good morning. I work at Sarner Goods.
+  input_fingerprint: 643b78769757baae
+  deeds: none
+  open_question: none
+  delivered_parts: 62:1 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown | 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Place(Sarner Goods)
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: I work at Sarner Goods.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse Hello Wina, where do you work?
+  (info) Hello: NAME
+  (info) Wina: NAME
+  (info) where: WH
+  (info) do: DO V
+  (info) you: PRON
+  (info) work: N N V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: opened-question 12..29 "where do you work"

@@ -1,0 +1,254 @@
+> /cast keeper
+> Would you like to trade?
+Wina: I have nothing to sell right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Would you like to trade?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  choice: construction, Invite { barter: false }, graph invite-trade, anchor None, attention 44, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: invite-trade
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I have nothing to sell right now.
+  input_fingerprint: 6d23e99d1b0fd62a
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: invite-trade
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  stage.intention: none
+  stage.dialogue: Invite { barter: false }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I have nothing to sell right now.
+  chosen_moves: none
+  limit: none
+> /parse Would you like to trade?
+  (info) Would: MOD NAME
+  (info) you: PRON
+  (info) like: V
+  (info) to: PREP
+  (info) trade: V
+  (info) ?: END
+  (info) construction: to-infinitive-question
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: invite-trade Trade { barter: false } agent=0..4 action=4..5
+> I have some grain.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I have some grain.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+  choice: direct, Ordinary, graph -, anchor NoWares, attention 42, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: db5148f661946697
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Grain
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+  limit: none
+> /parse I have some grain.
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) some: DET
+  (info) grain: N N
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+> Do you want to buy it?
+Wina: No, I'm not buying grain right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you want to buy it?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+  choice: construction, Ordinary, graph ask-buyer-pronoun, anchor None, attention 43, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Grain given
+  choice_schema: 1
+  turn_graph: ask-buyer-pronoun
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Grain given
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  worded_text: No, I'm not buying grain right now.
+  input_fingerprint: fc2a2a04f5e1910f
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 43
+  focus: Grain
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-buyer-pronoun
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Buy)
+  stage.text: No, I'm not buying grain right now.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Grain given
+  limit: none
+> /parse Do you want to buy it?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) buy: V
+  (info) it: PRON
+  (info) ?: END
+  (info) construction: to-infinitive-question
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: ask-buyer-pronoun Goods { action: Bid, item: None, count: None } buyer=0..4 pronoun=5..6
+> What about flour?
+Wina: I'd pay 5 coins for flour.
+> /why
+  read: AskIf, confidence 80
+  heard_text: What about flour?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+  choice: construction, Ordinary, graph change-topic, anchor Buyer { item: Grain, qty: None, interested: false }, attention 38, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour | n3 En speaker
+  choice_schema: 1
+  turn_graph: change-topic
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour | n3 En speaker
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+  worded_text: I'd pay 5 coins for flour.
+  input_fingerprint: 24d7f8a5ad7e78b8
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 38
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: change-topic
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Offer Some(Buy)
+  stage.text: I'd pay 5 coins for flour.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour | n3 En speaker
+  limit: none
+> /parse What about flour?
+  (info) What: WH NAME
+  (info) about: PREP
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: change-topic Topic(Flour) link=0..2 topic=2..3
+> Barter?
+Wina: I have nothing to barter.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Barter?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  choice: construction, Invite { barter: true }, graph joint-trade, anchor Buyer { item: Flour, qty: None, interested: true }, attention 35, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  choice_schema: 1
+  turn_graph: joint-trade
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I have nothing to barter.
+  input_fingerprint: b6087d9a0cacd327
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 35
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: joint-trade
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  stage.intention: none
+  stage.dialogue: Invite { barter: true }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I have nothing to barter.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  limit: none
+> /parse Barter?
+  (info) Barter: NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: joint-trade Trade { barter: true } action=0..1

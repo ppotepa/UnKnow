@@ -1,0 +1,54 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Does John speak at the mill?
+  (info) Does: DO V NAME
+  (info) John: NAME
+  (info) speak: V
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Does John speak at the mill?
+Rivin: What?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Does John speak at the mill?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: speak
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What?
+  input_fingerprint: 84698c6e05d92be4
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 27
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What?

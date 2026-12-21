@@ -1,0 +1,160 @@
+diff --git a/crates/present/src/canvas.rs b/crates/present/src/canvas.rs
+index 1877868..50109f6 100644
+--- a/crates/present/src/canvas.rs
++++ b/crates/present/src/canvas.rs
+@@ -8,25 +8,34 @@ use platform::Frame;
+ pub struct Canvas<'a> {
+     frame: &'a mut Frame,
+     /// Where the canvas's (0, 0) lies in the frame; never negative.
+-    ox: i32,
+-    oy: i32,
+-    /// The canvas's own width and height.
++    ox: i64,
++    oy: i64,
++    /// The canvas's own (logical) width and height, whether or not it reaches past its parent.
+     w: i32,
+     h: i32,
++    /// The frame column and row just past what this canvas may draw on: the
++    /// canvas's own edge intersected with every ancestor's and with the frame.
++    cx1: i64,
++    cy1: i64,
+ }
+ 
+ impl<'a> Canvas<'a> {
+     /// Wraps a whole frame for drawing.
+     pub fn new(frame: &'a mut Frame) -> Self {
+         let (w, h) = (frame.w as i32, frame.h as i32);
+-        Canvas { frame, ox: 0, oy: 0, w, h }
++        Canvas { frame, ox: 0, oy: 0, w, h, cx1: w as i64, cy1: h as i64 }
+     }
+ 
+     /// A canvas over the part of this one of `w` by `h` at (x, y), with its own
+     /// (0, 0) at that corner and clipped to that part and to the frame.
+     pub fn part(&mut self, x: i32, y: i32, w: i32, h: i32) -> Canvas<'_> {
+-        let (x, y) = (x.max(0), y.max(0));
+-        Canvas { frame: &mut *self.frame, ox: self.ox + x, oy: self.oy + y, w: w.max(0), h: h.max(0) }
++        let (x, y) = (x.max(0) as i64, y.max(0) as i64);
++        let (w, h) = (w.max(0), h.max(0));
++        let (ox, oy) = (self.ox + x, self.oy + y);
++        // The part may not draw outside its parent's clip, whatever its own size says.
++        let cx1 = (ox + w as i64).min(self.cx1);
++        let cy1 = (oy + h as i64).min(self.cy1);
++        Canvas { frame: &mut *self.frame, ox, oy, w, h, cx1, cy1 }
+     }
+ 
+     /// The canvas's width in pixels: the frame's, or the part's.
+@@ -46,7 +55,11 @@ impl<'a> Canvas<'a> {
+ 
+     /// Sets every pixel of the canvas to `color`.
+     pub fn clear(&mut self, color: u8) {
+-        if self.ox == 0 && self.oy == 0 && (self.w, self.h) == (self.frame.w as i32, self.frame.h as i32) {
++        if self.ox == 0
++            && self.oy == 0
++            && (self.w, self.h) == (self.frame.w as i32, self.frame.h as i32)
++            && (self.cx1, self.cy1) == (self.frame.w as i64, self.frame.h as i64)
++        {
+             self.frame.pixels.fill(color);
+         } else {
+             self.fill(0, 0, self.w, self.h, color);
+@@ -56,8 +69,9 @@ impl<'a> Canvas<'a> {
+     /// Sets one pixel; pixels outside the canvas are ignored.
+     pub fn pixel(&mut self, x: i32, y: i32, color: u8) {
+         if x >= 0 && y >= 0 && x < self.w && y < self.h {
+-            let (fx, fy) = ((self.ox + x) as usize, (self.oy + y) as usize);
+-            if fx < self.frame.w && fy < self.frame.h {
++            let (fx, fy) = (self.ox + x as i64, self.oy + y as i64);
++            if fx < self.cx1 && fy < self.cy1 {
++                let (fx, fy) = (fx as usize, fy as usize);
+                 self.frame.pixels[fy * self.frame.w + fx] = color;
+             }
+         }
+@@ -66,8 +80,9 @@ impl<'a> Canvas<'a> {
+     /// The colour of one pixel, or none outside the canvas.
+     pub fn at(&self, x: i32, y: i32) -> Option<u8> {
+         if x >= 0 && y >= 0 && x < self.w && y < self.h {
+-            let (fx, fy) = ((self.ox + x) as usize, (self.oy + y) as usize);
+-            if fx < self.frame.w && fy < self.frame.h {
++            let (fx, fy) = (self.ox + x as i64, self.oy + y as i64);
++            if fx < self.cx1 && fy < self.cy1 {
++                let (fx, fy) = (fx as usize, fy as usize);
+                 return Some(self.frame.pixels[fy * self.frame.w + fx]);
+             }
+         }
+@@ -82,12 +97,12 @@ impl<'a> Canvas<'a> {
+         let x0 = (x as i64).max(0);
+         let y0 = (y as i64).max(0);
+         let stride = self.frame.w;
+-        let x1 = (x as i64 + w as i64).min(self.w as i64).min(stride as i64 - self.ox as i64);
+-        let y1 = (y as i64 + h as i64).min(self.h as i64).min(self.frame.h as i64 - self.oy as i64);
++        let x1 = (x as i64 + w as i64).min(self.w as i64).min(self.cx1 - self.ox);
++        let y1 = (y as i64 + h as i64).min(self.h as i64).min(self.cy1 - self.oy);
+         if x0 >= x1 || y0 >= y1 {
+             return;
+         }
+-        let (ox, oy) = (self.ox as i64, self.oy as i64);
++        let (ox, oy) = (self.ox, self.oy);
+         for row in y0..y1 {
+             let start = (row + oy) as usize * stride;
+             self.frame.pixels[start + (x0 + ox) as usize..start + (x1 + ox) as usize].fill(color);
+@@ -252,4 +267,61 @@ mod tests {
+         assert!(a.pixels == b.pixels);
+         assert!(count(&a, 1) > 0);
+     }
++
++    #[test]
++    fn a_nested_part_never_draws_outside_its_parent() {
++        // The parent is 2x2 at (2, 2) in a 10x10 frame; the child asks for 3x3 at (1, 1).
++        let mut f = Frame::new(10, 10);
++        {
++            let mut c = Canvas::new(&mut f);
++            let mut p = c.part(2, 2, 2, 2);
++            let mut q = p.part(1, 1, 3, 3);
++            // The logical size is kept even though the part reaches past its parent.
++            assert_eq!(q.size(), (3, 3));
++            q.clear(4);
++            q.fill(-5, -5, 50, 50, 4);
++            // Reading agrees with writing: inside the parent's clip, and nowhere else.
++            assert_eq!(q.at(0, 0), Some(4));
++            assert_eq!(q.at(1, 0), None);
++            assert_eq!(q.at(0, 1), None);
++            assert_eq!(q.at(2, 2), None);
++        }
++        assert_eq!(count(&f, 4), 1);
++        assert_eq!(f.pixels[3 * 10 + 3], 4);
++    }
++
++    #[test]
++    fn a_part_with_no_overlap_with_its_parent_draws_and_reads_nothing() {
++        let mut f = Frame::new(10, 10);
++        {
++            let mut c = Canvas::new(&mut f);
++            let mut p = c.part(2, 2, 2, 2);
++            let mut q = p.part(5, 5, 3, 3);
++            q.clear(6);
++            q.pixel(0, 0, 6);
++            q.pixel(1, 1, 6);
++            assert_eq!(q.at(0, 0), None);
++            assert_eq!(q.size(), (3, 3));
++        }
++        assert_eq!(count(&f, 6), 0);
++    }
++
++    #[test]
++    fn extreme_and_negative_part_offsets_do_not_overflow_or_escape() {
++        let mut f = Frame::new(10, 10);
++        {
++            let mut c = Canvas::new(&mut f);
++            let mut p = c.part(i32::MAX, i32::MAX, i32::MAX, i32::MAX);
++            let mut q = p.part(i32::MAX, i32::MAX, i32::MAX, i32::MAX);
++            q.clear(8);
++            q.pixel(0, 0, 8);
++            assert_eq!(q.at(0, 0), None);
++            // A negative origin is clamped to the parent's corner, as before.
++            let mut r = c.part(-4, -4, 3, 3);
++            r.clear(9);
++            assert_eq!(r.at(2, 2), Some(9));
++        }
++        assert_eq!(count(&f, 8), 0);
++        assert_eq!(count(&f, 9), 9);
++    }
+ }

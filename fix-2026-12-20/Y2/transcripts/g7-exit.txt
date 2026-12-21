@@ -1,0 +1,7 @@
+test s1 exit=0
+control s1 exit=0
+posfood s1 exit=0
+test s2 exit=0
+control s2 exit=0
+posfood s2 exit=0
+done

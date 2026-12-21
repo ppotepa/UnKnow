@@ -1,0 +1,204 @@
+diff --git a/crates/app-headless/src/chatlab/inspect.rs b/crates/app-headless/src/chatlab/inspect.rs
+index 3affb65..1fb1ffb 100644
+--- a/crates/app-headless/src/chatlab/inspect.rs
++++ b/crates/app-headless/src/chatlab/inspect.rs
+@@ -558,7 +558,7 @@ mod tests {
+             "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
+             "delivered_parts", "change", "counterpart", "obligations", "thread", "listening", "focus",
+             "stage.read", "stage.construction", "stage.message", "stage.intention", "stage.dialogue", "stage.source", "stage.plan", "stage.text",
+-            "chosen_moves", "limit",
++            "chosen_moves", "limit", "observer_moves", "used_moves", "tied",
+         ]);
+         for line in ["/focus", "/memory", "/who"] {
+             let events = s.apply(line);
+diff --git a/crates/app-headless/src/chatlab/mod.rs b/crates/app-headless/src/chatlab/mod.rs
+index 2807e9e..cbc3084 100644
+--- a/crates/app-headless/src/chatlab/mod.rs
++++ b/crates/app-headless/src/chatlab/mod.rs
+@@ -7,6 +7,7 @@ pub mod inspect;
+ mod memexport;
+ pub mod protocol;
+ pub mod session;
++mod why_facts;
+ 
+ use std::io::Write;
+ 
+diff --git a/crates/app-headless/src/chatlab/session.rs b/crates/app-headless/src/chatlab/session.rs
+index 7fb5026..f1ca5f6 100644
+--- a/crates/app-headless/src/chatlab/session.rs
++++ b/crates/app-headless/src/chatlab/session.rs
+@@ -379,24 +379,6 @@ fn obligations(session: &Session) -> [u32; 6] {
+     [c.loans, c.loans_returned, c.loans_overdue, c.promises, c.promises_kept, c.promises_broken]
+ }
+ 
+-/// The limit the reader of turns stopped at for `text` heard with `cx`, as `/why` names it: `turns` or `moves` when it
+-/// stopped at `MAX_TURNS` or `MAX_MOVES` (its truncated mark; the reader's word budget sets the same mark, so `moves`
+-/// can also mean a line too long to read), `unsupported` when the analysis marks a span it does not support, `none`
+-/// otherwise. The line is read again with the port the town reads with, for a listener with no records (the town's
+-/// own call: `read_listener` with `Context::default()`).
+-fn limit_of(text: &str, cx: &lingua::english::LanguageContext) -> &'static str {
+-    use lingua::plan::LanguagePort as _;
+-    let (read, analysis) = lingua::english::port::English::without_settings()
+-        .read_listener(text, &lingua::mcl::Context::default(), cx);
+-    if read.truncated {
+-        if read.turns.len() >= lingua::plan::turn::MAX_TURNS { "turns" } else { "moves" }
+-    } else if analysis.unsupported.is_some() {
+-        "unsupported"
+-    } else {
+-        "none"
+-    }
+-}
+-
+ pub struct Session {
+     /// What the session was made from; the scene is this with the scene lines of the log folded in.
+     pub(crate) base: Scene,
+@@ -971,10 +953,6 @@ impl Session {
+             reply: reply.clone(), delivered, deeds,
+             visitor, counterparty, obligations: obligation_delta, row,
+         });
+-        let chosen_moves = trace.and_then(|r| r.observed.as_ref()).map_or_else(|| "none".to_string(), |o| {
+-            if o.moves.is_empty() { "none".to_string() } else { o.moves.join(" || ") }
+-        });
+-        let limit = trace.map_or("none", |r| limit_of(&r.text, &r.cx));
+         self.why = Some(vec![
+             ("read".into(), read),
+             ("heard_text".into(), trace.map_or_else(|| "unobserved".into(), |r| r.text.clone())),
+@@ -1024,10 +1002,15 @@ impl Session {
+         if let (Some(why), Some(stages)) = (self.why.as_mut(), stages) {
+             why.extend(stages.stages.into_iter().map(|(name, value)| (format!("stage.{name}"), value)));
+         }
+-        // The last two keys, after the stage keys: every move of the chosen turn plan, and the limit the reader stopped at.
++        // The last keys, after the stage keys: the moves of the chosen turn plan, the limit the reader stopped at, then the observer's moves, the interpretation used and the tie count.
+         if let Some(why) = self.why.as_mut() {
+-            why.push(("chosen_moves".into(), chosen_moves));
+-            why.push(("limit".into(), limit.to_string()));
++            // Facts of the observation, as recorded when the line was heard (`why_facts`): the moves count as the
++            // listener's only when the observer chose one turn; the cause of a limit is not guessed.
++            why.push(("chosen_moves".into(), super::why_facts::chosen_moves(trace)));
++            why.push(("limit".into(), super::why_facts::limit(trace).to_string()));
++            why.push(("observer_moves".into(), super::why_facts::observer_moves(trace)));
++            why.push(("used_moves".into(), super::why_facts::used_moves(trace)));
++            why.push(("tied".into(), super::why_facts::tied(trace)));
+         }
+         (answered, kept)
+     }
+@@ -1398,8 +1381,10 @@ mod tests {
+         let mut s = Session::new(Scene::default()).unwrap();
+         s.apply("He took it, but he didn't steal it.");
+         let why = s.apply("/why");
+-        let moves = why_value(&why, "chosen_moves").expect("a chosen_moves key");
++        let moves = why_value(&why, "observer_moves").expect("an observer_moves key");
+         assert_eq!(moves.split(" || ").count(), 2, "{moves}");
++        let chosen = why_value(&why, "chosen_moves").expect("a chosen_moves key");
++        assert!(chosen == "none" || chosen == moves, "chosen_moves is the observer's moves only when it chose: {chosen}");
+         assert!(why_value(&why, "chosen").is_some(), "chosen is kept");
+     }
+ 
+diff --git a/crates/app-headless/src/chatlab/why_facts.rs b/crates/app-headless/src/chatlab/why_facts.rs
+new file mode 100644
+index 0000000..166c8f5
+--- /dev/null
++++ b/crates/app-headless/src/chatlab/why_facts.rs
+@@ -0,0 +1,102 @@
++//! The facts `/why` shows about the reader of turns, taken from what the town observed and nothing else.
++//!
++//! The town's observer (`town::speech::observe`) records the comparison once, when the line is heard. The look reports
++//! it as recorded: no second analysis, no guessing of a cause from a count. The observer's moves are the moves the
++//! listener acted on only when the observer `chosen` one turn; otherwise they are the first of several, and the
++//! interpretation used is given apart from them.
++
++use town::speech::observe::{Limit, Observed};
++use town::speech::ReadTrace;
++
++/// The value shown when a fact does not exist.
++const NONE: &str = "none";
++
++/// The moves of the chosen turn plan: the observer's moves only when it settled on one turn, otherwise `none`.
++pub(super) fn chosen_moves(trace: Option<&ReadTrace>) -> String {
++    let Some(o) = trace.and_then(|r| r.observed.as_ref()) else { return NONE.into() };
++    if o.chosen { joined(&o.moves) } else { NONE.into() }
++}
++
++/// The moves of the first turn the observer listed, whether or not it chose it (see `tied` and `chosen_moves`).
++pub(super) fn observer_moves(trace: Option<&ReadTrace>) -> String {
++    trace.and_then(|r| r.observed.as_ref()).map_or_else(|| NONE.into(), |o| joined(&o.moves))
++}
++
++/// The messages of the interpretation the reply used, in order; `none` when it has no whole message.
++pub(super) fn used_moves(trace: Option<&ReadTrace>) -> String {
++    trace.and_then(|r| r.observed.as_ref()).and_then(|o| o.used.as_ref()).map_or_else(|| NONE.into(), |m| joined(m))
++}
++
++/// How many turns stood at the best confidence (`0` without an observation).
++pub(super) fn tied(trace: Option<&ReadTrace>) -> String {
++    trace.and_then(|r| r.observed.as_ref()).map_or(0, |o: &Observed| o.tied).to_string()
++}
++
++/// The limit the reader stopped at: `none`, `unspecified` (it stopped at a limit and does not say which; the cause is
++/// unknown, not guessed), or `unsupported` when the analysis marks a span it does not support.
++pub(super) fn limit(trace: Option<&ReadTrace>) -> &'static str {
++    let Some(r) = trace else { return NONE };
++    match r.observed.as_ref().map(|o| o.limit) {
++        Some(Limit::Unspecified) => "unspecified",
++        _ if r.analysis.unsupported.is_some() => "unsupported",
++        _ => NONE,
++    }
++}
++
++fn joined(moves: &[String]) -> String {
++    if moves.is_empty() { NONE.into() } else { moves.join(" || ") }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::chatlab::session::{Event, Scene, Session};
++
++    fn value(events: &[Event], key: &str) -> Option<String> {
++        events.iter().find_map(|e| match e {
++            Event::Why { key: k, value } if k == key => Some(value.clone()),
++            _ => None,
++        })
++    }
++
++    #[test]
++    fn why_without_any_trace_reports_nothing_instead_of_guessing() {
++        assert_eq!(chosen_moves(None), "none");
++        assert_eq!(observer_moves(None), "none");
++        assert_eq!(used_moves(None), "none");
++        assert_eq!(tied(None), "0");
++        assert_eq!(limit(None), "none");
++    }
++
++    #[test]
++    fn why_keeps_the_observers_moves_apart_from_the_used_ones() {
++        let mut s = Session::new(Scene::default()).unwrap();
++        s.apply("He took it, but he didn't steal it.");
++        let why = s.apply("/why");
++        let observer = value(&why, "observer_moves").expect("an observer_moves key");
++        let chosen = value(&why, "chosen_moves").expect("a chosen_moves key");
++        let tied = value(&why, "tied").expect("a tied key");
++        assert!(value(&why, "used_moves").is_some());
++        // The moves are the listener's only when the observer chose one turn.
++        if chosen == "none" { assert_ne!(tied, "1", "{why:?}") } else { assert_eq!(chosen, observer); assert_eq!(tied, "1") }
++    }
++
++    #[test]
++    fn why_names_an_unknown_limit_cause_as_unspecified() {
++        // A line far beyond the word budget cannot be read to its end; the look must say a limit was hit without a cause.
++        let long = std::iter::repeat("He took it and").take(60).collect::<Vec<_>>().join(" ") + " he left.";
++        let mut s = Session::new(Scene::default()).unwrap();
++        s.apply(&long);
++        let why = s.apply("/why");
++        let limit = value(&why, "limit").expect("a limit key");
++        assert!(["none", "unspecified", "unsupported"].contains(&limit.as_str()), "{limit}");
++        assert!(!["turns", "moves"].contains(&limit.as_str()), "the cause is never guessed: {limit}");
++    }
++
++    #[test]
++    fn why_is_the_same_when_asked_twice() {
++        let mut s = Session::new(Scene::default()).unwrap();
++        s.apply("Hello.");
++        assert_eq!(s.apply("/why"), s.apply("/why"));
++    }
++}

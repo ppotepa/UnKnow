@@ -1,0 +1,115 @@
+{
+ "id": "V1-control-sold-nosw",
+ "kit": "ext1b-control",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "e057dd1501e932d67f8aaa2ee3f3af60735da6b52236f232b7ecea249da6979d",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\S2\\target\\debug\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\ext\\ext1b-words\\ext1b-words-1\\full-s1\\V1-control-sold-nosw.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 3.6,
+ "script": "V1-control-sold-nosw.chat",
+ "transcript": "V1-control-sold-nosw.txt",
+ "transcript_sha256": "c7936e70dcea5884a60abe102de3716d4f19e02ad59cda29c540d723d6367423",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I sold bread to Alta.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 80",
+    "heard_text": "I sold bread to Alta.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "stored",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "4653549224d2ee42",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "Man(Alta)",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta",
+   "turn_graph": "none",
+   "turns": "same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "sold: V V",
+     "bread: N N",
+     "to: PREP",
+     "Alta: NAME",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "simple-statement",
+     "verdict": "correct",
+     "message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "sold: V V",
+     "bread: N N",
+     "to: PREP",
+     "Alta: NAME",
+     ".: END",
+     "construction: simple-statement",
+     "verdict: correct",
+     "message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En name:0 | names Alta"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did you put up a notice?
+  (info) Did: DO V NAME
+  (info) you: PRON
+  (info) put: V V V
+  (info) up: 
+  (info) a: DET
+  (info) notice: V N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did you put up a notice?
+Wina: I didn't post a notice.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did you put up a notice?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+  choice: direct, Ordinary, graph -, anchor None, attention 55, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Notice
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Notice
+  worded_text: I didn't post a notice.
+  input_fingerprint: b1e1e21f75ff3411
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past neg | n1 En speaker | n2 En D Notice
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: Post
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Notice
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Post)
+  stage.text: I didn't post a notice.

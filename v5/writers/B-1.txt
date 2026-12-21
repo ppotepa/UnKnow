@@ -1,0 +1,247 @@
+boar	the wild pig with big tusks that digs up the roots in the forest
+deer	the brown animal in the woods with big eyes that runs off very fast
+stag	the big male of the forest animal with great branching horns on his head
+hare	the fast field animal with long ears and long back legs that leaps
+rabbit	the small furry thing with long ears kept in a hutch for its meat
+fox	the red animal with a bushy tail that sneaks into the yard for chickens
+badger	the grey animal with a white striped face that digs a den underground
+squirrel	the little thing with a bushy tail that climbs trees and hides nuts
+wolf	the grey beast that howls at night and hunts in a pack
+bear	the huge furry beast of the forest that loves honey and stands upright
+wildcat	the wild cat of the forest, bigger than the one by the fire
+otter	the sleek brown animal that swims in the river and plays in the water
+beaver	the animal that gnaws down trees and builds a dam in the stream
+hedgehog	the small round thing covered in spines that curls up when scared
+horse	the big animal you ride or that pulls the cart, with a long mane
+pony	the small kind of riding animal, like a horse but short, for children
+donkey	the grey animal like a small horse with long ears that brays
+ox	the big strong animal that pulls the plough, with horns and a slow walk
+cow	the animal in the barn with horns and a big udder that gives milk
+bull	the big angry male of the milk animal, with horns and a thick neck
+calf	the young one of the milk animal, still small and wobbly beside its mother
+sheep	the animal with thick wool that the shepherd keeps on the hill
+lamb	the baby of the wool animal, small and white and jumping in spring
+ram	the male of the wool animal with big curled horns that butts
+goat	the animal with a little beard and horns that climbs on everything
+pig	the fat pink animal in the mud that eats scraps and grunts
+piglet	the tiny pink young one that squeals beside its mother in the mud
+chicken	the bird in the yard that scratches the ground and gives eggs and meat
+hen	the female yard bird that sits on the eggs and clucks
+rooster	the male yard bird that crows loud when the sun comes up
+goose	the big white bird that honks and hisses at strangers
+duck	the water bird that says quack and swims on the pond
+dog	the animal that barks and wags its tail and guards the house
+hound	the big dog you take to the hunt that follows a scent
+cat	the small animal that purrs by the fire, catches mice and has whiskers
+kitten	the very small young one of the animal that purrs, playing with string
+crow	the black bird that caws in the fields and eats the seeds
+raven	the big black bird, bigger than the field one, that croaks, a bad sign
+magpie	the black and white bird that steals shiny things and chatters
+owl	the bird of the night that says hoo and turns its head right round
+hawk	the bird that hunts from the sky with sharp claws and sharp eyes
+falcon	the fast bird of prey that a lord trains to fly from his glove
+eagle	the very big bird of prey that flies high over the mountains
+sparrow	the small brown bird that hops around in the yard looking for crumbs
+pigeon	the grey bird in the town that coos and sits on the roofs
+swallow	the small bird with a forked tail that comes back in spring
+heron	the tall grey bird with a long neck standing still in shallow water
+stork	the big white bird with long red legs that nests on chimneys
+trout	the speckled fish of the cold quick stream, you catch it with a line
+pike	the long fish with a mouth full of teeth that eats other fish
+carp	the fat fish of the pond with big scales, kept and eaten at feasts
+perch	the striped fish with spines on its back, found in lakes
+eel	the long fish like a snake that is slippery and lives in mud
+salmon	the big pink fish that swims up the river and leaps the falls
+bee	the small flying thing that makes honey and stings if you bother it
+wasp	the yellow and black flying thing that stings and comes to your jam
+fly	the small black thing that buzzes round your food and lands on everything
+moth	the small grey flying thing that comes to the candle and eats cloth
+butterfly	the pretty flying thing with big coloured wings that sits on flowers
+spider	the little thing with eight legs that makes a web in the corner
+ant	the tiny thing that walks in long lines and carries crumbs to its hill
+beetle	the hard shelled small thing with six legs that crawls in the dirt
+worm	the long soft thing with no legs that you dig from wet earth
+snail	the slow thing with a shell on its back that leaves a slimy trail
+rat	the grey thing with a long bare tail that gnaws the grain
+mouse	the small grey thing with a thin tail that squeaks and the cat chases
+mole	the small dark thing with big front paws that digs hills in the field
+snake	the long thing with no legs that slides along and hisses
+adder	the snake with a zigzag back whose bite is poison, found in the heath
+toad	the warty thing like a frog but fatter that crawls out after rain
+frog	the green thing that jumps in the pond and croaks at night
+whale	the huge animal of the sea, bigger than a boat, that blows water up
+seal	the sea animal with whiskers and flippers that lies on the rocks and barks
+crab	the sea thing with a hard shell and two claws that walks sideways
+shark	the big sea fish with a fin above the water and sharp teeth
+dragon	the huge beast of stories that flies and breathes fire and sits on gold
+wyvern	the smaller cousin of the fire beast, with two legs and a stinging tail
+griffin	the beast of stories with a lion's body and a great bird's wings
+troll	the big ugly creature of stories that lives under the bridge
+giant	the person of stories as tall as a tree, that makes the ground shake
+ogre	the big ugly man-eater from the stories with a club and few brains
+werewolf	a man who turns into a hairy beast under the full moon
+ghost	the dead person you can see through who walks the house at night
+wraith	the pale dead thing in a cloak, cold and angry, haunting the old road
+fairy	the tiny winged woman from stories who flies about and is full of magic
+elf	the tall thin person from stories with pointed ears who never gets old
+dwarf	the short stout person from stories with a long beard who digs for gold
+goblin	the small mean green creature from stories who steals and plays tricks
+unicorn	the white horse of stories with one long horn on its forehead
+basilisk	the snake of stories that kills you just by looking at you
+sea_serpent	the huge long beast from stories that swallows ships in the deep water
+kraken	the giant sea thing from stories with many long arms that pulls boats down
+mermaid	the woman of stories with a fish tail who sings to sailors
+phoenix	the bird of stories that burns up and is born again from the ashes
+wild_hunt	the ghostly riders of the night sky with horns and hounds
+blacksmith	the man who works iron with fire and a hammer and makes horseshoes
+carpenter	the man who builds with wood, makes tables and doors and roof beams
+mason	the man who builds walls with stone and mortar
+potter	the man who shapes wet clay on a wheel and bakes it into bowls
+weaver	the person who makes cloth at the loom by crossing the threads
+tailor	the man who cuts cloth and sews it into coats and trousers for you
+cobbler	the man who mends shoes and puts new soles on boots
+tanner	the man who soaks the animal skins in a stinking pit to make leather
+cooper	the man who makes barrels from curved wood strips and iron hoops
+wheelwright	the man who makes the big round things for carts, with spokes
+thatcher	the man who covers the roof with straw so the rain stays out
+chandler	the man who makes candles from wax and tallow
+basketmaker	the person who weaves willow sticks into things to carry bread and apples
+baker	the man who gets up early to make loaves in the oven
+miller	the man who grinds grain into flour where the wheel turns by the stream
+butcher	the man who cuts up the animals and sells the meat at the stall
+brewer	the man who makes ale from barley and hops in big vats
+cook	the person who prepares the food in the kitchen over the pot
+innkeeper	the man who owns the house where travellers get a bed and a drink
+barmaid	the young woman who carries mugs at the inn and brings your drink
+farmer	the man who works the fields, sows the seed and brings in the harvest
+shepherd	the man with a staff and a dog who watches the wool animals
+swineherd	the man who takes the pigs to eat acorns in the woods
+beekeeper	the man who looks after the little buzzing hives and takes the honey
+gardener	the person who grows flowers and vegetables in a small plot and pulls weeds
+hunter	the man who goes into the forest with a bow after the deer
+trapper	the man who sets snares and pits to catch the animals for their fur
+fisher	the man who sits by the river with a line and a net
+woodcutter	the man who fells the trees with an axe and splits the logs
+charcoal_burner	the dirty man of the forest who cooks wood under earth into black lumps
+forager	the person who walks in the woods picking berries, mushrooms and roots to eat
+miner	the man who goes down the dark hole in the hill to dig metal
+quarryman	the man who cuts big blocks of stone out of the hillside
+merchant	the man who buys and sells goods in big amounts and travels with wagons
+peddler	the man who walks from village to village with a pack, selling small things
+shopkeeper	the person who owns the little place where you buy goods, behind the counter
+moneylender	the man who gives you coins now and wants more back later
+clerk	the man who writes down the numbers and lists in the books and counts
+stallkeeper	the person who stands at a table at market selling things from it
+healer	the person who treats the sick, binds wounds and gives remedies
+herbalist	the person who knows every plant and makes cures and teas from the leaves
+midwife	the woman who helps the babies to come into the world
+gravedigger	the man who makes the holes in the ground for the dead
+guard	the man with a spear who stands at the gate and lets people in
+watchman	the man who walks round the streets at night and calls out the hour
+reeve	the man who looks after the lord's lands and collects what the villagers owe
+elder	the old person the village listens to, with grey hair and many years
+judge	the person who sits in the high seat and decides who is guilty
+mayor	the man who is the head of the town and speaks for everybody
+priest	the man in robes who says the prayers and leads the church service
+monk	the man who lives in the cloister, prays all day and copies books
+nun	the woman of the cloister who has promised herself to God, with a veil
+acolyte	the young boy who helps the priest at the altar and carries the candle
+scribe	the man who writes by hand with ink and a quill, copying letters
+teacher	the person who stands before the children and shows them how to read
+bard	the person who sings songs and tells old tales at the inn
+servant	the person who works in a rich house, cleans and brings things when told
+labourer	the man who does hard work with his hands for a little pay
+beggar	the person who sits in the road with an empty hand asking for coins
+child	the very young person who plays in the dust and has not grown up
+orphan	the young person whose mother and father have died, with nobody to care
+widow	the woman whose husband has died and who wears black
+drunkard	the man who has had too much ale and cannot walk straight
+traveller	the person who is going somewhere far and passing through with a bag
+pilgrim	the person who walks a long way to a holy place to pray
+soldier	the man with armour and a weapon who fights for his king
+mercenary	the man who fights for whoever pays him the most coins
+sailor	the man who works on a ship and pulls the ropes at sea
+messenger	the person who carries word from one town to another, running or riding
+tax_collector	the man who comes to the door and takes your coins for the lord
+bandit	the man who hides on the road and takes your purse with a knife
+outlaw	the man cast out by the whole land who hides in the forest
+smuggler	the man who carries forbidden goods across the border in secret
+hermit	the old man who lives alone in a hut far from people and prays
+king	the man with the crown who rules the whole land
+queen	the woman with the crown, wife of the man who rules everything
+prince	the young son of the man with the crown, who will rule after him
+princess	the young daughter of the one who wears the crown
+lord	the rich man who owns the land, the castle and the villages round it
+lady	the rich woman of the castle in fine dresses, wife of the lord
+knight	the man in armour on a horse who has sworn to his lord
+squire	the young boy who carries the armour of the man on the horse
+steward	the man who runs the castle for the lord, with the keys and accounts
+bishop	the great man of the church with a tall hat and a staff
+captain	the man who leads a small group of fighters and gives them orders
+general	the man who leads the whole army and plans the war
+witch	the old woman in stories who brews potions in a pot and curses people
+wizard	the old man in stories with a pointed hat who does great magic
+seer	the person who looks into the future and tells what will happen
+sorcerer	the man who calls on dark powers and makes spells
+necromancer	the man who raises the dead with dark magic
+mother	the woman who gave birth to you and brought you up
+father	the man who gave you life and is head of your house
+son	the boy child of a mother and father
+daughter	the girl child of a mother and father
+brother	the boy who has the same mother and father as you
+sister	the girl who has the same mother and father as you
+grandfather	the old man who is the father of your father or mother
+grandmother	the old woman who is the mother of your father or mother
+grandchild	the little one born to your son or daughter
+uncle	the brother of your mother or father
+aunt	the sister of your mother or father
+cousin	the child of your uncle or aunt
+nephew	the son of your brother or sister
+niece	the daughter of your brother or sister
+husband	the man you are married to
+wife	the woman you are married to
+widower	the man whose wife has died
+in_law	the relative you get when you marry, like the mother of your wife
+ancestor	the people of your family who lived long before you and are dead
+friend	the person you like and trust and spend time with
+enemy	the person who hates you and wants to hurt you
+rival	the person who wants to win the same thing as you
+neighbour	the person who lives in the house next to yours
+stranger	the person you have never seen before and do not know
+guest	the person who comes to your house to eat and stay for a while
+host	the person who has the guests in his house and gives them food
+master	the man you work for who teaches you the craft and gives the orders
+apprentice	the young person who is learning the craft from the man who knows it
+employer	the person who pays you to do the work
+worker	the person who does the labour for pay
+customer	the person who comes into the shop and buys things
+debtor	the person who owes money to someone and cannot pay it back
+creditor	the person who is owed money and wants it back
+lover	the person you love and kiss in secret
+betrothed	the person you have promised to marry, but have not married yet
+newcomer	the person who has just arrived to live in the village
+helper	the person who gives a hand when you cannot do it alone
+hammer	the thing with a heavy head and a handle that you hit nails with
+anvil	the heavy block of iron where the smith hits the hot metal
+tongs	the thing like two long arms that grips the hot iron in the fire
+bellows	the thing you squeeze to blow air on the fire and make it hotter
+axe	the thing with a long handle and a sharp heavy blade for chopping trees
+hatchet	the small chopping thing you hold in one hand to split small wood
+saw	the thing with a toothed blade that you push back and forth in wood
+chisel	the thing with a flat sharp end that you hit to cut grooves
+drill	the thing you turn round and round to make a hole
+pick	the thing with a pointed iron head that you swing at rock
+shovel	the thing with a wide scoop that you push with your foot into earth
+spade	the thing with a flat blade that you push into the ground by foot
+hoe	the thing with a thin flat blade on a long handle for chopping weeds
+rake	the thing with many teeth on a long handle that gathers leaves
+scythe	the thing with a long curved blade on a long handle for tall grass
+sickle	the small curved blade you hold in one hand to cut the grain stalks
+plough	the big thing with an iron blade that the ox pulls through the field
+flail	the thing of two sticks and a cord you swing to beat the grain
+knife	the thing with a handle and a sharp edge that you cut bread with
+needle	the very thin pointed thing with a hole at one end for sewing
+thread	the long thin string you pull through cloth when you sew
+spindle	the stick you twist round and round to make wool into thread
+loom	the big wooden frame where the cloth is made, with a shuttle going across
+shears	the big scissors that you cut the wool off the sheep with

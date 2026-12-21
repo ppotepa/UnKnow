@@ -1,0 +1,493 @@
+diff --git a/crates/know/src/context.rs b/crates/know/src/context.rs
+index 1c041422..6e1d53ea 100644
+--- a/crates/know/src/context.rs
++++ b/crates/know/src/context.rs
+@@ -432,22 +432,28 @@ impl Context {
+                 .map(|(_, id)| *id)?
+         } else {
+             let (frag_cat, _) = ent_category(fragment)?;
+-            let third_party = roles.iter().find_map(|(_, id)| match base.nodes.get(id.0 as usize)? {
+-                Node::En(e) => {
+-                    let (cat, is_third) = ent_category(e)?;
+-                    (is_third && cat == frag_cat).then_some(*id)
+-                }
+-                _ => None,
+-            });
+-            third_party.or_else(|| {
+-                roles.iter().find_map(|(_, id)| match base.nodes.get(id.0 as usize)? {
+-                    Node::En(e) => {
+-                        let (cat, _) = ent_category(e)?;
+-                        (cat == frag_cat).then_some(*id)
++            // The roles that hold a different entity of the fragment's category: third parties first, then any. The
++            // fragment replaces one only when exactly one entity is a candidate; two equal candidates ("Tom" and "Ann"
++            // for "And Ben?") are never settled by the order of the roles, the question is asked instead.
++            let candidates = |third_only: bool| {
++                let mut found: Vec<(NodeId, &Ent)> = Vec::new();
++                for (_, id) in roles {
++                    let Some(Node::En(e)) = base.nodes.get(id.0 as usize) else { continue };
++                    let Some((cat, is_third)) = ent_category(e) else { continue };
++                    if cat == frag_cat && (is_third || !third_only) && !found.iter().any(|(_, f)| *f == e) {
++                        found.push((*id, e));
+                     }
+-                    _ => None,
+-                })
+-            })?
++                }
++                found
++            };
++            let mut same = candidates(true);
++            if same.is_empty() {
++                same = candidates(false);
++            }
++            match same.as_slice() {
++                [(id, _)] => *id,
++                _ => return None,
++            }
+         };
+ 
+         let bare_fragment = match fragment {
+@@ -547,3 +553,5 @@ impl Context {
+ 
+ #[cfg(test)]
+ mod tests;
++#[cfg(test)]
++mod followup_tests;
+diff --git a/crates/town/src/speech/expect.rs b/crates/town/src/speech/expect.rs
+index bfae6658..feb30c39 100644
+--- a/crates/town/src/speech/expect.rs
++++ b/crates/town/src/speech/expect.rs
+@@ -5,7 +5,7 @@
+ //! goods. One such question is kept beside the anchor. It is a hint for reading a short answer: it holds no
+ //! price, renews no offer and lets nobody act.
+ 
+-use kernel::GameTime;
++use kernel::{GameTime, PersonId};
+ use lingua::mcl::{legend, Act, Certainty, Ent, Message, Node, Role, Source};
+ 
+ use super::interpret::Anchor;
+@@ -13,12 +13,17 @@ use super::interpret::Anchor;
+ /// The most open questions kept for a talk.
+ pub(super) const MAX_OPEN: usize = 3;
+ 
+-/// A question of the resident's own that waits for its answer: the message asked, the role it asks for and when.
++/// A question of the resident's own that waits for its answer: the message asked, the role it asks for and when. It
++/// belongs to the pair that held the exchange: `owner` asked, `addressee` was asked. Only a line of the addressee to the
++/// owner can answer it, so a talk of the same resident with another person, or another resident's question in the
++/// same conversation, can never complete it. The pair is by person id; no name, trade or order in a list is used.
+ #[derive(Clone, Debug)]
+ pub(super) struct Open {
+     pub asked: Message,
+     pub role: Role,
+     pub at: GameTime,
++    pub owner: PersonId,
++    pub addressee: PersonId,
+ }
+ 
+ /// What a fragment of an answer is, for the role it can fill: a person (a name, or one of the people), a time word, a
+@@ -33,7 +38,7 @@ pub(super) enum Class {
+ 
+ impl Open {
+     /// The open question in a message the resident said: a question for exactly one role. `None` for any other line.
+-    pub(super) fn of(m: &Message, now: GameTime) -> Option<Open> {
++    pub(super) fn of(m: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> Option<Open> {
+         if m.act != Act::AskWh || m.validate().is_err() {
+             return None;
+         }
+@@ -44,7 +49,17 @@ impl Open {
+         if asked.next().is_some() {
+             return None;
+         }
+-        Some(Open { asked: m.clone(), role, at: now })
++        Some(Open { asked: m.clone(), role, at: now, owner, addressee })
++    }
++
++    /// Whether the question is still waited for at `now`: it expires `WAITS` after it was asked, also when nobody spoke.
++    pub(super) fn live(&self, now: GameTime) -> bool {
++        now.since(self.at) <= WAITS
++    }
++
++    /// Whether this is a question `owner` put to `addressee`.
++    fn between(&self, owner: PersonId, addressee: PersonId) -> bool {
++        self.owner == owner && self.addressee == addressee
+     }
+ 
+     /// Whether a fragment of this class can answer the question.
+@@ -59,11 +74,15 @@ impl Open {
+     }
+ }
+ 
+-/// Keeps a question, at most `MAX_OPEN`: the oldest goes first, and the same question asked again replaces itself.
++/// Keeps a question, at most `MAX_OPEN` for one pair: the oldest of that pair goes first, the same question asked again by
++/// the same pair replaces itself, and every question that has expired is dropped.
+ pub(super) fn push(opens: &mut Vec<Open>, open: Open) {
+-    opens.retain(|o| o.role != open.role || o.asked != open.asked);
+-    if opens.len() >= MAX_OPEN {
+-        opens.remove(0);
++    opens.retain(|o| o.live(open.at));
++    opens.retain(|o| !o.between(open.owner, open.addressee) || o.role != open.role || o.asked != open.asked);
++    if opens.iter().filter(|o| o.between(open.owner, open.addressee)).count() >= MAX_OPEN {
++        if let Some(oldest) = opens.iter().position(|o| o.between(open.owner, open.addressee)) {
++            opens.remove(oldest);
++        }
+     }
+     opens.push(open);
+ }
+@@ -85,15 +104,17 @@ fn class_of(e: &Ent) -> Option<Class> {
+ 
+ /// A fragment that is a noun group, a name or a time word and nothing else ("Tom", "Tomorrow", "A fish") is bound to the
+ /// newest open question whose role fits its class: the full message, as the one asked says it, with the role filled. The
+-/// question is taken off. `None` when the message is not such a fragment, nothing open fits, or the result is not valid.
+-pub(super) fn bind(opens: &mut Vec<Open>, fragment: &Message, now: GameTime) -> Option<Message> {
+-    opens.retain(|o| now.since(o.at) <= WAITS);
++/// question is taken off. Only a question `owner` put to `addressee` counts, and only until it expires. `None` when the
++/// message is not such a fragment, nothing open of the pair fits, two of the pair fit equally (the answer then needs a
++/// clarification, never a choice by order), or the result is not valid.
++pub(super) fn bind(opens: &mut Vec<Open>, fragment: &Message, now: GameTime, owner: PersonId, addressee: PersonId) -> Option<Message> {
++    opens.retain(|o| o.live(now));
+     if fragment.validate().is_err() {
+         return None;
+     }
+     let [Node::En(filler)] = fragment.nodes.as_slice() else { return None };
+     let class = class_of(filler)?;
+-    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.fits(class));
++    let mut matching = opens.iter().enumerate().filter(|(_, o)| o.between(owner, addressee) && o.fits(class));
+     let (at, open) = matching.next()?;
+     // Both possible readings remain live until the speaker distinguishes them.
+     if matching.next().is_some() {
+@@ -177,27 +198,43 @@ impl Suspended {
+ mod tests {
+     use super::*;
+ 
++    /// The resident (the owner of the questions) and the two people it may ask.
++    const ME: PersonId = PersonId(3);
++    const VISITOR: PersonId = PersonId(40);
++    const OTHER: PersonId = PersonId(41);
++
+     fn message(text: &str) -> Message {
+         Message::parse(text).expect("valid MCL fixture")
+     }
+ 
+-    fn thing_question(concept: &str) -> Open {
++    fn question_for(concept: &str, owner: PersonId, addressee: PersonId, at: GameTime) -> Open {
+         Open::of(&message(&format!(
+             "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev {concept} agent:n1 theme:n2 | n1 En addressee | n2 En asked"
+-        )), GameTime(0)).expect("one asked theme")
++        )), at, owner, addressee).expect("one asked theme")
++    }
++
++    fn thing_question(concept: &str) -> Open {
++        question_for(concept, ME, VISITOR, GameTime(0))
+     }
+ 
+     fn bread_fragment() -> Message {
+         message("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D Bread")
+     }
+ 
++    fn verb_of(open: &Open) -> &'static str {
++        match open.asked.nodes[0] {
++            Node::Ev { concept, .. } => legend::name_of(concept),
++            _ => unreachable!(),
++        }
++    }
++
+     #[test]
+     fn an_invalid_named_fragment_does_not_consume_the_question() {
+         let mut opens = vec![thing_question("Have")];
+         let mut invalid = bread_fragment();
+         invalid.nodes[0] = Node::En(Ent::Name(0));
+ 
+-        assert!(bind(&mut opens, &invalid, GameTime(1)).is_none());
++        assert!(bind(&mut opens, &invalid, GameTime(1), ME, VISITOR).is_none());
+         assert_eq!(opens.len(), 1);
+     }
+ 
+@@ -205,17 +242,17 @@ mod tests {
+     fn two_questions_that_accept_the_fragment_remain_open_for_clarification() {
+         let mut opens = vec![thing_question("Have"), thing_question("Sell")];
+ 
+-        assert!(bind(&mut opens, &bread_fragment(), GameTime(1)).is_none());
++        assert!(bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).is_none());
+         assert_eq!(opens.len(), 2);
+-        assert!(opens.iter().any(|o| legend::name_of(match o.asked.nodes[0] { Node::Ev { concept, .. } => concept, _ => unreachable!() }) == "Have"));
+-        assert!(opens.iter().any(|o| legend::name_of(match o.asked.nodes[0] { Node::Ev { concept, .. } => concept, _ => unreachable!() }) == "Sell"));
++        assert!(opens.iter().any(|o| verb_of(o) == "Have"));
++        assert!(opens.iter().any(|o| verb_of(o) == "Sell"));
+     }
+ 
+     #[test]
+     fn a_unique_valid_fragment_fills_and_consumes_one_question() {
+         let mut opens = vec![thing_question("Have")];
+ 
+-        let bound = bind(&mut opens, &bread_fragment(), GameTime(1)).expect("unique answer");
++        let bound = bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).expect("unique answer");
+         assert_eq!(opens.len(), 0);
+         assert!(bound.validate().is_ok());
+         assert!(matches!(bound.nodes.get(2), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Bread"));
+@@ -225,6 +262,60 @@ mod tests {
+     fn an_open_question_with_multiple_asked_roles_is_rejected() {
+         let mut multiple = message("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Come agent:n1 source:n2 goal:n3 | n1 En addressee | n2 En asked | n3 En #1");
+         multiple.nodes[3] = Node::En(Ent::Asked);
+-        assert!(Open::of(&multiple, GameTime(0)).is_none());
++        assert!(Open::of(&multiple, GameTime(0), ME, VISITOR).is_none());
++    }
++
++    #[test]
++    fn a_question_has_its_owner_its_addressee_its_missing_role_and_an_expiry() {
++        let open = question_for("Have", ME, VISITOR, GameTime(100));
++        assert_eq!((open.owner, open.addressee, open.role, open.at), (ME, VISITOR, Role::Theme, GameTime(100)));
++        assert!(open.live(GameTime(100).plus(WAITS)), "still waited for at the last second");
++        assert!(!open.live(GameTime(100).plus(WAITS + 1)));
++    }
++
++    #[test]
++    fn an_answer_from_another_person_or_to_another_resident_completes_nothing() {
++        for (owner, addressee) in [(ME, OTHER), (PersonId(4), VISITOR), (VISITOR, ME)] {
++            let mut opens = vec![thing_question("Have")];
++            assert!(bind(&mut opens, &bread_fragment(), GameTime(1), owner, addressee).is_none(), "{owner:?} {addressee:?}");
++            assert_eq!(opens.len(), 1, "the question of the pair stays");
++        }
++        // The same fragment from the one asked, to the one who asked, does complete it.
++        let mut opens = vec![thing_question("Have")];
++        assert!(bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).is_some());
++    }
++
++    #[test]
++    fn the_same_fragment_binds_only_the_question_of_its_own_pair_when_two_pairs_wait() {
++        let mut opens = vec![question_for("Have", ME, OTHER, GameTime(0)), question_for("Sell", ME, VISITOR, GameTime(0))];
++        let bound = bind(&mut opens, &bread_fragment(), GameTime(1), ME, VISITOR).expect("one question of the pair");
++        assert!(matches!(bound.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Sell"));
++        assert_eq!(opens.len(), 1);
++        assert_eq!((opens[0].addressee, verb_of(&opens[0])), (OTHER, "Have"), "the other pair's question is untouched");
++    }
++
++    #[test]
++    fn an_expired_question_is_not_answered_and_a_new_question_drops_it() {
++        let mut opens = vec![thing_question("Have")];
++        let late = GameTime(0).plus(WAITS + 1);
++        assert!(bind(&mut opens, &bread_fragment(), late, ME, VISITOR).is_none());
++        assert!(opens.is_empty(), "expired questions are dropped");
++        let mut kept = vec![thing_question("Have")];
++        push(&mut kept, question_for("Sell", ME, VISITOR, late));
++        assert_eq!(kept.iter().map(verb_of).collect::<Vec<_>>(), vec!["Sell"]);
++    }
++
++    #[test]
++    fn a_pair_keeps_at_most_max_open_questions_and_never_evicts_another_pairs() {
++        let mut opens = vec![question_for("Have", ME, OTHER, GameTime(0))];
++        for concept in ["Have", "Sell", "Buy", "Make"] {
++            push(&mut opens, question_for(concept, ME, VISITOR, GameTime(0)));
++        }
++        let of = |who: PersonId| opens.iter().filter(|o| o.addressee == who).count();
++        assert_eq!((of(VISITOR), of(OTHER)), (MAX_OPEN, 1));
++        // The oldest of the pair went first; asking one again replaces it rather than adding a copy.
++        assert!(!opens.iter().any(|o| o.addressee == VISITOR && verb_of(o) == "Have"));
++        push(&mut opens, question_for("Make", ME, VISITOR, GameTime(0)));
++        assert_eq!(of(VISITOR), MAX_OPEN);
+     }
+ }
+diff --git a/crates/town/src/speech/repair.rs b/crates/town/src/speech/repair.rs
+index e1f26075..ee5eea77 100644
+--- a/crates/town/src/speech/repair.rs
++++ b/crates/town/src/speech/repair.rs
+@@ -50,12 +50,14 @@ impl Chat {
+         if self.mode == SpeechMode::Organic && self.organic.intent && p.dialogue == reply::Dialogue::Ordinary
+             && p.speaker.index() >= gm.sim.bodies().len() && !expect::trades(self.convs[ci].anchor)
+         {
++            // A question nobody answered in time is no longer waited for.
++            self.convs[ci].opens.retain(|o| o.live(now));
+             if let Some(first) = p.heard.readings.first() {
+                 let fragment = lingua::english::speech::heard(first).0;
+                 let confidence = first.confidence;
+                 // Keep the live queue intact until the listener can use the entire answer.
+                 let mut proposed = self.convs[ci].opens.clone();
+-                if let Some(full) = expect::bind(&mut proposed, &fragment, now) {
++                if let Some(full) = expect::bind(&mut proposed, &fragment, now, p.me, p.speaker) {
+                     let retained = |plan: &lingua::english::SpeechPlan| {
+                         let (back, loss) = lingua::english::speech::said(plan);
+                         loss.0.is_empty() && back.canonical() == full.canonical()
+@@ -63,6 +65,7 @@ impl Chat {
+                     if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
+                         self.convs[ci].opens = proposed;
+                         p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
++                        p.reconstructed = true;
+                         p.understood = true;
+                         self.turns.answered(p.me, p.speaker);
+                     }
+diff --git a/crates/town/src/speech/tests/clarification.rs b/crates/town/src/speech/tests/clarification.rs
+index 39bca81f..8a8152d7 100644
+--- a/crates/town/src/speech/tests/clarification.rs
++++ b/crates/town/src/speech/tests/clarification.rs
+@@ -236,3 +236,70 @@ fn a_whole_line_is_not_asked_about() {
+         assert!(!said.ends_with(" what?"), "{line}: {said}");
+     }
+ }
++
++/// The host's question "What do you have?" as an open question to `to`, put into the talk of the host with the visitor.
++fn put_open(f: &mut Fix, to: PersonId) -> usize {
++    let question = lingua::mcl::Message::parse(
++        "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
++    ).expect("a valid question");
++    let ci = f.life.chat.conv_of(f.host, f.visitor).expect("a talk");
++    let open = expect::Open::of(&question, f.sim.now(), f.host, to).expect("a question for one role");
++    f.life.chat.convs[ci].opens.push(open);
++    ci
++}
++
++fn have_lines(f: &Fix) -> usize {
++    use crate::memory::{Ev, Kind};
++    f.life.chat().memory().of(f.host).into_iter().filter(|m| m.kind == Kind::Move && m.ev == Ev::Heard
++        && matches!(m.msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == "Have")).count()
++}
++
++#[test]
++fn a_bare_answer_completes_only_the_question_the_resident_put_to_that_visitor_and_does_nothing_else() {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    f.life.set_lab(true);
++    let _ = asked(&mut f, "Hello.");
++    let visitor = f.visitor;
++    let ci = put_open(&mut f, visitor);
++    let _ = asked(&mut f, "Bread.");
++    let ci2 = f.life.chat.conv_of(f.host, f.visitor).unwrap();
++    assert_eq!(ci, ci2);
++    assert!(f.life.chat.convs[ci].opens.is_empty(), "the question of the pair is answered and taken off");
++    assert_eq!((f.life.chat.counters().sales, f.life.chat.counters().promises), (0, 0), "an answer is no deed");
++    assert!(f.life.take_deed_trace().iter().all(|d| d.outcome != DeedOutcome::Applied));
++}
++
++#[test]
++fn a_bare_answer_does_not_complete_a_question_put_to_somebody_else() {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    let _ = asked(&mut f, "Hello.");
++    let other = PersonId((f.host.0 + 1) % f.visitor.0);
++    let ci = put_open(&mut f, other);
++    let before = have_lines(&f);
++    let _ = asked(&mut f, "Bread.");
++    assert_eq!(f.life.chat.convs[ci].opens.len(), 1, "the question of another pair is neither taken nor changed");
++    assert_eq!(f.life.chat.convs[ci].opens[0].addressee, other);
++    assert_eq!(have_lines(&f), before, "no completed line was heard");
++    assert_eq!((f.life.chat.counters().sales, f.life.chat.counters().promises), (0, 0));
++}
++
++#[test]
++fn a_bare_answer_after_the_question_expired_completes_nothing_and_the_question_is_dropped() {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    let _ = asked(&mut f, "Hello.");
++    let visitor = f.visitor;
++    let ci = put_open(&mut f, visitor);
++    assert_eq!(f.life.chat.convs[ci].opens.len(), 1);
++    // Six minutes: past the wait for an answer, inside the life of the talk.
++    f.sim.advance(6 * 60);
++    let at = f.host_stand();
++    f.life.set_visitors(vec![Stand { who: f.visitor, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y) }], 0);
++    let before = have_lines(&f);
++    let _ = asked(&mut f, "Bread.");
++    assert!(f.life.chat.convs.iter().all(|c| c.opens.is_empty()), "an expired question is dropped, not answered");
++    assert_eq!(have_lines(&f), before);
++    assert_eq!((f.life.chat.counters().sales, f.life.chat.counters().promises), (0, 0));
++}
+diff --git a/crates/town/src/speech/turn_talk.rs b/crates/town/src/speech/turn_talk.rs
+index 2f566524..8f1041bd 100644
+--- a/crates/town/src/speech/turn_talk.rs
++++ b/crates/town/src/speech/turn_talk.rs
+@@ -12,7 +12,7 @@ impl Chat {
+             return;
+         }
+         // A question for an amount ("How many bags of flour?") is kept as an open quantity role of its good.
+-        let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
++        let amount = plan.is_some_and(|p| expect::Open::of(&lingua::english::speech::said(p).0, now, u.speaker, to).is_some_and(|o| o.role == lingua::mcl::Role::Amount));
+         let topic = if let Some(plan) = plan {
+             plan.utt.content.as_ref().and_then(|c| match &c.thing {
+                 Arg::Thing { concept, .. } => Some(*concept),
+@@ -62,7 +62,7 @@ impl Chat {
+         let repairing = self.convs.iter().any(|c| c.id == p.conv && c.clarification.is_some());
+         // With `intent`, a question for one role is kept as open: a fragment may answer it later (`expect::bind`).
+         if self.organic.intent && matches!(plan.utt.act, Act::AskWh(_)) {
+-            if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now) {
++            if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now, p.me, p.speaker) {
+                 if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+                     expect::push(&mut c.opens, open);
+                 }
+diff --git a/crates/know/src/context/followup_tests.rs b/crates/know/src/context/followup_tests.rs
+new file mode 100644
+index 00000000..1be6fdd8
+--- /dev/null
++++ b/crates/know/src/context/followup_tests.rs
+@@ -0,0 +1,75 @@
++//! Follow-up fragments and a bare "him": two equal candidates are asked about, never chosen by the order of the roles
++//! or the order of the mentions, and nothing is chosen by a trade ("the baker") either (card B04C).
++
++use super::*;
++
++fn cn(name: &str) -> MclConcept {
++    mcl::legend::concept(name).expect("known legend concept")
++}
++
++fn give(agent: &str, recipient: &str) -> Message {
++    let m = Message::parse(&format!(
++        "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En {agent} | n2 En D Bread | n3 En {recipient}"
++    ))
++    .expect("a valid fixture");
++    assert_eq!(m.validate(), Ok(()));
++    m
++}
++
++fn who_gives(m: &Message) -> (Ent, Ent) {
++    let (Node::En(agent), Node::En(recipient)) = (&m.nodes[1], &m.nodes[3]) else { panic!("the fixture has entities in n1 and n3") };
++    (agent.clone(), recipient.clone())
++}
++
++fn desc(name: &str) -> Ent {
++    Ent::Desc { concept: cn(name), count: None, qualities: Vec::new(), of: None, given: false }
++}
++
++#[test]
++fn a_follow_up_with_two_equal_people_is_not_completed_in_either_order_of_the_roles() {
++    for base in [give("P1", "P2"), give("P2", "P1")] {
++        // "And Ben?" after a question about two other people: nothing says which of them Ben replaces.
++        assert!(Context::complete_message(&base, &Ent::Person(3), true).is_none(), "{}", base.spell());
++        // A job title is no better: the baker is not "the first" of them.
++        assert!(Context::complete_message(&base, &desc("Baker"), true).is_none(), "{}", base.spell());
++    }
++}
++
++#[test]
++fn a_follow_up_with_one_third_person_replaces_that_person_only() {
++    // The addressee is a partner of the talk, not a third person: "And Ben?" can only mean the one third person.
++    let done = Context::complete_message(&give("addressee", "P2"), &Ent::Person(3), true).expect("one candidate");
++    assert_eq!(done.validate(), Ok(()));
++    assert_eq!(who_gives(&done), (Ent::Addressee, Ent::Person(3)));
++    // The same person in two roles is one candidate.
++    let done = Context::complete_message(&give("P2", "P2"), &Ent::Person(3), true).expect("one entity");
++    assert_eq!(done.validate(), Ok(()));
++    // Replacing a thing with a thing never touches the people.
++    let done = Context::complete_message(&give("P1", "P2"), &desc("Fish"), true).expect("the bread is the only thing");
++    assert_eq!(who_gives(&done), (Ent::Person(1), Ent::Person(2)));
++    assert!(matches!(&done.nodes[2], Node::En(Ent::Desc { concept, .. }) if *concept == cn("Fish")));
++}
++
++#[test]
++fn a_bare_him_between_two_bakers_waits_for_a_distinguishing_reference_in_any_order_of_mention() {
++    let (mara, tom) = (RefKind::Person(PersonId(4)), RefKind::Person(PersonId(5)));
++    for (first, second) in [(mara, tom), (tom, mara)] {
++        let mut c = Context::new(20);
++        c.next_turn(PersonId(1));
++        // The trade is in focus too, but it is no person: it cannot settle who "him" is.
++        c.mention_weighted(RefKind::Kind(cn("Baker")), role_weight::AGENT_OR_TOPIC, false);
++        c.mention_weighted(first, role_weight::AGENT_OR_TOPIC, false);
++        c.mention_weighted(second, role_weight::AGENT_OR_TOPIC, false);
++        let Resolve::Ambiguous(mut rivals) = c.resolve_scored(RefFilter::Person) else { panic!("two equal bakers are ambiguous") };
++        rivals.sort();
++        assert_eq!(rivals, vec![mara, tom]);
++        // A detour about something else leaves it as it was.
++        c.next_turn(PersonId(2));
++        c.mention_weighted(RefKind::Thing(9), role_weight::PATIENT_OR_THEME, true);
++        assert!(matches!(c.resolve_scored(RefFilter::Person), Resolve::Ambiguous(_)));
++        // The distinguishing description names one of them by identity, and "him" then means that one.
++        c.next_turn(PersonId(1));
++        c.mention_weighted(tom, role_weight::AGENT_OR_TOPIC, false);
++        assert_eq!(c.resolve_scored(RefFilter::Person), Resolve::One(tom));
++    }
++}

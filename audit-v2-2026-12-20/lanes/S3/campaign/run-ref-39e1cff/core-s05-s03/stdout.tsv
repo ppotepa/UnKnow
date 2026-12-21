@@ -1,0 +1,632 @@
+hello	1
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Belin Hasker id 1 trade smith age 74
+info	temperament: openness 80 discipline 52 sociability 64 warmth 77 neuroticism 54 (percent)
+info	character: curiosity 45, patience 29, risk 36, honesty 68, empathy 20, ambition 43, loyalty 42, suspicion 33, independence 50, gossip 73, need for control 88
+info	mood: anxiety 20 irritability 21 suspicion 22 (percent)
+info	home: Hasker house (Home); work: Pask Forge (Workshop)
+info	needs: hunger 26 (0 fed, 100 starving)
+info	carries: hammer x1; coins 33
+info	relations: 13 people known: Yoric Hasker (stallkeeper) familiarity 93 liking 47 trust 56; Vamon Rusk (smith) familiarity 80 liking -5 trust 15; Hera Lorn (acolyte) familiarity 10 liking -4 trust 3; Cas Lorn (farmer) familiarity 10 liking 13 trust 28; Cata Cord (farmer) familiarity 10 liking 9 trust 29; Saric Cord (farmer) familiarity 10 liking 11 trust 17; Vad Kell (acolyte) familiarity 10 liking 22 trust 44; Vad Drayham (smith) familiarity 73 liking -9 trust 17
+info	beliefs: 161 held, first 8: Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(6)), time: Day(38), mode: Fact } at 94%; Frame { verb: Steal, agent: Person(PersonId(18)), patient: Person(PersonId(12)), thing: Coins(3), place: At(PlaceId(6)), time: Day(51), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(6)), thing: Item(5), place: At(PlaceId(5)), time: Day(42), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(26)), thing: Item(8), place: At(PlaceId(5)), time: Day(35), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(1)), thing: Item(5), place: At(PlaceId(5)), time: Day(55), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(19)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(5)), time: Day(16), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(27)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(3)), time: Day(35), mode: Fact } at 66%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(15)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Kettle (Tavern), Lornley Goods (Store), Shrine of Vaela (Shrine), Pask Forge (Workshop), Rusk Joinery (Workshop), Hasker house (Home), Rusk house (Home), Lorn house (Home), Cord house (Home), Nesk house (Home), Wold house (Home), Kell house (Home), Drayham house (Home), Jorl house (Home), Paskley house (Home), Cordham house (Home), Kellley house (Home), Garrham house (Home), Yarr Farm (Farm), Yarr Farm (Farm), Neskham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	33a408ccda1f120d
+why	town_hash	7c134f45c5f68da5
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Belin	I am a smith.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	45
+status	focus	Smith
+done
+why	read	AskWh(What), confidence 90
+why	heard_text	What do you do?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 45, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	worded_text	I am a smith.
+why	input_fingerprint	6d7d3e30a1051d51
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Smith
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a smith.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	45
+status	focus	Smith
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	45
+status	focus	Smith
+done
+say	Belin	I work at Pask Forge.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	39
+status	focus	Place(Pask Forge)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who works here?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question Some(8019685721572551332), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+why	families	common=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Pask Forge
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Pask Forge
+why	worded_text	I work at Pask Forge.
+why	input_fingerprint	90a3969520783830
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Pask Forge
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Place(Pask Forge)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I work at Pask Forge.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	39
+status	focus	Place(Pask Forge)
+done
+info	Who: WH NAME
+info	works: V
+info	here: THERE ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En unknown
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	39
+status	focus	Place(Pask Forge)
+done
+say	Belin	Vamon Rusk is working here too.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	39
+status	focus	Place
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Anyone else working?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Place given
+why	choice	construction, Work(Others, None), graph more-workers, anchor Address(Work), attention 39, gap None, prior question Some(18340967661137178352), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	choice_schema	1
+why	turn_graph	more-workers
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 a:ong | n1 En name:0 | names Vamon Rusk
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 a:ong | n1 En name:0 | names Vamon Rusk
+why	worded_text	Vamon Rusk is working here too.
+why	input_fingerprint	ada39a9678382977
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Place
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	more-workers
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Place given
+why	stage.intention	none
+why	stage.dialogue	Work(Others, None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	Vamon Rusk is working here too.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	39
+status	focus	Place
+done
+info	Anyone: PRON NAME
+info	else: ADV
+info	working: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: more-workers Work(Others) other=0..2 state=2..3
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	39
+status	focus	Place
+done
+say	Belin	Yes, I work at Pask Forge.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	34
+status	focus	Forge
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you work at the forge?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	choice	construction, Work(At(Forge), None), graph work-at, anchor None, attention 34, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	choice_schema	1
+why	turn_graph	work-at
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Pask Forge
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Pask Forge
+why	worded_text	Yes, I work at Pask Forge.
+why	input_fingerprint	39f5e2b3bec305a1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Forge
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	work-at
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+why	stage.intention	none
+why	stage.dialogue	Work(At(Forge), None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	Yes, I work at Pask Forge.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	34
+status	focus	Forge
+done
+info	Do: DO V
+info	you: PRON
+info	work: N N V
+info	at: PREP
+info	the: DET
+info	forge: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+info	turn: work-at Work(At(Forge)) worker=1..2 workplace=4..6 place=5..6
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	34
+status	focus	Forge
+done
+say	Belin	Pask Forge is right here.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	34
+status	focus	Forge
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where is the forge?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+why	choice	construction, Route { destination: Forge, query: Location }, graph locate-place, anchor Work(At(Forge), None), attention 34, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+why	choice_schema	1
+why	turn_graph	locate-place
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+why	worded_text	Pask Forge is right here.
+why	input_fingerprint	f7e8a69daa899d82
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Forge
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	locate-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Forge, query: Location }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	Pask Forge is right here.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	34
+status	focus	Forge
+done
+info	Where: WH NAME
+info	is: COP
+info	the: DET
+info	forge: N
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+info	turn: locate-place Route { query: Location, destination: Some(Forge) } destination=2..4 place=3..4
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	34
+status	focus	Forge
+done
+say	Belin	There's no walk. You're already here.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	32
+status	focus	Forge
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	How far is it?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Forge given | n3 En asked
+why	choice	construction, Site { id: 5, kind: Forge, query: Distance }, graph distance-to, anchor Place { destination: Forge, query: Location, id: Some(5) }, attention 32, gap None, prior question Some(17147717364757426219), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D Forge given | n3 En asked
+why	choice_schema	1
+why	turn_graph	distance-to
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D Forge given | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+why	worded_text	There's no walk. You're already here.
+why	input_fingerprint	017f164db0499c17
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Forge
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	distance-to
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Forge given | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Site { id: 5, kind: Forge, query: Distance }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	There's no walk. You're already here.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	32
+status	focus	Forge
+done
+info	How: WH NAME
+info	far: ADJ
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: distance-to Route { query: Distance, destination: None } target=3..4 pronoun=3..4
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	32
+status	focus	Forge
+done
+say	Belin	I see.
+say	Belin	I should get back to work.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	What do the other workers do?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:worker
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Forge, query: Distance, id: Some(5) }, attention 32, gap None, prior question Some(10566208919588200405), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:worker
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:worker
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	9ce863241afaf77d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	87:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:worker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	do: DO V
+info	the: DET
+info	other: 
+info	workers: 
+info	do: DO V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	Is your own workplace near the well?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:healthy
+why	choice	direct, Ordinary, graph -, anchor None, attention 52, gap Some(Trouble { kind: Unexpected { span: (8, 11), expected: ["ADJ", "N"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:healthy
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:healthy
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	fe10a37400934905
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	your: POSS
+info	own: V
+info	workplace: 
+info	near: PREP ADJ
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220018
+why	world_hash	33a408ccda1f120d
+why	town_hash	ff51119608ae1cb3
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done

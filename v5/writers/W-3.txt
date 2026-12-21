@@ -1,0 +1,247 @@
+sugar	sweet white crystals powder sweetener honey cake candy dessert tea stir sticky grain cane beet taste bitter
+water	drink liquid wet clear river rain well thirst fluid thirsty quench splash ice steam clean boil bucket
+beer	drink ale lager brew hops malt froth foam pint mug tankard tavern barley golden bitter drunk cask
+ale	drink beer brew malt tavern mug tankard pint foam froth brown barley drunk cask inn bitter
+mead	drink honey wine sweet golden fermented bees brew mug feast hall viking alcohol sticky cask tavern
+cider	drink apples fermented juice pressed orchard alcohol fizzy autumn sweet sour pear mug cask cheap
+wine	drink grapes red white vine fermented alcohol cup goblet bottle cellar vineyard rich feast cask press
+spice.salt	white crystals seasoning sea sprinkle cure meat preserve taste savoury mineral shaker grains sweat tears sharp
+pepper	spice hot black sharp sneeze ground grains mill seasoning peppercorn dust sprinkle taste burn pungent spicy
+herbs	green leaves dried flavour seasoning cook garden aromatic bundle plants stew bunch smell fragrant medicine tea
+tree.oak	tree tall big old strong wood timber acorns lumber hardwood trunk bark branches leaves forest shade mighty
+tree.pine	tree evergreen needles cones resin sap tall conifer forest timber wood scent christmas sticky green trunk
+tree.birch	tree white bark pale slender thin silver peeling trunk leaves woodland sap catkin papery tall light
+tree.ash	tree tall grey bark timber wood spear handle keys leaves trunk strong branches woodland hardwood slender
+tree.willow	tree weeping drooping river bank branches whip switch bendy basket wet slender leaves water pond graceful
+tree.yew	tree evergreen dark needles bow poison berries red churchyard graveyard ancient old wood longbow slow
+elm	tree tall broad leaves timber wood trunk shade branches avenue disease coffin bark old village green
+apple_tree	fruit orchard blossom branches red green pick harvest cider autumn pie core leaves trunk grows sweet
+pear_tree	fruit orchard blossom branches yellow green pick harvest sweet autumn juicy leaves trunk grows soft
+crop.wheat	grain golden field flour bread stalks ears harvest farmer sow plant straw seed mill cereal loaf
+crop.rye	grain field flour dark bread stalks ears harvest farmer sow cereal poor hardy straw loaf cold
+crop.barley	grain field beer malt brew stalks ears bearded harvest farmer sow cereal soup straw feed cask
+crop.oats	grain field porridge horse feed stalks harvest farmer sow cereal breakfast bowl oatmeal husk bran poor
+crop.flax	plant field blue flower linen thread fibre cloth spin weave stalks harvest seed oil retted farmer
+hops	plant vine climbing beer brew bitter flower cones green pole yard dried ale cask flavour harvest
+crop.cabbage	vegetable green leafy round head field garden soup stew boiled pickled sauerkraut farmer harvest cheap layers
+crop.turnip	vegetable root round white purple field garden soup stew boiled buried earth farmer harvest cheap winter
+mint	herb green leaves fresh sharp smell tea cool garden spreading tasty sauce plant fragrant breath candy
+sage	herb grey green leaves fuzzy smell cooking stuffing garden plant aromatic medicine tea savoury dried fragrant
+thyme	herb tiny leaves smell cooking garden plant aromatic stew low seasoning dried fragrant bees purple
+yarrow	herb wild flowers white small feathery leaves wound bleeding medicine heal weed meadow roadside plant clusters
+nettle	weed plant sting stings prickly itch green leaves hairs soup tea roadside burn fibre wild rash
+chamomile	herb tea flowers small white yellow daisy calm sleep medicine soothing garden plant fragrant dried gentle
+wild_garlic	herb plant woodland leaves white flowers smell strong onion pungent forage spring bulb cooking green stinky
+nightshade	poison plant berries black purple deadly toxic flowers bush wild dangerous witch death belladonna hedgerow kill
+hemlock	poison plant deadly toxic white flowers umbrella parsley wild dangerous death socrates kill weed hedgerow
+foxglove	poison plant flower purple bells tall spike heart wild dangerous toxic bees medicine woodland fairy
+death_cap	poison mushroom fungus deadly toxic pale green forest dangerous kill stalk wild forage cook mistaken hood
+wild_plant.berries	fruit small red black bush wild forage sweet juicy pick sour hedgerow stain purple jam eat summer
+bramble	bush thorny thorns prickly blackberry wild hedge scratch tangled vine berries briar hedgerow tough weed rough
+fern	plant green fronds leaves feathery woodland shade damp spore wild curled forest floor lacy uncurl
+moss	plant green soft damp stones trees shade carpet tiny spongy clinging forest wet old rock north
+wild_plant.reed	plant tall grass water river pond marsh stems hollow thatch roof pipe wild rustle slender bank
+grass	green blades lawn meadow field cows sheep graze pasture hay mown short wild plant soft ground
+heather	shrub purple pink moor heath hills wild bees honey low flowers bushy scottish tough small
+ivy	climbing vine green leaves wall clinging evergreen creeping ruins plant tree winter wrap pointed old
+bush	shrub plant woody small leaves hedge branches green garden low thick berries tangled wild bushy
+flower	petals colourful bloom plant garden bee scent smell pretty pick bouquet stem fragrant gift spring
+mandrake	root plant magic scream shriek human shaped forked potion witch dig dangerous ancient poison herb strange
+silverleaf	plant magic silver leaves shimmering glowing rare herb potion moon pale shining forest precious gleam
+town	place village settlement houses people streets market buildings crowd live inhabitants walls city small hall
+square	place open plaza centre market town cobbles central meeting crowd stone fountain well gathering flat
+well	water hole deep shaft stone bucket rope draw village drinking place wishing round dig
+market	stalls trade buy sell goods crowd merchants place square haggle coins traders produce shouting wares bargain
+notice_board	wooden posted paper news announcements pinned nails read town square messages reward wanted public sign plank
+inn	lodging travellers beds rooms sleep stay night food drink innkeeper stranger tavern road cheap stable
+tavern	drink ale beer pub inn men songs barkeep tables mugs drunk crowd noisy fire evening food
+smithy	iron hammer anvil fire forge blacksmith metal horseshoes sparks hot bellows tools clang sweat workshop coal
+bakery	bread oven flour loaves baker buns warm smell morning pastry dough cakes shop crust fresh
+mill	grain flour wheel water windmill stone grind sails miller river wind turning grinding bread machine
+chapel	small church prayer priest holy altar bells pews worship cross quiet candles hymn faith sacred
+graveyard	dead graves tombs stones cemetery buried bones ghost crosses mourners quiet churchyard death skeleton spooky night
+town_hall	mayor council government building meeting officials laws clerk records square taxes important official big rules
+jail	prison cell bars locked criminals guard thief captive dungeon cage chains keys punishment jailer confined
+stable	horses hay stalls groom saddle manure horse house barn animals straw stallion bridle smell mare
+barn	farm building hay storage animals tools harvest straw large wooden cows loft red roof doors
+granary	grain store storage wheat food harvest silo winter stock building dry mice barn sacks bins
+workshop	craftsman tools bench building work room hammer saw shop makes artisan carpenter wood tinkering repairs apprentice
+tannery	leather hides skins smell stink vats animal cured shoes tanner lime bark soaking dead
+brewery	beer ale brewer vats barrels hops malt boiling building drink cask smell yeast tavern factory
+pottery	clay pots kiln potter wheel jugs bowls fired shaped cups earthenware clay glaze building workshop
+houses	homes dwellings buildings roofs doors windows families live street village town cottages walls chimney rooms neighbours
+garden	plants flowers vegetables herbs patch beds hoe weeding grow digging soil bloom fence cottage green
+orchard	fruit trees apples pears rows grove blossom harvest pick plums cider autumn branches ladder grass
+fields	farmland crops soil ploughed wheat furrows harvest farmers open meadow green grain acres rows land
+pasture	grass grazing cows sheep field meadow animals graze green fenced hillside fodder flock herd land
+pen	animals fenced enclosure sheep pigs fence corral cage enclosed farm small keep livestock stockade pigsty
+riverbank	river edge shore water mud grass slope bank reeds fishing side muddy fish willow
+dock	boats ships pier harbour wharf quay ropes sailors cargo water wooden moored fish unload
+gate	entrance door opening hinge fence wall town swing locked gatekeeper bars iron guard open
+wall	stone bricks barrier fence defence tall high castle town divides surrounds climb mortar room house
+shop	store merchant goods counter sell buy customers shopkeeper wares trade window coins stall selling
+shrine	holy altar sacred small offerings prayer god gods worship candles statue pilgrim temple candle votive
+room	space chamber inside walls floor ceiling door house bed table window corner hall small
+forest	trees woods wild dense dark animals leaves hunt timber green wolves shade undergrowth path
+deep_forest	dark thick trees dense lost wild far wolves dangerous gloomy silent ancient shadows path hidden remote
+clearing	open gap trees forest grass sunlight space glade empty bare wood cleared camp meadow
+hills	slopes high ground small mountains rolling green grass sheep climb heights rises valley round
+mountains	huge tall peaks rock snow high cold steep climb summit cliffs ridge giant stone cloud
+pass	narrow gap mountains valley route way travellers cross cliff road between steep ambush trail
+cave	hole rock dark underground cavern bats stone mountain hide bear damp tunnel entrance echo
+river	flowing water stream wide banks fish current bridge boat flows sea mud long ford
+stream	small water brook creek flowing trickle narrow shallow babbling rocks fresh river runs tiny
+lake	big still water fish boats shore deep calm swim blue large pond reflection fishing mere ripple
+pond	small still water ducks frogs lily mud shallow fish reeds garden round little puddle pool
+marsh	wet swamp bog mud reeds soggy ground sinking fog mosquitoes mire boggy water frogs fen damp
+meadow	grass field flowers green open wild bees cows grazing hay summer pasture soft sunny lea
+heath	open moor wild heather scrub poor ground gorse bare hills wind sandy rough barren wasteland
+road	path way track travel dirt cobbles wagons walking route between towns cart long journey lane street
+crossroads	roads meet junction four paths intersection signpost choice travellers fork centre devil travel crossing meeting
+bridge	crossing river span stone wooden arch over water connect gap troll walk planks stream
+ford	shallow river crossing wade water walk rocks horses stones cross stream low wet passage
+quarry	stone pit rock cutting digging cliff blocks hammer workers dust granite hole quarryman mason
+mine	underground tunnel dig ore metal miners coal deep dark shaft pickaxe cart iron lamp pit
+ruins	broken old walls crumbled stones fallen collapsed ancient abandoned overgrown remains debris decay forgotten empty wreck
+old_tower	tall stone ancient round watchtower crumbling stairs height lookout castle wizard weathered cold lonely turret keep
+neighbour_village	nearby another settlement rival houses people next door road farmers close visit small trade hamlet other
+farmstead	farm house barn fields animals cottage lonely homestead land isolated crops farmer yard outbuildings family smallholding
+wayside_shrine	small holy roadside altar traveller prayer candle statue offerings road cross pilgrim stone wooden hut
+hunting_lodge	cabin forest hunters hut lord trophies antlers stay woods rustic wooden rest lodging deer game forester
+kingdom	realm land king queen ruler country crown nation royal empire subjects territory throne lords borders domain
+capital	main chief city royal seat government largest palace king crowds important centre town big metropolis
+castle	fortified stone towers king lord walls moat knights battlements drawbridge keep siege defence gate fort lordship
+palace	royal grand king queen luxurious halls gold crown court mansion rich servants throne marble residence opulent
+fortress	strong fort defended walls stone soldiers garrison siege stronghold thick towers castle military battlements citadel bastion
+port	harbour ships sea boats dock trade sailors cargo city quay merchants coast anchor haven wharf seaport
+sea	huge salt water waves ocean ships sailors blue deep shore tides fish storm vast brine surf
+coast	shore edge sea beach land cliffs waves sand cove ships rocky seaside coastal border foam shoreline
+island	land surrounded water sea boat small isolated lake shore beach lonely palm isle remote
+border	edge line boundary frontier between kingdoms guards limit fence divides country guard crossing customs checkpoint barrier
+foreign_land	abroad strange far country distant stranger different language outsiders other overseas exotic faraway travellers unknown alien
+monastery	monks abbey cloister prayer holy silence brothers bells scriptures isolated stone abbot fast chant convent cell
+cathedral	huge church spires bishop stained glass tall stone holy organ vault bells grand pilgrims altar nave
+university	scholars students learning books professors lectures school study teachers knowledge college scrolls library degree lecturer tutor
+old_battlefield	war ancient fight field graves bones rusty swords soldiers dead killed armies mud ghosts skulls relics
+great_road	main long wide highway paved trade kingdom travel merchants armies busy king cobbled imperial trunk
+great_forest	vast huge endless woods trees ancient wild dark wolves kingdom green mighty wilderness timberland woodland
+desert	sand dry hot dunes waterless camel sun barren thirst heat empty dust oasis wasteland scorching arid
+dragon_lair	cave den gold treasure fire monster scales hoard beast bones mountain wyrm cavern serpent
+fairy_ring	mushrooms circle grass magic fairies dance dew glade dangerous toadstools enchanted night elves pixies sprites loop
+haunted_ruins	ghost ghosts spooky old broken walls spirits moaning dead abandoned night chilling creepy fear phantom
+sacred_grove	holy trees druids worship ancient quiet magic spirits woods altar wood stones reverence temple pagan hallowed
+barrow	burial mound grave earth hill ancient dead tomb chieftain buried tumulus stones treasure king cairn crypt
+sunken_city	underwater drowned lost ancient ruins sea flooded fish towers sunk legend deep atlantis flood submerged town
+otherworld	spirit realm beyond other afterlife magic fairies unseen dead mist gods place strange hidden faerie underworld
+forge	hammer iron fire anvil heat metal smith bellows sparks glowing hot shape blade steel smithing smithy
+smelt	melt ore furnace metal heat fire extract iron molten liquid pour slag purify refine crucible bloomery
+carve	cut wood stone knife chisel shape whittle statue sculpt notch blade figure engrave craft whittler gouge
+build	construct house raise stone bricks wood hammer walls erect create roof mason construction timber
+repair	mend fix broken patch restore tools stitch damaged better worn replace tinker renew cobble
+weave	loom thread cloth yarn wool interlace fabric cross shuttle linen basket tapestry warp weft
+spin	thread wool wheel yarn twist rotate turn fibre distaff fast round dizzy whirl spindle flax
+sew	needle thread stitch cloth seam clothes tailor mend fabric patch hem pin seamstress tailoring darn
+tan	leather hide skin cure soak animal treat bark brown shoe vat sun hides tannin pelt
+brew	beer ale boil vat malt hops ferment drink tea kettle pot steep cauldron yeast
+bake	oven bread cake dough flour heat loaf pastry cook warm crust hot pie scone muffin
+mill_grain	flour crush stone wheel water wheat grind powder miller turn bread windmill rye barley quern
+craft_act.cook	food stove kitchen pot boil fry fire stew meal prepare chef heat roast supper oven
+craft_act.dye	colour cloth tint stain fabric red blue wool vat plant paint hue pigment madder indigo
+make_pots	clay potter wheel kiln shape fire jugs bowls hands mud ceramic earthenware jars vessels jug
+make_shoes	leather cobbler foot sole boots sew last heel thread tools mend shoemaker feet sandals cordwainer slipper
+make_barrels	cooper staves hoops wood cask wine beer round wooden tools wet kegs vessel barrel tun
+make_wheels	wheelwright spokes wooden round cart rim hub axle carriage wagon circle roll iron spoke tyre
+make_candles	wax wick melt tallow light flame dip mould beeswax shape burn chandler lamp glow taper sconce
+weave_baskets	reeds willow wicker basket twigs bend straw woven craft container hands rushes plait osier hamper
+burn_charcoal	wood kiln smoulder black fuel burner forest smoke slow heap embers coal soot collier pyre carbon
+thatch	roof straw reeds cover cottage rooftop bundles ladder layers rain keep dry thatcher hay roofer eaves
+plough_field	soil furrow oxen horse blade earth turn farmer spring dig tractor tilling ploughman share farmland
+sow	seed scatter field plant farmer spring soil throw grain crops hand broadcast bury drill
+plant_seed	soil ground dig hole grow garden bury water earth sprout bulb tiny gardener sapling dibber kernel
+water_plants	pour sprinkle can bucket garden moisten thirsty crops dry rain hose irrigate drip watering sprinkler flora
+weed	pull garden field hoe unwanted plants clear dig rid remove tidy nettle roots hoeing uproot
+harvest	gather crops pick autumn ripe farmer fruit field sickle store fall bounty yield gleaning
+reap	cut crops sickle scythe grain harvest field cutting stalks gather farmer swing binder cutter
+thresh	beat grain separate chaff flail husk wheat straw barn stalks winnow stick floor sheaf
+herd	cattle sheep drive shepherd flock cowherd dog gather keep animals move stick guide pasture drover
+milk_cow	udder pail bucket squeeze hands dairy farmer morning stool cream dairymaid cattle teats milkmaid
+shear	sheep wool cut clip scissors fleece blades shave coat summer trim lamb flock razor
+feed_animals	hay food trough pigs chickens farm barn corn bucket scatter grain fodder slop hungry feeding feeder
+slaughter	butcher kill animal pig meat knife blood cattle cut cruel food abattoir throat butchery cleaver
+keep_bees	hive honey wax apiary swarm beekeeper smoke sting queen veil buzz comb honeycomb apiarist insects
+hunt	chase deer boar bow spear forest prey stalk dogs game kill arrows huntsman predator stag
+track	follow footprints trail trace prints scent find mud signs pursue spoor clues footsteps sniff bloodhound
+set_trap	snare pit bait catch rabbit net spring hide wire cage lure jaws gin poacher noose
+go_fishing	rod line hook net fish river bait boat catch lake worm angler pole fisherman angling
+forage	search gather wild berries mushrooms nuts roots forest find food walk scavenge hunt scrounge
+chop_wood	axe log tree split fire timber lumberjack cut swing stump firewood blade woodcutter chopper hatchet
+gather_herbs	pick plants leaves meadow basket collect wild roots medicine woods herbalist cut picking flowers
+dig_ore	mine pickaxe rock tunnel underground metal iron miner cart dark coal shaft smelt prospect lode
+cut_stone	mason chisel hammer blocks quarry rock shape dust granite carve wall slab sculptor stonemason masonry
+dig	shovel spade hole soil earth ground pit trench bury dirt mud excavate scoop burrow
+buy	purchase pay coins shop market goods customer money obtain trade bargain acquire spend shopper
+sell	trade merchant goods market coins shopkeeper price profit offer stall customer vendor peddle auction
+barter	swap exchange trade goods no coins deal market haggle bargain items truck cheese swapping
+haggle	bargain argue price market lower coins cheaper dispute stall buyer negotiate offer cost wrangle
+pay	coins money gold give purchase wage settle cost debt buy hand reward fee payment
+lend	loan give money temporary credit interest debt trust return advance tool sum coin wealth
+borrow	loan take temporarily return neighbour debt tool money ask promise credit lender request cadge
+owe	debt due money pay bill obligation creditor loan overdue unpaid favour tab bound owing arrears
+hire	employ job worker wage engage pay recruit servant labour contract mercenary boss rent hiring
+work_for	serve employer wages master job labour servant employed boss duty toil earn service employ labourer
+deliver	bring parcel messenger post package carry hand goods courier arrive door send cart delivery dispatch
+carry	lift bear load heavy bag arms back transport hold porter burden haul shoulder tote
+fetch	bring get go dog stick return collect retrieve water bucket errand grab pick pet
+run_inn	innkeeper landlord host guests beds beer manage tavern rooms keep serve lodging hospitality own landlady proprietor
+serve_drinks	pour barmaid waiter tray tankard mugs tavern customers beer wine ale bar barkeep refill publican bartender
+smuggle	contraband sneak illegal secret hidden goods border customs cargo crime night bootleg forbidden racket
+heal	cure medicine wound herbs health better doctor sick bandage physician recover mend remedy salve
+tend	care look garden watch nurse sick animals keep attend gentle fields minister mind guard nurture
+give_birth	baby mother labour midwife child born delivery pain bear womb newborn pregnant cry labouring
+bury	grave earth dig dead hide soil corpse cover funeral hole treasure inter shovel burial interment
+mourn	grief sorrow cry dead funeral loss black sad weep sadness wail widow lament bereaved
+keep_guard	watch sentry soldier post stand gate protect alert spear night duty vigil defend sentinel lookout
+patrol	walk rounds guards watch streets soldiers route circle check town night beat constable march watchman
+arrest	capture seize guard law criminal handcuffs catch jail detain shackle bailiff thief collar custody apprehend nab
+judge_case	trial court magistrate decide law verdict hear crime evidence sentence ruling bench jury adjudicate tribunal justice
+punish	penalty sentence whip fine hurt crime stocks discipline suffer pay lash scold beat punishment retribution
+levy_tax	collect taxes toll coins king duty tithe collector money demand tribute extort rent taxman impose
+pray	god church kneel faith plead prayer holy hands worship silent chapel beg amen pious
+bless	holy priest god favour hand protect cross sacred grace consecrate good fortune benediction anoint
+lay_curse	hex witch spell evil doom misfortune wicked magic hatred enemy jinx bad luck damn malediction
+confess	admit sin priest guilt truth tell crime booth sorry repent own up reveal absolve
+wed	marry wedding bride groom ring vows priest couple union ceremony husband wife church nuptials espouse
+greet	hello hail wave welcome bow meet nod hi morning handshake friendly salute smile salutation
+talk	speak words conversation chat mouth voice discuss tongue say listen mutter converse language chatter prattle
+ask	question request enquire query beg answer wonder inquire curious demand pose reply seek petition
+tell	say inform speak report words news announce story reveal explain narrate mention listener relate
+gossip	rumour whisper tattle news neighbours secrets chatter talk scandal idle busybody backyard hearsay blabber
+joke	laugh funny jest prank humour tease fool amuse smile pun jester clown quip witty giggle
+argue	quarrel dispute shout disagree fight row bicker angry debate heated clash yell argument squabble swear
+apologise	sorry forgive regret pardon excuse mistake fault bow humble remorse amends blame apology contrite
+promise	vow oath word pledge swear trust bond keep guarantee honour assure commit pledged assurance
+thank	gratitude grateful kindness gift appreciate bow polite favour credit praise manners acknowledge thankful merci cheers
+invite	ask guest party come welcome feast request visit join door summon host invitation summons
+visit	call guest stay drop friend come neighbour go see tour pilgrimage stop hello tea
+drink_ale	tavern mug beer pint tankard thirsty cheers swallow merry brew drunk toast sip boozing tippling
+dine	dinner meal supper table feast eat food guests formal plate fork banquet repast cutlery
+dance	music steps feet twirl partner rhythm festival move spin merry jig fiddle step ball
+sing	voice song melody tune choir notes hum lyrics throat mouth bard chant carol warble
+play	game fun toys children sport amuse fiddle instrument match leisure frolic romp pastime toy kids
+tell_story	tale legend bard myth fireside fable narrate listen children saga yarn night grandfather storyteller recount
+court	woo suitor romance flowers lover love sweetheart pursue romantic admire flirt wooer serenade courtship paramour
+marry	wed husband wife spouse bride groom vows ring church couple union priest marriage nuptial
+betray	traitor deceive stab back disloyal trust enemy turncoat sell cheat double cross treason betrayal perfidy
+lie	false untruth fib deceive cheat dishonest truth pretend fake liar fabricate untrue lying falsehood
+help	aid assist support hand rescue kind give lend serve save succour friend assistance favour
+advise	counsel guide suggest tip wise elder opinion recommend wisdom teach tell warn guidance mentor sage
+beg	plead beggar alms coins hungry kneel poor ask pray crave supplicate pity mendicant tramp pauper
+fight	brawl battle punch combat blows clash war duel struggle swords scrap kick scuffle boxer wrestle
+attack	assault strike charge raid ambush assail hit invade storm offence enemy rush onslaught siege
+defend	protect shield guard resist block wall hold safe fend ward shelter fortify safeguard barricade armour
+threaten	menace warn intimidate scare fear threat bully growl frighten menacing danger fist ominous blackmail
+steal	thief rob take pinch pocket sneak crime pilfer swipe nick burglar loot larceny swindle
+rob	bandit highwayman thief mug loot plunder seize steal purse violence ambush robbery brigand outlaw
+flee	run escape bolt fly away chase afraid retreat scared dash coward desert fled panic
+conflict_act.hide	conceal cover secret behind sneak lurk shadows cellar bush seek out of sight disappear hiding skulk
+kill	murder slay death blade dead stab end assassinate slaughter life executioner weapon assassin poison execute

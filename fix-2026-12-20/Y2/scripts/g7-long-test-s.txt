@@ -1,0 +1,2 @@
+06:30 say There is no bread in the town. Tell the leader.
++9 12:00 say Good day.

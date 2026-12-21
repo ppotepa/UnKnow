@@ -1,0 +1,258 @@
+> /cast host
+> Do you have bread?
+Bedre: Er, I have eight loaves. Er, the bread costs 2 coins.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you have bread?
+  reader: turn
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice: construction, Ordinary, graph stock-available, anchor None, attention 80, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice_schema: 1
+  turn_graph: stock-available
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  worded_text: Er, I have eight loaves. Er, the bread costs 2 coins.
+  input_fingerprint: 992334f6f10e37ae
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x8 | 62:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 80
+  focus: Bread 2c
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: stock-available
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Cost)
+  stage.text: Er, I have eight loaves. Er, the bread costs 2 coins.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  limit: none
+> /parse Do you have bread?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  (info) turn: stock-available Goods { action: Available, item: Some(Bread), count: None } goods=3..4 item=3..4
+> I'll take twelve loaves.
+Bedre: I only have eight.
+> /why
+  read: Promise, confidence 80
+  heard_text: I'll take twelve loaves.
+  reader: legacy
+  chosen: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x12 given
+  choice: construction, Select(Quote { me: PersonId(0), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 }), graph take-named, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 81, gap None, prior question Some(7243346995519242629), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x12
+  choice_schema: 1
+  turn_graph: take-named
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x12
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 8
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En unknown | n3 Nu 8
+  worded_text: I only have eight.
+  input_fingerprint: 9e003c8d352425a9
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 81
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: take-named
+  stage.message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x12 given
+  stage.intention: none
+  stage.dialogue: Select(Quote { me: PersonId(0), asker: PersonId(30), thing: ThingId(12), qty: 1, coins: 2 })
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Have)
+  stage.text: I only have eight.
+  chosen_moves: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x12
+  limit: none
+> /parse I'll take twelve loaves.
+  (info) I: PRON
+  (info) will: MOD
+  (info) take: V
+  (info) twelve: NUM
+  (info) loaves: N
+  (info) .: END
+  (info) construction: modal-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x12
+  (info) turn: take-named TakeNamed { item: Bread, count: Some(12) } purchase=0..3 buyer=0..1 size=3..4 count=3..4 item=4..5
+> How many can you spare?
+Bedre: Er, I have eight loaves.
+> /why
+  read: AskWh(HowMany), confidence 80
+  heard_text: How many can you spare?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Bread given | n3 En asked
+  choice: construction, Ordinary, graph remaining-stock, anchor None, attention 78, gap None, prior question Some(7243346995519242629), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En unknown | n4 En asked
+  choice_schema: 1
+  turn_graph: remaining-stock
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En unknown | n4 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x8
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x8
+  worded_text: Er, I have eight loaves.
+  input_fingerprint: cd425d8fa37090f7
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x8
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 78
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: remaining-stock
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Bread given | n3 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: Er, I have eight loaves.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En unknown | n3 En unknown | n4 En asked
+  limit: none
+> /parse How many can you spare?
+  (info) How: WH NAME
+  (info) many: QUANT
+  (info) can: MOD
+  (info) you: PRON
+  (info) spare: V
+  (info) ?: END
+  (info) construction: how-many-do
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: remaining-stock Goods { action: Stock, item: None, count: None } amount=0..2 state=2..5
+> Two loaves, please.
+Bedre: The two loaves cost 3 coins.
+> /why
+  read: Request, confidence 92
+  heard_text: Two loaves, please.
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
+  choice: direct, Ordinary, graph -, anchor None, attention 74, gap None, prior question Some(16740963083643345507), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x2 given | n2 Nu 3c
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x2 given | n2 Nu 3c
+  worded_text: The two loaves cost 3 coins.
+  input_fingerprint: 20eb2525f0a6b3e4
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x2 given | n2 Nu 3c
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 74
+  focus: Bread 3c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Cost)
+  stage.text: The two loaves cost 3 coins.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
+  limit: none
+> /parse Two loaves, please.
+  (info) Two: NUM NAME
+  (info) loaves: N
+  (info) please: PLEASE V
+  (info) .: END
+  (info) construction: please-fragment
+  (info) verdict: correct
+  (info) message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Bread x2
+> All right, I'll take them.
+Bedre: Here you are.
+> /why
+  read: Promise, confidence 80
+  heard_text: All right, I'll take them.
+  reader: legacy
+  chosen: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x2 given
+  choice: construction, Take(Quote { me: PersonId(0), asker: PersonId(30), thing: ThingId(12), qty: 2, coins: 3 }), graph take-plural, anchor Price { stack: 12, qty: 2, coins: 3 }, attention 69, gap None, prior question Some(2271577882865006033), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+  choice_schema: 1
+  turn_graph: take-plural
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: stored
+  reply: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+  decision_meaning: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+  worded_text: Here you are.
+  input_fingerprint: 703b3e99e08a9d54
+  deeds: applied sell thing=12 qty=2 coins=3
+  open_question: none
+  delivered_parts: none
+  change: coins -3, owned loaf +2
+  counterpart: resident coins +3, resident loaf -2
+  obligations: none
+  thread: open
+  listening: 69
+  focus: Bread 3c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: take-plural
+  stage.message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x2 given
+  stage.intention: none
+  stage.dialogue: Take(Quote { me: PersonId(0), asker: PersonId(30), thing: ThingId(12), qty: 2, coins: 3 })
+  stage.source: basis=world by=arm
+  stage.plan: Accept Some(Sell)
+  stage.text: Here you are.
+  chosen_moves: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+  limit: none
+> /parse All right, I'll take them.
+  (info) All: NAME
+  (info) right: ADJ
+  (info) I: PRON
+  (info) will: MOD
+  (info) take: V
+  (info) them: PRON
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: take-plural Goods { action: Take { pair: false }, item: None, count: None } scope=5..6

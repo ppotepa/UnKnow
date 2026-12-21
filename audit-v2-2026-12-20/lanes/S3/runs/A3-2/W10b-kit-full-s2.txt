@@ -1,0 +1,99 @@
+> /seed 2
+> /profile full
+> I want to sell you something.
+Cara: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I want to sell you something.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Sell agent:n3 theme:n4 recipient:n5 | n3 En speaker | n4 En unknown | n5 En addressee
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Sell agent:n3 theme:n4 recipient:n5 | n3 En speaker | n4 En unknown | n5 En addressee
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Sell agent:n3 theme:n4 recipient:n5 | n3 En speaker | n4 En unknown | n5 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: wish
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 0e71c0910fc85a89
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Sell
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Sell agent:n3 theme:n4 recipient:n5 | n3 En speaker | n4 En unknown | n5 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse I want to sell you something.
+  (info) I: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) sell: V
+  (info) you: PRON
+  (info) something: PRON
+  (info) .: END
+  (info) construction: to-infinitive-statement
+  (info) verdict: correct
+  (info) message: none
+> Some flour.
+Cara: I see.
+> /why
+  read: Assert, confidence 60
+  heard_text: Some flour.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  choice: direct, Ordinary, graph nominal-fragment, anchor None, attention 43, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  choice_schema: 1
+  turn_graph: nominal-fragment
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 9474efbc3015d9bc
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 43
+  focus: Sell
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: nominal-fragment
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse Some flour.
+  (info) Some: DET
+  (info) flour: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: nominal-fragment Nominal(Flour) fragment=1..2 item=1..2

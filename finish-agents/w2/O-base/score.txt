@@ -1,0 +1,82 @@
+cells 384, pass 129 (33%), read-back checked
+empty 0, blind (What? / Sorry, what do you mean?) 97, does not read back 255
+
+by family: pass/cells
+| family | pass | cells |
+|---|---|---|
+| exchange | 13 | 32 |
+| transfer | 12 | 32 |
+| conflict | 0 | 32 |
+| movement | 15 | 32 |
+| perception | 15 | 32 |
+| handling | 0 | 32 |
+| production | 15 | 32 |
+| care | 2 | 32 |
+| time | 11 | 32 |
+| request | 14 | 32 |
+| identity | 16 | 32 |
+| state | 16 | 32 |
+
+by act: pass/cells
+| act | pass | cells |
+|---|---|---|
+| tell | 125 | 192 |
+| ask | 4 | 192 |
+
+by tense: pass/cells
+| tense | pass | cells |
+|---|---|---|
+| past | 36 | 96 |
+| now | 35 | 96 |
+| future | 30 | 96 |
+| habit | 28 | 96 |
+
+by person: pass/cells
+| person | pass | cells |
+|---|---|---|
+| me | 23 | 96 |
+| you | 38 | 96 |
+| third | 34 | 96 |
+| someone | 34 | 96 |
+
+failing cells (first 40): scenario | line | reply
+mx-exchange-tell | I bought bread. | No, I don't think so.
+mx-exchange-tell | You bought bread. | No, I don't think so.
+mx-exchange-tell | I will buy bread. | Sorry, what do you mean?
+mx-exchange-ask | Did I buy bread? | No, I don't think so.
+mx-exchange-ask | Did you buy bread? | No, I don't think so.
+mx-exchange-ask | Did Kana buy bread? | I don't remember that.
+mx-exchange-ask | Did somebody buy bread? | Ask the host.
+mx-exchange-ask | Am I buying bread? | Ask the host.
+mx-exchange-ask | Are you buying bread? | No, I'm not buying bread right now.
+mx-exchange-ask | Is Kana buying bread? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-exchange-ask | Is somebody buying bread? | As I said, Ask the host.
+mx-exchange-ask | Will I buy bread? | As I said, Ask the host.
+mx-exchange-ask | Will you buy bread? | No, I'm not buying bread right now.
+mx-exchange-ask | Will Kana buy bread? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
+mx-exchange-ask | Will somebody buy bread? | As I said, Ask the host.
+mx-exchange-ask | Do I buy bread every day? | I don't know.
+mx-exchange-ask | Do you buy bread every day? | No, I'm not looking to buy anything right now.
+mx-exchange-ask | Does Kana buy bread every day? | I don't know.
+mx-exchange-ask | Does somebody buy bread every day? | Sorry, what do you mean?
+mx-transfer-tell | I will give a loaf. | Thank you kindly.
+mx-transfer-tell | I give a loaf every day. | Sorry, what do you mean?
+mx-transfer-tell | You give a loaf every day. | Sorry, what do you mean?
+mx-transfer-tell | Kana gives a loaf every day. | Sorry, what do you mean?
+mx-transfer-tell | Somebody gives a loaf every day. | Sorry, what do you mean?
+mx-transfer-ask | Did I give a loaf? | Ask the host.
+mx-transfer-ask | Did you give a loaf? | Ask the host.
+mx-transfer-ask | Did Kana give a loaf? | I believe Kana Brantham is at Woldley Farm on day 52.
+mx-transfer-ask | Did somebody give a loaf? | Ask the host.
+mx-transfer-ask | Am I giving a loaf? | As I said, Ask the host.
+mx-transfer-ask | Are you giving a loaf? | As I said, Ask the host.
+mx-transfer-ask | Is Kana giving a loaf? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
+mx-transfer-ask | Is somebody giving a loaf? | As I said, Ask the host.
+mx-transfer-ask | Will I give a loaf? | As I said, Ask the host.
+mx-transfer-ask | Will Kana give a loaf? | As I said, I believe Kana Brantham is at Woldley Farm on day 52.
+mx-transfer-ask | Will somebody give a loaf? | As I said, Ask the host.
+mx-transfer-ask | Do I give a loaf every day? | Sorry, what do you mean?
+mx-transfer-ask | Do you give a loaf every day? | Sorry, what do you mean?
+mx-transfer-ask | Does Kana give a loaf every day? | Sorry, what do you mean?
+mx-transfer-ask | Does somebody give a loaf every day? | Sorry, what do you mean?
+mx-conflict-tell | I fought the boar. | What?

@@ -1,0 +1,59 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I'll buy bread as soon as the shop is ready.
+  (info) I: PRON
+  (info) will: MOD
+  (info) buy: V
+  (info) bread: N N
+  (info) as: 
+  (info) soon: ADV
+  (info) as: 
+  (info) the: DET
+  (info) shop: N
+  (info) is: COP
+  (info) ready: ADJ
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I'll buy bread as soon as the shop is ready.
+Wina: I see.
+> /why
+  read: Assert, confidence 70
+  heard_text: I'll buy bread as soon as the shop is ready.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:fut | n2 En speaker | n3 En D Bread | n4 Ev Be theme:n5 quality:n6 | n5 En D Shop given | n6 En D Ready
+  choice: direct, Ordinary, graph -, anchor None, attention 59, gap Some(Trouble { kind: Unexpected { span: (35, 37), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:fut | n2 En speaker | n3 En D Bread | n4 Ev Be theme:n5 quality:n6 | n5 En D Shop given | n6 En D Ready
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:fut | n2 En speaker | n3 En D Bread | n4 Ev Be theme:n5 quality:n6 | n5 En D Shop given | n6 En D Ready
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: condition
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: b8c1ae82589b4b4d
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 59
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:fut | n2 En speaker | n3 En D Bread | n4 Ev Be theme:n5 quality:n6 | n5 En D Shop given | n6 En D Ready
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

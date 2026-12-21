@@ -1,0 +1,259 @@
+> /cast keeper
+> Do you have wood?
+Wina: I don't have timber.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you have wood?
+  reader: turn
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood given
+  choice: construction, Ordinary, graph stock-available, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood given
+  choice_schema: 1
+  turn_graph: stock-available
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  worded_text: I don't have timber.
+  input_fingerprint: 4309684423e03d29
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Have
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: stock-available
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have timber.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  limit: none
+> /parse Do you have wood?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) wood: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  (info) turn: stock-available Goods { action: Available, item: Some(Wood), count: None } goods=3..4 item=3..4
+> Did I ask about bread yesterday?
+Wina: No, I don't think so.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did I ask about bread yesterday?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Bread
+  choice: past event, Ordinary, graph memory-ask, anchor NoStock { item: Wood, lied: false }, attention 42, gap None, prior question Some(4202749042747072793), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday | n4 En D Bread
+  choice_schema: 1
+  turn_graph: memory-ask
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday | n4 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: No, I don't think so.
+  input_fingerprint: 3f66e2eaaca10de3
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: memory-ask
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Bread
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No thanks.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En unknown | n3 En D Yesterday | n4 En D Bread
+  limit: none
+> /parse Did I ask about bread yesterday?
+  (info) Did: DO V NAME
+  (info) I: PRON
+  (info) ask: V
+  (info) about: PREP
+  (info) bread: N N
+  (info) yesterday: TIME N N ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: memory-ask Memory { event: Ask, item: Some(Bread) } event=0..3 past=0..1 agent=1..2 subject=3..5 topic=4..5 item=4..5 time=5..6
+> And wood?
+Wina: No, I don't think so.
+> /why
+  read: AskIf, confidence 80
+  heard_text: And wood?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Wood
+  choice: topic of preceding question, Ordinary, graph change-topic, anchor None, attention 45, gap None, prior question Some(4202749042747072793), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Wood
+  choice_schema: 1
+  turn_graph: change-topic
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Wood
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: No, I don't think so.
+  input_fingerprint: 0c237fc3aace802c
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 45
+  focus: Wood
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: change-topic
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Wood
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No thanks.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Wood
+  limit: none
+> /parse And wood?
+  (info) And: NAME
+  (info) wood: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: change-topic Topic(Wood) link=0..1 topic=1..2
+> Did I ask about wood today?
+Wina: I think so, a moment ago.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did I ask about wood today?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Today | n4 En D Wood
+  choice: past event, Ordinary, graph memory-ask, anchor None, attention 45, gap None, prior question Some(4202749042747072793), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En unknown | n3 En D Today | n4 En D Wood
+  choice_schema: 1
+  turn_graph: memory-ask
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En unknown | n3 En D Today | n4 En D Wood
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Accept sp:speaker ad:addressee c:Think s:None | n0 En unknown
+  decision_meaning: mcl1 Accept sp:speaker ad:addressee c:Think s:None | n0 En unknown
+  worded_text: I think so, a moment ago.
+  input_fingerprint: df8678ea2c8302e2
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 45
+  focus: Wood
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: memory-ask
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:past | n1 En speaker | n2 En addressee | n3 En D Today | n4 En D Wood
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=mem by=recalled
+  stage.plan: Accept None
+  stage.text: Yes of course.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 time:n3 topic:n4 t:now | n1 En speaker | n2 En unknown | n3 En D Today | n4 En D Wood
+  limit: none
+> /parse Did I ask about wood today?
+  (info) Did: DO V NAME
+  (info) I: PRON
+  (info) ask: V
+  (info) about: PREP
+  (info) wood: N N
+  (info) today: TIME N N ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: memory-ask Memory { event: Ask, item: Some(Wood) } event=0..3 past=0..1 agent=1..2 subject=3..5 topic=4..5 item=4..5 time=5..6
+> And what did you say?
+Wina: I said, "I don't have timber."
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: And what did you say?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  choice: construction, Ordinary, graph previous-words, anchor None, attention 44, gap None, prior question Some(4202749042747072793), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: previous-words
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Have agent:n1 theme:n3 neg | n3 En D Wood
+  decision_meaning: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Have agent:n1 theme:n3 neg | n3 En D Wood
+  worded_text: I said, "I don't have timber."
+  input_fingerprint: c243b6f7deb29e4f
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Report sp:speaker ad:addressee c:Sure s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Have agent:n1 theme:n3 neg | n3 En D Wood
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Wood
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: previous-words
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I said, "I don't have timber."
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En addressee | n2 En asked
+  limit: none
+> /parse And what did you say?
+  (info) And: NAME
+  (info) what: WH
+  (info) did: DO V
+  (info) you: PRON
+  (info) say: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: previous-words ReportAnswer link=0..1 topic=1..2 agent=3..4

@@ -1,0 +1,58 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Back to the clerk. Where can I find them?
+  (info) Back: ADV N
+  (info) to: PREP
+  (info) the: DET
+  (info) clerk: N
+  (info) .: END
+  (info) Where: WH NAME
+  (info) can: MOD
+  (info) I: PRON
+  (info) find: V
+  (info) them: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Back to the clerk. Where can I find them?
+Wina: Sorry, what do you mean?
+> /why
+  read: AskWh(Where), confidence 86
+  heard_text: Back to the clerk. Where can I find them?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (5, 7), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "N", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 50cacbadc567f885
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

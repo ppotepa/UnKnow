@@ -1,0 +1,39 @@
+diff -ruN -x target F:/ukaudit/pristine/crates/genesis/src/folk.rs F:/ukaudit/S1/crates/genesis/src/folk.rs
+--- F:/ukaudit/pristine/crates/genesis/src/folk.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S1/crates/genesis/src/folk.rs	2026-12-20 11:16:00.609991400 +0100
+@@ -67,7 +67,7 @@
+                 if workshops % 2 == 1 {
+                     ("smith", "smith")
+                 } else {
+-                    ("carpenter", "carpenter")
++                    ("ropemaker", "ropemaker")
+                 }
+             }
+             PlaceKind::Farm => ("farmer", "farmer"),
+diff -ruN -x target F:/ukaudit/pristine/crates/lingua/src/mcl/codes.rs F:/ukaudit/S1/crates/lingua/src/mcl/codes.rs
+--- F:/ukaudit/pristine/crates/lingua/src/mcl/codes.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S1/crates/lingua/src/mcl/codes.rs	2026-12-20 11:16:00.608990800 +0100
+@@ -11,7 +11,7 @@
+ 
+ pub(super) const TRADES: CodeTable = CodeTable { fallback: "Person", names: &[
+     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
+-    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
++    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker", "Ropemaker",
+ ] };
+ pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Squirrel", "Deer", "Wolf"] };
+ pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"] };
+diff -ruN -x target F:/ukaudit/pristine/crates/world/src/social.rs F:/ukaudit/S1/crates/world/src/social.rs
+--- F:/ukaudit/pristine/crates/world/src/social.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S1/crates/world/src/social.rs	2026-12-20 11:16:00.608990800 +0100
+@@ -42,9 +42,9 @@
+ 
+ /// The trades of a town, by kind code as `Who::Kind` holds them. Code 0 is a
+ /// newcomer, who has no trade here yet.
+-pub const TRADES: [&str; 16] = [
++pub const TRADES: [&str; 17] = [
+     "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
+-    "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
++    "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker", "ropemaker",
+ ];
+ 
+ /// The kind code of a trade; 0 for none or one not known.

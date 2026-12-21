@@ -1,0 +1,306 @@
+> /cast host
+> Is there an inn nearby?
+Bedre: The Ember Plow is right here.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Is there an inn nearby?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  choice: construction, Route { destination: Inn, query: Near }, graph near-place, anchor None, attention 62, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+  choice_schema: 1
+  turn_graph: near-place
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: The Ember Plow is right here.
+  input_fingerprint: e58246b69d76f85d
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 62
+  focus: Inn
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: near-place
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  stage.intention: none
+  stage.dialogue: Route { destination: Inn, query: Near }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: The Ember Plow is right here.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+  limit: none
+> /parse Is there an inn nearby?
+  (info) Is: COP NAME
+  (info) there: THERE ADV
+  (info) an: DET
+  (info) inn: N
+  (info) nearby: ADV
+  (info) ?: END
+  (info) construction: is-there
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: near-place Route { query: Near, destination: Some(Inn) } destination=2..4 place=3..4 distance=4..5
+> Where can I sleep?
+Bedre: You can sleep at The Ember Plow.
+> /why
+  read: AskWh(Where), confidence 92
+  heard_text: Where can I sleep?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  choice: direct, Ordinary, graph -, anchor Place { destination: Inn, query: Near, id: Some(2) }, attention 51, gap None, prior question Some(12285875822637100061), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  worded_text: You can sleep at The Ember Plow.
+  input_fingerprint: bcd839de0a92081d
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 51
+  focus: Place(The Ember Plow)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Offer Some(Sleep)
+  stage.text: You can sleep at The Ember Plow.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  limit: none
+> /parse Where can I sleep?
+  (info) Where: WH NAME
+  (info) can: MOD
+  (info) I: PRON
+  (info) sleep: V
+  (info) ?: END
+  (info) construction: modal-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+> A bed tonight?
+Bedre: You can sleep at The Ember Plow tonight.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: A bed tonight?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+  choice: construction, Ordinary, graph room, anchor None, attention 45, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+  choice_schema: 1
+  turn_graph: room
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Ember Plow
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Ember Plow
+  worded_text: You can sleep at The Ember Plow tonight.
+  input_fingerprint: bea5a8c378d47051
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Ember Plow
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 45
+  focus: Place(The Ember Plow)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: room
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Offer Some(Sleep)
+  stage.text: You can sleep at The Ember Plow tonight.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+  limit: none
+> /parse A bed tonight?
+  (info) A: DET
+  (info) bed: N V
+  (info) tonight: TIME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: room SleepTonight facility=1..2 time=2..3
+> Where can I eat?
+Bedre: You can eat at The Ember Plow.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: Where can I eat?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+  choice: construction, Ordinary, graph meal-place, anchor None, attention 46, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+  choice_schema: 1
+  turn_graph: meal-place
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Ember Plow
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Ember Plow
+  worded_text: You can eat at The Ember Plow.
+  input_fingerprint: dfaafd717b24f7e7
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Ember Plow
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: Place(The Ember Plow)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: meal-place
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Offer Some(Eat)
+  stage.text: You can eat at The Ember Plow.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+  limit: none
+> /parse Where can I eat?
+  (info) Where: WH NAME
+  (info) can: MOD
+  (info) I: PRON
+  (info) eat: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: meal-place Meal(None) place=0..1 visitor=1..3
+> Food at the inn?
+Bedre: You can eat a meal at The Ember Plow.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Food at the inn?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+  choice: construction, Ordinary, graph meal-at, anchor None, attention 50, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+  choice_schema: 1
+  turn_graph: meal-at
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Ember Plow
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Ember Plow
+  worded_text: You can eat a meal at The Ember Plow.
+  input_fingerprint: 8d5c359783f673cc
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Ember Plow
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 50
+  focus: Meal
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: meal-at
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Offer Some(Eat)
+  stage.text: You can eat a meal at The Ember Plow.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+  limit: none
+> /parse Food at the inn?
+  (info) Food: N N
+  (info) at: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: meal-at Meal(Some(Inn)) theme=0..1 site=2..4 place=3..4
+> Thanks for your time.
+Bedre: You are very welcome.
+> /why
+  read: Thank, confidence 92
+  heard_text: Thanks for your time.
+  reader: legacy
+  chosen: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph thank-for, anchor None, attention 39, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: thank-for
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  worded_text: You are very welcome.
+  input_fingerprint: ebd1d5bf25dfcbee
+  deeds: none
+  open_question: none
+  delivered_parts: 72:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Meal
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: thank-for
+  stage.message: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(HelpV)
+  stage.text: You are very welcome.
+  chosen_moves: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Thanks for your time.
+  (info) Thanks: V N
+  (info) for: PREP
+  (info) your: POSS
+  (info) time: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: thank-for Alias(Thanks) reason=1..4

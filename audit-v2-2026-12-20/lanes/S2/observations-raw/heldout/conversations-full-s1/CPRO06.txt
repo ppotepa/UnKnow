@@ -1,0 +1,8 @@
+> Would you make bread if you had flour?
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: none
+> The hinge, for the gate.
+  reply: Do you mean a gate?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:gate

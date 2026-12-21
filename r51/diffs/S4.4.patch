@@ -1,0 +1,638 @@
+diff --git a/crates/town/src/answers/tasks.rs b/crates/town/src/answers/tasks.rs
+index 1f8ee466..f267baf9 100644
+--- a/crates/town/src/answers/tasks.rs
++++ b/crates/town/src/answers/tasks.rs
+@@ -356,6 +356,9 @@ pub(crate) fn outcome(me: PersonId, chain: &Chain, now: GameTime, good: Concept)
+     answer(me, &found)
+ }
+ 
++#[cfg(test)]
++mod paid_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/town/src/ledger.rs b/crates/town/src/ledger.rs
+index 68fc3fb1..5c2af2e5 100644
+--- a/crates/town/src/ledger.rs
++++ b/crates/town/src/ledger.rs
+@@ -503,5 +503,7 @@ impl Ledger {
+     }
+ }
+ 
++#[cfg(test)]
++mod retry_tests;
+ #[cfg(test)]
+ mod tests;
+diff --git a/crates/town/src/living/transfer.rs b/crates/town/src/living/transfer.rs
+index bf4d0d13..707f4c2b 100644
+--- a/crates/town/src/living/transfer.rs
++++ b/crates/town/src/living/transfer.rs
+@@ -79,3 +79,6 @@ impl Living {
+         (total_moved, (total_moved > 0).then_some(*src))
+     }
+ }
++
++#[cfg(test)]
++mod transfer_tests;
+diff --git a/crates/town/src/treasury.rs b/crates/town/src/treasury.rs
+index 93aa99c5..dfb83931 100644
+--- a/crates/town/src/treasury.rs
++++ b/crates/town/src/treasury.rs
+@@ -150,6 +150,9 @@ impl Treasury {
+     }
+ }
+ 
++#[cfg(test)]
++mod retry_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/town/src/answers/tasks/paid_tests.rs b/crates/town/src/answers/tasks/paid_tests.rs
+new file mode 100644
+index 00000000..2caee378
+--- /dev/null
++++ b/crates/town/src/answers/tasks/paid_tests.rs
+@@ -0,0 +1,105 @@
++//! Card F146 (R5.1, S4.4): what a resident can say of a wage and of a carried errand, from its own evidence only.
++//! `paid` reads the receipts of the chain and the wages still owed; `delivered` reads the tries of the hand. Every status
++//! is shown for one hand and shown again for the others (author, outsider, another hand), so that no evidence of one
++//! resident answers for another. Written by reading the source; not compiled or run.
++
++use super::*;
++use crate::chain::receipt::Receipt;
++use crate::chain::delivery::Delivery;
++use kernel::{PlaceId, Unit};
++use overmind::leader::Character;
++use overmind::Persona;
++use sim::Sim;
++use world::{Params, Sheet, Skill, Temperament};
++
++fn persona() -> Persona {
++    let h = Unit::HALF;
++    Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
++}
++
++fn chain() -> Chain {
++    let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
++    let sim = Sim::new(world);
++    let soc = overmind::Society::from_world(sim.world(), persona(), sim.now());
++    Chain::new(&soc, Character::default()).expect("a town with a leader")
++}
++
++fn task(id: u32, author: u32, state: TaskState, known: How) -> Task {
++    Task { id, what: Deed::Bring, author: PersonId(author), recipient: None, wage: None, deadline: None, state, known, issuer: None }
++}
++
++const HAND: PersonId = PersonId(2);
++const OTHER: PersonId = PersonId(3);
++
++fn receipt(task: u32, payee: PersonId, coins: u32, day: u32, entry: usize) -> Receipt {
++    Receipt { task, payee, coins, day, entry }
++}
++
++fn delivery(task: u32, hand: PersonId, requested: u16, moved: u16, with_goods: bool) -> Delivery {
++    let goods = with_goods.then_some((Kind::Grain, PlaceId(0)));
++    Delivery { task, day: 3, hand, goods, requested, moved, from: None, lack: None, entries: (0, 0) }
++}
++
++#[test]
++fn a_wage_is_received_only_by_the_payee_of_a_receipt_for_that_task() {
++    let mut c = chain();
++    let t = task(1, 1, TaskState::Done, How::TakesPart);
++    assert_eq!(paid(HAND, &t, &c), Paid::NoRecord, "no receipt and nothing owed");
++    c.receipts.push(receipt(1, HAND, 30, 2, 5));
++    assert_eq!(paid(HAND, &t, &c), Paid::Received(30));
++    assert_eq!(paid(OTHER, &t, &c), Paid::NoRecord, "another resident was not the payee");
++    assert_eq!(paid(PersonId(1), &t, &c), Paid::NoRecord, "the author did not receive the hand's wage");
++    assert_eq!(paid(HAND, &task(9, 1, TaskState::Done, How::TakesPart), &c), Paid::NoRecord, "the receipt is for another task");
++}
++
++#[test]
++fn a_wage_still_owed_to_the_hand_for_the_task_is_not_yet_and_only_for_that_hand() {
++    let mut c = chain();
++    let t = task(1, 1, TaskState::Taken(HAND), How::TakesPart);
++    c.treasury.owed.push((1, HAND, 40));
++    assert_eq!(paid(HAND, &t, &c), Paid::NotYet);
++    assert_eq!(paid(OTHER, &t, &c), Paid::NoRecord, "the stores owe nothing to another resident for it");
++    assert_eq!(paid(HAND, &task(2, 1, TaskState::Taken(HAND), How::TakesPart), &c), Paid::NoRecord, "owed for task 1, not for task 2");
++    c.treasury.owed.clear();
++    assert_eq!(paid(HAND, &t, &c), Paid::NoRecord, "a wage that is no longer owed (taken back) is no record of being paid");
++}
++
++#[test]
++fn a_receipt_outranks_a_debt_that_is_still_listed_and_the_latest_receipt_of_a_retry_answers() {
++    let mut c = chain();
++    let t = task(1, 1, TaskState::Done, How::TakesPart);
++    c.treasury.owed.push((1, HAND, 40));
++    c.receipts.push(receipt(1, HAND, 30, 2, 5));
++    assert_eq!(paid(HAND, &t, &c), Paid::Received(30), "paid, whatever else is listed");
++    c.receipts.push(receipt(1, HAND, 35, 4, 9));
++    assert_eq!(paid(HAND, &t, &c), Paid::Received(35), "the newest receipt answers");
++}
++
++#[test]
++fn a_carried_errand_is_told_by_its_own_hand_whole_partial_or_not_at_all() {
++    let mut c = chain();
++    let t = task(1, 1, TaskState::Taken(HAND), How::TakesPart);
++    assert_eq!(delivered(HAND, &t, &c), Delivered::NotYet, "taken and nothing carried");
++    c.deliveries.push(delivery(1, HAND, 6, 0, true));
++    assert_eq!(delivered(HAND, &t, &c), Delivered::NotYet, "a try that moved nothing has not landed");
++    c.deliveries.push(delivery(1, HAND, 6, 2, true));
++    assert_eq!(delivered(HAND, &t, &c), Delivered::Carried { day: 3, goods: Some(Kind::Grain), requested: 6, moved: 2 }, "partial");
++    assert_eq!(delivered(OTHER, &t, &c), Delivered::NoRecord, "another resident carried nothing");
++    assert_eq!(delivered(PersonId(1), &t, &c), Delivered::NoRecord, "the author carried nothing");
++}
++
++#[test]
++fn a_deed_with_no_goods_lands_with_the_deed_alone() {
++    let mut c = chain();
++    let t = task(1, 1, TaskState::Done, How::TakesPart);
++    c.deliveries.push(delivery(1, HAND, 0, 0, false));
++    assert_eq!(delivered(HAND, &t, &c), Delivered::Carried { day: 3, goods: None, requested: 0, moved: 0 });
++}
++
++#[test]
++fn a_hand_whose_tries_the_chain_no_longer_keeps_has_no_record_of_a_done_task() {
++    let c = chain();
++    let t = task(1, 1, TaskState::Done, How::TakesPart);
++    assert_eq!(delivered(HAND, &t, &c), Delivered::NoRecord, "done, but the tries are gone: not `not yet`");
++    assert_eq!(paid(HAND, &t, &c), Paid::NoRecord);
++}
+diff --git a/crates/town/src/ledger/retry_tests.rs b/crates/town/src/ledger/retry_tests.rs
+new file mode 100644
+index 00000000..d7714407
+--- /dev/null
++++ b/crates/town/src/ledger/retry_tests.rs
+@@ -0,0 +1,85 @@
++//! Card F172 (R5.1, S4.4): a payment that is refused and asked again. A refused `pay` writes no entry and moves no coin, so a
++//! retry that succeeds leaves exactly one `Pay`; `reconcile` explains the coins by the entries after any number of retries,
++//! and a receipt names the entry that was written, never an attempt that was refused. Written by reading the source; not
++//! compiled or run.
++
++use super::*;
++use crate::chain::receipt::Receipt;
++use crate::treasury::{COMMON, WHY_STORE, WHY_WAGE};
++
++const STORES: Account = Account::Place(COMMON);
++const HAND: Account = Account::Person(PersonId(3));
++
++fn pays(l: &Ledger) -> Vec<(Account, Account, u32, u32)> {
++    l.entries().iter().filter_map(|e| match e { Entry::Pay { from, to, coins, why } => Some((*from, *to, *coins, *why)), _ => None }).collect()
++}
++
++#[test]
++fn a_refused_payment_writes_nothing_and_the_retry_after_funding_writes_one_entry() {
++    let mut l = Ledger::new();
++    l.mint(STORES, 30, WHY_STORE);
++    for _ in 0..3 {
++        assert_eq!(l.pay(STORES, HAND, 50, WHY_WAGE), Err(No::Funds));
++    }
++    assert_eq!((l.entries().len(), l.coins(STORES), l.coins(HAND)), (1, 30, 0), "three refusals changed nothing");
++    l.reconcile(&Things::new(), &[]).unwrap();
++    l.mint(STORES, 100, WHY_STORE);
++    l.pay(STORES, HAND, 50, WHY_WAGE).unwrap();
++    assert_eq!(pays(&l), vec![(STORES, HAND, 50, WHY_WAGE)], "one payment, of the whole wage");
++    assert_eq!((l.coins(STORES), l.coins(HAND)), (80, 50));
++    l.reconcile(&Things::new(), &[]).unwrap();
++}
++
++#[test]
++fn a_payment_that_would_overflow_the_payee_is_refused_whole() {
++    let mut l = Ledger::new();
++    l.mint(HAND, u32::MAX - 1, WHY_STORE);
++    l.mint(STORES, 10, WHY_STORE);
++    assert_eq!(l.pay(STORES, HAND, 5, WHY_WAGE), Err(No::Funds));
++    assert_eq!((l.coins(STORES), l.coins(HAND), l.entries().len()), (10, u32::MAX - 1, 2));
++    l.reconcile(&Things::new(), &[]).unwrap();
++}
++
++#[test]
++fn a_receipt_is_backed_by_the_entry_that_was_written_and_by_no_other_position() {
++    let mut l = Ledger::new();
++    l.mint(STORES, 30, WHY_STORE);
++    assert_eq!(l.pay(STORES, HAND, 50, WHY_WAGE), Err(No::Funds));
++    l.mint(STORES, 70, WHY_STORE);
++    l.pay(STORES, HAND, 50, WHY_WAGE).unwrap();
++    let at = l.entries().len() - 1;
++    let r = Receipt { task: 1, payee: PersonId(3), coins: 50, day: 4, entry: at };
++    assert!(r.backed_by(&l), "the entry of the successful retry");
++    assert!(!Receipt { entry: at + 1, ..r }.backed_by(&l), "the refused attempt wrote no entry to name");
++    assert!(!Receipt { entry: at - 1, ..r }.backed_by(&l), "the mint is no wage");
++    assert!(!Receipt { coins: 49, ..r }.backed_by(&l), "another amount");
++    assert!(!Receipt { payee: PersonId(4), ..r }.backed_by(&l), "another payee");
++}
++
++#[test]
++fn reconcile_names_coins_that_the_entries_do_not_explain() {
++    let mut l = Ledger::new();
++    l.mint(STORES, 30, WHY_STORE);
++    l.pay(STORES, HAND, 20, WHY_WAGE).unwrap();
++    l.reconcile(&Things::new(), &[]).unwrap();
++    let mut moved = l.clone();
++    *moved.coins.entry(HAND).or_default() += 1;
++    assert_eq!(moved.reconcile(&Things::new(), &[]), Err("accounts differ from their entries".to_string()), "a coin with no entry");
++    let mut overdrawn = l.clone();
++    overdrawn.entries.push(Entry::Pay { from: STORES, to: HAND, coins: 500, why: WHY_WAGE });
++    assert_eq!(overdrawn.reconcile(&Things::new(), &[]), Err("coins would go negative".to_string()), "a payment the stores could not make");
++}
++
++#[test]
++fn a_move_of_goods_between_owners_changes_no_coin_and_is_counted_only_between_places() {
++    let mut l = Ledger::new();
++    l.mint(STORES, 30, WHY_STORE);
++    let (a, b) = (Owner::Place(PlaceId(1)), Owner::Place(PlaceId(2)));
++    l.record_move(ThingId(0), 4, a, b);
++    l.record_move(ThingId(0), 9, Owner::Person(PersonId(3)), b);
++    assert_eq!(l.coins(STORES), 30);
++    assert_eq!(l.moved_between_places(0, 3), 4, "the person's goods are no place's stock");
++    assert_eq!(l.moved_between_places(0, 99), 4, "a range past the end counts what is there");
++    assert_eq!(l.moved_between_places(2, 3), 0);
++    l.reconcile(&Things::new(), &[]).unwrap();
++}
+diff --git a/crates/town/src/living/transfer_tests.rs b/crates/town/src/living/transfer_tests.rs
+new file mode 100644
+index 00000000..06a4a426
+--- /dev/null
++++ b/crates/town/src/living/transfer_tests.rs
+@@ -0,0 +1,88 @@
++//! Card F173 (R5.1, S4.4): a transfer of goods splits stacks and keeps the reserve, and what it reports is what the ledger
++//! and the stacks show. Written by reading the source; not compiled or run.
++
++use super::*;
++use crate::ledger::Entry;
++use world::PlaceKind;
++use world::Params;
++
++fn town() -> World {
++    genesis::generate(&Params { seed: 2, size: 44, people: 16, ..Params::default() })
++}
++
++/// A living world with the grain of every home and farm used up (through the ledger), so a test puts in only what it means to.
++fn bare(world: &World) -> Living {
++    let mut l = Living::seed(world, 2);
++    for id in l.things.ids() {
++        let Some(t) = l.things.get(id).copied() else { continue };
++        let kept = matches!(l.things.root(id), At::Room(p, _) if world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)));
++        if t.kind == Kind::Grain && kept {
++            l.ledger.discard(&mut l.things, id, t.qty).unwrap();
++        }
++    }
++    l
++}
++
++fn put(l: &mut Living, world: &World, p: PlaceId, qty: u16, spot: usize) {
++    let spots = world::rooms::lay(world, p).spots;
++    l.ledger.import(&mut l.things, Kind::Grain, qty, At::Room(p, spots[spot % spots.len()]), Owner::Place(p)).unwrap();
++}
++
++fn grain_in(l: &Living, p: PlaceId) -> u32 {
++    l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == Kind::Grain && matches!(l.things.root(t.id), At::Room(q, _) if q == p)).map(|t| u32::from(t.qty)).sum()
++}
++
++/// A home that may spare goods, and the place that receives them.
++fn source_and_target(world: &World, l: &Living) -> (PlaceId, PlaceId) {
++    let from = world.places.iter().filter(|p| p.kind == PlaceKind::Home).map(|p| p.id).find(|&h| l.may_spare(world, h)).expect("a home that may spare");
++    let to = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).map(|p| p.id).expect("a tavern");
++    (from, to)
++}
++
++#[test]
++fn a_transfer_splits_the_stack_it_cuts_into_and_every_unit_changes_owner_with_its_ledger_entry() {
++    let world = town();
++    let mut l = bare(&world);
++    let (from, to) = source_and_target(&world, &l);
++    for (i, q) in [5u16, 5, 5].into_iter().enumerate() {
++        put(&mut l, &world, from, q, i);
++    }
++    let (home0, gain0, all0, entries0) = (grain_in(&l, from), grain_in(&l, to), l.things.total(Kind::Grain), l.ledger.entries().len());
++    assert_eq!(home0, 15);
++    // keep 4 of 15: 11 to spare; 7 asked: the first stack whole and 2 cut from the second.
++    assert_eq!(l.transfer(&world, Kind::Grain, 7, to, 4), (7, Some(from)));
++    assert_eq!((grain_in(&l, from), grain_in(&l, to)), (8, gain0 + 7));
++    assert_eq!(l.things.total(Kind::Grain), all0, "nothing made or lost");
++    let moved: Vec<(u16, Owner, Owner)> = l.ledger.entries()[entries0..].iter().filter_map(|e| match e { Entry::Moved { qty, from, to, .. } => Some((*qty, *from, *to)), _ => None }).collect();
++    assert_eq!(moved, vec![(5, Owner::Place(from), Owner::Place(to)), (2, Owner::Place(from), Owner::Place(to))], "one entry for each stack moved, in the order of their ids");
++    assert_eq!(l.ledger.entries().len(), entries0 + 2, "no other entry");
++    // the stacks left at the source are still the source's own; those at the target are the target's own
++    for id in l.things.ids() {
++        let t = *l.things.get(id).unwrap();
++        if t.kind != Kind::Grain {
++            continue;
++        }
++        match l.things.root(id) {
++            At::Room(p, _) if p == from => assert_eq!(t.owner, Owner::Place(from), "{id:?} at the source"),
++            At::Room(p, _) if p == to && t.owner == Owner::Place(to) => {}
++            At::Room(p, _) if p == to => assert!(!matches!(t.owner, Owner::Place(q) if q == from), "{id:?}: a unit left at the source's name in the target"),
++            _ => {}
++        }
++    }
++    l.reconcile().unwrap();
++}
++
++#[test]
++fn a_transfer_to_a_target_that_holds_none_fills_it_and_the_reserve_stays_when_the_ask_is_larger() {
++    let world = town();
++    let mut l = bare(&world);
++    let (from, to) = source_and_target(&world, &l);
++    put(&mut l, &world, from, 6, 0);
++    put(&mut l, &world, from, 3, 1);
++    let gain0 = grain_in(&l, to);
++    assert_eq!(l.transfer_goods(&world, Kind::Grain, 50, to, 4), 5, "9 held, 4 kept: only 5 may go, however much is asked");
++    assert_eq!((grain_in(&l, from), grain_in(&l, to)), (4, gain0 + 5));
++    assert_eq!(l.transfer_goods(&world, Kind::Grain, 50, to, 4), 0, "the reserve is not given on a second ask");
++    assert_eq!((grain_in(&l, from), grain_in(&l, to)), (4, gain0 + 5));
++    l.reconcile().unwrap();
++}
+diff --git a/crates/town/src/treasury/retry_tests.rs b/crates/town/src/treasury/retry_tests.rs
+new file mode 100644
+index 00000000..2e2dd26c
+--- /dev/null
++++ b/crates/town/src/treasury/retry_tests.rs
+@@ -0,0 +1,74 @@
++//! Card F253 (R5.1, S4.4): the retry of a wage the stores could not pay. A wage is asked again only for a task the
++//! morning's `done` list names and only while it is owed; a payment that was made leaves the debt, so the same task named
++//! again pays nothing, and two debts to one hand for the same sum are two payments, each once. Whether a debt is still
++//! valid (its task still taken) is the chain's check (`Chain::day`, with `chain::tests::delivery`); the treasury pays what it
++//! is asked about and owes. Written by reading the source; not compiled or run.
++
++use super::*;
++use crate::ledger::Entry;
++use kernel::Unit;
++use overmind::leader::Character;
++use overmind::Persona;
++use sim::Sim;
++use world::{Params, Sheet, Skill, Temperament};
++
++fn persona() -> Persona {
++    let h = Unit::HALF;
++    Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
++}
++
++fn town() -> (Treasury, Leadership, Life, Society, Board) {
++    let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
++    let board = Board::on_square(&world);
++    let sim = Sim::new(world);
++    let mut soc = Society::from_world(sim.world(), persona(), sim.now());
++    let mut life = Life::new(&sim, &mut soc);
++    life.set_living(&sim);
++    life.one_purse(&mut soc);
++    let lead = Leadership::new(&soc, Character::default()).unwrap();
++    (Treasury::new(), lead, life, soc, board)
++}
++
++fn wages(life: &Life, hand: PersonId) -> Vec<u32> {
++    life.living().unwrap().ledger.entries().iter()
++        .filter_map(|e| match e { Entry::Pay { to, why, coins, .. } if *why == WHY_WAGE && *to == Account::Person(hand) => Some(*coins), _ => None })
++        .collect()
++}
++
++#[test]
++fn a_debt_waits_for_its_task_to_be_reported_done_however_well_the_stores_are_filled() {
++    let (mut tr, mut lead, mut life, mut soc, mut board) = town();
++    let hand = PersonId(3);
++    tr.owed.push((1, hand, 50));
++    life.living_mut().unwrap().ledger.mint(tr.account, 500, WHY_STORE);
++    for day in 0..3 {
++        tr.day(&mut lead, &mut life, &mut soc, &mut board, day, &[]);
++    }
++    assert!(wages(&life, hand).is_empty(), "nothing reported done, nothing paid");
++    assert_eq!(tr.owed, vec![(1, hand, 50)]);
++    tr.day(&mut lead, &mut life, &mut soc, &mut board, 3, &[7]);
++    assert!(wages(&life, hand).is_empty(), "a task nobody owes a wage for pays nothing");
++    tr.day(&mut lead, &mut life, &mut soc, &mut board, 4, &[1]);
++    assert_eq!(wages(&life, hand), vec![50]);
++    assert!(tr.owed.is_empty());
++}
++
++#[test]
++fn two_debts_to_one_hand_for_the_same_sum_are_two_payments_and_a_closed_one_is_not_paid_again() {
++    let (mut tr, mut lead, mut life, mut soc, mut board) = town();
++    let hand = PersonId(3);
++    tr.owed.push((1, hand, 50));
++    tr.owed.push((2, hand, 50));
++    life.living_mut().unwrap().ledger.mint(tr.account, 50, WHY_STORE);
++    tr.day(&mut lead, &mut life, &mut soc, &mut board, 0, &[1, 2]);
++    assert_eq!(wages(&life, hand), vec![50], "the stores held for one wage: one is paid, the other stays owed");
++    assert_eq!(tr.owed.len(), 1, "{:?}", tr.owed);
++    let open = tr.owed[0].0;
++    life.living_mut().unwrap().ledger.mint(tr.account, 200, WHY_STORE);
++    tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1, 2, 1, 2]);
++    assert_eq!(wages(&life, hand), vec![50, 50], "each debt paid once, the closed one not replayed (task {open} was the open one)");
++    assert!(tr.owed.is_empty());
++    tr.day(&mut lead, &mut life, &mut soc, &mut board, 2, &[1, 2]);
++    assert_eq!(wages(&life, hand).len(), 2, "both closed: naming them again pays nothing");
++    life.living().unwrap().reconcile().unwrap();
++}
+diff --git a/crates/worldgraph/tests/hints_meanings.rs b/crates/worldgraph/tests/hints_meanings.rs
+new file mode 100644
+index 00000000..0991c4c7
+--- /dev/null
++++ b/crates/worldgraph/tests/hints_meanings.rs
+@@ -0,0 +1,137 @@
++//! Cards F301 to F304 (R5.1, S4.4): the hints and meanings of the core pack, each in two parts
++//! (`hints-1/2.txt`, `meanings-1/2.txt`). The checks of `Source::check` already refuse an unknown concept and a
++//! concept told twice; these tests hold the real files to them in one place and show that nothing the files say is
++//! dropped on the way to the graph. Written by reading the source; not compiled or run.
++
++use std::collections::BTreeSet;
++use worldgraph::source::{Meaning, Source};
++use worldgraph::FILES;
++
++const CONCEPTS: &str = "tilemaker\n  is: craft_role\n\ntile\n  is: household\n  made_of: clay\n";
++const WORDS: &str = "n tilemaker = tilemaker\nn tile = tile\n";
++const TILE_MEANING: &str = "tile = a flat piece of fired clay\n";
++
++fn show(errs: &[worldgraph::source::Problem]) -> String {
++    errs.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")
++}
++
++fn text_of(path: &str) -> &'static str {
++    FILES.iter().find(|f| f.0 == path).unwrap_or_else(|| panic!("the build holds no {path}")).1
++}
++
++/// The `concept = text` lines of a told file, in order.
++fn told(path: &str) -> Vec<(&'static str, &'static str)> {
++    text_of(path)
++        .lines()
++        .map(str::trim)
++        .filter(|l| !l.is_empty() && !l.starts_with('#'))
++        .map(|l| l.split_once('=').map(|(a, b)| (a.trim(), b.trim())).unwrap_or_else(|| panic!("{path}: `{l}` is no `concept = text` line")))
++        .collect()
++}
++
++fn concepts_of(path: &str) -> BTreeSet<&'static str> {
++    told(path).into_iter().map(|t| t.0).collect()
++}
++
++fn core() -> Source {
++    let files: Vec<(&str, &str)> = FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect();
++    Source::read(&files, None).unwrap_or_else(|e| panic!("{}", show(&e)))
++}
++
++const HINTS: [&str; 2] = ["packs/core/en/hints-1.txt", "packs/core/en/hints-2.txt"];
++const MEANINGS: [&str; 2] = ["packs/core/en/meanings-1.txt", "packs/core/en/meanings-2.txt"];
++
++#[test]
++fn both_parts_of_the_hints_and_of_the_meanings_are_read_and_nothing_they_say_is_dropped() {
++    let src = core();
++    let en = |l: &[Meaning]| l.iter().filter(|m| m.lang == "en").count();
++    for (parts, read) in [(HINTS, en(&src.hints)), (MEANINGS, en(&src.meanings))] {
++        let counts: Vec<usize> = parts.iter().map(|p| told(p).len()).collect();
++        assert!(counts.iter().all(|&n| n > 0), "a part is empty: {parts:?} {counts:?}");
++        assert_eq!(read, counts.iter().sum::<usize>(), "the reader holds every line of {parts:?}");
++    }
++}
++
++#[test]
++fn no_concept_has_hints_or_a_meaning_in_both_parts_of_its_file() {
++    for parts in [HINTS, MEANINGS] {
++        let (a, b) = (concepts_of(parts[0]), concepts_of(parts[1]));
++        assert!(!a.is_empty() && !b.is_empty());
++        let both: Vec<&&str> = a.intersection(&b).collect();
++        assert!(both.is_empty(), "told in both {parts:?}: {both:?}");
++        for p in parts {
++            let lines = told(p);
++            assert_eq!(lines.len(), concepts_of(p).len(), "{p}: a concept is told twice in one part");
++        }
++    }
++}
++
++#[test]
++fn every_told_concept_is_named_by_its_full_id_and_by_one_concept_only() {
++    let src = core();
++    for path in HINTS.iter().chain(MEANINGS.iter()) {
++        let lines = told(path);
++        assert!(!lines.is_empty());
++        for (name, _) in lines {
++            let exact = src.concepts.iter().filter(|c| c.id == name).count();
++            assert_eq!(exact, 1, "{path}: `{name}` is no concept id, or is more than one");
++        }
++    }
++}
++
++#[test]
++fn the_graph_keeps_each_meaning_on_its_own_concept_exactly_as_written() {
++    let g = worldgraph::load(Some(&["core"])).unwrap_or_else(|e| panic!("{e}"));
++    let mut seen = 0;
++    for path in MEANINGS {
++        for (name, text) in told(path) {
++            let n = g.look(name).unwrap_or_else(|| panic!("no node for {name}"));
++            assert_eq!(g.node(n).id, name, "{name} resolved to another concept");
++            assert_eq!(g.meanings[n as usize].as_deref(), Some(text), "the meaning of {name}");
++            seen += 1;
++        }
++    }
++    assert!(seen > 0);
++    assert_eq!(g.meanings.iter().filter(|m| m.is_some()).count(), seen, "a meaning sits on a concept no line names");
++}
++
++#[test]
++fn every_concept_with_hints_is_a_node_the_hinted_words_lead_to() {
++    let g = worldgraph::load(Some(&["core"])).unwrap_or_else(|e| panic!("{e}"));
++    let told_nodes: BTreeSet<u32> = HINTS.iter().flat_map(|p| told(p)).map(|(c, _)| g.look(c).unwrap_or_else(|| panic!("no node for {c}"))).collect();
++    assert!(!told_nodes.is_empty());
++    let hinted: BTreeSet<u32> = g.hinted.values().flatten().copied().collect();
++    assert!(hinted.is_subset(&told_nodes), "a word leads to a concept no line of hints names");
++}
++
++/// The disabled-pack control: a line of a core file that names a concept only an add-on pack makes is an error with
++/// the pack off and a meaning with it on; and a meaning file inside the pack is left out with the pack.
++#[test]
++fn a_meaning_of_a_concept_of_a_pack_stands_only_while_the_pack_is_mounted() {
++    let mut files: Vec<(&str, &str)> = FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect();
++    files.push(("packs/fresh/concepts/a.txt", CONCEPTS));
++    files.push(("packs/fresh/en/words.txt", WORDS));
++    files.push(("packs/fresh/en/meanings.txt", TILE_MEANING));
++    let base = core().meanings.len();
++    let off = Source::read(&files, Some(&["core"])).unwrap_or_else(|e| panic!("{}", show(&e)));
++    assert_eq!(off.meanings.len(), base, "the pack's meaning leaked in with the pack off");
++    let on = Source::read(&files, Some(&["core", "fresh"])).unwrap_or_else(|e| panic!("{}", show(&e)));
++    assert_eq!(on.meanings.len(), base + 1);
++    assert_eq!(on.meanings.iter().filter(|m| m.concept == "tile").count(), 1);
++    // the same line in a core part
++    files.retain(|f| f.0 != "packs/fresh/en/meanings.txt");
++    files.push(("packs/core/en/meanings-9.txt", TILE_MEANING));
++    let err = Source::read(&files, Some(&["core"])).expect_err("a core line naming a concept of an unmounted pack");
++    assert!(show(&err).contains("packs/core/en/meanings-9.txt:1: there is no concept `tile`"), "{}", show(&err));
++    Source::read(&files, Some(&["core", "fresh"])).unwrap_or_else(|e| panic!("{}", show(&e)));
++}
++
++#[test]
++fn a_second_sense_in_the_other_part_is_refused_by_name_and_line() {
++    let mut files: Vec<(&str, &str)> = FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect();
++    let (name, _) = told(MEANINGS[0])[0];
++    let again = format!("{name} = something else\n");
++    files.push(("packs/core/en/meanings-9.txt", &again));
++    let err = Source::read(&files, None).expect_err("a concept with two meanings");
++    assert!(show(&err).contains(&format!("packs/core/en/meanings-9.txt:1: `{name}` has two meanings")), "{}", show(&err));
++}
+diff --git a/crates/worldgraph/tests/stable_ids.rs b/crates/worldgraph/tests/stable_ids.rs
+new file mode 100644
+index 00000000..1b86e2c8
+--- /dev/null
++++ b/crates/worldgraph/tests/stable_ids.rs
+@@ -0,0 +1,62 @@
++//! Card F256 (R5.1, S4.4): the ids of the core concepts stand where the files put them. The number of a name is
++//! `source::key` and a save keeps it; the position of a concept in the graph is its place in the files. These tests
++//! do not pin the digest (the golden tests do, and only the coordinator re-records it); they show that the numbers
++//! and places are one-to-one, so a changed file moves them visibly. Written by reading the source; not compiled or run.
++
++use std::collections::BTreeMap;
++use worldgraph::source::{key, Source};
++use worldgraph::FILES;
++
++fn core_files() -> Vec<(&'static str, &'static str)> {
++    FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect()
++}
++
++fn core() -> Source {
++    Source::read(&core_files(), None).unwrap_or_else(|e| panic!("{}", e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")))
++}
++
++#[test]
++fn no_two_names_of_the_core_share_a_number_and_each_number_leads_to_its_own_concept() {
++    let src = core();
++    assert!(src.concepts.len() > 100);
++    let g = worldgraph::load(Some(&["core"])).unwrap_or_else(|e| panic!("{e}"));
++    let mut by_key: BTreeMap<u32, &str> = BTreeMap::new();
++    for (i, c) in src.concepts.iter().enumerate() {
++        for name in std::iter::once(c.id.as_str()).chain(c.was.iter().map(|w| w.0.as_str())) {
++            if let Some(other) = by_key.insert(key(name), name) {
++                assert_eq!(other, name, "`{other}` and `{name}` share a number");
++            }
++            assert_eq!(g.keys.get(&key(name)).copied(), Some(i as u32), "the number of `{name}` does not lead to concept {i}");
++        }
++    }
++}
++
++#[test]
++fn the_graph_lists_the_concepts_in_the_order_the_files_write_them_and_twice_the_same() {
++    let src = core();
++    let (a, b) = (worldgraph::load(Some(&["core"])).unwrap(), worldgraph::load(Some(&["core"])).unwrap());
++    assert_eq!(a.nodes.len(), src.concepts.len());
++    for (i, c) in src.concepts.iter().enumerate() {
++        assert_eq!(a.nodes[i].id, c.id, "ordinal {i}");
++        assert_eq!(b.nodes[i].id, c.id, "ordinal {i} on the second read");
++    }
++    assert_eq!(a.digest(), b.digest());
++}
++
++/// An intentional change of the data changes the identity: one more concept, with its word, is another digest, and
++/// the concepts the core already had keep their places.
++#[test]
++fn another_concept_is_another_data_identity_and_moves_no_core_ordinal() {
++    let base = worldgraph::Graph::from_source(&core(), &worldgraph::SOURCES).unwrap_or_else(|e| panic!("{e}"));
++    let mut files = core_files();
++    files.push(("packs/extra/concepts/a.txt", "gizmo\n  is: household\n"));
++    files.push(("packs/extra/en/words.txt", "n gizmo = gizmo\n"));
++    let more_src = Source::read(&files, None).unwrap_or_else(|e| panic!("{}", e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")));
++    let more = worldgraph::Graph::from_source(&more_src, &worldgraph::SOURCES).unwrap_or_else(|e| panic!("{e}"));
++    assert_eq!(more.nodes.len(), base.nodes.len() + 1);
++    assert_ne!(more.digest(), base.digest(), "a new concept left the identity as it was");
++    for (i, n) in base.nodes.iter().enumerate() {
++        assert_eq!(more.nodes[i].id, n.id, "ordinal {i} moved");
++    }
++    assert_eq!(more.nodes.last().map(|n| n.id.as_str()), Some("gizmo"));
++}

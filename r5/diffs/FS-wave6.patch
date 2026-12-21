@@ -1,0 +1,98 @@
+diff --git a/crates/town/src/said_record.rs b/crates/town/src/said_record.rs
+index b565da93..cf7d9b31 100644
+--- a/crates/town/src/said_record.rs
++++ b/crates/town/src/said_record.rs
+@@ -207,7 +207,7 @@ mod tests {
+         let (_, via) = said.wording();
+         let mut part = Part::of(&said, via).unwrap();
+         part.lost = vec!["time_of_day".to_string(), "register".to_string()];
+-        let second = Part { to: Some(2), ..part.clone() };
++        let second = Part { to: Some(3), ..part.clone() };
+         let record = SaidRecord { source: Source::Own, who: PersonId(1), to: None, at: 7, print: 1, text: text_print("Hi."), parts: vec![part, second] };
+         let row = record.encode();
+         assert!(row.contains("time_of_day+register"), "{row}");
+diff --git a/crates/town/src/speech/interpret/one.rs b/crates/town/src/speech/interpret/one.rs
+index 4f2da63d..c9d68636 100644
+--- a/crates/town/src/speech/interpret/one.rs
++++ b/crates/town/src/speech/interpret/one.rs
+@@ -48,6 +48,9 @@ impl Chat {
+         // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
+         let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
+         let native = projected.is_some();
++        // The port's refusal of the whole line stands for every reader here: the dialogue constructions and the recall
++        // reader below are English readings of the same text, and none of them is asked behind a refusal (card L41).
++        let refusal = refused && base.is_some() && !native;
+         // A request to mend the talk is read by the chart before any ordinary reader (`reference::repair_request`): "Pardon?" asks to
+         // hear the last line again, whole; "I don't follow." asks for the same thing said plainer (`answers::talk::Meta`).
+         if let Some(request) = lingua::english::reference::repair_request(text, cx) {
+@@ -86,8 +89,8 @@ impl Chat {
+         // A past speech event calls for participants even when an older
+         // parser gave high confidence to a present request on the same noun.
+         let recall = |a: &Analysis| turn.recall(a);
+-        let personal = !native && dialogue::personal_ask(text);
+-        let paths = if native || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
++        let personal = !native && !refusal && dialogue::personal_ask(text);
++        let paths = if native || refusal || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
+         let parsed = projected_form.is_some() || !paths.is_empty();
+         let candidate = dialogue::choose(paths);
+         let graph_name = proposed.as_ref().and_then(|_| {
+diff --git a/crates/town/src/speech/learning_order_tests.rs b/crates/town/src/speech/learning_order_tests.rs
+index a8271cdf..7c76180c 100644
+--- a/crates/town/src/speech/learning_order_tests.rs
++++ b/crates/town/src/speech/learning_order_tests.rs
+@@ -302,6 +302,8 @@ fn d5_a_resident_that_needs_a_name_makes_one_from_its_own_facts_and_it_is_its_ow
+     let mut f = Fix::new();
+     f.life.set_speech_mode(crate::organic::SpeechMode::Organic);
+     f.life.set_organic(d3_learning());
++    // `names_of` reads the chat's own mode (a line sets it from the life when it is said); this test never says a line.
++    f.life.chat.set_mode(crate::organic::SpeechMode::Organic);
+     let me = f.host;
+     let axe = |attrs: Vec<Attr>| Known { kind: Concept::Axe, attrs };
+     let (mine, other) = (axe(vec![Attr::Quality(lingua::english::Quality::Red)]), axe(vec![]));
+diff --git a/crates/town/src/speech/route.rs b/crates/town/src/speech/route.rs
+index 103ed71a..10a9cbb5 100644
+--- a/crates/town/src/speech/route.rs
++++ b/crates/town/src/speech/route.rs
+@@ -436,10 +436,11 @@ impl Chat {
+         if let Some((_, _, i)) = keeper {
+             return vec![(i, false)];
+         }
++        // The last partner of the last ten minutes (docs/masterplan.md 1S4): a talk closed by a farewell still counts.
+         let partner = self
+             .convs
+             .iter()
+-            .filter(|c| !c.closed && now.since(c.last_at) <= STALE && c.members.iter().any(|m| m.who == u.speaker))
++            .filter(|c| now.since(c.last_at) <= STALE && c.members.iter().any(|m| m.who == u.speaker))
+             .max_by_key(|c| (c.last_at, c.id))
+             .and_then(|c| c.members.iter().map(|m| m.who).find(|&w| w != u.speaker));
+         if let Some(i) = partner.and_then(|w| heard_by.iter().position(|h| h.0 == w)) {
+diff --git a/crates/town/src/speech/tests/partial_path.rs b/crates/town/src/speech/tests/partial_path.rs
+index c3131cfa..de592f90 100644
+--- a/crates/town/src/speech/tests/partial_path.rs
++++ b/crates/town/src/speech/tests/partial_path.rs
+@@ -178,6 +178,9 @@ fn a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and
+             let heard = say_as(&mut f, id, case.line);
+             println!("{} {caught:?}: utterance {id}, the host heard {heard:?}", case.name);
+             assert_eq!(heard, expected, "{}: the run delivers what the draw gave", case.name);
++            // A loan is handed from hand to hand (`reply::lending::borrow` asks one more than a tile away to come): once the
++            // line is heard the borrower steps up to the host. The words were lost or kept at the distance above.
++            f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 1, tile.y) }], 0);
+             let replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
+             let after = made(&mut f);
+             let want = if caught == Caught::All { case.made } else { Made::default() };
+diff --git a/crates/town/src/speech/tests/settlement.rs b/crates/town/src/speech/tests/settlement.rs
+index 9805ce1a..a83f2a72 100644
+--- a/crates/town/src/speech/tests/settlement.rs
++++ b/crates/town/src/speech/tests/settlement.rs
+@@ -350,7 +350,10 @@ fn the_one_promised_keeps_how_it_ended_once_and_a_bystander_keeps_nothing() {
+         assert_eq!(kept.len(), 1, "{name}: {kept:?}");
+         assert_eq!((kept[0].ev, kept[0].n), (ev, 1), "{name}");
+         assert!(matches!(kept[0].msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if lingua::mcl::legend::name_of(*concept) == verb));
+-        assert_eq!(crate::memory::amounts(&kept[0].msg), (0, 0), "{name}: no quantity is inferred");
++        // `amounts` reads a described thing without a count as one (that is how a sale's single loaf is summed), so the
++        // test asks the message itself: no thing carries a count, and no coins are named.
++        assert!(kept[0].msg.nodes.iter().all(|n| !matches!(n, lingua::mcl::Node::En(lingua::mcl::Ent::Desc { count: Some(_), .. }))), "{name}: no quantity is inferred");
++        assert_eq!(crate::memory::amounts(&kept[0].msg).1, 0, "{name}: no coins are inferred");
+         // The next days: the one promised can recall it, the bystander cannot, and the list is empty.
+         let next = when(f.sim.now().day() as u32 + 4, 0);
+         let cue = Cue { verb: Some(if verb == "Give" { "Give" } else { "BreakPromise" }), other: Some(visitor), ..Cue::default() };

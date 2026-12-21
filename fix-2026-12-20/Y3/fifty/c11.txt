@@ -1,0 +1,255 @@
+> /cast farmer
+> Can you bring me some wheat?
+Yora: I don't have wheat.
+> /why
+  read: Request, confidence 92
+  heard_text: Can you bring me some wheat?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Wheat | n3 En speaker
+  choice: direct, Ordinary, graph -, anchor None, attention 58, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Wheat | n3 En speaker
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Wheat | n3 En speaker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  worded_text: I don't have wheat.
+  input_fingerprint: e7cc8097b7dc82a7
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 58
+  focus: Have
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Wheat | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have wheat.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Wheat | n3 En speaker
+  limit: none
+> /parse Can you bring me some wheat?
+  (info) Can: MOD NAME
+  (info) you: PRON
+  (info) bring: V
+  (info) me: PRON
+  (info) some: DET
+  (info) wheat: N N
+  (info) ?: END
+  (info) construction: modal-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Wheat | n3 En speaker
+> What about grain?
+Yora: I don't have grain.
+> /why
+  read: AskIf, confidence 85
+  heard_text: What about grain?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  choice: direct, Ordinary, graph change-topic, anchor NoStock { item: Wheat, lied: false }, attention 55, gap Some(Trouble { kind: Unexpected { span: (5, 10), expected: ["ADV", "COP", "DO", "HAVE", "MOD", "N", "V(fin)"] }, certain: false }), prior question Some(15625507009433029431), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  choice_schema: 1
+  turn_graph: change-topic
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  worded_text: I don't have grain.
+  input_fingerprint: 5f4c777a6f972141
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: change-topic
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have grain.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  limit: none
+> /parse What about grain?
+  (info) What: WH NAME
+  (info) about: PREP
+  (info) grain: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: change-topic Topic(Grain) link=0..2 topic=2..3
+> Do you have any now?
+Yora: As I told you, I don't have grain.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you have any now?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Grain given
+  choice: construction, Ordinary, graph stock-now, anchor NoStock { item: Grain, lied: false }, attention 56, gap None, prior question Some(14459845233411604726), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+  choice_schema: 1
+  turn_graph: stock-now
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  worded_text: As I told you, I don't have grain.
+  input_fingerprint: 48052e891d6b9b5b
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 56
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: stock-now
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Grain given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have grain.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+  limit: none
+> /parse Do you have any now?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) any: DET
+  (info) now: TIME ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: stock-now Goods { action: Available, item: None, count: None } quantity=3..4
+> Can I have some?
+Yora: As you heard, I don't have grain.
+> /why
+  read: Request, confidence 80
+  heard_text: Can I have some?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Grain given
+  choice: construction, Ordinary, graph request-some, anchor NoStock { item: Grain, lied: false }, attention 54, gap None, prior question Some(527856417851722745), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain given
+  choice_schema: 1
+  turn_graph: request-some
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  worded_text: As you heard, I don't have grain.
+  input_fingerprint: 4ac10175b5e6da41
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 54
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: request-some
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Grain given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have grain.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain given
+  limit: none
+> /parse Can I have some?
+  (info) Can: MOD NAME
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) some: DET
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: request-some Goods { action: Request, item: None, count: None } quantity=3..4
+> Thank you.
+Yora: You are very welcome.
+> /why
+  read: Thank, confidence 80
+  heard_text: Thank you.
+  reader: turn
+  chosen: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph thank, anchor NoStock { item: Grain, lied: false }, attention 33, gap None, prior question Some(3649296385760850244), base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: thank
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  worded_text: You are very welcome.
+  input_fingerprint: 629264edf97eb6a1
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Have
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: thank
+  stage.message: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(HelpV)
+  stage.text: You are very welcome.
+  chosen_moves: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Thank you.
+  (info) Thank: V
+  (info) you: PRON
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: gratitude Courtesy(Thank) thanks=0..2

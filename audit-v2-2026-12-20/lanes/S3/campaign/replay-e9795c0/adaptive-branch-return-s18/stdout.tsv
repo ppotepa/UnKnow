@@ -1,0 +1,629 @@
+hello	1
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Nos Fennham id 15 trade keeper age 34
+info	temperament: openness 39 discipline 72 sociability 20 warmth 59 neuroticism 39 (percent)
+info	character: curiosity 21, patience 51, risk 7, honesty 59, empathy 40, ambition 54, loyalty 77, suspicion 72, independence 82, gossip 48, need for control 30
+info	mood: anxiety 20 irritability 25 suspicion 20 (percent)
+info	home: Fennham house (Home); work: Cordham Goods (Store)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: nothing; coins 38
+info	relations: 15 people known: Orla Neskham (carpenter) familiarity 14 liking 3 trust 22; Sala Wolder (acolyte) familiarity 24 liking 20 trust 23; Dala Corder (smith) familiarity 54 liking 29 trust 26; Alra Venner (farmer) familiarity 14 liking 6 trust 27; Rita Tarnley (carpenter) familiarity 38 liking 42 trust 50; Falin Garrham (potter) familiarity 54 liking 31 trust 43; Jona Garrham (clerk) familiarity 100 liking 9 trust 57; Hena Fennham (weaver) familiarity 100 liking 68 trust 77
+info	beliefs: 189 held, first 8: Frame { verb: Steal, agent: Person(PersonId(2)), patient: Person(PersonId(7)), thing: Coins(6), place: At(PlaceId(4)), time: Day(15), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(4)), patient: Person(PersonId(15)), thing: Item(5), place: At(PlaceId(5)), time: Day(9), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(15)), patient: Person(PersonId(11)), thing: Item(5), place: At(PlaceId(3)), time: Day(41), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(21)), patient: Person(PersonId(18)), thing: None, place: At(PlaceId(2)), time: Day(20), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(5)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(20)), time: Day(26), mode: Fact } at 60%; Frame { verb: BreakPromise, agent: Person(PersonId(11)), patient: Person(PersonId(17)), thing: None, place: At(PlaceId(6)), time: Day(30), mode: Fact } at 80%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(15)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(4)), patient: Person(PersonId(15)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Ember Cup (Tavern), Cordham Goods (Store), Shrine of Merur (Shrine), Brantley Forge (Workshop), Haskley Joinery (Workshop), Neskham house (Home), Wolder house (Home), Corder house (Home), Kellley house (Home), Venner house (Home), Tarnley house (Home), Garrham house (Home), Fennham house (Home), Lorner house (Home), Tarn house (Home), Tarnham house (Home), Marlley house (Home), Marlham house (Home), Quiller Farm (Farm), Sarnham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+info	standing by: Dala Corder (smith)
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	d2ca9079b8135aed
+why	town_hash	32cd8413240d2385
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Nos	I think Ellin Tarn sells bread.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	27
+status	focus	Man(Ellin Tarn)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who sells bread?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Bread | names Ellin Tarn
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Bread | names Ellin Tarn
+why	worded_text	I think Ellin Tarn sells bread.
+why	input_fingerprint	da66adc4da1c6635
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Bread | names Ellin Tarn
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Man(Ellin Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I think Ellin Tarn sells bread.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	27
+status	focus	Man(Ellin Tarn)
+done
+info	Who: WH NAME
+info	sells: V
+info	bread: N N
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	27
+status	focus	Man(Ellin Tarn)
+done
+say	Nos	I believe Ellin Tarn sells bread at The Ember Cup.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	32
+status	focus	Man(Ellin Tarn)
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where could I get some?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Bread given | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap None, prior question Some(12063308520418215220), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Bread given | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Bread given | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 | n1 En name:0 | n2 En D Bread | n3 En name:1 | names Ellin Tarn,The Ember Cup
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 | n1 En name:0 | n2 En D Bread | n3 En name:1 | names Ellin Tarn,The Ember Cup
+why	worded_text	I believe Ellin Tarn sells bread at The Ember Cup.
+why	input_fingerprint	840c0b1ce0c20271
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 | n1 En name:0 | n2 En D Bread | n3 En name:1 | names Ellin Tarn,The Ember Cup
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Man(Ellin Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Bread given | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I believe Ellin Tarn sells bread at The Ember Cup.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	32
+status	focus	Man(Ellin Tarn)
+done
+info	Where: WH NAME
+info	could: MOD
+info	I: PRON
+info	get: V
+info	some: DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	32
+status	focus	Man(Ellin Tarn)
+done
+say	Dala	Well, I am going to work.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	32
+status	focus	Man(Ellin Tarn)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What are you doing now?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 a:ong | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 48, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 a:ong | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 a:ong | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 a:ong | n1 En speaker | n2 En D Work
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 a:ong | n1 En speaker | n2 En D Work
+why	worded_text	Well, I am going to work.
+why	input_fingerprint	65e5aa442c453146
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 a:ong | n1 En speaker | n2 En D Work
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Work
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 a:ong | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Go)
+why	stage.text	Well, I am going to work.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	32
+status	focus	Man(Ellin Tarn)
+done
+info	What: WH NAME
+info	are: COP
+info	you: PRON
+info	doing: V
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	32
+status	focus	Man(Ellin Tarn)
+done
+say	Nos	Do you mean no longer fresh, as old bread?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	31
+status	focus	Man(Ellin Tarn)
+done
+why	read	Assert, confidence 60
+why	heard_text	Back to the bread.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Stale
+why	choice	direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unexpected { span: (5, 7), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "N", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question Some(14482905545947850849), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Stale
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Stale
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Do you mean no longer fresh, as old bread?
+why	input_fingerprint	198cd9f59e740d28
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	31
+why	focus	Man(Ellin Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Do you mean no longer fresh, as old bread?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	31
+status	focus	Man(Ellin Tarn)
+done
+info	Back: ADV N
+info	to: PREP
+info	the: DET
+info	bread: N N
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	31
+status	focus	Man(Ellin Tarn)
+done
+say	Nos	Sorry, what do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Ellin Tarn)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Where did you say I could buy it?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 30, gap Some(Trouble { kind: Unexpected { span: (20, 25), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(14482905545947850849), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	19c490194950df44
+why	deeds	none
+why	open_question	none
+why	delivered_parts	89:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	30
+why	focus	Man(Ellin Tarn)
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Ellin Tarn)
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	I: PRON
+info	could: MOD
+info	buy: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Ellin Tarn)
+done
+say	Nos	I think Ellin Tarn works at The Ember Cup.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	24
+status	focus	Man(Ellin Tarn)
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Who works there?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En name:0 | names The Ember Cup
+why	choice	direct, Ordinary, graph -, anchor Words, attention 24, gap None, prior question Some(14482905545947850849), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En name:0 | names The Ember Cup
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En name:0 | names The Ember Cup
+why	families	common=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Labour agent:n1 place:n2 | n1 En name:0 | n2 En name:1 | names Ellin Tarn,The Ember Cup
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Labour agent:n1 place:n2 | n1 En name:0 | n2 En name:1 | names Ellin Tarn,The Ember Cup
+why	worded_text	I think Ellin Tarn works at The Ember Cup.
+why	input_fingerprint	023ae899caef3218
+why	deeds	none
+why	open_question	none
+why	delivered_parts	91:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Labour agent:n1 place:n2 | n1 En name:0 | n2 En name:1 | names Ellin Tarn,The Ember Cup
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	24
+why	focus	Man(Ellin Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En name:0 | names The Ember Cup
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I think Ellin Tarn works at The Ember Cup.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	24
+status	focus	Man(Ellin Tarn)
+done
+info	Who: WH NAME
+info	works: V
+info	there: THERE ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En unknown
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	24
+status	focus	Man(Ellin Tarn)
+done
+say	Nos	Which place do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	20
+status	focus	Man(Ellin Tarn)
+done
+why	read	Clarify, confidence 80
+why	heard_text	Is it nearby?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, WhichPlace, graph near-it, anchor None, attention 20, gap None, prior question Some(13176485189984209358), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En name:0 | n2 En D Near | names The Ember Cup
+why	choice_schema	1
+why	turn_graph	near-it
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En name:0 | n2 En D Near | names The Ember Cup
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which place do you mean?
+why	input_fingerprint	fcf04f68700be38c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	20
+why	focus	Man(Ellin Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	near-it
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	WhichPlace
+why	stage.source	basis=world by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which place do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	20
+status	focus	Man(Ellin Tarn)
+done
+info	Is: COP NAME
+info	it: PRON
+info	nearby: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: near-it Route { query: Near, destination: None } pronoun=1..2 distance=2..3
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	20
+status	focus	Man(Ellin Tarn)
+done
+say	Nos	No problem.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	18
+status	focus	Man(Ellin Tarn)
+done
+why	read	Thank, confidence 80
+why	heard_text	Thank you.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor None, attention 18, gap None, prior question Some(13176485189984209358), base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	No problem.
+why	input_fingerprint	496357ae251574df
+why	deeds	none
+why	open_question	none
+why	delivered_parts	95:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	18
+why	focus	Man(Ellin Tarn)
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	No problem.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	18
+status	focus	Man(Ellin Tarn)
+done
+info	Thank: V
+info	you: PRON
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..2
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	18
+status	focus	Man(Ellin Tarn)
+done
+why	tick	5220016
+why	world_hash	d2ca9079b8135aed
+why	town_hash	b992d0418c5332a3
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	18
+status	focus	Man(Ellin Tarn)
+done

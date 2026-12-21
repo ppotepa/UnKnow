@@ -1,0 +1,52 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Will the caravan come from the coast by Friday?
+  (info) Will: MOD NAME
+  (info) the: DET
+  (info) caravan: 
+  (info) come: V V
+  (info) from: PREP
+  (info) the: DET
+  (info) coast: N
+  (info) by: PREP
+  (info) Friday: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: What is a caravan?
+  (info) message: none
+> Will the caravan come from the coast by Friday?
+Rivin: What is a caravan?
+> /why
+  read: AskIf, confidence 74
+  heard_text: Will the caravan come from the coast by Friday?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En unknown | n2 En unknown | n3 En D Friday
+  choice: direct, Ordinary, graph -, anchor None, attention 18, gap Some(Trouble { kind: Unknown { span: (9, 16), class: "N" }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En unknown | n2 En unknown | n3 En D Friday
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 | n1 En unknown | n2 En D Coast given | n3 En unknown | n4 En D Friday
+  families: not-asked
+  earlier: none
+  unknown: caravan
+  verdict: broken: What is a caravan?
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a caravan?
+  input_fingerprint: 164875c5f6e88d0d
+  deeds: none
+  open_question: open
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 18
+  focus: Friday
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: What is a caravan?

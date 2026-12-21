@@ -1,0 +1,8 @@
+dialogue view of t on full
+
+== want (want) with Yora Harlley (farmer)
+You: Do you want a drink?
+Yora: What?
+   [basis formula]
+You: Do you want an ale?
+Yora: An ale? What is that?

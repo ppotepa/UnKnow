@@ -1,0 +1,106 @@
+> /seed 2
+> /profile full
+> Do you want to buy something?
+Cara: Well, I want to buy flour.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do you want to buy something?
+  reader: turn
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  worded_text: Well, I want to buy flour.
+  input_fingerprint: 41cd4096583b7b88
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: Flour
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing
+  stage.intention: none
+  stage.dialogue: AskedToBuy
+  stage.source: basis=world by=family
+  stage.plan: Assert Some(Want)
+  stage.text: Well, I want to buy flour.
+> /parse Do you want to buy something?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) buy: V
+  (info) something: PRON
+  (info) ?: END
+  (info) construction: to-infinitive-question
+  (info) verdict: correct
+  (info) message: none
+> No, im asking if you want to buy.
+Cara: I want to buy flour.
+> /why
+  read: AskIf, confidence 92
+  heard_text: No, im asking if you want to buy.
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  choice: indirect-question, final direct, AskedToBuy, graph -, anchor Buyer { item: Flour, qty: None, interested: true }, attention 41, gap None, prior question Some(12706605035485301692), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: indirect-question
+  child_spans: 14..32
+  turns: differs: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  worded_text: I want to buy flour.
+  input_fingerprint: e5d79d0ebfb38fd5
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 41
+  focus: Flour
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En unknown
+  stage.intention: none
+  stage.dialogue: AskedToBuy
+  stage.source: basis=world by=family
+  stage.plan: Assert Some(Want)
+  stage.text: I want to buy flour.
+> /parse No, im asking if you want to buy.
+  (info) No: DET YES NAME
+  (info) i: PRON
+  (info) am: COP
+  (info) asking: V
+  (info) if: 
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) buy: V
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 14..32 "if you want to buy"

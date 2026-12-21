@@ -1,0 +1,56 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Mara store the saw in the market?
+  (info) Did: DO V NAME
+  (info) Mara: NAME
+  (info) store: N V
+  (info) the: DET
+  (info) saw: N V V
+  (info) in: PREP
+  (info) the: DET
+  (info) market: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Market given | names Mara
+> Did Mara store the saw in the market?
+Rivin: I don't know.
+> /why
+  read: AskIf, confidence 60
+  heard_text: Did Mara store the saw in the market?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Market given | names Mara
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Market given | names Mara
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Market given | names Mara
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 7f973ea83862f027
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Market given | names Mara
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

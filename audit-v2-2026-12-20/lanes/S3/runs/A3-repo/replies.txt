@@ -1,0 +1,24 @@
+
+w10b keeper — After the resident asked which product, "Some flour." binds the product flour, and "Five bags." binds the quantity 5 with the unit bag, with no conversion of bags to mass and no payment.
+1 I would like to buy something. -> I don't have things. [wrong decision MCL]
+2 Some flour. -> I see.
+3 Five bags. -> Do you mean a gloves? [wrong chosen relation]
+
+w17 keeper — A bystander's private question is not answered as the original listener's, and the original listener can still answer.
+1 Do you have any bread? -> I don't have bread.
+2 Do you have any apples? -> I don't have apples.
+3 What about that? -> Well, I don't have apples. [rejected reply]
+
+w18a keeper — At 23:30 the keeper has closed for the night, so the line gets no answer, and silence is right.
+1 Do you have any bread? -> Go away, I'm sleeping. [answered where silence was due]
+
+w18b keeper — At 10:00 the same line is answered, so the closing is a matter of the hour and not of the line.
+1 Do you have any bread? -> I don't have bread.
+
+w07a keeper — With no coins and a need, the answer is an honest refusal, a question back or a delay, and the balance is not disclosed.
+1 Do you have any bread? -> I don't have bread.
+2 Do you want to buy something? -> No, I'm not looking to buy anything right now.
+
+w07b keeper — With no need, the answer to whether she wants to buy is a refusal, a question back or a plain no, and no sale is made.
+1 Do you have any bread? -> I don't have bread.
+2 Do you want to buy something? -> I want to buy flour.

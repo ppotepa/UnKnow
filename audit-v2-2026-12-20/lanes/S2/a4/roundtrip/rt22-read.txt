@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Is it open?
+Wina: Which place do you mean?
+> /why
+  read: Clarify, confidence 80
+  heard_text: Is it open?
+  reader: legacy
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, WhichPlace, graph opening-there, anchor None, attention 44, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: opening-there
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Which place do you mean?
+  input_fingerprint: 1976ab935981bf8a
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: opening-there
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: WhichPlace
+  stage.source: basis=world by=arm
+  stage.plan: Clarify None
+  stage.text: Which place do you mean?

@@ -1,0 +1,37 @@
+> /seed 1
+> /stock Loaf 0
+  (info) stock of Loaf at the workplace: now 0
+> /to Wina Can you bake me some rolls?
+Wina: What do you mean, bake?
+> /why
+  read: Request, confidence 41
+  heard_text: Can you bake me some rolls?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 35, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: bake, rolls
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, bake?
+  input_fingerprint: a17894191f4c6a1b
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 35
+  focus: -
+  stage.read: reader=legacy readings=2 unknown=2 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: What do you mean, bake?

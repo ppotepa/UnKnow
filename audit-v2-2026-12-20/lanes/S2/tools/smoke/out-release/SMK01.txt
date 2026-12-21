@@ -1,0 +1,8 @@
+> Could I buy a kettle from you?
+  reply: What is a kettle?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past m:can | n1 En speaker | n2 En entry:kettle | n3 En addressee
+> The bread, for two coins.
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Bread given | n3 Nu 2c

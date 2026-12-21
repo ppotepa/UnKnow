@@ -1,0 +1,6 @@
+Old gate.ps1 (HEAD), static facts; dot-sourcing it would run the gate, so the old logic is evaluated directly.
+old prefix test on reordered keys skips the artifact: True
+old code has result reconciliation (Get-RunProblems): False
+old code requires a non-empty workspace plan: False
+old code catches a process start failure: False
+=> test-gate-artifacts.ps1 has nothing to run against the old code (its functions do not exist there)

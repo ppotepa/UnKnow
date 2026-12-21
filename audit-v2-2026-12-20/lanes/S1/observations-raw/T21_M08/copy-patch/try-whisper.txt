@@ -1,0 +1,32 @@
+granted meat
+err Nobody near answers to that.
+line t=12:00 who="" text="You have 40 coins and a loaf. Buy at the inn's counter; give the loaf to someone who may be hungry." src=hint
+line t=12:00 who="" text="You have not met this person. Press T to chat." src=hint
+line t=10:41 who="a broad middle-aged stranger in red" text="Hey there." src=heard
+line t=10:42 who="a slight old white-haired stranger in teal" text=... src=heard
+time day=61 clock=12:00 frame=1
+player x=22 y=24 place=Dunmere inside=0 facing=s action=idle carrying=no health=well coins=40 purse=40
+focus part=world
+hover none
+terrain rev=0
+person id=0 desc="a slight middle-aged brown-haired stranger in red" x=20 y=37 dist=15 activity=work action=dig expression=neutral
+person id=1 desc="a slight middle-aged brown-haired stranger in purple" x=22 y=19 dist=5 activity=work action=idle expression=neutral
+person id=2 desc="a broad middle-aged stranger in orange" x=20 y=20 dist=6 activity=work action=hammer expression=neutral
+person id=3 desc="a broad middle-aged white-haired stranger in pink" x=25 y=23 dist=4 activity=work action=tend expression=neutral
+person id=4 desc="a slight middle-aged brown-haired stranger in red" x=35 y=39 dist=28 activity=work action=dig expression=neutral
+person id=6 desc="a slight old white-haired stranger in teal" x=22 y=20 dist=4 activity=work action=tend expression=neutral
+person id=7 desc="a broad old stranger in purple" x=29 y=37 dist=20 activity=work action=dig expression=neutral
+person id=11 desc="a middle-aged grey-haired stranger in yellow" x=23 y=24 dist=1 activity=work action=idle expression=neutral
+person id=12 desc="a broad middle-aged stranger in red" x=25 y=24 dist=3 activity=work action=walk expression=neutral
+person id=13 desc="a slight dark-haired stranger in pink" x=29 y=39 dist=22 activity=work action=dig expression=neutral
+line t=10:41 who="a broad middle-aged stranger in red" text="Hey there." src=overheard
+line t=10:42 who="a slight old white-haired stranger in teal" text=... src=overheard
+speech id=38 at=10:41 from="a broad middle-aged stranger in red" to=other volume=say text="Hey there."
+speech id=39 at=10:42 from="a slight old white-haired stranger in teal" to=other volume=say text=...
+bubble id=23 over="a middle-aged grey-haired stranger in yellow" kind=marker
+bubble id=34 over="a broad middle-aged stranger in orange" kind=marker
+bubble id=38 over="a broad middle-aged stranger in red" kind=text
+bubble id=39 over="a slight old white-haired stranger in teal" kind=text
+card title="A middle-aged grey-haired stranger in yellow" offers="T Chat|E Give a cut of meat +1" text="You have not learnt their name. | First seen on day 61."
+audible music=on effects=on volume=100
+input text="" cursor=0

@@ -1,0 +1,8 @@
+> Do I owe Ada money for the flour?
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: none
+> Five coins, for the flour.
+  reply: Say it another way?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Flour given | n3 Nu 5c

@@ -1,0 +1,56 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Good morning, do you have any bread?
+  (info) Good: ADJ
+  (info) morning: N
+  (info) do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) any: DET
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: opened-question 14..35 "do you have any bread"
+> Good morning, do you have any bread?
+Wina: Good morning. I don't have bread.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Good morning, do you have any bread?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice: opened-question, final construction, Ordinary, graph stock-available, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice_schema: 1
+  turn_graph: stock-available
+  composition: opened-question
+  child_spans: 14..35
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  worded_text: Good morning. I don't have bread.
+  input_fingerprint: 608231a93ed2927e
+  deeds: none
+  open_question: none
+  delivered_parts: 62:1 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown | 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Have
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: stock-available
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have bread.

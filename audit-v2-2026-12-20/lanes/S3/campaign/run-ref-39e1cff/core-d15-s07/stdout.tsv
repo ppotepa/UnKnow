@@ -1,0 +1,641 @@
+hello	1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Hera Jorlley id 0 trade smith age 40
+info	temperament: openness 27 discipline 49 sociability 53 warmth 38 neuroticism 35 (percent)
+info	character: curiosity 55, patience 76, risk 64, honesty 45, empathy 75, ambition 51, loyalty 52, suspicion 53, independence 54, gossip 91, need for control 50
+info	mood: anxiety 19 irritability 22 suspicion 36 (percent)
+info	home: Jorlley house (Home); work: Venn Forge (Workshop)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: hammer x1; coins 25
+info	relations: 9 people known: Fana Dray (host) familiarity 58 liking 21 trust 37; Kadre Woldham (keeper) familiarity 40 liking -17 trust -12; Pavin Woldham (smith) familiarity 94 liking 70 trust 79; Ellin Vennley (farmer) familiarity 32 liking 21 trust 31; Almon Vennley (farmer) familiarity 15 liking -3 trust 3; Elta Tarn (farmer) familiarity 50 liking 22 trust 52; Fala Tarn (carpenter) familiarity 34 liking -1 trust 2; Elna Tarnley (farmer) familiarity 18 liking 13 trust 10
+info	beliefs: 141 held, first 8: Frame { verb: Rescue, agent: Person(PersonId(1)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(2)), time: Day(0), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(22)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(22)), time: Day(54), mode: Fact } at 70%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(19)), thing: Coins(4), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(6)), patient: Person(PersonId(0)), thing: Coins(6), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 74%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(6)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 60%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Plow (Tavern), Lorn Goods (Store), Shrine of Aelur (Shrine), Venn Forge (Workshop), Woldley Joinery (Workshop), Jorlley house (Home), Dray house (Home), Woldham house (Home), Vennley house (Home), Nesk house (Home), Yarr house (Home), Tarn house (Home), Cord house (Home), Tarnley house (Home), Jorl house (Home), Drayham house (Home), Pasker house (Home), Tarnham house (Home), Wold house (Home), Sarnham Farm (Farm), Venn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	bcb4ab16e088053f
+why	town_hash	8b7ad8cf4da60136
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Hera	I won't lend you the hammer.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	75
+status	focus	Lend
+done
+why	read	Request, confidence 80
+why	heard_text	May I use your hammer?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+why	choice	construction, Ordinary, graph ask-loan, anchor None, attention 75, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En unknown
+why	choice_schema	1
+why	turn_graph	ask-loan
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	I won't lend you the hammer.
+why	input_fingerprint	1c2b2d8270895ee3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	75
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-loan
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	75
+status	focus	Lend
+done
+info	May: MOD NAME
+info	I: PRON
+info	use: V
+info	your: POSS
+info	hammer: N V
+info	?: END
+info	construction: modal-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 t:now m:may | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee
+info	turn: ask-loan Goods { action: Borrow { yours: true }, item: Some(Hammer), count: None } borrower=0..2 action=2..3 goods=3..5 owner=3..4 item=4..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	75
+status	focus	Lend
+done
+say	Hera	I don't trust you enough to lend it to you.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	76
+status	focus	Hammer
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why not?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Lend agent:n2 theme:n3 recipient:n4 neg | n2 En addressee | n3 En D Hammer given | n4 En speaker | n5 Ev Happen topic:n6 | n6 En asked
+why	choice	construction, RefusalReason(Trust), graph ask-grounds, anchor Loan { item: Hammer, ground: Trust }, attention 76, gap None, prior question Some(16855266999217178169), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	ask-grounds
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	I don't trust you enough to lend it to you.
+why	input_fingerprint	e4ba9ed55b6a6134
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	76
+why	focus	Hammer
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-grounds
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Lend agent:n2 theme:n3 recipient:n4 neg | n2 En addressee | n3 En D Hammer given | n4 En speaker | n5 Ev Happen topic:n6 | n6 En asked
+why	stage.intention	none
+why	stage.dialogue	RefusalReason(Trust)
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't trust you enough to lend it to you.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	76
+status	focus	Hammer
+done
+info	Why: WH NAME
+info	not: NOT
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: ask-grounds Why negative=1..2
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	76
+status	focus	Hammer
+done
+say	Hera	I won't lend you the hammer.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	74
+status	focus	Lend
+done
+why	read	Assert, confidence 92
+why	heard_text	I only need it until tomorrow.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Hammer given | n3 En D Tomorrow
+why	choice	direct, Ordinary, graph brief-loan, anchor None, attention 74, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Hammer given | n3 En D Tomorrow
+why	choice_schema	1
+why	turn_graph	brief-loan
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Hammer given | n3 En D Tomorrow
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	I won't lend you the hammer.
+why	input_fingerprint	75bf179d731b1343
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	74
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	brief-loan
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Hammer given | n3 En D Tomorrow
+why	stage.intention	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 until:n4 | n1 En speaker | n2 En D Hammer given | n3 En addressee | n4 En D Tomorrow
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	74
+status	focus	Lend
+done
+info	I: PRON
+info	only: ADV
+info	need: V
+info	it: PRON
+info	until: PREP
+info	tomorrow: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: brief-loan Goods { action: ShortLoan, item: None, count: None } term=0..6
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	74
+status	focus	Lend
+done
+say	Hera	As I said, I won't lend you the hammer.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	70
+status	focus	Lend
+done
+why	read	Request, confidence 80
+why	heard_text	Can I borrow it?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	choice	construction, Ordinary, graph ask-loan, anchor Loan { item: Hammer, ground: Trust }, attention 70, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	choice_schema	1
+why	turn_graph	ask-loan
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	As I said, I won't lend you the hammer.
+why	input_fingerprint	2084f7f28bfafd6a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	70
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-loan
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	70
+status	focus	Lend
+done
+info	Can: MOD NAME
+info	I: PRON
+info	borrow: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-loan Goods { action: Borrow { yours: false }, item: None, count: None } borrower=0..2 action=2..3 goods=3..4 pronoun=3..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	70
+status	focus	Lend
+done
+say	Hera	I believe Fala Tarn sells timber.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	46
+status	focus	Man(Fala Tarn)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who sells wood?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Wood
+why	choice	direct, Ordinary, graph -, anchor Loan { item: Hammer, ground: Trust }, attention 46, gap None, prior question Some(2042472131569055049), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Wood
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Wood
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Wood | names Fala Tarn
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Wood | names Fala Tarn
+why	worded_text	I believe Fala Tarn sells timber.
+why	input_fingerprint	980c1a135d16c2ff
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Wood | names Fala Tarn
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Man(Fala Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Wood
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I believe Fala Tarn sells timber.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	46
+status	focus	Man(Fala Tarn)
+done
+info	Who: WH NAME
+info	sells: V
+info	wood: N N
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Wood
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	46
+status	focus	Man(Fala Tarn)
+done
+say	Hera	Sorry, what do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	32
+status	focus	Man(Fala Tarn)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Do you sell hammers instead?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap None, prior question Some(6414481785983388410), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	instead
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	2d5c93718180fc86
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Man(Fala Tarn)
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	32
+status	focus	Man(Fala Tarn)
+done
+info	Do: DO V
+info	you: PRON
+info	sell: V
+info	hammers: N V
+info	instead: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	32
+status	focus	Man(Fala Tarn)
+done
+say	Hera	Which word?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	31
+status	focus	Man(Fala Tarn)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What did you say I couldn't borrow?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 31, gap Some(Trouble { kind: Unexpected { span: (19, 27), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(6414481785983388410), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which word?
+why	input_fingerprint	27e9eaa477f43440
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	31
+why	focus	Man(Fala Tarn)
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which word?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	31
+status	focus	Man(Fala Tarn)
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	I: PRON
+info	could: MOD
+info	not: NOT
+info	borrow: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	31
+status	focus	Man(Fala Tarn)
+done
+say	Hera	I believe Fala Tarn sells timber at Woldley Joinery.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	32
+status	focus	Man(Fala Tarn)
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	And where can I get wood?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Wood | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor Words, attention 32, gap Some(Trouble { kind: Unexpected { span: (4, 9), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question Some(6414481785983388410), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Wood | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Wood | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 | n1 En name:0 | n2 En D Wood | n3 En name:1 | names Fala Tarn,Woldley Joinery
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 | n1 En name:0 | n2 En D Wood | n3 En name:1 | names Fala Tarn,Woldley Joinery
+why	worded_text	I believe Fala Tarn sells timber at Woldley Joinery.
+why	input_fingerprint	3c5f291467bb2134
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 place:n3 | n1 En name:0 | n2 En D Wood | n3 En name:1 | names Fala Tarn,Woldley Joinery
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Man(Fala Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Wood | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I believe Fala Tarn sells timber at Woldley Joinery.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	32
+status	focus	Man(Fala Tarn)
+done
+info	And: NAME
+info	where: WH
+info	can: MOD
+info	I: PRON
+info	get: V
+info	wood: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	32
+status	focus	Man(Fala Tarn)
+done
+why	tick	5220026
+why	world_hash	bcb4ab16e088053f
+why	town_hash	ecca3ac2824c5cea
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hera Jorlley, smith
+status	thread	open
+status	listening	32
+status	focus	Man(Fala Tarn)
+done

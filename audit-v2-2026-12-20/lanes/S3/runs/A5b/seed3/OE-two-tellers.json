@@ -1,0 +1,58 @@
+{
+ "label": "OE-two-tellers",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "14f801f4b9a6e40499089efd6bcc8585eed56e4ef9540b0e2d36f2ad5654ec85",
+ "b_script_sha256": "ffacee87ca876cfffc9e7215d5a445e8e1ed22a66980f73779b355622d97f503",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  3.4,
+  3.3
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/knows \"The keeper usually sells bread.\" from farmer"
+ ],
+ "aligned": true,
+ "n_blocks_a": 13,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 9,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Kan: Sleep, you said?",
+   "Belin: I don't have timber.",
+   "Cas: Timber, you said?",
+   "Ulric: I don't have timber."
+  ],
+  "lines_b": [
+   "Cas: Never ...",
+   "Belin: I don't have wood.",
+   "Cas: Timber, ... said?",
+   "Ulric: I don't have wood."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 9,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Kan: Sleep, you said?",
+    "Belin: I don't have timber.",
+    "Cas: Timber, you said?",
+    "Ulric: I don't have timber."
+   ],
+   "lines_b": [
+    "Cas: Never ...",
+    "Belin: I don't have wood.",
+    "Cas: Timber, ... said?",
+    "Ulric: I don't have wood."
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

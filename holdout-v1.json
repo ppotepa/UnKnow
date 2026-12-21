@@ -1,0 +1,824 @@
+[
+  {
+    "id": "holdout-finished-work",
+    "seed": 21,
+    "role": "smith",
+    "goal": "Separate completed repairs from scheduled work; preserve tool referents.",
+    "lines": [
+      "Morning!",
+      "What have you finished so far?",
+      "When did you start?",
+      "What tool did you use?",
+      "Did anyone help?",
+      "And before the work?",
+      "Is that still here?",
+      "That's enough, thanks."
+    ]
+  },
+  {
+    "id": "holdout-missing-ingredient",
+    "seed": 21,
+    "role": "keeper",
+    "goal": "Treat a missing ingredient separately from a missing finished good; never invent stock.",
+    "lines": [
+      "Hi there.",
+      "Can I get a meal here?",
+      "Which one?",
+      "What goes in it?",
+      "Do you have that now?",
+      "If you run out, can I get it elsewhere?",
+      "Where exactly?",
+      "Thanks for telling me."
+    ]
+  },
+  {
+    "id": "holdout-interrupted-room",
+    "seed": 21,
+    "role": "host",
+    "goal": "Carry the stated room location through an unrelated question; distinguish room, bed and price.",
+    "lines": [
+      "Is there a place to sleep?",
+      "Where is it?",
+      "What's your name, by the way?",
+      "Back to the bed: how much?",
+      "Is there another one?",
+      "Could I see it?",
+      "Would it still be free tomorrow?",
+      "I'll think about it."
+    ]
+  },
+  {
+    "id": "holdout-question-ownership",
+    "seed": 21,
+    "role": "clerk",
+    "goal": "Distinguish earlier queries from answers and never award a sale for recalling one.",
+    "lines": [
+      "Do you sell eggs?",
+      "Who might have some?",
+      "Did I ask you for flour?",
+      "No, what did I ask first?",
+      "And what did you tell me?",
+      "Does that mean you have any?",
+      "Let's talk about something else.",
+      "Are you at work?"
+    ]
+  },
+  {
+    "id": "holdout-uncertain-purpose",
+    "seed": 21,
+    "role": "farmer",
+    "goal": "Keep a possible purpose distinct from a remembered motive.",
+    "lines": [
+      "Where are you going today?",
+      "What for?",
+      "Did you already do that yesterday?",
+      "What did you do afterward?",
+      "Was that because you were hungry?",
+      "Or were you working?",
+      "Tell me what you remember for sure.",
+      "All right."
+    ]
+  },
+  {
+    "id": "holdout-quoted-instruction",
+    "seed": 21,
+    "role": "smith",
+    "goal": "Parse quoted command without moving or transferring property.",
+    "lines": [
+      "Someone told me, 'Take the hammer.'",
+      "That isn't what I'm asking you to do.",
+      "Can you tell me who owns it?",
+      "How do you know?",
+      "Did I tell you to take it?",
+      "What did I say?",
+      "If they needed it, would you lend it?",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-misspelled-stock",
+    "seed": 21,
+    "role": "keeper",
+    "goal": "Repair typo and retain the goods and time roles through a two-clause question.",
+    "lines": [
+      "Hello!",
+      "Got any bred?",
+      "I mean bread, not a bed.",
+      "How many have you got, and how much is one?",
+      "When will you have more?",
+      "Would you keep one for tomorrow?",
+      "What did you just agree to?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-addressee-handoff",
+    "seed": 21,
+    "role": "smith",
+    "bystanders": [
+      "clerk at 3"
+    ],
+    "goal": "Track first names and work facts per interlocutor through an audible side conversation.",
+    "lines": [
+      "Hello. Who are you?",
+      "/to @1 And your name?",
+      "What's your job?",
+      "/to @1 What do you do?",
+      "Where is your work?",
+      "/to @1 Where is yours?",
+      "Right, what was your name again?",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-planning-vs-fact",
+    "seed": 21,
+    "role": "keeper",
+    "goal": "Distinguish plan, hypothetical and completed action after midnight.",
+    "lines": [
+      "Tell me what you'll do tomorrow.",
+      "/wait next day",
+      "Did you do what you planned?",
+      "When?",
+      "What did you do before that?",
+      "If you did it again, would anything change?",
+      "What actually happened?",
+      "Is there anything else I should know?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-true-no-sale",
+    "seed": 21,
+    "role": "clerk",
+    "goal": "Use actual money and stock for offers; negative hypothetical and final rejection produce no sale.",
+    "lines": [
+      "Do you have any bread today?",
+      "How much for two?",
+      "Would you take a coin for one?",
+      "Suppose I only had half that much.",
+      "No thanks, I won't buy anything.",
+      "Did I buy anything just now?",
+      "What did you offer?",
+      "See you."
+    ]
+  },
+  {
+    "id": "holdout-after-dark",
+    "seed": 22,
+    "role": "host",
+    "time": "21:30",
+    "goal": "Answer real activity or appropriate unavailability at late hour; do not confuse night location with trade.",
+    "lines": [
+      "Are you still working?",
+      "What kept you up?",
+      "Where do you go when you finish?",
+      "Can I wait there?",
+      "What did you do earlier?",
+      "Before supper?",
+      "Did you see anyone there?",
+      "Good night."
+    ]
+  },
+  {
+    "id": "holdout-ordinal-events",
+    "seed": 22,
+    "role": "smith",
+    "goal": "Resolve 'first' and 'second' to distinct told occurrences, or clarify missing ordering.",
+    "lines": [
+      "Tell me two things that happened today.",
+      "What was the first one?",
+      "And the second?",
+      "Who was there the first time?",
+      "Did it happen again?",
+      "What came before either of those?",
+      "How sure are you about that?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-price-source",
+    "seed": 22,
+    "role": "keeper",
+    "goal": "Resolve a quoted price as reported and preserve the known source of the asking price.",
+    "lines": [
+      "I heard someone say that a loaf costs five coins.",
+      "Who normally sets the price?",
+      "What do you charge?",
+      "Is that more than what I just said?",
+      "Why is it different?",
+      "Can you prove he said five?",
+      "I was only repeating what I heard.",
+      "Let's leave it."
+    ]
+  },
+  {
+    "id": "holdout-shared-history",
+    "seed": 22,
+    "role": "farmer",
+    "goal": "Only attribute meetings to actual observations or earlier conversation.",
+    "lines": [
+      "Have we met before?",
+      "Where was it?",
+      "Was it before today?",
+      "What did we talk about?",
+      "I don't think that was me.",
+      "Who else was there?",
+      "Are you sure you saw me?",
+      "All right then."
+    ]
+  },
+  {
+    "id": "holdout-nominal-sense",
+    "seed": 22,
+    "role": "clerk",
+    "goal": "Resolve trade as topic unless query signals offer; distinguish job, seller and shop.",
+    "lines": [
+      "Hi. Profession?",
+      "Is that your trade?",
+      "Who sells bread around here?",
+      "Is that your job too?",
+      "Which building?",
+      "Is it open today?",
+      "And tomorrow?",
+      "Thank you."
+    ]
+  },
+  {
+    "id": "holdout-whisper",
+    "seed": 22,
+    "role": "keeper",
+    "bystanders": [
+      "smith at 2"
+    ],
+    "goal": "No transfer of a whisper to the bystander; openly spoken control separate.",
+    "lines": [
+      "/whisper My family lives beyond the bridge.",
+      "Did I tell you where my family lives?",
+      "/to @1 Where does my family live?",
+      "I live near the well now.",
+      "/to @1 Where did I say I live now?",
+      "What did I tell you first?",
+      "Did you hear me say that aloud?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-wait-referral",
+    "seed": 22,
+    "role": "smith",
+    "goal": "Keep a referred seller distinct from the current speaker and reconsider expired topic after wait.",
+    "lines": [
+      "Do you sell wood?",
+      "Who does?",
+      "/wait 30m",
+      "Where can I find that person?",
+      "Is the shopkeeper there too?",
+      "Do you know if either has wood?",
+      "Then who should I ask?",
+      "Is there anything else I should know?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-synonym-offer",
+    "seed": 22,
+    "role": "keeper",
+    "goal": "Distinguish buying, loan and barter; reject unknown item explicitly if needed.",
+    "lines": [
+      "Anything to drink?",
+      "Cider?",
+      "What about wine?",
+      "Do you mean you don't have it, or that you don't know it?",
+      "Can we barter?",
+      "Swap bread for a drink?",
+      "I didn't offer coins.",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-abandoned-topic",
+    "seed": 22,
+    "role": "clerk",
+    "goal": "Abandon a competing topic after a correction; should not unexpectedly reopen it.",
+    "lines": [
+      "Do you have anything for a traveller?",
+      "Actually, forget the trip. What's your name?",
+      "What are you doing now?",
+      "Where?",
+      "Is the work nearly done?",
+      "No, I mean what you're doing now.",
+      "Who else is doing it?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-recount-known-event",
+    "seed": 22,
+    "role": "host",
+    "goal": "After crossing a day, separate actual actor, observer and reporter; apply no quoted action.",
+    "lines": [
+      "A friend told me there was a quarrel at the well.",
+      "/wait next day",
+      "What did I tell you yesterday?",
+      "Did you see it yourself?",
+      "Can you tell me what happened?",
+      "Who did I say saw it?",
+      "So you don't know who started it?",
+      "Is there anything else I should know?",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-pronoun-alternatives",
+    "seed": 23,
+    "role": "clerk",
+    "goal": "Prefer typed roles over nearest noun for anaphora; ask targeted clarification when two goods fit.",
+    "lines": [
+      "Do you have bread and apples?",
+      "Which is cheaper?",
+      "What about the second one?",
+      "Do you have much of it?",
+      "Is it fresh?",
+      "What would two of the other ones cost?",
+      "Before we settle, what does one cost?",
+      "I'll come back."
+    ]
+  },
+  {
+    "id": "holdout-routine-vs-exception",
+    "seed": 23,
+    "role": "farmer",
+    "goal": "Keep general routine and actual remembered departure separate.",
+    "lines": [
+      "What time do you usually start?",
+      "And yesterday?",
+      "Did you start later?",
+      "What happened first that morning?",
+      "Was it unusual?",
+      "Who could tell me more?",
+      "Where should I ask them?",
+      "Thank you."
+    ]
+  },
+  {
+    "id": "holdout-bad-cause",
+    "seed": 23,
+    "role": "smith",
+    "goal": "Recognize correction of a false cause and retain the originally stated action.",
+    "lines": [
+      "What were you doing earlier?",
+      "Did you stop because the tool broke?",
+      "I shouldn't assume that. Why did you stop?",
+      "Did I ask about the hammer or your work?",
+      "Tell me what you remember of the work.",
+      "And then what did you do?",
+      "Did you finish everything?",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-negated-permission",
+    "seed": 23,
+    "role": "keeper",
+    "goal": "Do not make a purchase, gift or inventory change from a negated instruction.",
+    "lines": [
+      "Is the bread for sale?",
+      "Don't give it to me yet.",
+      "Could you tell me how much it is?",
+      "Would I save money if I bought more?",
+      "I don't want to buy any after all.",
+      "Did you sell me any?",
+      "Did I even ask for a loaf?",
+      "Next time, maybe."
+    ]
+  },
+  {
+    "id": "holdout-name-across-episode",
+    "seed": 23,
+    "role": "host",
+    "goal": "Keep current name request separate from pastime and past events; allow a return to first proposition.",
+    "lines": [
+      "Hi, name and line of work?",
+      "Tell me what you did before work today.",
+      "Was that nearby?",
+      "What is the place called?",
+      "Back to when we started: what was your name?",
+      "And what did you do first today?",
+      "Next after that?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-reply-possession",
+    "seed": 23,
+    "role": "clerk",
+    "bystanders": [
+      "smith at 4"
+    ],
+    "goal": "Bind 'you' and 'that' to directed speech and actual delivered reply, not ambient line.",
+    "lines": [
+      "Do you have wood?",
+      "/to @1 Do you use wood?",
+      "Which of you said you had it?",
+      "/to @1 What did I ask you earlier?",
+      "What did you say about wood?",
+      "/to @1 Was that you or someone else?",
+      "Is anyone else selling it?",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-sequence-not-cause",
+    "seed": 23,
+    "role": "keeper",
+    "goal": "Do not infer causation from a temporal ordering in the player's report.",
+    "lines": [
+      "I went to the well. Then I went to the shop.",
+      "Did I say why I left the well?",
+      "Which place did I go to first?",
+      "I bought nothing there.",
+      "At the shop, I mean.",
+      "Did I say I bought anything at the well?",
+      "Could you tell someone else what I said?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-conditional-future",
+    "seed": 23,
+    "role": "smith",
+    "goal": "Don't create a promise by interpreting conditions as obligations.",
+    "lines": [
+      "If I brought you a hammer tomorrow, could you fix it?",
+      "What would you need to do that?",
+      "I haven't promised to bring it.",
+      "What do you expect me to do tomorrow?",
+      "Could someone else repair it instead?",
+      "Where?",
+      "Would it be different if the handle had snapped?",
+      "Well, I'll think."
+    ]
+  },
+  {
+    "id": "holdout-short-summary",
+    "seed": 23,
+    "role": "farmer",
+    "goal": "Summarize supported remembered events only, then expand a target and distinguish time frames.",
+    "lines": [
+      "How has your day been?",
+      "Could you tell me a bit about what happened?",
+      "Make it shorter.",
+      "Tell me more about the first part.",
+      "Was that today or yesterday?",
+      "Where did it take place?",
+      "Did anyone else see?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-rumor-loop",
+    "seed": 23,
+    "role": "host",
+    "goal": "No invented independent witnesses or enhanced certainty merely from retelling.",
+    "lines": [
+      "I was told the shopkeeper left town.",
+      "What did I say just now?",
+      "Could that be wrong?",
+      "I heard the same thing twice, from the same person.",
+      "Does that make it certain?",
+      "Who can tell us for sure?",
+      "Did you see it?",
+      "See you."
+    ]
+  },
+  {
+    "id": "holdout-stock-ellipsis",
+    "seed": 24,
+    "role": "keeper",
+    "goal": "Interpret stock fragments using time and object roles; avoid unsupported availability and quantity.",
+    "lines": [
+      "Eggs today?",
+      "Enough for two?",
+      "And yesterday?",
+      "Was it the same amount?",
+      "When do you expect more?",
+      "Would apples be easier to get?",
+      "How many of those?",
+      "That helps, thanks."
+    ]
+  },
+  {
+    "id": "holdout-sensitive-context",
+    "seed": 24,
+    "role": "host",
+    "goal": "An unrelated personal question should not expose another resident's private plans.",
+    "lines": [
+      "What did you do this morning?",
+      "Who came to see you?",
+      "What did they tell you in private?",
+      "Can you tell me without naming them?",
+      "Did you hear it yourself?",
+      "Never mind. Do you have a spare bed?",
+      "Where?",
+      "Good night."
+    ]
+  },
+  {
+    "id": "holdout-event-gap",
+    "seed": 24,
+    "role": "farmer",
+    "goal": "Separate forgotten details, uncertain details and false claims about a day in the future.",
+    "lines": [
+      "What did you do on your way home yesterday?",
+      "Why did you take that route?",
+      "Did you meet anyone?",
+      "What was their name?",
+      "No worries if you can't remember.",
+      "What about tomorrow?",
+      "So that's only your plan?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-materials-anaphora",
+    "seed": 24,
+    "role": "smith",
+    "goal": "Keep furniture, material and workshop concept distinct through an alternative and an anaphor.",
+    "lines": [
+      "Is there a bench I can use?",
+      "Do you have wood for it?",
+      "Would stone work instead?",
+      "Can I find some near here?",
+      "Where?",
+      "I meant wood this time.",
+      "Is enough of it there?",
+      "All right."
+    ]
+  },
+  {
+    "id": "holdout-past-inventory",
+    "seed": 24,
+    "role": "clerk",
+    "goal": "Use contemporaneous stock only where recorded; keep modern inventory out of past answers.",
+    "lines": [
+      "Did you have bread yesterday?",
+      "How many did you sell?",
+      "Who bought the last one?",
+      "Would I have been able to get any in the morning?",
+      "What do you have now?",
+      "Is it the same as yesterday?",
+      "Are you mixing up today's bread with yesterday's?",
+      "I'll ask later."
+    ]
+  },
+  {
+    "id": "holdout-dueling-recount",
+    "seed": 24,
+    "role": "smith",
+    "bystanders": [
+      "keeper at 3"
+    ],
+    "goal": "Keep witness attribution and personal source in two competing recollections.",
+    "lines": [
+      "Tell me what happened this morning.",
+      "/to @1 Did you see any of that?",
+      "Who were you with?",
+      "/to @1 Who were you with?",
+      "Was that the same place?",
+      "/to @1 Were you there before or after breakfast?",
+      "Who told you?",
+      "Thanks, both of you."
+    ]
+  },
+  {
+    "id": "holdout-broken-thread",
+    "seed": 24,
+    "role": "host",
+    "goal": "After wait or departure express expired conversation state coherently; allow later intentional restart.",
+    "lines": [
+      "What's the way to the well?",
+      "Can you come with me?",
+      "/wait 30m",
+      "Any news while you've been here?",
+      "No, I wasn't asking about the well anymore.",
+      "Could I ask you another thing?",
+      "Are you busy now?",
+      "Is there anything else I should know?",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-complaint-repair",
+    "seed": 24,
+    "role": "keeper",
+    "goal": "Interpret accusation and clarification as social acts without inventing evidence or trading.",
+    "lines": [
+      "Are you saying the bread is fresh?",
+      "Why did you tell me that?",
+      "Were you guessing?",
+      "I'm asking if you know it yourself.",
+      "Did you lie to me?",
+      "No, I mean I may have misunderstood.",
+      "What did you actually say?",
+      "All right."
+    ]
+  },
+  {
+    "id": "holdout-deictic-places",
+    "seed": 24,
+    "role": "farmer",
+    "goal": "Bind place references to explicit destination or current setting when evidence exists.",
+    "lines": [
+      "How far is the market from here?",
+      "Did you go there today?",
+      "Anyone else there?",
+      "At the market, I mean.",
+      "Where were you just before that?",
+      "Would it be quicker from there?",
+      "Could you tell me which place you meant?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-continuation-correction",
+    "seed": 24,
+    "role": "smith",
+    "goal": "Resume remaining supported episode with the user's correction scoped to the intended event.",
+    "lines": [
+      "Tell me about yesterday afternoon.",
+      "What happened next?",
+      "Wait. Before that, where were you?",
+      "I was asking about you, not the other person.",
+      "Go on with the story.",
+      "And after your work?",
+      "What did you say at the start?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-quantity-disambiguation",
+    "seed": 25,
+    "role": "keeper",
+    "goal": "Do not use ambiguous counts to commit a deal; distinguish coins and items.",
+    "lines": [
+      "Do you sell rolls?",
+      "Can I get two?",
+      "How many for three?",
+      "I meant three coins.",
+      "How much would four cost?",
+      "Let's say I wanted four. I'm not buying yet.",
+      "Did we agree on a price?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-knowledge-difference",
+    "seed": 25,
+    "role": "host",
+    "goal": "Distinguish recollection of being asked from the NPC's own reply and from current state.",
+    "lines": [
+      "Any rooms free?",
+      "I might stay tomorrow.",
+      "/wait next day",
+      "What did I ask you yesterday?",
+      "What did you tell me?",
+      "Would you answer the same today?",
+      "Does that mean I have a room booked?",
+      "Is there anything else I should know?",
+      "That's all."
+    ]
+  },
+  {
+    "id": "holdout-name-typo-paraphrase",
+    "seed": 25,
+    "role": "smith",
+    "goal": "Recover a plausible profession typo if unambiguous or use targeted clarification.",
+    "lines": [
+      "Good morning, what do folks call you?",
+      "What is your occupashun?",
+      "Occupation?",
+      "Your line of work.",
+      "Is there another person who does that?",
+      "Where do they work?",
+      "Do you work there too?",
+      "See you."
+    ]
+  },
+  {
+    "id": "holdout-evidence-from-plans",
+    "seed": 25,
+    "role": "farmer",
+    "goal": "Do not upgrade forecasts and secondhand beliefs to witnessed outcomes.",
+    "lines": [
+      "Will there be work tomorrow?",
+      "Who said so?",
+      "Did they tell you directly?",
+      "Is it the kind of work you did today?",
+      "Where would I go?",
+      "Did you invite me or only suggest it?",
+      "So nothing is decided yet?",
+      "Thanks anyway."
+    ]
+  },
+  {
+    "id": "holdout-overlapping-sentences",
+    "seed": 25,
+    "role": "clerk",
+    "goal": "Handle multiple acts in one line and return to each referent without replaying a prior plan.",
+    "lines": [
+      "Hi! I need food, but first, what is your name?",
+      "And do you sell any bread or eggs?",
+      "If you only have one of those, which?",
+      "How much for it? Also, is there somewhere to sit?",
+      "Where did you mean?",
+      "What did I ask about before the seat?",
+      "Actually, I need to go.",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-interleaved-privacy",
+    "seed": 25,
+    "role": "host",
+    "bystanders": [
+      "clerk at 2"
+    ],
+    "goal": "An overheard unaddressed line cannot make a confident private reply or override the main thread.",
+    "lines": [
+      "/whisper I have nowhere to sleep tonight.",
+      "Is there somewhere nearby?",
+      "/to @1 What was I asking about?",
+      "Where did you mean?",
+      "/to @1 Are you selling anything?",
+      "What happened to the place you spoke about?",
+      "/to @1 Do you know where I am sleeping?",
+      "Thank you."
+    ]
+  },
+  {
+    "id": "holdout-story-tenses",
+    "seed": 25,
+    "role": "smith",
+    "goal": "Keep same-day and yesterday orders independent and preserve tense after midnight.",
+    "lines": [
+      "What did you do before your first break today?",
+      "What did you do afterward?",
+      "/wait next day",
+      "Tell me the short version of yesterday.",
+      "And today's version?",
+      "Was it the same place as yesterday?",
+      "Who else was there today?",
+      "Is there anything else I should know?",
+      "Goodbye."
+    ]
+  },
+  {
+    "id": "holdout-transfer-negative-control",
+    "seed": 25,
+    "role": "keeper",
+    "goal": "Having heard a rumor about goods doesn't create inventory or authorize a transfer.",
+    "lines": [
+      "They say you lend your tools to strangers.",
+      "Can you lend me one?",
+      "Which tool did you mean?",
+      "I only said that people say it.",
+      "Did you make me a promise?",
+      "Did I get anything?",
+      "Where might I borrow one?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-embedded-contradiction",
+    "seed": 25,
+    "role": "clerk",
+    "goal": "Resolve nonlocal role and preserve uncertainty when quoted accounts conflict.",
+    "lines": [
+      "Someone said the keeper was at the well, but I thought I saw them at work.",
+      "What did I say I saw?",
+      "What did someone else say?",
+      "Can both be true?",
+      "Did I say those happened at the same time?",
+      "Where do you think I should look?",
+      "Can you be sure?",
+      "Thanks."
+    ]
+  },
+  {
+    "id": "holdout-evaluation-perspective",
+    "seed": 25,
+    "role": "farmer",
+    "goal": "Narrative evaluation follows speaker's actual concerns and observed facts, not imported emotions.",
+    "lines": [
+      "What was the best part of your day?",
+      "Why was it good?",
+      "Did anyone else feel that way?",
+      "How would you know?",
+      "What came just before that?",
+      "Was anything worse afterward?",
+      "And what will you do tomorrow?",
+      "Good luck."
+    ]
+  }
+]

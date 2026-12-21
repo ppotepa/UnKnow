@@ -1,0 +1,114 @@
+{
+ "id": "MP11",
+ "kit": "",
+ "profile": "full",
+ "seed": 3,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s3\\MP11.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.28,
+ "script": "MP11.chat",
+ "transcript": "MP11.txt",
+ "transcript_sha256": "c1d1275576f4978fd9d2f39b24bf5cbdede85521543e286cf46b0ece696af2d7",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "What do I need to bake bread?",
+   "replies": [
+    {
+     "who": "Rivin",
+     "text": "You need flour."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskWh(What), confidence 74",
+    "heard_text": "What do I need to bake bread?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 18, gap Some(Trouble { kind: Unexpected { span: (18, 22), expected: [\"ADJ\", \"DET\", \"END\", \"N\", \"NAME\", \"NUM\", \"POSS\", \"PRON\", \"SITESTART\"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "bake",
+    "verdict": "broken: unexpected word",
+    "kept": "not taken in",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+    "worded_text": "You need flour.",
+    "input_fingerprint": "0d749d16d61b73f9",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "18",
+    "focus": "Flour",
+    "stage.read": "reader=legacy readings=1 unknown=1 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "You need flour."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "bake",
+   "parse": {
+    "words": [
+     "What: WH NAME",
+     "do: DO V",
+     "I: PRON",
+     "need: V",
+     "to: PREP",
+     "bake: V",
+     "bread: N N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "What: WH NAME",
+     "do: DO V",
+     "I: PRON",
+     "need: V",
+     "to: PREP",
+     "bake: V",
+     "bread: N N",
+     "?: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

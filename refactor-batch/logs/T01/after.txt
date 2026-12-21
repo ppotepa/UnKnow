@@ -1,0 +1,12 @@
+E:\Git\uknown-lingua\scripts\check-talk.py:73: DeprecationWarning: 'maxsplit' is passed as positional argument
+  return (re.split(r"\s+", value.strip(), 2) + ["", ""])[:3]
+..........................................
+----------------------------------------------------------------------
+Ran 42 tests in 0.319s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 1.223s
+
+OK

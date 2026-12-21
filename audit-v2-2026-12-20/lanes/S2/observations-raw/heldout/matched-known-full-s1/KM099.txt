@@ -1,0 +1,57 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Would you tell me where I can sleep?
+  (info) Would: MOD NAME
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) where: WH
+  (info) I: PRON
+  (info) can: MOD
+  (info) sleep: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 18..35 "where I can sleep"
+> Would you tell me where I can sleep?
+Wina: You can sleep at The Ember Plow.
+> /why
+  read: AskWh(Where), confidence 92
+  heard_text: Would you tell me where I can sleep?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  choice: indirect-question, final direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: indirect-question
+  child_spans: 18..35
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  worded_text: You can sleep at The Ember Plow.
+  input_fingerprint: 826071819a152f16
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Place(The Ember Plow)
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Offer Some(Sleep)
+  stage.text: You can sleep at The Ember Plow.

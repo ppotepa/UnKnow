@@ -1,0 +1,8 @@
+> Could you lend me the saw if you still have it?
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: none
+> The ladder, to Tom.
+  reply: Do you mean a hammer?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Hammer

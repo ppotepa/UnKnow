@@ -1,0 +1,116 @@
+{
+ "id": "W01",
+ "kit": "W01",
+ "profile": "dev-talk",
+ "seed": 2,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\ref\\decisive-full-dev\\dev-talk-s2\\W01.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.5,
+ "script": "W01.chat",
+ "transcript": "W01.txt",
+ "transcript_sha256": "2ce5c7420e799460892b02c9291f28aad49985538a88a9dc0100c907edcca580",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "My name is Ada and I am 30.",
+   "replies": [
+    {
+     "who": "Cara",
+     "text": "What do you mean?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 74",
+    "heard_text": "My name is Ada and I am 30.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En unknown | n4 Ev Have agent:n5 theme:n6 | n5 En speaker | n6 En D Name of:n5",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "Ada",
+    "verdict": "broken: unexpected word",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "What do you mean?",
+    "input_fingerprint": "9ac058b21eb25811",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "100",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=1 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "What do you mean?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En unknown | n4 Ev Have agent:n5 theme:n6 | n5 En speaker | n6 En D Name of:n5",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "Ada",
+   "parse": {
+    "words": [
+     "My: POSS NAME",
+     "name: N V",
+     "is: COP",
+     "Ada: NAME",
+     "and: ",
+     "I: PRON",
+     "am: COP",
+     "30: NUM",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "My: POSS NAME",
+     "name: N V",
+     "is: COP",
+     "Ada: NAME",
+     "and: ",
+     "I: PRON",
+     "am: COP",
+     "30: NUM",
+     ".: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

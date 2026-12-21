@@ -1,0 +1,640 @@
+hello	1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Rina Yarr id 0 trade farmer age 65
+info	temperament: openness 53 discipline 62 sociability 48 warmth 41 neuroticism 34 (percent)
+info	character: curiosity 48, patience 58, risk 55, honesty 36, empathy 73, ambition 65, loyalty 65, suspicion 92, independence 47, gossip 16, need for control 43
+info	mood: anxiety 20 irritability 21 suspicion 20 (percent)
+info	home: Yarr house (Home); work: Sarnham Farm (Farm)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: spade x1; coins 38
+info	relations: 14 people known: Ben Yarr (keeper) familiarity 100 liking 51 trust 88; Varic Yarr (farmer) familiarity 100 liking 71 trust 85; Kamon Yarr (clerk) familiarity 100 liking 56 trust 78; Rivin Wold (potter) familiarity 71 liking 9 trust 7; Damon Lornham (farmer) familiarity 65 liking 61 trust 58; Jomon Harl (clerk) familiarity 88 liking 23 trust 24; Sana Fenn (farmer) familiarity 23 liking -19 trust -18; Lemon Fenn (farmer) familiarity 30 liking 42 trust 21
+info	beliefs: 156 held, first 8: Frame { verb: Rescue, agent: Person(PersonId(3)), patient: Person(PersonId(15)), thing: None, place: At(PlaceId(3)), time: Day(31), mode: Fact } at 64%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(0)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 80%; Frame { verb: Dwell, agent: Person(PersonId(8)), patient: Unknown, thing: None, place: At(PlaceId(11)), time: Unknown, mode: Fact } at 77%; Frame { verb: Dwell, agent: Person(PersonId(12)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 88%
+info	places in town: Market Square (Square), The Well (Well), The Pale Kettle (Tavern), Haskham Goods (Store), Shrine of Thaur (Shrine), Paskley Forge (Workshop), Cordham Joinery (Workshop), Yarr house (Home), Garrham house (Home), Wold house (Home), Jorlham house (Home), Lornham house (Home), Harl house (Home), Fenn house (Home), Hask house (Home), Paskley house (Home), Fenner house (Home), Drayham house (Home), Fennham house (Home), Woldham house (Home), Garrley house (Home), Hask Farm (Farm), Sarnham Farm (Farm), Jorlley Farm (Farm), Marlham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	5c3c130830046f0e
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Rina	I need bread.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Bread
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What do you need?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Personal(Need(None), None), graph ask-personal-need, anchor None, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	ask-personal-need
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	worded_text	I need bread.
+why	input_fingerprint	86b02e8577dd8966
+why	deeds	none
+why	open_question	none
+why	delivered_parts	58:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Bread
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-personal-need
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Personal(Need(None), None)
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	I need bread.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Bread
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	need: V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+info	turn: ask-personal-need Personal(Need(None)) agent=2..3
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Bread
+done
+say	Rina	I don't need timber.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	37
+status	focus	Need
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you need wood?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	choice	construction, Personal(Need(Some(Wood)), None), graph ask-needed-goods, anchor None, attention 37, gap None, prior question Some(5550896699807215021), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	choice_schema	1
+why	turn_graph	ask-needed-goods
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	worded_text	I don't need timber.
+why	input_fingerprint	dd9f0ecc4b74fe1b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	60:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Need
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-needed-goods
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	stage.intention	none
+why	stage.dialogue	Personal(Need(Some(Wood)), None)
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	I don't need timber.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	37
+status	focus	Need
+done
+info	Do: DO V
+info	you: PRON
+info	need: V
+info	wood: N N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+info	turn: ask-needed-goods Personal(Need(Some(Wood))) agent=1..2 goods=3..4 item=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	37
+status	focus	Need
+done
+say	Rina	Thank you kindly.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Wood
+done
+why	read	Promise, confidence 92
+why	heard_text	I'll bring you wood tomorrow.
+why	reader	legacy
+why	chosen	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question Some(14319278092585117035), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	stored
+why	reply	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Thank you kindly.
+why	input_fingerprint	4cb691a773b739a1
+why	deeds	applied promise due_day=61 mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	promise +1
+why	thread	open
+why	listening	39
+why	focus	Wood
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Thank None
+why	stage.text	Thank you kindly.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Wood
+done
+info	I: PRON
+info	will: MOD
+info	bring: V
+info	you: PRON
+info	wood: N N
+info	tomorrow: TIME N N ADV
+info	.: END
+info	construction: modal-statement
+info	verdict: correct
+info	message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En addressee | n3 En D Wood | n4 En D Tomorrow
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	Wood
+done
+say	Rina	No, I don't think so.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	40
+status	focus	Wood
+done
+why	read	AskIf, confidence 80
+why	heard_text	Have I given you any wood yet?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+why	choice	past event, Ordinary, graph memory-give, anchor None, attention 40, gap None, prior question Some(14319278092585117035), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+why	choice_schema	1
+why	turn_graph	memory-give
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	7fdc9b79e232834c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	Wood
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	memory-give
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	40
+status	focus	Wood
+done
+info	Have: HAVE V
+info	I: PRON
+info	given: V
+info	you: PRON
+info	any: DET
+info	wood: N N
+info	yet: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: memory-give Memory { event: Give, item: Some(Wood) } event=0..3 agent=1..2 recipient=3..4 goods=5..6 item=5..6
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	40
+status	focus	Wood
+done
+say	Rina	Take care.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Goodbye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 34, gap None, prior question Some(14319278092585117035), base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Take care.
+why	input_fingerprint	135af215578d9552
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Take care.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Goodbye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Rina	You again. You said you would bring wood.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	-
+done
+why	read	Greet, confidence 92
+why	heard_text	Hello again.
+why	reader	legacy
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You again. You said you would bring wood.
+why	input_fingerprint	b8873037eec55261
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Hey.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	-
+done
+info	Hello: NAME
+info	again: ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	-
+done
+say	Rina	I do not know.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	37
+status	focus	-
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What did I promise to bring?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En asked | n3 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap Some(Trouble { kind: Unexpected { span: (22, 27), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En asked | n3 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En asked | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	0552fc6a24109480
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 | n1 En speaker | n2 En asked | n3 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	37
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	promise: V
+info	to: PREP
+info	bring: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	37
+status	focus	-
+done
+say	Rina	Sorry, what do you mean?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	When did I say I would bring it?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap Some(Trouble { kind: Unexpected { span: (17, 22), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	ff7b45893e607a56
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	-
+done
+info	When: WH NAME
+info	did: DO V
+info	I: PRON
+info	say: V
+info	I: PRON
+info	would: MOD
+info	bring: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	-
+done
+why	tick	5220019
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	cd2f816390646d5b
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	39
+status	focus	-
+done

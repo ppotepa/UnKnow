@@ -1,0 +1,60 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I have the milk. Did Mara store it in the inn?
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) the: DET
+  (info) milk: N N
+  (info) .: END
+  (info) Did: DO V NAME
+  (info) Mara: NAME
+  (info) store: N V
+  (info) it: PRON
+  (info) in: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have the milk. Did Mara store it in the inn?
+Cara: Sorry, what do you mean?
+> /why
+  read: Assert, confidence 92
+  heard_text: I have the milk. Did Mara store it in the inn?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Milk given
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap Some(Trouble { kind: Unexpected { span: (17, 20), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Milk given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Milk given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 690b3c65938ab15e
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Milk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Milk given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

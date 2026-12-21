@@ -1,0 +1,68 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /add farmer at 4
+> /whisper The keeper usually sells bread.
+Wina: I see.
+> /memory
+  (info) Attack: agent Yora, patient Wila, place Woldley Farm, day 56 (94%, from own)
+  (info) Attack: agent Wina, patient Wiric, place Sarner Goods, day 21 (100%, from own)
+  (info) Give: agent Kas, patient Wina, thing Item(5), place Jorl Forge, day 7 (100%, from own)
+  (info) Give: agent Wina, patient Alta, thing Item(8), place Sarner Goods, day 40 (100%, from own)
+  (info) Aid: agent Vad, patient Fana, place Venn Joinery, day 58 (57%, from Fana)
+  (info) Owe: agent Wina, patient Fana, thing Coins(14) (100%, from own)
+  (info) Live: agent Kana, place Brantham house (65%, from own)
+  (info) Live: agent Alta, place Garr house (65%, from own)
+  (info) Live: agent Jola, place Marler house (65%, from own)
+  (info) Live: agent Malin, place Marler house (62%, from own)
+  (info) Live: agent Fana, place Haskley house (85%, from own)
+  (info) Live: agent Elna, place Vennley house (60%, from own)
+  (info) Live: agent Mad, place Venn house (65%, from own)
+  (info) Live: agent Cadre, place Yarr house (65%, from own)
+  (info) Live: agent Wis, place Dray house (71%, from own)
+  (info) Live: agent Orna, place Quillham house (68%, from own)
+  (info) Live: agent Sara, place Fenn house (83%, from own)
+  (info) Live: agent Gad, place Fenn house (65%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 | n1 En C 0 (90%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 | n1 En C 1 (90%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 | n1 En C 2 (40%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 | n1 En C 3 (90%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En C 2 | n2 En D West given (40%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En C 3 | n2 En D South given (90%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:Legend | n0 Ev Exist agent:n1 | n1 En K Dragon (40%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:Legend | n0 Ev Exist agent:n1 | n1 En C 6 (40%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:Legend | n0 Ev Exist agent:n1 | n1 En C 8 (54%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:Legend | n0 Ev Live agent:n1 place:n2 | n1 En K Dragon | n2 En C 3 (54%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En P1 | n2 En L4 (59%, from own)
+  (info) mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En P1 | n2 En L4 | n3 En D Acolyte (59%, from own)
+  (info) and 165 more
+> /who
+  (info) person: Wina Drayley id 27 trade keeper age 47
+  (info) temperament: openness 94 discipline 72 sociability 42 warmth 45 neuroticism 29 (percent)
+  (info) character: curiosity 58, patience 92, risk 45, honesty 25, empathy 79, ambition 35, loyalty 35, suspicion 56, independence 54, gossip 58, need for control 29
+  (info) mood: anxiety 19 irritability 29 suspicion 20 (percent)
+  (info) home: Drayley house (Home); work: Sarner Goods (Store)
+  (info) needs: hunger 17 (0 fed, 100 starving)
+  (info) carries: nothing; coins 37
+  (info) relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -2 trust 7; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15
+  (info) beliefs: 195 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 94%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(20)), patient: Person(PersonId(27)), thing: Item(5), place: At(PlaceId(5)), time: Day(7), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(7)), thing: Item(8), place: At(PlaceId(3)), time: Day(40), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(12)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(6)), time: Day(58), mode: Fact } at 57%; Frame { verb: Owe, agent: Person(PersonId(27)), patient: Person(PersonId(14)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 65%
+  (info) places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  (info) of the player: familiarity 0 liking 0 trust 0
+  (info) standing by: Alta Garr (smith)
+  (info) standing by: Yora Harlley (farmer)
+> /mem Alta
+  (info) move 06:35-06:35 x1 heard  mcl1 Greet sp:Kan ad:Alta c:Sure s:None | n0 En unknown
+  (info) talk 06:35-06:35 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Alta | n2 En Kan
+  (info) sight 06:33-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Alta | n2 En Kan | n3 En Garr house
+  (info) sight 07:17-07:18 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Alta | n2 En Heta
+  (info) deed 07:23-07:23 x1 did  mcl1 Assert sp:Alta ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Alta | n2 En Jorl Forge | n3 Nu 60
+  (info) sight 07:53-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Alta | n2 En Kas | n3 En Jorl Forge
+> /mem Yora
+  (info) talk 07:19-07:19 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Yora | n2 En Fas
+  (info) move 07:19-07:19 x1 heard  mcl1 Greet sp:Fas ad:Yora c:Sure s:None | n0 En unknown
+  (info) sight 07:17-07:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Yora | n2 En Fas | n3 En Harlley house
+  (info) sight 07:17-07:36 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Yora | n2 En Bedre | n3 En Harlley house
+  (info) sight 08:11-08:12 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Yora | n2 En Elna
+  (info) deed 08:31-08:31 x1 did  mcl1 Assert sp:Yora ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Yora | n2 En Woldley Farm | n3 Nu 60
+  (info) sight 08:30-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Yora | n2 En Malin

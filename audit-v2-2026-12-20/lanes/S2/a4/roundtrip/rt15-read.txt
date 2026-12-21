@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Who sells an axe?
+Wina: I believe Alta Garr sells an axe.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Who sells an axe?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Axe
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Axe
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Axe
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Axe | names Alta Garr
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Axe | names Alta Garr
+  worded_text: I believe Alta Garr sells an axe.
+  input_fingerprint: c884f3e3929d17a1
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Axe | names Alta Garr
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Man(Alta Garr)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Axe
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I believe Alta Garr sells an axe.

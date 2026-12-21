@@ -1,0 +1,59 @@
+> /seed 3
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Is the woman at the counter the baker's sister?
+  (info) Is: COP NAME
+  (info) the: DET
+  (info) woman: N
+  (info) at: PREP
+  (info) the: DET
+  (info) counter: N
+  (info) the: DET
+  (info) baker: N
+  (info) 's: 
+  (info) sister: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Is the woman at the counter the baker's sister?
+Rivin: Ask the builder.
+> /why
+  read: AskIf, confidence 74
+  heard_text: Is the woman at the counter the baker's sister?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Woman given | n2 En D Counter given | n3 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap Some(Trouble { kind: Unexpected { span: (32, 39), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Woman given | n2 En D Counter given | n3 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Woman given | n2 En D Counter given | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+  decision_meaning: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+  worded_text: Ask the builder.
+  input_fingerprint: 0f93e7a726fa7186
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Builder
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Woman given | n2 En D Counter given | n3 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Request Some(Ask)
+  stage.text: Ask the builder.

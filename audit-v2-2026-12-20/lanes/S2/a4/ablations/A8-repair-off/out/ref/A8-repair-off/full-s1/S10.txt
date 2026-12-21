@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch repair off
+> He took the bread by mistake.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: He took the bread by mistake.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Bread given | n3 En D Mistake q:Plural
+  choice: direct, Ordinary, graph -, anchor None, attention 50, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Bread given | n3 En D Mistake q:Plural
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En D Person given | n2 En D Bread given | n3 En D Mistake q:Plural
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: lost
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 9618c462fb68dcb7
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 50
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Bread given | n3 En D Mistake q:Plural
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse He took the bread by mistake.
+  (info) He: PRON
+  (info) took: V
+  (info) the: DET
+  (info) bread: N N
+  (info) by: PREP
+  (info) mistake: V N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

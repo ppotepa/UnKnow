@@ -1,0 +1,31 @@
+08:00 goto inn
+08:05 say My name is Anna.
+08:08 say I am Anna.
+08:11 say I'm Anna.
+08:14 say I'm called Anna.
+08:17 say I am called Tomas.
+08:20 say Call me Tomas.
+08:23 say You can call me Tom.
+08:26 say People call me Tomas.
+08:29 say They call me Red.
+08:32 say The name is Ilka.
+08:35 say Name's Ilka.
+08:38 say Anna is my name.
+08:41 say My name's Brann.
+08:44 say I'm Brann, by the way.
+08:47 say Hello, I'm Mira.
+08:50 say Hi, my name is Oren.
+08:53 say Good morning, I am Oren.
+08:56 say I am Oren Vale.
+08:59 say My full name is Oren Vale.
+09:02 say My first name is Oren.
+09:05 say My surname is Vale.
+09:08 say Everyone calls me Mira.
+09:11 say Let me introduce myself: I'm Mira.
+09:14 say Allow me to introduce myself. I am Mira.
+09:17 say I should introduce myself. My name is Kael.
+09:20 say I'm Kael, and you?
+09:23 say I'm Kael. What's your name?
+09:26 say My name is Kael. Who are you?
+09:29 say This is Kael speaking.
+09:32 say It's me, Kael.

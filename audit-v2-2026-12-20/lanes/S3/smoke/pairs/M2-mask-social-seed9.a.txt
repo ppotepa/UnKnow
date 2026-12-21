@@ -1,0 +1,73 @@
+> /seed 9
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /hunger 80
+  (info) hunger set
+> Can you give me some bread?
+Alta: I don't have bread.
+> What happened?
+Alta: I don't know.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What happened?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice: direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 38, gap None, prior question Some(12636470649102813374), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: ec31fd53c774a3b5
+  deeds: none
+  open_question: none
+  delivered_parts: 73:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 38
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.
+> /wait next day
+Alta: I must get something to eat.
+Ulta: I don't have bread.
+Ris: Well?
+Ris: Never mind.
+Rin: Well?
+Rin: Never mind.
+Savin: Well?
+Savin: Never mind.
+Gara: Well?
+Gara: Never mind.
+Cata: Well?
+Cata: Never mind.
+Alta: Never mind.
+Ulra: The two loaves cost 3 coins.
+Alta: Yes, of course.
+Ulra: Here you are.
+Ulra: You are very welcome.
+Ulra: Well?
+Ulra: Never mind.
+Wira: I don't have bread.
+Ris: Well?
+Ris: Never mind.
+Ris: I don't have wood.
+Vala: I don't have timber.
+  (info) waited next day; now d2 10:00

@@ -1,0 +1,794 @@
+diff --git a/scripts/rules_kit/commands.py b/scripts/rules_kit/commands.py
+index 2979f80f..ab5b89d7 100644
+--- a/scripts/rules_kit/commands.py
++++ b/scripts/rules_kit/commands.py
+@@ -120,7 +120,7 @@ def tests_info(layout, rid, kind):
+     else:
+         path = layout.rules_dir / rid / "tests.rs"
+         module, rel = f"motive::candidates::rules::{rid}::tests", layout.rel(path)
+-        flt = f"motive::candidates::rules::{rid}"
++        flt = f"motive::candidates::rules::{rid}::"  # the closing `::` keeps `alpha` from selecting the tests of `alpha2`
+     exists = path.is_file()
+     text, not_utf8 = "", False
+     if exists:
+@@ -219,7 +219,7 @@ def deps_info(layout, rid):
+ 
+ 
+ def cargo_commands(rid=None):
+-    rule_filter = f"motive::candidates::rules::{rid}" if rid else "motive::candidates::rules"
++    rule_filter = f"motive::candidates::rules::{rid}::" if rid else "motive::candidates::rules"
+     return [f"cargo test -p town {src.REGISTRY_MODULE}", f"cargo test -p town {rule_filter}", "cargo clippy -p town --tests"]
+ 
+ 
+diff --git a/scripts/rules_kit/core.py b/scripts/rules_kit/core.py
+index 6a21179d..181c6a20 100644
+--- a/scripts/rules_kit/core.py
++++ b/scripts/rules_kit/core.py
+@@ -235,10 +235,26 @@ def order_rules(rules, builtins):
+                 heapq.heappush(ready, user)
+     stuck = sorted(set(rules) - set(order))
+     if stuck:
+-        problems.append(f"dependency cycle among: {', '.join(stuck)}")
++        # Rules that only wait on a cycle are blocked, not conflicting: the cycle message names the rules on it alone.
++        on_cycle = [rid for rid in stuck if _reaches(rid, rules)]
++        problems.append(f"dependency cycle among: {', '.join(on_cycle)}")
++        problems += [f"{rid}: blocked by a dependency cycle" for rid in stuck if rid not in on_cycle]
+     return order, problems
+ 
+ 
++def _reaches(start, rules):
++    """True when `start` can reach itself by following `after` edges between the rules."""
++    seen, todo = set(), [d for d in rules[start].after if d in rules]
++    while todo:
++        node = todo.pop()
++        if node == start:
++            return True
++        if node not in seen:
++            seen.add(node)
++            todo.extend(d for d in rules[node].after if d in rules)
++    return False
++
++
+ def render_index(rules, order):
+     """The index in the shape of C-RULE v3: CONTRACT, RULES (ids as strings), MODULE_IDS, one `mod` line per rule."""
+     n = len(order)
+diff --git a/scripts/test_rules_cli.py b/scripts/test_rules_cli.py
+index 5bcc2aa6..beebe968 100644
+--- a/scripts/test_rules_cli.py
++++ b/scripts/test_rules_cli.py
+@@ -193,7 +193,7 @@ class Validate(Cli):
+             self.assertEqual((code, v["ok"], v["runs_cargo"], v["contract_version"]), (0, True, False, 3), argv)
+             self.assertTrue(all(v["checks"].values()))
+             self.assertTrue(all(c.startswith("cargo ") for c in v["cargo_for_k"]))
+-        self.assertIn("cargo test -p town motive::candidates::rules::alpha", self.js("validate", "alpha")[1]["cargo_for_k"])
++        self.assertIn("cargo test -p town motive::candidates::rules::alpha::", self.js("validate", "alpha")[1]["cargo_for_k"])
+         self.assertEqual(before, snapshot(self.tmp))
+ 
+     def test_each_group_fails_on_its_own(self):
+diff --git a/scripts/test_constructions_more.py b/scripts/test_constructions_more.py
+new file mode 100644
+index 00000000..0b8cba71
+--- /dev/null
++++ b/scripts/test_constructions_more.py
+@@ -0,0 +1,376 @@
++"""More tests of scripts/constructions.py (B03F, O02.04-O02.07, O07.09): side effects, rollback, negatives, determinism.
++
++Siblings of test_constructions.py, whose fixture helpers they reuse. Every test works on a disposable copy of the
++fixture tree; the fixture itself is hashed before and after each test and must not move.
++"""
++import contextlib
++import hashlib
++import io
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++import test_constructions as base  # noqa: E402
++from constructions_kit import draft as drafts  # noqa: E402
++
++run, GRAMMAR, MOD, TESTS, DRAFTS, FAMILIES, BASE = base.run, base.GRAMMAR, base.MOD, base.TESTS, base.DRAFTS, base.FAMILIES, base.BASE
++
++
++def tree_hash(folder):
++    h = hashlib.sha256()
++    for p in sorted(Path(folder).rglob("*")):
++        if p.is_file():
++            h.update(p.relative_to(folder).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
++    return h.hexdigest()
++
++
++class Disposable(base.WriteCase):
++    """Every test leaves the shared fixture tree as it found it (F278: the baseline stays reproducible)."""
++
++    def setUp(self):
++        super().setUp()
++        self._base_hash = tree_hash(BASE)
++
++    def tearDown(self):
++        super().tearDown()
++        self.assertEqual(tree_hash(BASE), self._base_hash, "a test wrote into the shared fixture")
++
++    def fill_in(self, root, ident="bread-offer"):
++        """The draft `make_draft` writes, in another disposable tree; returns the registered result."""
++        old, self.root = self.root, root
++        try:
++            self.make_draft(ident)
++            return run(root, "register", ident)
++        finally:
++            self.root = old
++
++    def second_checkout(self, name):
++        root = Path(tempfile.mkdtemp(prefix=f"constructions-{name}-")) / "checkout"
++        self.addCleanup(lambda: shutil.rmtree(root.parent, ignore_errors=True))
++        shutil.copytree(BASE, root)
++        return root
++
++
++class CommandsHaveNoSideEffects(Disposable):
++    """F270: importing the commands, asking for help and validating write nothing."""
++
++    def scripts_snapshot(self):
++        return {p.relative_to(HERE).as_posix(): (p.stat().st_size, p.stat().st_mtime_ns)
++                for p in sorted(HERE.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
++
++    def test_importing_the_modules_prints_and_writes_nothing(self):
++        cwd = tempfile.mkdtemp(prefix="constructions-import-")
++        self.addCleanup(lambda: shutil.rmtree(cwd, ignore_errors=True))
++        before, fixture = self.scripts_snapshot(), self.snapshot()
++        code = ("import sys; sys.path.insert(0, sys.argv[1]); import constructions, constructions_kit.draft, "
++                "constructions_kit.grammar, constructions_kit.sources")
++        done = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(HERE)], cwd=cwd, capture_output=True, text=True, timeout=60)
++        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
++        self.assertEqual(os.listdir(cwd), [], "the import wrote into the working folder")
++        self.assertEqual(before, self.scripts_snapshot(), "the import changed a file of scripts/")
++        self.assertEqual(self.changed(fixture), [])
++
++    def test_help_of_every_command_prints_text_and_writes_nothing(self):
++        before = self.snapshot()
++        for argv in (["--help"], ["context", "--help"], ["validate", "--help"], ["new", "--help"], ["register", "--help"]):
++            out = io.StringIO()
++            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as caught:
++                run(self.root, *argv)
++            self.assertEqual(caught.exception.code, 0, argv)
++            self.assertIn("usage:", out.getvalue(), argv)
++        self.assertEqual(self.changed(before), [])
++
++    def test_read_only_commands_leave_every_byte_and_time_alone(self):
++        before = self.snapshot()
++        self.assertEqual(run(self.root, "validate")[0], 0)
++        self.assertEqual(run(self.root, "context", "i-see")[0], 0)
++        self.assertEqual(run(self.root, "register", "--check")[0], 0)
++        self.assertEqual(run(self.root, "context", "ghost")[0], 1)
++        self.assertEqual(self.changed(before), [])
++
++
++class RepeatedGeneration(Disposable):
++    """F269, F293: the same draft gives the same bytes in two checkouts; a dry run and a rerun change nothing."""
++
++    def test_the_whole_sequence_in_one_disposable_checkout(self):
++        before = self.snapshot()
++        code, dry = run(self.root, "new", "bread-offer", "--requires", "simple-statement", "--dry-run")
++        self.assertEqual((code, dry["written"]), (0, False))
++        self.assertEqual(self.changed(before), [], "the dry run leaves no diff")
++        self.make_draft()
++        code, first = run(self.root, "register", "bread-offer")
++        self.assertEqual((code, first["status"]), (0, "registered"), first)
++        after_first = self.snapshot()
++        for _ in range(2):
++            code, again = run(self.root, "register", "bread-offer")
++            self.assertEqual((code, again["status"], again["written"]), (0, "already registered", False))
++        self.assertEqual(self.changed(after_first), [], "a repeated registration is a zero diff")
++        valid = run(self.root, "validate")[1]
++        self.assertEqual((valid["ok"], valid["sources"][0]["constructions"]), (True, 4))
++        self.assertEqual(self.read(GRAMMAR).count("construction bread-offer\n"), 1)
++
++    def test_two_checkouts_generate_the_same_bytes(self):
++        other = self.second_checkout("other")
++        self.assertNotEqual(self.root, other)
++        code_a, a = self.fill_in(self.root)
++        code_b, b = self.fill_in(other)
++        self.assertEqual((code_a, code_b), (0, 0), (a, b))
++        self.assertEqual((self.root / GRAMMAR).read_bytes(), (other / GRAMMAR).read_bytes())
++        self.assertEqual((self.root / DRAFTS / "bread-offer.txt").read_bytes(), (other / DRAFTS / "bread-offer.txt").read_bytes())
++        self.assertEqual((a["construction_digest"], a["lines_added"]), (b["construction_digest"], b["lines_added"]))
++        for root in (self.root, other):
++            self.assertNotIn(str(root).encode(), (root / GRAMMAR).read_bytes(), "a path leaked into the generated bytes")
++            self.assertNotIn(str(root).encode(), (root / DRAFTS / "bread-offer.txt").read_bytes())
++
++    def test_a_crlf_draft_gives_the_same_grammar_bytes_as_an_lf_draft(self):
++        other = self.second_checkout("crlf")
++        self.fill_in(self.root)
++        old, self.root = self.root, other
++        try:
++            path = self.make_draft()
++        finally:
++            self.root = old
++        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
++        code, out = run(other, "register", "bread-offer")
++        self.assertEqual(code, 0, out)
++        self.assertEqual((self.root / GRAMMAR).read_bytes(), (other / GRAMMAR).read_bytes())
++
++    def test_the_fixture_tests_stay_discoverable_and_the_registration_is_written_once(self):
++        original_mod, original_tests = (BASE / MOD).read_bytes(), (BASE / TESTS).read_bytes()
++        self.make_draft(header=(f"affected-tests: {TESTS}",))
++        for _ in range(3):
++            self.assertEqual(run(self.root, "register", "bread-offer")[0], 0)
++            ctx = run(self.root, "context", "simple-statement")[1]
++            self.assertIn(TESTS, ctx["affected_tests"], "the expected fixture test is no longer found")
++        self.assertEqual((self.root / MOD).read_bytes(), original_mod, "generation never edits the consumer")
++        self.assertEqual((self.root / TESTS).read_bytes(), original_tests)
++        text = self.read(MOD)
++        self.assertEqual((text.count("include_str!"), text.count("pub fn load(")), (1, 1), "registration happens once")
++        self.assertEqual(self.read(TESTS).count("#[test]"), 1)
++        self.assertIn("fn simple_statement_is_read", self.read(TESTS))
++        sources = run(self.root, "validate")[1]["sources"]
++        self.assertEqual([(s["path"], s["include_line"]) for s in sources], [(GRAMMAR, 2)])
++
++
++class MalformedDraftsWriteNothing(Disposable):
++    """F269, F293: invalid metadata and malformed bodies are refused with every file, time and byte as it was."""
++
++    def broken_header(self, old, new):
++        path = self.make_draft()
++        text = path.read_text(encoding="utf-8")
++        self.assertEqual(len(re.findall(old, text, re.M)), 1, f"fixture draft has no unique {old!r}")
++        path.write_text(re.sub(old, new, text, count=1, flags=re.M), encoding="utf-8")
++        return path
++
++    def test_each_wrong_header_key_is_refused_and_named(self):
++        cases = (("the id", r"^# id: bread-offer$", "# id: other-one", "id"),
++                 ("the digest", r"^# source-digest: .*$", "", "source-digest"),
++                 ("the requires", r"^# requires: simple-statement$", "# requires: none", "requires"))
++        for name, old, new, word in cases:
++            with self.subTest(name):
++                path = self.broken_header(old, new)
++                out = self.refused("register", "bread-offer")
++                headers = [p for p in out["problems"] if p["kind"] == "draft_header"]
++                self.assertTrue(headers and any(word in p["message"] for p in headers), out)
++                path.unlink()
++
++    def test_an_empty_draft_and_a_draft_that_is_not_text_are_refused_without_a_write(self):
++        path = self.make_draft()
++        path.write_text("", encoding="utf-8")
++        self.assertIn("draft_shape", self.kinds(self.refused("register", "bread-offer")))
++        path.write_bytes(b"\xff\xfe construction bread-offer\n")
++        before = self.snapshot()
++        code, out = run(self.root, "register", "bread-offer")
++        self.assertEqual((code, out["ok"]), (2, False))
++        self.assertIn("cannot read", out["error"])
++        self.assertEqual(self.changed(before), [])
++
++    def test_slot_and_production_faults_in_a_draft_are_refused_before_the_grammar_changes(self):
++        cases = (("an unknown feature in a slot", "N:a V(fin):L ADV? END", "N:a V(zzz):L ADV? END", "unknown feature zzz"),
++                 ("a rule given features", "N:a V(fin):L ADV? END", "Np(base):a END", "rule Np takes no features"),
++                 ("a template with the wrong slots", "construction bread-offer\n", "construction bread-offer = statement<base, fin>\n",
++                  "takes 1 arguments, not 2"))
++        for name, old, new, fragment in cases:
++            with self.subTest(name):
++                path = self.make_draft()
++                path.write_text(path.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
++                out = self.refused("register", "bread-offer")
++                compiled = [p for p in out["problems"] if p["kind"] == "compile"]
++                self.assertEqual(len(compiled), 1, out)
++                self.assertIn(fragment, compiled[0]["message"])
++                self.assertIsInstance(compiled[0]["merged_line"], int, "the failing line is named")
++                path.unlink()
++        self.assertEqual(run(self.root, "validate")[0], 0)
++
++    def test_a_second_block_of_the_same_production_in_a_draft_is_refused(self):
++        path = self.make_draft()
++        text = path.read_text(encoding="utf-8")
++        block = text[text.index("construction bread-offer"):]
++        path.write_text(text + "\n" + block, encoding="utf-8")
++        self.assertIn("draft_shape", self.kinds(self.refused("register", "bread-offer")))
++
++
++class InterruptedPublication(Disposable):
++    """F271: a crash or a full disk leaves the sources whole; a rerun finishes the same work."""
++
++    def crash_hook(self):
++        def crash(tmp, target):
++            raise drafts.SimulatedCrash(tmp.name)
++        drafts.before_replace = crash
++        self.addCleanup(setattr, drafts, "before_replace", None)
++
++    def test_a_crash_while_writing_a_draft_leaves_only_a_temporary_file_and_a_rerun_matches_a_clean_run(self):
++        clean = self.second_checkout("clean")
++        self.assertEqual(run(clean, "new", "bread-offer", "--requires", "simple-statement")[0], 0)
++        before = self.snapshot()
++        self.crash_hook()
++        with self.assertRaises(drafts.SimulatedCrash):
++            run(self.root, "new", "bread-offer", "--requires", "simple-statement")
++        self.assertEqual(self.changed(before), [f"{DRAFTS}/bread-offer.txt.bread-offer.tmp"])
++        self.assertFalse((self.root / DRAFTS / "bread-offer.txt").exists(), "no half draft under the real name")
++        self.assertEqual(run(self.root, "validate")[0], 0)
++        self.assertEqual(self.kinds(self.refused("register", "bread-offer")), ["no_draft"])
++        drafts.before_replace = None
++        self.assertEqual(run(self.root, "new", "bread-offer", "--requires", "simple-statement")[0], 0)
++        self.assertEqual((self.root / DRAFTS / "bread-offer.txt").read_bytes(), (clean / DRAFTS / "bread-offer.txt").read_bytes())
++        self.assertEqual(sorted(p.name for p in (self.root / DRAFTS).iterdir()), ["bread-offer.txt"], "the stale temporary file is gone")
++
++    def test_a_full_disk_while_writing_a_draft_is_a_tool_error_with_no_file_left(self):
++        def full_disk(tmp, target):
++            raise OSError("disk full")
++        drafts.before_replace = full_disk
++        self.addCleanup(setattr, drafts, "before_replace", None)
++        before = self.snapshot()
++        code, out = run(self.root, "new", "bread-offer")
++        self.assertEqual(code, 2, out)
++        self.assertIn("disk full", out["error"])
++        self.assertEqual(self.changed(before), [])
++
++    def test_a_grammar_changed_after_a_crash_is_never_overwritten_by_the_rerun(self):
++        path = self.make_draft()
++        draft_bytes = path.read_bytes()
++        self.crash_hook()
++        with self.assertRaises(drafts.SimulatedCrash):
++            run(self.root, "register", "bread-offer")
++        drafts.before_replace = None
++        self.append_construction("\nconstruction late-arrival\n  seq PRON:S \"see\" END\n  means none\n")
++        foreign = (self.root / GRAMMAR).read_bytes()
++        out = self.refused("register", "bread-offer")
++        self.assertEqual(self.kinds(out), ["stale_source"])
++        self.assertEqual((self.root / GRAMMAR).read_bytes(), foreign, "the other change is kept")
++        self.assertEqual(path.read_bytes(), draft_bytes, "the draft is kept")
++        self.assertEqual((self.root / MOD).read_bytes(), (BASE / MOD).read_bytes())
++
++
++class SingleMutationsOfTheBaseline(Disposable):
++    """F272, F278, O07.09: one valid declaration changed per case; the source line is named; no command writes."""
++
++    MUTATIONS = (  # name, replace-or-append, old, new, the line that must be named, message fragment
++        ("a rule declared twice", "append", None, "\nrule Np := N:h\n", "rule Np := N:h", "rule Np is declared twice"),
++        ("a template declared twice", "append", None, "\ntemplate statement<VF>\n  seq Np:S END\n  means none\n",
++         "template statement<VF>", "template statement is declared twice"),
++        ("a class declared twice", "append", None, "\nclasses N\n", "classes N", "class N is declared twice"),
++        ("a feature declared twice", "append", None, "\nfeatures fin\n", "features fin", "feature fin is declared twice"),
++        ("a slot of an unknown type", "replace", "V(fin):L ADV?", "V(zzz):L ADV?", "seq     N:a V(zzz):L ADV? END", "unknown feature zzz"),
++        ("a rule used as a typed slot", "append", None, "\nconstruction typed-rule\n  seq Np(base):S END\n  means none\n",
++         "  seq Np(base):S END", "rule Np takes no features"),
++        ("too many template arguments", "append", None, "\nconstruction two-slots = statement<base, fin>\n  level A1\n",
++         "construction two-slots = statement<base, fin>", "template statement takes 1 arguments, not 2"),
++    )
++
++    def line_number(self, text, wanted):
++        lines = [" ".join(ln.split()) for ln in text.split("\n")]
++        return max(i for i, ln in enumerate(lines, 1) if ln == " ".join(wanted.split()))
++
++    def test_each_mutation_names_its_line_and_no_command_publishes_anything(self):
++        original = self.read(GRAMMAR)
++        valid = run(self.root, "validate")[1]
++        self.assertEqual((valid["problems"], valid["warnings"], valid["sources"][0]["constructions"]), ([], [], 3))
++        for name, how, old, new, marker, fragment in self.MUTATIONS:
++            with self.subTest(name):
++                if how == "append":
++                    mutated = original + new
++                else:
++                    self.assertEqual(original.count(old), 1)
++                    mutated = original.replace(old, new)
++                self.write(GRAMMAR, mutated)
++                before = self.snapshot()
++                code, out = run(self.root, "validate")
++                self.assertEqual(code, 1, out)
++                self.assertEqual(len(out["problems"]), 1, out)
++                problem = out["problems"][0]
++                self.assertEqual((problem["kind"], problem["source"], problem["line"]), ("compile", GRAMMAR, self.line_number(mutated, marker)))
++                self.assertIn(fragment, problem["message"])
++                for argv in (("new", "fresh-one"), ("register", "fresh-one"), ("register", "--check", "--index", "missing.json")):
++                    code, out = run(self.root, *argv)
++                    self.assertIn(code, (1, 2), (name, argv))
++                    self.assertFalse(out["ok"], (name, argv))
++                self.assertEqual(self.changed(before), [], "a rejected grammar changes no generated output")
++                self.write(GRAMMAR, original)
++        self.assertEqual(self.read(GRAMMAR), (BASE / GRAMMAR).read_text(encoding="utf-8"), "the baseline is reproduced")
++        self.assertEqual(run(self.root, "validate")[0], 0)
++
++    def test_binding_rows_name_their_row_and_header_before_anything_is_registered(self):
++        (self.root / FAMILIES).write_text("view Buy family Exchange event Buy\nview Sell family Exchange event Sell\n", encoding="utf-8")
++        cases = (("a template of the wrong kind", ("binding: statement Buy Np+Np", "binding: ghost Buy Np+Np"), 2),
++                 ("a view that is not declared", ("binding: statement Buy Np+Np", "binding: statement Ghost Np+Np"), 2),
++                 ("a duplicate key", ("binding: statement Buy Np+Np", "binding: statement Buy Np+Np"), 2))
++        for name, rows, row in cases:
++            with self.subTest(name):
++                path = self.make_draft(header=rows)
++                out = self.refused("register", "bread-offer")
++                found = [p for p in out["problems"] if p["kind"] in ("bad_binding", "duplicate_binding")]
++                self.assertEqual(len(found), 1, out)
++                self.assertEqual((found[0]["row"], found[0]["file"]), (row, "draft header"))
++                path.unlink()
++
++
++class GeneratedReferences(Disposable):
++    """F273: every reference the tool gives targets an existing source, and the lists are in one deterministic order."""
++
++    def put(self, rel, text):
++        path = self.root / rel
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(text, encoding="utf-8")
++
++    def test_affected_tests_are_existing_files_in_a_creation_independent_order(self):
++        graph = "crates/lingua/src/english/graph"
++        for rel in (f"{graph}/zeta.rs", f"{graph}/sub/mid.rs", f"{graph}/alpha.rs", "crates/lingua/target/skip.rs"):
++            self.put(rel, "// reads simple-statement\n")
++        self.put(f"{graph}/near.rs", "// reads simple-statement-extra only\n")
++        first = run(self.root, "context", "simple-statement")[1]["affected_tests"]
++        self.assertEqual(first, [f"{graph}/alpha.rs", f"{graph}/tests.rs", f"{graph}/zeta.rs", f"{graph}/sub/mid.rs"])
++        self.assertTrue(all((self.root / p).is_file() for p in first), "a reference points at nothing")
++        self.assertEqual(run(self.root, "context", "simple-statement")[1]["affected_tests"], first, "the order is stable")
++
++    def test_every_included_source_exists_and_its_include_line_is_the_include(self):
++        sources = run(self.root, "validate")[1]["sources"]
++        self.assertTrue(sources, "validate reported no source")
++        lines = self.read(MOD).split("\n")
++        for s in sources:
++            self.assertTrue((self.root / s["path"]).is_file(), s)
++            self.assertIn("include_str!", lines[s["include_line"] - 1])
++        ctx = run(self.root, "context", "i-see")[1]
++        self.assertEqual([s["path"] for s in ctx["sources"]], [s["path"] for s in sources])
++        self.assertTrue(all(s["present"] for s in ctx["sources"]))
++
++    def test_a_missing_grammar_file_is_reported_with_the_include_line_and_registers_nothing(self):
++        (self.root / GRAMMAR).unlink()
++        before = self.snapshot()
++        code, out = run(self.root, "validate")
++        self.assertEqual(code, 1)
++        missing = [p for p in out["problems"] if p["kind"] == "invalid_path"]
++        self.assertEqual([p["line"] for p in missing], [2], out)
++        self.assertEqual(run(self.root, "new", "bread-offer")[0], 2, "no draft is written against a missing grammar")
++        self.assertEqual(self.changed(before), [])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/scripts/test_rules_more.py b/scripts/test_rules_more.py
+new file mode 100644
+index 00000000..c3fe3a01
+--- /dev/null
++++ b/scripts/test_rules_more.py
+@@ -0,0 +1,339 @@
++"""More tests of scripts/rules.py (B02E, B03F, O02.04-O02.06): contract and context, allowlists, graph faults, the live API.
++
++Run: python -I -B scripts/test_rules_more.py. The layout helpers are those of test_rules.py, loaded by path.
++Every command runs on a disposable tree; the production tree is only read, and a test proves it is left alone.
++"""
++import importlib.util
++import itertools
++import json
++import re
++import sys
++import unittest
++from pathlib import Path
++from unittest import mock
++
++HERE = Path(__file__).resolve().parent
++REPO = HERE.parent
++if "test_rules_base" in sys.modules:
++    base = sys.modules["test_rules_base"]
++else:
++    spec = importlib.util.spec_from_file_location("test_rules_base", HERE / "test_rules.py")
++    base = importlib.util.module_from_spec(spec)
++    sys.modules["test_rules_base"] = base
++    spec.loader.exec_module(base)
++rules, snapshot = base.rules, base.snapshot
++
++MOTIVE = REPO / "crates" / "town" / "src" / "motive"
++EXTENSION = MOTIVE / "extension.rs"
++
++
++def stamps(root):
++    """Every file and folder with its modification time and bytes: a write of any kind shows."""
++    return {p.relative_to(root).as_posix(): (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None) for p in sorted(Path(root).rglob("*"))}
++
++
++class Cli(base.Tree):
++    def setUp(self):
++        super().setUp()
++        self.layout.candidates.write_text(base.CANDIDATES8, encoding="utf-8")
++        self.layout.registry.parent.mkdir(parents=True)
++        self.layout.registry.write_text(base.REGISTRY, encoding="utf-8")
++
++    def js(self, *argv):
++        code, out, _ = self.cli(*argv)
++        return code, json.loads(out)
++
++
++class ContractAndContext(Cli):
++    """F287: built-in, new and stale IDs; a rule made by a test never reaches the production tree."""
++
++    def test_context_of_a_builtin_a_new_and_a_stale_rule_in_a_stale_tree(self):
++        self.add("alpha")
++        self.edit_manifest("alpha", "enabled = false", "enabled = true")  # the index still says disabled
++        before = stamps(self.tmp)
++        stale = f"{self.layout.rel(self.layout.index)} is stale: run `register`"
++        for rid, kind in (("needs", "builtin"), ("fresh", "new"), ("alpha", "rule")):
++            code, c = self.js("context", rid)
++            self.assertEqual((code, c["kind"], c["ok"], c["status"]), (1, kind, False, "stale"), rid)
++            self.assertIn(stale, c["problems"], rid)
++            self.assertEqual(c["contract_v3"]["version"], 3)
++            self.assertEqual(c["version"], rules.CONTRACT_VERSION)
++            self.assertEqual(c["evidence"], "source-text")
++        new = self.js("context", "fresh")[1]
++        self.assertEqual((new["planned"], new["tests"]["exists"], new["files"]["edit"]), (True, False, []))
++        self.assertEqual(len(new["files"]["create"]), 3)
++        built = self.js("context", "needs")[1]
++        self.assertEqual((built["allowed_files"], built["files"]["create"], built["files"]["edit"]), ([], [], []))
++        self.assertIsInstance(built["implementation"]["line"], int)
++        alpha = self.js("context", "alpha")[1]
++        self.assertEqual([g["enabled"] for g in alpha["requested_profile"]["generated"]], [True])
++        self.assertEqual([g["enabled"] for g in alpha["index_profile"]["generated"]], [False], "the two profiles disagree")
++        self.assertEqual(before, stamps(self.tmp), "context writes nothing")
++
++    def test_a_rule_made_in_a_test_never_reaches_the_production_tree(self):
++        live = stamps(MOTIVE)
++        self.assertEqual(rules.build_parser().parse_args(["list"]).root, str(REPO), "the default root is the production tree")
++        self.assertFalse(Path(self.tmp).resolve().is_relative_to(REPO.resolve()), "the test tree is inside the checkout")
++        for argv in (("new", "zz_test_rule_9", "--dry-run"), ("new", "zz_test_rule_9"), ("register",), ("validate",), ("context", "zz_test_rule_9")):
++            self.assertEqual(self.cli(*argv)[0], 0, argv)
++        self.assertTrue((self.layout.rules_dir / "zz_test_rule_9" / "mod.rs").is_file(), "the rule exists in the disposable tree")
++        self.assertEqual(live, stamps(MOTIVE), "a command of the test run changed the production tree")
++        production = rules.src.parse_index((MOTIVE / "rules" / "index.rs").read_text(encoding="utf-8"))
++        self.assertIsNotNone(production, "the production index is not readable")
++        self.assertNotIn("zz_test_rule_9", [rid for rid, _ in production])
++        self.assertFalse((MOTIVE / "rules" / "zz_test_rule_9").exists())
++
++
++class Allowlist(Cli):
++    """F288: the files `context` allows, the tests it lists and the profile order are what the tool really produces."""
++
++    def test_the_allowed_files_are_exactly_the_files_new_writes(self):
++        planned = self.js("context", "gamma")[1]
++        before = snapshot(self.tmp)
++        code, plan = self.js("new", "gamma")
++        self.assertEqual(code, 0, plan)
++        written = sorted(set(snapshot(self.tmp)) - set(before))
++        index = self.layout.rel(self.layout.index)
++        self.assertEqual([p for p in written if p != index], sorted(planned["allowed_files"]))
++        self.assertEqual(sorted(planned["files"]["create"]), sorted(planned["allowed_files"]))
++        self.assertEqual(sorted(Path(p).name for p in planned["allowed_files"]), sorted(plan["files"]))
++        self.assertEqual(planned["allowed_directory"], plan["directory"])
++        self.assertEqual([p for p in snapshot(self.tmp) if p in before and snapshot(self.tmp)[p] != before[p]], [index], "only the index moved")
++        existing = self.js("context", "gamma")[1]
++        self.assertEqual((existing["files"]["create"], sorted(existing["files"]["edit"])), ([], sorted(planned["allowed_files"])))
++        for forbidden in existing["never_edit"]:
++            self.assertNotIn(forbidden, existing["allowed_files"])
++        self.assertIn(index, existing["never_edit"])
++        self.assertIn(self.layout.rel(self.layout.candidates), existing["never_edit"])
++
++    def test_the_listed_tests_are_the_functions_of_the_generated_file_and_the_filter_selects_them(self):
++        self.assertEqual(self.cli("new", "gamma")[0], 0)
++        code, t = self.js("tests", "gamma")
++        self.assertEqual(code, 0)
++        actual = re.findall(r"#\[test\]\s*fn\s+(\w+)", (self.layout.rules_dir / "gamma" / "tests.rs").read_text(encoding="utf-8"))
++        self.assertTrue(actual, "the generated test file has no test")
++        found = t["tests"]
++        self.assertEqual(found["functions"], actual)
++        self.assertEqual(found["matches"], [f"motive::candidates::rules::gamma::tests::{n}" for n in actual])
++        self.assertTrue(all(found["cargo_filter"] in m for m in found["matches"]))
++        self.assertEqual(found["command"], f"cargo test -p town {found['cargo_filter']}")
++
++    def test_the_filter_of_one_rule_does_not_select_the_tests_of_a_rule_it_is_a_prefix_of(self):
++        for rid in ("alpha", "alpha2", "alpha_b"):
++            self.assertEqual(self.cli("new", rid)[0], 0)
++        everything = []
++        for rid in ("alpha", "alpha2", "alpha_b"):
++            everything += self.js("tests", rid)[1]["tests"]["matches"]
++        self.assertEqual(len(everything), 3, "each generated rule has one test")
++        for rid in ("alpha", "alpha2", "alpha_b"):
++            t = self.js("tests", rid)[1]["tests"]
++            selected = rules.src.filter_matches(t["cargo_filter"], everything)
++            self.assertEqual(selected, t["matches"], f"the filter of {rid} selects another rule's tests")
++        self.assertIn("cargo test -p town motive::candidates::rules::alpha::", self.js("validate", "alpha")[1]["cargo_for_k"])
++
++    def test_the_profile_order_follows_the_active_index_until_it_is_registered(self):
++        for rid, after in (("alpha", ()), ("beta", ("alpha",)), ("gamma", ())):
++            self.add(rid, after)
++        for rid in ("alpha", "gamma"):
++            self.edit_manifest(rid, "enabled = false", "enabled = true")
++        self.js("register")
++        c = self.js("context", "alpha")[1]
++        text = self.layout.index.read_text(encoding="utf-8")
++        compiled = re.findall(r"^    (\w+)::ID,$", text, re.M)
++        flags = re.findall(r'Rule \{ id: "(\w+)", enabled: (true|false)', text)
++        self.assertEqual(compiled, ["alpha", "beta", "gamma"])
++        self.assertEqual(flags, [("alpha", "true"), ("beta", "false"), ("gamma", "true")])
++        self.assertEqual(c["index_profile"]["run_order"], base.BUILTINS8 + ["alpha", "gamma"], "a disabled rule does not run")
++        self.assertEqual(c["requested_profile"]["run_order"], c["index_profile"]["run_order"])
++        self.edit_manifest("alpha", "after = ", "after = gamma")  # only the manifests move: the index is the active one
++        c = self.js("context", "alpha")[1]
++        self.assertEqual((c["status"], c["index_profile"]["run_order"]), ("stale", base.BUILTINS8 + ["alpha", "gamma"]))
++        self.assertEqual(c["requested_profile"]["run_order"], base.BUILTINS8 + ["gamma", "alpha"])
++        self.js("register")
++        c = self.js("context", "alpha")[1]
++        self.assertEqual((c["status"], c["index_profile"]["run_order"]), ("current", base.BUILTINS8 + ["gamma", "alpha"]))
++
++
++class GraphBeforeRendering(Cli):
++    """F289: cycles and unknown predecessors are refused before the index is rendered, naming the conflicting IDs."""
++
++    def setUp(self):
++        super().setUp()
++        self.add("alpha")
++        self.add("beta", ("alpha",))
++        self.add("gamma", ("beta",))
++
++    def refuse_render(self):
++        for owner in (rules.core, rules.commands):
++            patcher = mock.patch.object(owner, "render_index", side_effect=AssertionError("the index was rendered for a broken graph"))
++            patcher.start()
++            self.addCleanup(patcher.stop)
++
++    def test_a_broken_graph_is_refused_before_the_index_is_rendered(self):
++        original = self.manifest("alpha").read_bytes()
++        before = snapshot(self.tmp)
++        for name, old, new, fragment in (("a cycle", "after = ", "after = beta", "dependency cycle among: alpha, beta"),
++                                         ("an unknown predecessor", "after = ", "after = ghost", "alpha: unknown dependency `ghost`")):
++            with self.subTest(name):
++                self.edit_manifest("alpha", old, new)
++                broken = snapshot(self.tmp)
++                self.refuse_render()
++                a = rules.analyze(self.layout)
++                self.assertIsNone(a.expected, "an index was rendered for a graph with problems")
++                self.assertIn(fragment, a.problems)
++                for call in (lambda: rules.sync(self.layout), lambda: rules.add_rule(self.layout, "delta"),
++                             lambda: rules.register(self.layout, True)):
++                    with self.assertRaises(rules.RuleError) as caught:
++                        call()
++                    self.assertIn(fragment, str(caught.exception))
++                self.assertEqual(broken, snapshot(self.tmp))
++                mock.patch.stopall()
++                self.manifest("alpha").write_bytes(original)
++        self.assertEqual(before, snapshot(self.tmp), "restoring the manifest restores every byte")
++
++    def test_a_new_rule_with_a_bad_predecessor_is_refused_before_rendering_and_writes_nothing(self):
++        before = snapshot(self.tmp)
++        self.refuse_render()
++        for after, fragment in (("ghost",), "unknown dependency `ghost`"), (("delta",), "dependency cycle among: delta"):
++            with self.assertRaises(rules.RuleError) as caught:
++                rules.add_rule(self.layout, "delta", after)
++            self.assertIn(fragment, str(caught.exception))
++        self.assertEqual(before, snapshot(self.tmp))
++
++    def test_the_cycle_message_names_only_the_rules_on_the_cycle(self):
++        self.edit_manifest("alpha", "after = ", "after = beta")  # alpha and beta wait on each other; gamma only waits on beta
++        problems = rules.check(self.layout)[0]
++        self.assertIn("dependency cycle among: alpha, beta", problems)
++        self.assertFalse([p for p in problems if p.startswith("dependency cycle") and "gamma" in p], "gamma is not on the cycle")
++        self.assertIn("gamma: blocked by a dependency cycle", problems)
++        code, d = self.js("deps", "gamma")
++        self.assertEqual((code, d["ok"]), (1, False))
++        code, d = self.js("deps", "beta")
++        self.assertEqual((code, d["cycles"]), (1, [["alpha", "beta", "alpha"]]))
++
++    def test_ties_are_broken_by_id_whatever_order_the_rules_are_given_in(self):
++        def rule(rid, after=()):
++            return rules.core.Rule(rid, 3, True, tuple(after), "digest")
++        specs = {"b_": (), "b1": (), "bz": (), "b0": (), "a": (), "m": ("z0", "needs"), "z0": ()}  # `needs` is a built-in
++        tried = list(itertools.permutations(specs))[::101]
++        self.assertGreater(len(tried), 30, "too few creation orders were tried")
++        orders = set()
++        for keys in tried:
++            order, problems = rules.core.order_rules({k: rule(k, specs[k]) for k in keys}, base.BUILTINS8)
++            self.assertEqual(problems, [])
++            orders.add(tuple(order))
++        self.assertEqual(orders, {("a", "b0", "b1", "b_", "bz", "z0", "m")}, "digits, then `_`, then letters; `m` only after `z0`")
++
++
++class LiveExtensionApi(Cli):
++    """F290: what the tool prints and generates is checked against the extension API the town crate really has."""
++
++    def live(self):
++        self.assertTrue(EXTENSION.is_file(), f"{EXTENSION} is missing")
++        return rules.src.strip_comments(EXTENSION.read_text(encoding="utf-8"))
++
++    @staticmethod
++    def fields(text, name):
++        match = re.search(r"struct\s+" + name + r"(?:<[^>]*>)?\s*\{(.*?)\}", text, re.S)
++        return re.findall(r"\bpub\s+(\w+)\s*:", match.group(1)) if match else None
++
++    def printed(self, name):
++        found = [s for s in rules.commands.RUST_SIGNATURES if re.search(r"struct\s+" + name + r"\b", s)]
++        self.assertEqual(len(found), 1, name)
++        return found[0]
++
++    def test_the_version_the_tool_renders_is_the_one_the_live_files_declare(self):
++        match = re.search(r"const\s+RULE_CONTRACT\s*:\s*u32\s*=\s*(\d+)\s*;", self.live())
++        self.assertIsNotNone(match, "the live extension declares no RULE_CONTRACT")
++        self.assertEqual(int(match.group(1)), rules.CONTRACT_VERSION)
++        self.assertEqual(rules.src.index_contract((MOTIVE / "rules" / "index.rs").read_text(encoding="utf-8")), rules.CONTRACT_VERSION)
++        self.assertIn(f"RULE_CONTRACT: u32 = {rules.CONTRACT_VERSION};", rules.commands.RUST_SIGNATURES[0])
++        self.assertIn(f"version = {rules.CONTRACT_VERSION}\n", rules.templates.manifest("x", ()))
++        self.assertIn(f"CONTRACT: u32 = {rules.CONTRACT_VERSION};", rules.render_index({}, []).decode("utf-8"))
++
++    def test_every_struct_the_contract_prints_has_the_fields_of_the_live_struct(self):
++        live = self.live()
++        for name in ("RuleView", "Neighbour", "Belief", "Prior", "Rule"):
++            wanted = self.fields(live, name)
++            self.assertTrue(wanted, f"{name} not found in the live extension")
++            self.assertEqual(self.fields(self.printed(name), name), wanted, f"the printed {name} differs from the live one")
++
++    def test_the_printed_function_signatures_are_declared_live(self):
++        live = " ".join(self.live().split())
++        printed = " ".join(" ".join(rules.commands.RUST_SIGNATURES).split())
++        for signature in ("pub(crate) fn emit(&mut self, c: Candidate) -> Option<u16>",
++                          "pub(crate) type RuleSource = fn(&RuleView<'_>, &mut Emitter<'_>);",
++                          "pub(crate) fn run_rules(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>) -> u32"):
++            self.assertIn(signature, live, "the live extension no longer declares it")
++            self.assertIn(signature, printed, "the contract no longer prints it")
++
++    def test_the_generated_module_has_the_live_signature_and_imports_what_the_live_files_export(self):
++        live = " ".join(self.live().split())
++        args = re.search(r"type RuleSource = fn\((.*?)\);", live).group(1)
++        generated = rules.templates.mod_rs("probe")
++        found = re.search(r"fn source\(v: (.*?), e: (.*?)\) \{", generated)
++        self.assertIsNotNone(found, "the generated module has no source function")
++        self.assertEqual(f"{found.group(1)}, {found.group(2)}", args)
++        candidates = rules.src.strip_comments((MOTIVE / "candidates.rs").read_text(encoding="utf-8"))
++        exported = re.search(r"use\s+extension::\{(.*?)\}\s*;", candidates, re.S).group(1)
++        for name in ("Emitter", "RuleView", "RULE_CONTRACT"):
++            self.assertRegex(exported, rf"\b{name}\b")
++        self.assertIn("use crate::motive::candidates::{Emitter, RuleView};", generated)
++        self.assertIn("crate::motive::candidates::RULE_CONTRACT", rules.templates.tests_rs("probe"))
++        index = rules.src.strip_comments((MOTIVE / "rules" / "index.rs").read_text(encoding="utf-8"))
++        for name in ("CONTRACT", "RULES", "MODULE_IDS"):
++            self.assertRegex(index, rf"const\s+{name}\b")
++
++
++class DuplicatesAndRollback(Cli):
++    """F297, F298: duplicate rules fail every command, and restoring the bytes restores a valid tree."""
++
++    def setUp(self):
++        super().setUp()
++        self.add("alpha")
++        self.add("beta")
++
++    def test_a_manifest_id_or_a_module_id_of_another_rule_is_a_duplicate_and_publishes_nothing(self):
++        index = self.layout.index.read_bytes()
++        cases = (("manifest", self.manifest("beta"), "id = beta", "id = alpha", "beta/manifest.txt: id `alpha` differs from the directory `beta`"),
++                 ("module", self.layout.rules_dir / "beta" / "mod.rs", 'const ID: &str = "beta";', 'const ID: &str = "alpha";', "beta/mod.rs: must declare exactly one"))
++        for name, path, old, new, fragment in cases:
++            with self.subTest(name):
++                original = path.read_bytes()
++                text = original.decode("utf-8")
++                self.assertEqual(text.count(old), 1)
++                path.write_bytes(text.replace(old, new).encode("utf-8"))
++                broken = snapshot(self.tmp)
++                for argv in (("check",), ("validate",), ("list",), ("register",), ("new", "gamma")):
++                    code, out, _ = self.cli(*argv)
++                    self.assertEqual(code, 1, argv)
++                    self.assertTrue(any(fragment in p for p in json.loads(out)["problems"]), (name, argv, out))
++                self.assertEqual(broken, snapshot(self.tmp), "refusing writes nothing")
++                self.assertEqual(index, self.layout.index.read_bytes())
++                path.write_bytes(original)
++        self.assertEqual(self.js("validate")[0], 0)
++        self.assertEqual(self.js("register")[1]["changed"], False)
++
++    def test_a_stale_index_fails_validate_alone_and_register_is_the_whole_repair(self):
++        self.edit_manifest("alpha", "enabled = false", "enabled = true")
++        before = stamps(self.tmp)
++        code, v = self.js("validate")
++        self.assertEqual((code, v["status"]), (1, "stale"))
++        self.assertEqual({k: ok for k, ok in v["checks"].items()}, {"manifests": True, "ids": True, "index": False, "wiring": True, "contract": True})
++        self.assertEqual(v["by_check"]["index"], [f"{self.layout.rel(self.layout.index)} is stale: run `register`"])
++        self.assertEqual(self.js("register", "--check")[0], 1)
++        self.assertEqual(before, stamps(self.tmp), "validation repairs nothing")
++        self.assertEqual(self.js("register")[1]["changed"], True)
++        self.assertEqual(self.js("validate")[0], 0)
++
++    def test_the_whole_sequence_ends_with_a_filter_that_selects_the_new_rules_test(self):
++        for argv in (("new", "probe_rule", "--after", "alpha"), ("register", "--check"), ("validate", "probe_rule")):
++            self.assertEqual(self.cli(*argv)[0], 0, argv)
++        t = self.js("tests", "probe_rule")[1]["tests"]
++        self.assertEqual(len(t["matches"]), 1, "the cargo filter would run no test")
++        names = [f"motive::candidates::rules::{r}::tests::registered_in_the_generated_index" for r in ("alpha", "beta", "probe_rule")]
++        self.assertEqual(rules.src.filter_matches(t["cargo_filter"], names), t["matches"])
++
++
++if __name__ == "__main__":
++    unittest.main()

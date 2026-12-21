@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did I ask you about bread?
+  (info) Did: DO V NAME
+  (info) I: PRON
+  (info) ask: V
+  (info) you: PRON
+  (info) about: PREP
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+  (info) turn: memory-ask Memory { event: Ask, item: Some(Bread) } event=0..3 past=0..1 agent=1..2 recipient=3..4 subject=4..6 topic=5..6 item=5..6
+> Did I ask you about bread?
+Wina: No, I don't think so.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did I ask you about bread?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+  choice: past event, Ordinary, graph memory-ask, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+  choice_schema: 1
+  turn_graph: memory-ask
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: No, I don't think so.
+  input_fingerprint: 29789618a0389b51
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: memory-ask
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No thanks.

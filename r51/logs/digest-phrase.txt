@@ -1,0 +1,4 @@
+### tests::a_keeper_puts_work_with_its_pay
+thread 'tests::a_keeper_puts_work_with_its_pay' (15164) panicked at crates\phrase\src\tests.rs:374:13:
+Three sacks of flour from the mill. I will pay you twelve coins.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

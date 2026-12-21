@@ -1,0 +1,56 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Bran build a wall at the shop?
+  (info) Did: DO V NAME
+  (info) Bran: NAME
+  (info) build: V
+  (info) a: DET
+  (info) wall: N
+  (info) at: PREP
+  (info) the: DET
+  (info) shop: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Wall | n3 En D Shop given | names Bran
+> Did Bran build a wall at the shop?
+Rivin: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Bran build a wall at the shop?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Wall | n3 En D Shop given | names Bran
+  choice: direct, Ordinary, graph -, anchor None, attention 47, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Wall | n3 En D Shop given | names Bran
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Wall | n3 En D Shop given | names Bran
+  families: common=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 14ddee34d883fdd0
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: Man(Bran)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Wall | n3 En D Shop given | names Bran
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

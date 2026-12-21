@@ -1,0 +1,1373 @@
+hello	1
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Tos Cordham id 6 trade host age 54
+info	temperament: openness 42 discipline 41 sociability 19 warmth 21 neuroticism 30 (percent)
+info	character: curiosity 51, patience 24, risk 20, honesty 59, empathy 39, ambition 22, loyalty 47, suspicion 43, independence 33, gossip 38, need for control 46
+info	mood: anxiety 33 irritability 19 suspicion 31 (percent)
+info	home: Cordham house (Home); work: The Quiet Barrel (Tavern)
+info	needs: hunger 24 (0 fed, 100 starving)
+info	carries: nothing; coins 31
+info	relations: 17 people known: Wid Nesk (warden) familiarity 10 liking -13 trust -8; Varic Lornham (basketmaker) familiarity 18 liking 19 trust 25; Dalin Cordham (clerk) familiarity 100 liking 64 trust 84; Allin Cordham (stallkeeper) familiarity 48 liking 29 trust 55; Gana Tarn (cook) familiarity 83 liking -23 trust -21; Tovin Tarn (keeper) familiarity 14 liking 11 trust 30; Nola Tarn (cook) familiarity 84 liking 12 trust 16; Palin Kellley (farmer) familiarity 18 liking 6 trust -9
+info	beliefs: 159 held, first 8: Frame { verb: Steal, agent: Person(PersonId(6)), patient: Person(PersonId(11)), thing: Coins(7), place: At(PlaceId(2)), time: Day(52), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(7)), patient: Person(PersonId(6)), thing: Coins(4), place: At(PlaceId(2)), time: Day(26), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(6)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(2)), time: Day(35), mode: Fact } at 100%; Frame { verb: BreakPromise, agent: Person(PersonId(6)), patient: Person(PersonId(24)), thing: None, place: At(PlaceId(2)), time: Day(51), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(10)), patient: Person(PersonId(6)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 68%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 85%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Barrel (Tavern), Brantley Goods (Store), Shrine of Aelis (Shrine), Ruskley Forge (Workshop), Paskham Joinery (Workshop), Nesk house (Home), Lornham house (Home), Cordham house (Home), Tarn house (Home), Kellley house (Home), Jorl house (Home), Garrley house (Home), Brantham house (Home), Garr house (Home), Tarnley house (Home), Yarrley house (Home), Kell house (Home), Haskley Farm (Farm), Quill Farm (Farm), Venner Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270100
+why	world_hash	e47d2acb252d0efa
+why	town_hash	99171cbd936b1c50
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Tos	Go away, I'm sleeping.
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go away, I'm sleeping.
+why	input_fingerprint	4dd7de7ddb2f1b2d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	it: PRON
+info	late: ADV ADJ
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	6a109186432fc89d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: what-noun-is-it
+info	verdict: correct
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	8d420770ca9a82ed
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	work: N N V
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	1b8629fdbafe60bc
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	me: PRON
+info	this: PRON DET
+info	evening: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Evening x1 given
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	d3e3a96999272a74
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	you: PRON
+info	the: DET
+info	time: N
+info	just: ADV
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	waited 12m; now d2 00:07
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	d1380478ef241998
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	19477bed29e42364
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	we: PRON
+info	talk: V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 time:n2 t:past | n1 En speaker | n2 En D Yesterday
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	dd570223652b344a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	we: PRON
+info	talk: V
+info	about: PREP
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En speaker | n2 En asked
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	9655621edee9223a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	go: V
+info	home: N
+info	after: PREP
+info	work: N N V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	74dfe68c48022fd0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	is: COP
+info	your: POSS
+info	home: N
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 | n1 En D Home of:n2 given | n2 En addressee | n3 En asked
+info	turn: where-home Residence(Where) location=0..1 place=2..4
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	e2d6107e89bb789d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	get: V
+info	there: THERE ADV
+info	before: PREP ADV
+info	midnight: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	85884b6eed7ed202
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	still: ADV
+info	there: THERE ADV
+info	this: PRON DET
+info	morning: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	8b64f53f54258055
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Before: PREP ADV NAME
+info	we: PRON
+info	go: V
+info	on: PREP
+info	how: WH
+info	are: COP
+info	you: PRON
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	3b66dbfd4e458f56
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Now: TIME ADV
+info	back: ADV N
+info	to: PREP
+info	yesterday: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	cf6fb2879f275947
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	else: ADV
+info	was: COP
+info	there: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	305452c26c70888f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	f88fb6c9e25bfe56
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Can: MOD NAME
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	exactly: 
+info	where: WH
+info	it: PRON
+info	happened: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	5bafcfa7f72cef61
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	before: PREP ADV
+info	or: 
+info	after: PREP
+info	we: PRON
+info	met: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	57e403c528064fb8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	happened: V V
+info	next: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: story-what-next Story(Next) 
+status	seed	12
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	385b866986d8c5f6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	anything: PRON
+info	you: PRON
+info	are: COP
+info	unsure: 
+info	of: PREP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270880
+why	world_hash	e47d2acb252d0efa
+why	town_hash	9cbdac44e95dbd43
+status	seed	12
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Tos Cordham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done

@@ -1,0 +1,628 @@
+hello	1
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Ildre Kellley id 1 trade farmer age 33
+info	temperament: openness 8 discipline 71 sociability 55 warmth 55 neuroticism 56 (percent)
+info	character: curiosity 84, patience 12, risk 91, honesty 75, empathy 37, ambition 55, loyalty 31, suspicion 16, independence 42, gossip 70, need for control 48
+info	mood: anxiety 30 irritability 31 suspicion 23 (percent)
+info	home: Kellley house (Home); work: Venner Farm (Farm)
+info	needs: hunger 19 (0 fed, 100 starving)
+info	carries: spade x1; coins 37
+info	relations: 9 people known: Todre Nesk (host) familiarity 40 liking 12 trust 25; Ris Kellley (farmer) familiarity 100 liking 8 trust 17; Aldre Fenner (keeper) familiarity 36 liking 20 trust 38; Sas Fenner (cook) familiarity 54 liking 14 trust 34; Ilna Rusk (warden) familiarity 44 liking 34 trust 33; Belin Tarnham (farmer) familiarity 64 liking -20 trust -30; Als Tarnham (farmer) familiarity 20 liking 24 trust 30; Wiric Haskham (farmer) familiarity 30 liking 13 trust 30
+info	beliefs: 110 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(22)), time: Day(57), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(15)), patient: Person(PersonId(18)), thing: Coins(9), place: At(PlaceId(23)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(4)), thing: Item(9), place: At(PlaceId(22)), time: Day(42), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(1)), patient: Person(PersonId(16)), thing: None, place: At(PlaceId(22)), time: Day(16), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(0)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(4)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(9)), patient: Person(PersonId(1)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Lantern (Tavern), Keller Goods (Store), Shrine of Ishis (Shrine), Branter Forge (Workshop), Jorlham Joinery (Workshop), Nesk house (Home), Kellley house (Home), Fenner house (Home), Rusk house (Home), Harlley house (Home), Tarnham house (Home), Venner house (Home), Quill house (Home), Haskham house (Home), Tarn house (Home), Harl house (Home), Yarrer house (Home), Garr house (Home), Pask house (Home), Drayer house (Home), Venner Farm (Farm), Rusker Farm (Farm), Quillley Farm (Farm), Harl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	14cf9a639a69878f
+why	town_hash	6f2991bf344f69f0
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Ildre	What do you mean?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	50
+status	focus	Man(Rowan)
+done
+why	read	Assert, confidence 92
+why	heard_text	My name is Rowan.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+why	choice	direct, Ordinary, graph -, anchor None, attention 50, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: name
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean?
+why	input_fingerprint	72708cd0ece5fc27
+why	deeds	suppressed named
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	Man(Rowan)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	What do you mean?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	50
+status	focus	Man(Rowan)
+done
+info	My: POSS NAME
+info	name: N V
+info	is: COP
+info	Rowan: NAME
+info	.: END
+info	construction: copula-statement
+info	verdict: correct
+info	message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Name of:n2 given | n2 En speaker | n3 En name:0 | names Rowan
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	50
+status	focus	Man(Rowan)
+done
+say	Ildre	Your name is Rowan.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	48
+status	focus	Man(Rowan)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What is my name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Words, attention 48, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+why	worded_text	Your name is Rowan.
+why	input_fingerprint	4fc33039b1a78208
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Man(Rowan)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=told by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	Your name is Rowan.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	48
+status	focus	Man(Rowan)
+done
+info	What: WH NAME
+info	is: COP
+info	my: POSS
+info	name: N V
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En speaker
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	48
+status	focus	Man(Rowan)
+done
+say	Ildre	I grow grain.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	45
+status	focus	Man(Rowan)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What do you grow?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Work(Crop, None), graph farm-crop, anchor None, attention 45, gap None, prior question Some(4239723139896946190), base -
+why	choice_schema	1
+why	turn_graph	farm-crop
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+why	worded_text	I grow grain.
+why	input_fingerprint	eac2b8ff93c36074
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Man(Rowan)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farm-crop
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Work(Crop, None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I grow grain.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	45
+status	focus	Man(Rowan)
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	grow: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farm-crop Work(Crop) crop=0..1 worker=2..3
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	45
+status	focus	Man(Rowan)
+done
+say	Ildre	Your name is Rowan.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Rowan)
+done
+why	read	AskIf, confidence 92
+why	heard_text	Do you know my name?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+why	choice	direct, Ordinary, graph -, anchor None, attention 46, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+why	worded_text	Your name is Rowan.
+why	input_fingerprint	7f448b95a6d91a47
+why	deeds	none
+why	open_question	none
+why	delivered_parts	79:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En name:0 | names Rowan
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Man(Rowan)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=told by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	Your name is Rowan.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Rowan)
+done
+info	Do: DO V
+info	you: PRON
+info	know: V
+info	my: POSS
+info	name: N V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Name of:n3 given | n3 En speaker
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Rowan)
+done
+say	Ildre	You are very welcome.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	41
+status	focus	Man(Rowan)
+done
+why	read	Thank, confidence 80
+why	heard_text	Thank you.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor None, attention 41, gap None, prior question Some(15897298635371239508), base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	1a0a33e78ec3d84d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Man(Rowan)
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	41
+status	focus	Man(Rowan)
+done
+info	Thank: V
+info	you: PRON
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..2
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	41
+status	focus	Man(Rowan)
+done
+say	Ildre	Good morning, Rowan.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	37
+status	focus	Man(Rowan)
+done
+why	read	Greet, confidence 92
+why	heard_text	Hello again.
+why	reader	legacy
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap None, prior question Some(15897298635371239508), base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Good morning, Rowan.
+why	input_fingerprint	47bbf1f430828bcb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Man(Rowan)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Good morning, Rowan.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	37
+status	focus	Man(Rowan)
+done
+info	Hello: NAME
+info	again: ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	37
+status	focus	Man(Rowan)
+done
+say	Ildre	What is a surname?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	28
+status	focus	Man(Rowan)
+done
+why	read	AskIf, confidence 74
+why	heard_text	Do you know my surname too?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 28, gap Some(Trouble { kind: Unknown { span: (15, 22), class: "N" }, certain: false }), prior question Some(15897298635371239508), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	surname
+why	verdict	broken: What is a surname?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What is a surname?
+why	input_fingerprint	cedcb37be9a7e86a
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	28
+why	focus	Man(Rowan)
+why	stage.read	reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	What is a surname?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	28
+status	focus	Man(Rowan)
+done
+info	Do: DO V
+info	you: PRON
+info	know: V
+info	my: POSS
+info	surname: 
+info	too: ADV
+info	?: END
+info	construction: none
+info	verdict: broken: What is a surname?
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	28
+status	focus	Man(Rowan)
+done
+say	Ildre	What?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Rowan)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What did you say you grow?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 24, gap Some(Trouble { kind: Unexpected { span: (21, 25), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(15897298635371239508), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	grow
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	4821619baa9ad8bb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	87:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	24
+why	focus	Man(Rowan)
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Rowan)
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	you: PRON
+info	grow: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Rowan)
+done
+why	tick	5220016
+why	world_hash	14cf9a639a69878f
+why	town_hash	d705e6b16c937fb8
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Rowan)
+done

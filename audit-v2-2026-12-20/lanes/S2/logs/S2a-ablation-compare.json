@@ -1,0 +1,224 @@
+{
+ "baseline_cases": 95,
+ "baseline_procedural_reader": 16,
+ "A0-families-legacy": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 10,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 8,
+  "reader_changed_cases": [],
+  "reply_changed_cases": [
+   "B11",
+   "B12",
+   "B13",
+   "T01a",
+   "T01b",
+   "T01c",
+   "MP01a",
+   "MP01b",
+   "MP02a",
+   "MP02b"
+  ]
+ },
+ "A1-turns-off": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 0,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16,
+  "reader_changed_cases": [],
+  "reply_changed_cases": []
+ },
+ "A2-grammar-off": {
+  "cases": 95,
+  "reader_changed": 10,
+  "graph_changed": 2,
+  "reply_changed": 7,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 14,
+  "reader_changed_cases": [
+   "B11",
+   "B12",
+   "B13",
+   "W02",
+   "T01a",
+   "T01b",
+   "T01c",
+   "MP01a",
+   "MP02b",
+   "MP14a"
+  ],
+  "reply_changed_cases": [
+   "B09",
+   "B12",
+   "T05",
+   "T09a",
+   "T09b",
+   "MP02a",
+   "MP02b"
+  ]
+ },
+ "A3-intent-off": {
+  "cases": 95,
+  "reader_changed": 10,
+  "graph_changed": 2,
+  "reply_changed": 16,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 8,
+  "reader_changed_cases": [
+   "B11",
+   "B12",
+   "B13",
+   "W02",
+   "T01a",
+   "T01b",
+   "T01c",
+   "MP01a",
+   "MP02b",
+   "MP14a"
+  ],
+  "reply_changed_cases": [
+   "B09",
+   "B11",
+   "B12",
+   "B13",
+   "T01a",
+   "T01b",
+   "T01c",
+   "T05",
+   "T09a",
+   "T09b",
+   "MP01a",
+   "MP01b",
+   "MP02a",
+   "MP02b",
+   "MP13a",
+   "MP13b"
+  ]
+ },
+ "A4-worldgraph-off": {
+  "cases": 95,
+  "reader_changed": 1,
+  "graph_changed": 0,
+  "reply_changed": 16,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 15,
+  "reader_changed_cases": [
+   "W12"
+  ],
+  "reply_changed_cases": [
+   "S07",
+   "S09",
+   "S12",
+   "C06",
+   "W12",
+   "T15a",
+   "T15b",
+   "MP10a",
+   "MP10b",
+   "MP11",
+   "MP12a",
+   "MP12b",
+   "MP14a",
+   "MP14b",
+   "MP14c",
+   "MP14d"
+  ]
+ },
+ "A5-peel-off": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 0,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16,
+  "reader_changed_cases": [],
+  "reply_changed_cases": []
+ },
+ "A6-native-vocab-off": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 5,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16,
+  "reader_changed_cases": [],
+  "reply_changed_cases": [
+   "B01",
+   "B02",
+   "B03",
+   "MP07a",
+   "MP07b"
+  ]
+ },
+ "A7-ladder-off": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 7,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 15,
+  "reader_changed_cases": [],
+  "reply_changed_cases": [
+   "B10",
+   "X12",
+   "T02a",
+   "T02b",
+   "MP01a",
+   "MP01b",
+   "MP15"
+  ]
+ },
+ "A8-repair-off": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 17,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16,
+  "reader_changed_cases": [],
+  "reply_changed_cases": [
+   "S01",
+   "S02",
+   "S03",
+   "S06",
+   "S08",
+   "C05",
+   "C07",
+   "C11",
+   "C12",
+   "W01",
+   "T14c",
+   "MP03a",
+   "MP03b",
+   "MP04a",
+   "MP04b",
+   "MP05a",
+   "MP05b"
+  ]
+ },
+ "A9-frame-only-env": {
+  "cases": 95,
+  "reader_changed": 2,
+  "graph_changed": 0,
+  "reply_changed": 7,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 12,
+  "reader_changed_cases": [
+   "T01a",
+   "MP14a"
+  ],
+  "reply_changed_cases": [
+   "B09",
+   "T05",
+   "T09b",
+   "WINA-1",
+   "WINA-2",
+   "WINA-3",
+   "WINA-5"
+  ]
+ }
+}

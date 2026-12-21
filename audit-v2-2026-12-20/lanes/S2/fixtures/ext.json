@@ -1,0 +1,16 @@
+{
+  "schema": "s2-cases/1", "lane": "S2",
+  "note": "data-only extension tests (copy F:/ukaudit/S2). Not decisive cases. Names used exist in seed 1 (Alta, smith, id 7).",
+  "defaults": {"seed": 1, "time": "10:00", "role": "keeper", "profile": "full", "pre": []},
+  "cases": [
+    {"id": "E1-past", "kit": "ext1", "steps": ["I handed Alta the saw."]},
+    {"id": "E1-present", "kit": "ext1", "steps": ["I hand Alta the saw."]},
+    {"id": "E1-3sg", "kit": "ext1", "steps": ["Alta hands me the saw."]},
+    {"id": "E1-neg-ungrammatical", "kit": "ext1-negative", "steps": ["Alta hand me the saw."]},
+    {"id": "E1-control-give", "kit": "ext1-control", "steps": ["I gave Alta the saw."]},
+    {"id": "E4-with-money", "kit": "ext4", "steps": ["I bought flour with three coins."]},
+    {"id": "E4-control-for", "kit": "ext4-control", "steps": ["I bought flour for three coins."]},
+    {"id": "E4-neg-with-person", "kit": "ext4-negative", "steps": ["I bought flour with Alta."]}
+  ],
+  "wina": [], "wina_steps": []
+}

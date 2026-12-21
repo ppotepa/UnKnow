@@ -1,0 +1,108 @@
+## activities
+borrow
+  + /defaults/borrower "debtor"
+  + /defaults/coin "coin"
+  - /defaults/receiver "debtor"
+  - /defaults/theme "coin"
+  ~ /frame "give" => "lend"
+lend
+  + /defaults/coin "coin"
+  - /defaults/giver "moneylender"
+  + /defaults/lender "moneylender"
+  - /defaults/theme "coin"
+  ~ /frame "give" => "lend"
+owe
+  + /defaults/coin "coin"
+  - /defaults/theme "coin"
+  ~ /frame "give" => "owe"
+pay
+  + /defaults/coin "coin"
+  - /defaults/theme "coin"
+  ~ /frame "give" => "pay"
+steal
+  ~ /views [] => ["Steal"]
+## events
+Steal
+  ~ /views [] => ["Steal"]
+## views
+Aid
+  ~ /line 208 => 211
+Bring
+  ~ /line 158 => 159
+Build
+  ~ /line 183 => 186
+Eat
+  ~ /line 206 => 209
+Find
+  ~ /line 156 => 157
+Labour
+  ~ /line 184 => 187
+Lose
+  ~ /line 157 => 158
+Make
+  ~ /line 182 => 185
+Open
+  ~ /line 155 => 156
+Sleep
+  ~ /line 207 => 210
+Store
+  ~ /line 154 => 155
+ADDED Steal {"family": "Handling", "event": "Steal", "roles": {"agent": "handler", "theme": "goods", "source": "holder"}, "line": 154}
+## frames
+bury
+  ~ /line 212 => 240
+celebrate
+  ~ /line 243 => 271
+deliver
+  ~ /line 137 => 165
+eat
+  ~ /line 199 => 227
+fight
+  ~ /line 161 => 189
+guard
+  ~ /line 167 => 195
+heal
+  ~ /line 173 => 201
+help
+  ~ /line 278 => 306
+hire
+  ~ /line 145 => 173
+learn
+  ~ /line 237 => 265
+marry
+  ~ /line 220 => 248
+none
+  ~ /line 285 => 313
+perform
+  ~ /line 255 => 283
+pray
+  ~ /line 193 => 221
+rest
+  ~ /line 206 => 234
+run
+  ~ /line 273 => 301
+see_to
+  ~ /line 267 => 295
+steal
+  ~ /line 229 => 259
+  ~ /rules ["requires unguarded theme", "predicts transfer theme victim thief", "predicts suspected thief"] => ["predicts transfer theme victim thief"]
+teach
+  ~ /line 180 => 208
+tell
+  ~ /line 186 => 214
+travel
+  ~ /line 154 => 182
+write
+  ~ /line 249 => 277
+wrong
+  ~ /line 262 => 290
+ADDED lend {"line": 154, "roles": {"lender": {"types": ["person"], "constraints": []}, "borrower": {"types": ["person"], "constraints": []}, "coin": {"types": ["object"], "constraints": []}}, "rules": ["view lend lender", "view borrow borrower", "requires owns lender coin", "requires consents lender", "predict
+ADDED owe {"line": 138, "roles": {"debtor": {"types": ["person"], "constraints": []}, "coin": {"types": ["object"], "constraints": []}}, "rules": ["predicts owes debtor coin"]}
+ADDED pay {"line": 144, "roles": {"payer": {"types": ["person"], "constraints": []}, "payee": {"types": ["person"], "constraints": []}, "coin": {"types": ["object"], "constraints": []}}, "rules": ["view pay payer", "requires owns payer coin", "predicts transfer coin payer payee", "predicts clears owes payer c
+## inputs
+crates/town/src/ledger.rs 02847b490e9f => d622966ebc6b
+crates/town/src/methods/mod.rs 37fcb138d8cd => e2dfc68d2f36
+crates/town/src/reply.rs 409158cfa51c => f2082b725d95
+languages/en/families.txt 86d483fd1fa6 => 35cc6fc23f49
+world/packs/core/concepts/80-activities.txt 2d4efc38574d => 9ba4b1605404
+world/packs/core/frames.txt 130e787d5b1e => 6d101122e89c

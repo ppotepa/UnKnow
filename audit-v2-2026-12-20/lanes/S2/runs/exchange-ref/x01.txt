@@ -1,0 +1,52 @@
+> /cast keeper
+> Do you want to buy flour?
+Wina: I'd pay 5 coins for flour.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you want to buy flour?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+  choice: construction, Ordinary, graph ask-buyer, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Flour
+  choice_schema: 1
+  turn_graph: ask-buyer
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Flour
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+  worded_text: I'd pay 5 coins for flour.
+  input_fingerprint: 35bd25bb4402e2b5
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-buyer
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Offer Some(Buy)
+  stage.text: I'd pay 5 coins for flour.
+> /parse Do you want to buy flour?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) buy: V
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: to-infinitive-question
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: ask-buyer Goods { action: Bid, item: Some(Flour), count: None } buyer=0..4 goods=5..6 item=5..6

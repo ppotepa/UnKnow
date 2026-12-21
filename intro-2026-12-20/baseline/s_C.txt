@@ -1,0 +1,31 @@
+08:00 goto inn
+08:05 say I am a baker.
+08:08 say I'm a baker.
+08:11 say I am a carpenter.
+08:14 say I'm a smith.
+08:17 say I work as a miller.
+08:20 say I work as a farmer.
+08:23 say I'm a trader.
+08:26 say I am a merchant.
+08:29 say I am a hunter.
+08:32 say I'm a fisherman.
+08:35 say I am a weaver.
+08:38 say I'm a healer.
+08:41 say I'm a cook.
+08:44 say I'm a woodcutter.
+08:47 say I'm a shepherd.
+08:50 say I bake bread.
+08:53 say I make tools.
+08:56 say I sell cloth.
+08:59 say I trade in salt.
+09:02 say I build houses.
+09:05 say I grow wheat.
+09:08 say I catch fish.
+09:11 say I work with wood.
+09:14 say I work at the mill.
+09:17 say I used to be a soldier.
+09:20 say I was a farmer before.
+09:23 say I'm looking for work.
+09:26 say I don't have a job.
+09:29 say I'm a carpenter from the north.
+09:32 say By trade I am a mason.

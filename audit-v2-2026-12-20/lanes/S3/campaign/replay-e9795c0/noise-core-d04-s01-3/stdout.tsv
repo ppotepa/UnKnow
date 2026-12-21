@@ -1,0 +1,632 @@
+hello	1
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Wina Drayley id 27 trade keeper age 47
+info	temperament: openness 94 discipline 72 sociability 42 warmth 45 neuroticism 29 (percent)
+info	character: curiosity 58, patience 92, risk 45, honesty 25, empathy 79, ambition 35, loyalty 35, suspicion 56, independence 54, gossip 58, need for control 29
+info	mood: anxiety 19 irritability 29 suspicion 20 (percent)
+info	home: Drayley house (Home); work: Sarner Goods (Store)
+info	needs: hunger 17 (0 fed, 100 starving)
+info	carries: nothing; coins 37
+info	relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -2 trust 7; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15
+info	beliefs: 195 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 94%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(20)), patient: Person(PersonId(27)), thing: Item(5), place: At(PlaceId(5)), time: Day(7), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(7)), thing: Item(8), place: At(PlaceId(3)), time: Day(40), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(12)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(6)), time: Day(58), mode: Fact } at 57%; Frame { verb: Owe, agent: Person(PersonId(27)), patient: Person(PersonId(14)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	c4ec30862ba436f0
+why	town_hash	88b13ab739da96f5
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Wina	Ask the clerk.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	44
+status	focus	Clerk
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who sells bread?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	choice	direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+why	decision_meaning	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+why	worded_text	Ask the clerk.
+why	input_fingerprint	9d5d900a5544de0b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Clerk given | n3 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Request Some(Ask)
+why	stage.text	Ask the clerk.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	44
+status	focus	Clerk
+done
+info	Who: WH NAME
+info	sells: V
+info	bread: N N
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	44
+status	focus	Clerk
+done
+say	Wina	I thought the clerk might know.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	53
+status	focus	Clerk
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why the clerk?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	choice	construction, Referral { trade: Clerk, matched: true }, graph question-referral, anchor Referral(Clerk), attention 53, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+why	choice_schema	1
+why	turn_graph	question-referral
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Clerk given | n2 En D Thing given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Clerk given | n2 En D Thing given
+why	worded_text	I thought the clerk might know.
+why	input_fingerprint	4ac8dd42bba71920
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	53
+why	focus	Clerk
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	question-referral
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	stage.intention	none
+why	stage.dialogue	Referral { trade: Clerk, matched: true }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I thought the clerk might know.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	53
+status	focus	Clerk
+done
+info	Why: WH NAME
+info	the: DET
+info	clerk: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: question-referral WhyTrade(Clerk) trade=2..3
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	53
+status	focus	Clerk
+done
+say	Wina	Ask the smith.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	44
+status	focus	Smith
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What do you know about iron?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Iron | n4 En asked
+why	choice	construction, Ordinary, graph topic-knowledge, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	topic-knowledge
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+why	decision_meaning	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+why	worded_text	Ask the smith.
+why	input_fingerprint	76ca77753c1a20c6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Smith given | n3 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Smith
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	topic-knowledge
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Iron | n4 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Request Some(Ask)
+why	stage.text	Ask the smith.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	44
+status	focus	Smith
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	know: V
+info	about: PREP
+info	iron: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: topic-knowledge Knowledge(Iron) knower=2..3 topic=5..6 item=5..6
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	44
+status	focus	Smith
+done
+say	Wina	I thought the smith might know.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	48
+status	focus	Smith
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Smith given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	choice	construction, Referral { trade: Smith, matched: true }, graph ask-grounds, anchor Referral(Smith), attention 48, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	ask-grounds
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Smith given | n2 En D Thing given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Smith given | n2 En D Thing given
+why	worded_text	I thought the smith might know.
+why	input_fingerprint	a5bbb52c7292aade
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Smith
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-grounds
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Smith given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	stage.intention	none
+why	stage.dialogue	Referral { trade: Smith, matched: true }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I thought the smith might know.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	48
+status	focus	Smith
+done
+info	Why: WH NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-grounds Why 
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	48
+status	focus	Smith
+done
+say	Wina	Ask the builder.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	39
+status	focus	Builder
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What do you know about wood?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Wood | n4 En asked
+why	choice	construction, Ordinary, graph topic-knowledge, anchor None, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	topic-knowledge
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+why	decision_meaning	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+why	worded_text	Ask the builder.
+why	input_fingerprint	fd3fc7e0bbb0245f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Builder
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	topic-knowledge
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 Ev Be theme:n3 quality:n4 | n3 En D Wood | n4 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Request Some(Ask)
+why	stage.text	Ask the builder.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	39
+status	focus	Builder
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	know: V
+info	about: PREP
+info	wood: N N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: topic-knowledge Knowledge(Wood) knower=2..3 topic=5..6 item=5..6
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	39
+status	focus	Builder
+done
+say	Wina	I thought the builder might know.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	42
+status	focus	Builder
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why the builder?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Carpenter given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	choice	construction, Referral { trade: Builder, matched: true }, graph question-referral, anchor Referral(Builder), attention 42, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Carpenter
+why	choice_schema	1
+why	turn_graph	question-referral
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Carpenter
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Carpenter given | n2 En D Thing given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Know agent:n1 topic:n2 m:may | n1 En D Carpenter given | n2 En D Thing given
+why	worded_text	I thought the builder might know.
+why	input_fingerprint	0a2d0858067ee3e1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Builder
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	question-referral
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Carpenter given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+why	stage.intention	none
+why	stage.dialogue	Referral { trade: Builder, matched: true }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I thought the builder might know.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	42
+status	focus	Builder
+done
+info	Why: WH NAME
+info	the: DET
+info	builder: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: question-referral WhyTrade(Builder) trade=2..3
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	open
+status	listening	42
+status	focus	Builder
+done
+say	Wina	Ask the builder.
+say	Wina	I should get back to work.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where should I ask for wood?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 place:n3 topic:n4 | n1 En speaker | n2 En unknown | n3 En asked | n4 En D Wood
+why	choice	direct, Ordinary, graph -, anchor None, attention 36, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 place:n3 topic:n4 | n1 En speaker | n2 En unknown | n3 En asked | n4 En D Wood
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 place:n3 topic:n4 | n1 En speaker | n2 En unknown | n3 En asked | n4 En D Wood
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+why	worded_text	Ask the builder.
+why	input_fingerprint	54984f41851a4812
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Carpenter given | n3 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 place:n3 topic:n4 | n1 En speaker | n2 En unknown | n3 En asked | n4 En D Wood
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Request Some(Ask)
+why	stage.text	Ask the builder.
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	should: MOD
+info	I: PRON
+info	ask: V
+info	for: PREP
+info	wood: N N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Who), confidence 74
+why	heard_text	Who was the person u mentioned for bread?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Person given | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 40, gap Some(Trouble { kind: Unexpected { span: (21, 30), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME", "V(ing)"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Person given | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En D Person given | n2 En asked
+why	families	unobserved
+why	earlier	none
+why	unknown	u mentioned
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	ac22edf5deb87eda
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	was: COP
+info	the: DET
+info	person: N
+info	u: 
+info	mentioned: V V
+info	for: PREP
+info	bread: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220016
+why	world_hash	c4ec30862ba436f0
+why	town_hash	07b581b46fd8c290
+status	seed	1
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Wina Drayley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

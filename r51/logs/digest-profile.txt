@@ -1,0 +1,14 @@
+### slow_full_is_pinned_deterministic_and_the_books_balance
+thread 'slow_full_is_pinned_deterministic_and_the_books_balance' (48508) panicked at crates\golden\src\lib.rs:84:5:
+golden/profile-full.txt differs:
+line 2:
+  expected: seed 1 hash b06632a01530905d lines 987 hungry-median 0
+  actual:   seed 1 hash 8836416b854b3469 lines 999 hungry-median 0
+line 3:
+  expected: seed 2 hash 0a998d8b9bccf0d9 lines 996 hungry-median 0
+  actual:   seed 2 hash 6dc985de6de3b060 lines 999 hungry-median 0
+line 4:
+  expected: seed 3 hash 02aa06e82fcf5b40 lines 979 hungry-median 0
+  actual:   seed 3 hash 63df389286d29844 lines 979 hungry-median 0
+run with UPDATE_GOLDEN=1 to re-record
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,0 +1,215 @@
+diff --git a/crates/town/src/memory.rs b/crates/town/src/memory.rs
+index e35e737a..22fa2122 100644
+--- a/crates/town/src/memory.rs
++++ b/crates/town/src/memory.rs
+@@ -124,6 +124,8 @@ const LINE_TAG: &str = "UK-MEM-1";
+ const LINE_TAG_2: &str = "UK-MEM-2";
+ /// The mark of the first version of the file format.
+ const FILE_TAG: &str = "UK-MEMFILE-1";
++/// The mark of a line after the records of a file: the minute of the topic of a talk (`UK-MEMTOPIC-1|fp|HH:MM`).
++const TOPIC_TAG: &str = "UK-MEMTOPIC-1";
+ /// Where a sight outdoors is placed in a key.
+ const OUTDOORS: u32 = 0xFFFF_FFFF;
+ 
+@@ -278,6 +280,9 @@ pub struct When {
+ #[derive(Clone, Debug, Default)]
+ pub struct Memory {
+     by: BTreeMap<u32, BTreeMap<u64, Mem>>,
++    /// The minute of the topic a talk record holds, only where it differs from `last` (a later talk had no topic):
++    /// `(holder, fingerprint) -> minute`. Saved with the records and hashed, only when there is one.
++    topic_at: BTreeMap<u32, BTreeMap<u64, u16>>,
+     /// Who is in whose sight in this pass of the sight and in the one before: `(holder, other)`.
+     seen_now: BTreeSet<(u32, u32)>,
+     seen_before: BTreeSet<(u32, u32)>,
+@@ -339,6 +344,9 @@ impl Memory {
+             out.push_str(&m.line());
+             out.push('\n');
+         }
++        for (fp, minute) in self.topic_at.get(&who.0).into_iter().flatten() {
++            out.push_str(&format!("{TOPIC_TAG}|{fp:016x}|{}\n", hhmm(*minute)));
++        }
+         out
+     }
+ 
+@@ -351,11 +359,22 @@ impl Memory {
+         }
+         let who = PersonId(head[1].parse().map_err(|_| format!("bad id {:?}", head[1]))?);
+         let mut mine = BTreeMap::new();
++        let mut topics = BTreeMap::new();
+         for (n, line) in lines.enumerate().filter(|(_, l)| !l.trim().is_empty()) {
++            if let Some(rest) = line.trim_end().strip_prefix(TOPIC_TAG).and_then(|r| r.strip_prefix('|')) {
++                let (fp, minute) = rest.split_once('|').ok_or_else(|| format!("line {}: bad topic minute", n + 2))?;
++                let fp = u64::from_str_radix(fp, 16).map_err(|_| format!("line {}: bad fingerprint {fp:?}", n + 2))?;
++                topics.insert(fp, minute_of(minute).map_err(|e| format!("line {}: {e}", n + 2))?);
++                continue;
++            }
+             let m = Mem::parse_line(line).map_err(|e| format!("line {}: {e}", n + 2))?;
+             mine.insert(m.fp, m);
+         }
++        if let Some(fp) = topics.keys().find(|fp| mine.get(*fp).map_or(true, |m| m.kind != Kind::Talk)) {
++            return Err(format!("topic minute of no talk {fp:016x}"));
++        }
+         self.by.insert(who.0, mine);
++        self.topic_at.insert(who.0, topics);
+         Ok(who)
+     }
+ 
+@@ -373,6 +392,16 @@ impl Memory {
+                 }
+             }
+         }
++        // Only a talk whose topic is older than its last minute adds anything, so a memory without one hashes as before.
++        let held: usize = self.topic_at.values().map(BTreeMap::len).sum();
++        if held > 0 {
++            h.u64(held as u64);
++            for (who, minutes) in &self.topic_at {
++                for (fp, minute) in minutes {
++                    h.u32(*who).u64(*fp).u16(*minute);
++                }
++            }
++        }
+     }
+ }
+ 
+diff --git a/crates/town/src/memory/notes.rs b/crates/town/src/memory/notes.rs
+index 79001c0d..d7ade101 100644
+--- a/crates/town/src/memory/notes.rs
++++ b/crates/town/src/memory/notes.rs
+@@ -103,18 +103,30 @@ impl Memory {
+                 mine.insert(m.fp, m);
+             }
+             Some(e) => {
+-                let was = e.last;
++                // The minute of the topic held, before this record (`last` unless a later talk had none).
++                let held_at = self.topic_at.get(&who.0).and_then(|t| t.get(&e.fp)).copied().unwrap_or(e.last);
++                e.first = e.first.min(m.first);
+                 e.last = e.last.max(m.last);
+                 e.n = e.n.saturating_add(m.n);
+                 e.clarity = e.clarity.max(m.clarity);
+                 match e.kind {
+                     Kind::Trade => e.msg = trade_sum(&e.msg, &m.msg),
+-                    // A talk takes a newer topic, never an older one delivered late: a topic from an earlier minute does
+-                    // not replace one from a later minute (a tie goes to the one noted last, as always). A line without
+-                    // a topic keeps the topic already held. The record keeps no minute for its topic alone, so `was` is the newest
+-                    // minute of any talk with the person: a topic older than a later bare talk is also kept out
+-                    // (a limit, not a change of format).
+-                    Kind::Talk if !has_topic(&e.msg) || (has_topic(&m.msg) && m.last >= was) => e.msg = m.msg,
++                    // A talk keeps the topic of its latest minute that has one, in whatever order the lines come (a tie
++                    // goes to the one noted last). A line without a topic keeps the topic already held. The minute of the
++                    // topic is kept apart from `last` only while they differ.
++                    Kind::Talk => {
++                        let took = has_topic(&m.msg) && (!has_topic(&e.msg) || m.last >= held_at);
++                        let topic_at = if took { m.last } else { held_at };
++                        if took || !has_topic(&e.msg) {
++                            e.msg = m.msg;
++                        }
++                        let minutes = self.topic_at.entry(who.0).or_default();
++                        if has_topic(&e.msg) && topic_at != e.last {
++                            minutes.insert(e.fp, topic_at);
++                        } else {
++                            minutes.remove(&e.fp);
++                        }
++                    }
+                     Kind::Move => e.msg = m.msg,
+                     Kind::Decision => {
+                         e.msg = m.msg;
+@@ -188,6 +200,9 @@ impl Memory {
+             }
+             for fp in old {
+                 mine.remove(&fp);
++                if let Some(minutes) = self.topic_at.get_mut(&who.0) {
++                    minutes.remove(&fp);
++                }
+             }
+         }
+         made
+diff --git a/crates/town/src/memory/tests.rs b/crates/town/src/memory/tests.rs
+index 2f8da29f..fa1788ed 100644
+--- a/crates/town/src/memory/tests.rs
++++ b/crates/town/src/memory/tests.rs
+@@ -317,3 +317,85 @@ fn a_request_heard_is_something_asked() {
+ fn heard_topic() -> Message {
+     Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Apple").unwrap()
+ }
++
++/// The three talks of one day with one person: Apple at 600, no topic at 620, Bread at 610.
++fn three_talks(p: &Profile) -> [Mem; 3] {
++    let (a, b) = (PersonId(3), PersonId(5));
++    [
++        talk(a, b, Some(Topic::Thing("Apple")), at(4, 600), p).unwrap(),
++        talk(a, b, None, at(4, 620), p).unwrap(),
++        talk(a, b, Some(Topic::Thing("Bread")), at(4, 610), p).unwrap(),
++    ]
++}
++
++fn noted(order: &[&Mem]) -> Memory {
++    let mut mem = Memory::new();
++    for m in order {
++        mem.note(PersonId(3), (*m).clone());
++    }
++    mem
++}
++
++fn hash_of(mem: &Memory) -> u64 {
++    let mut h = Hash64::new();
++    mem.hash_into(&mut h);
++    h.finish()
++}
++
++#[test]
++fn a_talk_is_the_same_record_in_all_six_orders_of_three_lines() {
++    let p = profile();
++    let t = three_talks(&p);
++    let orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
++    let mut first: Option<(Mem, u64)> = None;
++    for o in orders {
++        let mem = noted(&[&t[o[0]], &t[o[1]], &t[o[2]]]);
++        let rec = mem.of(PersonId(3));
++        assert_eq!(rec.len(), 1, "{o:?}");
++        let rec = rec[0];
++        assert!(rec.msg.spell().contains("D Bread"), "{o:?}: {}", rec.msg.spell());
++        assert_eq!((rec.first, rec.last, rec.n), (600, 620, 3), "{o:?}");
++        assert_eq!((rec.day, rec.kind, rec.ev), (4, Kind::Talk, Ev::Did), "{o:?}");
++        let key = (rec.clone(), hash_of(&mem));
++        assert_eq!(*first.get_or_insert(key.clone()), key, "{o:?}: the whole record and the hash do not depend on the order");
++    }
++}
++
++#[test]
++fn a_talk_with_a_topic_older_than_a_bare_one_survives_a_save_and_a_reload() {
++    let p = profile();
++    let t = three_talks(&p);
++    // Apple at 600, then a bare talk at 620: the topic's minute differs from `last` and must be saved.
++    let two = noted(&[&t[0], &t[1]]);
++    let text = two.file(PersonId(3), "x", 4);
++    let mut loaded = Memory::new();
++    assert_eq!(loaded.load(&text), Ok(PersonId(3)));
++    assert_eq!(hash_of(&loaded), hash_of(&two));
++    assert_eq!(loaded.file(PersonId(3), "x", 4), text);
++    // The third line, noted after the reload, gives what the three give without one.
++    loaded.note(PersonId(3), t[2].clone());
++    let direct = noted(&[&t[0], &t[1], &t[2]]);
++    assert_eq!(loaded.of(PersonId(3)), direct.of(PersonId(3)));
++    assert_eq!(hash_of(&loaded), hash_of(&direct));
++    assert!(loaded.of(PersonId(3))[0].msg.spell().contains("D Bread"));
++    // A file with a topic minute of no talk is refused whole.
++    let bad = format!("{text}UK-MEMTOPIC-1|{:016x}|00:01\n", 12345u64);
++    assert!(Memory::new().load(&bad).is_err());
++    // Without a later bare talk nothing extra is written or hashed.
++    let plain = noted(&[&t[0], &t[2]]);
++    assert!(!plain.file(PersonId(3), "x", 4).contains("UK-MEMTOPIC"));
++}
++
++#[test]
++fn the_two_directions_of_a_trade_stay_two_records_in_any_order() {
++    let (a, b, p) = (PersonId(3), PersonId(5), profile());
++    let sold = trade(a, b, true, "Bread", 2, 4, at(4, 600), &p).unwrap();
++    let bought = trade(a, b, false, "Bread", 1, 2, at(4, 610), &p).unwrap();
++    for order in [[&sold, &bought], [&bought, &sold]] {
++        let mem = noted(&order);
++        let recs = mem.of(a);
++        assert_eq!(recs.len(), 2);
++        assert!(recs.iter().any(|r| r.ev == Ev::Did) && recs.iter().any(|r| r.ev == Ev::Got));
++        assert!(recs.iter().all(|r| r.n == 1));
++    }
++}

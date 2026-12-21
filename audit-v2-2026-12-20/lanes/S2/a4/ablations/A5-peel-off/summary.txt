@@ -1,0 +1,14 @@
+{
+ "ablation": "A5-peel-off",
+ "source": "town features.rs:60 only; no read of organic.peel found (reply.rs:206 is a comment); not wired",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 0,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16
+ },
+ "reader_changed_cases": [],
+ "reply_changed_cases": []
+}

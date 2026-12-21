@@ -1,0 +1,91 @@
+line	intent	pattern	option	match
+199	intent job always	what do you do [for a living|for work|for money|here|then]	here	exact
+199	intent job always	what do you do [for a living|for work|for money|here|then]	then	exact
+222	intent name always	(can|could|would|will) you [please] (tell|give) me your name	please	exact
+268	intent wellbeing always	how are you [today|doing|feeling|then|now]	today	exact
+268	intent wellbeing always	how are you [today|doing|feeling|then|now]	then	exact
+268	intent wellbeing always	how are you [today|doing|feeling|then|now]	now	exact
+356	intent time always	what time is it [now|please|right now]	now	exact
+356	intent time always	what time is it [now|please|right now]	please	exact
+356	intent time always	what time is it [now|please|right now]	right now	exact
+357	intent time always	what is the time [now|please|right now]	now	exact
+357	intent time always	what is the time [now|please|right now]	please	exact
+357	intent time always	what is the time [now|please|right now]	right now	exact
+378	intent date	what day (is it|is today) [today]	today	exact
+379	intent date	what (is|was) the date [today]	today	exact
+382	intent date	which day is it [today]	today	exact
+460	intent stock-what always	what have you got [for sale|to sell|here]	here	exact
+461	intent stock-what always	what do you have [for sale|to sell|here]	here	exact
+462	intent stock-what always	what can i buy [here|from you]	here	exact
+464	intent stock-what always	what is for sale [here]	here	exact
+519	intent thanks	thank you [so|very|ever so] much [indeed|again]	again	exact
+520	intent thanks	thank you [again|friend|mate|kindly]	again	exact
+520	intent thanks	thank you [again|friend|mate|kindly]	friend	exact
+520	intent thanks	thank you [again|friend|mate|kindly]	mate	exact
+522	intent thanks	thanks [a lot|so much|very much|a bunch|a ton|again|mate|friend|buddy|pal]	again	exact
+522	intent thanks	thanks [a lot|so much|very much|a bunch|a ton|again|mate|friend|buddy|pal]	mate	exact
+522	intent thanks	thanks [a lot|so much|very much|a bunch|a ton|again|mate|friend|buddy|pal]	friend	exact
+528	intent thanks	cheers [mate|friend]	mate	exact
+528	intent thanks	cheers [mate|friend]	friend	exact
+542	intent sorry	sorry [about that|for that|for it|mate|friend|my bad]	mate	exact
+542	intent sorry	sorry [about that|for that|for it|mate|friend|my bad]	friend	exact
+546	intent sorry	[please] forgive me	please	exact
+558	intent farewell	bye [bye|now|then|for now|everyone|friend|mate|all]	now	exact
+558	intent farewell	bye [bye|now|then|for now|everyone|friend|mate|all]	then	exact
+558	intent farewell	bye [bye|now|then|for now|everyone|friend|mate|all]	for now	exact
+558	intent farewell	bye [bye|now|then|for now|everyone|friend|mate|all]	friend	exact
+558	intent farewell	bye [bye|now|then|for now|everyone|friend|mate|all]	mate	exact
+559	intent farewell	(goodbye|farewell|cheerio|adieu|ciao) [then|now|friend|for now|and thanks]	then	exact
+559	intent farewell	(goodbye|farewell|cheerio|adieu|ciao) [then|now|friend|for now|and thanks]	now	exact
+559	intent farewell	(goodbye|farewell|cheerio|adieu|ciao) [then|now|friend|for now|and thanks]	friend	exact
+559	intent farewell	(goodbye|farewell|cheerio|adieu|ciao) [then|now|friend|for now|and thanks]	for now	exact
+560	intent farewell	see (you|ya|u) [later|soon|around|tomorrow|then|next time|again|in a bit|in a while]	then	exact
+560	intent farewell	see (you|ya|u) [later|soon|around|tomorrow|then|next time|again|in a bit|in a while]	again	exact
+590	intent leave-me always	[please|just] leave me (alone|be|in peace)	please	exact
+597	intent escort always	follow me [please]	please	exact
+678	intent who-runs always	who is in charge [here]	here	exact
+709	intent greeting always	(hello|hi|hey|hullo|howdy|greetings|salutations|hail|yo|sup|ahoy|hiya|heya) [there|friend|everyone|all|mate|stranger|you|again]	friend	exact
+709	intent greeting always	(hello|hi|hey|hullo|howdy|greetings|salutations|hail|yo|sup|ahoy|hiya|heya) [there|friend|everyone|all|mate|stranger|you|again]	mate	exact
+709	intent greeting always	(hello|hi|hey|hullo|howdy|greetings|salutations|hail|yo|sup|ahoy|hiya|heya) [there|friend|everyone|all|mate|stranger|you|again]	again	exact
+711	intent greeting always	(good|top of the|fine) (morning|afternoon|evening|day) [to you|friend|everyone|all|there|sir|madam|miss]	friend	exact
+712	intent greeting always	(morning|evening|afternoon) [friend|all|everyone|there|to you]	friend	exact
+714	intent greeting always	well hello [there|again]	again	exact
+715	intent greeting always	good to see you [again]	again	exact
+765	intent news	what (happened|has happened) [here|lately|recently|today|in town]	here	exact
+765	intent news	what (happened|has happened) [here|lately|recently|today|in town]	lately	exact
+765	intent news	what (happened|has happened) [here|lately|recently|today|in town]	today	exact
+766	intent news	what has been (happening|going on) [here|lately|recently|in town]	here	exact
+766	intent news	what has been (happening|going on) [here|lately|recently|in town]	lately	exact
+767	intent news	any (word|gossip) [here|around here|lately|today|from town]	here	exact
+767	intent news	any (word|gossip) [here|around here|lately|today|from town]	around here	exact
+767	intent news	any (word|gossip) [here|around here|lately|today|from town]	lately	exact
+767	intent news	any (word|gossip) [here|around here|lately|today|from town]	today	exact
+770	intent news	(what is|whats) the (news|latest|word) [around here|in town|today]	around here	exact
+770	intent news	(what is|whats) the (news|latest|word) [around here|in town|today]	today	exact
+783	intent news-now always	(did you|have you) (hear|heard) anything [new|lately|interesting]	lately	exact
+784	intent news-now always	heard anything [new|lately|interesting]	lately	exact
+786	intent news-now always	is anything (going on|new) [here|in town|around here]	here	exact
+786	intent news-now always	is anything (going on|new) [here|in town|around here]	around here	exact
+787	intent news-now always	is something (going on) [here|in town|around here]	here	exact
+787	intent news-now always	is something (going on) [here|in town|around here]	around here	exact
+788	intent news-now always	any (news|word|gossip) [here|around here|lately|today|from town]	here	exact
+788	intent news-now always	any (news|word|gossip) [here|around here|lately|today|from town]	around here	exact
+788	intent news-now always	any (news|word|gossip) [here|around here|lately|today|from town]	lately	exact
+788	intent news-now always	any (news|word|gossip) [here|around here|lately|today|from town]	today	exact
+789	intent news-now always	did anything (happen|happened) [today|lately|here|in town]	today	exact
+789	intent news-now always	did anything (happen|happened) [today|lately|here|in town]	lately	exact
+789	intent news-now always	did anything (happen|happened) [today|lately|here|in town]	here	exact
+815	intent jobs-here always	(do you have|have you|have you got|got|is there|are there) (any|some) (work|jobs|job|tasks) [for me|here|going]	here	exact
+901	intent self-hungry always	i have not eaten [a thing|anything|all day|today]	today	exact
+909	intent self-lost always	i (am|feel|am so|am really|am totally|am quite) lost [in|around|here in] [this|the] [town|village|place|here]	here in	contains
+909	intent self-lost always	i (am|feel|am so|am really|am totally|am quite) lost [in|around|here in] [this|the] [town|village|place|here]	here	exact
+911	intent self-lost always	i (do not|cannot) find my way [around] [here]	here	exact
+912	intent self-lost always	i do not know (where i am|my way around|my way about) [here]	here	exact
+945	intent self-new always	i (am|feel|am so|am quite|am rather) (new|a newcomer|a stranger|a stranger here|a stranger in town) [here|in town|in this town|in the town|in this village|around here|to this town|to town]	here	exact
+945	intent self-new always	i (am|feel|am so|am quite|am rather) (new|a newcomer|a stranger|a stranger here|a stranger in town) [here|in town|in this town|in the town|in this village|around here|to this town|to town]	around here	exact
+946	intent self-new always	i (just|only just|have just|have only just) (arrived|got here|came) [here|in town|today]	here	exact
+946	intent self-new always	i (just|only just|have just|have only just) (arrived|got here|came) [here|in town|today]	today	exact
+947	intent self-new always	i know (no one|nobody|not a soul) [here|in town|around here]	here	exact
+947	intent self-new always	i know (no one|nobody|not a soul) [here|in town|around here]	around here	exact
+949	intent self-new always	i (do not|did not) know (anyone|anybody|a soul|many people|a single person) [here|in town|around here|in this town]	here	exact
+949	intent self-new always	i (do not|did not) know (anyone|anybody|a soul|many people|a single person) [here|in town|around here|in this town]	around here	exact

@@ -1,0 +1,25 @@
+{
+ "ablation": "A9-frame-only-env",
+ "source": "lingua speech.rs:29 (UKNOWN_FRAME_ONLY, not a switch)",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 2,
+  "graph_changed": 0,
+  "reply_changed": 7,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 12
+ },
+ "reader_changed_cases": [
+  "T01a",
+  "MP14a"
+ ],
+ "reply_changed_cases": [
+  "B09",
+  "T05",
+  "T09b",
+  "WINA-1",
+  "WINA-2",
+  "WINA-3",
+  "WINA-5"
+ ]
+}

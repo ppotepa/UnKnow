@@ -1,0 +1,11 @@
+diff -ru F:/ukaudit/pristine/world/packs/core/en/words.txt F:/ukaudit/S2/world/packs/core/en/words.txt
+--- F:/ukaudit/pristine/world/packs/core/en/words.txt	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S2/world/packs/core/en/words.txt	2026-12-20 10:28:55.301567500 +0100
+@@ -667,6 +667,7 @@
+ v   dig (dug) [double] = dig
+ v   buy (bought) = buy
+ v   sell (sold) = sell
++v   vend (vended) = sell
+ v   barter = barter
+ v   haggle = haggle
+ v   pay (paid) = pay

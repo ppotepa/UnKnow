@@ -1,0 +1,198 @@
+diff --git a/crates/grammar/src/chart.rs b/crates/grammar/src/chart.rs
+index 8b830c21..22d140b6 100644
+--- a/crates/grammar/src/chart.rs
++++ b/crates/grammar/src/chart.rs
+@@ -53,7 +53,7 @@ enum Kid {
+ enum Memo {
+     Unset,
+     Busy,
+-    Done(Option<(u32, Vec<Kid>)>),
++    Done(Option<(u64, Vec<Kid>)>),
+ }
+ 
+ /// The chart of one parse: the sets (one per token position, the last one after the last token), an
+@@ -268,7 +268,7 @@ impl<'g> Chart<'g> {
+ 
+     /// The least penalty of item `i` of set `k` and the steps of its best way (one step per dot).
+     /// An item that is being computed gives no way, so a cycle cannot loop.
+-    fn best(&mut self, k: usize, i: usize) -> Option<(u32, Vec<Kid>)> {
++    fn best(&mut self, k: usize, i: usize) -> Option<(u64, Vec<Kid>)> {
+         match &self.memo[k][i] {
+             Memo::Done(r) => return r.clone(),
+             Memo::Busy => return None,
+@@ -279,7 +279,7 @@ impl<'g> Chart<'g> {
+             Some((0, Vec::new()))
+         } else {
+             self.memo[k][i] = Memo::Busy;
+-            let mut best: Option<(u32, Vec<Kid>)> = None;
++            let mut best: Option<(u64, Vec<Kid>)> = None;
+             for way in &item.ways {
+                 let prev = match way.prev {
+                     Some((pk, pi)) => self.best(pk, pi),
+@@ -289,13 +289,14 @@ impl<'g> Chart<'g> {
+                     continue;
+                 };
+                 let kid_penalty = match way.kid {
+-                    Kid::Tok { penalty, .. } => penalty,
++                    Kid::Tok { penalty, .. } => u64::from(penalty),
+                     Kid::Done { set, idx } => match self.best(set, idx) {
+                         Some((penalty, _)) => penalty,
+                         None => continue,
+                     },
+                 };
+-                let total = prev_penalty + kid_penalty;
++                // Sums are u64: a construction penalty of up to u32::MAX plus the words cannot wrap or panic.
++                let total = prev_penalty.saturating_add(kid_penalty);
+                 kids.push(way.kid);
+                 if best.as_ref().is_none_or(|(b, _)| total < *b) {
+                     best = Some((total, kids));
+diff --git a/crates/grammar/src/chart/alternatives.rs b/crates/grammar/src/chart/alternatives.rs
+index 10e6597d..a390f433 100644
+--- a/crates/grammar/src/chart/alternatives.rs
++++ b/crates/grammar/src/chart/alternatives.rs
+@@ -19,22 +19,31 @@ struct Derivations {
+     incomplete: bool,
+ }
+ 
++/// A cost as the u32 of `Parse::penalty`: the cost itself, or `u32::MAX` when it does not fit.
++fn shown(cost: u64) -> u32 {
++    u32::try_from(cost).unwrap_or(u32::MAX)
++}
++
+ impl<'g> Chart<'g> {
+     /// One parse per construction: its complete `Line` item of least penalty (the first on a tie).
+     pub(super) fn parses(&mut self) -> Vec<Parse> {
+         let n = self.tokens.len();
+         let mut pars = Vec::new();
+-        for (ci, penalty, roots) in self.best_roots() {
+-            pars.push(Parse { construction: ci, penalty, tree: self.tree(n, roots[0], ci, &mut std::iter::empty()) });
++        // Ranked by the full sum, then shown as the u32 of `Parse::penalty` (u32::MAX when it does not fit).
++        let mut roots = self.best_roots();
++        roots.sort_by_key(|(ci, penalty, _)| (*penalty, *ci));
++        for (ci, penalty, roots) in roots {
++            pars.push(Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, roots[0], ci, &mut std::iter::empty()) });
+         }
+-        pars.sort_by_key(|p| (p.penalty, p.construction));
+         pars
+     }
+ 
+-    fn best_roots(&mut self) -> Vec<(usize, u32, Vec<usize>)> {
++    /// The least cost of each construction that has a complete parse, with its roots. The cost is a u64: the words'
++    /// sum and the construction's penalty (up to u32::MAX each) cannot overflow it.
++    fn best_roots(&mut self) -> Vec<(usize, u64, Vec<usize>)> {
+         let g = self.g;
+         let n = self.tokens.len();
+-        let mut best_of: Vec<Option<(u32, Vec<usize>)>> = vec![None; g.constructions.len()];
++        let mut best_of: Vec<Option<(u64, Vec<usize>)>> = vec![None; g.constructions.len()];
+         for i in 0..self.sets[n].len() {
+             let (p, d, o) = {
+                 let it = &self.sets[n][i];
+@@ -57,7 +66,7 @@ impl<'g> Chart<'g> {
+         }
+         best_of.into_iter().enumerate().filter_map(|(ci, slot)| {
+             let (penalty, roots) = slot?;
+-            Some((ci, penalty + g.constructions[ci].penalty, roots))
++            Some((ci, penalty.saturating_add(u64::from(g.constructions[ci].penalty)), roots))
+         }).collect()
+     }
+ 
+@@ -71,7 +80,7 @@ impl<'g> Chart<'g> {
+             for idx in items {
+                 for path in self.derivations(n, idx, &mut search) {
+                     let mut steps = std::iter::once(path.steps).chain(path.nested);
+-                    let parse = Parse { construction: ci, penalty, tree: self.tree(n, idx, ci, &mut steps) };
++                    let parse = Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, idx, ci, &mut steps) };
+                     if result.parses.contains(&parse) { continue; }
+                     if result.parses.len() == MAX_PARSE_ALTERNATIVES {
+                         result.incomplete = true;
+@@ -104,10 +113,10 @@ impl<'g> Chart<'g> {
+         'ways: for way in &item.ways {
+             let prefix_cost = way.prev.map_or(Some(0), |(s, i)| cost(s, i));
+             let child_cost = match way.kid {
+-                Kid::Tok { penalty, .. } => Some(penalty),
++                Kid::Tok { penalty, .. } => Some(u64::from(penalty)),
+                 Kid::Done { set, idx } => cost(set, idx),
+             };
+-            if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix + child != best) {
++            if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix.saturating_add(child) != best) {
+                 continue;
+             }
+             let prefixes = way.prev.map_or_else(|| vec![Derivation::default()], |(s, i)| self.derivations(s, i, search));
+diff --git a/crates/grammar/src/spec.rs b/crates/grammar/src/spec.rs
+index b54f99b6..ee7262b9 100644
+--- a/crates/grammar/src/spec.rs
++++ b/crates/grammar/src/spec.rs
+@@ -79,6 +79,7 @@ struct RawConstruction {
+     seq: String,
+     means: String,
+     level: String,
++    /// Up to `u32::MAX`. The chart adds it to the cost of the words in a `u64` (`chart/alternatives.rs`), so no sum wraps.
+     penalty: u32,
+     examples: Vec<String>,
+     other: Vec<(String, String)>,
+diff --git a/crates/grammar/src/tests/search.rs b/crates/grammar/src/tests/search.rs
+index 2a7029de..9dd51caf 100644
+--- a/crates/grammar/src/tests/search.rs
++++ b/crates/grammar/src/tests/search.rs
+@@ -1,6 +1,7 @@
+ //! Tests of the parse: penalties, ties, trees, open slots and determinism.
+ 
+ use super::*;
++use crate::Parse;
+ 
+ #[test]
+ fn nested_parse_keeps_the_cheapest_of_nine_lexical_readings() {
+@@ -328,3 +329,53 @@ fn the_same_tokens_give_the_same_outcome_twice() {
+     ];
+     assert_eq!(g.parse(&toks), g.parse(&toks));
+ }
++
++/// Three constructions of one shape, `seq N` and `means none`, whose penalties are the extremes of a u32. The one token
++/// costs 1. The sums are 4294967296 (= 2^32), 4294967295 (= u32::MAX exactly) and 1: no sum wraps, and they rank in that
++/// order reversed.
++fn extreme_penalties() -> (Grammar, [Token; 1]) {
++    let grammar = compile(&text(&[
++        "classes N",
++        "construction heavy",
++        "  seq N",
++        "  means none",
++        "  penalty 4294967295",
++        "construction edge",
++        "  seq N",
++        "  means none",
++        "  penalty 4294967294",
++        "construction light",
++        "  seq N",
++        "  means none",
++    ]));
++    let token = Token { text: "x".into(), lex: vec![lex(&grammar, "N", &[], 1)] };
++    (grammar, [token])
++}
++
++#[test]
++fn a_construction_penalty_of_u32_max_cannot_wrap_and_rank_before_a_cheap_one() {
++    let (grammar, tokens) = extreme_penalties();
++    let shown = |parses: &[Parse]| parses.iter().map(|p| (p.construction, p.penalty)).collect::<Vec<_>>();
++    // light (2) costs 1, edge (1) exactly u32::MAX, heavy (0) 2^32 which `Parse::penalty` shows as u32::MAX.
++    let first_only = grammar.parse(&tokens).parses;
++    assert_eq!(shown(&first_only), [(2, 1), (1, u32::MAX), (0, u32::MAX)]);
++    let all = grammar.parse_alternatives(&tokens);
++    assert!(!all.incomplete);
++    assert_eq!(shown(&all.parses), [(2, 1), (1, u32::MAX), (0, u32::MAX)], "parse_alternatives ranks the same way");
++}
++
++#[test]
++fn the_exact_sum_u32_max_is_kept_and_two_of_equal_shown_cost_are_ranked_by_the_true_sum() {
++    let (grammar, tokens) = extreme_penalties();
++    let costs = grammar.parse(&tokens).parses;
++    // `edge` shows u32::MAX with no clamp; `heavy` shows the same number but costs one more, so it comes after it
++    // whatever their order in the grammar (heavy is declared first).
++    let position = |construction| costs.iter().position(|p| p.construction == construction).unwrap();
++    assert_eq!(costs[position(1)].penalty, u32::MAX);
++    assert!(position(1) < position(0), "{costs:?}");
++    // Valid data keeps its old rule: equal costs are ordered by construction number.
++    let tie = compile(&text(&["classes N", "construction b", "  seq N", "  means none", "construction a", "  seq N", "  means none"]));
++    let token = [Token { text: "x".into(), lex: vec![lex(&tie, "N", &[], 3)] }];
++    let order: Vec<_> = tie.parse(&token).parses.iter().map(|p| (p.construction, p.penalty)).collect();
++    assert_eq!(order, [(0, 3), (1, 3)]);
++}

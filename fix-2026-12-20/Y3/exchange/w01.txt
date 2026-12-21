@@ -1,0 +1,154 @@
+> /cast keeper
+> Hi.
+Wina: Hello.
+> /why
+  read: Greet, confidence 80
+  heard_text: Hi.
+  reader: turn
+  chosen: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph greet, anchor None, attention 44, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: greet
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Hello.
+  input_fingerprint: 852f9dd161496ccd
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: greet
+  stage.message: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Greet None
+  stage.text: Hello.
+  chosen_moves: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Hi.
+  (info) Hi: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: greeting Courtesy(Greet) opening=0..1
+> My name is Ada and I am 30.
+Wina: What do you mean, ada?
+> /why
+  read: Assert, confidence 74
+  heard_text: My name is Ada and I am 30.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En unknown | n4 Ev Have agent:n5 theme:n6 | n5 En speaker | n6 En D Name of:n5
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap Some(Trouble { kind: Unexpected { span: (21, 23), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En speaker | n3 En unknown | n4 Ev Have agent:n5 theme:n6 | n5 En speaker | n6 En D Name of:n5
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada
+  families: not-asked
+  earlier: none
+  unknown: Ada
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, ada?
+  input_fingerprint: cae18cf88578c203
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: What do you mean, ada?
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Ada
+  limit: none
+> /parse My name is Ada and I am 30.
+  (info) My: POSS NAME
+  (info) name: N V
+  (info) is: COP
+  (info) Ada: NAME
+  (info) and: 
+  (info) I: PRON
+  (info) am: COP
+  (info) 30: NUM
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> What is your name and how old are you?
+Wina: Well, my name is Wina Drayley. I am 47.
+> /why
+  read: AskWh(HowMany), confidence 90
+  heard_text: What is your name and how old are you?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  choice: coordinated-questions, earlier mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked, final direct, Ordinary, graph -, anchor Words, attention 36, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: coordinated-questions
+  child_spans: 0..17,22..37
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  families: owing=declined
+  earlier: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x47
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x47
+  worded_text: Well, my name is Wina Drayley. I am 47.
+  input_fingerprint: 161f705cfa74aafd
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley | 66:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x47
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 36
+  focus: Man(Wina Drayley)
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: Well, my name is Wina Drayley. I am 47.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked || mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  limit: unsupported
+> /parse What is your name and how old are you?
+  (info) What: WH NAME
+  (info) is: COP
+  (info) your: POSS
+  (info) name: N V
+  (info) and: 
+  (info) how: WH
+  (info) old: ADJ
+  (info) are: COP
+  (info) you: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: coordinated-questions 0..17 "What is your name" / 22..37 "how old are you"

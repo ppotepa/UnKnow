@@ -1,0 +1,631 @@
+hello	1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Vavin Yarrley id 6 trade keeper age 23
+info	temperament: openness 47 discipline 73 sociability 61 warmth 46 neuroticism 59 (percent)
+info	character: curiosity 60, patience 18, risk 69, honesty 45, empathy 24, ambition 80, loyalty 16, suspicion 33, independence 31, gossip 0, need for control 45
+info	mood: anxiety 26 irritability 20 suspicion 21 (percent)
+info	home: Yarrley house (Home); work: Quillham Goods (Store)
+info	needs: hunger 23 (0 fed, 100 starving)
+info	carries: nothing; coins 15
+info	relations: 21 people known: Ella Cordley (farmer) familiarity 36 liking 15 trust 10; Illa Jorler (smith) familiarity 36 liking 1 trust 6; Beric Jorler (potter) familiarity 34 liking 16 trust 38; Yola Yarrley (clerk) familiarity 60 liking 18 trust 50; Gadre Yarrley (farmer) familiarity 66 liking 11 trust 28; Heric Yarrley (farmer) familiarity 100 liking 92 trust 100; Karic Jorlham (cook) familiarity 36 liking 13 trust 39; Hed Jorlham (farmer) familiarity 12 liking 27 trust 46
+info	beliefs: 231 held, first 8: Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(6)), thing: Item(9), place: At(PlaceId(25)), time: Day(29), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(22)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(40), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(6)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(6)), patient: Person(PersonId(15)), thing: Coins(8), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(27)), patient: Person(PersonId(6)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 62%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 62%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 62%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Barrel (Tavern), Quillham Goods (Store), Shrine of Isha (Shrine), Corder Forge (Workshop), Rusker Joinery (Workshop), Cordley house (Home), Jorler house (Home), Yarrley house (Home), Jorlham house (Home), Fenn house (Home), Cord house (Home), Pask house (Home), Harlley house (Home), Lorn house (Home), Nesker house (Home), Yarrham house (Home), Kellley house (Home), Jorlley house (Home), Brant house (Home), Vennley house (Home), Sarn house (Home), Kellham house (Home), Kell house (Home), Lorn Farm (Farm), Lornham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	7d91c47bc75d6ace
+why	town_hash	a7751956629e0bf1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Vavin	Greetings.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	43
+status	focus	-
+done
+why	read	Greet, confidence 80
+why	heard_text	Hello.
+why	reader	turn
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph greet, anchor None, attention 43, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	greet
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Greetings.
+why	input_fingerprint	46c15fba2e708f46
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	greet
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Greetings.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	43
+status	focus	-
+done
+info	Hello: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: greeting Courtesy(Greet) opening=0..1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	43
+status	focus	-
+done
+say	Vavin	My name is Vavin Yarrley.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	41
+status	focus	Man(Vavin Yarrley)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph another-name, anchor None, attention 41, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	another-name
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	broken: My name what?
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Vavin Yarrley
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Vavin Yarrley
+why	worded_text	My name is Vavin Yarrley.
+why	input_fingerprint	8e4c547103ea9e02
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Vavin Yarrley
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Man(Vavin Yarrley)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	another-name
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	My name is Vavin Yarrley.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	41
+status	focus	Man(Vavin Yarrley)
+done
+info	Your: POSS NAME
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: My name what?
+info	message: none
+info	turn: another-name Alias(Detail(Name)) topic=1..2
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	41
+status	focus	Man(Vavin Yarrley)
+done
+say	Vavin	What do you mean, whole?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	30
+status	focus	Name
+done
+why	read	AskIf, confidence 74
+why	heard_text	Did you tell me your whole name?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Name of:n4 given | n4 En addressee
+why	choice	direct, Ordinary, graph -, anchor None, attention 30, gap Some(Trouble { kind: Unknown { span: (21, 26), class: "ADJ" }, certain: false }), prior question Some(9151678901246302772), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Name of:n4 given | n4 En addressee
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Name of:n4 given | n4 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	whole
+why	verdict	broken: What do you mean, whole?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean, whole?
+why	input_fingerprint	3feb83ca4d69ca1e
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	30
+why	focus	Name
+why	stage.read	reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Name of:n4 given | n4 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean, whole?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	30
+status	focus	Name
+done
+info	Did: DO V NAME
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	your: POSS
+info	whole: 
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, whole?
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	30
+status	focus	Name
+done
+say	Vavin	I am a shopkeeper.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	33
+status	focus	Keeper
+done
+why	read	AskWh(What), confidence 90
+why	heard_text	What do you do?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Words, attention 33, gap None, prior question Some(9151678901246302772), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	worded_text	I am a shopkeeper.
+why	input_fingerprint	e9b7a8506fc8966f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Keeper
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a shopkeeper.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	33
+status	focus	Keeper
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	33
+status	focus	Keeper
+done
+say	Vavin	Do you want the name?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	36
+status	focus	Name
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where do you do that?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Name given | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 36, gap None, prior question Some(14927467533798448602), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Name given | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Name given | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Name given
+why	decision_meaning	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Name given
+why	worded_text	Do you want the name?
+why	input_fingerprint	1716b98879135d57
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Name given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Name
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Name given | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	AskIf Some(Want)
+why	stage.text	Do you want the name?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	36
+status	focus	Name
+done
+info	Where: WH NAME
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	36
+status	focus	Name
+done
+say	Vavin	I work at Quillham Goods.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Quillham Goods)
+done
+why	read	AskIf, confidence 92
+why	heard_text	Were you working there yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En addressee | n2 En D Yesterday
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En addressee | n2 En D Yesterday
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En addressee | n2 En D Yesterday
+why	families	caring=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Quillham Goods
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Quillham Goods
+why	worded_text	I work at Quillham Goods.
+why	input_fingerprint	a4b4781b5bda9913
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Quillham Goods
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Place(Quillham Goods)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En addressee | n2 En D Yesterday
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I work at Quillham Goods.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Quillham Goods)
+done
+info	Were: COP NAME
+info	you: PRON
+info	working: V
+info	there: THERE ADV
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: progressive-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 time:n3 t:past a:ong | n1 En addressee | n2 En unknown | n3 En D Yesterday
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Quillham Goods)
+done
+say	Vavin	I don't like names.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	32
+status	focus	Like
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you like it there?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En addressee | n2 En D Name given
+why	choice	direct, Ordinary, graph -, anchor Address(Work), attention 32, gap None, prior question Some(13981148706138977332), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En addressee | n2 En D Name given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En addressee | n2 En D Name given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 neg | n1 En speaker | n2 En D Name q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 neg | n1 En speaker | n2 En D Name q:Plural
+why	worded_text	I don't like names.
+why	input_fingerprint	87e184a3034b9fdf
+why	deeds	none
+why	open_question	none
+why	delivered_parts	90:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 neg | n1 En speaker | n2 En D Name q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Like
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En addressee | n2 En D Name given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Like)
+why	stage.text	I don't like names.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	32
+status	focus	Like
+done
+info	Do: DO V
+info	you: PRON
+info	like: V
+info	it: PRON
+info	there: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	open
+status	listening	32
+status	focus	Like
+done
+say	Vavin	Bye.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Goodbye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 27, gap None, prior question Some(9785137079313201600), base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Bye.
+why	input_fingerprint	66791f72a3df72e6
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	92:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Bye.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Goodbye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220018
+why	world_hash	7d91c47bc75d6ace
+why	town_hash	7db68aa62a0d0931
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vavin Yarrley, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

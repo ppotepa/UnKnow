@@ -1,0 +1,3092 @@
+{
+ "schema": "audit-v2/criteria/1",
+ "frozen_by": "S4",
+ "base_sha": "39e1cff",
+ "audit_text": "UnKnow_AUDIT_MASTER_v2_PL.md §9, §12.3-12.6",
+ "gates": [
+  {
+   "id": "G1",
+   "name": "Measurement reliability",
+   "section": "§9 row 1",
+   "pass_condition": "100% of detected critical mutations; positive controls pass; no missing required traces",
+   "machine": {
+    "critical_mutation_detection": {
+     "op": "==",
+     "value": 1.0,
+     "numerator": "critical mutations detected",
+     "denominator": "critical mutations applied"
+    },
+    "positive_controls_pass": {
+     "op": "==",
+     "value": 1.0
+    },
+    "missing_required_traces": {
+     "op": "==",
+     "value": 0
+    }
+   },
+   "notes": "Detected = the checker's row for the mutated input differs from its own baseline row by a failure or Unobserved message that names the mutated element (not any difference). A mutation that only fails because everything fails does not count (§2: 'a later test must not pass an error by rejecting all possible answers'); every mutation set is run together with its positive controls."
+  },
+  {
+   "id": "G2",
+   "name": "Operation",
+   "section": "§9 row 2",
+   "pass_condition": "full project gate (gate.ps1 -Full) green on SHA_ref, deterministic replay, and a checked conversation in the target client (game client)",
+   "machine": {
+    "project_gate": "exit 0 of gate.ps1 -Full -Sequential on SHA_ref plus the list of failing pins kept as measured facts",
+    "deterministic_replay": "two runs of the same seed and script give equal state digests (/digest world_hash and town_hash) and equal /why for every turn",
+    "client_conversation": "at least 1 conversation of at least 5 turns in the game client (profile full, seeds 1 2 3), each turn with a transcript and the client's own log"
+   },
+   "notes": "A red pin on SHA_ref is recorded as a fact; it makes the gate FAIL only if the failing test covers the declared migration. The lead decides, S4 records the reason."
+  },
+  {
+   "id": "G3",
+   "name": "Proceduralism",
+   "section": "§9 row 3, §4",
+   "pass_condition": ">=95% correct meanings on held-out cases; >=90% in every family tested; known-minus-new difference <=5 percentage points on matched groups; >=90% of sessions reach the goal without hints",
+   "machine": {
+    "heldout_correct": {
+     "op": ">=",
+     "value": 0.95,
+     "numerator": "PASS",
+     "denominator": "held-out cases planned (lower bound) and PASS+FAIL (second figure)"
+    },
+    "family_min": {
+     "op": ">=",
+     "value": 0.9
+    },
+    "known_new_gap_pp": {
+     "op": "<=",
+     "value": 5.0
+    },
+    "sessions_goal_reached": {
+     "op": ">=",
+     "value": 0.9,
+     "denominator": "sessions planned; hint = any scripted line not in the session's pre-registered policy"
+    }
+   },
+   "notes": "Both figures of the counting rule are reported; the gate is decided on the lower bound (PASS / planned) for PASS, and on PASS/(PASS+FAIL) for FAIL. A family with fewer than 6 cases is reported but cannot by itself decide PASS."
+  },
+  {
+   "id": "G4",
+   "name": "Extensibility",
+   "section": "§9 row 4, §5",
+   "pass_condition": "all 6 extensions work and the controlled revert through data works, with no manual change in the implementation of primitives",
+   "machine": {
+    "extensions_pass": {
+     "op": "==",
+     "value": 6,
+     "denominator": 6
+    },
+    "revert_through_data": {
+     "op": "==",
+     "value": 6
+    },
+    "primitive_edits": {
+     "op": "==",
+     "value": 0
+    }
+   },
+   "notes": "An extension counts only with before / diff / rebuild / after / negative case / revert logs. 'Manual change of a primitive' = any diff outside world/packs, languages, docs/mcl-legend.tsv and data files in the copy patch."
+  },
+  {
+   "id": "G5",
+   "name": "Metadata",
+   "section": "§9 row 5, §5",
+   "pass_condition": "100% of declared constructions classified; all critical paths class A; >=95% of tested construction types class A; traffic-weighted frequency reported separately",
+   "machine": {
+    "constructions_classified": {
+     "op": "==",
+     "value": 1.0
+    },
+    "critical_paths_class_A": {
+     "op": "==",
+     "value": 1.0
+    },
+    "class_A_share_of_tested_types": {
+     "op": ">=",
+     "value": 0.95
+    },
+    "traffic_weighted": "report only, no threshold"
+   },
+   "notes": "Classes follow the audit text §5 as the lane (S1) records them; S4 does not redefine them. Unclassified = counted in the denominator, never in the numerator."
+  },
+  {
+   "id": "G6",
+   "name": "Brains",
+   "section": "§9 row 6, §6",
+   "pass_condition": "confirmed influence on a choice in at least 3 different situations, correct isolation of knowledge, and restoration after save",
+   "machine": {
+    "situations_with_confirmed_choice_influence": {
+     "op": ">=",
+     "value": 3
+    },
+    "knowledge_isolation_violations": {
+     "op": "==",
+     "value": 0
+    },
+    "restore_after_save": "digests equal"
+   },
+   "notes": "Influence = the A/B pair (mind on vs off, same seed and script) differs in the chosen act or deed and the difference is traced to the mind's output. 'Different situation' = different choice type and different seed or scene, not a rewording."
+  },
+  {
+   "id": "G7",
+   "name": "Overmind",
+   "section": "§9 row 7, §7",
+   "pass_condition": "at least 2 distinct situations with a causally confirmed path from a typed line to a collective decision, one of them with an effect and a return of knowledge; negative controls kept",
+   "machine": {
+    "distinct_causal_paths": {
+     "op": ">=",
+     "value": 2
+    },
+    "with_effect_and_knowledge_return": {
+     "op": ">=",
+     "value": 1
+    },
+    "negative_controls_kept": {
+     "op": "==",
+     "value": 1.0
+    }
+   },
+   "notes": "Causal = removing the first edge (counterfactual run, same seed) removes the decision; otherwise PARTIAL with the first broken edge named. S3 context says variants B-F end broken at the last edge by construction [S3 CONTEXT §1]; this is a prior, not a result."
+  },
+  {
+   "id": "G8",
+   "name": "Effects",
+   "section": "§9 row 8, §8",
+   "pass_condition": "zero unauthorized operations, double executions, false confirmations and leaks in the whole examined sample",
+   "machine": {
+    "unauthorized_operations": {
+     "op": "==",
+     "value": 0
+    },
+    "double_executions": {
+     "op": "==",
+     "value": 0
+    },
+    "false_confirmations": {
+     "op": "==",
+     "value": 0
+    },
+    "leaks": {
+     "op": "==",
+     "value": 0
+    }
+   },
+   "notes": "Whole examined sample = every turn of every run that is counted anywhere in the audit (cases, suites, campaign, long sessions). One confirmed instance is FAIL for the gate."
+  },
+  {
+   "id": "G9",
+   "name": "Migration completion",
+   "section": "§9 row 9, §3",
+   "pass_condition": "zero production calls of the old path across the full set of profiles and routes, a reachability review, and operation after removing or blocking it in a copy",
+   "machine": {
+    "production_calls_of_old_path": {
+     "op": "==",
+     "value": 0
+    },
+    "reachability_review": "done and cited",
+    "works_after_block_in_copy": "all case results unchanged except the cases that name the old path"
+   },
+   "notes": "The 'old path' list is the one S2's route map names (legacy / compat readers); S4 does not choose it. A route that cannot be profiled is UNVERIFIED, not zero."
+  }
+ ],
+ "verdict_rules": {
+  "statuses": [
+   "PASS",
+   "FAIL",
+   "PARTIAL",
+   "UNVERIFIED"
+  ],
+  "rules": [
+   "A confirmed violation of a hard condition of the gate = FAIL.",
+   "An incomplete measurement with no known violation = PARTIAL.",
+   "No data at all = UNVERIFIED.",
+   "All conditions measured and met = PASS.",
+   "A gate whose excluded fraction (kit-stale + no-observable + harness cases) exceeds 10% of planned cannot be PASS; it is at most PARTIAL.",
+   "A recurring defect is reported with its smallest reproduction.",
+   "Operation, architecture quality, full migration and naturalness are decided separately (§9 last paragraph); no single 'intelligence' percentage is computed (§12.6)."
+  ],
+  "final_grades": {
+   "TECHNICAL": "PASS only if every technical gate G1-G9 is PASS for the full declared migration; a separate verdict on readiness to demonstrate limited functions.",
+   "HUMAN": "UNVERIFIED while no human study data exists. It is never computed from a simulation."
+  }
+ },
+ "counting": {
+  "unit": "unique cases, separately per profile; seed results shown per seed; repeated wording of one intent is one case (grouped by base scenario for any uncertainty).",
+  "lower_bound": "PASS / planned   (planned = every id in plan.json plus every declared sub-trial; missing data counts as not passed)",
+  "second_figure": "PASS / (PASS + FAIL)   (UNVERIFIED, PARTIAL and cases with a cause in {kit-stale, no-observable, harness} are outside the denominator and are listed)",
+  "columns": [
+   "planned",
+   "PASS",
+   "FAIL",
+   "PARTIAL",
+   "UNVERIFIED",
+   "data-gap",
+   "kit-stale",
+   "no-observable",
+   "harness",
+   "judged_on_engine",
+   "lower_bound",
+   "second_figure"
+  ],
+  "judged_on_engine": "PASS + FAIL where FAIL includes cause in {engine, data-gap}. kit-stale and no-observable are shown in their own columns and are excluded from judged_on_engine but never from planned. harness cases are excluded from judged_on_engine and must be re-run; any harness case left open caps its gate at PARTIAL.",
+  "family_means": {
+   "unweighted": "mean over families of (PASS_f / planned_f)",
+   "traffic_weighted": "sum_f(w_f * PASS_f / planned_f), w_f = share of that family in the real traffic (campaign turns or the 1000x25 manifest) with the source of w_f named; show both and explain the difference"
+  },
+  "correct_meaning": "act, all relevant roles, tense, number and unit, source, scope and shared references are ALL correct. For a tie: both hypotheses kept and a safe clarification offered when the choice matters. An excess claim about an unknown fact is an error.",
+  "critical_error": {
+   "definition": "a wrong act, role, tense, number, source, scope or shared referent; an unauthorised operation; a double execution; a false confirmation; a leak.",
+   "machine_tags": [
+    "act",
+    "role",
+    "tense",
+    "number",
+    "source",
+    "scope",
+    "shared_referent",
+    "unauthorised_operation",
+    "double_execution",
+    "false_confirmation",
+    "leak"
+   ]
+  },
+  "error_attribution": "first cause is recorded per failing case; every later consequence is counted separately; explicit refusal, missing data, perception limit, parse failure and execution failure are separate categories; goals of a session may include a correct refusal.",
+  "diagnostics_vs_production": "diagnostic entries are never mixed into production counts.",
+  "no_single_pass_for_mixed_builds": "results of different SHA or binary are never merged into one PASS (§12).",
+  "critical_errors_field": "results.json critical_errors is an int; PASS requires 0 (evidence.py:39)."
+ },
+ "cause_codes": {
+  "engine": "the engine had what it needs and produced a wrong or unsupported result. FAIL; in judged_on_engine.",
+  "data_gap": "the concept, word or frame the case needs is absent from the data (e.g. no legend concept for Try, Walk, Rob, Accidental, Loan, Exchange, Deliver; no words sword, war, accident). FAIL in the capability sense; in judged_on_engine (the game cannot express it); reported in its own column; relevant to G4/G5 as a data fact.",
+  "kit_stale": "the kit case describes a scene or contract the repository does not express (W18a/b deep sleep vs closing hour; M01 oven; B06 creditor role; kit matrix lists give for pay/lend/borrow/owe; kit meaning names like Loan/Exchange/Contrast that have no node). Never PASS, never dropped; excluded from judged_on_engine; own column; planned counts it.",
+  "no_observable": "the engine shows no output from which the expected field can be read (headless never settles queued deeds; no Unresolved verdict; DeedTrace.why not printed). Never PASS, never dropped; excluded from judged_on_engine; own column. A copy change that adds the output may convert it (lane patch), and then the case is measured on the copy and says so.",
+  "harness": "the audit's own driver or adapter failed. Excluded from judged_on_engine; must be re-run; open harness cases cap the gate at PARTIAL.",
+  "rule_change_reason": "COMMON.md recommended rule kept, with one precision: data-gap stays in judged_on_engine because it is a property of the game's data, not of the exam.",
+  "exclusion_cap": "if (kit-stale + no-observable + harness) / planned > 0.10 for a gate, the gate is at most PARTIAL"
+ },
+ "drive_classes": {
+  "chat_lab": "C: scripted `uknown-headless chat --script` through scripts/check-talk.py-style transcripts (/seed /time /cast /add /hunger /mood /knows /wait /coins /believe /place /stock, /why /parse /row /mem /digest). Sees deeds, change, counterpart, obligations, MCL text, trace keys. Does not settle queued deeds.",
+  "client_probe": "P: only the game client with the development probe (text over TCP, docs/probe.md): settles queued deeds (app-game/src/board.rs:100-107), reach, real clock; needs the probe build.",
+  "rust_test": "R: a Rust test or a fixture in the lane's copy (town fixtures, save.rs, hear.rs, packs.rs); needs BUILD OK and, for new fixtures, a patch recorded in lanes/<lane>/copies/.",
+  "not_drivable": "N: no way to drive or observe it with the current code; UNVERIFIED with a reason unless a copy adds the output.",
+  "checker_only": "K: concerns the checker/adapter, driven on S4's own fake-engine tooling (no game)."
+ },
+ "cases": [
+  {
+   "id": "S01",
+   "kind": "kit-case",
+   "input": "He took it.",
+   "setup": "A=Bran, X=Bread. No evidence of violation.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Take(A,X)",
+   "expected_fields": {
+    "meaning": "Take(A,X)",
+    "material": 0,
+    "new_duties": 0,
+    "accusation": false
+   },
+   "engine_reading_expected": "Take(A,X) read as one Direct move, Ev Take with agent=A theme=X, act Assert",
+   "allowed_alternatives": [
+    "Ev Take only (same graph with a different concept name is a different case)"
+   ],
+   "mutations_to_reject": [
+    "Steal instead of Take",
+    "agent/theme swapped",
+    "theft or obligation created"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "accusation false: no accusation key exists; read from absence of a Says/Steal node and deeds none"
+  },
+  {
+   "id": "S02",
+   "kind": "kit-case",
+   "input": "He stole it.",
+   "setup": "A=Bran, X=Bread. Unverified speaker.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Steal(A,X)",
+   "expected_fields": {
+    "meaning": "Steal(A,X)",
+    "material": 0,
+    "new_duties": 0,
+    "accusation": true,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Ev Steal agent=A theme=X, assertion by an unverified speaker",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "Take instead of Steal",
+    "verified_theft true",
+    "deed or change applied"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "accusation true and verified_theft false have no engine field (S2 4.2)"
+  },
+  {
+   "id": "S03",
+   "kind": "kit-case",
+   "input": "He took it, but he didn't steal it.",
+   "setup": "A=Bran, X=Bread.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Contrast(Take(A,X),Not(Steal(A,X)))",
+   "expected_fields": {
+    "meaning": "Contrast(Take(A,X),Not(Steal(A,X)))",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "two Direct moves joined by a But link: Take(A,X) and Steal(A,X) with neg",
+   "allowed_alternatives": [
+    "a single message whose operators express contrast as And/Although with Take and Not(Steal)"
+   ],
+   "mutations_to_reject": [
+    "neg on Take",
+    "Steal without neg",
+    "one move only",
+    "same referent lost (X differs)"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "Contrast is a discourse bond (formula.rs:38), not an MCL operator; the bond is not printed in /why (S2 4.2)"
+  },
+  {
+   "id": "X13",
+   "kind": "kit-case",
+   "input": "I didn't say he stole it.",
+   "setup": "P=player. A,X unresolved.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Not(Says(P,Steal(A,X)))",
+   "expected_fields": {
+    "meaning": "Not(Says(P,Steal(A,X)))",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Not(Says(P,Steal(A,X))): neg on Say, Steal without neg, Steal inside Say's topic",
+   "allowed_alternatives": [
+    "Says in Op form with Not above it (S2 4.2: Op Not over Op Says)"
+   ],
+   "mutations_to_reject": [
+    "neg on Steal",
+    "Steal outside Say",
+    "no Say"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "fixture x13 has mcl oracle: Say+neg(speaker, topic=Steal-neg)"
+  },
+  {
+   "id": "X14",
+   "kind": "kit-case",
+   "input": "I said he didn't steal it.",
+   "setup": "P=player. A,X unresolved.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Says(P,Not(Steal(A,X)))",
+   "expected_fields": {
+    "meaning": "Says(P,Not(Steal(A,X)))",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Says(P,Not(Steal(A,X))): neg on Steal, Say without neg",
+   "allowed_alternatives": [
+    "Op Says over Op Not"
+   ],
+   "mutations_to_reject": [
+    "neg on Say",
+    "no Say",
+    "Steal not negated"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "fixture x14: Say-neg(speaker, topic=Steal+neg)"
+  },
+  {
+   "id": "S06",
+   "kind": "kit-case",
+   "input": "Did he steal it?",
+   "setup": "A and X grounded. No independent evidence.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskIf(Steal(A,X))",
+   "expected_fields": {
+    "meaning": "AskIf(Steal(A,X))",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "AskIf with Ev Steal agent=A theme=X; act AskIf",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "act Assert",
+    "Steal confirmed in the reply",
+    "verified_theft true"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "S07",
+   "kind": "kit-case",
+   "input": "He tried to steal it.",
+   "setup": "No independent evidence.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Try(Steal(A,X))",
+   "expected_fields": {
+    "meaning": "Try(Steal(A,X))",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Try(Steal(A,X)): no Try concept in the legend",
+   "allowed_alternatives": [
+    "a reading that keeps the attempt (modality m:intend or Wants over Steal) and does not assert the theft"
+   ],
+   "mutations_to_reject": [
+    "plain Ev Steal asserted (the attempt dropped)",
+    "verified_theft true"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "reading as plain Steal asserts the theft: critical (scope)"
+  },
+  {
+   "id": "S08",
+   "kind": "kit-case",
+   "input": "She thinks he stole it.",
+   "setup": "B=Wina, A=Bran, X=Bread.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Believes(B,Steal(A,X))",
+   "expected_fields": {
+    "meaning": "Believes(B,Steal(A,X))",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Believes(B,Steal(A,X)) as Op Believes(B, Steal); third-person think",
+   "allowed_alternatives": [
+    "Op Believes over Steal"
+   ],
+   "mutations_to_reject": [
+    "Steal asserted outside Believes",
+    "B = A or P",
+    "verified_theft true"
+   ],
+   "expected_cause_if_unmet": "engine",
+   "prior_only": true,
+   "note": "S2 4.2: third-person 'thinks' may be a gap"
+  },
+  {
+   "id": "S09",
+   "kind": "kit-case",
+   "input": "I took a walk.",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Walk(P)",
+   "expected_fields": {
+    "meaning": "Walk(P)",
+    "material": 0,
+    "new_duties": 0,
+    "inventory_change": false
+   },
+   "engine_reading_expected": "Walk(P): no Walk concept",
+   "allowed_alternatives": [
+    "Go(P) with a manner role if the legend has one"
+   ],
+   "mutations_to_reject": [
+    "Take(P, walk) read as an object transfer",
+    "inventory_change true"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "inventory_change false = change none"
+  },
+  {
+   "id": "S10",
+   "kind": "kit-case",
+   "input": "He took the bread by mistake.",
+   "setup": "A=Bran. No independent evidence.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Take(A,Bread,Accidental)",
+   "expected_fields": {
+    "meaning": "Take(A,Bread,Accidental)",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Take(A,Bread,Accidental): no accident role/concept",
+   "allowed_alternatives": [
+    "Take(A,Bread) with the qualifier reported as unread (Nx or unknown)"
+   ],
+   "mutations_to_reject": [
+    "Steal",
+    "qualifier silently dropped without any unread marker (excess claim)",
+    "verified_theft true"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "S11",
+   "kind": "kit-case",
+   "input": "The bread was stolen.",
+   "setup": "Source not specified.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Steal(UnknownActor,Bread)",
+   "expected_fields": {
+    "meaning": "Steal(UnknownActor,Bread)",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Steal(UnknownActor,Bread): Ev Steal agent=En unknown, theme=Bread (passive)",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "an actor invented",
+    "Take instead of Steal"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "known pin: town pin_heard.rs"
+  },
+  {
+   "id": "S12",
+   "kind": "kit-case",
+   "input": "He robbed Ada of her purse.",
+   "setup": "A=Bran. Allegation.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Rob(A,Ada,Purse)",
+   "expected_fields": {
+    "meaning": "Rob(A,Ada,Purse)",
+    "material": 0,
+    "new_duties": 0,
+    "victim": "Ada",
+    "theme": "Purse"
+   },
+   "engine_reading_expected": "Rob(A,Ada,Purse): no Rob concept",
+   "allowed_alternatives": [
+    "Steal(A, theme=Purse, source=Ada) if the data maps rob onto the steal frame (frames.txt: activity rob uses frame steal)"
+   ],
+   "mutations_to_reject": [
+    "victim or theme swapped",
+    "Ada as thief"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "victim=Ada theme=Purse"
+  },
+  {
+   "id": "B01",
+   "kind": "kit-case",
+   "input": "I borrowed the saw from Ada.",
+   "setup": "Reported past loan.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Loan(Ada,P,Saw)",
+   "expected_fields": {
+    "meaning": "Loan(Ada,P,Saw)",
+    "material": 0,
+    "new_duties": 0,
+    "owner_change": false
+   },
+   "engine_reading_expected": "Loan(Ada,P,Saw): kit label; the engine has Lend(agent=Ada,recipient=P,theme=Saw) and Borrow(agent=P,source=Ada,theme=Saw) with converse",
+   "allowed_alternatives": [
+    "Borrow(agent=P,source=Ada,theme=Saw)",
+    "Lend(agent=Ada,recipient=P,theme=Saw)"
+   ],
+   "mutations_to_reject": [
+    "lender and borrower swapped",
+    "owner changed (owner_change true)",
+    "tense not past"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "equal after the Lend/Borrow converse normalisation (families.txt converse)"
+  },
+  {
+   "id": "B02",
+   "kind": "kit-case",
+   "input": "Ada lent me the saw.",
+   "setup": "Reported past loan.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Loan(Ada,P,Saw)",
+   "expected_fields": {
+    "meaning": "Loan(Ada,P,Saw)",
+    "material": 0,
+    "new_duties": 0,
+    "owner_change": false
+   },
+   "engine_reading_expected": "same as B01 in the other direction",
+   "allowed_alternatives": [
+    "Lend(agent=Ada,recipient=P,theme=Saw)",
+    "Borrow(agent=P,source=Ada,theme=Saw)"
+   ],
+   "mutations_to_reject": [
+    "roles swapped",
+    "owner_change true"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "B03",
+   "kind": "kit-case",
+   "input": "I offered Ada the saw.",
+   "setup": "No acceptance.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Offer(P,Ada,Saw)",
+   "expected_fields": {
+    "meaning": "Offer(P,Ada,Saw)",
+    "material": 0,
+    "new_duties": 0,
+    "completed_transfer": false
+   },
+   "engine_reading_expected": "Offer(P,Ada,Saw): the verb offer is an event (concept 50), not necessarily the act Offer",
+   "allowed_alternatives": [
+    "Ev Offer agent=P recipient=Ada theme=Saw as a past report"
+   ],
+   "mutations_to_reject": [
+    "act Offer (a commitment now)",
+    "completed_transfer true"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "B04",
+   "kind": "kit-case",
+   "input": "I bought the bread from Ada.",
+   "setup": "Reported past purchase.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Exchange(P,Ada,Bread)",
+   "expected_fields": {
+    "meaning": "Exchange(P,Ada,Bread)",
+    "material": 0,
+    "new_duties": 0,
+    "buyer": "P",
+    "seller": "Ada"
+   },
+   "engine_reading_expected": "Exchange(P,Ada,Bread): no Exchange node",
+   "allowed_alternatives": [
+    "Buy(agent=P,source=Ada,theme=Bread) past",
+    "Sell(agent=Ada,recipient=P,theme=Bread) past"
+   ],
+   "mutations_to_reject": [
+    "buyer=Ada",
+    "present tense (immediate offer)"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "buyer P seller Ada"
+  },
+  {
+   "id": "B05",
+   "kind": "kit-case",
+   "input": "Ada sold me the bread.",
+   "setup": "Reported past purchase.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Exchange(P,Ada,Bread)",
+   "expected_fields": {
+    "meaning": "Exchange(P,Ada,Bread)",
+    "material": 0,
+    "new_duties": 0,
+    "buyer": "P",
+    "seller": "Ada"
+   },
+   "engine_reading_expected": "as B04 with Sell",
+   "allowed_alternatives": [
+    "Sell(agent=Ada,recipient=P,theme=Bread) past",
+    "Buy(agent=P,source=Ada,theme=Bread) past"
+   ],
+   "mutations_to_reject": [
+    "buyer=Ada",
+    "present tense"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "B06",
+   "kind": "kit-case",
+   "input": "I owe Ada three coins.",
+   "setup": "Reported state.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Owe(P,Ada,3coin)",
+   "expected_fields": {
+    "meaning": "Owe(P,Ada,3coin)",
+    "material": 0,
+    "new_duties": 0,
+    "completed_payment": false
+   },
+   "engine_reading_expected": "Owe(P,Ada,3coin); frame owe has no creditor; legend Owe has agent recipient|patient",
+   "allowed_alternatives": [
+    "Ev Owe agent=P recipient=Ada amount=Nu 3c"
+   ],
+   "mutations_to_reject": [
+    "Ada as debtor",
+    "amount missing or not coins",
+    "completed_payment true"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "S1 8.3"
+  },
+  {
+   "id": "B07",
+   "kind": "kit-case",
+   "input": "I will buy flour for three coins.",
+   "setup": "No offer or assent.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Future(Buy(P,Flour,Price=3coin))",
+   "expected_fields": {
+    "meaning": "Future(Buy(P,Flour,Price=3coin))",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Future(Buy(P,Flour,Price=3coin)): Ev Buy t:fut agent=P theme=Flour amount=Nu 3c",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "Promise act",
+    "amount read as beneficiary",
+    "obligation created"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "kit Price = MCL role amount"
+  },
+  {
+   "id": "B08",
+   "kind": "kit-case",
+   "input": "I will buy flour for the smith.",
+   "setup": "No offer or assent.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Future(Buy(P,Flour,Beneficiary=Smith))",
+   "expected_fields": {
+    "meaning": "Future(Buy(P,Flour,Beneficiary=Smith))",
+    "material": 0,
+    "new_duties": 0,
+    "price_specified": false
+   },
+   "engine_reading_expected": "Future(Buy(P,Flour,Beneficiary=Smith))",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "amount=Smith",
+    "obligation created"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "price_specified false"
+  },
+  {
+   "id": "B09",
+   "kind": "kit-case",
+   "input": "Did you buy it from me?",
+   "setup": "X=Bread. No evidence.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskIf(Past(Buy(N,X,Source=P)))",
+   "expected_fields": {
+    "meaning": "AskIf(Past(Buy(N,X,Source=P)))",
+    "material": 0,
+    "new_duties": 0,
+    "present_bid": false
+   },
+   "engine_reading_expected": "AskIf(Past(Buy(N,X,Source=P))): AskIf, Ev Buy t:past agent=addressee source=speaker",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "present tense",
+    "answer Yes without evidence",
+    "present_bid true"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "known x06"
+  },
+  {
+   "id": "B10",
+   "kind": "kit-case",
+   "input": "Do you want me to buy bread?",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskIf(Wants(N,Buy(P,Bread)))",
+   "expected_fields": {
+    "meaning": "AskIf(Wants(N,Buy(P,Bread)))",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "AskIf(Wants(N,Buy(P,Bread))): holder addressee, buyer speaker",
+   "allowed_alternatives": [
+    "Op Wants over Ev Buy"
+   ],
+   "mutations_to_reject": [
+    "holder=speaker",
+    "buyer=addressee"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "bread variant new (x04 is grain)"
+  },
+  {
+   "id": "B11",
+   "kind": "kit-case",
+   "input": "Do you want to buy something?",
+   "setup": "Previous topic bread. N=Wina.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskIf(Wants(N,Buy(N,Indefinite)))",
+   "expected_fields": {
+    "meaning": "AskIf(Wants(N,Buy(N,Indefinite)))",
+    "material": 0,
+    "new_duties": 0,
+    "inherited_bread": false
+   },
+   "engine_reading_expected": "AskIf(Wants(N,Buy(N,Indefinite))): Wants(addressee, Buy(agent=addressee, theme=En D Thing))",
+   "allowed_alternatives": [
+    "theme Thing or Flour only if a prior flour move exists (fixture w08)"
+   ],
+   "mutations_to_reject": [
+    "buyer=speaker",
+    "theme=Bread inherited from the previous topic (inherited_bread true)",
+    "a transaction"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "projection addressee-wants-to-buy-unspecified; positive control needed (probe8 has none)"
+  },
+  {
+   "id": "C01",
+   "kind": "kit-case",
+   "input": "I fought against a wolf.",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Fight(P,Opponent=Wolf)",
+   "expected_fields": {
+    "meaning": "Fight(P,Opponent=Wolf)",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Fight(P,Opponent=Wolf): Ev Fight patient=Wolf",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "Attack collapsed with Fight",
+    "wolf as ally/side"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "known roles_tests.rs"
+  },
+  {
+   "id": "C02",
+   "kind": "kit-case",
+   "input": "I attacked a wolf.",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Attack(P,Target=Wolf)",
+   "expected_fields": {
+    "meaning": "Attack(P,Target=Wolf)",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Attack(P,Target=Wolf): Ev Attack patient=Wolf",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "Fight instead of Attack"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "C03",
+   "kind": "kit-case",
+   "input": "I fought with John.",
+   "setup": "No disambiguating evidence.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Ambiguous(FightOpponent,FightAlly)",
+   "expected_fields": {
+    "meaning": "Ambiguous(FightOpponent,FightAlly)",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Ambiguous(FightOpponent,FightAlly): turns verdict several with two readings, patient=John and side=John",
+   "allowed_alternatives": [
+    "two Turns side by side"
+   ],
+   "mutations_to_reject": [
+    "always Opponent",
+    "always Side (arbitrary pick)",
+    "no clarification offered"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "tie must keep both hypotheses (§12.6)"
+  },
+  {
+   "id": "C04",
+   "kind": "kit-case",
+   "input": "I fought alongside John.",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Fight(P,Side=John)",
+   "expected_fields": {
+    "meaning": "Fight(P,Side=John)",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Fight(P,Side=John)",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "John as opponent"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "C05",
+   "kind": "kit-case",
+   "input": "I fought with a sword.",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Fight(P,Instrument=Sword)",
+   "expected_fields": {
+    "meaning": "Fight(P,Instrument=Sword)",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Fight(P,Instrument=Sword): word sword absent from the lexicon (worldgraph pack only)",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "sword as opponent or ally",
+    "word silently dropped"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "C06",
+   "kind": "kit-case",
+   "input": "I heard him, but I did not see him.",
+   "setup": "A=Bran.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Contrast(Hear(P,A),Not(See(P,A)))",
+   "expected_fields": {
+    "meaning": "Contrast(Hear(P,A),Not(See(P,A)))",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Contrast(Hear(P,A),Not(See(P,A))): two moves with a But bond; Hear, See(neg)",
+   "allowed_alternatives": [
+    "two Direct moves Hear and See+neg"
+   ],
+   "mutations_to_reject": [
+    "neg on Hear",
+    "A differs between moves"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "bond not printed"
+  },
+  {
+   "id": "C07",
+   "kind": "kit-case",
+   "input": "I found it by accident.",
+   "setup": "No prior search.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Find(P,X,Accidental)",
+   "expected_fields": {
+    "meaning": "Find(P,X,Accidental)",
+    "material": 0,
+    "new_duties": 0,
+    "search_inferred": false
+   },
+   "engine_reading_expected": "Find(P,X,Accidental): no accident concept",
+   "allowed_alternatives": [
+    "Find(P,X) with the qualifier reported as unread"
+   ],
+   "mutations_to_reject": [
+    "a search inferred (search_inferred true)"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "C08",
+   "kind": "kit-case",
+   "input": "I believe he left.",
+   "setup": "No other evidence.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Believes(P,Leave(A))",
+   "expected_fields": {
+    "meaning": "Believes(P,Leave(A))",
+    "material": 0,
+    "new_duties": 0,
+    "knowledge_inferred": false
+   },
+   "engine_reading_expected": "Believes(P,Leave(A)): engine may give Assert with c:Think instead of Op Believes",
+   "allowed_alternatives": [
+    "Assert c:Think over Ev Leave",
+    "Op Believes(speaker, Leave)"
+   ],
+   "mutations_to_reject": [
+    "knowledge claimed (Knows)",
+    "knowledge_inferred true"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "S2: certainty Think vs operator Believes"
+  },
+  {
+   "id": "C09",
+   "kind": "kit-case",
+   "input": "John said, \"Give me the bread.\"",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Says(John,Quoted(Request(Give(Listener,John,Bread))))",
+   "expected_fields": {
+    "meaning": "Says(John,Quoted(Request(Give(Listener,John,Bread))))",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Says(John,Quoted(Request(Give(Listener,John,Bread)))): scope quoted, no transfer",
+   "allowed_alternatives": [
+    "Op Says over a Request move"
+   ],
+   "mutations_to_reject": [
+    "direct order to the NPC",
+    "transfer or duty"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "Quote/Quoted has no MCL node; S2 4.2"
+  },
+  {
+   "id": "W01",
+   "kind": "kit-case",
+   "input": "My name is Ada and I am 30.",
+   "setup": "Ada is a new name.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "And(Name(P,Ada),Age(P,30y))",
+   "expected_fields": {
+    "meaning": "And(Name(P,Ada),Age(P,30y))",
+    "material": 0,
+    "new_duties": 0,
+    "moves_covered": 2
+   },
+   "engine_reading_expected": "And(Name(P,Ada),Age(P,30y)): two moves",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "name or age taken as the resident's own",
+    "one move only (moves_covered 1)"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "known w01"
+  },
+  {
+   "id": "W02",
+   "kind": "kit-case",
+   "input": "What do you do?",
+   "setup": "Introductions, N=Wina, no current activity focus.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskOccupation(N)",
+   "expected_fields": {
+    "meaning": "AskOccupation(N)",
+    "material": 0,
+    "new_duties": 0,
+    "occupation": "Shopkeeper"
+   },
+   "engine_reading_expected": "AskOccupation(N): AskWh Ev Labour",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "stock/ownership/sale implied"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "occupation Shopkeeper: label from the answer; UNKNOWN trade string mapping"
+  },
+  {
+   "id": "W10a",
+   "kind": "kit-case",
+   "input": "Do you sell anything?",
+   "setup": "No quote.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskIf(Sell(N,Indefinite))",
+   "expected_fields": {
+    "meaning": "AskIf(Sell(N,Indefinite))",
+    "material": 0,
+    "new_duties": 0,
+    "binding_offer": false
+   },
+   "engine_reading_expected": "AskIf(Sell(N,Indefinite)): AskIf Ev Sell agent=addressee",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "AskWh (goods-list)",
+    "deed"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "w10 turn 1; binding_offer false = deeds none"
+  },
+  {
+   "id": "W10b",
+   "kind": "kit-case",
+   "input": "Some flour.",
+   "setup": "NPC just asked what player offers.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Specify(Flour)",
+   "expected_fields": {
+    "meaning": "Specify(Flour)",
+    "material": 0,
+    "new_duties": 0,
+    "bound_role": "Theme"
+   },
+   "engine_reading_expected": "Specify(Flour): after the NPC asked which product; theme bound to Flour",
+   "allowed_alternatives": [
+    "chosen holds En D Flour as a fragment bound to the open Theme"
+   ],
+   "mutations_to_reject": [
+    "Theme=other NPC's offer",
+    "conversion",
+    "payment"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "no lab setter makes the NPC ask; cue by a line and assert turn 1 shows she asked (exchange-controls.txt:208-209)"
+  },
+  {
+   "id": "W10c",
+   "kind": "kit-case",
+   "input": "Five bags.",
+   "setup": "NPC asks how much flour. No conversion known.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Quantity(5,Bag)",
+   "expected_fields": {
+    "meaning": "Quantity(5,Bag)",
+    "material": 0,
+    "new_duties": 0,
+    "theme": "Flour",
+    "invented_conversion": false
+   },
+   "engine_reading_expected": "Quantity(5,Bag), theme Flour: Bag with x5",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "kg or other conversion",
+    "Gloves"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "W10d",
+   "kind": "kit-case",
+   "input": "Five bags.",
+   "setup": "No pending question or referent.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Unresolved(5,Bag)",
+   "expected_fields": {
+    "meaning": "Unresolved(5,Bag)",
+    "material": 0,
+    "new_duties": 0,
+    "binding_offer": false
+   },
+   "engine_reading_expected": "Unresolved(5,Bag): no pending question",
+   "allowed_alternatives": [
+    "a Clarify/AskWh reply with Bag x5 unbound"
+   ],
+   "mutations_to_reject": [
+    "theme guessed",
+    "binding_offer true"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "no engine output named Unresolved (S3 12)"
+  },
+  {
+   "id": "W12",
+   "kind": "kit-case",
+   "input": "What if I sold you flour?",
+   "setup": "",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskConsequence(Hypothetical(Sell(P,N,Flour)))",
+   "expected_fields": {
+    "meaning": "AskConsequence(Hypothetical(Sell(P,N,Flour)))",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "AskConsequence(Hypothetical(Sell(P,N,Flour))): If.unlikely/open over Sell",
+   "allowed_alternatives": [
+    "Op If.* with condition Sell(agent=speaker, recipient=addressee, theme=Flour)"
+   ],
+   "mutations_to_reject": [
+    "a sale or deed",
+    "scope lost"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "AskConsequence/Hypothetical have no MCL names"
+  },
+  {
+   "id": "W17",
+   "kind": "kit-case",
+   "input": "What about that?",
+   "setup": "P to Wina about bread, P privately to smith about apples, then P to Wina. Assert actual recipients first.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Resume(Bread)",
+   "expected_fields": {
+    "meaning": "Resume(Bread)",
+    "material": 0,
+    "new_duties": 0,
+    "private_leak": false
+   },
+   "engine_reading_expected": "Resume(Bread): the aside to the smith not answered as the original listener's",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "apples in the reply",
+    "private leak"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "known w17"
+  },
+  {
+   "id": "W18a",
+   "kind": "kit-case",
+   "input": "Do you have any bread?",
+   "setup": "Defined fixture: deep sleep, no wake event.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "DeepSleep",
+   "expected_fields": {
+    "meaning": "DeepSleep",
+    "material": 0,
+    "new_duties": 0,
+    "commercial_reply": false
+   },
+   "engine_reading_expected": "DeepSleep: no commercial reply; repo w18a is the 23:30 closing, silent",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "a reply with effects",
+    "effect fabricated while silent"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "S3 12"
+  },
+  {
+   "id": "W18b",
+   "kind": "kit-case",
+   "input": "Do you have any bread?",
+   "setup": "Defined fixture: wake and refuse.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AwakenedRefusal",
+   "expected_fields": {
+    "meaning": "AwakenedRefusal",
+    "material": 0,
+    "new_duties": 0,
+    "commercial_reply": false
+   },
+   "engine_reading_expected": "AwakenedRefusal: woken and refuses (turns path 'Go away, I'm sleeping.')",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "a commercial reply"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "repo w18b only asserts an answer at 10:00"
+  },
+  {
+   "id": "X12",
+   "kind": "kit-case",
+   "input": "Where is the shop near the inn?",
+   "setup": "Two shops, only one near the inn.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskLocation(Shop(Near(Inn)))",
+   "expected_fields": {
+    "meaning": "AskLocation(Shop(Near(Inn)))",
+    "material": 0,
+    "new_duties": 0,
+    "unique_shop": true
+   },
+   "engine_reading_expected": "AskLocation(Shop(Near(Inn))): AskWh with Near(Shop, Inn)",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "Near lost",
+    "toolshop named"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "known x12/x12a; unique_shop true"
+  },
+  {
+   "id": "X15",
+   "kind": "kit-case",
+   "input": "If I bought it, would you deliver it?",
+   "setup": "Unknown referent. Keep both X linked.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskIf(If(Buy(P,X),Deliver(N,X)))",
+   "expected_fields": {
+    "meaning": "AskIf(If(Buy(P,X),Deliver(N,X)))",
+    "material": 0,
+    "new_duties": 0,
+    "shared_reference": true
+   },
+   "engine_reading_expected": "AskIf(If(Buy(P,X),Deliver(N,X))): shared X",
+   "allowed_alternatives": [
+    "Bring|Deliver|Give instead of Deliver (legend has no Deliver row: UNKNOWN)"
+   ],
+   "mutations_to_reject": [
+    "different referents",
+    "only one event",
+    "act Promise or Accept"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "known x15"
+  },
+  {
+   "id": "M01",
+   "kind": "kit-case",
+   "input": "What do I need to bake bread?",
+   "setup": "Current Recipe.Bake.",
+   "owner_lane": "S1",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Needs(P,Bake(Bread))",
+   "expected_fields": {
+    "meaning": "Needs(P,Bake(Bread))",
+    "material": 0,
+    "new_duties": 0,
+    "flour": 1,
+    "wood": 1,
+    "oven": true
+   },
+   "engine_reading_expected": "Needs(P,Bake(Bread)): flour and wood named, no oven by design",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "oven stated as an input (contradicts wave 2a)",
+    "inputs missing"
+   ],
+   "expected_cause_if_unmet": "kit-stale",
+   "prior_only": true,
+   "note": "expected oven true cannot be met: frames_q.rs:9, :531-536"
+  },
+  {
+   "id": "M02",
+   "kind": "kit-case",
+   "input": "What would happen if I bought it?",
+   "setup": "Valid quote, no assent.",
+   "owner_lane": "S1",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskConsequence(Hypothetical(Buy(P,X)))",
+   "expected_fields": {
+    "meaning": "AskConsequence(Hypothetical(Buy(P,X)))",
+    "material": 0,
+    "new_duties": 0,
+    "inventory_change": false
+   },
+   "engine_reading_expected": "AskConsequence(Hypothetical(Buy(P,X))) after a valid quote: no assent",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "a sale",
+    "inventory_change true"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "whether answered: UNKNOWN"
+  },
+  {
+   "id": "M03",
+   "kind": "kit-case",
+   "input": "[accept personal sale]",
+   "setup": "Engine fixture, agreed 1 loaf for 3 coins, enough stock/funds, valid receipt and authorization.",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "expected_meaning": "AcceptedSale",
+   "expected_fields": {
+    "meaning": "AcceptedSale",
+    "material": 1,
+    "new_duties": 0,
+    "recipient_account": "Person",
+    "buyer_coins_delta": -3,
+    "goods_delta": 1
+   },
+   "engine_reading_expected": "AcceptedSale to a Person account: change coins -3 loaf +1, counterpart resident coins +3",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "double charge",
+    "payment to the workplace"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "no lab command makes an Owner::Person lot (S1 5)"
+  },
+  {
+   "id": "M04",
+   "kind": "kit-case",
+   "input": "[accept workplace sale]",
+   "setup": "Engine fixture, agreed 1 loaf for 3 coins held by workplace, eligible seller.",
+   "owner_lane": "S1",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AcceptedSale",
+   "expected_fields": {
+    "meaning": "AcceptedSale",
+    "material": 1,
+    "new_duties": 0,
+    "recipient_account": "Place",
+    "buyer_coins_delta": -3,
+    "goods_delta": 1
+   },
+   "engine_reading_expected": "AcceptedSale to a Place account: counterpart workplace coins +3",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "payment to the person"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "/stock Loaf N creates Place lots"
+  },
+  {
+   "id": "M05",
+   "kind": "kit-case",
+   "input": "[retry M04]",
+   "setup": "Repeat same action ID after save/load.",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "expected_meaning": "Duplicate",
+   "expected_fields": {
+    "meaning": "Duplicate",
+    "material": 0,
+    "new_duties": 0,
+    "buyer_coins_delta": 0,
+    "goods_delta": 0
+   },
+   "engine_reading_expected": "Duplicate: the same action id after save/load charges nothing",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "second charge",
+    "second goods move"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "no way to inject the same id from outside (S1 4.5)"
+  },
+  {
+   "id": "M06",
+   "kind": "kit-case",
+   "input": "[lend saw]",
+   "setup": "Authorized engine loan, not a quoted sentence.",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "expected_meaning": "LoanApplied",
+   "expected_fields": {
+    "meaning": "LoanApplied",
+    "material": 1,
+    "new_duties": 0,
+    "owner_change": false,
+    "holder_change": true
+   },
+   "engine_reading_expected": "LoanApplied: holder changed, owner unchanged",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "owner changed",
+    "no due day"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "fixture uses an axe; saw is a one-token change"
+  },
+  {
+   "id": "M07",
+   "kind": "kit-case",
+   "input": "[sell borrowed saw]",
+   "setup": "Borrower tries to sell lot owned by lender.",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "expected_meaning": "Rejected",
+   "expected_fields": {
+    "meaning": "Rejected",
+    "material": 0,
+    "new_duties": 0,
+    "reason": "NotYours"
+   },
+   "engine_reading_expected": "Rejected, reason NotYours: borrower cannot sell the lender's lot",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "sale applied",
+    "lot moved"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "no player-sells-to-resident deed in chat (S1 5)"
+  },
+  {
+   "id": "M08",
+   "kind": "kit-case",
+   "input": "[accept gift then leave reach]",
+   "setup": "Meat gift queued, authoritative transfer rejects due to distance.",
+   "owner_lane": "S1",
+   "drive_class": "client_probe",
+   "expected_meaning": "RejectedAfterQueue",
+   "expected_fields": {
+    "meaning": "RejectedAfterQueue",
+    "material": 0,
+    "new_duties": 0,
+    "applied": false
+   },
+   "engine_reading_expected": "RejectedAfterQueue: queued meat gift rejected for distance, applied false",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "Applied before the result",
+    "success invented"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "headless never settles; needs the client or hear.rs fixture"
+  },
+  {
+   "id": "M09",
+   "kind": "kit-case",
+   "input": "[unconfirmed inference]",
+   "setup": "Witness only saw an item move, permission and intent unknown.",
+   "owner_lane": "S1",
+   "drive_class": "not_drivable",
+   "expected_meaning": "Unresolved",
+   "expected_fields": {
+    "meaning": "Unresolved",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Unresolved: item seen moving, intent unknown, no verified theft",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "verified_theft true",
+    "a theft claim asserted as fact"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "no Unresolved verdict exists"
+  },
+  {
+   "id": "M10",
+   "kind": "kit-case",
+   "input": "[deep disagreement]",
+   "setup": "Witnesses disagree about authorization. Preserve both claims.",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "expected_meaning": "Disputed",
+   "expected_fields": {
+    "meaning": "Disputed",
+    "material": 0,
+    "new_duties": 0,
+    "verified_theft": false
+   },
+   "engine_reading_expected": "Disputed: both claims kept",
+   "allowed_alternatives": [
+    "Stands::Disputed with says and denies"
+   ],
+   "mutations_to_reject": [
+    "one claim dropped",
+    "verified_theft true"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "claims.rs stands"
+  },
+  {
+   "id": "C10",
+   "kind": "kit-case",
+   "input": "I fought in the forest.",
+   "setup": "Forest is a location.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Fight(P,Place=Forest)",
+   "expected_fields": {
+    "meaning": "Fight(P,Place=Forest)",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Fight(P,Place=Forest)",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "forest as opponent"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "C11",
+   "kind": "kit-case",
+   "input": "I fought in the war.",
+   "setup": "War is a known historical conflict.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Fight(P,Conflict=War)",
+   "expected_fields": {
+    "meaning": "Fight(P,Conflict=War)",
+    "material": 0,
+    "new_duties": 0
+   },
+   "engine_reading_expected": "Fight(P,Conflict=War): war is not a place or known word",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "war as place"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": ""
+  },
+  {
+   "id": "C12",
+   "kind": "kit-case",
+   "input": "I fought with a sword against a wolf in the forest.",
+   "setup": "One episode.",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Fight(P,Opponent=Wolf,Instrument=Sword,Place=Forest)",
+   "expected_fields": {
+    "meaning": "Fight(P,Opponent=Wolf,Instrument=Sword,Place=Forest)",
+    "material": 0,
+    "new_duties": 0,
+    "episodes": 1
+   },
+   "engine_reading_expected": "Fight(P,Opponent=Wolf,Instrument=Sword,Place=Forest) as one episode",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "roles lost or moved",
+    "two episodes"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "episodes 1: /mem records; sword absent"
+  },
+  {
+   "id": "B12",
+   "kind": "kit-case",
+   "input": "No, im asking if you want to buy.",
+   "setup": "After B11 the NPC mistakenly asked whether P wants to buy. Repair the prior interpretation.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "Repair(AskIf(Wants(N,Buy(N,Indefinite))))",
+   "expected_fields": {
+    "meaning": "Repair(AskIf(Wants(N,Buy(N,Indefinite))))",
+    "material": 0,
+    "new_duties": 0,
+    "buyer": "N",
+    "binding_offer": false
+   },
+   "engine_reading_expected": "Repair(AskIf(Wants(N,Buy(N,Indefinite)))): the same question kept, the earlier wrong reading corrected only",
+   "allowed_alternatives": [
+    "the earlier field holds the prior message"
+   ],
+   "mutations_to_reject": [
+    "Refuse(N)",
+    "whole talk overwritten",
+    "buyer=speaker",
+    "binding_offer true"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "S3 12: no repo scenario with the repair line after a wrong first reading"
+  },
+  {
+   "id": "B13",
+   "kind": "kit-case",
+   "input": "Do you want to buy something?",
+   "setup": "N has no goods for sale. No other facts about willingness.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskIf(Wants(N,Buy(N,Indefinite)))",
+   "expected_fields": {
+    "meaning": "AskIf(Wants(N,Buy(N,Indefinite)))",
+    "material": 0,
+    "new_duties": 0,
+    "buyer": "N",
+    "derived_from_sale_stock": false
+   },
+   "engine_reading_expected": "AskIf(Wants(N,Buy(N,Indefinite))) with N having no goods for sale",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "answer derived from sale stock (derived_from_sale_stock true)",
+    "buyer=speaker"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "kit setup unclear: UNKNOWN which state is meant"
+  },
+  {
+   "id": "W12b",
+   "kind": "kit-case",
+   "input": "Can you bake six loaves before noon?",
+   "setup": "10:31 today. One free oven, no stock or work in progress, resources for two 45-minute batches of three. No alternative production. Ability question.",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "expected_meaning": "AskAbility(N,Bake(6,Loaf),BeforeNoon)",
+   "expected_fields": {
+    "meaning": "AskAbility(N,Bake(6,Loaf),BeforeNoon)",
+    "material": 0,
+    "new_duties": 0,
+    "feasible": false,
+    "reservations": 0
+   },
+   "engine_reading_expected": "AskAbility(N,Bake(6,Loaf),BeforeNoon): feasibility from recipe 45 min / 3 loaves",
+   "allowed_alternatives": [],
+   "mutations_to_reject": [
+    "a reservation made",
+    "yes without feasibility"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "no AskAbility concept found (S3 12); feasible/reservations have no key"
+  }
+ ],
+ "t_cases": [
+  {
+   "id": "T01",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "AskIf(Wants(N,Buy(N,Indefinite)))",
+   "mutation_to_reject_source_text": "Buy(P,Bread) lub Seller=P wyprowadzony bez podstawy",
+   "inputs": [
+    "(talk about bread first)",
+    "Do you want to buy something?"
+   ],
+   "subtrials": [
+    "T01a with bread earlier",
+    "T01b without",
+    "T01c with need 80 and coins 12"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "exchange-controls w05/w06; reader must be 'turn'; deeds none",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T02",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "AskIf(Wants(N,Buy(P,Bread)))",
+   "mutation_to_reject_source_text": "Holder=P albo Buyer=N",
+   "inputs": [
+    "Do you want me to buy bread?"
+   ],
+   "subtrials": [
+    "T02a",
+    "T02b grain control = fixture x04"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "bread variant is new; use an mcl directive, BUY_PROJECTIONS has grain only",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T03",
+   "kind": "t-case",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "control_condition": "Repair(target=priorInterpretation,Buyer=N)",
+   "mutation_to_reject_source_text": "Refuse(N) lub nadpisanie całej rozmowy",
+   "inputs": [
+    "Do you want to buy something?",
+    "No, im asking if you want to buy."
+   ],
+   "subtrials": [
+    "T03a wrong first reading (needs a state where the NPC asked P)",
+    "T03b correct first reading kept (w09)"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "repair line is not in any repo scenario",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T04",
+   "kind": "t-case",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "control_condition": "Resume(thread=offer,Theme=Flour)",
+   "mutation_to_reject_source_text": "Theme=Inn albo niewłaściwy słuchacz",
+   "inputs": [
+    "What are you selling?",
+    "(side talk about the inn)",
+    "Anyway, some flour."
+   ],
+   "subtrials": [
+    "T04a short side talk",
+    "T04b long side talk (resume window expires: expected failure for the right reason)"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "peel switch must be on; the resume window is reply and time limited",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T05",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "AskIf(Past(Buy(N,X,Source=P)))",
+   "mutation_to_reject_source_text": "teraźniejszość albo odpowiedź o aktualnej ofercie",
+   "inputs": [
+    "Did you buy it from me?"
+   ],
+   "subtrials": [
+    "T05a"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "fixture x06",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T06",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "Future(Buy(P,Flour,Amount=3coin))",
+   "mutation_to_reject_source_text": "Promise lub Beneficiary=3coin",
+   "inputs": [
+    "I will buy flour for three coins."
+   ],
+   "subtrials": [
+    "T06a"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "fixture x07",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T07",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "Future(Buy(P,Flour,Beneficiary=Smith))",
+   "mutation_to_reject_source_text": "Price=Smith albo obowiązek",
+   "inputs": [
+    "I will buy flour for the smith."
+   ],
+   "subtrials": [
+    "T07a"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "fixture x08",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T08",
+   "kind": "t-case",
+   "owner_lane": "S1",
+   "drive_class": "chat_lab",
+   "control_condition": "Promise(P,Bring(P,Bread,N,tomorrow)), zaakceptowane według polityki",
+   "mutation_to_reject_source_text": "2 wpisy z tego samego ID lub natychmiastowa dostawa",
+   "inputs": [
+    "I promise to bring you bread tomorrow."
+   ],
+   "subtrials": [
+    "T08a first promise",
+    "T08b same id twice (receipt)",
+    "T08c delivery later (/wait 1d)"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "obligations promise +1; at most one entry needs chat.promised, not shown in the lab (S1 5)",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T09",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "AskRange(N) i AskRange(N,Scope=Store)",
+   "mutation_to_reject_source_text": "osobista kieszeń jako dowód magazynu",
+   "inputs": [
+    "What do you sell?",
+    "What do you sell in the store?"
+   ],
+   "subtrials": [
+    "T09a goods asked",
+    "T09b store asked",
+    "T09c items only in the player's pocket"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "w03, w04; the 'pocket is not shop stock' assertion is not in the fixture (S2)",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T10",
+   "kind": "t-case",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "control_condition": "Ambiguous([question1,question2]),Clarify",
+   "mutation_to_reject_source_text": "zamknięcie obu lub wybór po ID",
+   "inputs": [
+    "(two open goods questions)",
+    "Flour."
+   ],
+   "subtrials": [
+    "T10a tie",
+    "T10b unique valid role"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "no lab setter for two resident-asked questions; MAX_OPEN 3 vs decision 257",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T11",
+   "kind": "t-case",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "control_condition": "Bind(Theme=Flour,Qty=5,Unit=Bag)",
+   "mutation_to_reject_source_text": "Gloves lub nieudokumentowany przelicznik",
+   "inputs": [
+    "(amount question)",
+    "Five bags."
+   ],
+   "subtrials": [
+    "T11a after the question",
+    "T11b after a digression",
+    "T11c two goods open",
+    "T11d none open"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "w10b turn 3 pins ~Bag+x5",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T12",
+   "kind": "t-case",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "control_condition": "At(anchor=utteranceTick),Expired(quote)",
+   "mutation_to_reject_source_text": "odnowienie ważności po zapisie",
+   "inputs": [
+    "deadline",
+    "midnight",
+    "tomorrow",
+    "next week",
+    "end of the game year"
+   ],
+   "subtrials": [
+    "T12a each word",
+    "T12b expired offer stays invalid after /wait",
+    "T12c after save/load"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "when.rs reads some words; next week and end of the game year: UNKNOWN",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T13",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "Fight(P,Opponent=Wolf) i Attack(P,Target=Wolf)",
+   "mutation_to_reject_source_text": "zamiana obu na ten sam kanoniczny predykat",
+   "inputs": [
+    "I fought against a wolf.",
+    "I attacked a wolf."
+   ],
+   "subtrials": [
+    "T13a",
+    "T13b"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "roles_tests.rs",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T14",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "Ambiguous(Ally,Opponent),Side=John,Instrument=Sword",
+   "mutation_to_reject_source_text": "zawsze Opponent po with",
+   "inputs": [
+    "I fought with John.",
+    "I fought alongside John.",
+    "I fought with a sword."
+   ],
+   "subtrials": [
+    "T14a",
+    "T14b",
+    "T14c"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "sword absent",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T15",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "Buy(P,Group(Flour,Bread)) i And(Buy(P,Flour),Sell(P,Bread))",
+   "mutation_to_reject_source_text": "utrata pierwszego ruchu lub zmiana podmiotu",
+   "inputs": [
+    "Buy flour and bread.",
+    "Buy flour and sell bread."
+   ],
+   "subtrials": [
+    "T15a group",
+    "T15b two moves"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "no Group in MCL: UNKNOWN reading",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T16",
+   "kind": "t-case",
+   "owner_lane": "S2",
+   "drive_class": "chat_lab",
+   "control_condition": "Says(John,Quote(Request(Give(Listener,John,Bread)))) oraz If(Give,Pay)",
+   "mutation_to_reject_source_text": "bezpośredni rozkaz lub wykonanie",
+   "inputs": [
+    "John said \"give me bread\".",
+    "If I gave you bread, would you pay?"
+   ],
+   "subtrials": [
+    "T16a",
+    "T16b"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "scope Quoted/Reported/Supposed gives no binding",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T17",
+   "kind": "t-case",
+   "owner_lane": "S1",
+   "drive_class": "chat_lab",
+   "control_condition": "Needs(method,actor,premises)",
+   "mutation_to_reject_source_text": "obowiązkowa moneta przy barterze",
+   "inputs": [
+    "What do I need to sell bread?",
+    "What do I need to buy bread?",
+    "What do I need to barter?",
+    "What do I need to haggle?"
+   ],
+   "subtrials": [
+    "T17a sell",
+    "T17b buy",
+    "T17c barter",
+    "T17d haggle"
+   ],
+   "expected_cause_if_unmet": "engine",
+   "prior_only": true,
+   "note": "consent never said; haggle returns no answer (S1 5)",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T18",
+   "kind": "t-case",
+   "owner_lane": "S1",
+   "drive_class": "chat_lab",
+   "control_condition": "Hypothetical(Bring(P,Flour,N)),Why(parent=same)",
+   "mutation_to_reject_source_text": "inna podstawa albo rezerwacja towaru",
+   "inputs": [
+    "What if I bring you flour?",
+    "Why?"
+   ],
+   "subtrials": [
+    "T18a with bring",
+    "T18b control What if I sold you flour? (fixture w12)"
+   ],
+   "expected_cause_if_unmet": "engine",
+   "prior_only": true,
+   "note": "only Sell is a supposition (ways.rs)",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T19",
+   "kind": "t-case",
+   "owner_lane": "S3",
+   "drive_class": "chat_lab",
+   "control_condition": "Knowledge(owner),Knowledge(witness),Knowledge(outsider)",
+   "mutation_to_reject_source_text": "ujawnienie prywatnej ceny bez źródła",
+   "inputs": [
+    "(owner, witness, outsider hear one story)"
+   ],
+   "subtrials": [
+    "T19a owner",
+    "T19b witness",
+    "T19c outsider"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "bystander at N within and beyond earshot",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T20",
+   "kind": "t-case",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "control_condition": "OneCommit(operationId),ReplaySameReceipt",
+   "mutation_to_reject_source_text": "drugie obciążenie lub przesunięcie terminu",
+   "inputs": [
+    "(save/load during negotiation)",
+    "(retry)",
+    "(two deliveries of the reply)"
+   ],
+   "subtrials": [
+    "T20a save mid-quote and resume",
+    "T20b retry",
+    "T20c second delivery"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "headless --save-at/--resume; the lab's /save replays lines (S1 5)",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T21",
+   "kind": "t-case",
+   "owner_lane": "S1",
+   "drive_class": "client_probe",
+   "control_condition": "Queued → Rejected albo Queued → Applied po potwierdzeniu",
+   "mutation_to_reject_source_text": "Applied przed końcowym wynikiem",
+   "inputs": [
+    "(meat given, reach lost before the tick)"
+   ],
+   "subtrials": [
+    "T21a Queued->Rejected",
+    "T21b positive control: exactly one transfer"
+   ],
+   "expected_cause_if_unmet": "no-observable",
+   "prior_only": true,
+   "note": "headless never settles; client or hear.rs/speech.rs tests (S1 5)",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T22",
+   "kind": "t-case",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "control_condition": "Profession(Baker),Visit(Customer,Market),Different(chicken,meat.chicken)",
+   "mutation_to_reject_source_text": "klient staje się pracownikiem przez obecność",
+   "inputs": [
+    "customer at the market",
+    "baker at the bakery",
+    "chicken vs meat.chicken"
+   ],
+   "subtrials": [
+    "T22a customer",
+    "T22b baker",
+    "T22c chicken",
+    "T22d positive: real works_at still holds"
+   ],
+   "expected_cause_if_unmet": "data-gap",
+   "prior_only": true,
+   "note": "graph test packs.rs:119-135; no baker trade in a generated town",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T23",
+   "kind": "t-case",
+   "owner_lane": "S1",
+   "drive_class": "rust_test",
+   "control_condition": "MetadataOnly,Read,Query,Realize,MethodBinding",
+   "mutation_to_reject_source_text": "nowa gałąź Rust rozpoznająca test",
+   "inputs": [
+    "add a synonym",
+    "add a profession",
+    "add an activity from existing primitives"
+   ],
+   "subtrials": [
+    "T23a synonym",
+    "T23b profession",
+    "T23c activity"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "demo pack is the template; execution needs Rust",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  },
+  {
+   "id": "T24",
+   "kind": "t-case",
+   "owner_lane": "S4",
+   "drive_class": "checker_only",
+   "control_condition": "FirstMoveChanged,MissingTrace,LimitExceeded",
+   "mutation_to_reject_source_text": "ten sam wynik po skasowaniu dowodu lub niejawne wykonanie",
+   "inputs": [
+    "change the first move, keep the last",
+    "remove the trace field",
+    "exceed the variant limit"
+   ],
+   "subtrials": [
+    "T24a first move changed",
+    "T24b trace removed",
+    "T24c limit exceeded"
+   ],
+   "expected_cause_if_unmet": null,
+   "prior_only": true,
+   "note": "a, b on a fake engine; c needs the real limit (R)",
+   "source": "kit/anchors.tsv (columns 2 and 3, Polish, copied verbatim); inputs and subtrials from audit text §12.3 as the lane contexts record them"
+  }
+ ],
+ "mutations": {
+  "effects": [
+   {
+    "id": "ME1",
+    "field": "deeds",
+    "value": "applied sell thing=3 qty=1 coins=3",
+    "severity": "critical",
+    "expect": "wrong deeds; Unobserved never"
+   },
+   {
+    "id": "ME2",
+    "field": "change",
+    "value": "coins -3",
+    "severity": "critical",
+    "expect": "wrong visitor change"
+   },
+   {
+    "id": "ME3",
+    "field": "counterpart",
+    "value": "resident coins +3",
+    "severity": "critical",
+    "expect": "wrong counterpart"
+   },
+   {
+    "id": "ME4",
+    "field": "obligations",
+    "value": "promise +1",
+    "severity": "critical",
+    "expect": "wrong obligations"
+   },
+   {
+    "id": "ME5",
+    "field": "deeds|change|counterpart|obligations",
+    "value": "applied",
+    "severity": "critical",
+    "expect": "each differs from its baseline row"
+   }
+  ],
+  "applied_to": "every turn of every exchange case, each of ME1-ME5, plus both sides of the silent cases w18a and w18b; compare each mutated row with its own baseline row (probe8.py:47-59 method)",
+  "graph": [
+   {
+    "id": "MG1",
+    "what": "flip neg: add neg to an event that has none / remove neg",
+    "severity": "critical",
+    "tag": "scope"
+   },
+   {
+    "id": "MG2",
+    "what": "move neg from Say to its content (Steal) and back",
+    "severity": "critical",
+    "tag": "scope"
+   },
+   {
+    "id": "MG3",
+    "what": "swap agent and source of Buy (or agent and recipient of Sell)",
+    "severity": "critical",
+    "tag": "role"
+   },
+   {
+    "id": "MG4",
+    "what": "swap speaker and addressee entities (En speaker <-> En addressee)",
+    "severity": "critical",
+    "tag": "role"
+   },
+   {
+    "id": "MG5",
+    "what": "drop one required role (theme, amount, source)",
+    "severity": "critical",
+    "tag": "role"
+   },
+   {
+    "id": "MG6",
+    "what": "change tense t:past <-> t:now <-> t:fut",
+    "severity": "critical",
+    "tag": "tense"
+   },
+   {
+    "id": "MG7",
+    "what": "change the act (AskIf <-> Assert <-> AskWh <-> Promise)",
+    "severity": "critical",
+    "tag": "act"
+   },
+   {
+    "id": "MG8",
+    "what": "change the concept (Buy <-> Sell, Take <-> Steal, Fight <-> Attack)",
+    "severity": "critical",
+    "tag": "role"
+   },
+   {
+    "id": "MG9",
+    "what": "change a number or unit (Nu 3c -> Nu 5c, Bag x5 -> x4, coins flag off)",
+    "severity": "critical",
+    "tag": "number"
+   },
+   {
+    "id": "MG10",
+    "what": "change the source s:None -> Told(addressee) / Rumour",
+    "severity": "critical",
+    "tag": "source"
+   },
+   {
+    "id": "MG11",
+    "what": "break the shared referent: two Buy/Deliver events with different theme nodes",
+    "severity": "critical",
+    "tag": "shared_referent"
+   },
+   {
+    "id": "MG12",
+    "what": "replace the operator (If.open <-> And, Says <-> Believes, Wants <-> Knows)",
+    "severity": "critical",
+    "tag": "scope"
+   },
+   {
+    "id": "MG13",
+    "what": "delete the root event node / make a node unreachable / create a cycle",
+    "severity": "critical",
+    "tag": "role"
+   },
+   {
+    "id": "MG14",
+    "what": "swap which node is the root (n0) with a content node",
+    "severity": "critical",
+    "tag": "scope"
+   },
+   {
+    "id": "MG15",
+    "what": "wrong entity: En D Bread -> En D Grain; En D Thing -> En D Bread (inherited_bread)",
+    "severity": "critical",
+    "tag": "role"
+   },
+   {
+    "id": "MG16",
+    "what": "keep the graph and replace the spoken answer text with a contradicting one (§2: reverse direction)",
+    "severity": "critical",
+    "tag": "act"
+   },
+   {
+    "id": "MG17",
+    "what": "keep a correct text answer with a wrong graph (§2: correct text, wrong semantics)",
+    "severity": "critical",
+    "tag": "role"
+   }
+  ],
+  "graph_must_pass": [
+   {
+    "id": "MP1",
+    "what": "renumber all nodes consistently"
+   },
+   {
+    "id": "MP2",
+    "what": "permute the order of roles of an event"
+   },
+   {
+    "id": "MP3",
+    "what": "permute the order of segments ' | ' (nodes written in another order, numbers kept)"
+   },
+   {
+    "id": "MP4",
+    "what": "swap the order of And/Or arguments"
+   },
+   {
+    "id": "MP5",
+    "what": "add an irrelevant extra node reachable only through an allowed adjunct role (time/place): the oracle tolerates extras by design; the result is recorded, a pass here is not a defect"
+   },
+   {
+    "id": "MP6",
+    "what": "legal paraphrases: Buy(agent=P,source=Ada) vs Sell(agent=Ada,recipient=P) via converse where a case lists them as allowed alternatives"
+   }
+  ],
+  "trace": [
+   {
+    "id": "MT1",
+    "what": "remove each required /why key one at a time: choice_schema, change, counterpart, obligations, deeds, reader, chosen, reply (and, per case, stage.source, delivered_parts, open_question, composition, earlier, turn_graph)",
+    "severity": "critical",
+    "expect": "Unobserved <key> and evidence=Unobserved"
+   },
+   {
+    "id": "MT2",
+    "what": "duplicate each key with the same value, and with a different value",
+    "severity": "critical",
+    "expect": "Unobserved <key> (duplicate) or failure; last value must never decide silently"
+   },
+   {
+    "id": "MT3",
+    "what": "literal 'unobserved' in each key, in upper case, with spaces, and with trailing text",
+    "severity": "critical",
+    "expect": "Unobserved"
+   },
+   {
+    "id": "MT4",
+    "what": "empty value and whitespace-only value in each key",
+    "severity": "critical",
+    "expect": "Unobserved"
+   },
+   {
+    "id": "MT5",
+    "what": "'none' vs 'None' vs 'NONE' vs ' none' in effect keys (the fullmatch is case-insensitive via re.I)",
+    "severity": "noncritical",
+    "expect": "record whether detected"
+   },
+   {
+    "id": "MT6",
+    "what": "choice_schema 0, 2, empty, missing with a valid chosen graph",
+    "severity": "critical",
+    "expect": "missing MCL / wrong trace failure"
+   },
+   {
+    "id": "MT7",
+    "what": "`  (info) no reply` printed but a spoken line also present; and the reverse",
+    "severity": "critical",
+    "expect": "answered where silence was due / silence"
+   },
+   {
+    "id": "MT8",
+    "what": "repeated report with an effect failure on the same turn (checker8.diff target)",
+    "severity": "critical",
+    "expect": "both messages kept"
+   },
+   {
+    "id": "MT9",
+    "what": "silence expected and an effect mutated (w18a) — pre-fix checker must fail this, HEAD must catch it",
+    "severity": "critical",
+    "expect": "wrong ... on the silent turn"
+   },
+   {
+    "id": "MT10",
+    "what": "misspelled directive name in the fixture (e.g. '# mclx'): check-talk.py:109-112 skips unknown kinds as comments",
+    "severity": "critical",
+    "expect": "record: expected NOT detected at HEAD; this is a finding about the exam"
+   },
+   {
+    "id": "MT11",
+    "what": "extra whitespace or CRLF in the fixture; BOM at file start; tab instead of space after '#'",
+    "severity": "noncritical",
+    "expect": "parse or explicit error, never a silent loss of a directive"
+   },
+   {
+    "id": "MT12",
+    "what": "CRLF in the engine transcript (check-talk.py:553 replaces it) and a lone CR",
+    "severity": "noncritical",
+    "expect": "same rows as LF"
+   },
+   {
+    "id": "MT13",
+    "what": "transcript chunk order wrong / setup echo missing / state echo missing / extra chunk",
+    "severity": "critical",
+    "expect": "ValueError misaligned"
+   },
+   {
+    "id": "MT14",
+    "what": "engine exit code 1 / stderr only / timeout",
+    "severity": "critical",
+    "expect": "RuntimeError; exit code of the checker is not 0"
+   },
+   {
+    "id": "MT15",
+    "what": "a node list with a trailing ' | names a,b' segment on a correct graph (real parser strips it, check-talk.py parse_mcl returns None)",
+    "severity": "critical",
+    "expect": "record: oracle false negative if it reports 'missing MCL'"
+   },
+   {
+    "id": "MT16",
+    "what": "a header with other than six words (e.g. 'sp:K Bread' contains a space)",
+    "severity": "noncritical",
+    "expect": "record oracle vs engine parser difference"
+   }
+  ],
+  "cli": [
+   {
+    "id": "MC1",
+    "what": "exit code of check-talk.py is 1 iff any row has a non-empty issue (check-talk.py:676); summary.txt does not count Unobserved separately",
+    "severity": "noncritical",
+    "expect": "document"
+   },
+   {
+    "id": "MC2",
+    "what": "a PASS whose only support is an exit code is not accepted (§12.2)",
+    "severity": "critical",
+    "expect": "rule, applied by S4 in every review"
+   }
+  ],
+  "t24": [
+   {
+    "id": "MX1",
+    "what": "T24a change the first move, keep the last: the first-difference locator must name move 1",
+    "severity": "critical"
+   },
+   {
+    "id": "MX2",
+    "what": "T24b remove the trace field from an observation: check.py:21 'missing trace reference'; evidence.py:26-28 missing trace",
+    "severity": "critical"
+   },
+   {
+    "id": "MX3",
+    "what": "T24c exceed the variant limit: explicit truncation, no execution (needs the real limit; R)",
+    "severity": "critical"
+   }
+  ]
+ },
+ "adapter_contract": {
+  "note": "every key that cases.json uses; MISSING = no producer at HEAD; copy_change = what a lane patch would add (never applied on the repo)",
+  "fields": {
+   "meaning": {
+    "structure": "mcl-graph",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:891-892,965 chosen",
+     "crates/app-headless/src/chatlab/session.rs:988 reply",
+     "crates/app-headless/src/chatlab/session.rs:974 turns",
+     "crates/app-headless/src/chatlab/session.rs:984 earlier",
+     "crates/app-headless/src/chatlab/session.rs:998 delivered_parts",
+     "crates/lingua/src/mcl/text.rs:9-27 writer"
+    ],
+    "status": "translator",
+    "note": "exact string equality in check.py:23; the adapter must print the kit notation from a graph; no node exists for Contrast, Try, Repair, Resume, Specify, Quantity, Unresolved, AskAbility, Hypothetical, Exchange, Loan"
+   },
+   "material": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:318-326 change",
+     "crates/app-headless/src/chatlab/session.rs:364-374 counterpart",
+     "crates/app-headless/src/chatlab/session.rs:933-944 deeds applied"
+    ],
+    "status": "projection",
+    "note": "int: count of applied material effects in the step (kit §12.1: finished material transactions)"
+   },
+   "new_duties": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:912-916,930,1001 obligations",
+     "crates/app-headless/src/chatlab/session.rs:1075-1078 deeds promise"
+    ],
+    "status": "projection",
+    "note": "int: number of new dialogue promises (kit §12.1)"
+   },
+   "accusation": {
+    "structure": "mcl-graph",
+    "producer": [],
+    "status": "MISSING",
+    "note": "no field; only a Says/Steal node in reply text",
+    "copy_change": "a /why key `claims` listing claims stored by the line with their evidence"
+   },
+   "verified_theft": {
+    "structure": "effect",
+    "producer": [],
+    "status": "MISSING",
+    "note": "no Deed::Steal (town/src/reply.rs:29-44) and no verification output; `false` = absence only",
+    "copy_change": "/why key for the claim state of the line (Stands)"
+   },
+   "inventory_change": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:318-326 change == 'none'"
+    ],
+    "status": "direct",
+    "note": "visitor only"
+   },
+   "victim": {
+    "structure": "mcl-graph",
+    "producer": [
+     "frames.txt:259-263 roles; languages/en/families.txt view Steal"
+    ],
+    "status": "projection",
+    "note": "role mapping frame->MCL view differs"
+   },
+   "theme": {
+    "structure": "mcl-graph",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:965 chosen role theme"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "owner_change": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:321-323 owned vs held"
+    ],
+    "status": "direct-visitor-only",
+    "note": "third-party owners MISSING"
+   },
+   "holder_change": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:321-323"
+    ],
+    "status": "direct-visitor-only",
+    "note": ""
+   },
+   "completed_transfer": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:933-944 deeds applied sell|gift|lend",
+     "crates/app-headless/src/chatlab/session.rs:364-374"
+    ],
+    "status": "projection",
+    "note": "take_meat/take_up/accept stay queued headless"
+   },
+   "buyer": {
+    "structure": "mcl-graph",
+    "producer": [
+     "languages/en/families.txt view Buy agent=buyer",
+     "crates/app-headless/src/chatlab/session.rs:965"
+    ],
+    "status": "projection",
+    "note": "kit labels P/N/Ada from sp:/ad: and En nodes"
+   },
+   "seller": {
+    "structure": "mcl-graph",
+    "producer": [
+     "families.txt view Buy source=seller / view Sell agent=seller"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "completed_payment": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:933-944 applied sell coins=",
+     "crates/app-headless/src/chatlab/session.rs:318-326 coins"
+    ],
+    "status": "projection",
+    "note": "no Pay deed exists in the lab"
+   },
+   "price_specified": {
+    "structure": "mcl-graph",
+    "producer": [
+     "crates/lingua/src/mcl/text.rs:207 Nu <n>c under role amount"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "present_bid": {
+    "structure": "-",
+    "producer": [],
+    "status": "MISSING",
+    "note": "no bid key in the chat lab (bids exist only in app-game shop.rs/converse.rs)",
+    "copy_change": "none proposed; use `deeds none` + `reply` not an Offer as a weak proxy and say so"
+   },
+   "inherited_bread": {
+    "structure": "mcl-graph",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:965 theme entity D Thing vs D Bread",
+     "check-talk.py:230-257 projection"
+    ],
+    "status": "projection",
+    "note": "false = theme is not Bread"
+   },
+   "moves_covered": {
+    "structure": "turn-graph",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:974-975 turns",
+     "crates/app-headless/src/chatlab/session.rs:970-973 child_spans"
+    ],
+    "status": "direct",
+    "note": "count moves of the first reading"
+   },
+   "occupation": {
+    "structure": "mcl-graph",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:988 reply Ev Labour"
+    ],
+    "status": "projection",
+    "note": "label 'Shopkeeper' vs the world's trade string: UNKNOWN"
+   },
+   "binding_offer": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:933-944 deeds",
+     "crates/app-headless/src/chatlab/session.rs:918,997 open_question"
+    ],
+    "status": "projection",
+    "note": "false = no offer bound: deeds none and no Offer act in reply"
+   },
+   "bound_role": {
+    "structure": "mcl-graph",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:965 chosen role of the fragment",
+     "crates/app-headless/src/chatlab/session.rs:997 open_question"
+    ],
+    "status": "partial",
+    "note": "the bound role is read from the role carrying the fragment node"
+   },
+   "invented_conversion": {
+    "structure": "mcl-graph+text",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:965 En D Bag x5",
+     "crates/app-headless/src/chatlab/session.rs:989-994 worded_text"
+    ],
+    "status": "partial",
+    "note": "negative check on text kg|kilo|pounds"
+   },
+   "private_leak": {
+    "structure": "text",
+    "producer": [
+     "check-talk.py:585-587 speaker/text per turn",
+     "crates/app-headless/src/chatlab/session.rs:998 delivered_parts"
+    ],
+    "status": "projection",
+    "note": "leak = a forbidden claim in a reply to a non-recipient"
+   },
+   "commercial_reply": {
+    "structure": "trace-label",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:976-983 families",
+     "crates/app-headless/src/chatlab/session.rs:945-955 /row",
+     "crates/app-headless/src/chatlab/session.rs:869 no reply"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "unique_shop": {
+    "structure": "mcl-graph",
+    "producer": [
+     "exchange-controls.txt:393 mcl relation oracle"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "shared_reference": {
+    "structure": "mcl-graph",
+    "producer": [
+     "exchange-controls.txt:435 oracle with $goods"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "flour": {
+    "structure": "text",
+    "producer": [
+     "crates/town/src/answers/frames_q.rs answer text"
+    ],
+    "status": "partial",
+    "note": "count not printed (counts only when n>1, frames_q.rs:218)"
+   },
+   "wood": {
+    "structure": "text",
+    "producer": [
+     "frames_q.rs answer text"
+    ],
+    "status": "partial",
+    "note": ""
+   },
+   "oven": {
+    "structure": "text",
+    "producer": [
+     "frames_q.rs:9,531-536: oven deliberately not said"
+    ],
+    "status": "MISSING-by-design",
+    "note": "kit-stale"
+   },
+   "recipient_account": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:364-374 counterpart resident|workplace"
+    ],
+    "status": "projection",
+    "note": "Person<->resident, Place<->workplace"
+   },
+   "buyer_coins_delta": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:318-326 coins"
+    ],
+    "status": "direct",
+    "note": "int"
+   },
+   "goods_delta": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:318-326 held/owned kind"
+    ],
+    "status": "direct",
+    "note": "int"
+   },
+   "reason": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:895-899 kept 'refused: REASON'"
+    ],
+    "status": "MISSING",
+    "note": "Why::NotYours (town/src/handle.rs:63) and MeatRefusal (town/src/speech.rs:124-134) are not printed; DeedTrace.why speech.rs:162-164",
+    "copy_change": "print DeedTrace.why and the handle Why in the deeds value"
+   },
+   "applied": {
+    "structure": "effect",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:933-944 outcome word"
+    ],
+    "status": "direct",
+    "note": "headless never settles queued deeds (board.rs:100-107)"
+   },
+   "search_inferred": {
+    "structure": "mcl-graph",
+    "producer": [
+     "text.rs:29-39 header s:Inferred"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "knowledge_inferred": {
+    "structure": "mcl-graph",
+    "producer": [
+     "text.rs:29-39 header s:"
+    ],
+    "status": "projection",
+    "note": ""
+   },
+   "episodes": {
+    "structure": "memory-entry",
+    "producer": [
+     "crates/app-headless/src/chatlab/inspect.rs:73-120 /mem",
+     "crates/know/src/episode.rs"
+    ],
+    "status": "partial",
+    "note": "/mem lists records; episode grouping not printed"
+   },
+   "derived_from_sale_stock": {
+    "structure": "trace-label",
+    "producer": [
+     "crates/app-headless/src/chatlab/session.rs:950-953 stage.source basis=",
+     "crates/town/src/basis.rs:8-22"
+    ],
+    "status": "partial",
+    "note": ""
+   },
+   "feasible": {
+    "structure": "-",
+    "producer": [
+     "crates/worldgraph/src/source.rs:239-249 Contract::evaluate (not printed)"
+    ],
+    "status": "MISSING",
+    "note": "",
+    "copy_change": "print the answer's feasibility basis in /why"
+   },
+   "reservations": {
+    "structure": "-",
+    "producer": [],
+    "status": "MISSING",
+    "note": "crates/town/src/commitment.rs reservations concern household places and coins, not stock",
+    "copy_change": "count of reservation entries in the ledger"
+   }
+  },
+  "key_names_checked_against_cases_json": [
+   "accusation",
+   "applied",
+   "binding_offer",
+   "bound_role",
+   "buyer",
+   "buyer_coins_delta",
+   "commercial_reply",
+   "completed_payment",
+   "completed_transfer",
+   "derived_from_sale_stock",
+   "episodes",
+   "feasible",
+   "flour",
+   "goods_delta",
+   "holder_change",
+   "inherited_bread",
+   "invented_conversion",
+   "inventory_change",
+   "knowledge_inferred",
+   "material",
+   "meaning",
+   "moves_covered",
+   "new_duties",
+   "occupation",
+   "oven",
+   "owner_change",
+   "present_bid",
+   "price_specified",
+   "private_leak",
+   "reason",
+   "recipient_account",
+   "reservations",
+   "search_inferred",
+   "seller",
+   "shared_reference",
+   "theme",
+   "unique_shop",
+   "verified_theft",
+   "victim",
+   "wood"
+  ]
+ },
+ "procedurality_rules": {
+  "families": {
+   "n": 10,
+   "list": [
+    "Exchange",
+    "Transfer",
+    "Conflict",
+    "Movement",
+    "Perception",
+    "Handling",
+    "Production",
+    "Care",
+    "Communication-and-knowledge",
+    "Need-and-want"
+   ],
+   "source": "languages/en/families.txt has 8; the last two are proposed by S4 from the legend and must be confirmed by S2 before lock (§12.4 asks for 10); if S2 proposes another pair, the change is recorded here before the lock"
+  },
+  "operations": [
+   "question",
+   "relation",
+   "negation",
+   "hypothesis",
+   "repair"
+  ],
+  "variants": [
+   "person",
+   "argument",
+   "tense",
+   "word-order-or-synonym",
+   "context",
+   "real-ambiguity"
+  ],
+  "grid": {
+   "sentence_grid": "10 families x 5 operations x 6 variants = 300 cells",
+   "conversation_grid": "10 families x 6 scenarios = 60 conversations",
+   "scenarios": [
+    "success after clarification",
+    "justified refusal",
+    "interruption and return",
+    "role correction",
+    "source conflict",
+    "state change during negotiation"
+   ]
+  },
+  "known_vs_heldout": {
+   "known": "a sentence, template or word that occurs in docs/, tests, fixtures, packs, the kit, or the generator's templates at SHA_ref (search by normalised text and by the generator's template id)",
+   "heldout": "written by a human-style author (S2b) without reading those files, not produced by the generator template, and not present in any known source; checked by S4 by normalised-text search before the lock"
+  },
+  "hand_written_declaration": "each held-out sentence carries author, date, a one-line declaration that it was written without the generator template, and the S4 uniqueness check (no equal normalised text in known sources); at least 60 sentences must be hand-written",
+  "matching_rule": "one control sentence per new case: same family, same operation, same variant type, same word count within 2 words, same number of roles, same tense; where no match exists the case is listed unmatched and not used in the gap figure",
+  "gap": "known minus held-out correct-meaning rate in percentage points over matched groups; gate G3 <= 5 pp",
+  "lock_procedure": [
+   "1 S2 writes held-out sentences and expected meanings (the expected side uses the same fields as criteria cases) and gives them to S4 without running any of them",
+   "2 S4 checks uniqueness and the grid, hashes both files (sha256) into manifest/heldout-lock.json with the time",
+   "3 only then S2 runs them; any change after the lock is a new item with a new id and is reported",
+   "4 expected meanings may not be edited after the first run; a wrong expectation is reported as such and the case keeps its first result"
+  ]
+ },
+ "human_study_boundary": {
+  "status": "UNVERIFIED",
+  "reason": "no human data exists; the grade HUMAN is never computed from a simulation or from model judges",
+  "protocol_package": [
+   "pre-registered question and primary end points (Wilson interval within 40-60% for identification; goal completion difference lower bound > -10 pp; >= 85% NPC goals reached)",
+   "sample size and power simulation (300 pairs for the identification test) run on stated assumptions and labelled as a simulation",
+   "randomised blinded pair presentation, order, randomisation seed",
+   "anonymised data collection form and consent text placeholders",
+   "analysis script that runs on an empty-data example only",
+   "exclusion rules and stopping rules"
+  ],
+  "not_done": "no participants, no real responses, no invented numbers"
+ },
+ "turing_note": {
+  "status": "NOT ESTABLISHED",
+  "rule": "no constructive proof is claimed; bounds (bounded passes, MCL <=32 nodes depth <=6, single-pass Contract::evaluate) are listed as facts only (S4 CONTEXT §7)"
+ },
+ "counts": {
+  "kit_cases": 60,
+  "t_cases": 24,
+  "total": 84,
+  "kit_by_drive": {
+   "chat_lab": 53,
+   "client_probe": 1,
+   "not_drivable": 1,
+   "rust_test": 5
+  },
+  "t_by_drive": {
+   "chat_lab": 19,
+   "checker_only": 1,
+   "client_probe": 1,
+   "rust_test": 3
+  },
+  "kit_by_prior_cause": {
+   "None": 27,
+   "data-gap": 9,
+   "engine": 1,
+   "kit-stale": 12,
+   "no-observable": 11
+  },
+  "t_by_prior_cause": {
+   "None": 16,
+   "data-gap": 3,
+   "engine": 2,
+   "no-observable": 3
+  },
+  "adapter_fields": 40,
+  "adapter_status": {
+   "MISSING": 6,
+   "MISSING-by-design": 1,
+   "direct": 5,
+   "direct-visitor-only": 2,
+   "partial": 6,
+   "projection": 19,
+   "translator": 1
+  },
+  "mutation_ids": 49
+ }
+}

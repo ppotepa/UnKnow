@@ -1,0 +1,526 @@
+diff --git a/crates/app-game/src/stage6.rs b/crates/app-game/src/stage6.rs
+index 5a503f9b..9549e1d4 100644
+--- a/crates/app-game/src/stage6.rs
++++ b/crates/app-game/src/stage6.rs
+@@ -221,6 +221,25 @@ const SOURCE_PATHS: [&str; 24] = [
+     "side/composer/tests.rs",
+ ];
+ 
++/// Every `.rs` file in a folder, at any depth, as a `/` separated path relative to `src` (none when the folder is absent).
++fn rs_files_below(folder: &std::path::Path, src: &std::path::Path) -> Vec<String> {
++    let mut found = Vec::new();
++    let mut todo = vec![folder.to_path_buf()];
++    while let Some(dir) = todo.pop() {
++        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
++        for entry in entries.flatten() {
++            let path = entry.path();
++            if path.is_dir() {
++                todo.push(path);
++            } else if path.extension().is_some_and(|e| e == "rs") {
++                found.push(path.strip_prefix(src).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default());
++            }
++        }
++    }
++    found.sort();
++    found
++}
++
+ /// A source that is split into a folder of submodules must list those submodules too, or the
+ /// check of the words on screen quietly stops reading them.
+ #[test]
+@@ -231,19 +250,8 @@ fn the_listed_sources_cover_their_submodules() {
+         let file = src.join(path);
+         let on_disk = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+         assert_eq!(on_disk.replace("\r\n", "\n"), text.replace("\r\n", "\n"), "{path} is not the text that SOURCES holds");
+-        let folder = file.with_extension("");
+-        let mut submodules = Vec::new();
+-        if let Ok(entries) = std::fs::read_dir(&folder) {
+-            for entry in entries.flatten() {
+-                let name = entry.path();
+-                if name.extension().is_some_and(|e| e == "rs") {
+-                    let relative = name.strip_prefix(&src).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+-                    if !SOURCE_PATHS.contains(&relative.as_str()) {
+-                        submodules.push(relative);
+-                    }
+-                }
+-            }
+-        }
++        let mut submodules = rs_files_below(&file.with_extension(""), &src);
++        submodules.retain(|relative| !SOURCE_PATHS.contains(&relative.as_str()));
+         assert!(submodules.is_empty(), "{path} has submodules that SOURCES does not list: {submodules:?}");
+     }
+ }
+diff --git a/crates/lingua/src/inventory_tests.rs b/crates/lingua/src/inventory_tests.rs
+index 4f8876b0..c568561c 100644
+--- a/crates/lingua/src/inventory_tests.rs
++++ b/crates/lingua/src/inventory_tests.rs
+@@ -7,51 +7,70 @@ use crate::english::{Arg, Engine, LanguageContext, LanguageEngine, Quality};
+ use crate::mcl::legend;
+ use crate::mcl::{self, Role};
+ 
+-#[test]
+-fn no_concept_is_defined_in_english() {
+-    let files: [(&str, &str); 21] = [
+-        ("adapt", include_str!("english/adapt.rs")),
+-        ("analyze", include_str!("english/analyze.rs")),
+-        ("b2c1", include_str!("english/b2c1.rs")),
+-        ("b2c1_reserved", include_str!("english/b2c1_reserved.rs")),
+-        ("checklist", include_str!("english/checklist.rs")),
+-        ("coverage", include_str!("english/coverage.rs")),
+-        ("entry", include_str!("english/entry.rs")),
+-        ("frames", include_str!("english/frames.rs")),
+-        ("irregular", include_str!("english/irregular.rs")),
+-        ("lexicon", include_str!("english/lexicon.rs")),
+-        ("mod", include_str!("english/mod.rs")),
+-        ("morph", include_str!("english/morph.rs")),
+-        ("pairs", include_str!("english/pairs.rs")),
+-        ("realize", include_str!("english/realize.rs")),
+-        ("tests", include_str!("english/tests.rs")),
+-        ("tests_lex", include_str!("english/tests_lex.rs")),
+-        ("token", include_str!("english/token.rs")),
+-        ("trade_tests", include_str!("english/trade_tests.rs")),
+-        ("vocative", include_str!("english/vocative.rs")),
+-        ("acts", include_str!("acts.rs")),
+-        ("concepts", include_str!("concepts.rs")),
+-    ];
+-    let needle = ["enum ", "Concept"].concat();
+-    for (name, text) in &files[..19] {
+-        assert!(!text.contains(&needle), "english/{name}.rs defines a concept enum");
+-        assert!(!text.contains("enum Act "), "english/{name}.rs defines the acts");
+-        assert!(!text.contains("enum Wh "), "english/{name}.rs defines the question words");
++/// The identifiers of a Rust text, in order: comments, string and char literals are skipped, so a definition is found
++/// whatever its spacing and a mention in a comment or a string is not one.
++fn idents(text: &str) -> Vec<String> {
++    let c: Vec<char> = text.chars().collect();
++    let (mut out, mut i) = (Vec::new(), 0);
++    while i < c.len() {
++        let next = c.get(i + 1).copied();
++        match c[i] {
++            '/' if next == Some('/') => {
++                while i < c.len() && c[i] != '\n' {
++                    i += 1;
++                }
++            }
++            '/' if next == Some('*') => {
++                let mut depth = 0;
++                while i < c.len() {
++                    match (c[i], c.get(i + 1).copied()) {
++                        ('/', Some('*')) => (depth, i) = (depth + 1, i + 2),
++                        ('*', Some('/')) => {
++                            (depth, i) = (depth - 1, i + 2);
++                            if depth == 0 {
++                                break;
++                            }
++                        }
++                        _ => i += 1,
++                    }
++                }
++            }
++            '"' => {
++                i += 1;
++                while i < c.len() && c[i] != '"' {
++                    i += if c[i] == '\\' { 2 } else { 1 };
++                }
++                i += 1;
++            }
++            '\'' if c.get(i + 2) == Some(&'\'') => i += 3,
++            '\'' if next == Some('\\') => {
++                i += 3;
++                while i < c.len() && c[i] != '\'' {
++                    i += 1;
++                }
++                i += 1;
++            }
++            ch if ch.is_alphabetic() || ch == '_' => {
++                let start = i;
++                while i < c.len() && (c[i].is_alphanumeric() || c[i] == '_') {
++                    i += 1;
++                }
++                out.push(c[start..i].iter().collect());
++            }
++            _ => i += 1,
++        }
+     }
+-    // The one definition is in the core.
+-    assert!(files[20].1.contains(&needle));
+-    assert!(files[19].1.contains("enum Act ") && files[19].1.contains("enum Wh "));
+-    // And the English names still reach it.
+-    let _: crate::english::Concept = Concept::Bread;
+-    let _: crate::english::Act = Act::Greet;
+-    let _: crate::english::Wh = Wh::Who;
++    out
+ }
+ 
+-/// Every file under `english/`, however deep, is read: a submodule that a split moves out of the
+-/// listed files above must not escape the rule. The one private `Wh` of the recall module is
+-/// not the shared question words and is named here on purpose.
+-#[test]
+-fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
++/// Whether a text defines the enum `name`: the identifier `enum` followed by it, at any spacing.
++fn defines_enum(text: &str, name: &str) -> bool {
++    idents(text).windows(2).any(|w| w[0] == "enum" && w[1] == name)
++}
++
++/// Every `.rs` file under `english/`, however deep, as (path under `english/`, text). A submodule that a split moves
++/// into a folder does not escape the rules, and no list of files has to be kept up to date.
++fn english_files() -> Vec<(String, String)> {
+     fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+         let mut entries: Vec<_> = std::fs::read_dir(dir).expect("the english folder").flatten().map(|e| e.path()).collect();
+         entries.sort();
+@@ -66,17 +85,52 @@ fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
+     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("english");
+     let mut files = Vec::new();
+     walk(&root, &mut files);
+-    assert!(files.len() > 50, "the walk found {} files", files.len());
+-    let needle = ["enum ", "Concept"].concat();
+-    for path in files {
+-        let name = path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+-        let text = std::fs::read_to_string(&path).unwrap();
+-        assert!(!text.contains(&needle), "english/{name} defines a concept enum");
+-        assert!(!text.contains("enum Act "), "english/{name} defines the acts");
+-        if name != "recall.rs" {
+-            assert!(!text.contains("enum Wh "), "english/{name} defines the question words");
++    files.iter().map(|p| (p.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/"), std::fs::read_to_string(p).unwrap())).collect()
++}
++
++/// What the English side may not define: the concepts and the acts. The one private `Wh` of the recall module is not
++/// the shared question words and is named here on purpose.
++fn english_definitions(files: &[(String, String)]) -> Vec<String> {
++    let mut found = Vec::new();
++    for (name, text) in files {
++        if defines_enum(text, "Concept") {
++            found.push(format!("english/{name} defines a concept enum"));
++        }
++        if defines_enum(text, "Act") {
++            found.push(format!("english/{name} defines the acts"));
++        }
++        if name != "recall.rs" && defines_enum(text, "Wh") {
++            found.push(format!("english/{name} defines the question words"));
+         }
+     }
++    found
++}
++
++#[test]
++fn no_concept_is_defined_in_english() {
++    assert_eq!(english_definitions(&english_files()), Vec::<String>::new());
++    // The one definition is in the core.
++    assert!(defines_enum(include_str!("concepts.rs"), "Concept"));
++    assert!(defines_enum(include_str!("acts.rs"), "Act") && defines_enum(include_str!("acts.rs"), "Wh"));
++    // And the English names still reach it.
++    let _: crate::english::Concept = Concept::Bread;
++    let _: crate::english::Act = Act::Greet;
++    let _: crate::english::Wh = Wh::Who;
++}
++
++/// Every file under `english/`, however deep, is read. A definition added in a nested file, spaced oddly, or a
++/// mention in a comment or a string are told apart.
++#[test]
++fn no_english_file_at_any_depth_defines_a_concept_or_the_acts() {
++    let files = english_files();
++    assert!(files.len() > 50, "the walk found {} files", files.len());
++    assert!(files.iter().any(|(n, _)| n == "mod.rs"));
++    let mut more = files.clone();
++    more.push(("deep/er/extra.rs".to_string(), "pub enum  Concept{ Bread }".to_string()));
++    more.push(("deep/acts.rs".to_string(), "enum\n Act {}".to_string()));
++    more.push(("recall.rs".to_string(), "enum Wh {}".to_string()));
++    more.push(("quiet.rs".to_string(), "// enum Concept {}\nconst S: &str = \"enum Act \"; /* enum Wh */ enum Concepts {}".to_string()));
++    assert_eq!(english_definitions(&more), vec!["english/deep/er/extra.rs defines a concept enum", "english/deep/acts.rs defines the acts"]);
+ }
+ 
+ /// The legend's name for a concept whose English word is not the legend's own.
+diff --git a/crates/town/src/admit.rs b/crates/town/src/admit.rs
+index a5671c71..079cc910 100644
+--- a/crates/town/src/admit.rs
++++ b/crates/town/src/admit.rs
+@@ -400,13 +400,17 @@ mod tests {
+         let AuditTags { intentional_deception, .. } = tags;
+         assert!(intentional_deception);
+         // ...and the listener-side type has no field about deception, motive, intent or audit.
+-        let src = include_str!("organic.rs");
+-        let start = src.find("pub struct HeardSpeech").expect("HeardSpeech exists");
+-        let body = &src[start..start + src[start..].find("\n}").expect("struct ends")];
+-        // The search must have found the whole struct: a moved or split organic.rs would leave a short or empty body.
+-        assert!(body.matches("pub ").count() >= 8, "HeardSpeech body not found whole: {body}");
+-        for banned in ["decep", "motive", "intent", "audit", "frame", "lie"] {
+-            assert!(!body.to_lowercase().contains(banned), "HeardSpeech must not carry `{banned}`");
++        // The pattern below has no `..`: a field added to `HeardSpeech` stops this from compiling until the field is
++        // named here and passes the ban. It reads no source text, so moving or splitting organic.rs cannot blind it.
++        fn every_field(h: &crate::organic::HeardSpeech) {
++            let crate::organic::HeardSpeech { speech: _, listener: _, at: _, perceived_speaker: _, perceived_address: _, perceived_surface: _, clarity: _, tone: _ } = h;
++        }
++        let _: fn(&crate::organic::HeardSpeech) = every_field;
++        const FIELDS: [&str; 8] = ["speech", "listener", "at", "perceived_speaker", "perceived_address", "perceived_surface", "clarity", "tone"];
++        for field in FIELDS {
++            for banned in ["decep", "motive", "intent", "audit", "frame", "lie"] {
++                assert!(!field.contains(banned), "HeardSpeech must not carry `{banned}`: field `{field}`");
++            }
+         }
+     }
+ 
+diff --git a/crates/town/src/pin_heard.rs b/crates/town/src/pin_heard.rs
+index b6bf1b39..92d3a40d 100644
+--- a/crates/town/src/pin_heard.rs
++++ b/crates/town/src/pin_heard.rs
+@@ -5,9 +5,10 @@
+ //!
+ //! Three sets of lines, each read by `english::Engine` with `LanguageContext::everything()`
+ //! (the first reading, as `note_heard` takes it) and then turned by `reading_to_mcl`:
+-//! the 120 lines of `docs/chat-english-baseline.tsv`; the 344 lines of the development
+-//! corpus, which is private to `lingua` and so is read from its source text by
+-//! `include_str!` (each `l(...)` line holds the line as its fourth string); and the 40
++//! the 120 lines of `docs/chat-english-baseline.tsv` (the column headed `line`); the 347 lines of the
++//! development corpus, which is private to `lingua` and so is read from its source text by
++//! `include_str!`, as tokens, not as lines: every call `l("..", .. eight strings ..)` holds the line as its
++//! fourth string, however the source is indented or wrapped; and the 40
+ //! `PROBE` sentences of told deeds (named people, past and relative days, reported speech,
+ //! stock, questions), which 3S8 must keep or refuse.
+ //!
+@@ -17,7 +18,7 @@
+ //! compiled-in texts and the golden file) or the network; nothing is floating point.
+ use golden::check;
+ use lingua::english::speech::heard as reading_to_mcl;
+-use lingua::english::{Engine, LanguageContext, LanguageEngine};
++use lingua::english::{Analysis, Engine, LanguageContext, LanguageEngine, Reading, Utterance};
+ 
+ /// The forty sentences of told deeds that 3S8 must keep or refuse, in five groups.
+ const PROBE: [&str; 40] = [
+@@ -73,69 +74,152 @@ const PROBE: [&str; 40] = [
+ /// reply) in order.
+ const CORPUS_SOURCE: &str = include_str!("../../lingua/src/english/b2c1.rs");
+ 
+-/// The strings of a source line, unescaped for `\\` and `\"` only.
+-fn strings(line: &str) -> Vec<String> {
++/// A token of Rust source: enough to find a call and its string arguments, whatever the layout.
++#[derive(Debug, PartialEq)]
++enum Tok {
++    Ident(String),
++    Str(String),
++    Punct(char),
++}
++
++/// The tokens of a Rust source text: comments dropped, strings unescaped for `\\` and `\"` only, char literals and
++/// lifetime marks skipped.
++fn tokens(src: &str) -> Vec<Tok> {
++    let c: Vec<char> = src.chars().collect();
++    let (mut out, mut i) = (Vec::new(), 0);
++    while i < c.len() {
++        match c[i] {
++            ch if ch.is_whitespace() => i += 1,
++            '/' if c.get(i + 1) == Some(&'/') => {
++                while i < c.len() && c[i] != '\n' {
++                    i += 1;
++                }
++            }
++            '/' if c.get(i + 1) == Some(&'*') => {
++                let mut depth = 0;
++                while i < c.len() {
++                    if c[i] == '/' && c.get(i + 1) == Some(&'*') {
++                        depth += 1;
++                        i += 2;
++                    } else if c[i] == '*' && c.get(i + 1) == Some(&'/') {
++                        depth -= 1;
++                        i += 2;
++                        if depth == 0 {
++                            break;
++                        }
++                    } else {
++                        i += 1;
++                    }
++                }
++            }
++            '"' => {
++                let mut s = String::new();
++                i += 1;
++                while i < c.len() && c[i] != '"' {
++                    if c[i] == '\\' {
++                        i += 1;
++                    }
++                    if let Some(&e) = c.get(i) {
++                        s.push(e);
++                    }
++                    i += 1;
++                }
++                i += 1;
++                out.push(Tok::Str(s));
++            }
++            '\'' => {
++                // `'x'` and `'\n'` are char literals; `'a` is a lifetime, whose name is read as an identifier.
++                if c.get(i + 1) == Some(&'\\') {
++                    i += 3;
++                    while i < c.len() && c[i] != '\'' {
++                        i += 1;
++                    }
++                    i += 1;
++                } else if c.get(i + 2) == Some(&'\'') {
++                    i += 3;
++                } else {
++                    i += 1;
++                }
++            }
++            ch if ch.is_alphanumeric() || ch == '_' => {
++                let start = i;
++                while i < c.len() && (c[i].is_alphanumeric() || c[i] == '_') {
++                    i += 1;
++                }
++                out.push(Tok::Ident(c[start..i].iter().collect()));
++            }
++            ch => {
++                out.push(Tok::Punct(ch));
++                i += 1;
++            }
++        }
++    }
++    out
++}
++
++/// The eight strings of every call `l(s, s, s, s, s, s, s, s)` of a source text, in source order. The definition
++/// `fn l(set: ..)` and a call with any other number of strings are not entries.
++fn corpus_entries(src: &str) -> Vec<Vec<String>> {
++    let t = tokens(src);
+     let mut out = Vec::new();
+-    let mut cur: Option<String> = None;
+-    let mut chars = line.chars();
+-    while let Some(c) = chars.next() {
+-        match (c, cur.as_mut()) {
+-            ('"', None) => cur = Some(String::new()),
+-            ('"', Some(_)) => out.push(cur.take().unwrap_or_default()),
+-            ('\\', Some(s)) => match chars.next() {
+-                Some(e) => s.push(e),
+-                None => s.push('\\'),
+-            },
+-            (c, Some(s)) => s.push(c),
+-            (_, None) => {}
++    for (i, tok) in t.iter().enumerate() {
++        let after_fn_or_dot = i > 0 && (t[i - 1] == Tok::Ident("fn".into()) || t[i - 1] == Tok::Punct('.'));
++        if *tok != Tok::Ident("l".into()) || t.get(i + 1) != Some(&Tok::Punct('(')) || after_fn_or_dot {
++            continue;
++        }
++        let (mut j, mut strs) = (i + 2, Vec::new());
++        while let Some(Tok::Str(s)) = t.get(j) {
++            strs.push(s.clone());
++            j += 1;
++            if t.get(j) == Some(&Tok::Punct(',')) {
++                j += 1;
++            }
++        }
++        if strs.len() == 8 && t.get(j) == Some(&Tok::Punct(')')) {
++            out.push(strs);
+         }
+     }
+     out
+ }
+ 
+-/// The corpus lines, in the order of the source, with the text of each.
++/// The corpus lines, in the order of the source, with the text of each (the fourth string of an entry).
+ fn corpus_lines() -> Vec<String> {
+-    let lines: Vec<String> = CORPUS_SOURCE
+-        .lines()
+-        .filter(|l| l.starts_with("    l(\""))
+-        .map(|l| {
+-            let s = strings(l);
+-            assert_eq!(s.len(), 8, "an entry of the corpus has eight strings: {l}");
+-            s[3].clone()
+-        })
+-        .collect();
++    let lines: Vec<String> = corpus_entries(CORPUS_SOURCE).into_iter().map(|s| s[3].clone()).collect();
+     assert_eq!(lines.len(), 347, "the development corpus has 347 lines");
+     lines
+ }
+ 
+-/// The 120 lines of the baseline table (column 2 of each row after the header).
++/// The lines of the baseline table: the column headed `line` of each row after the header.
+ fn baseline_lines() -> Vec<String> {
+-    let lines: Vec<String> = include_str!("../../../docs/chat-english-baseline.tsv")
+-        .lines()
+-        .skip(1)
+-        .filter(|l| !l.trim().is_empty())
+-        .map(|l| l.split('\t').nth(1).unwrap_or("").to_string())
+-        .collect();
++    let lines = baseline_from(include_str!("../../../docs/chat-english-baseline.tsv"));
+     assert_eq!(lines.len(), 120, "the baseline has 120 lines");
+     lines
+ }
+ 
++fn baseline_from(table: &str) -> Vec<String> {
++    let mut rows = table.lines().map(|l| l.trim_end_matches('\r'));
++    let column = rows.next().and_then(|h| h.split('\t').position(|name| name == "line")).expect("the baseline header has a `line` column");
++    rows.filter(|l| !l.trim().is_empty()).map(|l| l.split('\t').nth(column).unwrap_or("").to_string()).collect()
++}
++
+ /// One row of the table: the reading of the line, and the message `reading_to_mcl` makes of it.
+ fn row(text: &str) -> String {
+-    let analysis = Engine.analyze(text, &LanguageContext::everything());
+-    let Some(r) = analysis.readings.first() else {
++    // Exhaustive patterns, no `..`: a field added to the reader's types stops this from compiling, so the owner decides
++    // whether the table shows it (and re-records the golden) or leaves it out on purpose, as the `: _` ones are today.
++    let Analysis { readings, unknown, class_only: _, missing, unsupported, ambiguous_ref: _, sentences: _, alternatives: _, seq: _, marks: _ } =
++        Engine.analyze(text, &LanguageContext::everything());
++    let Some(r) = readings.first() else {
+         return format!("{text:?} -> no reading");
+     };
+-    let pred = r.utt.content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
+-    let missing: Vec<String> = analysis.missing.iter().map(|m| format!("{m:?}")).collect();
++    let Reading { utt, confidence, certainty } = r;
++    let Utterance { act, content, cue: _ } = utt;
++    let pred = content.as_ref().map_or("-".to_string(), |c| format!("{:?}", c.pred));
++    let missing: Vec<String> = missing.iter().map(|m| format!("{m:?}")).collect();
+     let (msg, lost) = reading_to_mcl(r);
+     format!(
+-        "{text:?} -> read {:?} {pred} confidence {} certainty {:?} unknown {} unsupported {} missing [{}] | message {:?} certainty {:?} source {:?} nodes {} valid {} lost [{}]",
+-        r.utt.act,
+-        r.confidence,
+-        r.certainty,
+-        analysis.unknown.len(),
+-        analysis.unsupported.is_some(),
++        "{text:?} -> read {act:?} {pred} confidence {confidence} certainty {certainty:?} unknown {} unsupported {} missing [{}] | message {:?} certainty {:?} source {:?} nodes {} valid {} lost [{}]",
++        unknown.len(),
++        unsupported.is_some(),
+         missing.join(" "),
+         msg.act,
+         msg.certainty,
+@@ -159,6 +243,44 @@ fn table() -> String {
+     out
+ }
+ 
++fn entry(text: &str) -> String {
++    format!("l(\"s\", \"f\", \"c\", {text:?}, \"Greet\", \"-\", \"m\", \"r\")")
++}
++
++fn texts(src: &str) -> Vec<String> {
++    corpus_entries(src).into_iter().map(|e| e[3].clone()).collect()
++}
++
++/// A moved or re-indented entry is the same entry: layout, comments and wrapping do not matter, order does.
++#[test]
++fn the_corpus_reader_does_not_depend_on_layout() {
++    let compact = format!("const DEV: &[Line] = &[\n    {},\n    {},\n];", entry("One."), entry("Two."));
++    let spread = "const DEV: &[Line] = &[\n\t// l(\"not\", an, entry)\n  l(\n \"s\",\"f\",\n\"c\", \"One.\", /* inline */ \"Greet\",\n \"-\",\"m\",\"r\",\n),\n        l(\"s\", \"f\", \"c\", \"Two.\", \"Greet\", \"-\", \"m\", \"r\"),\n];";
++    assert_eq!(texts(&compact), ["One.", "Two."]);
++    assert_eq!(texts(spread), ["One.", "Two."]);
++    let swapped = format!("[{}, {}]", entry("Two."), entry("One."));
++    assert_eq!(texts(&swapped), ["Two.", "One."], "the order of the source is the order read");
++}
++
++/// A changed entry changes what is read, and an entry with an extra (or a missing) string is not read at all, so the
++/// count of 347 fails and the owner looks at it. The definition and a method call named `l` are not entries.
++#[test]
++fn the_corpus_reader_sees_a_changed_entry_and_refuses_an_extra_field() {
++    assert_ne!(texts(&entry("One.")), texts(&entry("One!")));
++    let nine = "l(\"s\", \"f\", \"c\", \"One.\", \"Greet\", \"-\", \"m\", \"r\", \"extra\")";
++    let seven = "l(\"s\", \"f\", \"c\", \"One.\", \"Greet\", \"-\", \"m\")";
++    assert!(texts(nine).is_empty() && texts(seven).is_empty());
++    let other = format!("const fn l(set: &'static str, function: &'static str) -> Line {{ x }}\nlet y = x.{};", entry("Hidden."));
++    assert!(texts(&other).is_empty());
++    assert_eq!(texts("let c = '\"'; let d = '\\n'; fn f<'a>(x: &'a str) {}\nl(\"s\", \"f\", \"c\", \"A \\\"quoted\\\" line\", \"Greet\", \"-\", \"m\", \"r\")"), ["A \"quoted\" line"]);
++}
++
++#[test]
++fn the_baseline_reader_finds_its_column_by_name() {
++    assert_eq!(baseline_from("set\tline\tnote\nsmalltalk\tHello.\tx\n\nsmalltalk\tHi.\ty\r\n"), ["Hello.", "Hi."]);
++    assert_eq!(baseline_from("line\tset\nHello.\tsmalltalk\n"), ["Hello."], "a reordered table reads the same lines");
++}
++
+ /// The probe sentences are each run through the reader, and the count of those plainly read
+ /// (a first reading at 50 or more with no unknown word) is what 3S8 starts from. On `main`
+ /// it is 11 of 40: the rest have no reading (a verb or a name the lexicon lacks, such as

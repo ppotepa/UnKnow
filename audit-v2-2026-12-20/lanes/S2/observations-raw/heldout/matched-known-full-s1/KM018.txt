@@ -1,0 +1,57 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse How much would you give me for a hide?
+  (info) How: WH NAME
+  (info) much: QUANT
+  (info) would: MOD
+  (info) you: PRON
+  (info) give: V
+  (info) me: PRON
+  (info) for: PREP
+  (info) a: DET
+  (info) hide: V N
+  (info) ?: END
+  (info) construction: how-many-do
+  (info) verdict: correct
+  (info) message: none
+> How much would you give me for a hide?
+Wina: I can't offer you anything for hide.
+> /why
+  read: AskWh(HowMuch), confidence 92
+  heard_text: How much would you give me for a hide?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hide q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hide q:Plural
+  worded_text: I can't offer you anything for hide.
+  input_fingerprint: 975185d813dd3655
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Hide
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Hide | n3 En speaker | n4 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Buy)
+  stage.text: I can't offer you anything for hide.

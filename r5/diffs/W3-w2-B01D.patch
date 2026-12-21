@@ -1,0 +1,509 @@
+diff --git a/crates/town/src/chain/tests/delivery.rs b/crates/town/src/chain/tests/delivery.rs
+index 0de8a7df..690ad216 100644
+--- a/crates/town/src/chain/tests/delivery.rs
++++ b/crates/town/src/chain/tests/delivery.rs
+@@ -227,3 +227,297 @@ fn a_task_that_lapses_before_its_wage_is_paid_is_dropped_from_the_pending_paymen
+     assert_eq!(wages_to(&life, hand), 0, "no wage for a lapsed task");
+     assert!(chain.treasury.owed.iter().all(|o| o.0 != id));
+ }
++
++// ---- Card B01D: what was asked, what moved, and what the books say ----
++
++use crate::chain::delivery::{Delivery, LackFrom};
++
++/// Everything the people of the town hold of `kind` (stacks owned by a person, wherever they lie).
++fn held_by_people(l: &Living, kind: Kind) -> u32 {
++    l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == kind && matches!(t.owner, Owner::Person(_))).map(|t| u32::from(t.qty)).sum()
++}
++
++/// A hand who holds a Food task made from the leader's own picture (no lack named by any worker), with the grain of the homes
++/// laid out as `stacks` (one stack each, round the homes) and every other home and farm bare.
++fn waiting_errand(stacks: &[u16]) -> (Chain, Life, World, PersonId, u32) {
++    let Run { mut chain, mut life, world, .. } = run(2, 0, false);
++    let homes = places(&world, PlaceKind::Home);
++    let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
++    let id = food_task_taken(&mut chain, hand);
++    {
++        let l = life.living_mut().unwrap();
++        // Through the ledger (a spoil entry), so that `reconcile` still balances.
++        for id in l.things.ids() {
++            let Some(t) = l.things.get(id).copied() else { continue };
++            let kept = matches!(l.things.root(id), At::Room(p, _) if world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)));
++            if t.kind == Kind::Grain && kept {
++                l.ledger.discard(&mut l.things, id, t.qty).unwrap();
++            }
++        }
++        for (i, &q) in stacks.iter().enumerate() {
++            put_grain(l, &world, homes[i % homes.len()], q, i);
++        }
++    }
++    (chain, life, world, hand, id)
++}
++
++/// B01D: a generic Food alert, a telling that the speaker's own bread is gone, names no place and no person to bring bread to.
++/// The errand is the town's default (grain for the tavern, eight), recorded as such with what moved, from where and to which
++/// place: the good is grain, not the loaf the line spoke of, and the gain is the tavern's stock, not the teller's or anyone's pocket.
++#[test]
++fn a_generic_food_alert_keeps_the_real_good_amount_site_and_beneficiary() {
++    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++    let (leader, speaker) = leader_and_a_speaker(&chain, &world);
++    let (homes, tavern) = (places(&world, PlaceKind::Home), places(&world, PlaceKind::Tavern)[0]);
++    soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
++    chain.day(&world, &mut life, &mut soc, &mut board, 1, &LivingReport::default());
++    let id = chain.lead.leader.tasks().iter().find(|t| t.cause.measure == Measure::Food).expect("the telling made a Food task").id;
++    if chain.lead.leader.task(id).map(|t| t.state) == Some(TaskState::Open) {
++        let hand = world.people.iter().map(|p| p.id).find(|&p| p != leader && p != speaker).unwrap();
++        assert!(chain.take(&life, id, hand, 1));
++    }
++    let Some(TaskState::Taken(hand)) = chain.lead.leader.task(id).map(|t| t.state) else { panic!("the task is taken") };
++    {
++        let l = life.living_mut().unwrap();
++        no_spare_grain(&world, l);
++        put_grain(l, &world, homes[0], 8, 0);
++        put_grain(l, &world, homes[0], 8, 1);
++    }
++    let (people_before, tavern_before, loaves_before) = {
++        let l = life.living().unwrap();
++        (held_by_people(l, Kind::Grain), grain_in(l, tavern), l.things.total(Kind::Loaf))
++    };
++    chain.run_errands(&world, &mut life, 1);
++    let e = chain.errands.iter().find(|e| e.task == id).copied().expect("the hand has an errand");
++    assert_eq!(e.goods, Some((Kind::Grain, tavern, 8)), "the default lack: eight grain for the tavern");
++    assert_eq!(e.lack, Some(LackFrom::Generic), "nobody named it");
++    chain.run_errands(&world, &mut life, e.due);
++    let tries: Vec<Delivery> = chain.deliveries_of(id).copied().collect();
++    assert_eq!(tries.len(), 1, "{tries:?}");
++    let d = tries[0];
++    assert_eq!((d.goods, d.requested, d.moved, d.hand, d.lack), (Some((Kind::Grain, tavern)), 8, 8, hand, Some(LackFrom::Generic)));
++    assert_eq!(d.from, Some(homes[0]), "the place that gave");
++    let l = life.living().unwrap();
++    assert_eq!(grain_in(l, tavern), tavern_before + 8, "the tavern gained what moved");
++    assert_eq!(held_by_people(l, Kind::Grain), people_before, "no person's grain changed: the teller got nothing");
++    assert_eq!(l.things.total(Kind::Loaf), loaves_before, "no loaf was made or carried for a line about bread");
++    assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }));
++}
++
++/// B01D: a lack a worker named keeps its own good, place and amount, and is recorded as named, not generic.
++#[test]
++fn a_lack_a_worker_named_is_recorded_as_named_with_the_workplace_of_the_worker() {
++    let Run { mut chain, mut life, world, .. } = run(2, 0, false);
++    let leader = chain.lead.leader.who;
++    let worker = world.people.iter().map(|p| p.id).find(|&p| p != leader).unwrap();
++    let rep = LivingReport { idle_for_lack: vec![(worker, Kind::Grain)], ..LivingReport::default() };
++    chain.reports(&world, life.living(), &rep, 1, None);
++    let hand = world.people.iter().map(|p| p.id).find(|&p| p != leader && p != worker).unwrap();
++    let id = food_task_taken(&mut chain, hand);
++    chain.run_errands(&world, &mut life, 1);
++    let e = chain.errands.iter().find(|e| e.task == id).copied().expect("an errand");
++    assert_eq!(e.goods, Some((Kind::Grain, world.person(worker).work, 4)), "what the worker named, not the default");
++    assert_eq!(e.lack, Some(LackFrom::Named));
++}
++
++/// B01D: a partial move closes the errand and the task at the quantity that moved, never asks for the rest under the same task,
++/// and says what it did: the record has eight asked, two moved, six short. The moved two are in the ledger once.
++#[test]
++fn a_partial_move_is_recorded_as_partial_and_the_moved_quantity_is_never_asked_again() {
++    let (mut chain, mut life, world, hand, id) = waiting_errand(&[6]);
++    let tavern = places(&world, PlaceKind::Tavern)[0];
++    let before = grain_in(life.living().unwrap(), tavern);
++    chain.run_errands(&world, &mut life, 0);
++    chain.run_errands(&world, &mut life, 2);
++    let d = *chain.deliveries_of(id).next().expect("one try");
++    assert_eq!((d.requested, d.moved, d.short(), d.partial(), d.landed()), (8, 2, 6, true, true));
++    assert_eq!(chain.carried, 2);
++    assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }), "the hand did the errand");
++    // More grain turns up afterwards: nothing of this task is carried again, on this day or later ones.
++    {
++        let l = life.living_mut().unwrap();
++        let homes = places(&world, PlaceKind::Home);
++        put_grain(l, &world, homes[1], 20, 0);
++    }
++    for day in 2..8 {
++        chain.run_errands(&world, &mut life, day);
++    }
++    assert_eq!(chain.deliveries_of(id).count(), 1, "no second try for a task whose hand has moved");
++    assert_eq!(chain.moved_for(id), 2);
++    let l = life.living().unwrap();
++    assert_eq!(grain_in(l, tavern), before + 2, "only the two that moved");
++    assert_eq!(l.ledger.moved_between_places(d.entries.0, d.entries.1), 2, "the ledger holds the same two");
++    l.reconcile().unwrap();
++}
++
++/// B01D: a move of nothing closes nothing. Each try is its own record with no move and no ledger entry, the errand waits and the
++/// hand is counted short; once grain is spared the next try lands the whole of it, once.
++#[test]
++fn a_try_with_nothing_to_spare_is_a_record_of_no_move_and_the_next_try_lands_once() {
++    let (mut chain, mut life, world, hand, id) = waiting_errand(&[]);
++    let entries_before = life.living().unwrap().ledger.entries().len();
++    chain.run_errands(&world, &mut life, 0);
++    chain.run_errands(&world, &mut life, 2);
++    chain.run_errands(&world, &mut life, 3);
++    let tries: Vec<Delivery> = chain.deliveries_of(id).copied().collect();
++    assert_eq!(tries.len(), 2, "on day 0 the hand was not yet due; the next two tried: {tries:?}");
++    for d in &tries {
++        assert_eq!((d.moved, d.from, d.landed(), d.entries.0 == d.entries.1), (0, None, false, true), "{d:?}");
++    }
++    assert_eq!(life.living().unwrap().ledger.entries().len(), entries_before, "nothing was written");
++    assert_eq!((chain.short, chain.carried), (2, 0));
++    assert!(!chain.log.iter().any(|e| matches!(e.1, Event::Done { .. })));
++    {
++        let l = life.living_mut().unwrap();
++        let homes = places(&world, PlaceKind::Home);
++        put_grain(l, &world, homes[0], 20, 0);
++    }
++    chain.run_errands(&world, &mut life, 4);
++    chain.run_errands(&world, &mut life, 5);
++    let landed: Vec<&Delivery> = chain.deliveries_of(id).filter(|d| d.landed()).collect();
++    assert_eq!(landed.len(), 1);
++    assert_eq!((landed[0].requested, landed[0].moved), (8, 8));
++    assert_eq!(chain.log.iter().filter(|e| e.1 == Event::Done { task: id, who: hand }).count(), 1);
++}
++
++/// B01D: a transfer reads everything again when it moves, and a transfer that cannot move leaves no entry, no moved stack and no
++/// partial debit: a destination the world does not have, nothing to spare, a kind that is not stacked, the destination itself as
++/// the only source, grain a person holds (it is not a place's to give) and nothing asked.
++#[test]
++fn a_transfer_that_cannot_move_leaves_the_goods_and_the_books_as_they_were() {
++    let Run { world, .. } = run(2, 0, false);
++    let (homes, tavern) = (places(&world, PlaceKind::Home), places(&world, PlaceKind::Tavern)[0]);
++    let spots = world::rooms::lay(&world, homes[1]).spots;
++    let owner = world.people[0].id;
++    let missing = PlaceId(world.places.len() as u32);
++    let mut l = bare(&world);
++    put_grain(&mut l, &world, homes[0], 4, 0);
++    l.ledger.import(&mut l.things, Kind::Grain, 20, At::Room(homes[1], spots[0]), Owner::Person(owner)).unwrap();
++    put_grain(&mut l, &world, tavern, 12, 0);
++    let (entries, grain, home, mine) = (l.ledger.entries().len(), l.things.total(Kind::Grain), grain_in(&l, homes[0]), held_by_people(&l, Kind::Grain));
++    let cases: [(&str, Kind, u16, PlaceId); 5] = [
++        ("a destination the world lacks", Kind::Grain, 8, missing),
++        ("a kind that is not stacked", Kind::Axe, 1, tavern),
++        ("the tavern is its own only source", Kind::Grain, 8, tavern),
++        ("nothing asked", Kind::Grain, 0, tavern),
++        ("only the reserve and a person's grain are there", Kind::Grain, 8, tavern),
++    ];
++    for (why, kind, qty, to) in cases {
++        let (n, from) = l.transfer(&world, kind, qty, to, 4);
++        assert_eq!((n, from), (0, None), "{why}");
++        assert_eq!(l.ledger.entries().len(), entries, "{why}: an entry was written");
++        assert_eq!((l.things.total(Kind::Grain), grain_in(&l, homes[0]), held_by_people(&l, Kind::Grain)), (grain, home, mine), "{why}: goods moved");
++    }
++    l.reconcile().unwrap();
++}
++
++/// B01D: a move conserves the goods across owners. What the sources lose is what the destination gains, the total is the same,
++/// every moved stack is in the ledger as a move between places and the books reconcile.
++#[test]
++fn a_move_conserves_the_goods_across_owners_and_the_ledger_entries_match_the_record() {
++    let (mut chain, mut life, world, _, id) = waiting_errand(&[8, 8, 8]);
++    let (homes, tavern) = (places(&world, PlaceKind::Home), places(&world, PlaceKind::Tavern)[0]);
++    let before: Vec<u32> = homes.iter().map(|&h| grain_in(life.living().unwrap(), h)).collect();
++    let (all, gain) = (life.living().unwrap().things.total(Kind::Grain), grain_in(life.living().unwrap(), tavern));
++    chain.run_errands(&world, &mut life, 0);
++    chain.run_errands(&world, &mut life, 2);
++    let d = *chain.deliveries_of(id).next().unwrap();
++    let l = life.living().unwrap();
++    let lost: u32 = homes.iter().zip(&before).map(|(&h, &b)| b - grain_in(l, h)).sum();
++    assert!(d.moved > 0, "something moved: {d:?}");
++    assert_eq!(u32::from(d.moved), lost, "the homes lost what the record says moved");
++    assert_eq!(grain_in(l, tavern) - gain, lost, "and the tavern gained exactly that");
++    assert_eq!(l.things.total(Kind::Grain), all, "nothing made or lost");
++    assert_eq!(l.ledger.moved_between_places(d.entries.0, d.entries.1), lost);
++    assert!(d.entries.1 > d.entries.0, "a try that moved wrote entries");
++    l.reconcile().unwrap();
++}
++
++/// B01D: the same inputs run twice make the same tries (a resumed run is a replay of its inputs), and running the errands again on
++/// the same day moves nothing more.
++#[test]
++fn the_same_inputs_make_the_same_tries_and_a_repeat_on_the_same_day_adds_none() {
++    let run_once = || {
++        let (mut chain, mut life, world, _, id) = waiting_errand(&[8, 8]);
++        chain.run_errands(&world, &mut life, 0);
++        chain.run_errands(&world, &mut life, 2);
++        let first = chain.deliveries.clone();
++        for _ in 0..5 {
++            chain.run_errands(&world, &mut life, 2);
++        }
++        assert_eq!(chain.deliveries, first, "a repeat added a try");
++        assert_eq!(chain.deliveries_of(id).count(), 1);
++        (first, chain.carried, life.living().unwrap().ledger.entries().len())
++    };
++    assert_eq!(run_once(), run_once());
++}
++
++/// B01D: an absent hand delivers nothing; a hand who comes back delivers once. A task that goes back to open before its hand is
++/// due has no try at all.
++#[test]
++fn an_absent_hand_and_a_lapsed_task_make_no_try_and_a_returning_hand_makes_one() {
++    let (mut chain, mut life, world, hand, id) = waiting_errand(&[8, 8]);
++    chain.run_errands(&world, &mut life, 0);
++    chain.remove(hand);
++    chain.run_errands(&world, &mut life, 2);
++    chain.run_errands(&world, &mut life, 3);
++    assert_eq!(chain.deliveries_of(id).count(), 0, "an absent hand carries nothing");
++    assert_eq!(chain.errands.len(), 1, "the errand waits for the hand");
++    chain.return_person(hand);
++    chain.run_errands(&world, &mut life, 4);
++    assert_eq!(chain.deliveries_of(id).count(), 1);
++    assert_eq!(chain.deliveries_of(id).filter(|d| d.landed()).count(), 1);
++
++    let (mut chain, mut life, world, _, id) = waiting_errand(&[8, 8]);
++    chain.run_errands(&world, &mut life, 0);
++    assert!(chain.lead.leader.reopen(id), "the task goes back to open before its hand is due");
++    chain.run_errands(&world, &mut life, 2);
++    assert_eq!(chain.deliveries_of(id).count(), 0, "a task no longer taken is not carried out");
++    assert!(chain.errands.is_empty());
++}
++
++/// B01D: a hand who put the task off (a postponement) tries on the day promised, not before.
++#[test]
++fn a_postponed_errand_is_tried_on_the_day_promised() {
++    let (mut chain, mut life, world, _, id) = waiting_errand(&[8, 8]);
++    chain.postponed.push((id, 6));
++    for day in 0..6 {
++        chain.run_errands(&world, &mut life, day);
++        assert_eq!(chain.deliveries_of(id).count(), 0, "day {day}");
++    }
++    chain.run_errands(&world, &mut life, 6);
++    assert_eq!(chain.deliveries_of(id).filter(|d| d.landed()).count(), 1);
++}
++
++/// B01D: a wage the stores refuse retries only the payment. The delivery's record stays the one it was, the task is on the list of
++/// those awaiting a wage while it is owed and off it after, the hand is paid once, and the coins of the stores and the hand
++/// move by exactly the wage.
++#[test]
++fn a_failed_wage_retries_only_the_payment_and_the_coins_move_by_the_wage() {
++    let Run { mut chain, mut life, mut soc, mut board, world, .. } = run(2, 0, false);
++    let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
++    let id = paid_task(&mut chain, &mut life, hand);
++    refused_wage(&mut chain, &mut life, &mut soc, &mut board, &world, hand, id);
++    assert_eq!(chain.awaiting_wage(), &[id], "delivered, owed");
++    let tries: Vec<Delivery> = chain.deliveries_of(id).copied().collect();
++    assert_eq!(tries.iter().filter(|d| d.landed()).count(), 1);
++    let wage = chain.treasury.owed.iter().find(|o| o.0 == id).map(|o| o.2).expect("owed");
++    let account = chain.treasury.account;
++    let hand_account = crate::ledger::Account::Person(hand);
++    life.living_mut().unwrap().ledger.mint(account, 400, crate::treasury::WHY_STORE);
++    for day in 4..=9 {
++        chain.day(&world, &mut life, &mut soc, &mut board, day, &LivingReport::default());
++    }
++    let l = life.living().unwrap();
++    // Taxes and decrees of the same mornings also move coins, so the wage is read from its own entries: one, of the owed amount,
++    // from the stores to the hand.
++    let paid: Vec<(crate::ledger::Account, u32)> = l.ledger.entries().iter()
++        .filter_map(|e| match e { Entry::Pay { from, to, coins, why } if *why == crate::treasury::WHY_WAGE && *to == hand_account => Some((*from, *coins)), _ => None })
++        .collect();
++    assert_eq!(paid, vec![(account, wage)], "the hand was paid the owed wage, once, by the stores");
++    assert!(chain.awaiting_wage().is_empty());
++    assert_eq!(chain.deliveries_of(id).copied().collect::<Vec<_>>(), tries, "no new try: only the payment was retried");
++    let b = l.ledger.balance(&l.things);
++    assert_eq!(b.coins_total, b.coins_declared, "coins are conserved");
++    l.reconcile().unwrap();
++}
+diff --git a/crates/town/src/ledger.rs b/crates/town/src/ledger.rs
+index 557cf06d..68fc3fb1 100644
+--- a/crates/town/src/ledger.rs
++++ b/crates/town/src/ledger.rs
+@@ -384,6 +384,18 @@ impl Ledger {
+         &self.entries
+     }
+ 
++    /// How many goods the entries `[from, to)` moved from one place's stock to another's (a hand's carrying, packet 6S11):
++    /// the sum of the `Moved` entries between owners that are places. A range past the end counts what is there.
++    pub fn moved_between_places(&self, from: usize, to: usize) -> u32 {
++        let end = to.min(self.entries.len());
++        self.entries.get(from..end).unwrap_or(&[]).iter()
++            .map(|e| match e {
++                Entry::Moved { qty, from: Owner::Place(_), to: Owner::Place(_), .. } => u32::from(*qty),
++                _ => 0,
++            })
++            .sum()
++    }
++
+     /// (gained, lost) per kind, by the entries alone.
+     fn flows(&self) -> BTreeMap<u8, (i64, i64)> {
+         let mut m: BTreeMap<u8, (i64, i64)> = BTreeMap::new();
+diff --git a/crates/town/src/living/transfer.rs b/crates/town/src/living/transfer.rs
+index 9a039c65..bf4d0d13 100644
+--- a/crates/town/src/living/transfer.rs
++++ b/crates/town/src/living/transfer.rs
+@@ -15,8 +15,19 @@ impl Living {
+     /// than asked gives that much. Returns how many moved, 0 when no place can spare any (or a move
+     /// failed: nothing is then moved and the ledger is not touched).
+     pub fn transfer_goods(&mut self, world: &World, kind: Kind, qty: u16, to: PlaceId, keep: u16) -> u16 {
++        self.transfer(world, kind, qty, to, keep).0
++    }
++
++    /// `transfer_goods`, and the place that gave. Everything is read again here, at the moment of the move (what the places own,
++    /// what their stacks hold, the reserve, the destination): nothing is carried over from when the errand was made. A destination
++    /// the world does not have moves nothing. The ledger is written only after every stack has moved, so a move that fails leaves
++    /// the goods where they were and no entry behind.
++    pub fn transfer(&mut self, world: &World, kind: Kind, qty: u16, to: PlaceId, keep: u16) -> (u16, Option<PlaceId>) {
++        if qty == 0 || world.places.get(to.index()).is_none() {
++            return (0, None);
++        }
+         let spots = world::rooms::lay(world, to).spots;
+-        let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return 0 };
++        let Some(&pos) = spots.get(4 % spots.len().max(1)) else { return (0, None) };
+         // The stacks of the kind each place holds as its own, places in the order they first appear.
+         let mut sources: Vec<(PlaceId, u32, Vec<ThingId>)> = Vec::new();
+         for id in self.things.ids() {
+@@ -39,7 +50,7 @@ impl Living {
+         let spare_of = |total: u32| total.saturating_sub(u32::from(keep));
+         let best = sources.iter().filter(|s| spare_of(s.1) > 0)
+             .max_by(|a, b| spare_of(a.1).cmp(&spare_of(b.1)).then(b.0.0.cmp(&a.0.0)));
+-        let Some((src, total, stacks)) = best else { return 0 };
++        let Some((src, total, stacks)) = best else { return (0, None) };
+         let mut left = u32::from(qty).min(spare_of(*total));
+         let snap = self.things.clone();
+         let at = At::Room(to, pos);
+@@ -55,7 +66,7 @@ impl Living {
+                 Ok(m) => moves.push((m, take)),
+                 Err(_) => {
+                     self.things = snap;
+-                    return 0;
++                    return (0, None);
+                 }
+             }
+             left -= u32::from(take);
+@@ -65,6 +76,6 @@ impl Living {
+             self.ledger.record_move(m, take, Owner::Place(*src), Owner::Place(to));
+             total_moved += take;
+         }
+-        total_moved
++        (total_moved, (total_moved > 0).then_some(*src))
+     }
+ }
+diff --git a/crates/town/src/treasury.rs b/crates/town/src/treasury.rs
+index 03b7ae39..93aa99c5 100644
+--- a/crates/town/src/treasury.rs
++++ b/crates/town/src/treasury.rs
+@@ -263,4 +263,59 @@ mod tests {
+         tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1]);
+         assert!(tr.owed.is_empty());
+     }
++
++    /// The stores, a hand and a leader of a fresh town, for the tests of the wage.
++    fn town_of_wages() -> (Treasury, Leadership, Life, Society, Board) {
++        let world = genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() });
++        let board = Board::on_square(&world);
++        let sim = Sim::new(world);
++        let mut soc = Society::from_world(sim.world(), persona(), sim.now());
++        let mut life = Life::new(&sim, &mut soc);
++        life.set_living(&sim);
++        life.one_purse(&mut soc);
++        let lead = Leadership::new(&soc, Character::default()).unwrap();
++        (Treasury::new(), lead, life, soc, board)
++    }
++
++    fn wages(life: &Life, hand: PersonId) -> Vec<u32> {
++        life.living().unwrap().ledger.entries().iter()
++            .filter_map(|e| match e { Entry::Pay { to, why, coins, .. } if *why == WHY_WAGE && *to == Account::Person(hand) => Some(*coins), _ => None })
++            .collect()
++    }
++
++    /// Card B01D: a task listed twice as done in one morning, and again on the next, is paid once: the wage leaves `owed` with
++    /// the first payment and nothing is owed to pay a second time.
++    #[test]
++    fn a_task_listed_as_done_again_is_paid_once() {
++        let (mut tr, mut lead, mut life, mut soc, mut board) = town_of_wages();
++        let hand = PersonId(3);
++        tr.owed.push((1, hand, 50));
++        life.living_mut().unwrap().ledger.mint(tr.account, 200, WHY_STORE);
++        tr.day(&mut lead, &mut life, &mut soc, &mut board, 0, &[1, 1]);
++        tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1]);
++        assert_eq!(wages(&life, hand), vec![50], "one wage, of the owed amount");
++        assert!(tr.owed.is_empty());
++    }
++
++    /// Card B01D: a wage the stores cannot pay in full pays nothing and takes nothing: no entry, the stores keep what they hold,
++    /// the hand has no part of it, and the debt stays whole until the stores can pay it; then it is paid in one piece.
++    #[test]
++    fn a_wage_the_stores_cannot_cover_leaves_no_partial_payment() {
++        let (mut tr, mut lead, mut life, mut soc, mut board) = town_of_wages();
++        let hand = PersonId(3);
++        tr.owed.push((1, hand, 50));
++        life.living_mut().unwrap().ledger.mint(tr.account, 30, WHY_STORE);
++        let (entries, stores, hands) = { let l = life.living().unwrap(); (l.ledger.entries().len(), l.ledger.coins(tr.account), l.ledger.coins(Account::Person(hand))) };
++        tr.day(&mut lead, &mut life, &mut soc, &mut board, 0, &[1]);
++        let l = life.living().unwrap();
++        assert!(wages(&life, hand).is_empty(), "no part of the wage was paid");
++        assert_eq!(tr.owed, vec![(1, hand, 50)], "the debt is whole");
++        assert_eq!(l.ledger.coins(Account::Person(hand)), hands, "the hand's coins did not move");
++        assert!(l.ledger.coins(tr.account) <= stores && l.ledger.entries().len() >= entries, "only other powers may have touched the stores");
++        l.reconcile().unwrap();
++        life.living_mut().unwrap().ledger.mint(tr.account, 100, WHY_STORE);
++        tr.day(&mut lead, &mut life, &mut soc, &mut board, 1, &[1]);
++        assert_eq!(wages(&life, hand), vec![50], "paid whole, once");
++        assert!(tr.owed.is_empty());
++    }
+ }
+diff --git a/crates/town/src/chain/delivery.rs b/crates/town/src/chain/delivery.rs
+new file mode 100644
+index 00000000..deae96e9
+--- /dev/null
++++ b/crates/town/src/chain/delivery.rs
+@@ -0,0 +1,63 @@
++//! What an errand asked for and what actually moved (card B01D). One [`Delivery`] is written for each time a hand tried an
++//! errand, with the good, the quantity asked and the quantity that moved kept apart, the place that gave and the place that
++//! gained, where the lack came from, and the stretch of the ledger the move was written in. Nothing here moves goods or coins;
++//! the chain writes it after the move and readers (the G7 trial, the tests) only read it.
++//!
++//! A partial move closes the errand and the task, as an errand always has: a hand that carried what the stores could spare has
++//! done the errand, and the quantity that moved is never asked for again. The shortfall is not hidden: `short` says how much of
++//! the request did not move, and the lack stays in the town, so the leader reads it again from the town's own measure and may
++//! publish a new task. A move of nothing closes nothing: the errand waits and the next try is a new record.
++//!
++//! The records are derived state: the same replay of the same inputs writes them again. They are not hashed (the hash covers
++//! the simulation, the minds, the goods and the ledger, and the ledger already holds every move) and not saved (the chain is
++//! rebuilt by replaying the run's flags).
++
++use kernel::{PersonId, PlaceId};
++use world::things::Kind;
++
++/// Where the lack an errand answers came from.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum LackFrom {
++    /// A worker idle for want of it named the good and the place.
++    Named,
++    /// Nobody named it: a Food alert of the town (the hungry share or a telling) takes the default, grain for the tavern. The
++    /// alert says nothing of where the want is or of whom it is for; the delivery is the town's, not the teller's.
++    Generic,
++}
++
++/// One try of an errand.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Delivery {
++    pub task: u32,
++    pub day: u32,
++    pub hand: PersonId,
++    /// The good and the place that was to gain it (the beneficiary is that place's own stock); None for a deed with no goods.
++    pub goods: Option<(Kind, PlaceId)>,
++    /// How much was asked for.
++    pub requested: u16,
++    /// How much moved (0 when no place could spare any, or the destination was missing).
++    pub moved: u16,
++    /// The place that gave, when anything moved.
++    pub from: Option<PlaceId>,
++    /// Where the lack came from; None for a deed with no goods.
++    pub lack: Option<LackFrom>,
++    /// The ledger entries this try wrote: `[from, to)` of `Ledger::entries`.
++    pub entries: (usize, usize),
++}
++
++impl Delivery {
++    /// How much of the request did not move.
++    pub fn short(&self) -> u16 {
++        self.requested.saturating_sub(self.moved)
++    }
++
++    /// Something moved, but less than was asked.
++    pub fn partial(&self) -> bool {
++        self.moved > 0 && self.moved < self.requested
++    }
++
++    /// Whether the try closed the errand: goods moved, or there were none to move.
++    pub fn landed(&self) -> bool {
++        self.goods.is_none() || self.moved > 0
++    }
++}

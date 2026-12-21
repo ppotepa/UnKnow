@@ -1,0 +1,27 @@
+> /seed 2
+> /profile full
+> /leader neurotic
+> /hunger 60
+  (info) hunger set
+> Hi.
+Cara: Greetings.
+> /wait 30m
+Yod: I don't have bread.
+  (info) waited 30m; now d1 10:30
+> /digest
+  tick: 5221801
+  world_hash: 0bee34af79ca4588
+  town_hash: 064f5ba37f5c8134
+> /wait next day
+Cara: Well?
+Cara: Never mind.
+Cara: Well?
+Cara: Never mind.
+Falin: I don't have bread.
+Gas: I don't have bread.
+Yod: Good to see you again, Cara Jorl.
+  (info) waited next day; now d2 10:00
+> /digest
+  tick: 5306400
+  world_hash: 9ca82ffa456fb0b0
+  town_hash: dbfbd15d965f1ba4

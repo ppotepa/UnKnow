@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Eat the bread.
+Wina: Sorry, what do you mean?
+> /why
+  read: Request, confidence 92
+  heard_text: Eat the bread.
+  reader: legacy
+  chosen: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 78cca147aa830fc9
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

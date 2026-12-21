@@ -1,0 +1,112 @@
+{
+ "id": "S07",
+ "kit": "S07",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch repair off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A8-repair-off\\out\\ref\\A8-repair-off\\full-s1\\S07.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.14,
+ "script": "S07.chat",
+ "transcript": "S07.txt",
+ "transcript_sha256": "caf5b9ac60c478167e51a7d35b8a13d3d3e4f80f3759d45debabea098181ff37",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "He tried to steal it.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Do you mean a goblin or a magpie?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 60",
+    "heard_text": "He tried to steal it.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 55, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+    "worded_text": "Do you mean a goblin or a magpie?",
+    "input_fingerprint": "ecf7ce816f2f9a4f",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "55",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "Do you mean a goblin or a magpie?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "He: PRON",
+     "tried: V V",
+     "to: PREP",
+     "steal: V",
+     "it: PRON",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "to-infinitive-statement",
+     "verdict": "correct",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "He: PRON",
+     "tried: V V",
+     "to: PREP",
+     "steal: V",
+     "it: PRON",
+     ".: END",
+     "construction: to-infinitive-statement",
+     "verdict: correct",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

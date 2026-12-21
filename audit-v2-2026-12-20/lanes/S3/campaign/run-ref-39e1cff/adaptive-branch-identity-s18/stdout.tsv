@@ -1,0 +1,601 @@
+hello	1
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Nos Fennham id 15 trade keeper age 34
+info	temperament: openness 39 discipline 72 sociability 20 warmth 59 neuroticism 39 (percent)
+info	character: curiosity 21, patience 51, risk 7, honesty 59, empathy 40, ambition 54, loyalty 77, suspicion 72, independence 82, gossip 48, need for control 30
+info	mood: anxiety 20 irritability 25 suspicion 20 (percent)
+info	home: Fennham house (Home); work: Cordham Goods (Store)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: nothing; coins 38
+info	relations: 15 people known: Orla Neskham (carpenter) familiarity 14 liking 3 trust 22; Sala Wolder (acolyte) familiarity 24 liking 20 trust 23; Dala Corder (smith) familiarity 54 liking 29 trust 26; Alra Venner (farmer) familiarity 14 liking 6 trust 27; Rita Tarnley (carpenter) familiarity 38 liking 42 trust 50; Falin Garrham (potter) familiarity 54 liking 31 trust 43; Jona Garrham (clerk) familiarity 100 liking 9 trust 57; Hena Fennham (weaver) familiarity 100 liking 68 trust 77
+info	beliefs: 189 held, first 8: Frame { verb: Steal, agent: Person(PersonId(2)), patient: Person(PersonId(7)), thing: Coins(6), place: At(PlaceId(4)), time: Day(15), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(4)), patient: Person(PersonId(15)), thing: Item(5), place: At(PlaceId(5)), time: Day(9), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(15)), patient: Person(PersonId(11)), thing: Item(5), place: At(PlaceId(3)), time: Day(41), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(21)), patient: Person(PersonId(18)), thing: None, place: At(PlaceId(2)), time: Day(20), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(5)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(20)), time: Day(26), mode: Fact } at 60%; Frame { verb: BreakPromise, agent: Person(PersonId(11)), patient: Person(PersonId(17)), thing: None, place: At(PlaceId(6)), time: Day(30), mode: Fact } at 80%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(15)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(4)), patient: Person(PersonId(15)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Ember Cup (Tavern), Cordham Goods (Store), Shrine of Merur (Shrine), Brantley Forge (Workshop), Haskley Joinery (Workshop), Neskham house (Home), Wolder house (Home), Corder house (Home), Kellley house (Home), Venner house (Home), Tarnley house (Home), Garrham house (Home), Fennham house (Home), Lorner house (Home), Tarn house (Home), Tarnham house (Home), Marlley house (Home), Marlham house (Home), Quiller Farm (Farm), Sarnham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	d2ca9079b8135aed
+why	town_hash	5fc433a447bf9620
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Nos	Hi.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	27
+status	focus	-
+done
+why	read	Greet, confidence 80
+why	heard_text	Hello.
+why	reader	turn
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph greet, anchor None, attention 27, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	greet
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Hi.
+why	input_fingerprint	f3ca8ee46979d036
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	greet
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Hi.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	27
+status	focus	-
+done
+info	Hello: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: greeting Courtesy(Greet) opening=0..1
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	27
+status	focus	-
+done
+say	Nos	I don't know you.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	25
+status	focus	Know
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph another-name, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	another-name
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	broken: My name what?
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know you.
+why	input_fingerprint	64bd9c6e95c5520c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	another-name
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	25
+status	focus	Know
+done
+info	Your: POSS NAME
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: My name what?
+info	message: none
+info	turn: another-name Alias(Detail(Name)) topic=1..2
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	25
+status	focus	Know
+done
+say	Nos	I told you already: I don't know you.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	23
+status	focus	Know
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What is your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph personal-detail, anchor None, attention 23, gap None, prior question Some(1662913143569777266), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	personal-detail
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I told you already: I don't know you.
+why	input_fingerprint	7a03ec5822c7e539
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	23
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	personal-detail
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	23
+status	focus	Know
+done
+info	What: WH NAME
+info	is: COP
+info	your: POSS
+info	name: N V
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee
+info	turn: personal-detail Detail(Name) detail=3..4
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	23
+status	focus	Know
+done
+say	Nos	I am a shopkeeper.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	24
+status	focus	Keeper
+done
+why	read	AskWh(What), confidence 90
+why	heard_text	What do you do?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 24, gap None, prior question Some(1662913143569777266), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	worded_text	I am a shopkeeper.
+why	input_fingerprint	0ad4c0a3d1cf7f32
+why	deeds	none
+why	open_question	none
+why	delivered_parts	87:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	24
+why	focus	Keeper
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a shopkeeper.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	24
+status	focus	Keeper
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	open
+status	listening	24
+status	focus	Keeper
+done
+say	Nos	Which one?
+say	Nos	I am busy right now.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where do you do that?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 23, gap None, prior question Some(11736625314887183302), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Thing given | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Which one?
+why	input_fingerprint	a457df36764ea250
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Which one?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Nos	Another time, perhaps.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 92
+why	heard_text	Were you working there yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En addressee | n2 En D Yesterday
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En addressee | n2 En D Yesterday
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 t:past | n1 En addressee | n2 En D Yesterday
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Another time, perhaps.
+why	input_fingerprint	7a68e449a2f90bfb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	working: V
+info	there: THERE ADV
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: progressive-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 time:n3 t:past a:ong | n1 En addressee | n2 En unknown | n3 En D Yesterday
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you like it there?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 theme:n2 | n1 En addressee | n2 En D Thing given
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	786608699fff51cd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Do: DO V
+info	you: PRON
+info	like: V
+info	it: PRON
+info	there: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Like agent:n1 patient:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Nos	Goodbye.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Goodbye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 27, gap None, prior question None, base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Goodbye.
+why	input_fingerprint	63f6e411e742a74f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Goodbye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220011
+why	world_hash	d2ca9079b8135aed
+why	town_hash	752d5239eb31cd38
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Nos Fennham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

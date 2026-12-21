@@ -1,0 +1,46 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Esc leaves the trade
+  (info) Esc: NAME
+  (info) leaves: V N
+  (info) the: DET
+  (info) trade: V
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Esc leaves the trade
+Wina: What do you mean, trade?
+> /why
+  read: Assert, confidence 74
+  heard_text: Esc leaves the trade
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En name:0 | n2 En unknown | names Esc
+  choice: direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (15, 20), expected: ["ADJ", "N", "NUM", "SITESTART"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En name:0 | n2 En unknown | names Esc
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: trade
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, trade?
+  input_fingerprint: 1734cd66468e9831
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Man(Esc)
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: What do you mean, trade?

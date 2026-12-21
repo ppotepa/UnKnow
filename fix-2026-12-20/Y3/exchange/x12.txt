@@ -1,0 +1,60 @@
+> /cast keeper
+> /knows "The bakery is next to the Ember Plow inn."
+Wina: Sorry, what do you mean?
+  (info) kept: not taken in
+> /knows "The toolshop is by the well."
+Wina: What is a toolshop?
+  (info) kept: not taken in
+> Where is the shop near the inn?
+Wina: Well, I don't know.
+> /why
+  read: AskWh(Where), confidence 92
+  heard_text: Where is the shop near the inn?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  choice: direct, Ordinary, graph -, anchor Words, attention 42, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  families: going=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: Well, I don't know.
+  input_fingerprint: a96c98d73cb635be
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Shop
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: Well, I don't know.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  limit: none
+> /parse Where is the shop near the inn?
+  (info) Where: WH NAME
+  (info) is: COP
+  (info) the: DET
+  (info) shop: N
+  (info) near: PREP ADJ
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: wh-copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 quality:n4 | n1 En D Shop given | n2 En asked | n3 En D Inn given | n4 En D Near

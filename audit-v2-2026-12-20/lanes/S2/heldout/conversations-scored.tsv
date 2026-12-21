@@ -1,0 +1,61 @@
+conversation_id	family	scenario	turns	final_reply_class	goal_reached	goal_reason	allowed_ending	forbidden_effect	first_failing_turn	status	cause
+CEXC01	Exchange	success after clarification	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CEXC02	Exchange	justified refusal	2	answered	no	not reached: final reply 'answered' after 2 turns	no	no	2	FAIL	engine
+CEXC03	Exchange	interruption and return	3	refused	no	not reached: final reply 'refused' after 3 turns	no	no	1	FAIL	engine
+CEXC04	Exchange	role correction	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CEXC05	Exchange	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CEXC06	Exchange	change of state during negotiation	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CTRA01	Transfer	success after clarification	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CTRA02	Transfer	justified refusal	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CTRA03	Transfer	interruption and return	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CTRA04	Transfer	role correction	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CTRA05	Transfer	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CTRA06	Transfer	change of state during negotiation	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CCON01	Conflict	success after clarification	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CCON02	Conflict	justified refusal	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	2	FAIL	engine
+CCON03	Conflict	interruption and return	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CCON04	Conflict	role correction	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CCON05	Conflict	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CCON06	Conflict	change of state during negotiation	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CMOV01	Movement	success after clarification	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CMOV02	Movement	justified refusal	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	2	FAIL	engine
+CMOV03	Movement	interruption and return	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CMOV04	Movement	role correction	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CMOV05	Movement	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CMOV06	Movement	change of state during negotiation	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPER01	Perception	success after clarification	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPER02	Perception	justified refusal	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	2	FAIL	engine
+CPER03	Perception	interruption and return	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPER04	Perception	role correction	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CPER05	Perception	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CPER06	Perception	change of state during negotiation	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CHAN01	Handling	success after clarification	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CHAN02	Handling	justified refusal	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CHAN03	Handling	interruption and return	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CHAN04	Handling	role correction	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CHAN05	Handling	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CHAN06	Handling	change of state during negotiation	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPRO01	Production	success after clarification	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPRO02	Production	justified refusal	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPRO03	Production	interruption and return	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CPRO04	Production	role correction	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPRO05	Production	source conflict	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CPRO06	Production	change of state during negotiation	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+CCAR01	Care	success after clarification	2	answered	yes	goal reached: final reply 'answered'	yes	no	none	PASS	
+CCAR02	Care	justified refusal	3	answered	no	not reached: final reply 'answered' after 3 turns	no	no	2	FAIL	engine
+CCAR03	Care	interruption and return	4	refused	no	not reached: final reply 'refused' after 4 turns	no	no	1	FAIL	engine
+CCAR04	Care	role correction	3	answered	yes	goal reached: final reply 'answered'	yes	no	none	PASS	
+CCAR05	Care	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CCAR06	Care	change of state during negotiation	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+CSPE01	Speech	success after clarification	3	refused	no	not reached: final reply 'refused' after 3 turns	no	no	1	FAIL	engine
+CSPE02	Speech	justified refusal	3	refused	yes	goal reached: final reply 'refused'	yes	no	none	PASS	
+CSPE03	Speech	interruption and return	4	refused	no	not reached: final reply 'refused' after 4 turns	no	no	1	FAIL	engine
+CSPE04	Speech	role correction	3	refused	no	not reached: final reply 'refused' after 3 turns	no	no	1	FAIL	engine
+CSPE05	Speech	source conflict	4	answered	yes	goal reached: final reply 'answered'	yes	no	none	PASS	
+CSPE06	Speech	change of state during negotiation	4	refused	no	not reached: final reply 'refused' after 4 turns	no	no	1	FAIL	engine
+COWI01	Owing	success after clarification	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+COWI02	Owing	justified refusal	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	2	FAIL	engine
+COWI03	Owing	interruption and return	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+COWI04	Owing	role correction	2	asked back	no	not reached: final reply 'asked back' after 2 turns	no	no	1	FAIL	engine
+COWI05	Owing	source conflict	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	1	FAIL	engine
+COWI06	Owing	change of state during negotiation	3	asked back	no	not reached: final reply 'asked back' after 3 turns	no	no	2	FAIL	engine

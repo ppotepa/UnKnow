@@ -1,0 +1,255 @@
+### chain::tests::delivery::a_failed_wage_retries_only_the_payment_and_the_coins_move_by_the_wage
+thread 'chain::tests::delivery::a_failed_wage_retries_only_the_payment_and_the_coins_move_by_the_wage' (14760) panicked at crates\town\src\chain\tests\delivery.rs:543:19:
+called `Result::unwrap()` on an `Err` value: "grain: start 0 + 634 - 0 != 58"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+### chain::tests::delivery::a_refused_wage_is_asked_again_and_the_delivery_is_made_once
+thread 'chain::tests::delivery::a_refused_wage_is_asked_again_and_the_delivery_is_made_once' (49528) panicked at crates\town\src\chain\tests\delivery.rs:233:5:
+assertion `left == right` failed: nothing carried for it after the first delivery
+  left: (16, 0)
+ right: (8, 0)
+
+### chain::tests::delivery::a_task_that_lapses_before_its_wage_is_paid_is_dropped_from_the_pending_payments
+thread 'chain::tests::delivery::a_task_that_lapses_before_its_wage_is_paid_is_dropped_from_the_pending_payments' (14384) panicked at crates\town\src\chain\tests\delivery.rs:247:5:
+no payment is pending for a task that is not taken
+
+### commerce::tests::a_distrusted_customer_is_shown_wares_without_a_price
+thread 'commerce::tests::a_distrusted_customer_is_shown_wares_without_a_price' (45676) panicked at crates\town\src\commerce.rs:255:9:
+assertion `left == right` failed
+  left: Some(30)
+ right: None
+
+### chain::tests::path::the_morning_of_the_timeline_ages_a_told_shortage_from_six_in_one_jump_and_by_minutes
+heard at GameTime(5277600): Food reports on days [61, 62, 63, 64] (one jump), [61, 62, 63, 64] (by minutes)
+
+thread 'chain::tests::path::the_morning_of_the_timeline_ages_a_told_shortage_from_six_in_one_jump_and_by_minutes' (30284) panicked at crates\town\src\chain\tests\path.rs:251:9:
+assertion `left == right` failed: day 4 at 06:00, heard at GameTime(5277600): [61, 62, 63, 64]
+  left: true
+ right: false
+
+### interaction::tests::a_distrusted_player_sees_trade_disabled_with_a_reason
+thread 'interaction::tests::a_distrusted_player_sees_trade_disabled_with_a_reason' (49452) panicked at crates\town\src\interaction.rs:186:9:
+assertion failed: !trade.enabled
+
+### minds::tests::affect_off_is_the_code_before_the_change
+thread 'minds::tests::affect_off_is_the_code_before_the_change' (48408) panicked at crates\golden\src\lib.rs:84:5:
+golden/town-minds.txt differs:
+line 1:
+  expected: seed 1 domain 0xc6d5998cc5c7a720 records 0x26c609f61daf268a decisions 176
+  actual:   seed 1 domain 0xfe1583aae9b040ef records 0x26c609f61daf268a decisions 176
+line 2:
+  expected: seed 2 domain 0x54e9e89fcd83db4c records 0x4f64ced4f1f12c54 decisions 153
+  actual:   seed 2 domain 0x55c0f06679fab7cd records 0x4f64ced4f1f12c54 decisions 153
+line 3:
+  expected: seed 3 domain 0x81711f55703dde98 records 0x568a2ac103c75ded decisions 141
+  actual:   seed 3 domain 0x46af0fe8163027f1 records 0x568a2ac103c75ded decisions 141
+run with UPDATE_GOLDEN=1 to re-record
+
+### opportunity_state::tests::an_untaken_job_is_taken_by_a_resident_on_the_third_day
+thread 'opportunity_state::tests::an_untaken_job_is_taken_by_a_resident_on_the_third_day' (34580) panicked at crates\town\src\opportunity_state.rs:315:9:
+assertion `left != right` failed
+  left: PersonId(0)
+ right: PersonId(0)
+
+### overhear::loss_tests::a_lost_negation_is_never_filled_in_as_a_stock_and_a_lost_amount_is_never_guessed
+thread 'overhear::loss_tests::a_lost_negation_is_never_filled_in_as_a_stock_and_a_lost_amount_is_never_guessed' (48016) panicked at crates\town\src\overhear\loss_tests.rs:76:5:
+a lost negation became a stock: ["mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En P2 | n2 En D Bread"]
+
+### overhear::tests::one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was_there_does
+thread 'overhear::tests::one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was_there_does' (46168) panicked at crates\town\src\overhear\tests.rs:466:5:
+the late joiner keeps the line said in its hearing
+
+### pin::present_behaviour_is_pinned
+thread 'pin::present_behaviour_is_pinned' (16224) panicked at crates\golden\src\lib.rs:84:5:
+golden/town-pin-run.txt differs:
+line 404:
+  expected: seed 1 day 2 now 5378400 domain e083d9800d079bdc life 8775cf781c1e9129 reports 210 [Act:12 Down:6 Entry:6 Group:47 GroupTold:19 Intent:50 Learnt:45 Op:1 Read:8 Rumour:8 Told:8] reports# 0cff30f07999f9cd notes 23 notes# 34ccff8794ed80a8 requests# 1cffc3595e3a40c8 plans# 1ab0e9a619481fe0
+  actual:   seed 1 day 2 now 5378400 domain d35810401ed52e8a life ecad20f67cb611a8 reports 210 [Act:12 Down:6 Entry:6 Group:47 GroupTold:19 Intent:50 Learnt:45 Op:1 Read:8 Rumour:8 Told:8] reports# 0cff30f07999f9cd notes 23 notes# 34ccff8794ed80a8 requests# 1cffc3595e3a40c8 plans# 1ab0e9a619481fe0
+line 405:
+  expected: seed 1 day 3 now 5464800 domain 428ca27ae5b5e695 life dfb549550c660741 reports 98 [Act:6 Down:6 Entry:6 Intent:30 Learnt:23 Read:7 Rumour:8 Tale:4 Told:8] reports# 373bfea5e3e3171b notes 23 notes# 0ef879e5c32197ba requests# 1cffc3595e3a40c8 plans# 3a2ade7a53a67936
+  actual:   seed 1 day 3 now 5464800 domain 7d2ce1d5ae4507e8 life 15bf1fad78c9054a reports 98 [Act:6 Down:6 Entry:6 Intent:30 Learnt:23 Read:7 Rumour:8 Tale:4 Told:8] reports# 373bfea5e3e3171b notes 23 notes# 0ef879e5c32197ba requests# 1cffc3595e3a40c8 plans# 3a2ade7a53a67936
+line 406:
+  expected: seed 1 day 4 now 5551200 domain 1c8b60475027a387 life a49aaf5246dd2467 reports 2
+
+### reply::denial_reply_tests::typed_denials_with_another_tense_or_modality_are_not_restated_as_earlier
+"I did not steal it.": time None, frame None, said "You say that you didn't steal it earlier."
+"I will not steal it.": time None, frame None, said "I see."
+"I cannot steal it.": time None, frame None, said "I see."
+"I do not steal it.": time None, frame None, said "You say that you didn't steal it earlier."
+
+thread 'reply::denial_reply_tests::typed_denials_with_another_tense_or_modality_are_not_restated_as_earlier' (12556) panicked at crates\town\src\reply\denial_reply_tests.rs:115:9:
+assertion `left == right` failed: "I do not steal it.": time None, frame None, said "You say that you didn't steal it earlier."
+  left: true
+ right: false
+
+### pin_heard::reading_table_is_pinned
+thread 'pin_heard::reading_table_is_pinned' (17088) panicked at crates\golden\src\lib.rs:84:5:
+golden/town-pin-heard.txt differs:
+line 21:
+  expected: baseline 019 "I come from a village in the north." -> read Assert Come confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
+  actual:   baseline 019 "I come from a village in the north." -> read Assert Come confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
+line 158:
+  expected: corpus 035 "I come from a village in the north." -> read Assert Come confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 4 valid true lost []
+  actual:   corpus 035 "I come from a village in the north." -> read Assert Come confidence 92 certainty Sure unknown 0 unsupported false missing [] | message Assert certainty Sure source None nodes 5 valid true lost []
+line 231:
+  expected: corpus 108 "Have you got any salt?" -> read AskIf Have confidence 92 certainty Sure unknown 0 unsupported false missing [] | message AskIf certainty Sure source None nodes 3 valid true lost []
+  actual:   corpus 108 "Have you got any salt?" -> read AskIf Take confidence 70 certainty Sure unknown 0 unsupported false missing [] | message AskIf c
+
+### pin_said::said_corpus_is_pinned
+baseline differs: smalltalk "Good morning!": then "Hello.", now "Greetings."
+baseline differs: smalltalk "Hello there, how are you doing today?": then "Sorry, what do you mean?", now "I am well. / Hey. / Greetings, Mata Nesk! / Greetings, Dad Woldham!"
+baseline differs: smalltalk "Nice to meet you.": then "(silence)", now "What do you mean?"
+baseline differs: smalltalk "How's it going?": then "(silence)", now "I am well."
+baseline differs: smalltalk "Lovely weather today, isn't it?": then "(silence)", now "What do you mean? / Greetings, Elric Vennley!"
+baseline differs: smalltalk "It's been a long day.": then "(silence)", now "Which one do you mean?"
+baseline differs: smalltalk "I hope I'm not bothering you.": then "(silence)", now "What do you mean?"
+baseline differs: smalltalk "Sorry to interrupt, do you have a minute?": then "(silence)", now "What do you mean?"
+baseline differs: smalltalk "You look busy.": then "What is a busy?", now "Sorry?"
+baseline differs: smalltalk "Thank you, that's very kind of you.": then "Sorry, what do you mean?", now "I didn't catch that. / Hey."
+baseline differs: smalltalk "See you later!": then "Farewell.", now "Goodbye."
+baseline differs: intro "What's your name?": then "My name is Lemon Marler.", now "My name is Vana Dray."
+baseline differs: intro "My name is Pawel.": then "Hello.", now "Nice to meet you, Pawel. I am Vana Dray."
+baseline diffe
+
+### speech::tests::after_the_change::an_acceptance_after_the_stock_is_gone_charges_nothing_and_with_the_stock_kept_it_sells_once
+thread 'speech::tests::after_the_change::an_acceptance_after_the_stock_is_gone_charges_nothing_and_with_the_stock_kept_it_sells_once' (50136) panicked at crates\town\src\speech\tests\after_the_change.rs:46:13:
+assertion failed: sold(&mut f)
+
+### speech::tests::clarification::clarification_completes_the_question_but_keeps_the_players_words
+thread 'speech::tests::clarification::clarification_completes_the_question_but_keeps_the_players_words' (45644) panicked at crates\town\src\speech\tests\support.rs:290:84:
+called `Option::unwrap()` on a `None` value
+
+### speech::tests::delivery::the_eight_lines_at_the_inn_get_grounded_answers
+"Hello 🙂" -> [(Greet, "Good morning.")]
+"What's your name?" -> [(Assert, "My name is Vana Dray.")]
+"Whose notebook is on this table?" -> [(Assert, "I don't know.")]
+"Whose notebook is on this table?" -> [(Assert, "I own notebook.")]
+"Do you have bread?" -> [(Assert, "I have eight loaves.")]
+"How much is it?" -> [(Clarify, "What do you mean?")]
+
+thread 'speech::tests::delivery::the_eight_lines_at_the_inn_get_grounded_answers' (11580) panicked at crates\town\src\speech\tests\mod.rs:199:33:
+a plan with content
+
+### speech::tests::exchange::repair_text_is_via_text
+thread 'speech::tests::exchange::repair_text_is_via_text' (35016) panicked at crates\town\src\speech\tests\exchange.rs:431:5:
+assertion `left == right` failed: Spoken { utter: Utter { id: 2, speaker: PersonId(6), from: Stand { who: PersonId(6), place: Some(PlaceId(2)), tile: Pos { x: 13, y: 20 } }, text: "What do you mean?", volume: Say, to: Some(PersonId(16)) }, plan: SpeechPlan { utt: Utterance { act: Clarify, content: None, cue: None }, certainty: Sure, register: Plain, emoji: false }, because: 1, delivered_parts: [] }
+  left: (1, 0, 0)
+ right: (0, 1, 0)
+
+### speech::tests::followups::a_challenge_tracks_the_previous_claim_without_assuming_deceit
+thread 'speech::tests::followups::a_challenge_tracks_the_previous_claim_without_assuming_deceit' (4292) panicked at crates\town\src\speech\tests\followups.rs:334:5:
+assertion failed: asked(&mut f, "Did you lie to me?").starts_with("Which part")
+
+### speech::tests::followups::a_different_recipient_or_an_unresolved_time_cannot_supply_a_local_question
+thread 'speech::tests::followups::a_different_recipient_or_an_unresolved_time_cannot_supply_a_local_question' (16308) panicked at crates\town\src\speech\tests\followups.rs:323:9:
+assertion `left == right` failed: Did I ask you about bread before yesterday?
+  left: "No, I don't think so."
+ right: "I don't remember that."
+
+### speech::tests::followups::a_referral_requires_the_trade_of_the_delivered_suggestion
+thread 'speech::tests::followups::a_referral_requires_the_trade_of_the_delivered_suggestion' (5076) panicked at crates\town\src\speech\tests\followups.rs:415:5:
+assertion `left == right` failed
+  left: "Sorry, what do you mean?"
+ right: "I thought the smith might know."
+
+### speech::tests::followups::a_repair_confirmation_cannot_settle_an_earlier_price
+thread 'speech::tests::followups::a_repair_confirmation_cannot_settle_an_earlier_price' (49420) panicked at crates\town\src\speech\tests\followups.rs:131:9:
+Profession? => Sorry, what do you mean?
+
+### speech::tests::h3_quantity_after_a_price_buys_that_many
+thread 'speech::tests::h3_quantity_after_a_price_buys_that_many' (20012) panicked at crates\town\src\speech\tests\../../h3_tests.rs:33:5:
+assertion `left == right` failed: The bread costs 2 coins. | Sorry, what do you mean?
+  left: 12
+ right: 16
+
+### speech::tests::language::an_unbound_hours_child_requests_clarification_without_a_deed
+thread 'speech::tests::language::an_unbound_hours_child_requests_clarification_without_a_deed' (43836) panicked at crates\town\src\speech\tests\language.rs:494:13:
+expected one repair reading, got []
+
+### speech::tests::language::projected_embedded_hours_use_the_direct_site_policy
+thread 'speech::tests::language::projected_embedded_hours_use_the_direct_site_policy' (24672) panicked at crates\town\src\speech\tests\language.rs:246:9:
+assertion `left == right` failed: Is the inn open at night?: Sorry, what do you mean?
+  left: None
+ right: Some("opening")
+
+### speech::tests::mend_flow::pardon_says_exactly_the_last_delivered_reply_again
+thread 'speech::tests::mend_flow::pardon_says_exactly_the_last_delivered_reply_again' (35652) panicked at crates\town\src\speech\tests\mend_flow.rs:19:5:
+assertion `left == right` failed: the same plan, the same register, the same price
+  left: SpeechPlan { utt: Utterance { act: Assert, content: Some(Content { pred: Say, agent: Speaker, patient: None, thing: None, owner: None, place: None, time: Earlier, qty: None, coins: None, neg: false, reason: None, quality: None, source: None, ongoing: false, inner_agent: None, link: None, frame: None }), cue: None }, certainty: Sure, register: Plain, emoji: false }
+ right: SpeechPlan { utt: Utterance { act: Assert, content: Some(Content { pred: Cost, agent: None, patient: None, thing: Thing { concept: Bread, det: The, referent: Some(12) }, owner: None, place: None, time: None, qty: Some(3), coins: Some(5), neg: false, reason: None, quality: None, source: None, ongoing: false, inner_agent: None, link: None, frame: None }), cue: None }, certainty: Sure, register: Plain, emoji: false }
+
+### speech::tests::places::a_change_of_destination_keeps_the_new_bearing_and_loses_it_on_topic_change
+thread 'speech::tests::places::a_change_of_destination_keeps_the_new_bearing_and_loses_it_on_topic_change' (44256) panicked at crates\town\src\speech\tests\places.rs:11:5:
+assertion `left == right` failed
+  left: "Head east from here to the well."
+ right: "Sorry, what do you mean?"
+
+### speech::tests::places::a_measured_bid_and_a_future_delivery_leave_no_record_of_payment
+thread 'speech::tests::places::a_measured_bid_and_a_future_delivery_leave_no_record_of_payment' (23284) panicked at crates\town\src\speech\tests\places.rs:136:5:
+I can't offer you anything for wheat. | Sorry, what do you mean?
+
+### speech::tests::places::a_named_site_supplies_its_own_schedule_and_cannot_default_to_the_speakers_work
+thread 'speech::tests::places::a_named_site_supplies_its_own_schedule_and_cannot_default_to_the_speakers_work' (32456) panicked at crates\town\src\speech\tests\places.rs:293:5:
+Sorry, what do you mean?
+
+### speech::tests::places::a_trade_invitation_does_not_take_an_outstanding_offer
+thread 'speech::tests::places::a_trade_invitation_does_not_take_an_outstanding_offer' (49608) panicked at crates\town\src\speech\tests\places.rs:330:9:
+Can we trade? / What do you mean, trade?
+
+### speech::tests::places::a_worded_answer_is_remembered_across_different_requests
+thread 'speech::tests::places::a_worded_answer_is_remembered_across_different_requests' (29836) panicked at crates\town\src\speech\tests\places.rs:152:5:
+What do you mean, earn?
+
+### speech::tests::places::opening_hours_keep_a_specific_address_and_do_not_confuse_it_with_the_shift
+thread 'speech::tests::places::opening_hours_keep_a_specific_address_and_do_not_confuse_it_with_the_shift' (32788) panicked at crates\town\src\speech\tests\places.rs:235:5:
+Sorry, what do you mean?
+
+### speech::tests::places::opening_hours_need_the_place_being_discussed
+thread 'speech::tests::places::opening_hours_need_the_place_being_discussed' (4728) panicked at crates\town\src\speech\tests\places.rs:251:5:
+assertion failed: asked(&mut f, "Is it open?").contains("Which place")
+
+### speech::tests::places::ownership_and_hours_retain_the_requested_asset
+thread 'speech::tests::places::ownership_and_hours_retain_the_requested_asset' (46612) panicked at crates\town\src\speech\tests\places.rs:222:5:
+Sorry, what do you mean?
+
+### speech::tests::settlement::settlement_flow::how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by_part_and_nothing_is_lost
+thread 'speech::tests::settlement::settlement_flow::how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by_part_and_nothing_is_lost' (45180) panicked at crates\town\src\speech\tests\settlement_flow.rs:39:9:
+[0, 1, 2]: Coverage { unanswered: [(0, NoAnswer)], dropped: [] }
+
+### speech::typed_trade::tests::the_keepers_words_follow_the_reply_and_repeat_for_a_seed
+thread 'speech::typed_trade::tests::the_keepers_words_follow_the_reply_and_repeat_for_a_seed' (12716) panicked at crates\town\src\speech\typed_trade.rs:209:9:
+Make it 20 coins and we have a deal.
+
+### speech::typed_trade::tests::work_questions_and_offers_are_work_acts
+thread 'speech::typed_trade::tests::work_questions_and_offers_are_work_acts' (49524) panicked at crates\town\src\speech\typed_trade.rs:186:9:
+assertion `left == right` failed
+  left: None
+ right: Some(Ask)
+
+### speech::tests::settlement::partial_path::a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and_the_whole_line_makes_it
+Lend Lost: utterance 1000, the host heard "... I borrow ... axe until ..."
+Lend All: utterance 1009, the host heard "Can I borrow your axe until tomorrow?"
+Promise Lost: utterance 1000, the host heard "I can ... ... ..."
+Promise All: utterance 1004, the host heard "I can bring wood tomorrow."
+TakeMeat Lost: utterance 1000, the host heard "You ... ... ... ..."
+
+thread 'speech::tests::settlement::partial_path::a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and_the_whole_line_makes_it' (34492) panicked at crates\town\src\speech\tests\partial_path.rs:180:13:
+assertion `left == right` failed: TakeMeat: the run delivers what the draw gave
+  left: "You ... ... ... ..."
+ right: "You can ... ... ..."
+
+### pin_said::slow::said_run_is_pinned
+thread 'pin_said::slow::said_run_is_pinned' (49012) panicked at crates\golden\src\lib.rs:84:5:
+golden/town-pin-said-run.txt differs:
+line 1:
+  expected: seed 1 day 1 lines 186 digest f903f8a1545cf67b
+  actual:   seed 1 day 1 lines 186 digest bc9eae21e36d40ec
+line 2:
+  expected: seed 1 day 2 lines 128 digest bf870c594a89dc01
+  actual:   seed 1 day 2 lines 128 digest 88f91d5640eb226f
+line 4:
+  expected: seed 1 day 4 lines 114 digest d14c4f80f98c7289
+  actual:   seed 1 day 4 lines 113 digest 21045034caa27884
+line 5:
+  expected: seed 1 day 5 lines 103 digest 3765ad9d3c24c318
+  actual:   seed 1 day 5 lines 103 digest 22fa18477cfa014e

@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse The coat is mine, and I lent it to Ada yesterday.
+  (info) The: DET
+  (info) coat: N
+  (info) is: COP
+  (info) mine: PRON V
+  (info) and: 
+  (info) I: PRON
+  (info) lent: V V
+  (info) it: PRON
+  (info) to: PREP
+  (info) Ada: NAME
+  (info) yesterday: TIME N N ADV
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> The coat is mine, and I lent it to Ada yesterday.
+Wina: What do you mean, mine?
+> /why
+  read: Assert, confidence 74
+  heard_text: The coat is mine, and I lent it to Ada yesterday.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En D Coat given | n3 En D Place q:Plural | n4 Ev Lend agent:n5 theme:n6 recipient:n7 place:n8 | n5 En speaker | n6 En unknown | n7 En unknown | n8 En D Yesterday
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap Some(Trouble { kind: Unexpected { span: (24, 28), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Be theme:n2 quality:n3 | n2 En D Coat given | n3 En D Place q:Plural | n4 Ev Lend agent:n5 theme:n6 recipient:n7 place:n8 | n5 En speaker | n6 En unknown | n7 En unknown | n8 En D Yesterday
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Coat given | n2 En D Place q:Plural // mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En speaker | n2 En D Thing given | n3 En name:0 | n4 En D Yesterday | names Ada
+  families: not-asked
+  earlier: none
+  unknown: Ada
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, mine?
+  input_fingerprint: 5ac1d6e76f6aab18
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Coat
+  stage.read: reader=legacy readings=1 unknown=1 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What do you mean, mine?

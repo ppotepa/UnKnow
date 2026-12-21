@@ -1,0 +1,147 @@
+diff -ruN F:/ukfix/base3/crates/genesis/src/folk.rs F:/ukfix/X4/crates/genesis/src/folk.rs
+--- F:/ukfix/base3/crates/genesis/src/folk.rs	2026-12-20 12:51:27.000000000 +0100
++++ F:/ukfix/X4/crates/genesis/src/folk.rs	2026-12-20 12:53:54.284214800 +0100
+@@ -1,5 +1,6 @@
+ //! The people: households, names, trades, temperament, looks and daily routines.
+ use kernel::{stream, PersonId, PlaceId, Unit};
++use world::roster;
+ use world::{Activity, Bio, Character, Kin, Liking, Look, Person, Place, PlaceKind, Slot, Temperament, Tension};
+ 
+ use crate::names;
+@@ -10,8 +11,6 @@
+ /// Trade of the one who keeps the store, there from 09:00 to 17:00.
+ pub const STORE_KEEPER: &str = "keeper";
+ 
+-const HOME_TRADES: [&str; 5] = ["weaver", "potter", "tailor", "cooper", "basketmaker"];
+-
+ /// Sizes of the households, each from one to four, that add up to `people`.
+ pub fn household_sizes(seed: u64, people: u16) -> Vec<u8> {
+     let mut rng = Rng::new(seed, stream::GENESIS, 2);
+@@ -50,29 +49,21 @@
+     places.iter().find(|p| p.kind == kind).map_or(PlaceId(0), |p| p.id)
+ }
+ 
++/// The jobs of the town, in order: the stall on the square first, so that a small town always
++/// has its keeper; then every place whose kind the pack gives a workplace, the nth place of a
++/// kind taking the pack's pair `n % k` (`roster::workplace`).
+ fn jobs(places: &[Place]) -> Vec<Job> {
+     let mut jobs = Vec::new();
+-    let mut workshops = 0;
+-    // The stall on the square comes first, so that a small town always has its keeper.
+-    if let Some(sq) = places.iter().find(|p| p.kind == PlaceKind::Square) {
+-        jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first: STALL_KEEPER, later: STALL_KEEPER });
+-    }
+-    for p in places {
+-        let (first, later) = match p.kind {
+-            PlaceKind::Tavern => ("host", "cook"),
+-            PlaceKind::Store => ("keeper", "clerk"),
+-            PlaceKind::Shrine => ("warden", "acolyte"),
+-            PlaceKind::Workshop => {
+-                workshops += 1;
+-                if workshops % 2 == 1 {
+-                    ("smith", "smith")
+-                } else {
+-                    ("carpenter", "carpenter")
+-                }
+-            }
+-            PlaceKind::Farm => ("farmer", "farmer"),
+-            _ => continue,
+-        };
++    if let (Some(sq), Some((first, later))) = (places.iter().find(|p| p.kind == PlaceKind::Square), roster::workplace(PlaceKind::Square, 0)) {
++        jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first, later });
++    }
++    for (i, p) in places.iter().enumerate() {
++        // The square has its one stall above; a second square adds no second job.
++        if p.kind == PlaceKind::Square {
++            continue;
++        }
++        let nth = places[..i].iter().filter(|q| q.kind == p.kind).count();
++        let Some((first, later)) = roster::workplace(p.kind, nth) else { continue };
+         jobs.push(Job { place: p.id, kind: p.kind, first, later });
+     }
+     jobs
+@@ -237,7 +228,7 @@
+                     };
+                     let choices: Vec<&Job> = jobs.iter().filter(|j| Some(j.kind) == wanted).collect();
+                     if choices.is_empty() {
+-                        (home, *r.pick(&HOME_TRADES))
++                        (home, *r.pick(roster::home_trades()))
+                     } else {
+                         let job = choices[r.below(choices.len() as u32) as usize];
+                         (job.place, job.later)
+diff -ruN F:/ukfix/base3/crates/world/src/lib.rs F:/ukfix/X4/crates/world/src/lib.rs
+--- F:/ukfix/base3/crates/world/src/lib.rs	2026-12-20 12:51:27.000000000 +0100
++++ F:/ukfix/X4/crates/world/src/lib.rs	2026-12-20 12:53:46.982304900 +0100
+@@ -483,6 +483,7 @@
+ pub mod items;
+ pub mod joint;
+ pub mod rooms;
++pub mod roster;
+ pub mod sheet;
+ pub mod social;
+ pub mod terrain;
+diff -ruN F:/ukfix/base3/crates/world/src/roster.rs F:/ukfix/X4/crates/world/src/roster.rs
+--- F:/ukfix/base3/crates/world/src/roster.rs	1970-01-01 01:00:00.000000000 +0100
++++ F:/ukfix/X4/crates/world/src/roster.rs	2026-12-20 12:53:46.589679800 +0100
+@@ -0,0 +1,61 @@
++//! The workplaces and home trades of a town, as the pack gives them: the `workplace` and `home`
++//! lines of `world/packs/core/game.txt`, read through the tables that `worldgraph` generates.
++use crate::PlaceKind;
++
++/// The name that a `workplace` line gives to a place kind; `None` for a kind that has no line.
++fn kind_name(kind: PlaceKind) -> Option<&'static str> {
++    match kind {
++        PlaceKind::Square => Some("Square"),
++        PlaceKind::Tavern => Some("Tavern"),
++        PlaceKind::Store => Some("Store"),
++        PlaceKind::Shrine => Some("Shrine"),
++        PlaceKind::Workshop => Some("Workshop"),
++        PlaceKind::Farm => Some("Farm"),
++        PlaceKind::Home | PlaceKind::Well => None,
++    }
++}
++
++/// The trades of the nth place of a kind (counted from 0): pair `nth % k` of the `k` pairs that
++/// the pack gives the kind, as (first shift, later shift). `None` when the pack gives the kind
++/// no workplace.
++pub fn workplace(kind: PlaceKind, nth: usize) -> Option<(&'static str, &'static str)> {
++    let name = kind_name(kind)?;
++    let &(_, pairs) = worldgraph::WORKPLACES.iter().find(|entry| entry.0 == name)?;
++    if pairs.is_empty() {
++        return None;
++    }
++    Some(pairs[nth % pairs.len()])
++}
++
++/// The home trades, in the order of the pack's `home` lines.
++pub fn home_trades() -> &'static [&'static str] {
++    worldgraph::HOME_TRADES
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_tavern_is_host_and_cook() {
++        assert_eq!(workplace(PlaceKind::Tavern, 0), Some(("host", "cook")));
++    }
++
++    #[test]
++    fn workshops_alternate_smith_and_carpenter() {
++        assert_eq!(workplace(PlaceKind::Workshop, 0), Some(("smith", "smith")));
++        assert_eq!(workplace(PlaceKind::Workshop, 1), Some(("carpenter", "carpenter")));
++        assert_eq!(workplace(PlaceKind::Workshop, 2), Some(("smith", "smith")));
++    }
++
++    #[test]
++    fn a_kind_without_a_workplace_line_has_none() {
++        assert_eq!(workplace(PlaceKind::Home, 0), None);
++        assert_eq!(workplace(PlaceKind::Well, 0), None);
++    }
++
++    #[test]
++    fn home_trades_are_the_five_in_the_old_order() {
++        assert_eq!(home_trades(), &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
++    }
++}

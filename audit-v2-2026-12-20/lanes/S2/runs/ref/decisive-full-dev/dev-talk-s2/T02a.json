@@ -1,0 +1,119 @@
+{
+ "id": "T02a",
+ "kit": "T02",
+ "profile": "dev-talk",
+ "seed": 2,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\ref\\decisive-full-dev\\dev-talk-s2\\T02a.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.95,
+ "script": "T02a.chat",
+ "transcript": "T02a.txt",
+ "transcript_sha256": "e1022df6c65b09039c828cb5212a741c9edec039d3182c95c2fbebf1edf821c2",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Do you want me to buy bread?",
+   "replies": [
+    {
+     "who": "Cara",
+     "text": "I don't know."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Do you want me to buy bread?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "worded_text": "I don't know.",
+    "input_fingerprint": "8a676e70af2585d2",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "78:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "100",
+    "focus": "Bread",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=unset by=arm",
+    "stage.plan": "Assert None",
+    "stage.text": "I don't know."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread",
+   "turn_graph": "none",
+   "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Bread",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "me: PRON",
+     "to: PREP",
+     "buy: V",
+     "bread: N N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "me: PRON",
+     "to: PREP",
+     "buy: V",
+     "bread: N N",
+     "?: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

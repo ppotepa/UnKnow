@@ -1,0 +1,129 @@
+diff --git a/crates/town/src/chain.rs b/crates/town/src/chain.rs
+index 4be42108..ec5ded91 100644
+--- a/crates/town/src/chain.rs
++++ b/crates/town/src/chain.rs
+@@ -82,11 +82,12 @@ pub struct Chain {
+     pub errands: Vec<Errand>,
+     pub log: Vec<(u32, Event)>,
+     /// The cause of each report the leader was given, with its day: (day, measure, selection). A day with no report of a measure
+-    /// has no entry (read it through [`Chain::cause_on`]). Derived state: not hashed, not saved (see `delivery`).
++    /// has no entry (read it through [`Chain::cause_on`]). Derived state: not hashed, not saved (see `delivery`); the newest `KEPT_CAUSES` are kept.
+     pub causes: Vec<(u32, Measure, Selected)>,
+-    /// What the morning did with the Food measure, after the leader's act: (day, decision, the belief it was made from). Derived like `causes`.
++    /// What the morning did with the Food measure, after the leader's act: (day, decision, the belief it was made from). Derived like `causes`; the newest `KEPT_DECISIONS` are kept.
+     pub decisions: Vec<(u32, Decision, Option<Belief>)>,
+-    /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`.
++    /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`; the newest
++    /// `KEPT_DELIVERIES` are kept (`Delivery::entries` are ledger positions and stay valid when older tries are dropped).
+     pub deliveries: Vec<Delivery>,
+     /// What each measure lacks now: the goods and the place that wants them.
+     lacks: [Option<(Kind, PlaceId, u16)>; 5],
+@@ -122,6 +123,21 @@ pub struct Chain {
+     pub samples: Vec<(u32, u32, String, String, Reply)>,
+ }
+ 
++/// The most records of each derived kind a chain keeps: the causes (five measures a day), the decisions (one a day) and the tries of
++/// errands. Past it the oldest are dropped first, so the copy the speech layer clones every morning stays small on a long run.
++/// None of the three drives a later choice (see `delivery`): a reader asks for a recent day or a live task.
++pub const KEPT_DAYS: usize = 200;
++const KEPT_CAUSES: usize = KEPT_DAYS * 5;
++const KEPT_DECISIONS: usize = KEPT_DAYS;
++const KEPT_DELIVERIES: usize = KEPT_DAYS * 4;
++
++/// Drops the oldest records of `v` past `cap`, keeping the newest `cap` in order.
++fn keep_newest<T>(v: &mut Vec<T>, cap: usize) {
++    if v.len() > cap {
++        v.drain(..v.len() - cap);
++    }
++}
++
+ /// The measure of the town that a lack of this kind bears on.
+ pub fn measure_of(k: Kind) -> Measure {
+     match k {
+@@ -231,6 +247,7 @@ impl Chain {
+             self.lead.report(Report { measure: m, value: v, evidence: Evidence::Told, day });
+             self.log.push((day, Event::Reported(m, u32::from(v))));
+             self.causes.push((day, m, picks[k]));
++            keep_newest(&mut self.causes, KEPT_CAUSES);
+             // The same people now work and eat: they say so (85), and the lack is gone.
+             self.was_low[k] = picks[k].cause != Cause::Recovery;
+             if picks[k].cause == Cause::Recovery {
+@@ -255,6 +272,7 @@ impl Chain {
+         let live = tasks.iter().filter(food).find(|t| t.live()).map(|t| t.id);
+         let d = cause::decide(belief, self.lead.leader.character.alarm_below, live, made);
+         self.decisions.push((day, d, belief));
++        keep_newest(&mut self.decisions, KEPT_DECISIONS);
+     }
+ 
+     /// What the morning of `day` did with the Food measure, and the belief it came from; None when the chain did not run that day.
+@@ -429,6 +447,7 @@ impl Chain {
+                     }
+                 }
+                 self.deliveries.push(d);
++                keep_newest(&mut self.deliveries, KEPT_DELIVERIES);
+             }
+             if landed {
+                 self.done.push(e.task);
+diff --git a/crates/town/src/chain/delivery.rs b/crates/town/src/chain/delivery.rs
+index deae96e9..1346a701 100644
+--- a/crates/town/src/chain/delivery.rs
++++ b/crates/town/src/chain/delivery.rs
+@@ -9,8 +9,11 @@
+ //! publish a new task. A move of nothing closes nothing: the errand waits and the next try is a new record.
+ //!
+ //! The records are derived state: the same replay of the same inputs writes them again. They are not hashed (the hash covers
+-//! the simulation, the minds, the goods and the ledger, and the ledger already holds every move) and not saved (the chain is
+-//! rebuilt by replaying the run's flags).
++//! the simulation, the minds, the goods and the ledger, and the ledger already holds every move) and not saved. Nothing saves a
++//! `Chain`: the headless save keeps only the flags (`leader=`, `leader-change=`, `council=`, `save/options.rs`) and replay makes a
++//! new one and runs every morning again; the game (`app-game`) has no save and keeps its chain in memory; the speech layer's copy
++//! is for answers and is in no hash. `Errand::lack` and `lack_from` only label a record: the goods and the place of an errand come
++//! from `lacks` (as before), so no later decision reads them. The records are capped (`chain::KEPT_DAYS`), oldest dropped first.
+ 
+ use kernel::{PersonId, PlaceId};
+ use world::things::Kind;
+diff --git a/crates/town/src/chain/tests.rs b/crates/town/src/chain/tests.rs
+index b743ee05..d2895190 100644
+--- a/crates/town/src/chain/tests.rs
++++ b/crates/town/src/chain/tests.rs
+@@ -1,3 +1,4 @@
++mod bounds;
+ mod causes;
+ mod delivery;
+ mod hearsay;
+diff --git a/crates/town/src/chain/tests/bounds.rs b/crates/town/src/chain/tests/bounds.rs
+new file mode 100644
+index 00000000..b677b853
+--- /dev/null
++++ b/crates/town/src/chain/tests/bounds.rs
+@@ -0,0 +1,30 @@
++//! The derived records of a chain (causes, decisions, deliveries) are bounded: past the cap the oldest go first, in order,
++//! and the newest days still read. The chain itself is rebuilt by replay (never saved, never hashed), so nothing is lost.
++
++use super::*;
++
++#[test]
++fn the_oldest_records_go_first_and_the_newest_keep_their_order() {
++    let mut v: Vec<u32> = (0..10).collect();
++    keep_newest(&mut v, 4);
++    assert_eq!(v, vec![6, 7, 8, 9]);
++    keep_newest(&mut v, 4);
++    assert_eq!(v, vec![6, 7, 8, 9], "at the cap nothing goes");
++    keep_newest(&mut v, 10);
++    assert_eq!(v, vec![6, 7, 8, 9], "under the cap nothing goes");
++}
++
++#[test]
++fn a_long_run_keeps_only_the_newest_decisions_and_still_reads_the_recent_days() {
++    let Run { mut chain, mut life, world, mut board, mut soc, .. } = run(2, 0, false);
++    let last = KEPT_DAYS as u32 + 30;
++    for day in 1..=last {
++        chain.day(&world, &mut life, &mut soc, &mut board, day, &LivingReport::default());
++    }
++    assert_eq!(chain.decisions.len(), KEPT_DECISIONS, "one decision a morning, capped");
++    assert!(chain.decision_on(last).is_some(), "the newest day reads");
++    assert!(chain.decision_on(last - KEPT_DAYS as u32 + 1).is_some(), "the oldest kept day reads");
++    assert!(chain.decision_on(30).is_none(), "a day past the cap is dropped, not kept in a corner");
++    assert!(chain.decisions.windows(2).all(|w| w[0].0 < w[1].0), "the days stay in order");
++    assert!(chain.causes.len() <= KEPT_CAUSES && chain.deliveries.len() <= KEPT_DELIVERIES);
++}

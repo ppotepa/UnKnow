@@ -1,0 +1,106 @@
+{
+ "id": "B09",
+ "kit": "B09",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A9-frame-only-env\\out\\ref\\A9-frame-only-env\\full-s1\\B09.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.83,
+ "script": "B09.chat",
+ "transcript": "B09.txt",
+ "transcript_sha256": "7c800a706f86ee7df0ca2b47d62fcbe0b503a15ace63ebfd1f1cbeed3a88f839",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Did you buy it from me?",
+   "replies": [],
+   "say_info": [
+    "no reply"
+   ],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Did you buy it from me?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+    "families": "unobserved",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "none",
+    "decision_meaning": "unobserved",
+    "worded_text": "unobserved",
+    "input_fingerprint": "e2a2c865231c0168",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "-"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+   "turn_graph": "none",
+   "turns": "differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+   "families": "unobserved",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Did: DO V NAME",
+     "you: PRON",
+     "buy: V",
+     "it: PRON",
+     "from: PREP",
+     "me: PRON",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "do-question",
+     "verdict": "correct",
+     "message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En unknown | n3 En speaker"
+    },
+    "turn_lines": [],
+    "info": [
+     "Did: DO V NAME",
+     "you: PRON",
+     "buy: V",
+     "it: PRON",
+     "from: PREP",
+     "me: PRON",
+     "?: END",
+     "construction: do-question",
+     "verdict: correct",
+     "message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En unknown | n3 En speaker"
+    ]
+   }
+  }
+ ]
+}

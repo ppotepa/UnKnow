@@ -1,0 +1,4 @@
+case	turn	profile	seed	player	reader	chosen	turn_graph	construction	verdict	message	replies	deeds	exit
+SMK-hi	1	full	1	Hi.				none	unread	none	Hello.		0
+SMK-name	1	full	1	What is your name?				wh-copula-question	correct	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee	My name is Wina Drayley.		0
+SMK-morning	1	full	1	Good morning.				none	unread	none	Hello.		0

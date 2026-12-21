@@ -1,0 +1,58 @@
+{
+ "label": "OB-message",
+ "control_identical": true,
+ "n_common_blocks": 12,
+ "n_diff_blocks": 1,
+ "cmds_only_a": [],
+ "cmds_only_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "only_b_output": {
+  "There is no bread in the town. Tell the leader.": "Wina: What is a leader?"
+ },
+ "only_a_output": {},
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 6,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Kana: Well, I don't have bread.",
+   "Alta: Food, you said?",
+   "Wis: Hm, I don't have bread.",
+   "Hed: I don't have bread.",
+   "Kana: Sleep, you said?",
+   "Wina: Hello."
+  ],
+  "lines_b": [
+   "Kana: I don't have bread.",
+   "Wina: Good, you said?",
+   "Wis: I don't have bread.",
+   "Yodre: I don't have bread.",
+   "Wina: Nice to see you again, Alta Garr."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 6,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Kana: Well, I don't have bread.",
+    "Alta: Food, you said?",
+    "Wis: Hm, I don't have bread.",
+    "Hed: I don't have bread.",
+    "Kana: Sleep, you said?",
+    "Wina: Hello."
+   ],
+   "lines_b": [
+    "Kana: I don't have bread.",
+    "Wina: Good, you said?",
+    "Wis: I don't have bread.",
+    "Yodre: I don't have bread.",
+    "Wina: Nice to see you again, Alta Garr."
+   ]
+  }
+ ]
+}

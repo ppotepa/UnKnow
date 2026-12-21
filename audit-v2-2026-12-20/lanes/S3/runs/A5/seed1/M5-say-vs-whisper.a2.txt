@@ -1,0 +1,20 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> The baker is stealing flour.
+Wina: I see.
+> /mem
+  (info) sight 07:17-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Kana
+  (info) sight 07:20-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Yodre
+  (info) deed 07:21-07:21 x1 did  mcl1 Assert sp:Wina ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Wina | n2 En Sarner Goods | n3 Nu 60
+  (info) talk 07:52-07:52 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Wina | n2 En Wis
+  (info) move 07:52-07:52 x1 heard  mcl1 Greet sp:Wis ad:Wina c:Sure s:None | n0 En unknown
+  (info) sight 07:50-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Wis | n3 En Sarner Goods
+  (info) sight 07:56-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Sara | n3 En Sarner Goods
+  (info) sight 07:57-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Kana | n3 En Sarner Goods
+  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Wina | n2 En P30 | n3 En D Flour
+  (info) move 10:00-10:00 x1 did  mcl1 Exclaim sp:Wina ad:P30 c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En Wina | n2 En unknown
+  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Wina c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:now a:ong | n1 En D Baker given | n2 En D Flour | n3 En unknown
+> /mem smith
+error: nobody is named "smith"

@@ -1,0 +1,57 @@
+{
+ "label": "OA-hidden-shortage",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "1f8ebe3ecc9a3bdb565a94300b1960133e5c4c7af5068ee1a75f47ccae83b2cf",
+ "b_script_sha256": "afbb6ae42b9efbc58d73d66179a991ab457b7dabe072c7ab90c708107b63e276",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  5.6,
+  8.8
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/hunger 95"
+ ],
+ "aligned": true,
+ "n_blocks_a": 11,
+ "n_diff_blocks": 2,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Belin: I don't have wood."
+  ],
+  "lines_b": [
+   "Belin: I don't have timber."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Belin: I don't have wood."
+   ],
+   "lines_b": [
+    "Belin: I don't have timber."
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Kan: Hello."
+   ],
+   "lines_b": [
+    "Kan: Nice to see you again, Rivin Garrham."
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

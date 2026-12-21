@@ -1,0 +1,11 @@
+dialogue view of v4-time on full
+
+== day (day) with Yora Harlley (farmer)
+You: What day is it?
+Yora: It is Friday, the 5th day of autumn.
+   [basis world]
+
+== tomorrow (tomorrow) with Yora Harlley (farmer)
+You: What will you do tomorrow?
+Yora: I will work at Woldley Farm tomorrow.
+   [basis unset]

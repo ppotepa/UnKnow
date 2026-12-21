@@ -1,0 +1,50 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse The miller purchases flour for five coins.
+  (info) The: DET
+  (info) miller: 
+  (info) purchases: V
+  (info) flour: N N
+  (info) for: PREP
+  (info) five: NUM
+  (info) coins: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> The miller purchases flour for five coins.
+Wina: What is a miller?
+> /why
+  read: Offer, confidence 74
+  heard_text: The miller purchases flour for five coins.
+  reader: legacy
+  chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Person given | n3 Nu 5c
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Person given | n3 Nu 5c
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Person given | n3 Nu 5c
+  families: not-asked
+  earlier: none
+  unknown: purchases
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a miller?
+  input_fingerprint: e4fa52f880a11398
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Person 5c
+  stage.read: reader=legacy readings=1 unknown=1 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What is a miller?

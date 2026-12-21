@@ -1,0 +1,1000 @@
+diff --git a/crates/app-game/src/side/say/tests.rs b/crates/app-game/src/side/say/tests.rs
+index 176ff926..42938e53 100644
+--- a/crates/app-game/src/side/say/tests.rs
++++ b/crates/app-game/src/side/say/tests.rs
+@@ -454,3 +454,67 @@ fn a_villager_who_says_their_name_in_the_players_hearing_becomes_named_end_to_en
+     g.project_speech();
+     assert!(g.known.named(a), "the villager said their name aloud beside the player");
+ }
++
++// ---- card B06B: what a resident the leader told says to a typed question ----
++
++/// A living game with a neurotic leader, run until the leader has hired or ordered someone who is outdoors, with the player one tile
++/// from them and their name learnt. Returns the game, the one told and the leader who gave the order.
++///
++/// What is the same as the headless paths (`chatlab` `say_from`, the dialogue lab's `say_aimed`): all three build one `Utter` (speaker, stand,
++/// volume, addressee) and call `Life::say`, so the line, the stands and the delivery rules are one. What only the game does, and the headless
++/// paths cannot be made to do: the names the player has learnt decide who a line is addressed to (`sync_known`, `slash::vocative`); the
++/// player's purse is the real one (`sync_stand`, not the lab's `PURSE`); replies wait on frames (`step`, `waiting_on`) and not on one-second
++/// ticks; the town runs on the game's own clock, so its hour and its people in reach are its own. The game is therefore not matched seed for
++/// seed with a lab run: it is checked here only for the typed consequence.
++fn beside_the_one_the_leader_told() -> (Game, PersonId, PersonId) {
++    let args: Vec<String> = ["--seed", "1", "--living", "on"].iter().map(|a| a.to_string()).collect();
++    let mut g = crate::session_old(&parse_options(&args), false);
++    g.hints_on = false;
++    g.enable_leader(overmind::leader::Character::from_neuroticism(90));
++    for _ in 0..40 {
++        g.catch_up_town(86_400);
++        let told = g.chain.as_ref().unwrap().issued.iter().find(|i| g.sim.bodies()[i.to.index()].inside.is_none()).copied();
++        if let Some(i) = told {
++            let at = g.tile_of(i.to);
++            g.x = (at.x + 1) * g.tile + g.tile / 2;
++            g.y = at.y * g.tile + g.tile / 2;
++            g.sim.set_player(g.player_tile());
++            g.known.introduce(i.to, How::Greeted, 0);
++            return (g, i.to, i.by);
++        }
++    }
++    panic!("the leader told nobody who was outdoors in forty days");
++}
++
++/// Types `line` (to the one beside the player) and lets the game run on; what `who` said to the player after it.
++fn said_back(g: &mut Game, who: PersonId, line: &str) -> Vec<String> {
++    let before = g.life.chat().emissions().len();
++    g.open_line();
++    for c in line.chars() {
++        g.typed(c);
++    }
++    g.typed('\r');
++    for _ in 0..600 {
++        g.step();
++    }
++    g.life.chat().emissions().iter().skip(before).filter(|e| e.speaker == who).map(|e| e.surface.clone()).collect()
++}
++
++#[test]
++fn a_resident_the_leader_told_names_the_leader_who_gave_the_order_after_the_office_changes_hands() {
++    let (mut g, who, by) = beside_the_one_the_leader_told();
++    // The office passes to someone else before the question: the answer must still be the one who gave the order.
++    let next = {
++        let chain = g.chain.as_mut().unwrap();
++        chain.change_leader(&g.soc, overmind::leader::Character::from_neuroticism(10)).expect("another person can hold the office")
++    };
++    assert_ne!(by, next);
++    g.life.show_tasks(g.chain.as_ref().unwrap());
++    let (old, new) = (first_name(&g, by), first_name(&g, next));
++    let heard = said_back(&mut g, who, "Who asked you?");
++    assert!(!heard.is_empty(), "the resident answered the typed line");
++    assert!(heard.iter().any(|t| t.contains(&old)), "it names {old}, who gave the order that morning: {heard:?}");
++    if old != new {
++        assert!(heard.iter().all(|t| !t.contains(&new)), "never {new}, who holds the office now: {heard:?}");
++    }
++}
+diff --git a/crates/app-headless/src/chatlab/session/tests/mod.rs b/crates/app-headless/src/chatlab/session/tests/mod.rs
+index d667db99..b9badabd 100644
+--- a/crates/app-headless/src/chatlab/session/tests/mod.rs
++++ b/crates/app-headless/src/chatlab/session/tests/mod.rs
+@@ -6,6 +6,7 @@ use super::Event;
+ 
+ mod lines;
+ mod look;
++mod parity;
+ mod scene;
+ 
+ fn first_person_with_unique_first_name(world: &world::World) -> (u32, String) {
+diff --git a/crates/town/src/answers/common.rs b/crates/town/src/answers/common.rs
+index 23a9cddf..2046281a 100644
+--- a/crates/town/src/answers/common.rs
++++ b/crates/town/src/answers/common.rs
+@@ -4,11 +4,14 @@
+ //! proposed or pledged to (`works::known`) and of the tasks and orders it was told of (`tasks`). What it does not hold it
+ //! does not say, and "nothing is being built" is never said from a short list. Row 27 ("Is the road finished?"),
+ //! row 32 ("What does the job pay?") stay with the older path. An order's author is named only when the record of the
+-//! task names one.
++//! task names one, and it is the leader who gave the order, not the one in office now (card B06B). Rows 34 and 35 ("Did you
++//! bring it?", "Were you paid?") answer from what the resident itself carried and was paid (`tasks::delivered`, `tasks::paid`):
++//! no record is "I can't say", never "no"; and a resident with no task of its own gives no answer here, so the older path
++//! keeps every other "bring" and "pay".
+ 
+ use lingua::english::say::{Np, Say};
+ use lingua::english::{Act, Certainty, Concept as C};
+-use lingua::mcl::{legend, Aspect, Modality, Tense};
++use lingua::mcl::{legend, Act as MclAct, Aspect, Modality, Tense};
+ use lingua::mcl::Role;
+ 
+ use super::families::{cannot_say, np_person, Ask, Event, Reply, Who};
+@@ -47,6 +50,18 @@ pub(super) fn answer(a: &Ask, e: &Event) -> Option<Reply> {
+     if e.is("Tell") && e.past() && agent == Who::Asked && kind_is(&e.who(a, Role::Topic), "Job") {
+         return order_author(a);
+     }
++    // Row 31, asked as "Who asked you?": the same order, named by the one who gave it. Only a resident that holds an order answers.
++    if e.is("Ask") && e.past() && agent == Who::Asked && (e.who(a, Role::Patient) == Who::Me || e.who(a, Role::Recipient) == Who::Me) {
++        return last_order(a).and_then(|_| order_author(a));
++    }
++    // Row 34. Look-alike: "Did you bring me bread?" has a recipient: that is a sale, not an errand.
++    if e.is("Bring") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent == Who::Me && e.who(a, Role::Recipient) == Who::Other {
++        return delivery(a);
++    }
++    // Row 35. Look-alike: "Did you pay me?" has the one asked as the payer.
++    if e.is("Pay") && e.past() && matches!(e.m.act, MclAct::AskIf) && agent != Who::Me && (e.who(a, Role::Recipient) == Who::Me || e.who(a, Role::Patient) == Who::Me) {
++        return wage(a);
++    }
+     // Row 33. Look-alike: "When did you do it?" is past and has an agent.
+     if e.is("Do") && e.future() && e.attrs.modality == Modality::Must && agent == Who::Other && e.who(a, Role::Time) == Who::Asked {
+         return deadline(a);
+@@ -136,13 +151,47 @@ fn last_order(a: &Ask) -> Option<(tasks::Order, Option<tasks::Task>)> {
+     Some((order, task))
+ }
+ 
+-/// Row 31: whom the order came from, only when the task's record names its author.
++/// Row 31: whom the order came from: the leader who gave it, as the chain wrote it when the order reached the resident.
+ fn order_author(a: &Ask) -> Option<Reply> {
+-    let Some((_, Some(task))) = last_order(a) else { return cannot_say(a) };
+-    let by = np_person(a, task.author)?;
++    let Some((order, Some(_))) = last_order(a) else { return cannot_say(a) };
++    let by = np_person(a, order.by)?;
+     Reply::of(Say::new(Act::Assert, C::Tell).agent(by).patient(Np::Speaker).thing(Np::The(C::Job)).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg))
+ }
+ 
++/// The task the resident was last a hand of, with what it carried and was paid; None when it has none (and the older path answers).
++fn my_standing(a: &Ask) -> Option<tasks::Standing> {
++    tasks::as_hand(a.me, a.chain?, a.now).into_iter().next()
++}
++
++/// Row 34: what the resident itself carried. A partial move says only what moved; a task it holds and has not carried is "no";
++/// one it cannot tell (a record the chain no longer keeps, a task it only made) is "I can't say".
++fn delivery(a: &Ask) -> Option<Reply> {
++    let standing = my_standing(a)?;
++    let said = |s: Say| s.agent(Np::Speaker).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg);
++    match standing.delivered {
++        tasks::Delivered::Carried { goods, moved, .. } => {
++            let carried = Say::new(Act::Assert, C::Bring);
++            Reply::of(said(match goods.filter(|_| moved > 0) {
++                Some(kind) => carried.thing(Np::Bare(crate::concepts::eng_of_thing(kind))).qty(u32::from(moved)),
++                None => carried,
++            }))
++        }
++        tasks::Delivered::NotYet => Reply::of(said(Say::new(Act::Assert, C::Bring).negated(true))),
++        tasks::Delivered::NoRecord => cannot_say(a),
++    }
++}
++
++/// Row 35: what the resident was paid, from the receipt of its wage. The payer is not named: a receipt is the resident's own coins.
++fn wage(a: &Ask) -> Option<Reply> {
++    let standing = my_standing(a)?;
++    let paid = |s: Say| s.patient(Np::Speaker).verb_group(Some(Tense::Past), None, Modality::None).register(a.reg);
++    match standing.paid {
++        tasks::Paid::Received(coins) => Reply::of(paid(Say::new(Act::Assert, C::Pay).agent(Np::Unknown).coins(coins))),
++        tasks::Paid::NotYet => Reply::of(paid(Say::new(Act::Assert, C::Pay).agent(Np::Unknown).negated(true))),
++        tasks::Paid::NoRecord => cannot_say(a),
++    }
++}
++
+ /// Row 33: the deadline, known to the author alone; the order names the deed and not the day.
+ fn deadline(a: &Ask) -> Option<Reply> {
+     let chain = a.chain?;
+@@ -160,5 +209,8 @@ pub(super) fn mine(e: &Event) -> bool {
+             || (e.is("Need") && e.asks(Role::Theme) && !e.is_me(Role::Agent))
+             || (e.is("Aid") && e.is_me(Role::Agent) && e.has(Role::Place))
+             || (e.is("Tell") && e.asks(Role::Agent))
++            || (e.is("Ask") && e.asks(Role::Agent) && (e.is_me(Role::Patient) || e.is_me(Role::Recipient)))
++            || (e.is("Bring") && e.is_me(Role::Agent) && !e.has(Role::Recipient))
++            || (e.is("Pay") && !e.is_me(Role::Agent) && (e.is_me(Role::Recipient) || e.is_me(Role::Patient)))
+             || (e.is("Do") && e.future() && e.asks(Role::Time)))
+ }
+diff --git a/crates/town/src/answers/tasks.rs b/crates/town/src/answers/tasks.rs
+index 36921608..8a278092 100644
+--- a/crates/town/src/answers/tasks.rs
++++ b/crates/town/src/answers/tasks.rs
+@@ -4,6 +4,11 @@
+ //! Evidence only. These functions read one resident's view of the chain and return small typed values. They never
+ //! word, decide, write, assign or pledge. Nothing here changes a task, an errand, a wage or a ledger. P35 wires them.
+ //!
++//! A resident is told only what reached it (card B06B): an order or a hire is its own once the chain wrote an `Issue` for it
++//! (`chain::receipt`), and the one who gave it is the leader of that morning, not the one in office now. What it carried is
++//! the `Delivery` it made as the hand; what it was paid is the `Receipt` of its wage. A person with none of these has no record
++//! of the task and `known` leaves it out, so a bystander, a witness or a successor is told nothing by the books.
++//!
+ //! Ground carries no leader, treasury or chain state, so these take the `Chain` as well (the smallest change: see
+ //! the report). The resident's knowledge is read from the record of the one resident only.
+ #![allow(dead_code)] // P35 wires these; until then nothing calls them.
+@@ -31,6 +36,8 @@ pub(crate) struct Task {
+     pub deadline: Option<u32>,
+     pub state: TaskState,
+     pub known: How,
++    /// The leader who gave this resident the order or the hire; None when none reached it (it made the task or took it unasked).
++    pub issuer: Option<PersonId>,
+ }
+ 
+ /// What the chain log says of one task and one resident, in order.
+@@ -93,10 +100,10 @@ fn accepted(r: &Record) -> bool {
+ /// or delivered. A task that was only posted on the board is not among them: its board entry has no claim
+ /// (leader.rs:63), so a reader learns none of it (board.rs:706). Sorted by id.
+ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
+-    let leader = chain.lead.leader.who;
+     let mut out = Vec::new();
+     for t in chain.lead.leader.tasks() {
+         let author = t.author == me;
++        let issue = chain.issued.iter().rev().find(|i| i.task == t.id && i.to == me).copied();
+         let decree = chain.treasury.decrees.iter().rev().find_map(|&(_, d)| match d {
+             Decree::Hire { task, who, wage } if task == t.id && who == me => Some(Some(wage)),
+             Decree::Order { task, who } if task == t.id && who == me => Some(None),
+@@ -105,7 +112,8 @@ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
+             Decree::Hire { .. } | Decree::Order { .. } => None,
+             Decree::Tax(_) | Decree::Store(_) | Decree::Rule(_) | Decree::Warn(_) | Decree::Delegate { .. } => None,
+         });
+-        let told = decree.is_some();
++        // Told only when the order or the hire reached it: a decree naming a person who was gone or never answered tells it nothing.
++        let told = issue.is_some();
+         let r = record(&chain.log, t.id, me);
+         let took = r.volunteered || accepted(&r);
+         if !(author || told || took || r.done || r.failed) {
+@@ -122,14 +130,13 @@ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
+         } else {
+             TaskState::Open
+         };
+-        let known = if author {
+-            How::Made
+-        } else if took || r.done || r.failed {
+-            How::TakesPart
+-        } else {
+-            How::Heard(leader)
++        let known = match (author, took || r.done || r.failed, issue) {
++            (true, _, _) => How::Made,
++            (_, true, _) => How::TakesPart,
++            (_, _, Some(i)) => How::Heard(i.by),
++            (_, _, None) => How::OnTheBoard,
+         };
+-        let wage = if author { (t.budget > 0).then_some(t.budget) } else { decree.flatten() };
++        let wage = if author { (t.budget > 0).then_some(t.budget) } else if told { decree.flatten() } else { None };
+         out.push(Task {
+             id: t.id,
+             what: t.deed,
+@@ -139,6 +146,7 @@ pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
+             deadline: author.then_some(t.deadline),
+             state,
+             known,
++            issuer: issue.map(|i| i.by),
+         });
+     }
+     out.sort_by_key(|t| t.id);
+@@ -174,36 +182,86 @@ pub(crate) struct Order {
+     pub day: u32,
+     pub by: PersonId,
+     pub known: How,
++    /// A hire, with a wage, and not an order: the leader asked it all the same.
++    pub hired: bool,
+ }
+ 
+-/// The orders this resident was told of. Only `Decree::Order` reaches a resident (the message to the receiver,
+-/// chain.rs:331-349). Taxes, rules and warnings reach nobody here, so the `Tax`, `Rule` and `Warn` kinds are never
+-/// produced. `by` is the leader now in office; a decree made under an earlier leader is named by the present one.
++/// The orders and hires this resident was told of, oldest first. Only `Decree::Order` and `Decree::Hire` reach a resident (the message to the
++/// receiver, `Chain::receive`), and only one that reached it counts (`Chain::issued`). Taxes, rules and warnings reach nobody here, so the `Tax`, `Rule` and
++/// `Warn` kinds are never produced. `by` is the leader who gave the order that morning: a later change of office does not rename it.
+ pub(crate) fn orders(me: PersonId, chain: &Chain) -> Vec<Order> {
+-    let by = chain.lead.leader.who;
+     chain
+-        .treasury
+-        .decrees
++        .issued
+         .iter()
+-        .filter_map(|&(day, d)| match d {
+-            Decree::Order { task, who } if who == me => Some(Order { kind: OrderKind::Task(task), day, by, known: How::Heard(by) }),
+-            // Outside the orders of this person: an order to another, a pay, and the decrees that are not orders.
+-            Decree::Order { .. } | Decree::Hire { .. } => None,
+-            Decree::Tax(_) | Decree::Store(_) | Decree::Rule(_) | Decree::Warn(_) | Decree::Delegate { .. } => None,
+-        })
++        .filter(|i| i.to == me)
++        .map(|i| Order { kind: OrderKind::Task(i.task), day: i.day, by: i.by, known: How::Heard(i.by), hired: i.hired })
+         .collect()
+ }
+ 
+-/// Whether a wage for the task was received, from a record the resident has. None exists, so this is always
+-/// `NoRecord`: the wage is a ledger `Pay` tagged `WHY_WAGE` with no task in it (treasury.rs:101), the owed entry is
+-/// dropped once it is paid (treasury.rs:104), and no memory note records a wage (`memory::trade` covers sales and
+-/// loans only). Assigned, done and paid are three facts; only the first two reach a resident.
++/// Whether a wage for the task was received, from the receipt the chain wrote when the ledger paid it (`chain::receipt`). Assigned,
++/// done and paid are three facts, and the wage is a ledger `Pay` tagged `WHY_WAGE` with no task in it (treasury.rs), which is
++/// why the receipt keys it by task and payee. `NotYet` is only for a resident the stores still owe this task's wage to; every
++/// other resident, with no receipt, has no record.
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ pub(crate) enum Paid {
+     Received(u32),
++    NotYet,
+     NoRecord,
+ }
+ 
+-pub(crate) fn paid(_me: PersonId, _task: &Task) -> Paid {
+-    Paid::NoRecord
++pub(crate) fn paid(me: PersonId, task: &Task, chain: &Chain) -> Paid {
++    if let Some(r) = chain.receipts.iter().rev().find(|r| r.task == task.id && r.payee == me) {
++        return Paid::Received(r.coins);
++    }
++    // Owed to it, for this task, and still owed: the chain frees the coins of a task that failed or lapsed, so this is a live wage.
++    if chain.treasury.owed.iter().any(|o| o.0 == task.id && o.1 == me) {
++        Paid::NotYet
++    } else {
++        Paid::NoRecord
++    }
++}
++
++/// What the resident carried for a task: only the hand knows. The author of a task, a witness and an outsider carried nothing and have no record.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) enum Delivered {
++    /// This resident carried it: the day, the good (None when the deed had none), what was asked and what moved. A partial move says so
++    /// (`moved < requested`); the rest is not claimed.
++    Carried { day: u32, goods: Option<world::things::Kind>, requested: u16, moved: u16 },
++    /// The resident holds the task and has carried nothing yet.
++    NotYet,
++    NoRecord,
++}
++
++pub(crate) fn delivered(me: PersonId, task: &Task, chain: &Chain) -> Delivered {
++    if let Some(d) = chain.deliveries_of(task.id).filter(|d| d.hand == me && d.landed()).last() {
++        return Delivered::Carried { day: d.day, goods: d.goods.map(|g| g.0), requested: d.requested, moved: d.moved };
++    }
++    // A task the books say is done but whose try the chain no longer keeps (the records are capped) is not "not yet".
++    match task.state {
++        TaskState::Taken(w) if w == me => Delivered::NotYet,
++        _ => Delivered::NoRecord,
++    }
++}
++
++/// One task as this resident stands to it: what it was told, what it carried, what it was paid.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub(crate) struct Standing {
++    pub task: Task,
++    pub delivered: Delivered,
++    pub paid: Paid,
++}
++
++/// The task this resident was a hand of (it took it, was hired or ordered and said yes, or delivered it), the newest first, with
++/// what it carried and what it was paid. A task it only made, was only told of and did not take, or never heard of is not here.
++pub(crate) fn as_hand(me: PersonId, chain: &Chain, now: GameTime) -> Vec<Standing> {
++    let mut out: Vec<Standing> = known(me, chain, now)
++        .into_iter()
++        .filter(|t| t.known == How::TakesPart)
++        .map(|task| {
++            let (delivered, paid) = (delivered(me, &task, chain), paid(me, &task, chain));
++            Standing { task, delivered, paid }
++        })
++        .collect();
++    out.sort_by_key(|s| std::cmp::Reverse(s.task.id));
++    out
+ }
+diff --git a/crates/town/src/chain.rs b/crates/town/src/chain.rs
+index ec5ded91..c1bf813d 100644
+--- a/crates/town/src/chain.rs
++++ b/crates/town/src/chain.rs
+@@ -10,6 +10,7 @@
+ 
+ pub mod cause;
+ pub mod delivery;
++pub mod receipt;
+ mod shortage;
+ 
+ use crate::board::Board;
+@@ -28,6 +29,7 @@ use world::{Evidence, PlaceKind, World};
+ 
+ use cause::{Cause, Decision, Population, Selected};
+ use delivery::{Delivery, LackFrom};
++use receipt::{Issue, Receipt};
+ use shortage::{told_shortage, told_value};
+ #[cfg(test)]
+ use shortage::TOLD_SHORTAGE;
+@@ -89,6 +91,12 @@ pub struct Chain {
+     /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`; the newest
+     /// `KEPT_DELIVERIES` are kept (`Delivery::entries` are ledger positions and stay valid when older tries are dropped).
+     pub deliveries: Vec<Delivery>,
++    /// Every order and hire that reached its receiver, with the leader who made it (card B06B, `receipt`). Derived like `causes`: rebuilt
++    /// by replay, not hashed, not saved; the newest `KEPT_ISSUED` are kept.
++    pub issued: Vec<Issue>,
++    /// Every wage the ledger paid, with the entry that paid it (card B06B, `receipt`). Derived like `causes`; the newest `KEPT_RECEIPTS`
++    /// are kept. The authority is the `Pay` entry of the ledger, which is saved and hashed with it (`Receipt::backed_by`).
++    pub receipts: Vec<Receipt>,
+     /// What each measure lacks now: the goods and the place that wants them.
+     lacks: [Option<(Kind, PlaceId, u16)>; 5],
+     /// Who named each lack: a worker, or nobody (the default of a generic alert).
+@@ -130,6 +138,8 @@ pub const KEPT_DAYS: usize = 200;
+ const KEPT_CAUSES: usize = KEPT_DAYS * 5;
+ const KEPT_DECISIONS: usize = KEPT_DAYS;
+ const KEPT_DELIVERIES: usize = KEPT_DAYS * 4;
++const KEPT_ISSUED: usize = KEPT_DAYS * 4;
++const KEPT_RECEIPTS: usize = KEPT_DAYS * 4;
+ 
+ /// Drops the oldest records of `v` past `cap`, keeping the newest `cap` in order.
+ fn keep_newest<T>(v: &mut Vec<T>, cap: usize) {
+@@ -170,7 +180,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
+ 
+ impl Chain {
+     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
+-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), causes: Vec::new(), decisions: Vec::new(), deliveries: Vec::new(), lacks: [None; 5], lack_from: [LackFrom::Named; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
++        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), causes: Vec::new(), decisions: Vec::new(), deliveries: Vec::new(), issued: Vec::new(), receipts: Vec::new(), lacks: [None; 5], lack_from: [LackFrom::Named; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
+     }
+ 
+     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
+@@ -297,6 +307,13 @@ impl Chain {
+         &self.awaiting
+     }
+ 
++    /// The calendar day the chain wrote ledger entry `entry` on, for the entries it wrote itself: the tries of an errand (`Delivery::entries`)
++    /// and the wage payments it made (`Receipt::entry`). The ledger keeps no time of its own, so any other entry has no day here.
++    pub fn day_of_entry(&self, entry: usize) -> Option<u32> {
++        self.deliveries.iter().find(|d| d.entries.0 <= entry && entry < d.entries.1).map(|d| d.day)
++            .or_else(|| self.receipts.iter().find(|r| r.entry == entry).map(|r| r.day))
++    }
++
+     /// Someone takes an open task (a villager's offer, or the player: `who` need not be a
+     /// villager of the town's list). Returns whether it was open.
+     pub fn take(&mut self, life: &Life, task: u32, who: PersonId, day: u32) -> bool {
+@@ -348,7 +365,14 @@ impl Chain {
+         // A wage is owed only while its task is under way: a failed or lapsed task frees its coins.
+         let lead = &self.lead.leader;
+         self.treasury.owed.retain(|o| matches!(lead.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))));
++        // What is owed to the hands of the deliveries done, and where the ledger stands: a wage is receipted only if the ledger paid it.
++        let owing: Vec<(u32, PersonId, u32)> = done.iter().filter_map(|t| self.treasury.owed.iter().find(|o| o.0 == *t).copied()).collect();
++        let ledger_from = life.living().map_or(0, |l| l.ledger.entries().len());
+         self.treasury.day(&mut self.lead, life, soc, board, day, &done);
++        if let Some(l) = life.living() {
++            self.receipts.extend(receipt::written(&owing, &self.treasury.owed, &l.ledger, ledger_from, day));
++            keep_newest(&mut self.receipts, KEPT_RECEIPTS);
++        }
+         self.note_decision(day);
+         // A wage still owed for a task still taken is a delivery waiting for its payment.
+         self.awaiting = done.iter().copied()
+@@ -467,7 +491,8 @@ impl Chain {
+     fn receive(&mut self, world: &World, life: &mut Life, task: u32, who: PersonId, paid: bool, ordered: bool, day: u32) {
+         let deed = self.lead.leader.task(task).map_or(Deed::Bring, |t| t.deed);
+         let wage = self.treasury.owed.iter().find(|o| o.0 == task).map_or(0, |o| o.2);
+-        let (reply, said, heard) = if self.gone(who) || who == self.lead.leader.who || who.index() >= world.people.len() {
++        let reached = !(self.gone(who) || who == self.lead.leader.who || who.index() >= world.people.len());
++        let (reply, said, heard) = if !reached {
+             (Reply::Impossible, String::new(), (String::new(), Some(Reason::Absent)))
+         } else {
+             let p = world.person(who);
+@@ -480,6 +505,11 @@ impl Chain {
+             let words = |m: &lingua::mcl::Message| m.spell();
+             (r, words(&msg), (words(&order), st.cannot))
+         };
++        if reached {
++            // The order or the hire got to the person: who gave it is the one in office now, before any later change of hands.
++            self.issued.push(Issue { day, task, to: who, by: self.lead.leader.who, hired: paid });
++            keep_newest(&mut self.issued, KEPT_ISSUED);
++        }
+         self.outcomes[reply as usize] += 1;
+         if self.samples.len() < 24 {
+             self.samples.push((day, task, heard.0.clone(), said, reply));
+diff --git a/crates/town/src/chain/tests.rs b/crates/town/src/chain/tests.rs
+index d2895190..47685a4f 100644
+--- a/crates/town/src/chain/tests.rs
++++ b/crates/town/src/chain/tests.rs
+@@ -2,6 +2,8 @@ mod bounds;
+ mod causes;
+ mod delivery;
+ mod hearsay;
++mod located;
++mod participants;
+ mod path;
+ mod told;
+ 
+diff --git a/crates/town/src/chain/tests/delivery.rs b/crates/town/src/chain/tests/delivery.rs
+index 690ad216..db06d77e 100644
+--- a/crates/town/src/chain/tests/delivery.rs
++++ b/crates/town/src/chain/tests/delivery.rs
+@@ -22,12 +22,12 @@ fn bare(world: &World) -> Living {
+     l
+ }
+ 
+-fn put_grain(l: &mut Living, world: &World, p: PlaceId, qty: u16, spot: usize) {
++pub(super) fn put_grain(l: &mut Living, world: &World, p: PlaceId, qty: u16, spot: usize) {
+     let spots = world::rooms::lay(world, p).spots;
+     l.ledger.import(&mut l.things, Kind::Grain, qty, At::Room(p, spots[spot % spots.len()]), Owner::Place(p)).unwrap();
+ }
+ 
+-fn places(world: &World, kind: PlaceKind) -> Vec<PlaceId> {
++pub(super) fn places(world: &World, kind: PlaceKind) -> Vec<PlaceId> {
+     world.places.iter().filter(|p| p.kind == kind).map(|p| p.id).collect()
+ }
+ 
+@@ -133,7 +133,7 @@ fn a_food_errand_with_no_inn_to_bring_it_to_is_not_called_done() {
+ }
+ 
+ /// A paid Food task taken by a hand, through `Chain::take` (which reserves the wage), with the stores filled for it.
+-fn paid_task(chain: &mut Chain, life: &mut Life, hand: PersonId) -> u32 {
++pub(super) fn paid_task(chain: &mut Chain, life: &mut Life, hand: PersonId) -> u32 {
+     chain.lead.report(Report { measure: Measure::Food, value: 10, evidence: Evidence::Told, day: 0 });
+     chain.lead.leader.act(0, 100);
+     let id = chain.lead.leader.tasks()[0].id;
+@@ -152,14 +152,14 @@ fn empty_stores(chain: &Chain, life: &mut Life, to: PersonId) {
+     }
+ }
+ 
+-fn wages_to(life: &Life, hand: PersonId) -> usize {
++pub(super) fn wages_to(life: &Life, hand: PersonId) -> usize {
+     life.living().unwrap().ledger.entries().iter()
+         .filter(|e| matches!(e, Entry::Pay { to, why, .. } if *why == crate::treasury::WHY_WAGE && *to == crate::ledger::Account::Person(hand)))
+         .count()
+ }
+ 
+ /// Sets up the grain for two trips and runs the real mornings until the delivery has landed and its wage was refused.
+-fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society, board: &mut Board, world: &World, hand: PersonId, id: u32) {
++pub(super) fn refused_wage(chain: &mut Chain, life: &mut Life, soc: &mut Society, board: &mut Board, world: &World, hand: PersonId, id: u32) {
+     let (homes, other) = (places(world, PlaceKind::Home), world.people.iter().map(|p| p.id).find(|&p| p != hand && p != chain.lead.leader.who).unwrap());
+     {
+         let l = life.living_mut().unwrap();
+@@ -239,7 +239,7 @@ fn held_by_people(l: &Living, kind: Kind) -> u32 {
+ 
+ /// A hand who holds a Food task made from the leader's own picture (no lack named by any worker), with the grain of the homes
+ /// laid out as `stacks` (one stack each, round the homes) and every other home and farm bare.
+-fn waiting_errand(stacks: &[u16]) -> (Chain, Life, World, PersonId, u32) {
++pub(super) fn waiting_errand(stacks: &[u16]) -> (Chain, Life, World, PersonId, u32) {
+     let Run { mut chain, mut life, world, .. } = run(2, 0, false);
+     let homes = places(&world, PlaceKind::Home);
+     let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
+diff --git a/crates/town/src/chain/receipt.rs b/crates/town/src/chain/receipt.rs
+new file mode 100644
+index 00000000..23f63492
+--- /dev/null
++++ b/crates/town/src/chain/receipt.rs
+@@ -0,0 +1,74 @@
++//! What reached a person and what was paid to them (card B06B). Two small records the chain writes while it runs, so that a
++//! resident can be asked what it was told and whether it was paid without the answer reading the leader's books:
++//!
++//! - an [`Issue`] is written when an order or a hire reaches its receiver (`Chain::receive`), with the person who held the
++//!   office that morning. The office may change hands afterwards; the issuer stays who it was.
++//! - a [`Receipt`] is written for a wage only after the ledger has really paid it, and it points at the ledger entry. A wage
++//!   that is owed, refused or taken back leaves no receipt.
++//!
++//! Nothing here moves a coin or a good. Both records are derived: the same replay of the same inputs writes them again, so they
++//! are in no hash and in no save of their own. The authority is the ledger (its `Pay` entry is in the saved, hashed ledger);
++//! [`Receipt::backed_by`] says whether the entry a receipt names is still that payment. Both lists are capped by the chain
++//! (`chain::KEPT_DAYS`), oldest first.
++
++use crate::ledger::{Account, Entry, Ledger};
++use crate::treasury::{COMMON, WHY_WAGE};
++use kernel::PersonId;
++
++/// An order or a hire that reached the person it names.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Issue {
++    pub day: u32,
++    pub task: u32,
++    /// The receiver.
++    pub to: PersonId,
++    /// The leader who held the office when the decree was made.
++    pub by: PersonId,
++    /// A hire (with a wage) and not an order.
++    pub hired: bool,
++}
++
++/// A wage that was paid: from the common stores to `payee`, for `task`, written once.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Receipt {
++    pub task: u32,
++    pub payee: PersonId,
++    pub coins: u32,
++    /// The calendar day of the morning that paid it.
++    pub day: u32,
++    /// The position of the payment in `Ledger::entries`.
++    pub entry: usize,
++}
++
++impl Receipt {
++    /// Whether the ledger entry the receipt names is the wage it says: from the common stores, to the payee, of that many coins.
++    pub fn backed_by(&self, ledger: &Ledger) -> bool {
++        match ledger.entries().get(self.entry) {
++            Some(Entry::Pay { from, to, coins, why }) => {
++                *from == Account::Place(COMMON) && *to == Account::Person(self.payee) && *coins == self.coins && *why == WHY_WAGE
++            }
++            _ => false,
++        }
++    }
++}
++
++/// The receipts of one morning: for each wage that was owed before the treasury ran (`owing`: task, payee, coins) and is no
++/// longer owed after it (`owed_now`), the wage payment the ledger wrote from entry `from` on. A wage whose payment is not in the
++/// ledger gets no receipt, and one entry is never named by two receipts (two equal wages to one hand are two entries).
++pub(super) fn written(owing: &[(u32, PersonId, u32)], owed_now: &[(u32, PersonId, u32)], ledger: &Ledger, from: usize, day: u32) -> Vec<Receipt> {
++    let entries = ledger.entries();
++    let mut used: Vec<usize> = Vec::new();
++    let mut out = Vec::new();
++    for &(task, payee, coins) in owing {
++        if owed_now.iter().any(|o| o.0 == task) {
++            continue;
++        }
++        let probe = Receipt { task, payee, coins, day, entry: 0 };
++        let at = (from..entries.len()).find(|&i| !used.contains(&i) && (Receipt { entry: i, ..probe }).backed_by(ledger));
++        if let Some(entry) = at {
++            used.push(entry);
++            out.push(Receipt { entry, ..probe });
++        }
++    }
++    out
++}
+diff --git a/crates/town/src/chain/tests/participants.rs b/crates/town/src/chain/tests/participants.rs
+new file mode 100644
+index 00000000..0c3c5aba
+--- /dev/null
++++ b/crates/town/src/chain/tests/participants.rs
+@@ -0,0 +1,332 @@
++//! Card B06B: what a resident can show of the orders it was given, what it carried and the wage it was paid, and who cannot.
++//! The records are the chain's own (`Chain::issued`, `Chain::deliveries`, `Chain::receipts`) read through `answers::tasks`, and the
++//! answers go through the real registry of the families (`families::answer_traced`) on hand-written meanings, so no reading of
++//! English stands between the question and the check. Written without a run: none of these has been run yet.
++
++use super::delivery::{paid_task, refused_wage, waiting_errand};
++use super::*;
++use crate::answers::families::{self, Ask, Reply as Said};
++use crate::answers::modes::Modes;
++use crate::answers::tasks::{self, Delivered, OrderKind, Paid};
++use crate::answers::works::How;
++use crate::speech::Ground;
++use lingua::english::{Arg, Concept as C, Register};
++use lingua::mcl::Message;
++use overmind::leader::Character;
++
++const DAY0: GameTime = GameTime(0);
++
++// ------------------------------------------------------------------------------------------------ the order and who gave it
++
++/// An open Food task made by the leader of the run, and a resident who would say yes to an order for it, other than the leader and
++/// than the person the next change of office would make leader (so the successor is told apart from the hand).
++fn order_setup(run: &mut Run) -> (u32, PersonId, PersonId) {
++    let first = run.chain.lead.leader.who;
++    run.chain.lead.report(Report { measure: Measure::Food, value: 10, evidence: Evidence::Told, day: 0 });
++    run.chain.lead.leader.act(0, 100);
++    let task = run.chain.lead.leader.tasks()[0].clone();
++    let mut probe = run.chain.clone();
++    let next = probe.change_leader(&run.soc, Character::from_neuroticism(10)).expect("another person can hold the office");
++    let hand = run.world.people.iter().map(|p| p.id)
++        .find(|&p| p != first && p != next && run.chain.answer(&run.world, &run.life, p, task.deed, false, true) == Reply::Accept)
++        .expect("a resident who says yes to an order");
++    (task.id, hand, next)
++}
++
++/// The order reaches the hand on day 1 and the office changes hands on day 2.
++fn ordered_then_changed(run: &mut Run) -> (u32, PersonId, PersonId, PersonId) {
++    let first = run.chain.lead.leader.who;
++    let (id, hand, next) = order_setup(run);
++    assert!(run.chain.lead.leader.take(id, hand));
++    run.chain.treasury.decrees.push((1, Decree::Order { task: id, who: hand }));
++    run.chain.receive(&run.world, &mut run.life, id, hand, false, true, 1);
++    let second = run.chain.change_leader(&run.soc, Character::from_neuroticism(10)).expect("another leader");
++    assert_eq!(second, next, "the probe and the change agree");
++    (id, hand, first, second)
++}
++
++#[test]
++fn an_order_names_the_leader_who_gave_it_even_after_the_office_changes_hands() {
++    let mut run = run(2, 0, false);
++    let (id, hand, first, second) = ordered_then_changed(&mut run);
++    let chain = &run.chain;
++    assert_ne!(first, second);
++    assert_eq!(chain.lead.leader.who, second);
++    let orders = tasks::orders(hand, chain);
++    assert_eq!(orders.len(), 1, "{orders:?}");
++    // On the old code `by` was the leader in office now, the second.
++    assert_eq!((orders[0].by, orders[0].day, orders[0].kind), (first, 1, OrderKind::Task(id)));
++    let mine: Vec<_> = tasks::known(hand, chain, DAY0).into_iter().filter(|t| t.id == id).collect();
++    assert_eq!(mine.len(), 1, "the hand knows of the task it was ordered to do");
++    assert_eq!(mine[0].issuer, Some(first), "told by the leader of the day");
++    // It took the order up, or it only heard it (the receiver's own answer is its character's); either way it was told by `first`.
++    assert!(matches!(mine[0].known, How::TakesPart) || mine[0].known == How::Heard(first), "{:?}", mine[0].known);
++}
++
++#[test]
++fn only_the_hand_the_author_and_nobody_else_know_of_an_order() {
++    let mut run = run(2, 0, false);
++    let (id, hand, first, second) = ordered_then_changed(&mut run);
++    let chain = &run.chain;
++    let outsider = run.world.people.iter().map(|p| p.id).find(|&p| ![first, second, hand].contains(&p)).expect("an outsider");
++    for (who, name) in [(outsider, "an outsider"), (second, "the successor, who did not write the task")] {
++        assert!(tasks::orders(who, chain).is_empty(), "{name} was told no order");
++        assert!(tasks::known(who, chain, DAY0).iter().all(|t| t.id != id), "{name} has no record of the task");
++    }
++    let author: Vec<_> = tasks::known(first, chain, DAY0).into_iter().filter(|t| t.id == id).collect();
++    assert_eq!(author.len(), 1, "the one who made the task knows it");
++    assert_eq!((author[0].known, author[0].issuer), (How::Made, None), "it made the task, it was told nothing");
++}
++
++#[test]
++fn an_order_that_never_reached_its_receiver_tells_it_nothing() {
++    let mut run = run(2, 0, false);
++    let (id, hand, _) = order_setup(&mut run);
++    // The decree names someone who has left the town: the order is not delivered and no answer comes back.
++    run.chain.remove(hand);
++    assert!(run.chain.lead.leader.take(id, hand));
++    run.chain.treasury.decrees.push((1, Decree::Order { task: id, who: hand }));
++    run.chain.receive(&run.world, &mut run.life, id, hand, false, true, 1);
++    assert!(run.chain.issued.iter().all(|i| i.to != hand), "nothing was issued to a person who was gone: {:?}", run.chain.issued);
++    // On the old code the decree alone made it "heard".
++    assert!(tasks::orders(hand, &run.chain).is_empty());
++    // The books log the failure of the one who could not answer, but nobody told it of the order.
++    assert!(tasks::known(hand, &run.chain, DAY0).iter().all(|t| t.issuer.is_none()), "nobody gave it the order");
++}
++
++// ------------------------------------------------------------------------------------------------ the wage and the receipt
++
++struct Paying {
++    chain: Chain,
++    life: Life,
++    soc: Society,
++    board: Board,
++    world: World,
++    hand: PersonId,
++    task: u32,
++    wage: u32,
++}
++
++/// A paid task taken by a hand, its delivery landed and its wage refused by the empty stores (the wage is owed, nothing paid).
++fn refused() -> Paying {
++    let Run { mut chain, mut life, mut soc, mut board, world, .. } = run(2, 0, false);
++    let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
++    let task = paid_task(&mut chain, &mut life, hand);
++    let wage = chain.treasury.owed.iter().find(|o| o.0 == task).expect("a wage is owed").2;
++    refused_wage(&mut chain, &mut life, &mut soc, &mut board, &world, hand, task);
++    Paying { chain, life, soc, board, world, hand, task, wage }
++}
++
++/// The stores can pay again and the mornings that follow pay the wage once.
++fn pay(p: &mut Paying) {
++    p.life.living_mut().unwrap().ledger.mint(p.chain.treasury.account, 400, crate::treasury::WHY_STORE);
++    for day in 4..=9 {
++        p.chain.day(&p.world, &mut p.life, &mut p.soc, &mut p.board, day, &LivingReport::default());
++    }
++}
++
++fn standing(p: &Paying, who: PersonId) -> Option<tasks::Task> {
++    tasks::known(who, &p.chain, DAY0).into_iter().find(|t| t.id == p.task)
++}
++
++#[test]
++fn a_wage_is_receipted_only_after_the_ledger_paid_it() {
++    let mut p = refused();
++    // The delivery is done and the wage is owed and refused: the hand knows it carried and has not been paid.
++    assert!(p.chain.receipts.iter().all(|r| r.task != p.task), "no receipt for a wage the stores refused: {:?}", p.chain.receipts);
++    let task = standing(&p, p.hand).expect("the hand holds the task");
++    assert_eq!(tasks::paid(p.hand, &task, &p.chain), Paid::NotYet);
++    assert!(matches!(tasks::delivered(p.hand, &task, &p.chain), Delivered::Carried { moved, .. } if moved > 0), "{:?}", tasks::delivered(p.hand, &task, &p.chain));
++    pay(&mut p);
++    let mine: Vec<_> = p.chain.receipts.iter().filter(|r| r.task == p.task).copied().collect();
++    assert_eq!(mine.len(), 1, "one wage, one receipt: {mine:?}");
++    let r = mine[0];
++    assert_eq!((r.payee, r.coins), (p.hand, p.wage));
++    assert!(r.day >= 4, "paid on a morning after the refusal: {r:?}");
++    assert!(r.backed_by(&p.life.living().unwrap().ledger), "the receipt names the real wage entry of the ledger");
++    assert_eq!(p.chain.day_of_entry(r.entry), Some(r.day), "the chain knows the day of the entry it wrote");
++    let task = standing(&p, p.hand).unwrap();
++    assert_eq!((task.state, tasks::paid(p.hand, &task, &p.chain)), (TaskState::Done, Paid::Received(p.wage)));
++}
++
++#[test]
++fn a_receipt_that_names_another_entry_is_not_backed() {
++    let mut p = refused();
++    pay(&mut p);
++    let r = *p.chain.receipts.iter().find(|r| r.task == p.task).expect("paid");
++    let ledger = &p.life.living().unwrap().ledger;
++    assert!(r.backed_by(ledger));
++    assert!(!crate::chain::receipt::Receipt { entry: r.entry + 1, ..r }.backed_by(ledger), "the next entry is not this wage");
++    assert!(!crate::chain::receipt::Receipt { coins: r.coins + 1, ..r }.backed_by(ledger), "other coins");
++    assert!(!crate::chain::receipt::Receipt { entry: usize::MAX, ..r }.backed_by(ledger), "no such entry");
++}
++
++#[test]
++fn the_wage_stays_told_after_other_days_and_a_bystander_has_no_record_of_it() {
++    let mut p = refused();
++    pay(&mut p);
++    // A digression: days go by with other tasks and other wages.
++    for day in 10..=16 {
++        p.chain.day(&p.world, &mut p.life, &mut p.soc, &mut p.board, day, &LivingReport::default());
++    }
++    assert_eq!(p.chain.receipts.iter().filter(|r| r.task == p.task).count(), 1, "still one receipt for the task");
++    let task = standing(&p, p.hand).expect("still known");
++    assert_eq!(tasks::paid(p.hand, &task, &p.chain), Paid::Received(p.wage));
++    let leader = p.chain.lead.leader.who;
++    let bystander = p.world.people.iter().map(|q| q.id).find(|&q| q != p.hand && q != leader).unwrap();
++    assert!(standing(&p, bystander).is_none(), "someone who did not take the task has no record of it, so nothing to say of its wage");
++    assert!(tasks::as_hand(bystander, &p.chain, DAY0).iter().all(|s| s.task.id != p.task));
++}
++
++#[test]
++fn the_same_inputs_write_the_same_receipts_and_orders() {
++    let go = || {
++        let mut p = refused();
++        pay(&mut p);
++        (p.chain.receipts.clone(), p.chain.issued.clone())
++    };
++    let (a, b) = (go(), go());
++    assert!(!a.0.is_empty(), "the run paid a wage");
++    assert_eq!(a, b, "replay writes the same records");
++}
++
++// ------------------------------------------------------------------------------------------------ late and on time
++
++#[test]
++fn a_hand_whose_errand_falls_due_after_the_deadline_carries_nothing() {
++    let (mut chain, mut life, world, _hand, id) = waiting_errand(&[8, 8]);
++    let deadline = chain.lead.leader.task(id).unwrap().deadline;
++    // Put off to two days after the deadline: the task fails on the morning after the deadline, before the errand falls due.
++    chain.postponed.push((id, deadline + 2));
++    for day in 0..=deadline + 3 {
++        chain.lead.leader.act(day, 0);
++        chain.run_errands(&world, &mut life, day);
++    }
++    assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Failed), "{:?}", chain.lead.leader.task(id));
++    assert_eq!(chain.deliveries_of(id).count(), 0, "no try was made past the deadline");
++    assert_eq!(chain.moved_for(id), 0);
++    assert!(!chain.log.iter().any(|e| matches!(e.1, Event::Done { task, .. } if task == id)), "no Done for a delivery that never happened");
++    assert!(chain.errands.iter().all(|e| e.task != id), "the errand of a failed task is dropped");
++}
++
++#[test]
++fn a_hand_on_time_has_its_delivery_and_the_day_of_every_entry_it_wrote() {
++    let (mut chain, mut life, world, hand, id) = waiting_errand(&[8, 8]);
++    let deadline = chain.lead.leader.task(id).unwrap().deadline;
++    for day in 0..=2 {
++        chain.lead.leader.act(day, 0);
++        chain.run_errands(&world, &mut life, day);
++    }
++    let tries: Vec<_> = chain.deliveries_of(id).copied().collect();
++    assert_eq!(tries.len(), 1, "{tries:?}");
++    let d = tries[0];
++    assert!(d.day <= deadline, "on time: day {} of {deadline}", d.day);
++    assert!(d.entries.0 < d.entries.1, "the try wrote ledger entries: {d:?}");
++    for entry in d.entries.0..d.entries.1 {
++        assert_eq!(chain.day_of_entry(entry), Some(d.day), "entry {entry}");
++    }
++    assert_eq!(chain.day_of_entry(d.entries.1 + 10_000), None, "an entry the chain did not write has no day here");
++    let me = tasks::Task { id, what: Deed::Bring, author: chain.lead.leader.who, recipient: None, wage: None, deadline: None, state: TaskState::Taken(hand), known: How::TakesPart, issuer: None };
++    assert!(matches!(tasks::delivered(hand, &me, &chain), Delivered::Carried { day, moved, .. } if day == d.day && moved == d.moved));
++}
++
++// ------------------------------------------------------------------------------------------------ the answers
++
++/// The town as an answer reads it: the chain and the places the chain ran in.
++struct Town<'a> {
++    chain: &'a Chain,
++    life: &'a Life,
++    soc: &'a Society,
++    world: &'a World,
++}
++
++impl<'a> Town<'a> {
++    fn of_run(r: &'a Run) -> Town<'a> {
++        Town { chain: &r.chain, life: &r.life, soc: &r.soc, world: &r.world }
++    }
++
++    fn of_paying(p: &'a Paying) -> Town<'a> {
++        Town { chain: &p.chain, life: &p.life, soc: &p.soc, world: &p.world }
++    }
++
++    /// What the resident `me` says to the meaning `line` (MCL text), asked by a visitor who is no resident.
++    fn says(&self, me: PersonId, line: &str) -> Option<Said> {
++        says(self, me, line)
++    }
++}
++
++fn says(town: &Town, me: PersonId, line: &str) -> Option<Said> {
++    let (chain, run_world) = (town.chain, town.world);
++    let _ = crate::answer::old_composer();
++    let sim = Sim::new(run_world.clone());
++    let g = Ground { sim: &sim, soc: town.soc, living: None, projects: town.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
++    let tr = crate::reply::Trade::OLD;
++    let now = sim.now();
++    let asker = PersonId(run_world.people.len() as u32);
++    let ask = Ask { me, asker, now, heard: now, reg: Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: Some(chain), episodes: None };
++    let m = Message::parse(line).expect("a meaning");
++    families::answer_traced(&ask, &m, &Modes::default(), None)
++}
++
++const WHO_ASKED: &str = "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 patient:n2 t:past | n1 En asked | n2 En addressee";
++const WHO_TOLD_JOB: &str = "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 patient:n2 topic:n3 t:past | n1 En asked | n2 En addressee | n3 En D Job";
++const DID_BRING: &str = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 t:past a:done | n1 En addressee | n2 En D Grain";
++const WERE_PAID: &str = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay recipient:n1 t:past a:done | n1 En addressee";
++
++fn content(r: &Said) -> lingua::english::Content {
++    r.plan.utt.content.clone().expect("a clause")
++}
++
++fn cannot_say(c: &lingua::english::Content) -> bool {
++    c.pred == C::Say && c.neg
++}
++
++#[test]
++fn who_asked_you_names_the_leader_who_gave_the_order_and_only_to_the_one_ordered() {
++    let mut run = run(2, 0, false);
++    let (id, hand, first, second) = ordered_then_changed(&mut run);
++    let name = |p: PersonId| run.world.people[p.index()].name.clone();
++    let town = Town::of_run(&run);
++    for line in [WHO_ASKED, WHO_TOLD_JOB] {
++        let said = town.says(hand, line).unwrap_or_else(|| panic!("the one ordered answers {line}"));
++        let c = content(&said);
++        assert_eq!(c.pred, C::Tell, "{line}");
++        // On the old code this was the author of the task, and by `orders` the leader now in office.
++        assert_eq!(c.agent, Arg::Name(name(first)), "{line}: the leader of the day of the order");
++        assert_ne!(c.agent, Arg::Name(name(second)), "{line}");
++    }
++    let outsider = run.world.people.iter().map(|p| p.id).find(|&p| ![first, second, hand].contains(&p)).unwrap();
++    assert!(town.says(outsider, WHO_ASKED).is_none(), "an outsider was asked by nobody: the older path answers");
++    let told = town.says(outsider, WHO_TOLD_JOB).expect("the row of the job answers");
++    assert!(cannot_say(&content(&told)), "and says only that it cannot say");
++    let _ = id;
++}
++
++#[test]
++fn did_you_bring_it_and_were_you_paid_follow_what_the_hand_carried_and_was_given() {
++    let mut p = refused();
++    // Before the wage: it carried, and says what moved; it has not been paid, and says so.
++    let carried = Town::of_paying(&p).says(p.hand, DID_BRING).expect("the hand answers");
++    let c = content(&carried);
++    let task = standing(&p, p.hand).unwrap();
++    let Delivered::Carried { moved, .. } = tasks::delivered(p.hand, &task, &p.chain) else { panic!("it carried") };
++    assert_eq!((c.pred, c.neg, c.qty), (C::Bring, false, Some(u32::from(moved))), "it says what moved and no more");
++    let unpaid = content(&Town::of_paying(&p).says(p.hand, WERE_PAID).expect("answers"));
++    assert_eq!((unpaid.pred, unpaid.neg), (C::Pay, true), "owed, not paid");
++    // After the wage, and after a digression of days: paid, by the receipt.
++    pay(&mut p);
++    for day in 10..=14 {
++        p.chain.day(&p.world, &mut p.life, &mut p.soc, &mut p.board, day, &LivingReport::default());
++    }
++    let town = Town::of_paying(&p);
++    let paid = content(&town.says(p.hand, WERE_PAID).expect("answers"));
++    assert_eq!((paid.pred, paid.neg, paid.coins), (C::Pay, false, Some(p.wage)));
++    // Whoever has no task of its own gives no answer here; the one who made it carried nothing.
++    let leader = p.chain.lead.leader.who;
++    let bystander = p.world.people.iter().map(|q| q.id).find(|&q| q != p.hand && q != leader).unwrap();
++    for (who, why) in [(bystander, "a bystander"), (leader, "the leader, who only made the task")] {
++        for line in [DID_BRING, WERE_PAID] {
++            assert!(town.says(who, line).is_none(), "{why} has nothing to say to {line}");
++        }
++    }
++}
+diff --git a/crates/app-headless/src/chatlab/session/tests/parity.rs b/crates/app-headless/src/chatlab/session/tests/parity.rs
+new file mode 100644
+index 00000000..58604b46
+--- /dev/null
++++ b/crates/app-headless/src/chatlab/session/tests/parity.rs
+@@ -0,0 +1,42 @@
++//! The paired experiment through the two headless entry points (card B06B): a line said in a chat session (`Session::say_line`, `say_from`)
++//! and the same line said in the scripted lab (`Lab::say_aimed`, through `play::play`) go to the same `Life::say` with the same `Utter` when
++//! the scene is the same (seed, size, profile, resident, hour, no edits, nobody else near). So the resident must be reached in the same
++//! way and answer the same words. The game's own path (`Game::send`) is not reproducible from here: it differs by the names the player has
++//! learnt, the player's real purse, frame-driven waiting and the game's own clock; see `app-game` `side/say/tests.rs`.
++
++use super::super::names::profile_text;
++use super::super::{Scene, Session};
++use crate::dialogs::play::{self, Kind};
++use crate::dialogs::scenario::{Edits, Scenario, Sel, Step, Tag};
++
++#[test]
++fn a_line_said_in_a_session_and_in_the_scripted_lab_reaches_the_resident_and_is_answered_the_same_way() {
++    for line in ["Hello.", "Do you have any bread?"] {
++        let scene = Scene::default();
++        let mut session = Session::new(scene.clone()).unwrap();
++        let who = session.who;
++        let scenario = Scenario {
++            name: "parity".into(),
++            category: "chat".into(),
++            seed: scene.seed,
++            small: scene.small,
++            profile: None,
++            sel: Sel::Id(who.0),
++            place: scene.place.clone(),
++            time: scene.time,
++            edits: Edits::default(),
++            bystanders: Vec::new(),
++            steps: vec![Step::Say(line.to_string(), Tag::Plain)],
++        };
++        let played = play::play(&scenario, &profile_text(&scene)).unwrap();
++        let turn = played.turns.iter().find(|t| matches!(t.kind, Kind::Say)).expect("the lab played the line");
++        assert_eq!(played.resident_id, who.0, "{line}: the lab spoke to the resident the session did");
++        let events = session.apply(line);
++        let reach = session.last_heard.as_ref().and_then(|heard| heard.iter().find(|(listener, _)| *listener == who)).map(|(_, reach)| format!("{reach:?}"));
++        assert_eq!(reach.as_deref(), Some(turn.reach.as_str()), "{line}: the resident is reached the same way");
++        let in_session: Vec<&str> = events.iter().filter_map(|e| match e { super::Event::Say { text, .. } => Some(text.as_str()), _ => None }).collect();
++        let in_lab: Vec<&str> = turn.answers.iter().map(|a| a.text.as_str()).collect();
++        assert!(!in_lab.is_empty(), "{line}: the lab got a reply, or there is nothing to compare");
++        assert_eq!(in_session, in_lab, "{line}: the same words come back");
++    }
++}

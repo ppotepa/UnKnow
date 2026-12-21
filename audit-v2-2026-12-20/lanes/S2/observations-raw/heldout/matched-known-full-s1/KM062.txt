@@ -1,0 +1,56 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I need some wheat, can you bring it?
+  (info) I: PRON
+  (info) need: V
+  (info) some: DET
+  (info) wheat: N N
+  (info) can: MOD
+  (info) you: PRON
+  (info) bring: V
+  (info) it: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I need some wheat, can you bring it?
+Wina: I don't have wheat.
+> /why
+  read: Request, confidence 92
+  heard_text: I need some wheat, can you bring it?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Wheat | n3 En speaker
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (19, 22), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Wheat | n3 En speaker
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Wheat | n3 En speaker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  worded_text: I don't have wheat.
+  input_fingerprint: af800de017638494
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Have
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 En D Wheat | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have wheat.

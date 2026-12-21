@@ -1,0 +1,56 @@
+> /seed 3
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Did John lend flour at the mill?
+  (info) Did: DO V NAME
+  (info) John: NAME
+  (info) lend: V
+  (info) flour: N N
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did John lend flour at the mill?
+Rivin: I don't remember that.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did John lend flour at the mill?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En name:0 | n2 En D Flour | n3 En unknown | n4 En D Mill given | names John
+  choice: direct, UnresolvedRecall, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En name:0 | n2 En D Flour | n3 En unknown | n4 En D Mill given | names John
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En name:0 | n2 En D Flour | n3 En unknown | n4 En D Mill given | names John
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't remember that.
+  input_fingerprint: d9d4572873f1092d
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Man(John)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En name:0 | n2 En D Flour | n3 En unknown | n4 En D Mill given | names John
+  stage.intention: none
+  stage.dialogue: UnresolvedRecall
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't remember that.

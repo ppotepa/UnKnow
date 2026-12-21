@@ -1,0 +1,300 @@
+A|Hello.
+A|Hi.
+A|Hey.
+A|Good morning.
+A|Good afternoon.
+A|Good evening.
+A|Good day.
+A|Good day to you.
+A|Hello there.
+A|Hi there.
+A|Hello, everyone.
+A|Morning!
+A|Greetings.
+A|Hello, friend.
+A|How are you?
+A|How do you do?
+A|How are you today?
+A|Nice to meet you.
+A|Pleased to meet you.
+A|Hello, how are you?
+A|Hi, how's it going?
+A|Good morning, how are you?
+A|Hello, nice weather today.
+A|Hey, what's up?
+A|Hello, is anyone here?
+A|Good morning to you all.
+A|Hi, can I sit here?
+A|Hello again.
+A|Well met.
+A|Evening.
+B|My name is Anna.
+B|I am Anna.
+B|I'm Anna.
+B|I'm called Anna.
+B|I am called Tomas.
+B|Call me Tomas.
+B|You can call me Tom.
+B|People call me Tomas.
+B|They call me Red.
+B|The name is Ilka.
+B|Name's Ilka.
+B|Anna is my name.
+B|My name's Brann.
+B|I'm Brann, by the way.
+B|Hello, I'm Mira.
+B|Hi, my name is Oren.
+B|Good morning, I am Oren.
+B|I am Oren Vale.
+B|My full name is Oren Vale.
+B|My first name is Oren.
+B|My surname is Vale.
+B|Everyone calls me Mira.
+B|Let me introduce myself: I'm Mira.
+B|Allow me to introduce myself. I am Mira.
+B|I should introduce myself. My name is Kael.
+B|I'm Kael, and you?
+B|I'm Kael. What's your name?
+B|My name is Kael. Who are you?
+B|This is Kael speaking.
+B|It's me, Kael.
+C|I am a baker.
+C|I'm a baker.
+C|I am a carpenter.
+C|I'm a smith.
+C|I work as a miller.
+C|I work as a farmer.
+C|I'm a trader.
+C|I am a merchant.
+C|I am a hunter.
+C|I'm a fisherman.
+C|I am a weaver.
+C|I'm a healer.
+C|I'm a cook.
+C|I'm a woodcutter.
+C|I'm a shepherd.
+C|I bake bread.
+C|I make tools.
+C|I sell cloth.
+C|I trade in salt.
+C|I build houses.
+C|I grow wheat.
+C|I catch fish.
+C|I work with wood.
+C|I work at the mill.
+C|I used to be a soldier.
+C|I was a farmer before.
+C|I'm looking for work.
+C|I don't have a job.
+C|I'm a carpenter from the north.
+C|By trade I am a mason.
+D|I come from Varn.
+D|I'm from Varn.
+D|I am from the north.
+D|I come from the south.
+D|I'm from a village far away.
+D|I'm from the coast.
+D|I came from the city.
+D|I live in Varn.
+D|I was born in Varn.
+D|I grew up by the river.
+D|My home is in the hills.
+D|I'm not from here.
+D|I'm from around here.
+D|I came from the east road.
+D|I walked here from Varn.
+D|I came over the mountains.
+D|I've come a long way.
+D|I come from a small town.
+D|My village is two days away.
+D|I am from Ostrel.
+D|I lived in the forest.
+D|I left my home last month.
+D|I came by the road.
+D|I'm from the next town.
+D|Where I come from, there is no bread.
+D|I'm a stranger here.
+D|I'm not from this town.
+D|My family is from Varn.
+D|I came here from the north with my cart.
+D|I come from far away.
+E|I am new here.
+E|I'm new in town.
+E|I just arrived.
+E|I arrived today.
+E|I arrived this morning.
+E|I got here yesterday.
+E|I have just arrived in town.
+E|This is my first day here.
+E|I'm only passing through.
+E|I'm staying for a few days.
+E|I'm here to trade.
+E|I'm here to buy bread.
+E|I came to sell my goods.
+E|I came to find work.
+E|I'm looking for a place to stay.
+E|I'm looking for a room.
+E|I'm looking for the smith.
+E|I'm looking for my brother.
+E|I want to settle here.
+E|I want to live here.
+E|I plan to stay.
+E|I don't know anyone here.
+E|I don't know this town.
+E|I am lost.
+E|I need a place to sleep.
+E|I'm waiting for a friend.
+E|I came to see the market.
+E|I'm on my way to Varn.
+E|I'm traveling north.
+E|I will leave tomorrow.
+F|I am tired.
+F|I'm hungry.
+F|I am thirsty.
+F|I'm cold.
+F|I'm happy to be here.
+F|I am glad to meet you.
+F|I'm fine.
+F|I am well, thank you.
+F|I'm not well.
+F|I feel sick.
+F|I'm sad.
+F|I am angry.
+F|I'm worried.
+F|I'm scared.
+F|I am bored.
+F|I'm busy.
+F|I'm in a hurry.
+F|I'm sorry.
+F|I'm sorry to bother you.
+F|I am grateful.
+F|I'm cold and hungry.
+F|I'm very tired after the road.
+F|I feel better now.
+F|I'm a little lost.
+F|I am ready.
+F|I'm not sure.
+F|I am old.
+F|I'm young.
+F|I am strong.
+F|I'm poor.
+G|I have bread.
+G|I have three coins.
+G|I have no money.
+G|I have a cart.
+G|I have a horse.
+G|I have some wheat to sell.
+G|I've got tools.
+G|I don't have any food.
+G|I need bread.
+G|I need work.
+G|I need help.
+G|I need a hammer.
+G|I want to buy flour.
+G|I want to sell salt.
+G|I would like some water.
+G|I'd like a room.
+G|I can pay.
+G|I can't pay now.
+G|I owe you two coins.
+G|I can work.
+G|I can carry things.
+G|I can build.
+G|I know how to bake.
+G|I can read.
+G|I have a letter for the smith.
+G|I have news from Varn.
+G|I lost my purse.
+G|My cart is broken.
+G|I sold my horse.
+G|I bought bread yesterday.
+H|I am thirty years old.
+H|I'm twenty.
+H|I have a wife.
+H|I have two children.
+H|I'm married.
+H|I'm not married.
+H|My wife is a weaver.
+H|My brother lives here.
+H|My father was a smith.
+H|My mother is ill.
+H|I have a sister in Varn.
+H|I live alone.
+H|I live with my family.
+H|I like bread.
+H|I don't like fish.
+H|I love this town.
+H|I like music.
+H|I don't drink.
+H|I can't swim.
+H|I'm a friend of Mira.
+H|I know Mira.
+H|I met Tomas yesterday.
+H|Mira sent me.
+H|Tomas told me about you.
+H|I am Mira's brother.
+H|I'm your new neighbour.
+H|I'm the new baker.
+H|I'm the one who called.
+H|I was here last year.
+H|I remember you.
+I|My name is Anna, I am a baker.
+I|My name is Pawel, I am a trader.
+I|I'm Anna and I'm a baker.
+I|I am Tomas, a carpenter from Varn.
+I|Hello, I'm Mira, I'm new here.
+I|Good morning, my name is Oren and I come from the north.
+I|Hi, I'm Kael. I just arrived.
+I|My name is Ilka. I'm looking for work.
+I|I'm Brann, the new smith.
+I|I am Anna, I come from Varn and I bake bread.
+I|Hello! My name is Tomas. Nice to meet you.
+I|I'm Mira, from the coast.
+I|My name is Oren, and I have only just arrived in town.
+I|I'm Kael, a hunter. I'm hungry.
+I|Hello, I am a trader and I sell salt.
+I|I'm a baker from Varn.
+I|I'm new here and I need work.
+I|I just arrived and I'm looking for a room.
+I|My name is Ilka, I'm tired from the road.
+I|I'm Anna. I have bread to sell.
+I|Hi, I'm Tomas, Mira's brother.
+I|My name is Brann and I'm a friend of Mira.
+I|I'm Oren, I'm thirty and I'm a farmer.
+I|Good evening, I'm Kael, I'll stay one night.
+I|Hello, I'm Mira, what's your name?
+I|My name is Anna. What's yours?
+I|I am Tomas. And you are?
+I|I'm a carpenter, my name is Brann.
+I|Pleased to meet you, I am Ilka.
+I|Nice to meet you, I'm Oren.
+J|hi
+J|hello
+J|hey there
+J|yo
+J|sup
+J|hiya
+J|morning
+J|im Anna
+J|i am anna
+J|my name is anna
+J|my names anna
+J|im called wren, nice to meet you
+J|name's wren
+J|im a baker
+J|im from varn
+J|im new here
+J|just got here
+J|new in town
+J|hello im mira
+J|hi im tomas the smith
+J|helo
+J|hellow
+J|hi!!
+J|HELLO
+J|Hello?
+J|Hi, I'm Mira :)
+J|hey, i'm kael, whats up
+J|im tired
+J|im hungry lol
+J|nice to meet u

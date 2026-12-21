@@ -1,0 +1,112 @@
+{
+ "id": "SMK-morning",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "889e4f1240ce856df158d7ac7c247a9e91dd55c3c9b7711dc98257a74783053f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\dbg\\debug\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\smoke\\dev-smoke\\smoke-4\\full-s1\\SMK-morning.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 4.77,
+ "script": "SMK-morning.chat",
+ "transcript": "SMK-morning.txt",
+ "transcript_sha256": "824fc8e06a1b1a3a2eafcb90cebbdcd4056dbffa2244093fb563b5576f683bf4",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Good morning.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Hello."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Greet, confidence 80",
+    "heard_text": "Good morning.",
+    "reader": "turn",
+    "chosen": "mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "choice": "construction, Ordinary, graph greet, anchor None, attention 44, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "choice_schema": "1",
+    "turn_graph": "greet",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "unread",
+    "kept": "refused: act",
+    "reply": "mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "Hello.",
+    "input_fingerprint": "ea650219cd59151d",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "-",
+    "stage.read": "reader=turn readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "greet",
+    "stage.message": "mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Greet None",
+    "stage.text": "Hello."
+   },
+   "why_duplicate_keys": [],
+   "reader": "turn",
+   "chosen": "mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+   "turn_graph": "greet",
+   "turns": "same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Good: ADJ",
+     "morning: N",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [
+     "greeting Courtesy(Greet) opening=0..2"
+    ],
+    "info": [
+     "Good: ADJ",
+     "morning: N",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none",
+     "turn: greeting Courtesy(Greet) opening=0..2"
+    ]
+   }
+  }
+ ]
+}

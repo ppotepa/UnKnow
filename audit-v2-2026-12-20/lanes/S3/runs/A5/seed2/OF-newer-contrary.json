@@ -1,0 +1,46 @@
+{
+ "label": "OF-newer-contrary",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "c68809f9e1b71316cfbb3c31206c0e3685feaed9e5ecc1e12c030b689f3c75a8",
+ "b_script_sha256": "c107c7f011ffa23850e170d3bc759e4729230a0d1e87001feac02f506051e472",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  4.6,
+  4.8
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/inject report food 95 0"
+ ],
+ "aligned": true,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/chainwatch",
+  "fields": [],
+  "lines_a": [
+   "  (info) believed food Some(Belief { value: 10, confidence: 65, evidence: Told, age: 0 })"
+  ],
+  "lines_b": [
+   "  (info) believed food Some(Belief { value: 95, confidence: 65, evidence: Told, age: 0 })"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) believed food Some(Belief { value: 10, confidence: 65, evidence: Told, age: 0 })"
+   ],
+   "lines_b": [
+    "  (info) believed food Some(Belief { value: 95, confidence: 65, evidence: Told, age: 0 })"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

@@ -1,0 +1,78 @@
+> /seed 3
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /add farmer at 4
+> /inject trust keeper smith 40
+  (info) trust adjusted
+> /knows "The keeper usually sells bread." from smith
+  (info) kept: not taken in
+> /mem
+  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house
+  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown
+  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon
+  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house
+  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin
+  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60
+  (info) sight 07:17-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Lornley Goods
+  (info) sight 07:17-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Kan | n3 En Lornley Goods
+  (info) sight 07:24-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Bes | n3 En Lornley Goods
+  (info) sight 07:29-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Sara | n3 En Lornley Goods
+  (info) deed 09:03-09:03 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En The Mossy Kettle | n3 Nu 60
+  (info) sight 09:04-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Sara | n3 En The Mossy Kettle
+  (info) sight 09:08-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Yoric | n3 En The Mossy Kettle
+> /who
+  (info) person: Rivin Garrham id 28 trade keeper age 57
+  (info) temperament: openness 52 discipline 78 sociability 65 warmth 14 neuroticism 13 (percent)
+  (info) character: curiosity 31, patience 48, risk 37, honesty 58, empathy 68, ambition 20, loyalty 28, suspicion 62, independence 46, gossip 61, need for control 58
+  (info) mood: anxiety 18 irritability 19 suspicion 20 (percent)
+  (info) home: Garrham house (Home); work: Lornley Goods (Store)
+  (info) needs: hunger 10 (0 fed, 100 starving)
+  (info) carries: nothing; coins 16
+  (info) relations: 14 people known: Vamon Rusk (smith) familiarity 46 liking 27 trust 54; Cas Lorn (farmer) familiarity 44 liking -44 trust -40; Saric Cord (farmer) familiarity 12 liking -13 trust -9; Sara Cord (clerk) familiarity 54 liking 14 trust 8; Bes Nesk (clerk) familiarity 85 liking -9 trust 1; Vad Drayham (smith) familiarity 40 liking 7 trust -6; Kan Drayham (clerk) familiarity 70 liking 7 trust -4; Fan Jorl (weaver) familiarity 54 liking 1 trust 2
+  (info) beliefs: 170 held, first 8: Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(6)), time: Day(38), mode: Fact } at 60%; Frame { verb: Steal, agent: Person(PersonId(18)), patient: Person(PersonId(12)), thing: Coins(3), place: At(PlaceId(6)), time: Day(51), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(28)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 68%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 66%; Frame { verb: Dwell, agent: Person(PersonId(8)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 71%; Frame { verb: Dwell, agent: Person(PersonId(10)), patient: Unknown, thing: None, place: At(PlaceId(11)), time: Unknown, mode: Fact } at 86%; Frame { verb: Dwell, agent: Person(PersonId(16)), patient: Unknown, thing: None, place: At(PlaceId(14)), time: Unknown, mode: Fact } at 65%
+  (info) places in town: Market Square (Square), The Well (Well), The Mossy Kettle (Tavern), Lornley Goods (Store), Shrine of Vaela (Shrine), Pask Forge (Workshop), Rusk Joinery (Workshop), Hasker house (Home), Rusk house (Home), Lorn house (Home), Cord house (Home), Nesk house (Home), Wold house (Home), Kell house (Home), Drayham house (Home), Jorl house (Home), Paskley house (Home), Cordham house (Home), Kellley house (Home), Garrham house (Home), Yarr Farm (Farm), Yarr Farm (Farm), Neskham Farm (Farm)
+  (info) of the player: familiarity 0 liking 0 trust 0
+  (info) standing by: Belin Hasker (smith)
+  (info) standing by: Cas Lorn (farmer)
+> Do you sell bread?
+Rivin: I've no bread for sale.
+> What happened?
+Rivin: I don't know.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What happened?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice: direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 31, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 0837bd937d975cfa
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 31
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

@@ -1,0 +1,642 @@
+hello	1
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Sad Pasker id 22 trade smith age 30
+info	temperament: openness 43 discipline 30 sociability 63 warmth 60 neuroticism 38 (percent)
+info	character: curiosity 61, patience 17, risk 45, honesty 36, empathy 64, ambition 30, loyalty 62, suspicion 31, independence 87, gossip 44, need for control 26
+info	mood: anxiety 33 irritability 20 suspicion 20 (percent)
+info	home: Pasker house (Home); work: Ruskley Forge (Workshop)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: hammer x1; coins 31
+info	relations: 10 people known: Gara Sarn (warden) familiarity 50 liking -1 trust 11; Wilin Yarrley (farmer) familiarity 10 liking 26 trust 28; Pavin Yarrley (farmer) familiarity 50 liking 25 trust 28; Van Drayham (carpenter) familiarity 10 liking 20 trust 20; Ildre Venner (farmer) familiarity 38 liking 1 trust 14; Damon Haskley (acolyte) familiarity 10 liking 40 trust 54; Bes Pasker (farmer) familiarity 100 liking 92 trust 99; Ella Cord (keeper) familiarity 28 liking 21 trust 41
+info	beliefs: 138 held, first 8: Frame { verb: Give, agent: Person(PersonId(14)), patient: Person(PersonId(22)), thing: Item(7), place: At(PlaceId(6)), time: Day(23), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(20)), patient: Person(PersonId(22)), thing: Item(5), place: At(PlaceId(4)), time: Day(55), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(22)), patient: Person(PersonId(26)), thing: None, place: At(PlaceId(5)), time: Day(56), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(16)), patient: Person(PersonId(15)), thing: None, place: At(PlaceId(3)), time: Day(38), mode: Fact } at 94%; Frame { verb: Insult, agent: Person(PersonId(28)), patient: Person(PersonId(8)), thing: None, place: At(PlaceId(6)), time: Day(59), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(8)), patient: Person(PersonId(22)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(9)), patient: Person(PersonId(22)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(22)), patient: Person(PersonId(0)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Pale Barrel (Tavern), Venn Goods (Store), Shrine of Vaela (Shrine), Ruskley Forge (Workshop), Marlham Joinery (Workshop), Sarn house (Home), Dray house (Home), Yarrley house (Home), Fenn house (Home), Drayham house (Home), Venner house (Home), Haskley house (Home), Pasker house (Home), Cord house (Home), Rusker house (Home), Sarner house (Home), Brantley house (Home), Tarner Farm (Farm), Garrer Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	d7e803f193be8d35
+why	town_hash	281079507d5b8d35
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Sad	I have two hammers.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	75
+status	focus	Hammer
+done
+why	read	AskIf, confidence 80
+why	heard_text	Have you got a hammer?
+why	reader	turn
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer given
+why	choice	construction, Ordinary, graph stock-available, anchor None, attention 75, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer given
+why	choice_schema	1
+why	turn_graph	stock-available
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer x2
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer x2
+why	worded_text	I have two hammers.
+why	input_fingerprint	e04c9fab0e40ae50
+why	deeds	none
+why	open_question	none
+why	delivered_parts	67:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer x2
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	75
+why	focus	Hammer
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	stock-available
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I have two hammers.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	75
+status	focus	Hammer
+done
+info	Have: HAVE V
+info	you: PRON
+info	got: V V
+info	a: DET
+info	hammer: N V
+info	?: END
+info	construction: perfect-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:now a:done | n1 En addressee | n2 En D Hammer
+info	turn: stock-available Goods { action: Available, item: Some(Hammer), count: None } goods=3..5 item=4..5
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	75
+status	focus	Hammer
+done
+say	Sad	I won't lend you the hammer.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	76
+status	focus	Lend
+done
+why	read	Request, confidence 80
+why	heard_text	May I borrow it?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	choice	construction, Ordinary, graph ask-loan, anchor None, attention 76, gap None, prior question Some(16342964917582189347), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	choice_schema	1
+why	turn_graph	ask-loan
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	I won't lend you the hammer.
+why	input_fingerprint	0eb1349447502dc9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	69:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	76
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-loan
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	76
+status	focus	Lend
+done
+info	May: MOD NAME
+info	I: PRON
+info	borrow: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-loan Goods { action: Borrow { yours: false }, item: None, count: None } borrower=0..2 action=2..3 goods=3..4 pronoun=3..4
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	76
+status	focus	Lend
+done
+say	Sad	I use the hammer for work.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+why	read	AskWh(What), confidence 60
+why	heard_text	What do you need it for?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+why	choice	construction, Personal(Purpose, Some(Hammer)), graph ask-about-tool, anchor Loan { item: Hammer, ground: Trust }, attention 52, gap None, prior question Some(6004156944489099465), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+why	choice_schema	1
+why	turn_graph	ask-about-tool
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer given
+why	worded_text	I use the hammer for work.
+why	input_fingerprint	dd919d5a85ecaf9c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	52
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-about-tool
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Personal(Purpose, Some(Hammer))
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Use)
+why	stage.text	I use the hammer for work.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	need: V
+info	it: PRON
+info	for: PREP
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En unknown | n3 En asked
+info	turn: ask-about-tool Personal(Purpose) agent=2..3 theme=4..5
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+say	Sad	I see.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	46
+status	focus	Thing
+done
+why	read	Assert, confidence 92
+why	heard_text	I only wanted it until tomorrow.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Thing given | n3 En D Tomorrow
+why	choice	direct, Ordinary, graph -, anchor None, attention 46, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Thing given | n3 En D Tomorrow
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Thing given | n3 En D Tomorrow
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	36a8b80df2b31ade
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 until:n3 | n1 En speaker | n2 En D Thing given | n3 En D Tomorrow
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	46
+status	focus	Thing
+done
+info	I: PRON
+info	only: ADV
+info	wanted: V V
+info	it: PRON
+info	until: PREP
+info	tomorrow: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	46
+status	focus	Thing
+done
+say	Sad	I see.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	41
+status	focus	Thing
+done
+why	read	Assert, confidence 60
+why	heard_text	Did you say yes or no?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap Some(Trouble { kind: Unexpected { span: (12, 15), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	95d1d2edad3a6c07
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	41
+status	focus	Thing
+done
+info	Did: DO V NAME
+info	you: PRON
+info	say: V
+info	yes: YES
+info	or: 
+info	no: DET YES
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	41
+status	focus	Thing
+done
+say	Sad	Sorry, what do you mean?
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	30
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Is this a loan or a sale?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 30, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	sale
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	d060da81ae782ca5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	30
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=1 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	30
+status	focus	Thing
+done
+info	Is: COP NAME
+info	this: PRON DET
+info	a: DET
+info	loan: 
+info	or: 
+info	a: DET
+info	sale: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	30
+status	focus	Thing
+done
+say	Sad	No, you don't owe me anything.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	27
+status	focus	Thing
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do I owe you anything?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	choice	direct, Ordinary, graph -, anchor Words, attention 27, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, you don't owe me anything.
+why	input_fingerprint	6ead9dacf9c67af2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	27
+status	focus	Thing
+done
+info	Do: DO V
+info	I: PRON
+info	owe: V
+info	you: PRON
+info	anything: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En unknown | n3 En addressee
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	open
+status	listening	27
+status	focus	Thing
+done
+say	Sad	Bye.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Goodbye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 26, gap None, prior question None, base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Bye.
+why	input_fingerprint	62527b8920b8f99a
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Bye.
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Goodbye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220013
+why	world_hash	d7e803f193be8d35
+why	town_hash	95f3ee07794f75cf
+status	seed	19
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Sad Pasker, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done

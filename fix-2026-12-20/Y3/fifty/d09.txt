@@ -1,0 +1,305 @@
+> /cast keeper
+> Did you lie to me?
+Wina: Which part of what I said do you mean?
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did you lie to me?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Nx 0+0
+  choice: construction, Challenge { why: false, lied: None, topic: None }, graph challenge, anchor None, attention 55, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: challenge
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Which part of what I said do you mean?
+  input_fingerprint: e5163c56c2d8104c
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: challenge
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Nx 0+0
+  stage.intention: none
+  stage.dialogue: Challenge { why: false, lied: None, topic: None }
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Which part of what I said do you mean?
+  chosen_moves: none
+  limit: unsupported
+> /parse Did you lie to me?
+  (info) Did: DO V NAME
+  (info) you: PRON
+  (info) lie: V N
+  (info) to: PREP
+  (info) me: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: challenge Challenge { why: false, past: true, aspect: None } claim=0..3 past=0..1 recipient=3..5
+> I mean...
+Wina: Go on. I'm listening.
+> /why
+  read: Clarify, confidence 80
+  heard_text: I mean...
+  reader: legacy
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Rephrase, graph unfinished-repair, anchor Dispute, attention 46, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin
+  choice_schema: 1
+  turn_graph: unfinished-repair
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Go on. I'm listening.
+  input_fingerprint: 505cebeff49e3b45
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: unfinished-repair
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Rephrase
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Go on. I'm listening.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:goblin
+  limit: none
+> /parse I mean...
+  (info) I: PRON
+  (info) mean: V ADJ
+  (info) .: END
+  (info) .: END
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: unfinished-repair Rephrase 
+> What is your name?
+Wina: Well, my name is Wina Drayley.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What is your name?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: construction, Ordinary, graph personal-detail, anchor Dispute, attention 41, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: personal-detail
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: owing=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  worded_text: Well, my name is Wina Drayley.
+  input_fingerprint: 1a7d4eaee349c802
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 41
+  focus: Man(Wina Drayley)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: personal-detail
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Name)
+  stage.text: Well, my name is Wina Drayley.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse What is your name?
+  (info) What: WH NAME
+  (info) is: COP
+  (info) your: POSS
+  (info) name: N V
+  (info) ?: END
+  (info) construction: wh-copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee
+  (info) turn: personal-detail Detail(Name) detail=3..4
+> Is that your real name?
+Wina: My name is Wina Drayley.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: Is that your real name?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: construction, Ordinary, graph ask-real-name, anchor None, attention 38, gap None, prior question Some(2099066319802985471), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Name of:n3 given | n3 En addressee
+  choice_schema: 1
+  turn_graph: ask-real-name
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Name of:n3 given | n3 En addressee
+  families: owing=declined
+  earlier: none
+  unknown: none
+  verdict: broken: What do you mean, real?
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  worded_text: My name is Wina Drayley.
+  input_fingerprint: 133bc714deba4cba
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 38
+  focus: Man(Wina Drayley)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-real-name
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Name)
+  stage.text: My name is Wina Drayley.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Name of:n3 given | n3 En addressee
+  limit: none
+> /parse Is that your real name?
+  (info) Is: COP NAME
+  (info) that: PRON DET
+  (info) your: POSS
+  (info) real: 
+  (info) name: N V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: What do you mean, real?
+  (info) message: none
+  (info) turn: ask-real-name Alias(Detail(Name)) 
+> Are you lying?
+Wina: No. I meant what I said.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Are you lying?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:now a:ong | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 | n4 En addressee | n5 En name:0 | names Wina Drayley
+  choice: construction, Challenge { why: false, lied: Some(false), topic: Some(14416183157180530956) }, graph challenge, anchor None, attention 39, gap None, prior question Some(2099066319802985471), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown
+  choice_schema: 1
+  turn_graph: challenge
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 | n4 En speaker | n5 En name:0 | names Wina Drayley
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 | n4 En speaker | n5 En name:0 | names Wina Drayley
+  worded_text: No. I meant what I said.
+  input_fingerprint: 5b3a37f981519caa
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Man(Wina Drayley)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: challenge
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:now a:ong | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 | n4 En addressee | n5 En name:0 | names Wina Drayley
+  stage.intention: none
+  stage.dialogue: Challenge { why: false, lied: Some(false), topic: Some(14416183157180530956) }
+  stage.source: basis=held by=arm
+  stage.plan: Assert Some(Say)
+  stage.text: No. I meant what I said.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown
+  limit: none
+> /parse Are you lying?
+  (info) Are: COP NAME
+  (info) you: PRON
+  (info) lying: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: challenge Challenge { why: false, past: false, aspect: Some(Ongoing) } claim=0..3 ongoing=0..1
+> Goodbye.
+Wina: Goodbye.
+> /why
+  read: Farewell, confidence 80
+  heard_text: Goodbye.
+  reader: turn
+  chosen: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph farewell, anchor Dispute, attention 33, gap None, prior question None, base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: farewell
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Goodbye.
+  input_fingerprint: 7e3257e4b0a7320c
+  deeds: applied leave
+  open_question: none
+  delivered_parts: 72:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: closed
+  listening: -
+  focus: -
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: farewell
+  stage.message: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Farewell None
+  stage.text: Goodbye.
+  chosen_moves: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Goodbye.
+  (info) Goodbye: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: farewell Courtesy(Farewell) closing=0..1

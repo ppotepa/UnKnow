@@ -1,0 +1,11 @@
+{
+  "schema": "s2-cases/1", "lane": "S2",
+  "note": "ext4 round two: attach Buy on money price (new preposition through families::role_of) vs for (existing row) and with (bypass). Seed 1, Alta = smith.",
+  "defaults": {"seed": 1, "time": "10:00", "role": "keeper", "profile": "full", "pre": []},
+  "cases": [
+    {"id": "E4b-on", "kit": "ext4b", "steps": ["I bought flour on three coins."]},
+    {"id": "E4b-for-control", "kit": "ext4b-control", "steps": ["I bought flour for three coins."]},
+    {"id": "E4b-with", "kit": "ext4b-with", "steps": ["I bought flour with three coins."]}
+  ],
+  "wina": [], "wina_steps": []
+}

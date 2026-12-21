@@ -1,0 +1,10 @@
+Card A11-P5 (P5), CODE ONLY: nothing was compiled or run; status of every item: untested.
+Static count of #[test] attributes (grep) in crates/lingua, phrase, talk, voice, grammar:
+  before the refactor (the tree with the 2 new tests of L04 already in): lingua 604, phrase 25, talk 21, voice 7, grammar 26 = 683
+  after:                                              lingua 604, phrase 25, talk 21, voice 7, grammar 26 = 683
+Sorted list of the #[test] function names: identical before and after (diff empty).
+Test modules moved out unchanged (module path kept except where noted):
+  tests moved to <file>/tests.rs (same module name 'tests'): general, chunk, formula, composition, b2c1, recall, say, lead, peel, dialogue, moves, segment, adapt, families (english/), dict (mcl/), concepts, phrase/src/tests.rs
+  other names: reference/focus_qud_tests.rs, lexicon/item_term_tests.rs, realize/variation_tests.rs, frame/switch_tests.rs, frame/steal_tests.rs
+  english/tests.rs, mcl/tests.rs, english/tests_lex.rs: cut into <name>/part_N.rs read back with include!(), so test paths are unchanged.
+Run on K's side: cargo test -p lingua -p phrase (counts above must hold: lingua 604 (includes the 2 tests of L04)).

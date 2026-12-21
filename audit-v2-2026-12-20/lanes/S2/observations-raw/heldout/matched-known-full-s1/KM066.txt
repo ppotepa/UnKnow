@@ -1,0 +1,62 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did I say I'd bring it, or did I say I already had?
+  (info) Did: DO V NAME
+  (info) I: PRON
+  (info) say: V
+  (info) I: PRON
+  (info) would: MOD
+  (info) bring: V
+  (info) it: PRON
+  (info) or: 
+  (info) did: DO V
+  (info) I: PRON
+  (info) say: V
+  (info) I: PRON
+  (info) already: ADV
+  (info) had: HAVE V V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Did I say I'd bring it, or did I say I already had?
+Wina: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Did I say I'd bring it, or did I say I already had?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 51, gap Some(Trouble { kind: Unexpected { span: (10, 13), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: b591b1833ac8c83d
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 51
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

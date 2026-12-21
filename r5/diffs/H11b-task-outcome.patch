@@ -1,0 +1,292 @@
+diff --git a/crates/lingua/src/english/dialogue.rs b/crates/lingua/src/english/dialogue.rs
+index c5232560..f1ca1bf1 100644
+--- a/crates/lingua/src/english/dialogue.rs
++++ b/crates/lingua/src/english/dialogue.rs
+@@ -84,6 +84,9 @@ pub enum Form {
+     /// "How can I get bread?", "How could you get flour?": the ways to come by goods. `mine` is true when the
+     /// asker is the one who wants them, `possible` when the question says "could".
+     Way { mine: bool, goods: Concept, possible: bool },
++    /// "What happened to the bread?", "What became of the bread?": how the errand for a good stands, as the one asked
++    /// knows it. The good is named, so this needs no talk before it; a bare "What happened?" is not this.
++    TaskOutcome { good: Concept },
+ }
+ 
+ impl Form {
+diff --git a/crates/lingua/src/english/dialogue/meaning.rs b/crates/lingua/src/english/dialogue/meaning.rs
+index d37b9fc4..8e231f60 100644
+--- a/crates/lingua/src/english/dialogue/meaning.rs
++++ b/crates/lingua/src/english/dialogue/meaning.rs
+@@ -146,6 +146,10 @@ pub(super) fn meaning(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
+             let (goods, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
+             Form::Way { mine: word("who")? == "i", goods, possible: word("modal")? == "could" }
+         }
++        "task-outcome" => {
++            let (good, Class::Thing | Class::Material | Class::Animal) = noun("item")? else { return None };
++            Form::TaskOutcome { good }
++        }
+         "story-next" => Form::Story(Story::Next),
+         "story-first" => Form::Story(Story::First),
+         "story-last" => Form::Story(Story::Last),
+diff --git a/crates/lingua/src/english/dialogue/tests.rs b/crates/lingua/src/english/dialogue/tests.rs
+index be791a1a..4e8b85df 100644
+--- a/crates/lingua/src/english/dialogue/tests.rs
++++ b/crates/lingua/src/english/dialogue/tests.rs
+@@ -173,3 +173,17 @@ fn where_is_the_mill_and_who_runs_it_keep_both_requests_in_the_order_said() {
+     assert!(line[first.clone()].starts_with("Where"), "{:?}", &line[first.clone()]);
+     assert!(line[second.clone()].contains("who runs"), "{:?}", &line[second.clone()]);
+ }
++
++#[test]
++fn what_happened_to_a_good_is_the_same_task_outcome_on_all_three_surfaces() {
++    for text in ["What happened to the bread?", "What happened with the bread?", "What became of the bread?"] {
++        assert_eq!(construction(text), Some(Form::TaskOutcome { good: Concept::Bread }), "{text}");
++    }
++}
++
++#[test]
++fn a_bare_what_happened_is_not_the_task_outcome() {
++    for text in ["What happened?", "What happened today?", "What happened next?"] {
++        assert!(!matches!(construction(text), Some(Form::TaskOutcome { .. })), "{text}");
++    }
++}
+diff --git a/crates/town/src/answers/common.rs b/crates/town/src/answers/common.rs
+index 2046281a..123e0fa0 100644
+--- a/crates/town/src/answers/common.rs
++++ b/crates/town/src/answers/common.rs
+@@ -192,6 +192,35 @@ fn wage(a: &Ask) -> Option<Reply> {
+     }
+ }
+ 
++/// "What happened to the bread?" (`Form::TaskOutcome`): where the errand for that good stands, as the one asked knows it
++/// (`tasks::outcome`). A bystander, or a good no errand of its own is for, gets "I can't say", never a guess.
++pub(crate) fn task_outcome(a: &Ask, good: C) -> Option<Reply> {
++    let Some(chain) = a.chain else { return cannot_say(a) };
++    let tasks::Outcome::Known { stage, hand } = tasks::outcome(a.me, chain, a.now, good) else { return cannot_say(a) };
++    let who = if hand { Np::Speaker } else { Np::Unknown };
++    let past = Some(Tense::Past);
++    let line = |s: Say| s.agent(who.clone()).thing(Np::Bare(good)).register(a.reg);
++    let said = match stage {
++        tasks::Stage::NotStarted => line(Say::new(Act::Assert, C::Bring).negated(true).verb_group(past, None, Modality::None)),
++        tasks::Stage::UnderWay => line(Say::new(Act::Assert, C::Bring).ongoing()),
++        tasks::Stage::Delivered(carried) => {
++            let said = Say::new(Act::Assert, C::Bring).verb_group(past, None, Modality::None);
++            line(match carried {
++                Some(amount) => said.qty(u32::from(amount.moved)),
++                None => said,
++            })
++        }
++        tasks::Stage::Short(amount) => {
++            let brought = line(Say::new(Act::Assert, C::Bring).qty(u32::from(amount.moved)).verb_group(past, None, Modality::None));
++            let rest = line(Say::new(Act::Assert, C::Bring).qty(u32::from(amount.requested.saturating_sub(amount.moved)))
++                .negated(true).verb_group(past, None, Modality::None));
++            brought.link(lingua::mcl::Op::And, vec![rest], None)
++        }
++        tasks::Stage::Failed => line(Say::new(Act::Assert, C::Bring).negated(true).verb_group(past, None, Modality::Can)),
++    };
++    Reply::of(said)
++}
++
+ /// Row 33: the deadline, known to the author alone; the order names the deed and not the day.
+ fn deadline(a: &Ask) -> Option<Reply> {
+     let chain = a.chain?;
+diff --git a/crates/town/src/answers/tasks.rs b/crates/town/src/answers/tasks.rs
+index 8a278092..8b7d1340 100644
+--- a/crates/town/src/answers/tasks.rs
++++ b/crates/town/src/answers/tasks.rs
+@@ -15,7 +15,9 @@
+ 
+ use kernel::{GameTime, PersonId};
+ use overmind::leader::{Decree, Deed, Receiver, RuleKind, Task as LeaderTask, TaskState};
++use lingua::english::Concept;
+ use overmind::picture::Measure;
++use world::things::Kind;
+ 
+ use super::works::How;
+ use crate::chain::{Chain, Event, Reply};
+@@ -265,3 +267,169 @@ pub(crate) fn as_hand(me: PersonId, chain: &Chain, now: GameTime) -> Vec<Standin
+     out.sort_by_key(|s| std::cmp::Reverse(s.task.id));
+     out
+ }
++
++/// How much of a request moved, as the hand that carried it knows it.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) struct Amount {
++    pub moved: u16,
++    pub requested: u16,
++}
++
++/// Where an errand stands, as a participant knows it.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) enum Stage {
++    /// Made or told of, and nobody has taken it on.
++    NotStarted,
++    /// Taken on by a hand, nothing carried yet.
++    UnderWay,
++    /// Done. `Some` when this resident carried it; `None` for one who only knows it is done.
++    Delivered(Option<Amount>),
++    /// Carried in part by this resident: `moved` of `requested`.
++    Short(Amount),
++    /// Failed, or lapsed without being done.
++    Failed,
++}
++
++/// What a resident answers to "What happened to the bread?".
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) enum Outcome {
++    /// The stage of the latest errand of that good the resident takes part in. `hand` is true when the resident is the
++    /// one who was to carry it; false for the author of the task.
++    Known { stage: Stage, hand: bool },
++    /// No errand of that good this resident may speak of: a bystander, or a good no errand of its own is for.
++    Unknown,
++}
++
++/// The stage of one task for the resident. The author reads it from the books only; a hand also reads the tries it made.
++fn stage(me: PersonId, task: &Task, carried: Delivered) -> Stage {
++    if task.author == me {
++        return match task.state {
++            TaskState::Open => Stage::NotStarted,
++            TaskState::Taken(_) => Stage::UnderWay,
++            TaskState::Done => Stage::Delivered(None),
++            TaskState::Failed | TaskState::Lapsed(_) => Stage::Failed,
++        };
++    }
++    match carried {
++        Delivered::Carried { requested, moved, .. } if moved < requested => Stage::Short(Amount { moved, requested }),
++        Delivered::Carried { requested, moved, .. } => Stage::Delivered(Some(Amount { moved, requested })),
++        Delivered::NotYet => Stage::UnderWay,
++        Delivered::NoRecord => match task.state {
++            TaskState::Done => Stage::Delivered(None),
++            TaskState::Failed => Stage::Failed,
++            // Told of the errand and not taken on: nothing done yet.
++            _ => Stage::NotStarted,
++        },
++    }
++}
++
++/// The answer from the tasks this resident may speak of, each with what it carried. The latest task (highest id) decides;
++/// a task only seen on the board is not among them and never answers.
++fn answer(me: PersonId, found: &[(Task, Delivered)]) -> Outcome {
++    match found.iter().filter(|(t, _)| t.known != How::OnTheBoard).max_by_key(|(t, _)| t.id) {
++        Some((task, carried)) => Outcome::Known { stage: stage(me, task, *carried), hand: task.author != me },
++        None => Outcome::Unknown,
++    }
++}
++
++/// Whether the chain names this good for the task: as the lack the errand answers (`Errand.goods`) or as the goods a try carried
++/// (`Delivery.goods`). Nothing else binds a good to a task.
++fn of_good(chain: &Chain, task: u32, kinds: &[Kind]) -> bool {
++    chain.errands.iter().any(|e| e.task == task && e.goods.is_some_and(|(k, _, _)| kinds.contains(&k)))
++        || chain.deliveries_of(task).any(|d| d.goods.is_some_and(|(k, _)| kinds.contains(&k)))
++}
++
++/// "What happened to the bread?": the stage of the latest errand of `good` that `me` takes part in. It reads only what `known`
++/// gives the resident and the tries of its own hand, so a bystander gets `Unknown`, and so does a good no errand it may speak of is for.
++pub(crate) fn outcome(me: PersonId, chain: &Chain, now: GameTime, good: Concept) -> Outcome {
++    let kinds = crate::concepts::things_of_mcl(good.mcl());
++    let found: Vec<(Task, Delivered)> = known(me, chain, now)
++        .into_iter()
++        .filter(|t| of_good(chain, t.id, kinds))
++        .map(|t| {
++            let carried = delivered(me, &t, chain);
++            (t, carried)
++        })
++        .collect();
++    answer(me, &found)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn task(id: u32, author: u32, state: TaskState, known: How) -> Task {
++        Task { id, what: Deed::Bring, author: PersonId(author), recipient: None, wage: None, deadline: None, state, known, issuer: None }
++    }
++
++    fn carried(requested: u16, moved: u16) -> Delivered {
++        Delivered::Carried { day: 3, goods: None, requested, moved }
++    }
++
++    #[test]
++    fn a_hand_who_carried_the_whole_request_sees_the_errand_delivered_with_its_amounts() {
++        let t = task(1, 1, TaskState::Done, How::TakesPart);
++        assert_eq!(answer(PersonId(2), &[(t, carried(2, 2))]), Outcome::Known {
++            stage: Stage::Delivered(Some(Amount { moved: 2, requested: 2 })),
++            hand: true,
++        });
++    }
++
++    #[test]
++    fn a_hand_who_carried_part_of_the_request_sees_the_errand_short_with_both_amounts() {
++        let t = task(1, 1, TaskState::Done, How::TakesPart);
++        assert_eq!(answer(PersonId(2), &[(t, carried(5, 2))]), Outcome::Known {
++            stage: Stage::Short(Amount { moved: 2, requested: 5 }),
++            hand: true,
++        });
++    }
++
++    #[test]
++    fn a_hand_who_took_the_errand_and_carried_nothing_yet_sees_it_under_way() {
++        let t = task(1, 1, TaskState::Taken(PersonId(2)), How::TakesPart);
++        assert_eq!(answer(PersonId(2), &[(t, Delivered::NotYet)]), Outcome::Known { stage: Stage::UnderWay, hand: true });
++    }
++
++    #[test]
++    fn a_failed_errand_is_failed_for_the_hand_who_failed_it() {
++        let t = task(1, 1, TaskState::Failed, How::TakesPart);
++        assert_eq!(answer(PersonId(2), &[(t, Delivered::NoRecord)]), Outcome::Known { stage: Stage::Failed, hand: true });
++    }
++
++    #[test]
++    fn the_author_of_an_errand_nobody_took_sees_it_not_started_and_no_amounts() {
++        let t = task(1, 1, TaskState::Open, How::Made);
++        assert_eq!(answer(PersonId(1), &[(t, Delivered::NoRecord)]), Outcome::Known { stage: Stage::NotStarted, hand: false });
++    }
++
++    #[test]
++    fn the_author_of_a_done_errand_sees_it_delivered_without_the_amounts_the_hand_carried() {
++        let t = task(1, 1, TaskState::Done, How::Made);
++        assert_eq!(answer(PersonId(1), &[(t, carried(4, 1))]), Outcome::Known { stage: Stage::Delivered(None), hand: false });
++    }
++
++    #[test]
++    fn a_resident_only_told_of_an_errand_it_has_not_taken_sees_it_not_started() {
++        let t = task(1, 1, TaskState::Open, How::Heard(PersonId(1)));
++        assert_eq!(answer(PersonId(2), &[(t, Delivered::NoRecord)]), Outcome::Known { stage: Stage::NotStarted, hand: true });
++    }
++
++    #[test]
++    fn a_bystander_who_saw_the_errand_only_on_the_board_gets_unknown() {
++        let t = task(1, 1, TaskState::Open, How::OnTheBoard);
++        assert_eq!(answer(PersonId(3), &[(t, Delivered::NoRecord)]), Outcome::Unknown);
++    }
++
++    #[test]
++    fn a_good_with_no_errand_this_resident_may_speak_of_is_unknown() {
++        assert_eq!(answer(PersonId(2), &[]), Outcome::Unknown);
++    }
++
++    #[test]
++    fn the_latest_errand_of_the_good_decides_the_answer() {
++        let older = task(3, 1, TaskState::Failed, How::TakesPart);
++        let newer = task(7, 1, TaskState::Taken(PersonId(2)), How::TakesPart);
++        let found = [(older, Delivered::NoRecord), (newer, Delivered::NotYet)];
++        assert_eq!(answer(PersonId(2), &found), Outcome::Known { stage: Stage::UnderWay, hand: true });
++    }
++}
+diff --git a/languages/en/turns-2.txt b/languages/en/turns-2.txt
+index 55059ab3..75f79c9c 100644
+--- a/languages/en/turns-2.txt
++++ b/languages/en/turns-2.txt
+@@ -421,3 +421,12 @@ construction price-of-topic
+   seq "how" "much" PriceOf:query END
+   means price
+   example How much is it?
++# How an errand for a named good stands, asked of the one who was given it or made it. The good is named here; a bare
++# "What happened?" is the news and stays out of this construction.
++rule TaskAsk := "what" "happened" "to" | "what" "happened" "with" | "what" "became" "of"
++construction task-outcome
++  seq TaskAsk Ware:good END(q)
++  means task-outcome
++  example What happened to the bread?
++  example What happened with the bread?
++  example What became of the bread?

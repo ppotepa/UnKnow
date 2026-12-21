@@ -1,0 +1,12 @@
+> Did Ada give you the coat?
+  reply: I don't remember that.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En name:0 | n2 En D Coat given | n3 En addressee | names Ada
+> Why not?
+  reply: Why what?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+> The ladder, to Tom.
+  reply: Do you mean a hammer?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Hammer

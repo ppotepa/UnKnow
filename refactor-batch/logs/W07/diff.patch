@@ -1,0 +1,58 @@
+diff --git a/crates/town/src/answers/frames_q.rs b/crates/town/src/answers/frames_q.rs
+index 7f4f1e4..9393423 100644
+--- a/crates/town/src/answers/frames_q.rs
++++ b/crates/town/src/answers/frames_q.rs
+@@ -203,17 +203,26 @@ fn statement(event: &str, roles: Vec<(Role, Ent)>) -> Option<Message> {
+ }
+ 
+ /// The recipe of an activity, by the activity's id: the node id "bake" is `Recipe::Bake`, "mill_grain" is `Recipe::Mill`
+-/// (`Recipe::of_activity`). When no recipe has that id, the output decides as before (`recipe_by_output`), so an activity
+-/// that makes a recipe's output under another id, such as "bake rolls", keeps the recipe it always had.
++/// (`Recipe::of_activity`), as the ledger finds it. When no recipe has that id, the output decides only when the pack has
++/// exactly one recipe that makes it (`recipe_by_output`): then the activity is that recipe under another name. When two
++/// recipes make the same thing the output cannot tell them apart, and no recipe is named: the answer is the general one
++/// the frame gives, and never the requirements of whichever recipe comes first.
+ fn recipe_of(g: &Graph, act: GraphNode) -> Option<Recipe> {
+     Recipe::of_activity(&g.node(act).id).or_else(|| recipe_by_output(g, act))
+ }
+ 
+-/// The recipe whose output is the result of the activity: "bake" makes bread, the loaf that `Recipe::Bake` outputs.
++/// The one recipe whose output is the result of the activity: "bake" makes bread, the loaf that `Recipe::Bake` outputs.
++/// `None` when no recipe makes it, and when more than one does.
+ fn recipe_by_output(g: &Graph, act: GraphNode) -> Option<Recipe> {
+     let result = g.fixed(act, "result")?;
+     let c = g.names_of("legend", result).find_map(legend::concept)?;
+-    Recipe::all().find(|r| r.info().outputs.iter().any(|&(k, _)| concept_of(k).map(|x| x.mcl()) == Some(c)))
++    only_one(Recipe::all().filter(|r| r.info().outputs.iter().any(|&(k, _)| concept_of(k).map(|x| x.mcl()) == Some(c))))
++}
++
++/// The one item of a sequence; none when it is empty or has several.
++fn only_one<T>(mut items: impl Iterator<Item = T>) -> Option<T> {
++    let first = items.next()?;
++    items.next().is_none().then_some(first)
+ }
+ 
+ /// A kind of thing as the frame says it: its legend concept, with the quantity when it is more than one.
+@@ -541,6 +550,22 @@ mod tests {
+         assert_eq!(recipe_of(g, g.look("mill_grain").expect("the mill_grain activity")), Some(Recipe::Mill));
+     }
+ 
++    #[test]
++    fn two_recipes_with_one_output_name_no_recipe_for_an_activity_that_has_none() {
++        // W07: the output may stand for an activity only when it is the output of exactly one recipe. With two the
++        // old code took the first, and said its inputs as if they were the activity's.
++        assert_eq!(only_one([Recipe::Bake].into_iter()), Some(Recipe::Bake));
++        assert_eq!(only_one([Recipe::Bake, Recipe::Stew].into_iter()), None);
++        assert_eq!(only_one(std::iter::empty::<Recipe>()), None);
++        // every core output is made by one recipe only, so the core keeps the recipe it had for each of them
++        for r in Recipe::all() {
++            for &(k, _) in r.info().outputs {
++                let makers = Recipe::all().filter(|x| x.info().outputs.iter().any(|&(o, _)| o == k)).count();
++                assert_eq!(makers, 1, "{k:?} is made by {makers} recipes: the output no longer tells an activity's recipe");
++            }
++        }
++    }
++
+     #[test]
+     fn an_activity_without_a_recipe_id_is_matched_by_its_output() {
+         // "bake" is found by its id; the output match is the fallback for ids no recipe has, checked here on the bread activity

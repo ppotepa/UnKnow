@@ -1,0 +1,39 @@
+> /seed 1
+> /to Wina What do I need to mill grain?
+Wina: You need grain.
+> /why
+  read: Exclaim, confidence 0
+  heard_text: What do I need to mill grain?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 51, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  worded_text: You need grain.
+  input_fingerprint: b37acc47e4497fad
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 51
+  focus: Grain
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.text: You need grain.
+> /digest
+  tick: 5220003
+  world_hash: c4ec30862ba436f0
+  town_hash: 54a1148f3f5debf0

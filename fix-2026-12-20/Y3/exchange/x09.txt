@@ -1,0 +1,51 @@
+> /cast keeper
+> Where is Ember Plow?
+Wina: The Ember Plow is west of here.
+> /why
+  read: AskWh(Where), confidence 92
+  heard_text: Where is Ember Plow?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En asked | names Ember Plow
+  choice: direct, Site { id: 2, kind: Inn, query: Location }, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En asked | names Ember Plow
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En asked | names Ember Plow
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: The Ember Plow is west of here.
+  input_fingerprint: 2e7e72df8ae7955f
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Inn
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En asked | names Ember Plow
+  stage.intention: none
+  stage.dialogue: Site { id: 2, kind: Inn, query: Location }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: The Ember Plow is west of here.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En name:0 | n2 En asked | names Ember Plow
+  limit: none
+> /parse Where is Ember Plow?
+  (info) Where: WH NAME
+  (info) is: COP
+  (info) Ember: NAME
+  (info) Plow: NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

@@ -1,0 +1,31 @@
+08:00 goto inn
+08:05 say hi
+08:08 say hello
+08:11 say hey there
+08:14 say yo
+08:17 say sup
+08:20 say hiya
+08:23 say morning
+08:26 say im Anna
+08:29 say i am anna
+08:32 say my name is anna
+08:35 say my names anna
+08:38 say im called wren, nice to meet you
+08:41 say name's wren
+08:44 say im a baker
+08:47 say im from varn
+08:50 say im new here
+08:53 say just got here
+08:56 say new in town
+08:59 say hello im mira
+09:02 say hi im tomas the smith
+09:05 say helo
+09:08 say hellow
+09:11 say hi!!
+09:14 say HELLO
+09:17 say Hello?
+09:20 say Hi, I'm Mira :)
+09:23 say hey, i'm kael, whats up
+09:26 say im tired
+09:29 say im hungry lol
+09:32 say nice to meet u

@@ -1,0 +1,633 @@
+hello	1
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Lelin Brantley id 0 trade farmer age 58
+info	temperament: openness 47 discipline 41 sociability 87 warmth 90 neuroticism 57 (percent)
+info	character: curiosity 19, patience 59, risk 31, honesty 44, empathy 69, ambition 65, loyalty 41, suspicion 38, independence 92, gossip 57, need for control 50
+info	mood: anxiety 22 irritability 21 suspicion 20 (percent)
+info	home: Brantley house (Home); work: Brant Farm (Farm)
+info	needs: hunger 17 (0 fed, 100 starving)
+info	carries: spade x1; coins 16
+info	relations: 18 people known: Wila Brantley (acolyte) familiarity 100 liking 2 trust 58; Win Brantley (farmer) familiarity 100 liking 11 trust 32; Pas Brantley (farmer) familiarity 42 liking 21 trust 41; Kalin Brant (keeper) familiarity 22 liking -4 trust 8; Wis Jorlham (farmer) familiarity 45 liking -61 trust -46; Ledre Harlham (smith) familiarity 50 liking -11 trust 26; Nodre Rusk (smith) familiarity 29 liking -13 trust -30; Jomon Venn (host) familiarity 28 liking -3 trust 3
+info	beliefs: 218 held, first 8: Frame { verb: Attack, agent: Person(PersonId(5)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(21)), time: Day(44), mode: Fact } at 60%; Frame { verb: Attack, agent: Person(PersonId(6)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(22)), time: Day(39), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(29)), thing: None, place: At(PlaceId(4)), time: Day(47), mode: Fact } at 65%; Frame { verb: Steal, agent: Person(PersonId(20)), patient: Person(PersonId(17)), thing: Coins(7), place: At(PlaceId(3)), time: Day(38), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(9)), thing: Item(9), place: At(PlaceId(20)), time: Day(24), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(0)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(20)), time: Day(36), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(28)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(22)), time: Day(37), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(15)), patient: Person(PersonId(0)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Hound (Tavern), Nesk Goods (Store), Shrine of Ishis (Shrine), Quill Forge (Workshop), Lornley Joinery (Workshop), Brantley house (Home), Brant house (Home), Jorlham house (Home), Harlham house (Home), Rusk house (Home), Venn house (Home), Drayham house (Home), Tarnley house (Home), Venner house (Home), Yarrer house (Home), Kell house (Home), Haskham house (Home), Woldley Farm (Farm), Brant Farm (Farm), Dray Farm (Farm), Lorn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	f8a7403539864af0
+why	town_hash	784c414e3d141822
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Lelin	I have a spouse.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	38
+status	focus	Spouse
+done
+why	read	AskIf, confidence 80
+why	heard_text	Are you married?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	choice	construction, Kin(Spouse, Spouse), graph marriage, anchor None, attention 38, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	choice_schema	1
+why	turn_graph	marriage
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	worded_text	I have a spouse.
+why	input_fingerprint	a3f75dfc2d0420e4
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Spouse
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	marriage
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Spouse, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I have a spouse.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	38
+status	focus	Spouse
+done
+info	Are: COP NAME
+info	you: PRON
+info	married: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: marriage Kin(Spouse) relationship=0..3
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	38
+status	focus	Spouse
+done
+say	Lelin	I'm married to Win Brantley.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	36
+status	focus	Spouse
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	And your spouse?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	choice	construction, Kin(Partner, Spouse), graph ask-partner, anchor Family(Spouse), attention 36, gap None, prior question Some(9979303187525032633), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	choice_schema	1
+why	turn_graph	ask-partner
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En speaker | n3 En name:0 | names Win Brantley
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En speaker | n3 En name:0 | names Win Brantley
+why	worded_text	I'm married to Win Brantley.
+why	input_fingerprint	51444acf77edf557
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Spouse
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-partner
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Kin(Partner, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I'm married to Win Brantley.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	36
+status	focus	Spouse
+done
+info	And: NAME
+info	your: POSS
+info	spouse: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: ask-partner Kin(Partner) link=0..1 relationship=2..3
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	36
+status	focus	Spouse
+done
+say	Lelin	I have a kid.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	34
+status	focus	Child
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have children?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	choice	construction, Kin(Children, Child), graph children, anchor Family(Spouse), attention 34, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	choice_schema	1
+why	turn_graph	children
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Child
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Child
+why	worded_text	I have a kid.
+why	input_fingerprint	701bed35bf543a83
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Child
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Child
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	children
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Children, Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I have a kid.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	34
+status	focus	Child
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	children: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+info	turn: children Kin(Children) relationship=3..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	34
+status	focus	Child
+done
+say	Lelin	My children live at Brantley house.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	32
+status	focus	Child
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do they live here?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Child of:n2 given | n2 En addressee | n3 En D Town given
+why	choice	construction, Kin(Residence, Child), graph live-here, anchor Family(Child), attention 32, gap None, prior question Some(15413448200625003360), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	live-here
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Child of:n2 given | n2 En speaker | n3 En L7
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Child of:n2 given | n2 En speaker | n3 En L7
+why	worded_text	My children live at Brantley house.
+why	input_fingerprint	377da6e9115818e6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Child
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	live-here
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Child of:n2 given | n2 En addressee | n3 En D Town given
+why	stage.intention	none
+why	stage.dialogue	Kin(Residence, Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Live)
+why	stage.text	My children live at Brantley house.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	32
+status	focus	Child
+done
+info	Do: DO V
+info	they: PRON
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En unknown | n2 En unknown
+info	turn: live-here Kin(Residence) group=1..2 area=3..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	32
+status	focus	Child
+done
+say	Lelin	No, even my nearest relative lives quite far from here.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Family
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is your family nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice	construction, Kin(FamilyNear, Family), graph family-near, anchor Family(Child), attention 29, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice_schema	1
+why	turn_graph	family-near
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En speaker | n3 En D Far
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En speaker | n3 En D Far
+why	worded_text	No, even my nearest relative lives quite far from here.
+why	input_fingerprint	14a32eb15737179f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Family
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	family-near
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	stage.intention	none
+why	stage.dialogue	Kin(FamilyNear, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	No, even my nearest relative lives quite far from here.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Family
+done
+info	Is: COP NAME
+info	your: POSS
+info	family: N
+info	nearby: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: family-near Kin(FamilyNear) relationship=2..3 distance=3..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	29
+status	focus	Family
+done
+say	Lelin	I live with Wila Brantley, Win Brantley and Pas Brantley.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	27
+status	focus	Home
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Who lives with you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	choice	construction, Kin(Housemates, Family), graph housemates, anchor Family(Family), attention 27, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En unknown
+why	choice_schema	1
+why	turn_graph	housemates
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 n9 | n1 Ev Live agent:n2 place:n3 | n2 En name:0 | n3 En D Home of:n4 given | n4 En speaker | n5 Ev Live agent:n6 place:n7 | n6 En name:1 | n7 En D Home of:n8 given | n8 En speaker | n9 Ev Live agent:n10 place:n11 | n10 En name:2 | n11 En D Home of:n12 given | n12 En speaker | names Wila Brantley,Win Brantley,Pas Brantley
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 n9 | n1 Ev Live agent:n2 place:n3 | n2 En name:0 | n3 En D Home of:n4 given | n4 En speaker | n5 Ev Live agent:n6 place:n7 | n6 En name:1 | n7 En D Home of:n8 given | n8 En speaker | n9 Ev Live agent:n10 place:n11 | n10 En name:2 | n11 En D Home of:n12 given | n12 En speaker | names Wila Brantley,Win Brantley,Pas Brantley
+why	worded_text	I live with Wila Brantley, Win Brantley and Pas Brantley.
+why	input_fingerprint	4b592511fe7f10e9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Home
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	housemates
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Kin(Housemates, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Live)
+why	stage.text	I live with Wila Brantley, Win Brantley and Pas Brantley.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	27
+status	focus	Home
+done
+info	Who: WH NAME
+info	lives: V N
+info	with: PREP
+info	you: PRON
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En addressee
+info	turn: housemates Kin(Housemates) resident=2..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	open
+status	listening	27
+status	focus	Home
+done
+say	Lelin	What?
+say	Lelin	I am busy right now.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you say any of your children live here?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 24, gap Some(Trouble { kind: Unexpected { span: (16, 18), expected: ["ADJ", "N", "NUM", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	40132a1862f0af12
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	say: V
+info	any: DET
+info	of: PREP
+info	your: POSS
+info	children: N
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Lelin	Another time, perhaps.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where does your family live?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 38, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Another time, perhaps.
+why	input_fingerprint	da58d1dfe5b3a90f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	does: DO V
+info	your: POSS
+info	family: N
+info	live: V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220016
+why	world_hash	f8a7403539864af0
+why	town_hash	18f8d1fcc3a58811
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Lelin Brantley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

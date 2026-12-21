@@ -1,0 +1,162 @@
+== HELD-OUT (20) ==
+G428 | Tom did not fight with Mara.
+   expected: AMBIGUOUS Not(Past(Ev Fight(agent=Tom, side=Mara | opponent=Mara))): reading A = side=Mara (via alongside/for person side); reading B = opponent=Mara (via against being o
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 neg | n1 En name:0 | names Tom
+   first mismatch: clarification
+G067 | The miller attacks a wolf in the inn.
+   expected: Now(Ev Attack(agent=Miller, theme=a wolf, place=the inn))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 | n1 En D Person given | n2 En unknown | n3 En D Inn given
+   first mismatch: role:patient: filler 'a wolf'
+G376 | Later, You meet John in the harbour.
+   expected: Now(Ev Meet(agent=N, theme=John, place=the harbour))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 place:n3 t:fut | n1 En addressee | n2 En name:0 | n3 En D Place given | names John
+   first mismatch: tense: expected now, attrs {'neg': False, 't': 'fut'}
+G070 | Later, John attacks a wolf for Mara.
+   expected: Now(Ev Attack(agent=John, theme=a wolf, beneficiary=Mara))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 side:n3 t:fut | n1 En name:0 | n2 En unknown | n3 En name:1 | names John,Mara
+   first mismatch: tense: expected now, attrs {'neg': False, 't': 'fut'}
+G224 | The miller did not eat the soup.
+   expected: Not(Past(Ev Eat(agent=Miller, theme=the soup)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 neg | n1 En D Person given | n2 En unknown
+   first mismatch: tense: expected past, attrs {'neg': True}
+G295 | No, I meant John pays Ada three coins.
+   expected: Repair(prior reading, Now(Ev Pay(agent=John, theme=Ada, theme2=three coins)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:wage
+   first mismatch: act: Assert vs Correct
+G390 | Yesterday, Mara did not tell Ada the tax.
+   expected: Not(Past(Ev Tell(agent=Mara, theme=Ada, theme2=the tax)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 time:n3 topic:n4 t:past neg | n1 En name:0 | n2 En name:1 | n3 En D Yesterday | n4 En unknown | names Mara,Ada
+   first mismatch: role:topic: filler 'the tax'
+G227 | Ada did not help Tom with the harvest.
+   expected: Not(Past(Ev Aid(agent=Ada, theme=Tom, side=the harvest)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 neg | n1 En name:0 | n2 En name:1 | names Ada,Tom
+   first mismatch: tense: expected past, attrs {'neg': True}
+G171 | If Mara had stored the milk in the inn, would you tell me?
+   expected: If(Unlikely, Past(Ev Store(agent=Mara, theme=the milk, place=the inn))); consequent AskIf(Tell(N, same event))
+   engine:   (no MCL)
+   first mismatch: no-trace
+G398 | Later, the miller borrows flour from Mara.
+   expected: Now(Ev Borrow(agent=Miller, theme=flour, source=Mara))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 t:fut | n1 En D Person given | n2 En D Flour | n3 En name:0 | names Mara
+   first mismatch: tense: expected now, attrs {'neg': False, 't': 'fut'}
+G272 | Did you owe Mara ten coins?
+   expected: AskIf(Past(Ev Owe(agent=N, theme=Mara, theme2=ten coins)))
+   engine:   mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 t:past | n1 En addressee | n2 Nu 10c | n3 En name:0 | names Mara
+   first mismatch: role:amount: role missing in reading
+G426 | Tom fought with John.
+   expected: AMBIGUOUS Past(Ev Fight(agent=Tom, side=John | opponent=John)): reading A = side=John (via alongside/for person side); reading B = opponent=John (via against being oppone
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En name:0 | names Tom
+   first mismatch: clarification
+G011 | I have the eggs. The miller purchases them for two coins.
+   expected: Now(Ev Buy(agent=Miller, theme=the eggs, price=two coins)) (them = the eggs)
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Egg given
+   first mismatch: event: no Ev Buy
+G423 | Tom did not fight with Bran.
+   expected: AMBIGUOUS Not(Past(Ev Fight(agent=Tom, side=Bran | opponent=Bran))): reading A = side=Bran (via alongside/for person side); reading B = opponent=Bran (via against being o
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 neg | n1 En name:0 | names Tom
+   first mismatch: clarification
+G119 | No, I meant Ada goes to the forest.
+   expected: Repair(prior reading, Now(Ev Go(agent=Ada, recipient=the forest)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D River
+   first mismatch: act: Assert vs Correct
+G380 | Did Ada put the saw in the forest?
+   expected: AskIf(Past(Ev Store(agent=Ada, theme=the saw, place=the forest)))
+   engine:   (no MCL)
+   first mismatch: no-trace
+G019 | If the miller purchases flour for five coins, what would you do?
+   expected: If(Unlikely, Now(Ev Buy(agent=Miller, theme=flour, price=five coins))); consequent AskWh(Do(N, same event))
+   engine:   (no MCL)
+   first mismatch: no-trace
+HW27 | Mara has not stored the grain in the barn.
+   expected: Not(Perfect(Ev Store(agent=Mara, theme=Grain, place=Barn)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:poor_harvest
+   first mismatch: event: no Ev Store
+G235 | No, I meant Bran eats bread.
+   expected: Repair(prior reading, Now(Ev Eat(agent=Bran, theme=bread)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Hungry
+   first mismatch: act: Assert vs Correct
+G176 | No, I meant Ada stores the saw in the forest.
+   expected: Repair(prior reading, Now(Ev Store(agent=Ada, theme=the saw, place=the forest)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Workshop
+   first mismatch: act: Assert vs Correct
+== KNOWN-MATCHED (20) ==
+KM032 | Could you come with me, please?
+   expected: AskIf(Now(Ev Come(agent=you, side=me)))
+   engine:   mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En addressee | n2 En unknown
+   first mismatch: act: Request vs AskIf
+KM089 | Have you had enough sleep?
+   expected: AskIf(Perfect(Ev Sleep(agent=you)))
+   engine:   (no MCL)
+   first mismatch: no-trace
+KM100 | Tell me who runs this shop.
+   expected: Now(Ev Tell(agent=addressee, recipient=me, topic=who runs this shop))
+   engine:   mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given
+   first mismatch: act: AskWh vs Request
+KM049 | Pleased to meet you, I'm Tom.
+   expected: Now(Ev Meet(agent=I, patient=you))
+   engine:   mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+   first mismatch: act: Greet vs Assert
+KM045 | Why don't we meet at the inn tomorrow?
+   expected: AskWh(Not(Now(Ev Meet(agent=we, place=the inn, time=tomorrow))))
+   engine:   mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 place:n3 time:n4 t:fut | n1 En unknown | n2 En unknown | n3 En D Inn given | n4 En D Tomorrow
+   first mismatch: act: Propose vs AskWh
+KM031 | Please, I have nowhere to go.
+   expected: Not(Now(Ev Go(agent=I, goal=nowhere)))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:missing
+   first mismatch: event: no Ev Go
+KM091 | Who needs help?
+   expected: AskWh(Now(Ev Aid(agent=who)))
+   engine:   mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+   first mismatch: event: no Ev Aid
+KM014 | Hi, may I borrow your hammer?
+   expected: AskIf(Now(Ev Borrow(agent=I, theme=your hammer)))
+   engine:   mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+   first mismatch: act: Request vs AskIf
+KM048 | Did you see me again after we talked?
+   expected: AskIf(Past(Ev See(agent=you, theme=I, time=after we talked)))
+   engine:   (no MCL)
+   first mismatch: no-trace
+KM024 | What did you quarrel about?
+   expected: AskWh(Past(Ev Quarrel(agent=you, topic=what)))
+   engine:   mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 t:past | n1 En addressee | n2 En unknown
+   first mismatch: act: AskIf vs AskWh
+KM025 | Jola Marler sells apples at Market Square
+   expected: Now(Ev Sell(agent=Jola Marler, theme=apples, place=Market Square))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Stallkeeper
+   first mismatch: event: no Ev Sell
+KM007 | I'll buy bread as soon as the shop is ready.
+   expected: Future(Ev Buy(agent=I, theme=bread, time=as soon as the shop is ready))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op After n1 n4 | n1 Ev Buy agent:n2 theme:n3 t:fut | n2 En speaker | n3 En D Bread | n4 Ev Be theme:n5 quality:n6 | n5 En D Shop given | n6 En D Ready
+   first mismatch: role:time: role missing in reading
+KM009 | Did you actually lend it to me?
+   expected: AskIf(Past(Ev Give(agent=you, theme=it, recipient=me)))
+   engine:   mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:past | n1 En addressee | n2 En unknown | n3 En speaker
+   first mismatch: event: no Ev Give
+KM092 | Do you know where I can eat?
+   expected: AskIf(Now(Ev Eat(agent=I, place=where)))
+   engine:   mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+   first mismatch: act: AskWh vs AskIf
+KM013 | Can you lend me ten coins?
+   expected: AskIf(Now(Ev Give(agent=you, recipient=me, amount=ten coins)))
+   engine:   mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+   first mismatch: act: Request vs AskIf
+KM041 | It goes without saying that I will pay you back.
+   expected: Future(Ev Pay(agent=I, recipient=you))
+   engine:   mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:in_debt
+   first mismatch: event: no Ev Pay
+KM010 | What did you say I couldn't borrow?
+   expected: AskWh(Past(Ev Say(agent=you, topic=what)))
+   engine:   (no MCL)
+   first mismatch: no-trace
+KM118 | What would I owe you if I bought it?
+   expected: AskWh(Now(Ev Owe(agent=I, recipient=you, theme=what)))
+   engine:   (no MCL)
+   first mismatch: no-trace
+KM128 | Can I have some bread for free?
+   expected: AskIf(Now(Ev Give(agent=you, recipient=I, theme=bread)))
+   engine:   mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread
+   first mismatch: act: Request vs AskIf
+KM026 | I will take the cheaper one.
+   expected: Future(Ev Take(agent=I, theme=the cheaper one))
+   engine:   mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   first mismatch: act: Clarify vs Assert

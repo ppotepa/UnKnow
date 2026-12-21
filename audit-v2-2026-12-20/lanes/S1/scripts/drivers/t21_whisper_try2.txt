@@ -1,0 +1,7 @@
+grant meat
+whisper grey-haired "Do you want the meat?"
+wait reply secs=15
+say /to yellow Do you want the meat?
+wait reply secs=15
+whisper stranger "Do you want the meat?"
+wait reply secs=15

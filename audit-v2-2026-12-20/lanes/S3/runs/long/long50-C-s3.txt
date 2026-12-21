@@ -1,0 +1,161 @@
+> /seed 3
+> /profile full
+> /add smith at 3
+> /time 09:30
+> Can I get a bed here tonight?
+Rivin: I don't have beds.
+> How much would it cost?
+Rivin: Which item do you mean?
+> I'm just asking.
+Rivin: I see.
+> When did you open today?
+Rivin: I do not know.
+> Did anyone stay here last night?
+Rivin: Well, I don't know.
+> /wait next day
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Well?
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Kan: Sleep, you said?
+Belin: Well?
+Belin: Never mind.
+Belin: I don't have timber.
+Sara: Well?
+Sara: Never mind.
+  (info) waited next day; now d2 09:30
+> Tell me about your day yesterday.
+Rivin: Sorry, what do you mean?
+> Were you working in the evening?
+Rivin: I don't know.
+> What happened after that?
+Rivin: Sorry, what do you mean?
+> You usually work here, right?
+Rivin: I work at Lornley Goods.
+> But were you here yesterday?
+Rivin: I do not know.
+> Were you here all day?
+Rivin: What?
+> When are you sure you were here?
+Rivin: I lost you there.
+Rivin: I am busy right now.
+> Can I ask about something else first?
+  (info) no reply
+> Where is the well?
+Rivin: Another time, perhaps.
+> Back to your story.
+  (info) no reply
+> Do you remember what happened later?
+  (info) no reply
+> Did you stay in the same place?
+  (info) no reply
+> What makes you say that?
+  (info) no reply
+> And the first thing you told me about?
+  (info) no reply
+> Is there anything else you remember?
+  (info) no reply
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Rivin: Hello.
+Kan: Hello.
+Vavin: Welcome back, Bes Nesk.
+  (info) waited next day; now d3 09:30
+> What are you going to do today?
+Rivin: Sorry, what do you mean?
+> What do you need to do that?
+Rivin: I don't know.
+> Will you need your hammer?
+Rivin: Ask the smith.
+> Can I borrow it later?
+Rivin: Which one?
+> Do you know if I have a hammer?
+Rivin: I do not have hammers.
+> /wait next day
+Rivin: I am busy right now.
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Sara: Welcome back, Vavin Garrham.
+Vavin: Welcome back, Rivin Garrham.
+  (info) waited next day; now d4 09:30
+> Did you do what you planned yesterday?
+Rivin: What?
+> Where did you go yesterday?
+Rivin: I do not know.
+> What was the first thing you did?
+Rivin: What?
+> Was yesterday much like today?
+Rivin: Which word?
+> Did your work take all morning?
+Rivin: Which word?
+> What do you remember about the afternoon?
+Rivin: I do not know.
+> And after that?
+Rivin: What?
+> Can I ask about something else first?
+Rivin: What do you mean, first?
+> Where is the well?
+Rivin: The well is east of here.
+> Back to your story.
+Rivin: What?
+> Do you remember what happened later?
+Rivin: I do not know.
+Rivin: I am busy right now.
+> Did you stay in the same place?
+  (info) no reply
+> What makes you say that?
+  (info) no reply
+> And the first thing you told me about?
+  (info) no reply
+> Is there anything else you remember?
+  (info) no reply
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Rivin: Nice to see you again, Vavin Garrham.
+Kan: Nice to see you again, Rivin Garrham.
+  (info) waited next day; now d5 09:30
+> Do you need anything today?
+Rivin: I don't know.
+> Would wood help?
+Rivin: Well, I don't know.
+> I'll bring you wood tomorrow.
+Rivin: Thank you kindly.
+> What did I say I'd bring?
+Rivin: Sorry, what do you mean?
+> Have I given you any yet?
+Rivin: What do you mean, yet?
+> /wait next day
+Vavin: Hello.
+Sara: Welcome back, Vavin Garrham.
+Kan: Welcome back, Rivin Garrham.
+  (info) waited next day; now d6 09:30
+> What were you doing yesterday?
+Rivin: I went to Lornley Goods yesterday. I talked to Vavin Garrham yesterday. I talked to you about timber yesterday.
+> Did you need any help then?
+Rivin: I don't know.
+> Did the wood arrive?
+Rivin: I don't know.
+> What happened before I spoke to you?
+Rivin: What?
+> Did you work that morning?
+Rivin: I work at Lornley Goods.

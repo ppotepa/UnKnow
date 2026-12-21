@@ -1,0 +1,1 @@
+speech tests (#[test] count in speech/tests/**, h3_tests.rs, learning_order_tests.rs, hearing_tests.rs, view.rs): before=215 after=215 (no test file touched; speech.rs held only 'mod tests;'). untested - code only.

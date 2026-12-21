@@ -1,0 +1,216 @@
+diff --git a/crates/lingua/src/english/entry.rs b/crates/lingua/src/english/entry.rs
+index 54d5a3cc..7a9a26bd 100644
+--- a/crates/lingua/src/english/entry.rs
++++ b/crates/lingua/src/english/entry.rs
+@@ -43,6 +43,7 @@ pub struct Entry {
+     pub level: Level,
+ }
+ 
++mod overlay;
+ mod rows_a;
+ mod rows_b;
+ 
+@@ -63,7 +64,8 @@ const fn join<const A: usize, const B: usize, const N: usize>(a: [Entry; A], b:
+     out
+ }
+ 
+-/// The entries of a lemma, one for each category it has.
++/// The entries of a lemma, one for each category it has. A verb the table gives no concept, and `languages/en/verbs.txt` gives
++/// one, has the overlay's entry in the place of the table's (O07.02, [`overlay`]); [`ENTRIES`] itself stays as written.
+ pub fn entries_for(lemma: &str) -> impl Iterator<Item = &'static Entry> + '_ {
+-    ENTRIES.iter().filter(move |e| e.lemma == lemma)
++    ENTRIES.iter().filter(move |e| e.lemma == lemma).map(overlay::of)
+ }
+diff --git a/crates/lingua/src/english/entry/overlay.rs b/crates/lingua/src/english/entry/overlay.rs
+new file mode 100644
+index 00000000..a1512b9b
+--- /dev/null
++++ b/crates/lingua/src/english/entry/overlay.rs
+@@ -0,0 +1,89 @@
++//! A verb the lexicon and the valencies have, and whose event the table of entries does not name, given its event by data
++//! (O07.02): `languages/en/verbs.txt`, one row to a line.
++//!
++//! ```text
++//! verb LEMMA concept CONCEPT      CONCEPT is the name of an event of the legend; a `#` starts a comment
++//! ```
++//!
++//! The row changes one thing of the entry of the verb: its concept. The forms, the class, the register and the level stay
++//! those of the table, and the valency stays that of `frames`, so no Rust names the verb. The file is checked when it is
++//! read, and a row that fails the checks stops the program with its line: the lemma must be a verb of the table that has no
++//! concept yet, must have a valency, and must name an event of the legend, and no lemma is given twice.
++
++use super::{Entry, ENTRIES};
++use crate::english::frames;
++use crate::english::morph::Cat;
++use crate::mcl::legend::{self, Class};
++use std::sync::OnceLock;
++
++const DATA: &str = include_str!("../../../../../languages/en/verbs.txt");
++
++/// Why a row of the overlay is refused.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub struct Error {
++    /// The line of the file, from 1.
++    pub line: usize,
++    pub what: String,
++}
++
++impl std::fmt::Display for Error {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        write!(f, "languages/en/verbs.txt:{}: {}", self.line, self.what)
++    }
++}
++
++/// The entries of the rows of a text, each the entry of the table with the concept the row names.
++pub fn parse(text: &str) -> Result<Vec<Entry>, Error> {
++    let mut out: Vec<Entry> = Vec::new();
++    for (i, raw) in text.lines().enumerate() {
++        let (line, row) = (i + 1, raw.split('#').next().unwrap_or("").trim());
++        if row.is_empty() {
++            continue;
++        }
++        let fail = |what: String| Error { line, what };
++        let words: Vec<&str> = row.split_whitespace().collect();
++        let [verb, lemma, concept, name] = words.as_slice() else {
++            return Err(fail(format!("a row is `verb LEMMA concept CONCEPT`, not `{row}`")));
++        };
++        if *verb != "verb" || *concept != "concept" {
++            return Err(fail(format!("a row is `verb LEMMA concept CONCEPT`, not `{row}`")));
++        }
++        let Some(base) = ENTRIES.iter().find(|e| e.lemma == *lemma && e.cat == Cat::Verb) else {
++            return Err(fail(format!("`{lemma}` is no verb of the table of entries")));
++        };
++        if base.concept.is_some() {
++            return Err(fail(format!("`{lemma}` has a concept already")));
++        }
++        if frames::valency(lemma).is_none() {
++            return Err(fail(format!("`{lemma}` has no valency")));
++        }
++        let Some(event) = legend::concept(name) else {
++            return Err(fail(format!("`{name}` is no concept of the legend")));
++        };
++        if legend::get(event).map(|e| e.class) != Some(Class::Event) {
++            return Err(fail(format!("`{name}` is no event")));
++        }
++        if out.iter().any(|e| e.lemma == *lemma) {
++            return Err(fail(format!("`{lemma}` is given twice")));
++        }
++        out.push(Entry { concept: Some(event), ..*base });
++    }
++    Ok(out)
++}
++
++/// The entries of `languages/en/verbs.txt`, read once.
++fn rows() -> &'static [Entry] {
++    static ROWS: OnceLock<Vec<Entry>> = OnceLock::new();
++    ROWS.get_or_init(|| parse(DATA).unwrap_or_else(|e| panic!("checked English verb overlay: {e}")))
++}
++
++/// The entry that stands for `base` in the lexicon: the overlay's, when the file gives the verb a concept, else `base`.
++pub(super) fn of(base: &'static Entry) -> &'static Entry {
++    if base.cat != Cat::Verb || base.concept.is_some() {
++        return base;
++    }
++    rows().iter().find(|e| e.lemma == base.lemma).unwrap_or(base)
++}
++
++#[cfg(test)]
++mod tests;
+diff --git a/crates/lingua/src/english/entry/overlay/tests.rs b/crates/lingua/src/english/entry/overlay/tests.rs
+new file mode 100644
+index 00000000..ee0bbb33
+--- /dev/null
++++ b/crates/lingua/src/english/entry/overlay/tests.rs
+@@ -0,0 +1,79 @@
++use super::*;
++use crate::english::adapt::reading_to_mcl;
++use crate::english::compose::Style;
++use crate::english::constructions::{nobody, say, Who};
++use crate::english::{Engine, LanguageContext, LanguageEngine};
++use crate::mcl::{Ent, Message};
++
++/// The first reading of a line by the English reader, as the town's listener takes it.
++fn read(line: &str) -> Message {
++    let analysis = Engine.analyze(line, &LanguageContext::everything());
++    let reading = analysis.readings.first().unwrap_or_else(|| panic!("{line}: no reading: {analysis:?}"));
++    reading_to_mcl(reading).0
++}
++
++fn unknown_sex(_: &Ent) -> Option<bool> {
++    None
++}
++
++fn said(m: &Message) -> String {
++    let (speaker, addressee) = (Ent::Speaker, Ent::Addressee);
++    let who = Who { speaker: &speaker, addressee: &addressee, sex: &unknown_sex, name: &nobody };
++    say(m, &who, Style { contract: true }).unwrap_or_else(|g| panic!("{}: {g:?}", m.spell()))
++}
++
++fn give() -> crate::mcl::Concept {
++    legend::concept("Give").expect("Give is an event of the legend")
++}
++
++#[test]
++fn the_file_gives_hand_the_event_of_give_and_the_table_stays_as_written() {
++    let rows = parse(DATA).unwrap_or_else(|e| panic!("{e}"));
++    assert_eq!(rows.iter().map(|e| (e.lemma, e.concept)).collect::<Vec<_>>(), vec![("hand", Some(give()))]);
++    // the table has the verb with no concept; the lexicon asks `entries_for`, which has the row's entry in its place
++    let table = ENTRIES.iter().find(|e| e.lemma == "hand" && e.cat == Cat::Verb).expect("hand is a verb of the table");
++    assert_eq!(table.concept, None);
++    let hand: Vec<_> = crate::english::entry::entries_for("hand").filter(|e| e.cat == Cat::Verb).collect();
++    assert_eq!(hand.len(), 1, "one entry for the verb, not two");
++    assert_eq!((hand[0].concept, hand[0].class, hand[0].irregular), (Some(give()), table.class, table.irregular));
++    // a verb the file does not name is as it was
++    let find = crate::english::entry::entries_for("find").find(|e| e.cat == Cat::Verb).expect("a verb");
++    assert_eq!(find.concept, ENTRIES.iter().find(|e| e.lemma == "find" && e.cat == Cat::Verb).and_then(|e| e.concept));
++}
++
++#[test]
++fn a_row_that_fails_a_check_is_refused_with_its_line() {
++    let bad = |row: &str| parse(&format!("# a comment\n\n{row}\n")).expect_err(row);
++    // the line of the row, from 1, and the reason
++    assert_eq!(bad("verb hand concept Give\nverb hand concept Give").line, 4);
++    assert_eq!(bad("verb hand concept Give\nverb hand concept Give").what, "`hand` is given twice");
++    assert_eq!(bad("verb zorbify concept Give").what, "`zorbify` is no verb of the table of entries");
++    assert_eq!(bad("verb give concept Give").what, "`give` has a concept already");
++    assert_eq!(bad("verb hand concept Zorb").what, "`Zorb` is no concept of the legend");
++    assert_eq!(bad("verb hand concept Bread").what, "`Bread` is no event");
++    assert!(bad("verb hand Give").what.starts_with("a row is"));
++    assert!(bad("noun hand concept Give").what.starts_with("a row is"));
++}
++
++#[test]
++fn an_unseen_verb_is_read_through_the_port_as_the_verb_of_its_event_with_fillers_it_never_met() {
++    // the same line with "give" and with "hand" is the same message, for goods and names no table row of "hand" names
++    for (handed, given) in [
++        ("I hand bread to John.", "I give bread to John."),
++        ("I handed flour to Hera.", "I gave flour to Hera."),
++        ("He hands bread to John.", "He gives bread to John."),
++    ] {
++        let (a, b) = (read(handed), read(given));
++        assert_eq!(a, b, "{handed}: {} against {}", a.spell(), b.spell());
++        assert!(a.spell().contains("Give"), "{handed}: {}", a.spell());
++    }
++}
++
++#[test]
++fn what_is_read_of_the_unseen_verb_is_said_back_whole() {
++    let m = read("I hand flour to Hera.");
++    let line = said(&m);
++    assert!(line.contains("flour") && line.contains("Hera"), "{line}");
++    // and it reads back to the same message: the recipient and the goods were kept
++    assert_eq!(read(&line), m, "{line}");
++}
+diff --git a/languages/en/verbs.txt b/languages/en/verbs.txt
+new file mode 100644
+index 00000000..4db40aeb
+--- /dev/null
++++ b/languages/en/verbs.txt
+@@ -0,0 +1,7 @@
++# Verbs the lexicon and the valencies have and whose event the table of entries does not name (docs/lingua.md 22).
++# crates/lingua/src/english/entry/overlay.rs checks each row and gives the entry of the verb its concept; the forms, the
++# class, the register and the valency stay as they are, so no Rust names the verb.
++#
++#   verb LEMMA concept CONCEPT      CONCEPT is an event of the legend; the lemma has a valency and no concept yet
++
++verb hand concept Give

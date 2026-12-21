@@ -1,0 +1,265 @@
+diff --git a/crates/town/src/player_facts.rs b/crates/town/src/player_facts.rs
+index 00400762..369194a2 100644
+--- a/crates/town/src/player_facts.rs
++++ b/crates/town/src/player_facts.rs
+@@ -15,7 +15,7 @@
+ use std::collections::BTreeMap;
+ 
+ use kernel::{GameTime, Hash64, PersonId};
+-use lingua::english::{Act, Arg, Concept, Quality, Reading, SpeechPlan, Time};
++use lingua::english::{Act, Arg, Concept, Content, Quality, Reading, SpeechPlan, Time};
+ use world::Evidence;
+ 
+ /// The kinds of thing the player says of themself. A kind's code in the hash is its position here: append, never renumber.
+@@ -337,7 +337,8 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
+                 out.push(Said { kind: Kind::Origin, pred: None, concept: None, text: p, time: Time::None });
+             }
+         }
+-        (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && !c.neg => {
++        // Only a trade of now: "I was a smith", "I used to be a smith" is a former trade, and replaces nothing held.
++        (Act::Assert, Concept::Be) if c.agent == Arg::Speaker && !c.neg && says_now(c) => {
+             if let Arg::Thing { concept, .. } = &c.thing {
+                 if is_trade(*concept) {
+                     out.push(Said { kind: Kind::Trade, pred: None, concept: Some(*concept), text: String::new(), time: Time::None });
+@@ -358,7 +359,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
+         }
+         // "I build houses": the trade of building, which is the builder (K1). The worldgraph table has no English
+         // word for its carpenter, so the builder is the nearest trade a visitor can name.
+-        (Act::Assert, Concept::Build) if speaker && thing_is(&c.thing, &[Concept::Home]) => {
++        (Act::Assert, Concept::Build) if speaker && says_now(c) && thing_is(&c.thing, &[Concept::Home]) => {
+             out.push(Said { kind: Kind::Trade, pred: None, concept: Some(Concept::Builder), text: String::new(), time: Time::None });
+         }
+         (Act::Assert, Concept::Need) if c.agent == Arg::Speaker && !c.neg => {
+@@ -385,6 +386,13 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
+     out
+ }
+ 
++/// Whether a clause speaks of the time of the line: no time said, or now or today, and no frame that puts it in the past or
++/// the future. The typed `time` and `frame` say it, never the words.
++fn says_now(c: &Content) -> bool {
++    use lingua::mcl::Tense;
++    matches!(c.time, Time::None | Time::Now | Time::Today) && c.frame.as_ref().is_none_or(|f| matches!(f.tense, None | Some(Tense::Now)))
++}
++
+ /// Whether a line's thing is one of `concepts`.
+ fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
+     matches!(a, Arg::Thing { concept, .. } if concepts.contains(concept))
+@@ -573,5 +581,7 @@ impl PlayerFacts {
+ mod plans;
+ #[cfg(test)]
+ mod tests;
++#[cfg(test)]
++mod recall_tests;
+ 
+ pub use plans::{heard_plan, question_plan};
+diff --git a/crates/town/src/player_facts/plans.rs b/crates/town/src/player_facts/plans.rs
+index d1ab25ff..07f5eda0 100644
+--- a/crates/town/src/player_facts/plans.rs
++++ b/crates/town/src/player_facts/plans.rs
+@@ -3,21 +3,24 @@ use lingua::english::say::{Np, Say};
+ use lingua::english::{Act, Arg, Certainty, Concept, Det, Quality, SpeechPlan, Wh};
+ use lingua::mcl::Modality;
+ 
+-/// The noun group of a person the line is about.
+-fn who_np(who: &Arg) -> Np {
+-    match who {
++/// The noun group of a person the line is about; `None` when `who` names no one, since a clause about "someone" would
++/// assert a fact of nobody.
++fn who_np(who: &Arg) -> Option<Np> {
++    Some(match who {
+         Arg::Speaker => Np::Speaker,
+         Arg::Addressee => Np::Addressee,
+         Arg::Name(n) => Np::Name(n.clone()),
+         Arg::Thing { concept, det, referent } => Np::Det(*concept, *det, *referent),
+-        _ => Np::Unknown,
+-    }
++        _ => return None,
++    })
+ }
+ 
+ /// A fact as a clause about `who`: "you are a smith", "Ada needs work", "your home is Oakfield", said as
+ /// heard. `to_them` says the one spoken to is the one it is about. Made with `Say` (6L5: the line has its own message).
++/// `None` when the fact cannot be said as it was held: no one is named as its subject, or a kin fact names the person the
++/// speaker is kin to ("I am Mira's brother"), which "has a brother" would turn the other way round.
+ pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
+-    let who = who_np(who);
++    let who = who_np(who)?;
+     let said = |event: Concept| Say::new(Act::Assert, event).certainty(Certainty::Heard);
+     let s = match f.kind {
+         Kind::Name => said(Concept::Name).owner(who).thing(Np::Name(f.text.clone())),
+@@ -31,6 +34,7 @@ pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
+             Some(c) => Np::Bare(c),
+             None => Np::Name(f.text.clone()),
+         }),
++        Kind::Kin if !f.text.is_empty() => return None,
+         Kind::Kin => said(Concept::Have).agent(who).thing(Np::A(f.concept?)),
+         Kind::Friend => said(Concept::Know).agent(who).patient(Np::Name(f.text.clone())),
+         // As `age_plan` words the speaker's years: "has 47 years", with the number.
+diff --git a/crates/town/src/reply/accounting.rs b/crates/town/src/reply/accounting.rs
+index 5f03bbc3..4f4c438a 100644
+--- a/crates/town/src/reply/accounting.rs
++++ b/crates/town/src/reply/accounting.rs
+@@ -280,6 +280,13 @@ impl Arrival {
+     pub fn arrived(&self, id: PartId) -> bool {
+         self.whole.contains(&id)
+     }
++
++    /// What a talk that resumes still owes of `parts` (the parts this arrival was read from): the required parts that did
++    /// not arrive whole, in the order of the turn. A part that arrived whole is never owed again, whatever was cut after it,
++    /// and an optional part left unsaid is not owed at all.
++    pub fn outstanding(&self, parts: &[ReplyPart]) -> Vec<PartId> {
++        parts.iter().filter(|part| part.required() && !self.arrived(part.id)).map(|part| part.id).collect()
++    }
+ }
+ 
+ /// The delivery of `parts`, given what was worded: the index of each part in `parts` and whether it was worded whole. An index
+diff --git a/crates/town/src/reply/accounting_tests.rs b/crates/town/src/reply/accounting_tests.rs
+index da506530..ff86345e 100644
+--- a/crates/town/src/reply/accounting_tests.rs
++++ b/crates/town/src/reply/accounting_tests.rs
+@@ -208,3 +208,22 @@ fn what_was_worded_is_read_back_into_the_account_of_the_turn() {
+     let lost: Vec<u8> = said.partial.iter().chain(&said.unsaid).map(|part| part.sentence).collect();
+     assert_eq!(lost, [3]);
+ }
++
++#[test]
++fn a_talk_interrupted_after_the_stock_owes_only_the_price_and_never_the_stock_again() {
++    // "Do you have bread and how much is it?": the stock (sentence 0), then its price (sentence 1) with an optional extra.
++    let parts = vec![part_at(0, 0, Act::Assert, true), part_at(1, 0, Act::Assert, true), part_at(1, 1, Act::Offer, false)];
++    let cut_after_the_first = arrival(&parts, [(0, true)]);
++    assert_eq!(cut_after_the_first.outstanding(&parts), [id(1, 0)], "the price is owed, the stock is not, the extra never");
++    // The price said short is still owed; once it arrives whole nothing is.
++    let short = arrival(&parts, [(0, true), (1, false)]);
++    assert_eq!(short.outstanding(&parts), [id(1, 0)]);
++    let all = arrival(&parts, [(0, true), (1, true)]);
++    assert!(all.outstanding(&parts).is_empty());
++    // A part named twice counts once: the first mention, the whole one, settles it.
++    let twice = arrival(&parts, [(0, true), (0, false), (1, true)]);
++    assert!(twice.outstanding(&parts).is_empty() && twice.partial.is_empty(), "{twice:?}");
++    // Nothing said at all owes every required part, and the pending sentence is the first of them.
++    let silent = arrival(&parts, []);
++    assert_eq!((silent.outstanding(&parts), silent.pending), (vec![id(0, 0), id(1, 0)], Some(0)));
++}
+diff --git a/crates/town/src/player_facts/recall_tests.rs b/crates/town/src/player_facts/recall_tests.rs
+new file mode 100644
+index 00000000..5c88b049
+--- /dev/null
++++ b/crates/town/src/player_facts/recall_tests.rs
+@@ -0,0 +1,117 @@
++//! What a villager keeps of a visitor and says back (card F193-F195, S2 investigation 2): identity facts replace, durable
++//! facts stay, a former trade is no trade now, and a fact that cannot be said as it was held is not said. Typed values only;
++//! the clauses are built, not parsed, so that no reading of the parser stands between the test and the rule.
++
++use super::*;
++use lingua::english::{Content, Det, Frame, Utterance};
++use lingua::mcl::{Modality, Tense};
++
++fn reading(act: Act, content: Content) -> Reading {
++    Reading { utt: Utterance { act, content: Some(content), cue: None }, confidence: 90, certainty: lingua::english::Certainty::Sure }
++}
++
++/// "I am a smith", as the clause the reader gives, said at `time` and framed in `tense`.
++fn smith(time: Time, tense: Option<Tense>) -> Reading {
++    let mut c = Content::new(Concept::Be);
++    c.agent = Arg::Speaker;
++    c.thing = Arg::Thing { concept: Concept::Smith, det: Det::A, referent: None };
++    c.time = time;
++    c.frame = tense.map(|tense| Frame { tense: Some(tense), aspect: None, modality: Modality::None, act: None, message: None });
++    reading(Act::Assert, c)
++}
++
++fn trades(r: &Reading) -> Vec<Concept> {
++    read(r, None).into_iter().filter(|s| s.kind == Kind::Trade).filter_map(|s| s.concept).collect()
++}
++
++fn said(kind: Kind, concept: Option<Concept>, text: &str) -> Said {
++    Said { kind, pred: None, concept, text: text.to_string(), time: Time::None }
++}
++
++#[test]
++fn a_trade_said_as_now_is_a_trade_and_a_trade_said_as_past_is_not() {
++    for (name, r) in [("no time", smith(Time::None, None)), ("now", smith(Time::Now, None)), ("present frame", smith(Time::None, Some(Tense::Now)))] {
++        assert_eq!(trades(&r), [Concept::Smith], "{name}");
++    }
++    for (name, r) in [
++        ("earlier", smith(Time::Earlier, None)),
++        ("yesterday", smith(Time::Yesterday, None)),
++        ("past frame", smith(Time::None, Some(Tense::Past))),
++        ("future frame", smith(Time::None, Some(Tense::Future))),
++    ] {
++        assert!(trades(&r).is_empty(), "{name}: a former or a coming trade is no trade held now");
++    }
++}
++
++#[test]
++fn a_former_trade_leaves_the_trade_held_in_place() {
++    let (l, s) = (PersonId(1), PersonId(2));
++    let mut f = PlayerFacts::default();
++    let t0 = GameTime(GameTime::DAY * 3);
++    for said in read(&smith(Time::None, None), None) {
++        f.keep(l, s, said, 0, t0);
++    }
++    // "I used to be a baker": the reader says the past, so nothing is read and nothing replaces the smith.
++    let mut baker = smith(Time::Earlier, None);
++    if let Some(Arg::Thing { concept, .. }) = baker.utt.content.as_mut().map(|c| &mut c.thing) {
++        *concept = Concept::Baker;
++    }
++    let former = read(&baker, None);
++    assert!(former.is_empty(), "{former:?}");
++    for said in former {
++        f.keep(l, s, said, 0, t0.plus(600));
++    }
++    let held: Vec<Option<Concept>> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::Trade).map(|x| x.said.concept).collect();
++    assert_eq!(held, [Some(Concept::Smith)]);
++}
++
++#[test]
++fn a_new_name_replaces_the_old_and_the_durable_facts_stay_ten_minutes_later() {
++    let (l, s) = (PersonId(1), PersonId(2));
++    let mut f = PlayerFacts::default();
++    let t0 = GameTime(GameTime::DAY * 3);
++    let later = t0.plus(600);
++    f.keep(l, s, said(Kind::Name, None, "Ada"), 0, t0);
++    f.keep(l, s, said(Kind::Kin, Some(Concept::Brother), ""), 0, t0);
++    f.keep(l, s, said(Kind::Like, Some(Concept::Fish), "not"), 0, t0);
++    f.keep(l, s, said(Kind::Age, None, "30"), 0, t0);
++    f.keep(l, s, said(Kind::Name, None, "Bea"), 0, later);
++    f.keep(l, s, said(Kind::Age, None, "31"), 0, later);
++    let of_kind = |kind: Kind| f.of(l, s).iter().filter(|x| x.said.kind == kind).map(|x| x.said.text.clone()).collect::<Vec<_>>();
++    assert_eq!(of_kind(Kind::Name), ["Bea"], "the name is the one given last");
++    assert_eq!(of_kind(Kind::Age), ["31"], "an age is one fact, the latest");
++    // Ten minutes after the first line the older facts are still held, by what they say.
++    let held = f.held_at(l, s, later);
++    assert!(held.iter().any(|x| x.said.kind == Kind::Kin && x.said.concept == Some(Concept::Brother)), "the kin is durable");
++    assert!(held.iter().any(|x| x.said.kind == Kind::Like && x.said.text == "not"), "a dislike keeps its denial");
++    // The old name is remarked on at the line that replaced it, and at no other time.
++    assert_eq!(f.superseded_name(l, s, later), Some("Ada"));
++    assert_eq!(f.superseded_name(l, s, t0), None);
++    assert_eq!(f.superseded_name(l, s, later.plus(600)), None);
++    // Another listener holds nothing of this: facts are kept per listener.
++    assert!(f.of(PersonId(3), s).is_empty());
++}
++
++#[test]
++fn a_kin_fact_that_names_the_person_is_not_said_as_having_kin() {
++    // "I am Mira's brother" is held with Mira in its text. "You have a brother" would turn it round, so it is not said.
++    let named = said(Kind::Kin, Some(Concept::Brother), "Mira");
++    assert!(heard_plan(&named, &Arg::Name("Pawel".to_string()), false).is_none());
++    assert!(heard_plan(&named, &Arg::Addressee, true).is_none());
++    // "I have a brother" is said as that.
++    let plain = said(Kind::Kin, Some(Concept::Brother), "");
++    let plan = heard_plan(&plain, &Arg::Addressee, true).expect("a plain kin fact is said");
++    let c = plan.utt.content.expect("a clause");
++    assert_eq!((plan.utt.act, c.pred, c.agent), (Act::Assert, Concept::Have, Arg::Addressee));
++}
++
++#[test]
++fn a_fact_is_said_of_no_one_when_no_one_is_named() {
++    let trade = said(Kind::Trade, Some(Concept::Smith), "");
++    for who in [Arg::None, Arg::Unknown, Arg::Asked, Arg::Third(0)] {
++        assert!(heard_plan(&trade, &who, false).is_none(), "{who:?}");
++    }
++    for who in [Arg::Name("Pawel".to_string()), Arg::Addressee] {
++        assert!(heard_plan(&trade, &who, false).is_some(), "{who:?}");
++    }
++}

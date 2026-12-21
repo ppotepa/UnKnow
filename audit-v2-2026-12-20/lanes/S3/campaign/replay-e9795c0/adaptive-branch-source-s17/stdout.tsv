@@ -1,0 +1,632 @@
+hello	1
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Hela Drayham id 3 trade farmer age 47
+info	temperament: openness 39 discipline 30 sociability 69 warmth 55 neuroticism 43 (percent)
+info	character: curiosity 71, patience 45, risk 75, honesty 15, empathy 29, ambition 28, loyalty 58, suspicion 81, independence 28, gossip 89, need for control 1
+info	mood: anxiety 20 irritability 20 suspicion 21 (percent)
+info	home: Drayham house (Home); work: Brantley Farm (Farm)
+info	needs: hunger 17 (0 fed, 100 starving)
+info	carries: spade x1; coins 14
+info	relations: 10 people known: Elric Garrham (cooper) familiarity 18 liking 35 trust 45; Yomon Drayham (cook) familiarity 100 liking 17 trust 42; Rivin Drayham (carpenter) familiarity 46 liking 27 trust 60; Wivin Drayham (farmer) familiarity 100 liking 39 trust 25; Yota Sarnham (cooper) familiarity 16 liking 26 trust 53; Belin Marl (farmer) familiarity 91 liking -17 trust -10; Bed Yarrham (basketmaker) familiarity 30 liking -7 trust 5; Eldre Venn (carpenter) familiarity 16 liking 0 trust 3
+info	beliefs: 109 held, first 8: Frame { verb: Steal, agent: Person(PersonId(28)), patient: Person(PersonId(4)), thing: Coins(6), place: At(PlaceId(3)), time: Day(19), mode: Fact } at 68%; Frame { verb: Give, agent: Person(PersonId(19)), patient: Person(PersonId(3)), thing: Item(5), place: At(PlaceId(6)), time: Day(22), mode: Fact } at 100%; Frame { verb: BreakPromise, agent: Person(PersonId(24)), patient: Person(PersonId(25)), thing: None, place: At(PlaceId(21)), time: Day(38), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(19)), patient: Person(PersonId(3)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 68%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 90%
+info	places in town: Market Square (Square), The Well (Well), The Ember Cup (Tavern), Marl Goods (Store), Shrine of Thaa (Shrine), Corder Forge (Workshop), Paskley Joinery (Workshop), Garrham house (Home), Drayham house (Home), Sarnham house (Home), Marl house (Home), Neskley house (Home), Yarrham house (Home), Lorn house (Home), Fenner house (Home), Venn house (Home), Sarn house (Home), Tarnley house (Home), Fenn house (Home), Lornley house (Home), Nesker house (Home), Nesk Farm (Farm), Brantley Farm (Farm), Brantley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+info	standing by: Ris Fenn (host)
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	a03cdc61e3c16529
+why	town_hash	906871d59705d1d2
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Hela	I do not know.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	66
+status	focus	Thing
+done
+why	read	AskIf, confidence 92
+why	heard_text	Did anything happen in town today?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:now | n1 En D Town q:Plural | n2 En D Today | n3 Nx 0+0
+why	choice	direct, Ordinary, graph -, anchor None, attention 66, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:now | n1 En D Town q:Plural | n2 En D Today | n3 Nx 0+0
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	eb22e491fa251205
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	66
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:now | n1 En D Town q:Plural | n2 En D Today | n3 Nx 0+0
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	66
+status	focus	Thing
+done
+info	Did: DO V NAME
+info	anything: PRON
+info	happen: V
+info	in: PREP
+info	town: N
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:past | n1 En D Town | n2 En D Today | n3 En unknown
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	66
+status	focus	Thing
+done
+say	Hela	Sorry, what do you mean?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	56
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Were you there to see it?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 56, gap Some(Trouble { kind: Unexpected { span: (18, 21), expected: ["ADJ", "DET", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	77caecc70063ca75
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	56
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	56
+status	focus	Thing
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	to: PREP
+info	see: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	56
+status	focus	Thing
+done
+say	Hela	Say it another way?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What happened before that?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 50, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Say it another way?
+why	input_fingerprint	29b1a0d60d421c98
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Say it another way?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+info	What: WH NAME
+info	happened: V V
+info	before: PREP ADV
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+say	Ris	Today, you said?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	... ... today?
+why	reader	legacy
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Today, you said?
+why	input_fingerprint	f717d8490b7bb88e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	49
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.text	Today, you said?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+info	What: WH NAME
+info	happened: V V
+info	today: TIME N N ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:past | n1 En D Today | n2 En asked
+info	turn: daily-news Notice(Today) time=2..3
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+say	Hela	I see.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+why	read	Assert, confidence 60
+why	heard_text	Did you see it yourself?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice	direct, Ordinary, graph -, anchor Words, attention 52, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	9699134523bc8ccf
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	52
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	it: PRON
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+say	Hela	I see.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+why	read	Assert, confidence 60
+why	heard_text	Was that your own account?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	choice	direct, Ordinary, graph -, anchor None, attention 50, gap Some(Trouble { kind: Unexpected { span: (14, 17), expected: ["ADJ", "N"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	52cc621e6a96f947
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	your: POSS
+info	own: V
+info	account: 
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	50
+status	focus	Thing
+done
+say	Hela	Sorry, what do you mean?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	42
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What do you know for sure?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	600727146549fc29
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	42
+status	focus	Thing
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	know: V
+info	for: PREP
+info	sure: ADJ
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	42
+status	focus	Thing
+done
+say	Hela	You are very welcome.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	35
+status	focus	Thing
+done
+why	read	Thank, confidence 80
+why	heard_text	Thanks.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor Words, attention 35, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	cb602ef987100b8d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Thing
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	35
+status	focus	Thing
+done
+info	Thanks: V N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..1
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	35
+status	focus	Thing
+done
+why	tick	5220018
+why	world_hash	a03cdc61e3c16529
+why	town_hash	46ac0a476215a67b
+status	seed	17
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Hela Drayham, farmer
+status	thread	open
+status	listening	35
+status	focus	Thing
+done

@@ -1,0 +1,312 @@
+diff -ru F:/ukfix/pristine/crates/app-headless/src/chatlab/command.rs F:/ukfix/H6/crates/app-headless/src/chatlab/command.rs
+--- F:/ukfix/pristine/crates/app-headless/src/chatlab/command.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukfix/H6/crates/app-headless/src/chatlab/command.rs	2026-12-20 12:10:57.304120800 +0100
+@@ -59,6 +59,12 @@
+     Expect(String),
+     /// The row of the last line said; with `head`, the names of the columns first.
+     Row { head: bool },
++    /// The people the last line reached, and how.
++    Heard,
++    /// `/trouble boar`: the boar trouble. The town does not expose a way to raise it, so the lab says so.
++    Trouble(String),
++    /// `/request kill-boar RESIDENT`: a request to kill the boar. The town does not expose a way to post it, so the lab says so.
++    Request(String),
+     Lang(String),
+ }
+ 
+@@ -68,7 +74,7 @@
+     Live,
+     /// Changes how the town is born; a rebuild: Seed, Profile, Time, Place, Cast, Add, Remove, Trait, Leader, Switch.
+     Scene,
+-    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Digest, Help, Settings, Choices, Parse, Expect, Row.
++    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Digest, Help, Settings, Choices, Parse, Expect, Row, Heard, Trouble, Request.
+     Look,
+     /// Works on the session itself: Undo, Reset, MemDir, Save, Load, Export, Compare, Lang.
+     Session,
+@@ -112,7 +118,10 @@
+             | Command::Choices(_)
+             | Command::Parse(_)
+             | Command::Expect(_)
+-            | Command::Row { .. } => Class::Look,
++            | Command::Row { .. }
++            | Command::Heard
++            | Command::Trouble(_)
++            | Command::Request(_) => Class::Look,
+             Command::Undo
+             | Command::Reset
+             | Command::MemDir(_)
+@@ -268,6 +277,22 @@
+                 _ => return Err(usage("row", "write nothing or head")),
+             },
+         },
++        "heard" => bare("heard", rest, Command::Heard)?,
++        "trouble" => {
++            let what = required("trouble", rest)?;
++            if what != "boar" {
++                return Err(usage("trouble", "only the boar is known"));
++            }
++            Command::Trouble(what)
++        }
++        "request" => {
++            let text = required("request", rest)?;
++            let words: Vec<&str> = text.split_whitespace().collect();
++            if words.len() != 2 || words[0] != "kill-boar" {
++                return Err(usage("request", "write kill-boar and the resident's name"));
++            }
++            Command::Request(text)
++        }
+         "lang" => Command::Lang(required("lang", rest)?),
+         _ => return Err(format!("unknown command /{word}; try /help")),
+     };
+@@ -305,6 +330,9 @@
+     ("/parse", "TEXT", "how the chart reads TEXT: classes, construction, verdict, message; changes nothing"),
+     ("/expect", "TEXT", "the classes that may follow TEXT; changes nothing"),
+     ("/row", "[head]", "the row of the last line said, tab separated (head: the names of the columns first); changes nothing"),
++    ("/heard", "", "the people the last line reached, and how; changes nothing"),
++    ("/trouble", "boar", "the boar trouble; the town does not expose it yet, so this says so and changes nothing"),
++    ("/request", "kill-boar RESIDENT", "a request to kill the boar; the town does not expose it yet, so this says so and changes nothing"),
+     ("/lang", "DIR", "reads DIR/grammar.txt as the grammar from now on"),
+     ("/memdir", "DIR", "writes the memory of each person with records to DIR/ID-NAME.mem, and the rows of the lines said to DIR/rows.tsv, after every line"),
+     ("/focus", "", "looks; changes nothing"),
+@@ -491,6 +519,9 @@
+         assert_eq!(cmd("/expect Where is the"), Command::Expect("Where is the".into()));
+         assert_eq!(cmd("/row"), Command::Row { head: false });
+         assert_eq!(cmd("/row head"), Command::Row { head: true });
++        assert_eq!(cmd("/heard"), Command::Heard);
++        assert_eq!(cmd("/trouble boar"), Command::Trouble("boar".into()));
++        assert_eq!(cmd("/request kill-boar Anna"), Command::Request("kill-boar Anna".into()));
+         assert_eq!(cmd("/lang languages/en"), Command::Lang("languages/en".into()));
+     }
+ 
+@@ -514,7 +545,8 @@
+             "/cast", "/add", "/add smith at", "/remove", "/trait", "/mood", "/hunger", "/hunger 101", "/knows",
+             "/knows \"\"", "/leader", "/leader kind", "/switch", "/switch overhear", "/switch overhear maybe",
+             "/who extra", "/memdir", "/mem a b", "/compare", "/choices", "/save", "/load", "/export", "/parse",
+-            "/expect", "/lang", "/row x", "/row head now",
++            "/expect", "/lang", "/row x", "/row head now", "/heard now", "/trouble", "/trouble wolf", "/request",
++            "/request kill-boar",
+         ];
+         for line in lines {
+             let e = parse(line).unwrap_err();
+@@ -547,6 +579,8 @@
+         assert_eq!(Command::Parse("x".into()).class(), Class::Look);
+         assert_eq!(Command::Expect("x".into()).class(), Class::Look);
+         assert_eq!(Command::Row { head: true }.class(), Class::Look);
++        assert_eq!(Command::Heard.class(), Class::Look);
++        assert_eq!(Command::Trouble("boar".into()).class(), Class::Look);
+         assert_eq!(Command::Lang("x".into()).class(), Class::Session);
+     }
+ 
+@@ -582,6 +616,9 @@
+             "/parse" => "/parse Where is",
+             "/expect" => "/expect Where",
+             "/row" => "/row head",
++            "/heard" => "/heard",
++            "/trouble" => "/trouble boar",
++            "/request" => "/request kill-boar Anna",
+             "/lang" => "/lang languages/en",
+             "/memdir" => "/memdir out",
+             "/focus" => "/focus",
+diff -ru F:/ukfix/pristine/crates/app-headless/src/chatlab/inspect.rs F:/ukfix/H6/crates/app-headless/src/chatlab/inspect.rs
+--- F:/ukfix/pristine/crates/app-headless/src/chatlab/inspect.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukfix/H6/crates/app-headless/src/chatlab/inspect.rs	2026-12-20 12:11:03.987931100 +0100
+@@ -3,8 +3,10 @@
+ 
+ use lingua::english::graph::verdict::{question, Slip, SlipKind, Verdict};
+ use lingua::english::graph::{self, View};
++use kernel::PersonId;
+ use lingua::english::LanguageContext;
+ use town::features::Organic;
++use town::speech::Reach;
+ use world::{Gist, Moment, Site, Stance, Stuff, Who};
+ 
+ use super::command::{Command, Leader, HELP};
+@@ -24,6 +26,18 @@
+                 Some(keys) => out.extend(keys.iter().map(|(key, value)| Event::Why { key: key.clone(), value: value.clone() })),
+                 None => out.push(Event::Err("nothing said yet".into())),
+             },
++            Command::Heard => match &self.last_heard {
++                Some(heard) => self.heard_lines(heard, out),
++                None => out.push(Event::Err("nothing said yet".into())),
++            },
++            // The town does not expose a way to raise the boar trouble or to post the request (the functions named
++            // here would have to be public), so the lab says so and changes nothing.
++            Command::Trouble(_) => out.push(Event::Info(
++                "trouble boar: not exposed by town; Sim::trouble_day (crates/sim/src/lib.rs) is private and no public function raises the boar trouble (it would have to be public)".into(),
++            )),
++            Command::Request(_) => out.push(Event::Info(
++                "request kill-boar: not exposed by town; Life::post_request (crates/town/src/request.rs) is pub(crate) (it would have to be public)".into(),
++            )),
+             Command::Memory => self.memory_lines(out),
+             Command::Mem(who) => self.mem_lines(who.as_deref(), out),
+             Command::Focus => self.focus_lines(out),
+@@ -73,6 +87,19 @@
+         }
+     }
+ 
++    /// `/heard`: the people the last line reached, one line each with how they reached them (the town's route chose them).
++    fn heard_lines(&self, heard: &[(PersonId, Reach)], out: &mut Vec<Event>) {
++        if heard.is_empty() {
++            out.push(Event::Info("heard: nobody".into()));
++            return;
++        }
++        let people = &self.town.sim.world().people;
++        for (who, reach) in heard {
++            let name = first_name(&people[who.index()].name);
++            out.push(Event::Info(format!("heard {name} {}", format!("{reach:?}").to_lowercase())));
++        }
++    }
++
+     /// What the resident holds: the claim, how sure they are, and who told it. At most thirty.
+     fn memory_lines(&self, out: &mut Vec<Event>) {
+         let people = &self.town.sim.world().people;
+@@ -521,6 +548,7 @@
+             "turns", "families", "earlier", "unknown", "verdict", "kept", "reply", "decision_meaning", "worded_text", "input_fingerprint", "deeds", "open_question",
+             "delivered_parts", "change", "counterpart", "obligations", "thread", "listening", "focus",
+             "stage.read", "stage.construction", "stage.message", "stage.intention", "stage.dialogue", "stage.source", "stage.plan", "stage.text",
++            "chosen_moves", "limit",
+         ]);
+         for line in ["/focus", "/memory", "/who"] {
+             let events = s.apply(line);
+diff -ru F:/ukfix/pristine/crates/app-headless/src/chatlab/session.rs F:/ukfix/H6/crates/app-headless/src/chatlab/session.rs
+--- F:/ukfix/pristine/crates/app-headless/src/chatlab/session.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukfix/H6/crates/app-headless/src/chatlab/session.rs	2026-12-20 12:11:09.939621400 +0100
+@@ -379,6 +379,24 @@
+     [c.loans, c.loans_returned, c.loans_overdue, c.promises, c.promises_kept, c.promises_broken]
+ }
+ 
++/// The limit the reader of turns stopped at for `text` heard with `cx`, as `/why` names it: `turns` or `moves` when it
++/// stopped at `MAX_TURNS` or `MAX_MOVES` (its truncated mark; the reader's word budget sets the same mark, so `moves`
++/// can also mean a line too long to read), `unsupported` when the analysis marks a span it does not support, `none`
++/// otherwise. The line is read again with the port the town reads with, for a listener with no records (the town's
++/// own call: `read_listener` with `Context::default()`).
++fn limit_of(text: &str, cx: &lingua::english::LanguageContext) -> &'static str {
++    use lingua::plan::LanguagePort as _;
++    let (read, analysis) = lingua::english::port::English::without_settings()
++        .read_listener(text, &lingua::mcl::Context::default(), cx);
++    if read.truncated {
++        if read.turns.len() >= lingua::plan::turn::MAX_TURNS { "turns" } else { "moves" }
++    } else if analysis.unsupported.is_some() {
++        "unsupported"
++    } else {
++        "none"
++    }
++}
++
+ pub struct Session {
+     /// What the session was made from; the scene is this with the scene lines of the log folded in.
+     pub(crate) base: Scene,
+@@ -395,6 +413,8 @@
+     pending: Vec<Event>,
+     /// `/why`: what the last line said did, as key and value, taken when that line was said.
+     pub(crate) why: Option<Vec<(String, String)>>,
++    /// `/heard`: the people the last line reached and how (the town's deliveries of that line, without those out of range); None before any line.
++    pub(crate) last_heard: Option<Vec<(PersonId, Reach)>>,
+     /// The MCL of the latest reply to the line being said (set while its reply is heard).
+     reply_mcl: Option<lingua::mcl::Message>,
+     worded: Vec<(u64, String, lingua::mcl::Message)>,
+@@ -456,6 +476,7 @@
+             by,
+             pending: notes.into_iter().map(Event::Info).collect(),
+             why: None,
++            last_heard: None,
+             reply_mcl: None,
+             worded: Vec::new(),
+             reply_parts: Vec::new(),
+@@ -881,10 +902,11 @@
+         self.town.life.take_deed_trace();
+         let id = self.town.life.next_line_id();
+         let u = Utter { id, speaker, from, text: text.to_string(), volume, to: Some(to) };
+-        {
++        let deliveries = {
+             let mut cx = Ctx { sim: &mut self.town.sim, soc: &mut self.town.soc, board: &mut self.town.board };
+-            self.town.life.say(u, &mut cx);
+-        }
++            self.town.life.say(u, &mut cx)
++        };
++        self.last_heard = Some(deliveries.iter().filter(|d| d.reach != Reach::OutOfRange).map(|d| (d.listener, d.reach)).collect());
+         let traces = self.town.life.take_lab();
+         let trace = traces.iter().find(|r| r.listener == target && r.line == id);
+         let view = trace.map(|r| play::read_view(&r.analysis, &r.text));
+@@ -958,6 +980,10 @@
+             reply: reply.clone(), delivered, deeds,
+             visitor, counterparty, obligations: obligation_delta, row,
+         });
++        let chosen_moves = trace.and_then(|r| r.observed.as_ref()).map_or_else(|| "none".to_string(), |o| {
++            if o.moves.is_empty() { "none".to_string() } else { o.moves.join(" || ") }
++        });
++        let limit = trace.map_or("none", |r| limit_of(&r.text, &r.cx));
+         self.why = Some(vec![
+             ("read".into(), read),
+             ("heard_text".into(), trace.map_or_else(|| "unobserved".into(), |r| r.text.clone())),
+@@ -1007,6 +1033,11 @@
+         if let (Some(why), Some(stages)) = (self.why.as_mut(), stages) {
+             why.extend(stages.stages.into_iter().map(|(name, value)| (format!("stage.{name}"), value)));
+         }
++        // The last two keys, after the stage keys: every move of the chosen turn plan, and the limit the reader stopped at.
++        if let Some(why) = self.why.as_mut() {
++            why.push(("chosen_moves".into(), chosen_moves));
++            why.push(("limit".into(), limit.to_string()));
++        }
+         (answered, kept)
+     }
+ 
+@@ -1354,4 +1385,58 @@
+         assert!(s.apply("/reset").contains(&Event::Info("reset".into())));
+         assert_eq!(s.status(), fresh);
+     }
++
++    /// The value of the `/why` key `key` among `events`, if the look gave it.
++    fn why_value(events: &[Event], key: &str) -> Option<String> {
++        events.iter().find_map(|e| match e {
++            Event::Why { key: k, value } if k.as_str() == key => Some(value.clone()),
++            _ => None,
++        })
++    }
++
++    #[test]
++    fn why_lists_every_move_of_a_two_move_line() {
++        // Lingua's test `theft_negation_and_reporting_keep_order_scope_and_steal_identity` reads this line as two moves with
++        // the full vocabulary. Whether the town's listener reads it the same way is not checked here: no run this round.
++        let mut s = Session::new(Scene::default()).unwrap();
++        s.apply("He took it, but he didn't steal it.");
++        let why = s.apply("/why");
++        let moves = why_value(&why, "chosen_moves").expect("a chosen_moves key");
++        assert_eq!(moves.split(" || ").count(), 2, "{moves}");
++        assert!(why_value(&why, "chosen").is_some(), "chosen is kept");
++    }
++
++    #[test]
++    fn why_says_no_limit_for_a_short_line() {
++        let mut s = Session::new(Scene::default()).unwrap();
++        s.apply("Hello.");
++        let why = s.apply("/why");
++        assert_eq!(why_value(&why, "limit").as_deref(), Some("none"));
++    }
++
++    #[test]
++    fn heard_lists_the_listeners_or_says_it_cannot() {
++        let mut s = Session::new(Scene::default()).unwrap();
++        assert!(s.apply("/heard").iter().any(is_err), "nothing said yet is an error");
++        s.apply("Hello.");
++        let events = s.apply("/heard");
++        assert!(!events.iter().any(is_err), "{events:?}");
++        let lines: Vec<String> = events.iter().filter_map(|e| match e {
++            Event::Info(t) => Some(t.clone()),
++            _ => None,
++        }).collect();
++        assert!(!lines.is_empty(), "{events:?}");
++        assert!(lines.iter().all(|t| t.starts_with("heard ")) || lines == ["heard: nobody"], "{lines:?}");
++    }
++
++    #[test]
++    fn trouble_and_request_say_that_the_town_does_not_expose_them() {
++        let mut s = Session::new(Scene::default()).unwrap();
++        for line in ["/trouble boar", "/request kill-boar Anna"] {
++            let events = s.apply(line);
++            assert!(events.iter().any(|e| matches!(e, Event::Info(t) if t.contains("not exposed by town"))), "{line}: {events:?}");
++        }
++        assert!(s.apply("/trouble wolf").iter().any(is_err));
++        assert!(s.apply("/request kill-boar").iter().any(is_err));
++    }
+ }

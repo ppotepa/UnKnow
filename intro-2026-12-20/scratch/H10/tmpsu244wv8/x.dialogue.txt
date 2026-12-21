@@ -1,0 +1,9 @@
+== intro-b (intro) with Ilka Marr (keeper)
+You: Hello.
+Ilka: Hello.
+You: My name is Anna.
+Ilka: Nice to meet you, Anna.
+  [basis told]
+You: What is my name?
+Ilka: Your name is Anna.
+  [basis mem]

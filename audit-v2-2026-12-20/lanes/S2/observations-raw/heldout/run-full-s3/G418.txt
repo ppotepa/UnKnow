@@ -1,0 +1,58 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Yesterday, Bran did not build a wall at the shop.
+  (info) Yesterday: TIME N N ADV
+  (info) Bran: NAME
+  (info) did: DO V
+  (info) not: NOT
+  (info) build: V
+  (info) a: DET
+  (info) wall: N
+  (info) at: PREP
+  (info) the: DET
+  (info) shop: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Yesterday, Bran did not build a wall at the shop.
+Rivin: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Yesterday, Bran did not build a wall at the shop.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En name:0 | n2 En D Wall | n3 En D Shop given | n4 En D Yesterday | names Bran
+  choice: direct, Ordinary, graph -, anchor None, attention 47, gap Some(Trouble { kind: Unexpected { span: (20, 23), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En name:0 | n2 En D Wall | n3 En D Shop given | n4 En D Yesterday | names Bran
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En name:0 | n2 En D Wall | n3 En D Shop given | n4 En D Yesterday | names Bran
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 8f49fa3291032f88
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: Build
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En name:0 | n2 En D Wall | n3 En D Shop given | n4 En D Yesterday | names Bran
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

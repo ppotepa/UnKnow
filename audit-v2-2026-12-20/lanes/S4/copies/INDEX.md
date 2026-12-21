@@ -1,0 +1,3 @@
+- s4-a1-prefix-checker.patch: adds scripts/check-talk-prefix.py = git show b27b5ba^:scripts/check-talk.py (sha256 57de191a...); used only by tools/probe8_prefix.py and mutate_trace.py. Nothing else in the copy changed (diff -rq after moving head.json out).
+- (2026-12-20 10:3x) copy reset to pristine for the L5 reproduction: the only difference was scripts/check-talk-prefix.py (removed; the patch above is superseded; tools/probe8_prefix.py and mutate_trace.py need it back if rerun).
+- s4-ext3b-legend-cut.patch: ext3 plus world/packs/ext3/game.txt 'legend Cut = cut_cloth'; build FAILS (game.txt:1 'legend Cut' written twice; first on core game.txt:329). Reverted, digest c4ec30862ba436f0/abfae08a6b5b6ee0 equal to pristine debug.

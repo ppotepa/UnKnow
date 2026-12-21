@@ -1,0 +1,12 @@
+> Would you pay me back if I lent you coins?
+  reply: I see.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:debt
+> Can I still have some?
+  reply: Which one?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+> Five coins, for the flour.
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Flour given | n3 Nu 5c

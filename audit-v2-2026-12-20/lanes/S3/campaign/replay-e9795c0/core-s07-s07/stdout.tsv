@@ -1,0 +1,633 @@
+hello	1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Fana Dray id 1 trade host age 41
+info	temperament: openness 66 discipline 48 sociability 55 warmth 58 neuroticism 60 (percent)
+info	character: curiosity 65, patience 52, risk 74, honesty 24, empathy 21, ambition 62, loyalty 43, suspicion 83, independence 50, gossip 22, need for control 49
+info	mood: anxiety 20 irritability 22 suspicion 37 (percent)
+info	home: Dray house (Home); work: The Mossy Plow (Tavern)
+info	needs: hunger 16 (0 fed, 100 starving)
+info	carries: nothing; coins 23
+info	relations: 15 people known: Hera Jorlley (smith) familiarity 58 liking 20 trust 35; Vana Dray (farmer) familiarity 95 liking 82 trust 76; Dad Woldham (warden) familiarity 52 liking 14 trust 35; Kadre Woldham (keeper) familiarity 30 liking 13 trust 36; Ildre Woldham (farmer) familiarity 33 liking -1 trust 6; Pavin Woldham (smith) familiarity 38 liking 5 trust 4; Ellin Vennley (farmer) familiarity 32 liking 11 trust 30; Almon Vennley (farmer) familiarity 12 liking -2 trust -4
+info	beliefs: 198 held, first 8: Frame { verb: Steal, agent: Person(PersonId(1)), patient: Person(PersonId(21)), thing: Coins(10), place: At(PlaceId(2)), time: Day(3), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Item(8), place: At(PlaceId(2)), time: Day(11), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(1)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(2)), time: Day(0), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(6)), patient: Person(PersonId(1)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(21)), patient: Person(PersonId(1)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(26)), patient: Person(PersonId(1)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(1)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 74%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Plow (Tavern), Lorn Goods (Store), Shrine of Aelur (Shrine), Venn Forge (Workshop), Woldley Joinery (Workshop), Jorlley house (Home), Dray house (Home), Woldham house (Home), Vennley house (Home), Nesk house (Home), Yarr house (Home), Tarn house (Home), Cord house (Home), Tarnley house (Home), Jorl house (Home), Drayham house (Home), Pasker house (Home), Tarnham house (Home), Wold house (Home), Sarnham Farm (Farm), Venn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	bcb4ab16e088053f
+why	town_hash	5af3da884d1f5b0e
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Fana	The Mossy Plow is right here.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	61
+status	focus	Inn
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is there an inn nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	choice	construction, Route { destination: Inn, query: Near }, graph near-place, anchor None, attention 61, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	choice_schema	1
+why	turn_graph	near-place
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	The Mossy Plow is right here.
+why	input_fingerprint	960a28d51debf924
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	61
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	near-place
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Near }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The Mossy Plow is right here.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	61
+status	focus	Inn
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	an: DET
+info	inn: N
+info	nearby: ADV
+info	?: END
+info	construction: is-there
+info	verdict: correct
+info	message: none
+info	turn: near-place Route { query: Near, destination: Some(Inn) } destination=2..4 place=3..4 distance=4..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	61
+status	focus	Inn
+done
+say	Fana	You can sleep at The Mossy Plow.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	50
+status	focus	Place(The Mossy Plow)
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where can I sleep?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Inn, query: Near, id: Some(2) }, attention 50, gap None, prior question Some(1262551415302183754), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Mossy Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Mossy Plow
+why	worded_text	You can sleep at The Mossy Plow.
+why	input_fingerprint	2030711730be05f8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Mossy Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	Place(The Mossy Plow)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Mossy Plow.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	50
+status	focus	Place(The Mossy Plow)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	sleep: V
+info	?: END
+info	construction: modal-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	50
+status	focus	Place(The Mossy Plow)
+done
+say	Fana	You can sleep at The Mossy Plow tonight.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	44
+status	focus	Place(The Mossy Plow)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	A bed tonight?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	choice	construction, Ordinary, graph room, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	choice_schema	1
+why	turn_graph	room
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Mossy Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Mossy Plow
+why	worded_text	You can sleep at The Mossy Plow tonight.
+why	input_fingerprint	e92a9cf7872826b2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Mossy Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Place(The Mossy Plow)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	room
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Mossy Plow tonight.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	44
+status	focus	Place(The Mossy Plow)
+done
+info	A: DET
+info	bed: N V
+info	tonight: TIME
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: room SleepTonight facility=1..2 time=2..3
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	44
+status	focus	Place(The Mossy Plow)
+done
+say	Fana	You can eat at The Mossy Plow.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	45
+status	focus	Place(The Mossy Plow)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where can I eat?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	choice	construction, Ordinary, graph meal-place, anchor None, attention 45, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	meal-place
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Mossy Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Mossy Plow
+why	worded_text	You can eat at The Mossy Plow.
+why	input_fingerprint	c6d2ea7f836365e2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Mossy Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Place(The Mossy Plow)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat at The Mossy Plow.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	45
+status	focus	Place(The Mossy Plow)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	eat: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: meal-place Meal(None) place=0..1 visitor=1..3
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	45
+status	focus	Place(The Mossy Plow)
+done
+say	Fana	You can eat a meal at The Mossy Plow.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	49
+status	focus	Meal
+done
+why	read	AskIf, confidence 80
+why	heard_text	Food at the inn?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	choice	construction, Ordinary, graph meal-at, anchor None, attention 49, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	choice_schema	1
+why	turn_graph	meal-at
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Mossy Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Mossy Plow
+why	worded_text	You can eat a meal at The Mossy Plow.
+why	input_fingerprint	d93edf37c80838f2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Mossy Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	49
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-at
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat a meal at The Mossy Plow.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	49
+status	focus	Meal
+done
+info	Food: N N
+info	at: PREP
+info	the: DET
+info	inn: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: meal-at Meal(Some(Inn)) theme=0..1 site=2..4 place=3..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	49
+status	focus	Meal
+done
+say	Fana	You are very welcome.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	38
+status	focus	Meal
+done
+why	read	Thank, confidence 92
+why	heard_text	Thanks for your time.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor None, attention 38, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	f006cf1c1040a213
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	38
+status	focus	Meal
+done
+info	Thanks: V N
+info	for: PREP
+info	your: POSS
+info	time: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=1..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	open
+status	listening	38
+status	focus	Meal
+done
+say	Fana	I don't have beds.
+say	Fana	I should get back to work.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(HowMuch), confidence 92
+why	heard_text	How much would a bed cost?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 35, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	worded_text	I don't have beds.
+why	input_fingerprint	c2598aa4f83fcfbb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have beds.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	How: WH NAME
+info	much: QUANT
+info	would: MOD
+info	a: DET
+info	bed: N V
+info	cost: V V V
+info	?: END
+info	construction: how-many-do
+info	verdict: correct
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 56
+why	heard_text	Is food available at the same place?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	families	unobserved
+why	earlier	none
+why	unknown	available, same
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	6bd921a0cdc685aa
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	food: N N
+info	available: 
+info	at: PREP
+info	the: DET
+info	same: ADJ
+info	place: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220015
+why	world_hash	bcb4ab16e088053f
+why	town_hash	1ca853c5005219cd
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Fana Dray, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

@@ -1,0 +1,432 @@
+diff --git a/crates/town/src/answers/requests.rs b/crates/town/src/answers/requests.rs
+index 4221c2af..19ffbf34 100644
+--- a/crates/town/src/answers/requests.rs
++++ b/crates/town/src/answers/requests.rs
+@@ -59,7 +59,7 @@ fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
+ }
+ 
+ pub fn want(act: Act, c: &Content) -> Option<Req> {
+-    if act != Act::Request || c.neg {
++    if act != Act::Request || c.neg || stance(act, c) == Some(Stance::Report) {
+         return None;
+     }
+     let me_asked = c.agent == Arg::Addressee;
+@@ -84,6 +84,47 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
+     c.is_some_and(|c| want(act, c).is_some())
+ }
+ 
++/// How a line that sounds like a request for goods is meant, read from the typed reading (the act, the roles, the
++/// reported source, the link and the modality of the frame), never from its words.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Stance {
++    /// Asked of the listener, the one it is for said: "Bring me bread.", "Could you bring me bread?" (the polite
++    /// form asks the same).
++    Ask,
++    /// Asked of the listener, but for whom is not said: "Could you bring bread?" Nothing is done before that is asked.
++    Open,
++    /// Whether the listener is able to: a question, which settles nothing and moves nothing.
++    Ability,
++    /// Said of what another asked: "He asked if you could bring bread." It asks nothing of the listener.
++    Report,
++}
++
++/// The stance of a line about bringing or giving goods; none for any other line.
++pub fn stance(act: Act, c: &Content) -> Option<Stance> {
++    use lingua::mcl::{Modality, Op};
++    if !matches!(c.pred, Concept::Bring | Concept::Give) {
++        return None;
++    }
++    let reported = c.source != Arg::None
++        || c.link.as_ref().is_some_and(|l| matches!(l.op, Op::Says | Op::AsksWhether | Op::AsksFor(_)));
++    if reported {
++        return Some(Stance::Report);
++    }
++    if c.agent != Arg::Addressee || c.neg {
++        return None;
++    }
++    let able = c.frame.as_ref().is_some_and(|f| matches!(f.modality, Modality::Can | Modality::May));
++    match act {
++        Act::Request if c.patient == Arg::Speaker => Some(Stance::Ask),
++        Act::Request if c.patient == Arg::None => Some(Stance::Open),
++        Act::AskIf if able => Some(Stance::Ability),
++        _ => None,
++    }
++}
++
++/// Familiarity below which the asker is a stranger to the one asked.
++const STRANGER_BELOW: i32 = 15;
++
+ /// What can stand in the way of a request; each holds or not from the facts of the one asked.
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ pub enum Cause {
+@@ -114,6 +155,12 @@ pub fn causes(req: Req) -> &'static [Cause] {
+     }
+ }
+ 
++/// Whether a cause may be told to this asker: what is private to the body or the purse is told to one they know, and
++/// not to a stranger, who is given a reason of the hour, the work or the acquaintance instead, or none.
++pub(crate) fn disclosable(cause: Cause, me: &Me) -> bool {
++    !matches!(cause, Cause::Hungry | Cause::NeedsCoins) || me.familiarity >= STRANGER_BELOW
++}
++
+ /// The clause that says why, when the cause holds for `me` (`work` is the name of their place of work).
+ pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
+     let said = |pred: Concept| Say::new(Act::Assert, pred).agent(Np::Speaker);
+@@ -127,7 +174,7 @@ pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
+             world::Activity::Meal => Some(said(Concept::Want).thing(Np::Bare(Concept::Eat))),
+             _ => None,
+         },
+-        Cause::Stranger if me.familiarity < 15 => Some(said(Concept::Know).patient(Np::Addressee).no()),
++        Cause::Stranger if me.familiarity < STRANGER_BELOW => Some(said(Concept::Know).patient(Np::Addressee).no()),
+         Cause::NeedsCoins => Some(said(Concept::Need).thing(Np::Bare(Concept::Coin))),
+         Cause::Duty if !work.is_empty() => Some(said(Concept::WorkV).place(Np::Name(work.to_string()))),
+         _ => None,
+@@ -139,7 +186,17 @@ fn refusal(a: &Ask, req: Req, pred: Concept, me: &Me) -> Option<SpeechPlan> {
+     let world = a.g.sim.world();
+     let work = world.people.get(a.me.index()).map(|p| world.place(p.work).name.clone()).unwrap_or_default();
+     // Of the causes that hold, the strongest, or the next one by a seeded draw: a person has several reasons at once.
+-    let holding: Vec<Say> = causes(req).iter().filter_map(|c| because(*c, me, &work)).collect();
++    let holds: Vec<Cause> = causes(req).iter().copied().filter(|c| because(*c, me, &work).is_some()).collect();
++    let holding: Vec<Say> = holds.iter().filter(|c| disclosable(**c, me)).filter_map(|c| because(*c, me, &work)).collect();
++    // A cause that holds and may not be told (the body or the purse, to a stranger) still stands in the way: the refusal
++    // is made and gives the reason that is true of the same asker and may be told, that they are not known.
++    if holding.is_empty() && !holds.is_empty() {
++        let said = Say::new(Act::Refuse, pred).agent(Np::Speaker).register(a.reg);
++        return Some(match because(Cause::Stranger, me, &work) {
++            Some(why) => said.because(why).said(),
++            None => said.said(),
++        });
++    }
+     let pick = super::me::draw(a.g, a.me, a.asker, a.now, 4, holding.len().min(2));
+     let why = holding.into_iter().nth(pick)?;
+     Some(Say::new(Act::Refuse, pred).agent(Np::Speaker).because(why).register(a.reg).said())
+@@ -154,8 +211,19 @@ pub fn generic_refusal(a: &Ask, c: &Content) -> Option<SpeechPlan> {
+         return None;
+     }
+     let me = Me::of(a.me, a.asker, a.now, a.g)?;
+-    let why = [Cause::Late, Cause::Hungry].iter().find_map(|k| because(*k, &me, ""))?;
+-    Some(Say::new(Act::Refuse, c.pred).agent(Np::Speaker).because(why).register(a.reg).said())
++    let holds: Vec<Cause> = [Cause::Late, Cause::Hungry].into_iter().filter(|k| because(*k, &me, "").is_some()).collect();
++    match holds.iter().find(|k| disclosable(**k, &me)).and_then(|k| because(*k, &me, "")) {
++        Some(why) => Some(Say::new(Act::Refuse, c.pred).agent(Np::Speaker).because(why).register(a.reg).said()),
++        // A cause that may not be told to this asker: refused, with the reason that may be told (they are not known).
++        None if !holds.is_empty() => {
++            let said = Say::new(Act::Refuse, c.pred).agent(Np::Speaker).register(a.reg);
++            Some(match because(Cause::Stranger, &me, "") {
++                Some(why) => said.because(why).said(),
++                None => said.said(),
++            })
++        }
++        None => None,
++    }
+ }
+ 
+ /// The reason of a refusal this file made, as a message (docs/lingua.md 22.16): the cause the plan carries, or, for a
+diff --git a/crates/town/src/reply/respond/dealing.rs b/crates/town/src/reply/respond/dealing.rs
+index 9150e085..d716e231 100644
+--- a/crates/town/src/reply/respond/dealing.rs
++++ b/crates/town/src/reply/respond/dealing.rs
+@@ -112,7 +112,11 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
+     let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+     let ctx = &mut *a.ctx;
+     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
+-    buy(me, asker, None, ctx, g, reg, slow, tr.stock()).inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
++    // A bare "yes" to the listener's own question about the talk ("Pardon?", "Which item?", the repair of a line) answers
++    // that question, however a price stands open: only a "yes" to the price itself, or to nothing asked, may close a sale.
++    let answering_repair = tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Clarify);
++    let sale = if answering_repair { None } else { buy(me, asker, None, ctx, g, reg, slow, tr.stock()) };
++    sale.inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
+     // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
+     let dealt = tr.again.is_some_and(|p| {
+         matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
+diff --git a/crates/town/src/reply/respond/rest.rs b/crates/town/src/reply/respond/rest.rs
+index 6622d008..47d7efd0 100644
+--- a/crates/town/src/reply/respond/rest.rs
++++ b/crates/town/src/reply/respond/rest.rs
+@@ -4,7 +4,14 @@ use super::*;
+ 
+ pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
+     let Arm { tr, w, c, utt, .. } = *a;
++    let stance = c.and_then(|c| answers::requests::stance(utt.act, c));
+     match utt.act {
++        // Organic: what another asked, told to the listener, asks nothing of them: no deed, no refusal (typed stance).
++        _ if tr.organic && stance == Some(answers::requests::Stance::Report) => Some(told_nothing(a)),
++        // Organic: "Are you able to bring me bread?" asks whether, and is answered from what is held; it settles nothing.
++        Act::AskIf if tr.organic && stance == Some(answers::requests::Stance::Ability) => Some(ability_asked(a)),
++        // Organic: a request to bring with no one said to bring it to is asked about, never done or refused on a guess.
++        Act::Request if tr.organic && stance == Some(answers::requests::Stance::Open) => Some(beneficiary_asked(a)),
+         // Organic: a yes-or-no question about what the listener was told is answered from their memory (lingua.md
+         // 13.7, section 4); nothing held that covers it is "I don't know", as before.
+         Act::AskIf if tr.organic => Some(yes_no_held(a)),
+@@ -88,6 +95,27 @@ pub(super) fn bring_asked(a: &mut Arm) -> Out {
+     bring(me, asker, c?, ctx, g, reg, slow, tr)
+ }
+ 
++/// "Are you able to bring me bread?": whether the listener holds it, said as an ability; never a deed.
++pub(super) fn ability_asked(a: &mut Arm) -> Out {
++    let Arm { me, g, reg, slow, tr, c, .. } = *a;
++    let c = c?;
++    resting_on(tr, crate::basis::Basis::World("stock"));
++    let Arg::Thing { concept, .. } = c.thing else { return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow)) };
++    let held = kind_for(concept, me, g, tr.organic).is_some_and(|kind| !own_things(g, me, kind).is_empty());
++    if !held {
++        return Some((no_have(concept, reg), None, 3 + slow));
++    }
++    let can = Say::new(Act::Assert, c.pred).agent(Np::Speaker).thing(Np::Bare(concept))
++        .verb_group(None, None, lingua::mcl::Modality::Can).register(direct(reg)).plan();
++    Some((can, None, 3 + slow))
++}
++
++/// "Could you bring bread?" with no one it is for: the listener asks, and nothing is done or refused before that is said.
++pub(super) fn beneficiary_asked(a: &mut Arm) -> Out {
++    let Arm { reg, slow, .. } = *a;
++    Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow))
++}
++
+ pub(super) fn price_told(a: &mut Arm) -> Out {
+     let Arm { me, g, now, reg, slow, tr, c, .. } = *a;
+     resting_on(tr, crate::basis::Basis::World("prices"));
+diff --git a/crates/town/src/speech/settle.rs b/crates/town/src/speech/settle.rs
+index 93a80ae3..783f25bc 100644
+--- a/crates/town/src/speech/settle.rs
++++ b/crates/town/src/speech/settle.rs
+@@ -81,12 +81,16 @@ impl Chat {
+             Deed::Gift { thing, qty } => {
+                 p.understood && p.me != p.speaker && *qty > 0 &&
+                 reply::in_stock(&gm.ground(), p.me, *thing, *qty) &&
++                // The line must ask this listener, for the speaker, in its own voice: what another asked, told here, gives nothing.
+                 p.heard.readings.first().is_some_and(|r| r.utt.act == Act::Request &&
+-                    r.utt.content.as_ref().is_some_and(|c| !c.neg && c.link.is_none() &&
++                    r.utt.content.as_ref().is_some_and(|c| !c.neg && c.link.is_none() && c.source == Arg::None &&
+                         c.pred == Concept::Bring && c.patient == Arg::Speaker))
+             }
+             Deed::Sell { thing, qty, coins } => {
+-                let stock = reply::in_stock(&gm.ground(), p.me, *thing, *qty);
++                // The price that stands is this pair's, for this lot: one said to another, or none still open, sells nothing.
++                let standing = self.convs.iter().find(|c| c.id == p.conv).is_some_and(|c|
++                    c.open.iter().chain(c.quote.iter()).any(|q| q.me == p.me && q.asker == p.speaker && q.thing == *thing));
++                let stock = standing && reply::in_stock(&gm.ground(), p.me, *thing, *qty);
+                 let funds = gm.living.as_deref().map(|l|
+                     l.ledger.coins(crate::ledger::Account::Person(p.speaker)) >= *coins);
+                 let consent = p.understood && p.me != p.speaker && p.heard.readings.first().is_some_and(|r| {
+diff --git a/crates/town/src/speech/tests/settlement.rs b/crates/town/src/speech/tests/settlement.rs
+index 9ec691cb..0745f4c2 100644
+--- a/crates/town/src/speech/tests/settlement.rs
++++ b/crates/town/src/speech/tests/settlement.rs
+@@ -363,3 +363,96 @@ fn the_one_promised_keeps_how_it_ended_once_and_a_bystander_keeps_nothing() {
+         assert_eq!(outcomes(&f, host), kept, "{name}");
+     }
+ }
++
++#[test]
++fn only_the_final_valid_acceptance_of_the_current_terms_transfers_once() {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    f.life.set_lab(true);
++    let buyer = f.visitor;
++    let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
++    // A price for one loaf: accepting "both" is not accepting these terms.
++    assert!(asked(&mut f, "How much for one loaf?").contains("coins"));
++    let wrong = asked(&mut f, "I'll take both.");
++    assert!(wrong.contains("Which item"), "{wrong}");
++    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (0, coins, loaves));
++    // The price is revised to two loaves for three coins: those are the terms now standing, and only they can be accepted.
++    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
++    assert_eq!(f.life.chat.counters.sales, 0, "a quote is not a sale");
++    let said = asked(&mut f, "I'll take both.");
++    assert!(!said.contains("Which item"), "{said}");
++    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (1, coins - 3, loaves + 2));
++    // The same acceptance said again has nothing left to accept.
++    let _ = asked(&mut f, "I'll take both.");
++    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (1, coins - 3, loaves + 2));
++    let applied = f.life.take_deed_trace().iter().filter(|t| matches!(t.deed, Deed::Sell { .. }) && t.outcome == DeedOutcome::Applied).count();
++    assert_eq!(applied, 1, "one sale in the trace");
++}
++
++#[test]
++fn a_third_person_cannot_accept_the_price_quoted_to_another() {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    f.life.set_lab(true);
++    let (host, buyer) = (f.host, f.visitor);
++    let other = PersonId(buyer.0 + 1);
++    let at = f.host_stand();
++    let near = |who, dy| Stand { who, place: at.place, tile: Pos::new(at.tile.x + 2, at.tile.y + dy) };
++    f.life.set_visitors(vec![near(buyer, 0), near(other, 1)], 0);
++    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
++    let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
++    // Another person at the counter says the acceptance: it is not theirs to make.
++    let id = f.life.chat.fresh_id();
++    let u = Utter { id, speaker: other, from: near(other, 1), text: "I'll take both.".to_string(), volume: Volume::Say, to: Some(host) };
++    let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
++    f.life.say(u, &mut cx);
++    f.wait(14);
++    assert_eq!(f.life.chat.counters.sales, 0);
++    assert_eq!((coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (coins, loaves));
++    assert!(!f.life.take_deed_trace().iter().any(|t| matches!(t.deed, Deed::Sell { .. }) && t.outcome == DeedOutcome::Applied));
++    // The price quoted to the buyer still stands for the buyer.
++    let _ = asked(&mut f, "I'll take both.");
++    assert_eq!((f.life.chat.counters.sales, coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (1, coins - 3, loaves + 2));
++}
++
++#[test]
++fn a_yes_that_answers_a_repair_question_does_not_close_the_open_sale() {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    f.life.set_lab(true);
++    let buyer = f.visitor;
++    assert!(asked(&mut f, "How much is bread?").contains("coins"));
++    let check = asked(&mut f, "What is your proffession?");
++    assert!(check.contains("mean my profession?"), "{check}");
++    let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
++    let _ = asked(&mut f, "Yes, that's what I meant.");
++    assert_eq!(f.life.chat.counters.sales, 0);
++    assert_eq!((coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (coins, loaves));
++    assert!(!f.life.take_deed_trace().iter().any(|t| matches!(t.deed, Deed::Sell { .. }) && t.outcome == DeedOutcome::Applied));
++    // The price is still open: an explicit acceptance of it sells, once.
++    let _ = asked(&mut f, "I'll take it.");
++    assert_eq!(f.life.chat.counters.sales, 1);
++}
++
++#[test]
++fn a_remembered_sale_does_not_certify_the_stock_that_is_left() {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    let (host, buyer) = (f.host, f.visitor);
++    assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
++    let _ = asked(&mut f, "I'll take both.");
++    assert_eq!(f.life.chat.counters.sales, 1);
++    let remembered = f.life.chat.memory.of(host).into_iter().filter(|m| m.kind == crate::memory::Kind::Trade).count();
++    assert!(remembered >= 1, "the sale is in the host's memory");
++    // The shelves are emptied: what the host says of stock comes from what is there, not from the trade it remembers.
++    let l = f.things();
++    for id in l.things.ids() {
++        let Some(t) = l.things.get(id).copied() else { continue };
++        if t.kind == Kind::Loaf && t.owner != Owner::Person(buyer) && t.at != At::Held(buyer) {
++            l.things.consume(id, t.qty).unwrap();
++        }
++    }
++    let said = asked(&mut f, "How much is bread?");
++    assert!(!said.contains("coins"), "no price is quoted for bread that is not there: {said}");
++    assert!(f.life.chat.memory.of(host).into_iter().filter(|m| m.kind == crate::memory::Kind::Trade).count() >= remembered, "the memory of the sale stays");
++}
+diff --git a/crates/town/src/speech/tests/requests_stance.rs b/crates/town/src/speech/tests/requests_stance.rs
+new file mode 100644
+index 00000000..99dc941b
+--- /dev/null
++++ b/crates/town/src/speech/tests/requests_stance.rs
+@@ -0,0 +1,114 @@
++//! How a line that sounds like a request for goods is meant, and what a refusal may tell (card B05A). The cases are
++//! built as typed readings: the stance is read from the act, the roles, the reported source, the link and the modality
++//! of the frame, so no wording is involved.
++
++use super::*;
++use crate::answers::me::Me;
++use crate::answers::requests::{self, Cause, Stance};
++use lingua::english::{Frame, Link};
++use lingua::mcl::{Modality, Op};
++
++fn bring(patient: Arg) -> Content {
++    let mut c = Content::new(Concept::Bring);
++    c.agent = Arg::Addressee;
++    c.patient = patient;
++    c
++}
++
++fn able(mut c: Content, modality: Modality) -> Content {
++    c.frame = Some(Frame { tense: None, aspect: None, modality, act: None, message: None });
++    c
++}
++
++#[test]
++fn a_polite_request_asks_what_a_plain_one_asks() {
++    for modality in [Modality::None, Modality::Can, Modality::May] {
++        let c = able(bring(Arg::Speaker), modality);
++        assert_eq!(requests::stance(Act::Request, &c), Some(Stance::Ask), "{modality:?}");
++    }
++    assert_eq!(requests::stance(Act::Request, &bring(Arg::Speaker)), Some(Stance::Ask), "no frame at all");
++}
++
++#[test]
++fn a_request_with_no_one_said_to_have_it_is_open_and_never_a_plain_ask() {
++    let c = able(bring(Arg::None), Modality::Can);
++    assert_eq!(requests::stance(Act::Request, &c), Some(Stance::Open));
++    assert_ne!(requests::stance(Act::Request, &c), requests::stance(Act::Request, &bring(Arg::Speaker)));
++}
++
++#[test]
++fn a_question_of_ability_is_one_only_when_the_frame_says_can_or_may() {
++    for modality in [Modality::Can, Modality::May] {
++        let c = able(bring(Arg::Speaker), modality);
++        assert_eq!(requests::stance(Act::AskIf, &c), Some(Stance::Ability), "{modality:?}");
++    }
++    assert_eq!(requests::stance(Act::AskIf, &bring(Arg::Speaker)), None, "no frame: not an ability question");
++    assert_eq!(requests::stance(Act::AskIf, &able(bring(Arg::Speaker), Modality::None)), None);
++    // The same frame under a request is the polite ask, not the question.
++    assert_eq!(requests::stance(Act::Request, &able(bring(Arg::Speaker), Modality::Can)), Some(Stance::Ask));
++}
++
++#[test]
++fn what_another_asked_is_a_report_and_asks_nothing_of_the_listener() {
++    let mut said = bring(Arg::Speaker);
++    said.source = Arg::Third(0);
++    let mut linked = bring(Arg::Speaker);
++    linked.link = Some(Box::new(Link { op: Op::AsksWhether, others: Vec::new(), holder: Arg::Third(0) }));
++    for (name, c) in [("reported source", said), ("asks-whether link", linked)] {
++        for act in [Act::Request, Act::Assert, Act::AskIf] {
++            assert_eq!(requests::stance(act, &c), Some(Stance::Report), "{name} under {act:?}");
++        }
++    }
++    // A request of the kind the listener decides is decided; the same one told as another's is not a request at all.
++    let mut give = Content::new(Concept::Give);
++    give.agent = Arg::Addressee;
++    assert!(requests::want(Act::Request, &give).is_some(), "asked directly, it is a request");
++    give.source = Arg::Third(0);
++    assert!(requests::want(Act::Request, &give).is_none(), "told as another's, it asks nothing");
++}
++
++#[test]
++fn a_line_about_something_else_has_no_stance() {
++    let mut help = Content::new(Concept::HelpV);
++    help.agent = Arg::Addressee;
++    help.patient = Arg::Speaker;
++    assert_eq!(requests::stance(Act::Request, &help), None);
++    let mut negated = bring(Arg::Speaker);
++    negated.neg = true;
++    assert_eq!(requests::stance(Act::Request, &negated), None, "do not bring it is no ask to bring");
++    let mut mine = bring(Arg::Speaker);
++    mine.agent = Arg::Speaker;
++    assert_eq!(requests::stance(Act::Request, &mine), None, "the speaker's own deed is not asked of the listener");
++}
++
++fn resident(hunger: u8, familiarity: i32) -> Me {
++    Me {
++        hour: 12,
++        hunger,
++        anxiety: 0,
++        anger: 0,
++        sadness: 0,
++        fear: 0,
++        health: 100,
++        working: false,
++        at_work: false,
++        next_in: 120,
++        next: world::Activity::Home,
++        familiarity,
++        character: world::character::Character::MID,
++        age: 40,
++    }
++}
++
++#[test]
++fn a_reason_of_the_body_or_the_purse_is_told_to_one_who_is_known_and_not_to_a_stranger() {
++    let (stranger, known) = (resident(80, 3), resident(80, 60));
++    assert!(stranger.hungry() && known.hungry(), "the cause holds for both");
++    for cause in [Cause::Hungry, Cause::NeedsCoins] {
++        assert!(!requests::disclosable(cause, &stranger), "{cause:?} to a stranger");
++        assert!(requests::disclosable(cause, &known), "{cause:?} to one who is known");
++    }
++    for cause in [Cause::Working, Cause::Late, Cause::Leaving, Cause::Stranger, Cause::Duty] {
++        assert!(requests::disclosable(cause, &stranger), "{cause:?} is of the hour, the work or the acquaintance");
++    }
++}

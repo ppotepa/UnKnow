@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Later, Bran asks John about the weather.
+  (info) Later: ADJ NAME
+  (info) Bran: NAME
+  (info) asks: V
+  (info) John: NAME
+  (info) about: PREP
+  (info) the: DET
+  (info) weather: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Later, Bran asks John about the weather.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Later, Bran asks John about the weather.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:fut | n1 En name:0 | n2 En name:1 | n3 En D Weather given | names Bran,John
+  choice: direct, Ordinary, graph -, anchor None, attention 54, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:fut | n1 En name:0 | n2 En name:1 | n3 En D Weather given | names Bran,John
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:fut | n1 En name:0 | n2 En name:1 | n3 En D Weather given | names Bran,John
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: fc02fe7f57f300e5
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 54
+  focus: Man(Bran)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:fut | n1 En name:0 | n2 En name:1 | n3 En D Weather given | names Bran,John
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

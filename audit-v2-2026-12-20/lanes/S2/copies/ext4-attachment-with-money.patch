@@ -1,0 +1,11 @@
+diff -ru F:/ukaudit/pristine/languages/en/families.txt F:/ukaudit/S2/languages/en/families.txt
+--- F:/ukaudit/pristine/languages/en/families.txt	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S2/languages/en/families.txt	2026-12-20 10:26:03.782375800 +0100
+@@ -29,6 +29,7 @@
+ 
+ attach Buy from person seller
+ attach Buy for money price
++attach Buy with money price
+ attach Buy for person beneficiary
+ attach Buy at place site
+ attach Buy in place site

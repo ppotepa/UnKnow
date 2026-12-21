@@ -1,0 +1,66 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> I bought some bread.
+Wina: No, I don't think so.
+> Good morning.
+Wina: Hello.
+> What is your name?
+Wina: Well, my name is Wina Drayley.
+> Where is the inn?
+Wina: The Ember Plow is west of here.
+> Do you have any bread?
+Wina: I don't have bread.
+> Thank you.
+Wina: You are very welcome.
+> Good morning.
+Wina: Hello.
+> What is your name?
+Wina: My name is Wina Drayley.
+Wina: I am busy right now.
+> Where is the inn?
+Wina: Another time, perhaps.
+> Do you have any bread?
+  (info) no reply
+> Thank you.
+Wina: You're welcome.
+> Good morning.
+  (info) no reply
+> What is your name?
+  (info) no reply
+> Where is the inn?
+  (info) no reply
+> Do you have any bread?
+  (info) no reply
+> Is it fresh?
+  (info) no reply
+> /why
+  read: AskIf, confidence 92
+  heard_text: Is it fresh?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+  choice: direct, Ordinary, graph -, anchor None, attention 50, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En D Fresh
+  families: unobserved
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: not taken in
+  reply: none
+  decision_meaning: unobserved
+  worded_text: unobserved
+  input_fingerprint: 78fd47b285231377
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: closed
+  listening: -
+  focus: -

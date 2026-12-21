@@ -1,0 +1,306 @@
+> /cast keeper
+> Do you know the time?
+Wina: It is the morning.
+> /why
+  read: AskWh(When), confidence 80
+  heard_text: Do you know the time?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+  choice: construction, Ordinary, graph time-known, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+  choice_schema: 1
+  turn_graph: time-known
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En D Thing given | n2 En asked | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+  worded_text: It is the morning.
+  input_fingerprint: bffb316aef9e20db
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Morning
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: time-known
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: It is the morning.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En D Thing given | n2 En asked | n3 En unknown
+  limit: none
+> /parse Do you know the time?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) the: DET
+  (info) time: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: time-known Alias(Clock) topic=4..5
+> What day is it?
+Wina: It is Friday, the 5th day of autumn.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What day is it?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question Some(10746836563028916128), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: It is Friday, the 5th day of autumn.
+  input_fingerprint: 69ae77cbbe766f3c
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Man(Friday, the 5th day of autumn)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: It is Friday, the 5th day of autumn.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  limit: none
+> /parse What day is it?
+  (info) What: WH NAME
+  (info) day: N
+  (info) is: COP
+  (info) it: PRON
+  (info) ?: END
+  (info) construction: what-noun-is-it
+  (info) verdict: correct
+  (info) message: none
+> Is it late?
+Wina: Well, it isn't late.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Is it late?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question Some(718107009387569919), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Late
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En D Thing x1 given | n2 En D Late
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En D Thing x1 given | n2 En D Late
+  worded_text: Well, it isn't late.
+  input_fingerprint: 7b2ed4635ec57f47
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En D Thing x1 given | n2 En D Late
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Be
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Well, it isn't late.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Late
+  limit: none
+> /parse Is it late?
+  (info) Is: COP NAME
+  (info) it: PRON
+  (info) late: ADV ADJ
+  (info) ?: END
+  (info) construction: copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+> Is it evening already?
+Wina: It is the morning.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Is it evening already?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Evening
+  choice: construction, Ordinary, graph time-of-day, anchor None, attention 37, gap None, prior question Some(6554048718896912284), base -
+  choice_schema: 1
+  turn_graph: time-of-day
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+  worded_text: It is the morning.
+  input_fingerprint: 8bb1f3338929097b
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 37
+  focus: Morning
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: time-of-day
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Evening
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: It is the morning.
+  chosen_moves: none
+  limit: unsupported
+> /parse Is it evening already?
+  (info) Is: COP NAME
+  (info) it: PRON
+  (info) evening: N
+  (info) already: ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: time-of-day Daypart(Evening) part=2..3
+> What is today's date?
+Wina: I told you already: it is Friday, the 5th day of autumn.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What is today's date?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  choice: construction, Ordinary, graph calendar-day, anchor None, attention 34, gap None, prior question Some(14990963021135743436), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  choice_schema: 1
+  turn_graph: calendar-day
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: I told you already: it is Friday, the 5th day of autumn.
+  input_fingerprint: 9e65b6daea81d31d
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 34
+  focus: Man(Friday, the 5th day of autumn)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: calendar-day
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: It is Friday, the 5th day of autumn.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+  limit: none
+> /parse What is today's date?
+  (info) What: WH NAME
+  (info) is: COP
+  (info) today: TIME N N ADV
+  (info) 's: 
+  (info) date: 
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: calendar-day Alias(Calendar) day=2..3 topic=4..5
+> Good night to you.
+Wina: Goodbye.
+> /why
+  read: Farewell, confidence 80
+  heard_text: Good night to you.
+  reader: turn
+  chosen: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph farewell, anchor None, attention 31, gap None, prior question Some(718107009387569919), base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: farewell
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Goodbye.
+  input_fingerprint: 0fd7258576a4fcb0
+  deeds: applied leave
+  open_question: none
+  delivered_parts: 72:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: closed
+  listening: -
+  focus: -
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: farewell
+  stage.message: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Farewell None
+  stage.text: Goodbye.
+  chosen_moves: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Good night to you.
+  (info) Good: ADJ
+  (info) night: N
+  (info) to: PREP
+  (info) you: PRON
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: farewell Courtesy(Farewell) closing=0..2 listener=2..4

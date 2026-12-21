@@ -1,0 +1,297 @@
+diff --git a/crates/town/src/repertoire.rs b/crates/town/src/repertoire.rs
+index 313f3891..0ee26914 100644
+--- a/crates/town/src/repertoire.rs
++++ b/crates/town/src/repertoire.rs
+@@ -80,6 +80,8 @@ mod names;
+ pub use names::*;
+ #[cfg(test)]
+ mod names_tests;
++#[cfg(test)]
++mod dispute_tests;
+ 
+ /// A way of asking the resident took as meaning a known line ("fancy {x}" for "Do you want {x}?").
+ #[derive(Clone, PartialEq, Eq, Debug)]
+diff --git a/crates/town/src/speech/learning_order_tests.rs b/crates/town/src/speech/learning_order_tests.rs
+index 7c76180c..42d09e76 100644
+--- a/crates/town/src/speech/learning_order_tests.rs
++++ b/crates/town/src/speech/learning_order_tests.rs
+@@ -225,6 +225,23 @@ fn d5_a_yes_for_a_line_that_does_not_read_whole_teaches_nothing_and_upgrades_no_
+     assert_eq!(d3_guesses(&f), 0);
+ }
+ 
++#[test]
++fn d5_a_yes_after_the_guess_window_confirms_nothing_and_the_same_yes_in_time_does() {
++    // Card F220: the answer counts only within `GUESS_WINDOW` of the question being heard. The short wait is the control: it
++    // shows that this very set-up learns the form, so the long wait cannot pass for want of a talk or a question.
++    let after = |seconds: u32| {
++        let mut f = Fix::new();
++        let to = d5_asked(&mut f);
++        f.wait(seconds);
++        f.say("Yes.", Volume::Say, to);
++        f.wait(15);
++        (d3_rules(&f), d3_guesses(&f))
++    };
++    assert_eq!(after(60), (1, 0), "in time: learnt, and the guess is spent");
++    let (rules, guesses) = after(11 * 60);
++    assert_eq!((rules, guesses), (0, 0), "a late yes teaches nothing and leaves no guess standing");
++}
++
+ /// A line of a resident, as the listener's pending reply holds it.
+ fn d5_pending(me: PersonId, speaker: PersonId, because: u64, line: &str, understood: bool) -> Pending {
+     Pending {
+diff --git a/crates/town/src/speech/tests/spread_cohorts.rs b/crates/town/src/speech/tests/spread_cohorts.rs
+index fb81aa82..e386b3ea 100644
+--- a/crates/town/src/speech/tests/spread_cohorts.rs
++++ b/crates/town/src/speech/tests/spread_cohorts.rs
+@@ -388,3 +388,122 @@ fn forms_and_waiting_words_are_in_the_digest_and_the_old_mode_holds_none() {
+     old.life.chat.variants.hear_form(PersonId(2), key(5, "crossbow"), PersonId(1), 1, None, 0, true);
+     assert_eq!(o0, old.life.hash(), "old mode hashes none of it");
+ }
++
++// ---- matched arms: two populations, one bridge (S3 investigation 3; O12.03, 06-08, 10, O11.09) ----
++
++/// Two populations of three: 0-2 hold "crossbow", 3-5 hold "bowgun", each coined by 0 and by 3 at day 0 and heard by the other two
++/// of its own. Thirty days alone. Then, with `bridge`, one line from 0 to 3 (understood or lost on the way).
++/// What it returns is the state, and how many lines were an opportunity (a listener reached) against how many of the second
++/// population understand the first one's form.
++fn arms(bridge: Option<bool>) -> (Variants, Measure) {
++    let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
++    let mut v = Variants::new(7, &[0; 6]);
++    v.coin_form(PersonId(0), fx, 100, Some(9), 0);
++    v.coin_form(PersonId(3), fy, 200, Some(19), 0);
++    for (listener, line) in [(1, 101), (2, 102)] {
++        assert!(v.hear_form(PersonId(listener), fx, PersonId(0), line, Some(9), 0, true));
++    }
++    for (listener, line) in [(4, 201), (5, 202)] {
++        assert!(v.hear_form(PersonId(listener), fy, PersonId(3), line, Some(19), 0, true));
++    }
++    v.lapse_forms(30);
++    let mut opportunities = 0;
++    if let Some(understood) = bridge {
++        opportunities += u32::from(v.hear_form(PersonId(3), fx, PersonId(0), 300, Some(9), 30, understood));
++    }
++    let adopted = (3..6).filter(|p| v.understands_form(PersonId(*p), fx)).count() as u32;
++    (v, measure(adopted, opportunities))
++}
++
++#[test]
++fn two_populations_diverge_alone_and_one_bridge_crosses_once_and_leaves_the_rest_of_the_second_arm_alone() {
++    let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
++    let (alone, share) = arms(None);
++    assert_eq!(share, Measure::Unmeasured, "no bridge, no opportunity: nothing is measured, which is not 0%");
++    // Each side holds and understands only its own form after thirty days, before any contact.
++    for p in 0..3 {
++        assert!(alone.understands_form(PersonId(p), fx) && !alone.understands_form(PersonId(p), fy), "person {p}");
++        assert!(alone.understands_form(PersonId(p + 3), fy) && !alone.understands_form(PersonId(p + 3), fx), "person {}", p + 3);
++    }
++    assert_eq!(alone.form_weight(PersonId(1), fx), 0, "the hearers lost the pull to say it in thirty idle days");
++    assert_eq!(alone.form_weight(PersonId(0), fx), FORM_COIN - 10 * FORM_IDLE_STEP, "the coiner kept the most");
++    // The bridge: one line, one opportunity, one who understands it.
++    let (bridged, share) = arms(Some(true));
++    assert_eq!(share, Measure::Share { adopted: 1, eligible: 1 });
++    assert_ne!(digest(&bridged), digest(&alone));
++    assert!(bridged.understands_form(PersonId(3), fx) && !bridged.understands_form(PersonId(4), fx) && !bridged.understands_form(PersonId(5), fx));
++    for p in [0, 1, 2, 4, 5] {
++        assert_eq!(held(&bridged, PersonId(p)), held(&alone, PersonId(p)), "person {p} was not on the bridge and holds what it held");
++    }
++    // Understood is not preferred: B (person 3) has the form and still prefers its own custom, which lost a little to the competitor.
++    assert_eq!(bridged.form_weight(PersonId(3), fx), FORM_HEAR_STEP);
++    assert_eq!(bridged.form_weight(PersonId(3), fy), alone.form_weight(PersonId(3), fy) - FORM_HEAR_DECAY);
++    assert!(bridged.form_weight(PersonId(3), fy) > bridged.form_weight(PersonId(3), fx));
++    // The lost-word control: the same line, not understood, is the isolated twin to the last bit.
++    let (lost, share) = arms(Some(false));
++    assert_eq!(share, Measure::Unmeasured, "nobody was reached");
++    assert_eq!(lost, alone);
++}
++
++#[test]
++fn a_bridged_form_is_displaced_when_the_arm_is_alone_again_and_comes_back_with_its_first_teacher_on_record() {
++    let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
++    let (mut v, _) = arms(Some(true));
++    let b = PersonId(3);
++    // B passes it on to C (person 4), which was never reached by A: two deliveries, no line from 0 to 4.
++    assert!(v.hear_form(PersonId(4), fx, b, 301, Some(9), 30, true));
++    let at_c = v.form(PersonId(4), fx).expect("C holds it");
++    assert_eq!((at_c.from, at_c.line), (3, 301), "C was taught by B");
++    assert!(v.forms_of(PersonId(4)).iter().all(|f| f.from != 0), "nothing from A reached C");
++    // C's own new line about another referent is its independent use; an echo of the line it heard is not.
++    assert!(!v.clone().say_form(PersonId(4), fx, 301, Some(11), false, 31), "the line it was heard in");
++    assert!(v.say_form(PersonId(4), fx, 400, Some(11), false, 31));
++    assert_eq!(v.form(PersonId(4), fx).and_then(|f| f.own), Some((400, 11)));
++    assert!(v.form(PersonId(5), fx).is_none(), "the third of the arm was never reached: no global table");
++    // Alone again for nine days: the new form is displaced by B's own custom, though B still understands it.
++    v.lapse_forms(39);
++    assert_eq!(v.form_weight(b, fx), 0);
++    assert!(v.form_weight(b, fy) > 0);
++    assert!(v.understands_form(b, fx), "displaced is not forgotten");
++    assert_eq!(v.choose_form(b, 5, 1), Some(fy), "only the old custom is still preferred");
++    // Contact renewed from the first teacher: the form leads again, and its record of origin is still the first.
++    assert!(v.hear_form(b, fx, PersonId(0), 500, Some(9), 39, true));
++    assert!(v.form_weight(b, fx) > v.form_weight(b, fy), "{} against {}", v.form_weight(b, fx), v.form_weight(b, fy));
++    let f = v.form(b, fx).expect("held");
++    assert_eq!((f.from, f.line, f.heard()), (0, 300, 2));
++}
++
++#[test]
++fn the_weakest_form_goes_first_by_weight_then_by_key_and_one_persons_forms_never_move_anothers() {
++    let run = |fail_first: bool| {
++        let mut v = Variants::new(7, &[0, 0]);
++        let p = PersonId(0);
++        // One heard form per sense, all equally strong, all heard once on the same day.
++        for k in 1..=MAX_FORMS as u16 {
++            v.hear_form(p, FormKey { sense: k, form: u64::from(k) }, PersonId(1), u64::from(k), None, 0, true);
++        }
++        if fail_first {
++            // The form of sense 5 was heard three times and then failed to its floor: heard often, said never.
++            for line in 100..102 {
++                v.hear_form(p, FormKey { sense: 5, form: 5 }, PersonId(1), line, None, 0, true);
++            }
++            for _ in 0..8 {
++                v.settle_form(p, FormKey { sense: 5, form: 5 }, false, 0);
++            }
++        }
++        v.hear_form(p, FormKey { sense: 99, form: 99 }, PersonId(1), 200, None, 0, true);
++        v
++    };
++    let tied = run(false);
++    let p = PersonId(0);
++    assert_eq!(tied.forms_of(p).len(), MAX_FORMS);
++    assert!(tied.form(p, FormKey { sense: 1, form: 1 }).is_none(), "a tie goes by the lowest key");
++    assert!(tied.form(p, FormKey { sense: 2, form: 2 }).is_some() && tied.form(p, FormKey { sense: 99, form: 99 }).is_some());
++    let failed = run(true);
++    assert_eq!(failed.forms_of(p).len(), MAX_FORMS);
++    assert!(failed.form(p, FormKey { sense: 5, form: 5 }).is_none(), "a form said never goes before one said a little");
++    assert!(failed.form(p, FormKey { sense: 1, form: 1 }).is_some());
++    assert_eq!(run(true), failed, "the same history, the same eviction");
++    // The other person held none of it and was moved by none of it.
++    assert!(failed.forms_of(PersonId(1)).is_empty());
++}
+diff --git a/crates/town/src/speech/tests/testimony.rs b/crates/town/src/speech/tests/testimony.rs
+index 42bd426f..c50b65c5 100644
+--- a/crates/town/src/speech/tests/testimony.rs
++++ b/crates/town/src/speech/tests/testimony.rs
+@@ -210,6 +210,7 @@ fn a_fragment_completed_from_the_residents_own_question_is_not_kept_as_a_heard_l
+     use crate::memory::Kind;
+     let mut f = at_the_counter(1);
+     f.life.set_organic(conversation_on());
++    f.life.set_lab(true);
+     let (host, visitor) = (f.host, f.visitor);
+     let _ = asked(&mut f, "Hello.");
+     let ci = f.life.chat.conv_of(host, visitor).expect("a talk");
+@@ -221,7 +222,9 @@ fn a_fragment_completed_from_the_residents_own_question_is_not_kept_as_a_heard_l
+     let before = heard_events(&f, host, "Have");
+     let _ = asked(&mut f, "Bread.");
+     let ci = f.life.chat.conv_of(host, visitor).expect("still talking");
+-    assert!(f.life.chat.convs[ci].opens.is_empty(), "the bare answer was bound to the resident's own question");
++    // The lab names the guard of `bind_fragment` that stopped the answer, when one did (S2.4 trace).
++    let why = f.life.chat.lab.as_ref().and_then(|l| l.binds.iter().rev().find(|b| b.listener == host).map(|b| b.why));
++    assert!(f.life.chat.convs[ci].opens.is_empty(), "the bare answer was bound to the resident's own question; verdict {why:?}");
+     assert_eq!(heard_events(&f, host, "Have"), before, "the completed message is what was understood, not a line the visitor said");
+     assert!(f.life.chat().memory().of(host).iter().any(|m| m.kind == Kind::Talk), "the talk itself is still remembered");
+ }
+diff --git a/crates/town/src/repertoire/dispute_tests.rs b/crates/town/src/repertoire/dispute_tests.rs
+new file mode 100644
+index 00000000..8e14894d
+--- /dev/null
++++ b/crates/town/src/repertoire/dispute_tests.rs
+@@ -0,0 +1,100 @@
++//! Two senses of one word, an observer who was never exposed, and the bounds of what a resident keeps (cards F196-F198; O11.06, O11.09).
++//! Pure state: no world is built.
++
++use super::*;
++use super::names::Coin;
++use Concept::*;
++
++fn taught(parent: Concept, from: u32, day: u32, origin: u64) -> Teaching {
++    Teaching { parent, from, day, entry: None, sense: None, origin }
++}
++
++/// The hash of one resident's repertoire under its own number: what a town digest would see of that person.
++fn hash_of(who: u32, r: &Repertoire) -> u64 {
++    let mut h = Hash64::new();
++    hash_all(&BTreeMap::from([(who, r.clone())]), &mut h);
++    h.finish()
++}
++
++#[test]
++fn a_second_sense_never_overwrites_the_first_and_a_correction_reaches_only_the_resident_it_was_made_to() {
++    let key = word_key("crossbow");
++    let (mut told, observer) = (Repertoire::new(), Repertoire::new());
++    let (observer_hash, told_hash) = (hash_of(2, &observer), hash_of(1, &told));
++    assert_eq!(told.teach("crossbow", taught(Bow, 7, 1, 10)), Coin::New);
++    assert!(told.ground_name(key, Grounding::Identified));
++    assert!(told.speaks_name(key));
++    // The same words in other spelling, with another sense: a dispute. The first sense, teacher and grounding are all still there.
++    assert_eq!(told.teach("  CrossBow. ", taught(Spear, 8, 2, 11)), Coin::Disputed);
++    let c = told.coined_of(key).expect("kept");
++    assert_eq!((c.parent, c.from, c.teachers.clone(), c.grounding, c.origin), (Bow, 7, vec![7], Grounding::Identified, 10));
++    assert_eq!(c.rival.as_ref().map(|r| (r.parent, r.from, r.origin)), Some((Spear, 8, 11)));
++    // While the two stand, it is read as neither and said as neither.
++    assert_eq!(told.settled().count(), 0);
++    assert!(!told.speaks_name(key));
++    assert_ne!(hash_of(1, &told), told_hash, "the dispute is in the state that is hashed");
++    // The one who was never taught anything holds nothing and hashes as before.
++    assert!(observer.coined().is_empty() && observer.settled().count() == 0 && observer.dropped().is_empty());
++    assert_eq!(hash_of(2, &observer), observer_hash);
++    // The clarification goes back to the first sense: it is read again, grounded as it was, and the observer is still untouched.
++    assert!(told.settle(key, Bow));
++    assert_eq!(told.settled().count(), 1);
++    assert!(told.speaks_name(key), "the first sense kept its grounding through the dispute");
++    assert_eq!(told.coined_of(key).map(|c| (c.parent, c.from)), Some((Bow, 7)));
++    assert_eq!(hash_of(2, &observer), observer_hash);
++    // The same repertoire under another number is another resident's: the key of the hash is the actor.
++    assert_ne!(hash_of(1, &told), hash_of(3, &told));
++}
++
++#[test]
++fn a_rival_sense_from_another_referent_of_the_same_kind_is_a_dispute_too() {
++    let key = word_key("hera's axe");
++    let mut r = Repertoire::new();
++    let of = |sense| Teaching { sense: Some(sense), ..taught(Axe, 3, 1, 9) };
++    assert_eq!(r.teach("Hera's axe", of(5)), Coin::New);
++    assert_eq!(r.teach("hera's axe", of(5)), Coin::Again, "the same referent again is a witness");
++    assert_eq!(r.teach("hera's axe", of(6)), Coin::Disputed, "another referent under the same name is not merged into the first");
++    assert_eq!(r.coined_of(key).and_then(|c| c.sense), Some(5));
++    assert_eq!(r.coined_of(key).and_then(|c| c.rival.as_ref().and_then(|x| x.sense)), Some(6));
++    assert_eq!(r.meet(5, Axe, false), 0, "a disputed name is grounded by no sight");
++    assert!(!r.speaks_name(key));
++}
++
++#[test]
++fn recognition_grounding_and_production_are_three_steps_and_none_gives_another() {
++    let mut r = Repertoire::new();
++    let key = word_key("crossbow");
++    r.teach("crossbow", taught(Bow, 7, 1, 10));
++    // Told: recognised as a kept word, and nothing of the vocabulary moved.
++    assert!(r.coined_of(key).is_some());
++    assert!(r.receptive().is_empty() && r.productive().is_empty());
++    assert!(!r.speaks_name(key));
++    // Used in an understood line: counted, still not said.
++    assert!(r.note_use(key, 2, 20));
++    assert!(!r.speaks_name(key) && r.productive().is_empty());
++    // Grounded: said, and still no word of the vocabulary is said or understood because of it.
++    assert!(r.ground_name(key, Grounding::Identified));
++    assert!(r.speaks_name(key) && r.productive().is_empty() && r.receptive().is_empty());
++    // And a word of the vocabulary understood is not a name said.
++    assert_eq!(r.understood(Salt, false), Gain::Receptive);
++    assert!(r.knows(Salt, false) && !r.says(Salt, false));
++}
++
++#[test]
++fn the_ways_of_asking_are_bounded_and_the_least_used_then_the_oldest_goes_first() {
++    let mut r = Repertoire::new();
++    let name = |i: usize| format!("fancy{i} {{x}}");
++    for i in 0..MAX_LEARNED {
++        assert!(r.learn_pattern(&name(i), "Do you want {x}?", 7, i as u32), "{i}");
++    }
++    assert!(!r.learn_pattern(&name(3), "Do you mean {x}?", 9, 50), "a pattern known already is not taken again, nor changed");
++    assert_eq!(r.learned_rules().iter().find(|(p, _)| *p == name(3)).map(|(_, c)| c.as_str()), Some("Do you want {x}?"));
++    // Only the first was met afterwards: it outlasts the older ones that never were.
++    assert!(r.used(&name(0), 1));
++    assert!(r.learn_pattern("brand new {x}", "Do you want {x}?", 7, 20));
++    let rules = r.learned_rules();
++    assert_eq!(rules.len(), MAX_LEARNED);
++    assert!(rules.iter().any(|(p, _)| *p == name(0)), "the one that was used stays");
++    assert!(rules.iter().all(|(p, _)| *p != name(1)), "of those never used, the oldest goes");
++    assert!(rules.iter().any(|(p, _)| p == "brand new {x}"));
++}

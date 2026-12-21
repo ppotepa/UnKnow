@@ -1,0 +1,89 @@
+fur                the thick warm coat that grows on animals                              -> bakery 198, roll 194, boar 189 | thick coat
+glass              clear see through stuff that windows are made of                       -> seer 358, dream 358, soldiers_pass 355 | clear stuff windows
+sling              a strap with a pouch that throws stones                                -> sow 431, mason 304, mill_grain 298 | strap pouch
+ale                a strong drink brewed from grain and water                             -> water 312, ale 262, barley 259 | 
+priest             the man who leads prayers at the church                                -> husband 309, father 307, brother 307 | prayers church
+plank              a long flat piece of cut wood                                          -> carve 238, broken 195, worn 172 | flat
+pepper             a hot spice that makes the tongue burn                                 -> hot 359, fire 334, dragon 298 | tongue
+feast_day          a holy festival with music and a big meal                              -> craft_act.cook 288, sing 279, dine 276 | festival
+wild_garlic        a leafy plant with a strong onion smell in woods                       -> tree.oak 366, tree.ash 284, elm 283 | leafy smell
+promise_idea       a vow to do something for someone later                                -> borrow 375, betrothal 371, blacksmith 161 | vow
+enemy              someone who wants to harm you and your side                            -> judge_case 297, cross 296, sad 209 | harm
+candle             a stick of wax with a wick that burns                                  -> hell 546, hot 309, wax 280 | stick
+theft              the crime of taking what is not yours                                  -> steal 716, dead 303, arson 276 | 
+drum               a hollow round instrument hit with sticks                              -> play 287, patrol 280, fight 271 | hollow sticks
+charcoal_burner    a forest worker who makes black fuel from wood                         -> worker 337, charcoal_burner 288, woodcutter 206 | 
+pregnant           a woman who is carrying a baby                                         -> messenger 512, labourer 509, wife 275 | 
+wild_plant.berries fruit picked wild from bushes in the woods                             -> fresh 226, gather_herbs 219, pick 205 | fruit bushes
+stool              a short seat with no back                                              -> return 364, long_ago 364, dry 352 | seat
+trap               a snare set to catch an animal                                         -> snare 346, trap 334, set_trap 183 | 
+lend               to let someone use your thing and give it back later                   -> borrow 422, lend 238, tell 238 | 
+tanner             a worker who turns animal hides into leather                           -> tan 429, tanner 327, worker 273 | 
+feather            soft light covering that grows on a bird                               -> wet 222, feather 189, sparrow 179 | 
+aunt               the sister of your mother or father                                    -> mother 289, sister 289, grandfathers_time 286 | 
+saint              a holy person the church honours after death                           -> soul 299, heaven 273, hell 273 | church
+plough_field       to dig up the earth of a farm with oxen and a blade                    -> build 175, mole 174 | 
+turnip             a pale round root vegetable grown in the ground                        -> dig 241, earthquake 241, mandrake 229 | pale vegetable
+deliver            to carry goods or letters right to a door                              -> honour 270, read 241, judge_case 232 | door
+great_forest       the huge wild woods far beyond the farms                               -> foreign_land 252, great_forest 226, cathedral 218 | beyond
+tusk               a long curved tooth that sticks out from a boar                        -> boar_meat 288, tusk 276, worn 276 | curved tooth sticks
+barmaid            a woman who serves drinks in the tavern                                -> drunkard 820, barmaid 640, innkeeper 303 | 
+cathedral          a huge church with a tall tower                                        -> great_forest 245, whale 236, giant 233 | church tall
+pike               a long thin fish with sharp teeth                                      -> heron 242, perch 208, trout 205 | thin
+worm               a soft long creature that lives in soil                                -> heron 475, stork 466, hare 461 | soil
+moth               a night flying insect like a butterfly                                 -> butterfly 635, moth 522, fly 350 | 
+grandchild         the child of your son or daughter                                      -> son 587, daughter 587, doll 274 | 
+fight              to hit or strike someone in anger                                      -> attack 251, fight 243 | anger
+cook               someone who makes meals in a kitchen                                   -> craft_act.cook 312, dine 304, meal 294 | kitchen
+prince             the son of a king, heir to the crown                                   -> coronation 558, crown 520, king 358 | heir
+peddler            a travelling seller who carries wares on his back                      -> messenger 267, labourer 264, traveller 256 | seller
+grandfathers_time  the old days long before anyone living was born                        -> yesterday 522, last_week 471, morning 432 | anyone born
+ball               a round toy that children throw and kick                               -> patrol 293, sling 286, sow 283 | toy kick
+wildcat            a fierce striped hunter that lives in dark woods                       ->  | 
+talk               to speak with someone and share news or thoughts                       -> pray 202, tell_story 172 | share
+general            a leader who commands an army in battle                                -> captain 338, battle 332, general 331 | leader
+flute              a thin wooden pipe you blow into to play tunes                         -> bellows 256, defend 255, birth 229 | thin pipe tunes
+thursday           the day after wednesday and before friday                              -> yesterday 426, tomorrow 400, last_week 375 | 
+widower            a man whose wife died and who has not remarried                        -> wife 358, mourn 258, grieving 258 | remarried
+potter             a worker who shapes clay into bowls and jars                           -> carve 304, worker 267, potter 245 | jars
+sick               unwell, with a fever or a bad stomach                                  -> sickness 415, sick 403, afraid 360 | unwell stomach
+birth              the moment a baby comes out of its mother                              -> pregnant 262, birth 236, mother 231 | 
+flood              when water spills over the land and covers fields                      -> wet 532, flood 410, dry 206 | spills land
+charcoal           light black stuff made by burning wood slowly                          -> firewood 207, coal 204, charcoal 196 | stuff slowly
+barrow             an ancient mound of earth over old graves                              -> plough_field 349, legend 293, barrow 263 | mound
+writing.seal       a stamp pressed into hot wax to prove a letter is genuine              -> milk_cow 377, read 195, birth 187 | stamp prove genuine
+mirror             glass that shows your face when you look in it                         -> glass 308, teach 290, tend 286 | face
+hide               the skin of an animal, taken off its body                              -> shear 235, raid 226 | skin
+duty               a job you must do because it is right                                  -> work_for 339, work 339, rest 314 | 
+stew               meat and vegetables cooked slowly together in a pot                    -> craft_act.cook 339, pot 322, roast 288 | vegetables slowly together
+tuesday            the day between monday and wednesday                                   -> monday 422, wednesday 422, today 280 | 
+pastry             soft dough rolled thin with butter and baked golden                    -> butter 304, fresh 197, roll 191 | dough thin
+dead               how someone is once their heart has stopped                            -> peace_treaty 339 | once heart
+beans              small seeds in pods that are cooked as food                            -> plant_seed 305, roast 247, roll 241 | pods
+onion              a round vegetable with layers that makes you cry                       -> sad 421, patrol 376 | vegetable layers
+cask               a large round wooden barrel for holding drink                          -> barrel 240, tongs 151 | 
+job_posted         a task put up on a board for anyone to take                            -> job_taken 411, build 375, job_done 232 | anyone
+shoes              leather coverings worn on the feet when walking                        -> boots 654, shoes 654, dance 397 | coverings
+fate               what will happen to you, decided before you are born                   -> yesterday 426, last_week 400, fate 394 | decided born
+flax               a blue flowered plant whose stalks make thread                         -> crop.flax 255, spin 165, sew 165 | stalks
+idle               doing nothing, not working and not busy at all                         -> dead 518, get_lost 443, blunt 443 | busy
+key                a small metal shape that opens a lock                                  -> lock 225, key 209, forge 173 | 
+employer           someone who pays people to do their work                               -> labourer 548, servant 523, cousin 338 | 
+teach              to show someone how to do something new                                -> messenger 297, teach 260, job_posted 210 | 
+law                the rules a town agrees to follow and keep                             -> track 318, argue 281, betrothal 281 | 
+               all  right  three   understood: right, wrong, asked back
+= all          110    33%    53%     18    6   86
+= the rest      39    41%    58%      7    3   29
+= things        71    29%    50%     11    3   57
+activity        14    50%    71%      2    0   12
+creature        11    63%    72%      5    1    5
+event            7    28%    57%      1    2    4
+food            10    30%    40%      1    0    9
+idea             6    16%    33%      0    0    6
+item            17    11%    41%      2    1   14
+material         8    37%    50%      0    0    8
+person          19    26%    52%      2    1   16
+place            4    25%    75%      1    0    3
+plant            2     0%     0%      0    0    2
+state            6    50%    66%      2    0    4
+time             6    50%    50%      2    1    3

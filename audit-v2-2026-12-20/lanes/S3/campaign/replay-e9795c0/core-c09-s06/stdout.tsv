@@ -1,0 +1,639 @@
+hello	1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Rina Yarr id 0 trade farmer age 65
+info	temperament: openness 53 discipline 62 sociability 48 warmth 41 neuroticism 34 (percent)
+info	character: curiosity 48, patience 58, risk 55, honesty 36, empathy 73, ambition 65, loyalty 65, suspicion 92, independence 47, gossip 16, need for control 43
+info	mood: anxiety 20 irritability 21 suspicion 20 (percent)
+info	home: Yarr house (Home); work: Sarnham Farm (Farm)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: spade x1; coins 38
+info	relations: 14 people known: Ben Yarr (keeper) familiarity 100 liking 51 trust 88; Varic Yarr (farmer) familiarity 100 liking 71 trust 85; Kamon Yarr (clerk) familiarity 100 liking 56 trust 78; Rivin Wold (potter) familiarity 71 liking 9 trust 7; Damon Lornham (farmer) familiarity 65 liking 61 trust 58; Jomon Harl (clerk) familiarity 88 liking 23 trust 24; Sana Fenn (farmer) familiarity 23 liking -19 trust -18; Lemon Fenn (farmer) familiarity 30 liking 42 trust 21
+info	beliefs: 156 held, first 8: Frame { verb: Rescue, agent: Person(PersonId(3)), patient: Person(PersonId(15)), thing: None, place: At(PlaceId(3)), time: Day(31), mode: Fact } at 64%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(0)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 80%; Frame { verb: Dwell, agent: Person(PersonId(8)), patient: Unknown, thing: None, place: At(PlaceId(11)), time: Unknown, mode: Fact } at 77%; Frame { verb: Dwell, agent: Person(PersonId(12)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 88%
+info	places in town: Market Square (Square), The Well (Well), The Pale Kettle (Tavern), Haskham Goods (Store), Shrine of Thaur (Shrine), Paskley Forge (Workshop), Cordham Joinery (Workshop), Yarr house (Home), Garrham house (Home), Wold house (Home), Jorlham house (Home), Lornham house (Home), Harl house (Home), Fenn house (Home), Hask house (Home), Paskley house (Home), Fenner house (Home), Drayham house (Home), Fennham house (Home), Woldham house (Home), Garrley house (Home), Hask Farm (Farm), Sarnham Farm (Farm), Jorlley Farm (Farm), Marlham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	5c3c130830046f0e
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Rina	I don't have wheat.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	72
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have wheat?
+why	reader	turn
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+why	choice	construction, Ordinary, graph stock-available, anchor None, attention 72, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+why	choice_schema	1
+why	turn_graph	stock-available
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	worded_text	I don't have wheat.
+why	input_fingerprint	4f6cc37f6fd39329
+why	deeds	none
+why	open_question	none
+why	delivered_parts	58:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	72
+why	focus	Have
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	stock-available
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have wheat.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	72
+status	focus	Have
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	wheat: N N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat
+info	turn: stock-available Goods { action: Available, item: Some(Wheat), count: None } goods=3..4 item=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	72
+status	focus	Have
+done
+say	Rina	I've no wheat for sale.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	73
+status	focus	Wheat
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is it for sale?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+why	choice	construction, Ordinary, graph sale-status, anchor NoStock { item: Wheat, lied: false }, attention 73, gap None, prior question Some(16636350171714426860), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Wheat given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	sale-status
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Wheat given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: What do you mean, sale?
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	worded_text	I've no wheat for sale.
+why	input_fingerprint	1c515a7538477ea4
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	73
+why	focus	Wheat
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	sale-status
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I've no wheat for sale.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	73
+status	focus	Wheat
+done
+info	Is: COP NAME
+info	it: PRON
+info	for: PREP
+info	sale: 
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, sale?
+info	message: none
+info	turn: sale-status Goods { action: ForSale, item: None, count: None } 
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	73
+status	focus	Wheat
+done
+say	Rina	I can't quote a price. I have no wheat.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	71
+status	focus	Wheat
+done
+why	read	AskWh(HowMuch), confidence 80
+why	heard_text	How much would it cost?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wheat given | n2 En asked
+why	choice	construction, Ordinary, graph price-of-topic, anchor NoStock { item: Wheat, lied: false }, attention 71, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wheat given | n2 En asked
+why	choice_schema	1
+why	turn_graph	price-of-topic
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wheat given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+why	worded_text	I can't quote a price. I have no wheat.
+why	input_fingerprint	292e66d04b81ba89
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	71
+why	focus	Wheat
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	price-of-topic
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wheat given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I can't quote a price. I have no wheat.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	71
+status	focus	Wheat
+done
+info	How: WH NAME
+info	much: QUANT
+info	would: MOD
+info	it: PRON
+info	cost: V V V
+info	?: END
+info	construction: how-many-do
+info	verdict: correct
+info	message: none
+info	turn: price-of-topic Goods { action: Price, item: None, count: None } query=2..5 item-ref=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	71
+status	focus	Wheat
+done
+say	Rina	I can't quote a price. I have no bread.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	62
+status	focus	Bread
+done
+why	read	AskWh(HowMuch), confidence 85
+why	heard_text	What about bread?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	choice	direct, Ordinary, graph change-topic, anchor NoStock { item: Wheat, lied: false }, attention 62, gap Some(Trouble { kind: Unexpected { span: (5, 10), expected: ["ADV", "COP", "DO", "HAVE", "MOD", "N", "V(fin)"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	choice_schema	1
+why	turn_graph	change-topic
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	worded_text	I can't quote a price. I have no bread.
+why	input_fingerprint	ac812fb2f9929ef3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	62
+why	focus	Bread
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	change-topic
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I can't quote a price. I have no bread.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	62
+status	focus	Bread
+done
+info	What: WH NAME
+info	about: PREP
+info	bread: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: change-topic Topic(Bread) link=0..2 topic=2..3
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	62
+status	focus	Bread
+done
+say	Rina	I think Faric Drayham sells bread.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	60
+status	focus	Man(Faric Drayham)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who sells bread?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	choice	direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 60, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Bread | names Faric Drayham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Bread | names Faric Drayham
+why	worded_text	I think Faric Drayham sells bread.
+why	input_fingerprint	e1c52ba0d59741cd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Bread | names Faric Drayham
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	60
+why	focus	Man(Faric Drayham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I think Faric Drayham sells bread.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	60
+status	focus	Man(Faric Drayham)
+done
+info	Who: WH NAME
+info	sells: V
+info	bread: N N
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Bread
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	60
+status	focus	Man(Faric Drayham)
+done
+say	Rina	Sorry, what do you mean?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	43
+status	focus	Man(Faric Drayham)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Is that where I can buy bread?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 43, gap Some(Trouble { kind: Unexpected { span: (8, 13), expected: ["ADJ", "ADV", "DET", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "V(base)", "V(ing)"] }, certain: false }), prior question Some(5276504103644369223), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	38b22e3ccce51e0b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	Man(Faric Drayham)
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	43
+status	focus	Man(Faric Drayham)
+done
+info	Is: COP NAME
+info	that: PRON DET
+info	where: WH
+info	I: PRON
+info	can: MOD
+info	buy: V
+info	bread: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	43
+status	focus	Man(Faric Drayham)
+done
+say	Rina	Which word?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	35
+status	focus	Man(Faric Drayham)
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Who else sells it?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 35, gap None, prior question Some(5276504103644369223), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which word?
+why	input_fingerprint	786ee10d27e29048
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Man(Faric Drayham)
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which word?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	35
+status	focus	Man(Faric Drayham)
+done
+info	Who: WH NAME
+info	else: ADV
+info	sells: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	35
+status	focus	Man(Faric Drayham)
+done
+say	Rina	I don't remember that.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Faric Drayham)
+done
+why	read	Clarify, confidence 80
+why	heard_text	What did I ask about before bread?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	unresolved speech event, UnresolvedRecall, graph -, anchor Words, attention 27, gap None, prior question Some(5276504103644369223), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't remember that.
+why	input_fingerprint	8f38363ba43e66fe
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Man(Faric Drayham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	UnresolvedRecall
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't remember that.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Faric Drayham)
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	ask: V
+info	about: PREP
+info	before: PREP ADV
+info	bread: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Faric Drayham)
+done
+why	tick	5220023
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	df7e42d91fb7d00b
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	27
+status	focus	Man(Faric Drayham)
+done

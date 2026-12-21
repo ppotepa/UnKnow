@@ -1,0 +1,37 @@
+pong
+time day=61 clock=12:00 frame=0
+player x=22 y=24 place=Caldwick inside=0 facing=s action=idle carrying=no health=well coins=40 purse=40
+focus part=world
+hover none
+terrain rev=0
+person id=0 desc="a broad old balding stranger in red" x=27 y=36 dist=17 activity=work action=walk expression=wary
+person id=1 desc="an old fair-haired stranger in yellow" x=26 y=21 dist=7 activity=work action=hammer expression=wary
+person id=3 desc="an old brown-haired stranger in purple" x=16 y=30 dist=12 activity=meal action=idle expression=worried
+person id=5 desc="an old stranger in teal" x=22 y=20 dist=4 activity=work action=tend expression=worried
+person id=7 desc="an old balding stranger in purple" x=19 y=24 dist=3 activity=work action=tend expression=worried
+person id=8 desc="a middle-aged grey-haired stranger in red" x=20 y=25 dist=3 activity=work action=hammer expression=worried
+person id=9 desc="a slight old black-haired stranger in yellow" x=17 y=36 dist=17 activity=work action=dig expression=wary
+person id=10 desc="a slight stranger in orange" x=23 y=20 dist=5 activity=work action=tend expression=worried
+person id=11 desc="a slight old chestnut-haired stranger in orange" x=23 y=23 dist=2 activity=work action=idle expression=wary
+speech id=13 at=06:53 from="a broad old balding stranger in red" to=me volume=say text="Where ... you live?"
+speech id=14 at=06:53 from="a slight old black-haired stranger in yellow" to=unknown volume=say text="... ... you do?"
+speech id=17 at=07:03 from="a middle-aged red-haired stranger in teal" to=me volume=say text="Where do you live?"
+speech id=18 at=07:04 from="a middle-aged red-haired stranger in teal" to=me volume=say text=Well?
+speech id=33 at=10:54 from="a slight stranger in orange" to=other volume=say text="... there."
+speech id=34 at=10:55 from="an old balding stranger in purple" to=other volume=say text=Hey.
+speech id=36 at=11:07 from="a middle-aged red-haired stranger in teal" to=other volume=say text=Hey.
+card title="A slight old chestnut-haired stranger in orange" offers="T Chat|E Give a loaf of bread" text="You have not learnt their name."
+audible music=on effects=on volume=100
+input text="" cursor=0
+item kind="loaf of bread" qty=1
+item kind=hide qty=2
+coins coins=40 purse=40
+person id=0 desc="a broad old balding stranger in red" x=27 y=36 dist=17 activity=work action=walk expression=wary
+person id=1 desc="an old fair-haired stranger in yellow" x=26 y=21 dist=7 activity=work action=hammer expression=wary
+person id=3 desc="an old brown-haired stranger in purple" x=16 y=30 dist=12 activity=meal action=idle expression=worried
+person id=5 desc="an old stranger in teal" x=22 y=20 dist=4 activity=work action=tend expression=worried
+person id=7 desc="an old balding stranger in purple" x=19 y=24 dist=3 activity=work action=tend expression=worried
+person id=8 desc="a middle-aged grey-haired stranger in red" x=20 y=25 dist=3 activity=work action=hammer expression=worried
+person id=9 desc="a slight old black-haired stranger in yellow" x=17 y=36 dist=17 activity=work action=dig expression=wary
+person id=10 desc="a slight stranger in orange" x=23 y=20 dist=5 activity=work action=tend expression=worried
+person id=11 desc="a slight old chestnut-haired stranger in orange" x=23 y=23 dist=2 activity=work action=idle expression=wary

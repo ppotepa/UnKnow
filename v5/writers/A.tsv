@@ -1,0 +1,988 @@
+id	description
+boar	a heavy wild pig with tusks that roots through the forest floor and charges when cornered
+deer	a graceful brown forest animal with long thin legs that runs away at the slightest sound
+stag	a grown male deer with large branching antlers that fights other males in autumn
+hare	a fast brown field animal with very long ears and strong back legs that bolts in zigzags
+rabbit	a small furry animal with long ears that lives in a burrow and breeds quickly
+fox	a clever orange wild animal with a bushy tail that sneaks into yards to steal hens
+badger	a stocky grey night animal with a striped black and white face that digs deep tunnels
+squirrel	a small quick animal with a bushy tail that climbs trees and hides acorns and nuts
+wolf	a grey wild dog that hunts in packs, howls at night and attacks sheep
+bear	a huge furry forest animal that stands on two legs, sleeps all winter and loves honey
+wildcat	a fierce wild animal like a house pet but bigger, striped, and living in the woods
+otter	a sleek brown animal with webbed feet that swims in rivers and catches fish
+beaver	a river animal with a flat tail that gnaws down trees to build dams
+hedgehog	a small round animal covered in sharp spines that curls into a ball when scared
+horse	a large strong animal with a mane that people ride and that pulls carts and ploughs
+pony	a small stocky horse that children ride and that carries light loads
+donkey	a grey animal with long ears and a loud bray that patiently carries heavy sacks
+ox	a big strong castrated bull with horns that pulls the plough and heavy wagons
+cow	a large farm animal with horns that gives milk and chews grass all day
+bull	a large angry male of the herd with horns and a thick neck that fathers calves
+calf	a young farm animal that still drinks its mother's milk and wobbles on thin legs
+sheep	a woolly farm animal that grazes in flocks and is kept for wool and meat
+lamb	a very young woolly animal that bleats softly and skips beside its mother in spring
+ram	a male woolly animal with big curled horns that charges and butts heads
+goat	a horned farm animal with a beard that climbs rocks, eats anything and gives milk
+pig	a pink round farm animal that grunts, wallows in mud and is fattened for bacon
+piglet	a very small young farm animal that squeals, pink and plump, running behind its mother sow
+chicken	a farm bird kept in the yard for its eggs and its meat
+hen	a female farm bird that clucks, scratches in the dirt and lays eggs
+rooster	a proud male farm bird with a red comb that crows loudly at dawn
+goose	a large white farm bird with a long neck that hisses at strangers and honks
+duck	a waterbird with a flat beak and webbed feet that paddles on ponds and quacks
+dog	a loyal four-legged animal that barks, guards the house and follows its master around
+hound	a big strong dog with a keen nose used to track and chase game
+cat	a small furry house animal that purrs, catches mice and sleeps by the fire
+kitten	a very young small house animal that plays with string and mews in a high voice
+crow	a black bird that caws loudly, gathers in fields and picks at seeds and scraps
+raven	a very big glossy black bird with a deep croak, linked to omens and battlefields
+magpie	a black and white bird with a long tail that likes to steal shiny things
+owl	a night bird with big round eyes and a soft hoot that silently hunts mice
+hawk	a sharp-eyed bird with hooked claws that circles high and dives on small prey
+falcon	a fast swooping bird of prey that nobles train to catch other birds on command
+eagle	a huge bird of prey with broad wings that soars over mountains and carries off lambs
+sparrow	a tiny brown bird that hops around houses and pecks crumbs in the street
+pigeon	a plump grey bird that coos on roofs and can carry letters home
+swallow	a small fast bird with a forked tail that returns in spring and nests under eaves
+heron	a tall grey bird with long legs and a long neck that stands still in shallow water
+stork	a tall white bird with long red legs that builds big nests on chimneys
+trout	a speckled freshwater fish that lives in cold clear streams and is caught with a line
+pike	a long fish with sharp teeth that lurks in reeds and snaps at smaller fish
+carp	a heavy golden fish that lives in still ponds and is often served at feasts
+perch	a striped freshwater fish with spiky fins and a greenish back
+eel	a long slippery fish shaped like a snake that wriggles through mud and rivers
+salmon	a big pink-fleshed fish that swims up rivers to lay eggs and leaps over falls
+bee	a small striped flying insect that makes honey and stings if disturbed
+wasp	a thin yellow and black flying insect that stings and buzzes around ripe fruit and picnics
+fly	a tiny buzzing insect that lands on food and bothers people and animals
+moth	a soft winged insect that flutters around candles at night and eats cloth
+butterfly	a flying insect with big colourful wings that drifts from flower to flower in summer
+spider	a small creature with eight legs that spins webs to catch flying insects
+ant	a tiny insect that lives in huge colonies and carries crumbs in long lines
+beetle	a small hard-shelled insect with six legs that crawls on the ground or in rotten logs
+worm	a soft pink creature without legs that wriggles through the soil and is used on hooks
+snail	a slow soft creature carrying a spiral shell on its back that leaves a slimy trail
+rat	a grey gnawing animal with a long bare tail that raids grain stores and spreads sickness
+mouse	a tiny grey animal with round ears that nibbles crumbs and squeaks in the walls
+mole	a small blind animal with velvet fur and big digging paws that makes hills in lawns
+snake	a long legless animal that slithers on the ground, hisses and may bite
+adder	a venomous grey snake with a zigzag pattern that sunbathes on heaths
+toad	a squat warty animal that crawls on damp ground and croaks in the evening
+frog	a small green jumping animal that croaks near ponds and lays eggs in jelly
+whale	an enormous animal that lives in the deep waters, blows spray and sings underwater
+seal	a round grey animal with whiskers that lounges on rocky shores and swims for fish
+crab	a hard-shelled animal with two pincers that scuttles sideways on the beach
+shark	a huge fish with a triangle fin and rows of teeth that frightens swimmers
+dragon	a giant winged lizard that breathes fire, guards treasure and burns villages
+wyvern	a smaller flying dragon with only two legs and a poisonous tail on its end
+griffin	a creature with the body of a lion and the head and wings of an eagle
+troll	a huge ugly creature that lives under bridges, hits hard and turns to stone in sunlight
+giant	a person of enormous height, many times taller than a man, who shakes the ground when walking
+ogre	a huge dim-witted man-eating brute with a club that lurks in caves and swamps
+werewolf	a man who changes into a savage beast at full moon and howls
+ghost	the pale shape of someone dead that wanders through old houses and moans at night
+wraith	a cold, faint shadow of a dead person that drains the warmth from the living
+fairy	a tiny winged person of the woods who flutters about and grants wishes or plays tricks
+elf	a tall slender person with pointed ears who lives in the forest and shoots well
+dwarf	a short stocky bearded person who lives in mountains, digs for ore and forges metal
+goblin	a small mean green creature with pointy ears that lurks in caves and steals
+unicorn	a white horse with a single spiral horn on its forehead, pure and shy
+basilisk	a snake king whose gaze turns people to stone and whose breath is poison
+sea_serpent	a huge scaly water monster with a long neck that rises from the ocean to wreck ships
+kraken	a giant many-armed monster that lives deep in the ocean and drags ships down
+mermaid	a woman who has a fish tail instead of legs and sings to sailors from the rocks
+phoenix	a fiery bird that burns up and is born again from its own ashes
+wild_hunt	a ghostly crowd of riders with hounds who thunder across the night sky chasing souls
+blacksmith	someone who heats iron in a fire and pounds it into horseshoes, nails and blades
+carpenter	someone who shapes beams and planks to build roofs, doors, tables and chairs
+mason	someone who cuts and lays stones to put up walls, chimneys and bridges
+potter	someone who shapes wet clay on a spinning wheel and bakes it into jugs and bowls
+weaver	someone who turns wool or flax into cloth on a frame
+tailor	someone who measures people and sews coats, tunics and trousers for them
+cobbler	someone who mends worn boots and shoes with leather and a small hammer
+tanner	someone who soaks animal skins in pits to turn them into soft strong leather
+cooper	someone who bends staves into barrels and tubs for beer and wine
+wheelwright	someone who builds and repairs the round parts that cartwheels turn on
+thatcher	someone who covers roofs with bundles of straw or reeds to keep the rain out
+chandler	someone who pours melted fat and wax into moulds to produce candles
+basketmaker	someone who weaves willow rods into carrying baskets, hampers and traps
+baker	someone who mixes dough, shapes loaves and puts them in the oven before dawn
+miller	someone who grinds grain into flour between big stones turned by water or wind
+butcher	someone who slaughters animals and sells joints, sausages and cuts of meat
+brewer	someone who boils grain and hops in huge vats to produce ale
+cook	someone who prepares meals in a kitchen over the fire, stirring pots and roasting joints
+innkeeper	someone who owns the house where travellers sleep and drink and who serves them food
+barmaid	a young woman who carries mugs and plates to the drinkers in a tavern
+farmer	someone who ploughs the fields, sows seed and brings in the harvest
+shepherd	someone who walks with flocks of woolly animals on the hills and guards them from wolves
+swineherd	someone who takes pigs into the forest to feed on acorns and brings them home
+beekeeper	someone who looks after hives and collects honey and wax
+gardener	someone who tends beds of flowers, vegetables and hedges, planting and weeding
+hunter	someone who goes into the forest with a bow to track and kill game
+trapper	someone who sets snares and cages to catch furry animals for their pelts
+fisher	someone who sits by water with a line or net to catch what swims
+woodcutter	someone who goes into the forest with an axe to fell trees and split logs
+charcoal_burner	someone who stacks logs under earth and lets them smoulder into black fuel
+forager	someone who walks the forest and meadows gathering berries, mushrooms, nuts and herbs
+miner	someone who goes down tunnels under the earth to dig out ore and coal
+quarryman	someone who breaks big blocks of stone from an open pit in the hillside
+merchant	someone who buys goods in bulk and carries them far away to sell for more
+peddler	someone who walks from door to door with a pack of small wares to sell
+shopkeeper	someone who owns a small building full of goods and sells them to neighbours across a counter
+moneylender	someone who gives coins now and demands more back later with interest
+clerk	someone who sits at a desk writing lists, accounts and letters for his employer
+stallkeeper	someone who sells goods from a table in the market square on busy days
+healer	someone who tends the sick and wounded, setting bones and binding cuts
+herbalist	someone who knows leaves and roots and mixes them into teas and salves for illness
+midwife	a woman who helps mothers bring newborn babies into the world
+gravedigger	someone who prepares the earth for the dead and fills in the hole after the funeral
+guard	someone who stands at the gate with a spear and stops trouble or unwanted visitors
+watchman	someone who walks the streets at night with a lantern and calls out the hours
+reeve	someone who oversees the villagers' work on the lord's land and settles daily disputes
+elder	an old respected member of the community whose advice people seek
+judge	someone who listens to both sides in a quarrel and decides who is right and the punishment
+mayor	the leading person of a town who speaks for the people and presides over its meetings
+priest	someone who leads prayers in the church, hears confessions and blesses weddings and burials
+monk	a man who lives apart from the world in a stone house, praying and working in silence
+nun	a woman who lives in a convent, prays all day and has promised never to marry
+acolyte	a young helper in church who carries candles and assists the priest
+scribe	someone who writes and copies documents and books by hand with a quill and ink
+teacher	someone who shows children letters and numbers and corrects their mistakes
+bard	someone who travels from hall to hall, singing songs and telling stories with a lute
+servant	someone who works in another person's house, cooking, cleaning and fetching for them
+labourer	someone who does hard physical work for daily pay, carrying, digging and hauling
+beggar	someone who sits by the road with an open hand and asks passers-by for coins
+child	a small young person who plays in the street and has not yet grown up
+orphan	a young person whose mother and father have both died and has no home
+widow	a woman whose husband has died and who still wears black
+drunkard	someone who has had too much ale, stumbles and slurs his words
+traveller	someone who is journeying from place to place and is only passing through
+pilgrim	someone who walks a long road to a holy place to pray there
+soldier	someone who fights for a king or lord, wearing armour and carrying a sword
+mercenary	a fighter who sells his sword to whoever will pay him best
+sailor	someone who works on a ship, hauling ropes and climbing masts on the waves
+messenger	someone who carries news or letters quickly from one place to another on foot or horseback
+tax_collector	someone who goes door to door demanding coins that the lord says are owed
+bandit	someone who hides on the road and robs travellers with force
+outlaw	someone driven out by the law who must live hidden in the forest
+smuggler	someone who secretly carries forbidden goods across a border or coast to avoid duties
+hermit	someone who lives alone far from everyone in a hut or cave to pray
+king	the man who rules the whole land, wears a crown and sits on a throne
+queen	the woman who rules beside the ruler, or by herself, and wears a crown
+prince	the young son of a ruler who will one day take the throne
+princess	the young daughter of a ruler who lives in the castle
+lord	a rich man of high birth who owns land and a manor and rules over peasants
+lady	a woman of high birth who wears fine dresses and lives in a manor or castle
+knight	a mounted warrior in armour who has sworn to serve a lord and fights with lance and sword
+squire	a young man who carries a knight's shield and learns to fight under him
+steward	someone who runs a great house or estate for its owner, managing its stores and servants
+bishop	a high churchman in a tall hat who oversees many priests and churches
+captain	someone who leads a company of soldiers or the crew of a ship
+general	the highest commander who leads the whole army in a war
+witch	an old woman who brews potions and casts curses, said to fly on a broomstick
+wizard	a man in a long robe and pointed hat who casts mighty spells with a staff
+seer	someone who looks into the future and tells what will happen
+sorcerer	someone who uses dark magic and spells to bend the world to their will
+necromancer	someone who raises the dead and speaks with spirits using forbidden magic
+mother	a woman who has borne a child and cares for it
+father	a man who has fathered a child and raises it
+son	a boy or grown man seen as the male child of his parents
+daughter	a girl or grown woman seen as the female child of her parents
+brother	a boy or man who has the same parents as you
+sister	a girl or woman who has the same parents as you
+grandfather	the old man who is the father of your mother or father
+grandmother	the old woman who is the mother of your mother or father
+grandchild	the son or daughter of your son or daughter
+uncle	the brother of your mother or father, or the husband of your aunt
+aunt	the sister of your mother or father, or the wife of your uncle
+cousin	the son or daughter of your uncle or aunt
+nephew	the son of your brother or sister
+niece	the daughter of your brother or sister
+husband	the man a woman is married to
+wife	the woman a man is married to
+widower	a man whose wife has died and who has not married again
+in_law	a relative you gain by marriage, such as the parents or siblings of your spouse
+ancestor	a person from long ago from whom your family is descended
+friend	someone you like and trust, spend time with and help when needed
+enemy	someone who wants to harm you and fights against you
+rival	someone who competes with you for the same prize or the same person
+neighbour	someone who lives in the house next to yours
+stranger	someone you have never met and know nothing about
+guest	someone invited to your house who eats at your table and stays awhile
+host	the person who invites others into their house and looks after them
+master	a person who owns a craft and has apprentices and workers under them
+apprentice	a young person who lives with a craftsman and learns the trade from him
+employer	the person who pays others for work and tells them what to do
+worker	someone who does a job and gets paid for it by another
+customer	someone who buys goods or pays for a service from a seller
+debtor	someone who owes coins to another and must pay them back
+creditor	someone who is owed coins by another and waits for them to be paid back
+lover	someone who is passionately in love with another and meets them in secret
+betrothed	someone who has promised to marry another and wears their ring before the wedding
+newcomer	someone who has only just moved into the village and does not yet know anyone
+helper	someone who lends a hand with a task and makes it easier
+hammer	a heavy iron head on a handle that you swing to hit nails or metal
+anvil	a very heavy block of iron on which red-hot metal is pounded into shape
+tongs	two long iron arms joined at one end, used to grip hot metal in the fire
+bellows	a leather bag with a pipe that is squeezed to blow air onto a fire
+axe	a tool with a sharp wide blade on a long handle used to chop trees
+hatchet	a small light axe with a short handle, used for splitting kindling
+saw	a flat blade with sharp teeth that you push back and forth to cut planks
+chisel	a flat steel edge with a handle that is tapped to carve wood or stone
+drill	a tool with a sharp twisting point that bores round holes into planks
+pick	a tool with a long pointed iron head on a handle for breaking rock or hard ground
+shovel	a tool with a broad scoop on a handle used to lift loose earth or snow
+spade	a flat-bladed tool with a handle, pushed into the ground to dig the garden
+hoe	a long handle with a flat blade at the end, used to loosen soil and chop weeds
+rake	a long handle with a row of teeth at the end used to gather leaves and hay
+scythe	a tool with a long curved blade on a bent pole used to mow tall grass and grain
+sickle	a small curved blade with a short handle used to cut grain stalks by hand
+plough	a large heavy blade pulled by oxen that cuts furrows into the field before sowing
+flail	two wooden sticks joined by a short chain, swung to beat grain out of its husks
+knife	a small sharp blade with a handle used for cutting food, string and carving wood
+needle	a thin pointed piece of steel with a hole at one end for pulling thread through cloth
+thread	a long thin strand of twisted fibre pulled through cloth to join pieces together
+spindle	a thin wooden stick that spins and twists wool or flax into yarn
+loom	a big wooden frame on which many strands are woven crosswise into cloth
+shears	a pair of hinged blades that you squeeze together to cut wool or hedges
+awl	a small pointed spike in a handle used to punch holes in leather
+fishing_rod	a long thin pole with a line and hook on the end for catching what swims
+net	a mesh of knotted cords thrown or dragged through water to catch many fish at once
+trap	a hidden device with a spring or pit that catches an animal or intruder when stepped on
+snare	a loop of cord or wire that tightens around the leg or neck of a small animal
+rope	a thick twisted cord of fibre used to tie, pull or hoist heavy things
+chain	a line of linked metal rings used to bind, hang or pull things
+bucket	an open round container with a handle used to carry water from the well
+ladder	a frame of two poles with rungs that you climb to reach high places
+lantern	a light with a glass case and a handle that you carry in the dark so wind cannot blow it out
+torch	a stick with burning rags or pitch at the top, carried to light the way
+candle	a stick of wax with a string inside that burns slowly and gives soft light
+flint	a hard grey stone that throws sparks when struck against steel to start a fire
+key	a small piece of metal that you turn in a door or chest to open it
+lock	a metal device fixed to a door or chest that stays shut until the right piece of metal is turned
+whetstone	a smooth rough stone rubbed along a blade to make the edge sharp
+millstone	a big round stone, flat on the inside, that crushes grain into flour when turned
+lamp	a small container of oil with a flame at the spout that lights a room
+sword	a long metal blade with a hilt and sharp edge, carried by fighters and knights
+dagger	a short pointed blade with a hilt, used in close fighting and hidden in the belt
+spear	a long wooden pole with a sharp metal point that is thrown or thrust
+halberd	a long pole topped with an axe blade and a spike, carried by city guards
+bow	a curved stick with a taut string that shoots arrows
+crossbow	a wooden weapon with a metal bow and a trigger that shoots short heavy shafts
+arrow	a thin straight shaft with feathers at one end and a sharp tip at the other
+bolt	a short thick shaft with a metal head, fired from a crossbow
+sling	a strap with a pouch in the middle that is whirled round to hurl stones
+club	a thick heavy stick, wide at the end, used to bash enemies
+mace	a heavy weapon with a metal knobbed head on a handle that crushes armour
+war_axe	a heavy axe with a broad curved blade made for fighting rather than chopping trees
+shield	a broad flat piece of wood or metal carried on the arm to block blows
+helmet	a hard metal cap worn on the head to protect it in battle
+mail	armour made of thousands of small linked rings, worn over the body
+leather_armour	a protective coat of hardened animal skin worn by fighters
+gauntlet	a metal glove worn on the hand and wrist in battle
+jerkin	a short sleeveless jacket of thick leather or cloth worn over a shirt
+shirt	a light piece of cloth worn on the upper body next to the skin
+tunic	a long loose top that hangs to the thighs and is belted at the waist
+dress	a long garment with a skirt that women wear covering the body from shoulders to legs
+apron	a piece of cloth tied in front to keep clothes clean while working
+cloak	a long loose outer garment without sleeves that hangs from the shoulders against cold
+hood	a loose covering for the head and neck that is pulled up against rain
+hat	a covering worn on the head, often with a brim, to keep off sun or rain
+boots	sturdy footwear that reaches up past the ankle, made of leather
+shoes	low coverings for the feet that are tied or slipped on for walking indoors and out
+belt	a strip of leather round the waist that holds up trousers and carries a knife
+gloves	coverings for the hands with a place for each finger, worn in cold weather
+trousers	a garment for the legs, with two tubes, worn from waist to ankle
+scarf	a long strip of cloth wrapped around the neck to keep it warm
+coat	a heavy outer garment with sleeves and buttons, worn over other clothes in winter
+pot	a deep round vessel with a handle, set over the fire to cook food
+cauldron	a very large iron pot hung over the fire for boiling big batches
+pan	a flat shallow vessel with a long handle used to fry things over a fire
+kettle	a metal container with a spout and lid used to boil water for tea
+cup	a small round vessel with a handle that you lift to your mouth to drink
+mug	a thick sturdy drinking vessel with a handle, used for ale
+bowl	a deep round dish from which people eat soup or porridge
+plate	a flat round dish on which food is served at the table
+spoon	a small tool with a shallow round end used to eat soup or porridge
+ladle	a large deep spoon with a long handle used to scoop out soup from a pot
+jug	a tall container with a handle and a lip, used for holding water, milk or ale
+barrel	a big round wooden container with metal hoops, used to store beer, wine or salted fish
+cask	a small wooden container for liquid, bound with hoops and sealed tight
+sack	a large bag of rough cloth used to carry grain and flour
+basket	a container woven from willow strips that is carried on the arm to gather fruit and bread
+chest	a large strong box with a hinged lid for keeping clothes and valuables, often locked
+box	a square container with a lid for keeping small things
+bed	a soft place with a frame and a mattress where someone sleeps at night
+blanket	a thick woollen cover that you pull over yourself to stay warm while sleeping
+table	a flat wooden top on legs at which people eat, work or play
+chair	a seat with four legs and a back for one person
+stool	a small seat with three or four legs and no back
+broom	a long handle with bristles at the end used to sweep the floor
+cradle	a small rocking bed for a baby
+mirror	a flat polished glass in which you can see your own face
+bag	a soft container of cloth or leather with a opening at the top, carried on the shoulder
+shelf	a flat board fixed to a wall to hold jars, plates or books
+counter	a long flat table in a shop or tavern where goods are sold and coins are paid
+bench	a long seat for several people, made from a plank on legs
+hearth	the stone floor of a fireplace where the fire is lit inside a house
+crate	a rough wooden container made of slats, used for shipping goods
+door	a hinged board in the wall that you open to enter or leave a room
+roof	the top cover of a house made of thatch or tiles that keeps off rain
+cart	a two-wheeled vehicle pulled by a horse or ox to carry loads
+wagon	a big four-wheeled vehicle pulled by horses or oxen to carry heavy loads or passengers
+wheel	a round frame that turns on an axle so that carts can roll
+saddle	a leather seat strapped on a horse's back for the rider
+bridle	straps and a bit that fit over a horse's head so the rider can steer it
+boat	a small vessel that floats on water and moves with oars or sails
+raft	logs tied together to float on a river and carry people across
+ship	a large vessel with tall masts and sails that crosses the open ocean
+coin	a small round piece of metal stamped with a face, used to pay for things
+copper_coin	a small brown piece of metal money, worth little, used for small purchases
+silver_coin	a shiny pale grey piece of metal money, worth more than a brown one
+gold_coin	a heavy yellow piece of metal money, worth a lot, used for big purchases
+purse	a small bag of leather with a drawstring in which coins are carried
+ring	a small circle of metal worn on the finger, sometimes with a stone
+necklace	a chain of beads or metal worn around the neck as an ornament
+brooch	a decorative pin that fastens a cloak at the shoulder
+gem	a polished precious stone that sparkles and is set in rings and crowns
+pearl	a small round white gem that forms inside a shell in the sea
+jewel	a precious ornament set with stones, worn by the rich
+crown	a circle of gold worn on the head by a ruler
+sceptre	a short ornamented rod held in the hand by a ruler as a sign of power
+treasure	a hoard of gold, gems and riches hidden away in a chest or cave
+letter	a written message folded and sent from one person to another
+notice	a short written announcement pinned to a post for everyone to read
+map	a drawing that shows the roads, rivers and towns of a land
+book	a bundle of written pages bound between covers and read for knowledge or stories
+scroll	a long sheet of parchment rolled up around a stick, covered in writing
+contract	a written agreement signed by two sides who promise to keep their word
+will	a written paper that says who gets what after someone dies
+ledger	a big book in which a merchant writes down every debt and payment
+writing.seal	a lump of wax pressed with a stamp to close a letter and prove who sent it
+notebook	a small book of blank pages in which one jots things down
+bandage	a long strip of cloth wrapped around a wound to stop bleeding
+salve	a soft greasy paste rubbed on cuts and sore skin to heal them
+poultice	a warm wet mass of crushed leaves pressed on a wound or swelling
+tonic	a drink of herbs meant to give strength and make a weak person feel better
+herbs_bundle	a tied bunch of dried leaves and stems kept for cooking and medicine
+potion	a magical drink in a small bottle that heals or changes the one who sips it
+draught	a single measured drink of medicine swallowed at once
+holy_symbol	a small carved sign of a god, worn or held when praying
+amulet	a small charm worn around the neck to protect against evil and bad luck
+relic	an old bone or belonging of a saint, kept in a church and honoured
+prayer_beads	a string of small beads that a person counts through the fingers while praying
+altar	a flat table of stone in a church where offerings and prayers are made
+lute	a stringed instrument with a round belly and a long neck that is plucked
+flute	a thin hollow pipe with holes that you blow across to make music
+drum	a round hollow instrument covered with skin that you beat with sticks
+fiddle	a small stringed instrument held under the chin and played with a bow
+horn	a curved instrument made from an animal's tusk or metal, blown to signal or call
+dice	small marked cubes thrown on a table in games of chance
+cards	a deck of flat pieces of paper with pictures and numbers, used for games
+doll	a small toy shaped like a person that children carry and play with
+ball	a round toy that children throw, kick and catch
+tusk	a long curved pointed tooth sticking out of the mouth of a boar or elephant
+antler	a branching bone growth on the head of a deer
+pelt	the skin of an animal with its fur still on, cured and kept
+hide	the thick skin of a large animal, stripped off and later made into leather
+claw	a hard curved pointed nail on the foot of a bear or cat
+feather	a light soft part of a bird's wing, used to write with or fill pillows
+skull	the bony head of a dead creature, bare and empty
+dragon_scale	a hard plate that fell from the body of a mighty fire-breathing beast
+iron	a hard grey metal dug from the ground that rusts and is hammered into tools
+steel	a tougher, stronger kind of grey metal made by adding carbon to iron in a fire
+copper	a soft reddish-brown metal used for pots, wires and coins
+tin	a soft silvery metal that is mixed with copper or coats other metals
+bronze	a hard brownish metal made by mixing copper with tin, used for old tools and bells
+lead	a heavy soft dull grey metal that is easy to melt and shape
+silver	a shiny white precious metal used for fine cups, jewellery and coins
+gold	a heavy yellow precious metal that never rusts, used for crowns and the richest coins
+star_iron	a rare dark metal that fell from the sky and is said to make perfect blades
+oak	a hard strong tree with acorns and deep-grooved bark, whose timber lasts for centuries
+pine	a tall evergreen tree with needles and sticky sap, whose timber is soft and pale
+ash	a tall tree with grey bark and feathery leaves, whose hard timber is used for tool handles
+birch	a slender tree with white peeling bark and small leaves that shiver in the wind
+yew	a dark evergreen tree with red berries, whose springy timber makes the best bows
+willow	a tree with long thin bendy branches that grows near water and is used in baskets
+timber	trunks of trees that have been felled and are ready for building
+plank	a long flat board sawn from a tree trunk, used for floors, walls and boats
+firewood	small pieces of tree that are chopped and burned to heat the house and cook
+rock	a big piece of hard natural mineral lying on the ground or in the hillside
+granite	a very hard speckled grey stone, used for building walls and grinding
+stone.flint	a hard grey-black stone that breaks into sharp edges and strikes sparks
+marble	a smooth shiny stone, often white with veins, used for statues and tombs
+slate	a flat dark grey stone that splits into thin layers used for roofs
+sand	tiny loose grains of rock found on beaches and in deserts
+clay	a soft sticky earth that is shaped when wet and turns hard when baked
+chalk	a soft white rock that leaves marks on a board when you rub it
+leather	treated animal skin that is tough and supple, used for shoes, belts and bags
+fur	the soft thick hair of an animal, worn for warmth or sold as pelts
+wool	the thick soft curly hair of sheep, cut and spun into yarn
+bone	the hard white inside part of an animal's body that holds it upright
+animal_stuff.horn	the hard curved growth on the head of a cow or goat, used for cups and combs
+wax	a yellow sticky substance made by bees that melts and is used for candles and seals
+tallow	hard animal fat that is melted down and used for cheap candles and soap
+flax	a tall plant with blue flowers whose stalks are soaked and beaten to make thread
+linen	cool smooth cloth woven from the stalks of a blue-flowered plant
+hemp	a tall plant with tough stringy fibres, used for rope and rough cloth
+straw	dried yellow stalks of grain left after the harvest, used for thatch and bedding
+reed	a tall hollow stalk that grows in marshy water and is used for roofs and mats
+cloth	a woven material made from threads, used for clothes and sails
+seed	a small hard grain from a plant that is buried in the soil to grow a new one
+paper	a thin flat sheet made from pressed fibres on which one writes
+coal	a black rock that is dug out of the ground and burns hot in forges and stoves
+charcoal	black lumps made by slowly burning logs, which burn hot and without smoke
+peat	dark brown blocks of old marsh earth, cut and dried to burn in the fire
+oil	a thick slippery liquid pressed from olives or seeds, used for lamps and cooking
+salt	white crystals that people sprinkle on food and use to preserve meat
+glass	a clear hard material made from melted sand that you can see through
+dye	a coloured liquid used to change the colour of cloth or wool
+pitch	a thick black sticky stuff from trees that seals boats and barrels against water
+lime	a white powder made from burnt chalk that is mixed with water to make mortar and whitewash
+stores	the food that a household or village keeps put away in cellars and barns for winter
+wheat	a golden grain that grows in tall fields and is ground into flour for white loaves
+rye	a dark hardy grain that grows in poor soil and is ground into dark bread
+barley	a grain with long whiskers that is used for beer and soup
+oats	a grain eaten as porridge and fed to horses
+flour	fine white powder made by grinding grain, used for dough
+meal	roughly ground grain used for porridge and thick soup
+bread	a staple food made from dough that is baked in an oven, cut in slices
+roll	a small round piece of baked dough that is eaten fresh with butter or cheese
+pie	a baked dish with a crust of dough around a filling of meat or fruit
+cake	a sweet soft baked treat made with flour, eggs and honey
+biscuit	a small dry flat baked piece that keeps for a long time and is eaten on journeys
+pastry	a light flaky dough made with butter and baked into pies and tarts
+boar_meat	the dark strong-tasting flesh of a wild tusked pig, roasted over a fire
+venison	the lean dark flesh of a deer, a game dish for nobles
+pork	the pale pink flesh of a farm animal that grunts, eaten roasted or smoked
+beef	the dark red flesh of a cow, cooked as steaks or in stew
+mutton	the strong-tasting flesh of a full-grown woolly animal, boiled or roasted
+meat.chicken	the white flesh of a farm bird that clucks, roasted or boiled
+meat.goose	the dark fatty flesh of a big honking bird, roasted for feasts
+sausage	minced meat stuffed into a long tube of skin and smoked or fried
+ham	the salted and smoked back leg of a pig, hung from the rafters
+bacon	thin salty strips of smoked pig fat that sizzle in the pan
+jerky	strips of dried tough meat that keep for months and are carried on journeys
+smoked_fish	a fish that has been hung over a smoky fire so that it keeps and tastes of smoke
+salted_fish	a fish preserved in a barrel of brine so it lasts through winter
+milk	a white drink taken from a cow or goat and used to make butter and cheese
+cream	the thick pale fat that rises to the top of fresh milk
+butter	a soft yellow spread made by churning cream, put on bread
+cheese	a solid food made from curdled milk that is pressed and aged into wheels
+egg	an oval white shell laid by a hen with a yolk and white inside
+apple	a round red or green fruit that grows on trees and is crunchy and sweet
+pear	a sweet juicy fruit that grows on a tree, narrow at the top and round at the bottom
+plum	a small round purple fruit with a stone inside and soft juicy flesh
+cherry	a small round red fruit with a stone that grows in pairs on a long stem
+berries	small soft round fruits that grow on bushes and stain the fingers
+nuts	hard-shelled seeds from trees that you crack open and eat, like those squirrels hoard
+cabbage	a large round leafy vegetable with tight layers that is boiled or pickled
+turnip	a round white root vegetable with a purple top, boiled or mashed
+onion	a round bulb with papery skin that makes your eyes water when you slice it
+carrot	a long orange root vegetable that grows in the ground and is crunchy
+leek	a long vegetable with white stem and green leaves, like a fat spring onion, used in soups
+garlic	a small white bulb with many cloves and a strong smell, used to flavour food
+beans	small seeds in pods that are boiled or dried, often in stew
+peas	small round green seeds that grow in a pod and are eaten fresh or dried
+mushroom	a pale soft fungus with a cap and stalk that grows in damp woods and is picked and cooked
+porridge	a thick warm mush of oats or grain boiled in water or milk, eaten for breakfast
+stew	a thick dish of meat and vegetables simmered slowly in a pot
+soup	a thin hot dish of vegetables boiled in water, eaten with a spoon
+broth	a clear thin liquid made by boiling bones or meat in water
+roast	meat cooked slowly in an oven or over the fire until brown
+honey	a thick sweet golden syrup that bees make from flowers
+jam	a sweet sticky spread made by boiling fruit with sugar, spread on bread
+sugar	a sweet white crystal stirred into tea and baked into cakes, boiled from beets or cane
+water	the clear liquid that falls as rain, fills rivers and wells, and everyone drinks
+beer	a bitter golden drink brewed from grain and hops that foams in the mug
+ale	a dark, strong drink brewed from malted grain without hops, served in taverns
+mead	a sweet golden drink made by fermenting honey with water
+cider	a drink pressed from apples that is fizzy, tart and sometimes strong
+wine	a red or white drink made from fermented grapes and poured at feasts
+spice.salt	white crystals that are sprinkled on food to make it taste sharper and keep it from rotting
+pepper	small black grains that are ground over food to make it hot and sharp
+herbs	green leaves and stems picked from the garden and chopped to flavour food
+tree.oak	a huge strong tree with acorns and lobed leaves that grows slowly and lives for ages
+tree.pine	a tall straight tree with needles and cones that stays green in winter
+tree.birch	a slender tree with white papery bark and small leaves that rustle in the wind
+tree.ash	a tall tree with grey bark and winged seeds that hang in bunches
+tree.willow	a tree with long drooping branches and thin leaves that grows by the water
+tree.yew	a dark evergreen tree with flat needles and red berries, old and poisonous
+elm	a big tree with rough leaves that was used for wagon parts and now often dies of disease
+apple_tree	a small tree in the orchard that blooms white in spring and bears round fruit in autumn
+pear_tree	a tree in the orchard that blooms white in spring and bears sweet juicy fruit
+crop.wheat	a tall plant with golden ears that fills the fields in summer and is ground into flour
+crop.rye	a tall hardy grain plant with slender grey-green stalks that grows in poor soil
+crop.barley	a plant with long whiskered ears that is grown for beer and soup
+crop.oats	a grain plant with loose hanging seeds, grown as feed and for porridge
+crop.flax	a slender plant with blue flowers grown in fields for its stalks that are spun into thread
+hops	a climbing plant with papery green cones that give beer its bitter taste
+crop.cabbage	a round leafy plant with tightly packed leaves growing low in the vegetable bed
+crop.turnip	a plant with a fat round white root that grows underground and has green leaves above
+mint	a small green plant with a fresh sharp smell used in tea and sauces
+sage	a grey-green leafy plant with soft velvet leaves used to flavour meat and heal throats
+thyme	a tiny low plant with little leaves and a strong smell, used in cooking and healing
+yarrow	a feathery plant with flat white flower clusters, used to stop bleeding
+nettle	a green plant with hairy leaves that sting your skin when you touch it
+chamomile	a small plant with white petals and a yellow centre, steeped to make a calming tea
+wild_garlic	a woodland plant with broad leaves and white flowers whose crushed leaves smell strongly of the kitchen
+nightshade	a dark plant with shiny black berries and purple flowers that is deadly to eat
+hemlock	a tall plant with spotted stems and white flower umbrellas that kills when eaten
+foxglove	a tall plant with bell-shaped purple flowers that is poison but used in heart medicine
+death_cap	a pale greenish toadstool that looks harmless but kills whoever eats it
+wild_plant.berries	small round juicy fruits that grow wild on bushes and are picked in summer
+bramble	a thorny wild bush with arching stems that bears dark fruits in late summer
+fern	a plant with feathery curled fronds that grows in shady woodland and spreads by spores
+moss	a soft green carpet that grows on damp stones and tree trunks
+wild_plant.reed	a tall hollow plant that grows in dense clumps along ponds and marshes
+grass	thin green blades that cover meadows and are eaten by cows and sheep
+heather	a low plant with tiny purple flowers that covers open hills and moors
+ivy	a climbing green plant with pointed leaves that clings to walls and trees
+bush	a thick low plant with many branches, smaller than a tree, that grows along fences
+flower	the coloured, sweet-smelling part of a plant that opens in spring and attracts bees
+mandrake	a legendary root shaped like a tiny person that screams when pulled from the earth
+silverleaf	a rare magical plant whose pale shiny leaves glow faintly in moonlight
+town	a large group of homes, shops and streets with a market, bigger than a village
+square	an open flat space in the middle of the town where people meet and markets are held
+well	a deep hole lined with stones from which water is drawn up with a bucket
+market	a place where sellers put out goods on tables and buyers come to bargain
+notice_board	a wooden board where news and orders are pinned for everyone to read
+inn	a house on the road where travellers pay to sleep and eat
+tavern	a room where people sit and drink ale and talk in the evening
+smithy	a workshop with a fire and anvil where iron is heated and shaped
+bakery	a building with ovens where loaves and rolls are made and sold in the morning
+mill	a building with a big turning wheel and stones that crush grain into flour
+chapel	a small church for prayers with an altar, a bell and a few benches
+graveyard	a fenced piece of ground beside the church where the dead are laid under stones
+town_hall	the main building where the leaders of the town meet to decide things
+jail	a locked building with cells where wrongdoers are held behind bars
+stable	a building where horses are kept in separate stalls and fed
+barn	a big wooden building where hay, grain and tools are stored and animals sleep
+granary	a raised building that keeps grain dry and safe from rats
+workshop	a room or building with benches and tools where a craftsman works
+tannery	a smelly place with pits and vats where hides are soaked and turned to leather
+brewery	a building with big vats and kettles where grain is boiled and fermented into ale
+pottery	a place with kilns and wheels where clay is shaped into jugs and bowls
+houses	buildings in which families live, with walls, roofs and chimneys
+garden	a fenced piece of ground near the home where flowers, herbs and vegetables are grown
+orchard	a plot of land where fruit trees grow in rows
+fields	large open stretches of land that are ploughed and sown with grain
+pasture	open grassy land where cows and sheep graze all day
+pen	a small fenced yard in which animals are kept together
+riverbank	the sloping ground at the edge of the water where reeds grow and children play
+dock	a landing place at the water's edge where ships tie up and cargo is unloaded
+gate	a big opening in a wall or fence that people and carts go through and that can be shut
+wall	a thick upright barrier of stone or logs that surrounds a town and keeps out enemies
+shop	a small building where one person sells goods across a counter
+shrine	a small holy spot with a statue or stone where people leave flowers and prayers
+room	a closed space inside a building with walls, a floor and a ceiling
+forest	a large area crowded with trees, where deer, boar and wolves live
+deep_forest	the darkest part of the woods, where the trees grow thick and few people go
+clearing	an open patch among the trees where grass grows and sunlight comes down
+hills	high rounded ground, lower than mountains, covered in grass and sheep
+mountains	enormous rocky heights with snowy tops and steep slopes
+pass	a narrow way through high mountains that travellers use to get across
+cave	a large hole in the rock where bats and bears sleep
+river	a wide band of flowing water that runs to the sea and carries boats
+stream	a small narrow flow of water that babbles over stones
+lake	a wide still stretch of water surrounded by land
+pond	a small still stretch of water where ducks and frogs live
+marsh	soft wet ground with reeds and mud that sucks at your boots
+meadow	a field of long grass and flowers where hay is cut and cows graze
+heath	open wild land with low purple shrubs and few trees
+road	a long worn track on which carts, horses and walkers travel from place to place
+crossroads	a spot where two or more roads cross each other
+bridge	a structure of stone or wood that lets people cross a river or gully
+ford	a shallow part of a river where you can wade or drive carts across
+quarry	a big open pit where stone is cut from the ground
+mine	a tunnel dug under the ground to get ore or coal
+ruins	broken old walls of a building that has fallen down and been abandoned
+old_tower	a tall crumbling stone building from long ago, standing alone and empty
+neighbour_village	a smaller settlement a few hours down the road, where other people live
+farmstead	a lone house with barns and fields where a farmer's family lives apart from others
+wayside_shrine	a tiny holy place beside the road, where travellers stop to pray
+hunting_lodge	a small cabin in the forest where nobles stay when they go after game
+kingdom	a whole land ruled by a king, with many towns and villages
+capital	the biggest city of a land, where the ruler lives and the council meets
+castle	a large stone building with towers and thick walls where a lord lives and fights off enemies
+palace	a grand house with many rooms and halls where a king or queen lives
+fortress	a strong, thick-walled building with towers meant to hold off attackers
+port	a harbour town where ships come to load and unload goods
+sea	the huge body of salt water beyond the shore, with waves and ships
+coast	the land along the edge of the water, with cliffs and beaches
+island	a piece of land with water all around it
+border	the line that divides one land from another
+foreign_land	a country far away where people speak differently and live differently
+monastery	a place where monks live, pray and work behind a wall
+cathedral	a huge church with towers and tall windows where a bishop sits
+university	a place where scholars gather to teach and learn many subjects
+old_battlefield	a field where a great fight was fought long ago, still scattered with rusty weapons
+great_road	a wide, long road that links the big cities of the land
+great_forest	an enormous woodland that goes on for days and that few have crossed
+desert	a dry empty land of sand with hardly any water or plants
+dragon_lair	a cave deep in the mountain where a fire-breathing beast sleeps on its treasure
+fairy_ring	a circle of pale mushrooms in the grass where fairies are said to dance
+haunted_ruins	crumbled walls where ghosts walk and strange noises are heard at night
+sacred_grove	a ring of old trees where people once worshipped and where no one cuts wood
+barrow	a mound of earth that covers the grave of an ancient chief
+sunken_city	a town that vanished beneath the waves long ago, whose towers still lie at the bottom
+otherworld	the hidden world beyond ours where spirits and fairies live
+forge	to heat a lump of metal in a fire and hammer it into a tool or blade
+smelt	to melt rock in a hot furnace so that the metal runs out of it
+carve	to cut a shape or picture out of wood or stone with a small blade
+build	to put up a house, wall or bridge piece by piece
+repair	to mend something that is broken or worn so it works again
+weave	to cross threads over and under each other on a frame to make cloth
+spin	to twist wool or flax into long thin thread
+sew	to join pieces of cloth together with a needle and thread
+tan	to soak animal skins in vats and treat them until they become leather
+brew	to boil grain and hops in a vat so that it becomes ale
+bake	to cook dough in a hot oven until it becomes loaves
+mill_grain	to crush grain between two big stones until it becomes flour
+craft_act.cook	to prepare food by heating it in a pot or over a fire
+craft_act.dye	to soak cloth or wool in a coloured liquid so it changes its colour
+make_pots	to shape wet clay on a wheel and fire it hard to produce jugs and bowls
+make_shoes	to cut leather and sew it together into boots and sandals
+make_barrels	to bend wooden staves and bind them with hoops into big round containers
+make_wheels	to shape round frames from wood and fit them with iron rims for carts
+make_candles	to pour melted wax into moulds around a wick to produce lights
+weave_baskets	to bend willow strips in and out to form containers for carrying
+burn_charcoal	to stack logs under earth and let them smoulder into black fuel
+thatch	to cover a roof with bundles of straw or reeds laid in layers
+plough_field	to turn over the soil of a large open ground with a blade pulled by oxen
+sow	to scatter seeds by hand across the turned soil
+plant_seed	to put a little seed into a hole in the ground and cover it up
+water_plants	to pour water on growing crops so they do not dry out
+weed	to pull unwanted plants out of the ground among the crops
+harvest	to bring in the ripe grain, fruit or vegetables when they are ready
+reap	to cut ripe stalks of grain close to the ground with a blade
+thresh	to beat harvested grain so the seeds fall out of their husks
+herd	to drive and watch a group of cows or sheep from place to place
+milk_cow	to squeeze the udder of a cow to get white drink into a pail
+shear	to cut off the wool of a sheep with big blades
+feed_animals	to give animals their hay, grain and water so they stay fat and healthy
+slaughter	to kill an animal for its meat
+keep_bees	to look after hives and collect the honey
+hunt	to chase and kill wild animals in the forest for food
+track	to follow the marks and smells an animal has left, in order to find it
+set_trap	to place a snare or pit where an animal will walk into it
+go_fishing	to sit by water with a rod or net to catch fish
+forage	to wander through woods and meadows looking for berries, nuts and mushrooms to eat
+chop_wood	to cut logs and split trunks with an axe for fuel and building
+gather_herbs	to pick leaves, roots and flowers from the meadow for medicine and tea
+dig_ore	to break rock underground with a pick to get at the metal inside
+cut_stone	to shape blocks of rock with chisels and hammers for walls
+dig	to make a hole in the ground with a spade
+buy	to hand over coins and take goods in return
+sell	to hand over goods and take coins in return
+barter	to swap one thing for another without using coins
+haggle	to argue back and forth over a price until both agree
+pay	to hand coins to someone for goods or work
+lend	to let someone have your coins or things for a while, expecting them back
+borrow	to take something from someone for a while, promising to give it back
+owe	to have to give back coins or goods that someone gave you
+hire	to give someone work and pay them for it
+work_for	to do tasks for someone in exchange for wages
+deliver	to take goods or a message to the person it is meant for
+carry	to hold something in your arms or on your back and move it from one place to another
+fetch	to go and bring something back
+run_inn	to look after a house for travellers, giving them beds and meals
+serve_drinks	to pour ale and wine for guests and bring it to their tables
+smuggle	to carry forbidden goods across a border secretly
+heal	to make a sick or wounded person well again
+tend	to look after someone or something with care, feeding and watching them
+give_birth	to bring a baby into the world from the mother's body
+bury	to lay a dead person in the ground and cover them with earth
+mourn	to feel and show deep sadness because someone has died
+keep_guard	to stand by a gate or door ready to stop trouble
+patrol	to walk round an area again and again to make sure all is calm
+arrest	to seize someone who did wrong and take them to be locked up
+judge_case	to hear both sides of a dispute and decide who is right
+punish	to make someone suffer for something wrong they did
+levy_tax	to make people hand over part of their earnings or crops to the lord
+pray	to speak quietly to a god and ask for help or give thanks
+bless	to ask a god to look kindly on someone or something
+lay_curse	to call down misfortune on someone with dark words
+confess	to tell a priest all the wrong things you have done
+wed	to join with another person in a ceremony to become a married couple
+greet	to say hello to someone you meet
+talk	to speak with someone in a friendly way
+ask	to put a question to someone to get an answer
+tell	to give someone news or information in words
+gossip	to chat about other people's private business behind their backs
+joke	to say something funny to make others laugh
+argue	to speak angrily with someone who disagrees with you
+apologise	to say you are sorry for something you did
+promise	to say firmly that you will do something later
+thank	to say that you are grateful for what someone did
+invite	to ask someone to come to your house or event
+visit	to go and spend time at someone's house
+drink_ale	to sit in the tavern and empty mugs of strong brown drink
+dine	to sit at the table and eat a proper meal
+dance	to move your body to music in steps and turns
+sing	to make music with your voice, with words or notes
+play	to take part in a game or make music for fun
+tell_story	to give an account of things that happened, real or invented, to listeners
+court	to pay special attention to someone you love, hoping they will marry you
+marry	to become husband and wife with another person
+betray	to break a promise and secretly turn against someone who trusted you
+lie	to say something you know is false
+help	to do something that makes another person's task easier
+advise	to tell someone what you think they should do
+beg	to ask people for coins or food because you are poor
+fight	to hit and struggle against an opponent with fists or weapons
+attack	to rush at someone with the aim of hurting them
+defend	to protect yourself or others against someone who is attacking
+threaten	to say you will hurt someone unless they do as you say
+steal	to take something that belongs to someone else without asking
+rob	to take things from a person by force or fear on the road
+flee	to run away from danger as fast as you can
+conflict_act.hide	to go where nobody can see you
+kill	to make a living thing die
+insult	to say rude or hurtful words to someone to make them feel small
+frighten	to make someone feel sudden fear by jumping out or shouting
+trespass	to go onto land or into a place where you are not allowed
+walk	to move forward on your feet, one step after another
+ride	to sit on a horse and let it carry you along
+sail	to travel across water on a boat, with the wind in the cloth overhead
+travel	to go from one place to another far away, often for a long time
+cross	to go from one side of a river, road or bridge to the other
+arrive	to come to the place you were heading for
+leave	to go away from a place where you were
+return	to come back to the place you started from
+get_lost	to wander without knowing which way leads home
+sleep	to lie down with closed eyes at night and rest, with no awareness
+wake	to open your eyes and come out of the night's rest
+rest	to stop working and sit down to get your strength back
+wash	to scrub your body or clothes with soap and water until they are clean
+daily_act.dress	to put clothes on your body in the morning
+eat	to put food in your mouth, chew and swallow it
+work	to do tasks, often with your hands, that someone needs or pays for
+idle	to do nothing at all, lazily, while others are busy
+learn	to take in new knowledge or skills by studying or practising
+teach	to show someone how to do something or explain it so they understand
+read	to look at written words and understand what they say
+write	to put words on paper with a quill and ink
+remember	to keep something in your mind and bring it back later
+forget	to lose from your mind what you once knew
+birth	when a baby comes into the world and cries its first cry
+death	when a life ends and the body goes still and cold
+wedding	a ceremony where two people promise to live together as spouses before guests
+funeral	a ceremony where friends and family gather to bury someone and say goodbye
+betrothal	when two people agree and promise to marry each other later
+coming_of_age	a time when a young person is treated as a grown-up for the first time
+market_day	a morning when sellers set up their tables in the square and people crowd to buy
+feast_day	a holiday in honour of a saint when no one works and there is a feast
+harvest_festival	a great party after the crops are gathered, with food, music and thanks to the gods
+midwinter	the darkest, coldest time of the year when nights are longest
+spring_fair	a gathering in the new warm season with stalls, games and animals for sale
+midsummer_night	the shortest night of summer, when people light bonfires and stay up late
+storm	when strong wind, dark clouds, thunder and heavy rain crash down
+flood	when a river rises and spills over its banks, covering the fields
+drought	a long stretch without rain when the ground cracks and crops wither
+frost	a cold morning when the grass and puddles turn white and stiff
+snowfall	when white flakes fall from the sky and cover the ground
+fire	when flames burn out of control and eat up houses or trees
+earthquake	when the ground shakes and walls crack and fall
+comet	a bright star with a long glowing tail that crosses the night sky
+eclipse	when the moon or sun is covered by a dark shadow for a short time
+rain	when drops of water fall from the clouds and wet everything
+famine	a long time when there is almost nothing to eat and people go starving
+sickness	a time when many people feel weak, feverish and ill
+plague	a deadly disease that spreads from person to person and kills many in a village
+poor_harvest	a year when the fields give little grain and barns stay half empty
+cattle_sickness	a disease that spreads among cows and sheep and makes them die
+shortage	a time when there is not enough of something that everyone needs
+theft	when someone takes something that belongs to another and runs off with it
+brawl	a rough fight between several people in a tavern or street
+beast_attack	when a wild animal comes out of the forest and hurts people or livestock
+raid	when armed outsiders storm a village to loot and burn
+robbery	when someone takes goods or coins from a person by force on the road
+disappearance	when someone is suddenly gone and nobody knows where they went
+murder	when someone deliberately takes another person's life
+arson	when someone lights a building on purpose to burn it down
+war	a long fight between two realms with armies and many dead
+battle	a clash where two armies meet and fight on a field
+peace_treaty	a written agreement that ends a war and lets both sides stop fighting
+coronation	a ceremony where a new ruler is given a crown
+royal_death	when the king or queen dies and the whole land mourns
+royal_wedding	a grand celebration when the king, queen or their children marry
+tax_levy	when the ruler orders everyone to hand over a share of their earnings
+conscription	when men are forced to leave home and join the army
+rebellion	when many people rise up against the ruler and fight to overthrow him
+stranger_arrives	when someone nobody knows walks into the village for the first time
+merchant_comes	when a trader with a loaded cart arrives to sell wares
+soldiers_pass	when an armed troop marches through on its way somewhere else
+pilgrims_pass	when a group of travellers walks through on their way to a holy place
+job_posted	when someone puts up a request for work with a promised reward
+job_taken	when someone agrees to do the work that was offered
+job_done	when the work that was asked for has been finished
+reward_paid	when the promised coins are handed over after the work is complete
+promise_broken	when someone fails to do what they swore they would do
+dragon_sighting	when someone sees a huge fire-breathing winged beast in the sky or on the hills
+ghost_seen	when someone sees the pale shape of a dead person
+fairy_theft	when the little winged folk carry off a child or a precious thing
+cursed_well	a time when a well's water turns foul and the people believe an evil wish has been laid on it
+miracle	when something wonderful happens that cannot be explained, seen as a gift from the gods
+prophecy	a foretelling of what will happen in the future, spoken by a seer
+hungry	feeling empty in the belly and wanting food
+thirsty	feeling dry in the mouth and wanting something to drink
+tired	feeling heavy and weary, with no strength and wanting to lie down
+sick	how someone is when they have a fever, ache or weakness and cannot do their usual tasks
+wounded	how someone is when their skin is cut and bleeding or a bone is hurt
+healthy	how someone is when their body works well, with no pain or illness
+pregnant	how a woman is when she is carrying an unborn baby in her belly
+drunk	how someone is after too much ale, swaying, slurring and laughing too loudly
+old	having lived for many years, with grey hair and wrinkled skin
+young	having lived only a few years and still growing
+strong	how someone is who can lift heavy loads and push hard without tiring
+weak	how someone is who has little power and cannot lift or push much
+dead	how someone or something is when life has gone out and it no longer moves or breathes
+alive	how a creature is when it still breathes, moves and grows
+safe	feeling that no harm can reach you, behind a locked door or strong wall
+lost	how someone is when they do not know where they are or how to get home
+happy	feeling joy and wanting to smile and laugh
+sad	feeling heavy-hearted with tears in the eyes, because of something bad
+angry	feeling hot and furious, wanting to shout or hit because of something unfair
+afraid	feeling your heart race because something dangerous might hurt you
+lonely	feeling that nobody is near you and you have no one to talk to
+proud	feeling good about yourself or your work and holding your head high
+ashamed	feeling hot in the face because you did something others will look down on
+jealous	feeling bitter because another person has what you want
+bored	feeling restless because there is nothing interesting to do
+curious	wanting to find out more about something strange or new
+worried	feeling uneasy and thinking about what could go wrong
+grieving	feeling deep sorrow and sadness because someone you loved has died
+relieved	feeling light again because something bad that you feared did not happen
+hopeful	feeling that things will turn out well in the end
+grateful	feeling warm thanks toward someone who did something kind for you
+suspicious	feeling that someone might be lying to you or hiding something
+surprised	how someone is when something unexpected happens and they gasp or stare
+frustrated	feeling annoyed and stuck because something keeps going wrong and you cannot fix it
+guilty	feeling bad inside because you did something wrong
+interested	feeling that something holds your attention and you want to look closer
+fond	feeling a warm liking for someone, and wanting to be near them
+scornful	looking down on someone as if they were worth nothing
+rich	having plenty of coins, land and fine things
+poor	having almost no coins, land or things and often going without
+in_debt	owing coins to another person that you cannot yet repay
+married	joined to another person by the vows of a wedding
+widowed	how someone is whose husband or wife has died
+single	not joined to anyone by marriage, living on your own
+outcast	someone whom the others have thrown out and want nothing to do with
+respected	how someone is when others look up to them and listen to what they say
+trusted	how someone is when others believe their word and leave valuables with them
+suspected	how someone is when others think they may have done something wrong
+missing	how someone or something is when it is not where it should be and no one knows where it is
+jailed	how someone is when they are shut up behind bars as a punishment
+busy	how someone is who has a lot of tasks and no time to rest
+broken	in pieces or no longer working because it was dropped, hit or bent too far
+new	just made, clean and never used before
+worn	thin, frayed and faded from much use over many years
+sharp	having an edge or tip that cuts or pierces easily
+blunt	having an edge or tip that is rounded and will not cut
+full	having no more room inside because it holds as much as it can
+empty	having nothing inside it
+fresh	just picked or baked, not yet spoiled or old, and still good to eat
+rotten	gone bad and soft, smelly and not safe to eat
+cooked	made ready to eat by heating over a fire or in an oven
+raw	not yet heated, as it came from the ground or the animal
+open	not closed, so that you can go or look through it
+shut	closed tight so that nothing can go in or out
+clean	free of mud, stains and grime
+dirty	covered with mud, stains and grime
+stale	no longer new, hard and dry because it sat for too long, like old loaves
+peace	a time when no fighting takes place and people live quietly
+war_time	a time when armies march and fight and everyone is afraid
+plenty	a time when there is more than enough of everything
+cold	when the air makes your skin shiver and your breath turn white
+hot	when the air or a thing makes you sweat and burns to touch
+wet	covered or soaked with water so that it drips
+dry	with no water or moisture in it, thirsty and cracked
+cloudy	when the sky is covered with grey or white puffs and the sun is hidden
+foggy	when thick white mist hangs low and you cannot see far
+rainy	when drops of water fall from the clouds again and again
+snowy	when white flakes lie on the ground and roofs
+price	how many coins you must hand over to get something
+value	how much something is worth to people, whether in coins or usefulness
+debt	what you must pay back to someone who gave you coins or goods before
+wage	the coins paid to a worker for the work they do
+reward	something given to a person as thanks for finishing a task
+tax	a share of earnings or crops that must be handed to the lord
+law	a rule that everyone must follow, made by the ruler and enforced by judges
+right	what a person may claim or do by custom, which others must allow
+duty	something a person must do because their place, their word or their promise demands it
+promise_idea	a solemn word given to another that you will do something
+honour	the good name and respect a person earns by acting rightly and keeping their word
+shame	the burning feeling in your face when you did something that others look down on
+trust	believing that another person will keep their word and not hurt you
+luck	good or bad things that happen to you by chance, with no one's doing
+fate	a power that is said to decide ahead of time everything that will happen to you
+fortune	what comes to a person in life, rich or poor, good or bad
+curse	words said in anger to bring bad things on another person
+blessing	a kind word, often spoken by a priest, that asks the gods to give good things to someone
+god	an all-powerful being who made the world, whom people pray to and fear
+saint	a very holy dead person who is honoured in the church and prayed to
+devil	the lord of evil, with horns and a tail, who tempts people to wrong
+heaven	the place above the clouds where good people go after they die
+hell	the fiery place below the ground where wicked people go after they die
+soul	the part of a person that is said to live on after the body dies
+magic	strange power that makes impossible things happen when spells are spoken
+spell	a set of words spoken aloud to make something magic happen
+omen	a sign, such as a black bird or a falling star, that foretells good or bad luck
+dream	pictures and stories that your mind sees while you sleep
+secret	something that is known to only a few and kept hidden from others
+rumour	a story passed from mouth to mouth that may or may not be true
+story	an account of things that happened, told to entertain or teach
+legend	an old tale about heroes or monsters, told for so long that no one knows what is real
+truth	what really happened, the way it is, with nothing false added
+falsehood	a statement that is not true, said to fool someone
+name	the word that people call you by and by which they know who you are
+craft_skill	the ability to make things well with your hands, learned through years of practice
+news	what is told about recent happenings in places you have not been
+freedom	being able to go where you want and do what you want without anyone forcing you
+weather	what the sky and air are doing outside, such as sun, wind, rain or snow
+danger	a situation in which someone might be hurt or killed
+mistake	something done wrongly by accident
+job	regular work that a person does and is paid for
+belonging	something that is yours, kept with you, or someone who is part of your family or group
+charm	a pleasing quality that makes people like you and want to listen to you
+guile	clever sly trickery that fools others into doing what you want
+grit	stubborn courage to keep going when things are hard and painful
+lore	old knowledge and tales gathered over long years and passed from old to young
+north	the direction in which you face when the sun is on your right at midday, toward the cold side
+south	the direction opposite to the cold side, toward the warm lands
+east	the direction in which the sun comes up
+west	the direction in which the sun goes down
+dawn	the first light in the sky just before the sun comes up
+morning	the early hours after sunrise when people start their work
+noon	the middle of the day when the sun is highest
+afternoon	the hours after midday until the sun begins to sink
+evening	the hours when the sun has sunk and people come home for supper
+dusk	the dim time just after the sun has set when the sky turns red and grey
+night	the dark hours when people sleep and the moon and stars are out
+midnight	the deep middle of the dark hours when everyone is asleep
+moment	a very short bit of time, over in a blink
+day	the time from one sunrise to the next, with light and dark
+week	seven days, from one rest day to the next
+month	about thirty days, from one new moon to the next
+year	twelve of the long stretches from one new moon to the next, as the seasons go full round
+monday	the first working day after the day of rest
+tuesday	the second working day of the seven, after the first
+wednesday	the middle day of the seven, in the centre of the working days
+thursday	the fourth working day, near the end of the working days
+friday	the last working day before the day of rest
+saturday	the sixth day of the seven, just before the day of rest, often kept for the market
+sunday	the seventh day of rest, when people go to church and do not work
+spring	the time of year when snow melts, buds open and fields are sown
+summer	the warm bright time of year with long light days when crops ripen
+autumn	the time of year when leaves turn brown and fall and the harvest is brought in
+winter	the cold dark time of year with snow, ice and short days
+today	the time that is going on right now, between yesterday and tomorrow
+yesterday	the time that has just passed, the one that came right before this one
+tomorrow	the time that comes right after this one, not yet here
+last_week	the seven days that came just before this one
+next_week	the seven days that come just after this one
+long_ago	a very distant time in the past that no one alive remembers
+grandfathers_time	a time long past, when the oldest people alive were young

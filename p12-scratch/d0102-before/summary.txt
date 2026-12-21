@@ -1,0 +1,5 @@
+prompts e5f8e56eecd8479e52879b26d452d10f232b5c414e816caa448383be81dfe511
+engine b8c2d2d740962db875fd9f3b1a2085d186b96c23c681fbe709ef26b5bb936e98
+fixture a48dc97febe20e1a0b3355fbeb200f4619e84c3a5d3bc8ebc2cd285f560fd386
+2 scenarios, 16 turns, 82 expectations, 0 scenarios flagged (0 turns), 11 without a sentence graph, 0 without either graph (0 with open slots), 2.3 s
+Contextual review required.

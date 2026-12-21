@@ -1,0 +1,42 @@
+{
+ "ablation": "A3-intent-off",
+ "source": "town speech/interpret.rs:668 (organic.intent); speech.rs:2571; answers/own.rs:326",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 10,
+  "graph_changed": 2,
+  "reply_changed": 16,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 8
+ },
+ "reader_changed_cases": [
+  "B11",
+  "B12",
+  "B13",
+  "W02",
+  "T01a",
+  "T01b",
+  "T01c",
+  "MP01a",
+  "MP02b",
+  "MP14a"
+ ],
+ "reply_changed_cases": [
+  "B09",
+  "B11",
+  "B12",
+  "B13",
+  "T01a",
+  "T01b",
+  "T01c",
+  "T05",
+  "T09a",
+  "T09b",
+  "MP01a",
+  "MP01b",
+  "MP02a",
+  "MP02b",
+  "MP13a",
+  "MP13b"
+ ]
+}

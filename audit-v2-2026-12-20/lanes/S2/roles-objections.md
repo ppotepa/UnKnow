@@ -1,0 +1,12 @@
+# Objections and gaps (S2b, roles pass, 2026-12-20)
+
+Written for S4 (owner of tools/mclread.py). mclread.py was read, not edited.
+
+1. **Roles with no MCL name.** mclread.ROLES has 17 names (agent patient theme recipient source goal place time instrument cause purpose amount quality topic until beneficiary side). Held-out rows use roles outside that list: `manner` (HW65, HW43 time-like), `companion` and `origin` (HB07, HB09, HB11: mapped to side and source in the expected roles), `addressee` (HW62), `modality` (HW62, HB), `condition` (hypothetical rows keep the antecedent in a separate field). The scorer reports these rows UNVERIFIED (data-gap), not PASS.
+2. **Acts used by the expected meanings but not in mclread.ACTS.** `Repair` (HW05, HW20, HW30, HW40, HW44, HW52, HB10, G029) is not an act name; the expected roles use `Correct` (the nearest ACTS name). `Contrast` (HW22) is not an act: roles use `Assert` with a second event. `Says` and `If.*` are operators (Op nodes), not acts; the scorer checks them as Op nodes.
+3. **Anaphora.** mclread gives no antecedent table. Shared referents (`shared_referents`) are not checked; the scorer records them as "identity not checked" and the row is UNVERIFIED for them, not PASS. Needs a referent table from the engine (not in MCL text).
+4. **Named and descriptive entities.** mclread gives `D <concept>` and `K <concept>` entities without the word they came from, so filler identity (which miller, which saw) is checked only by type (speaker, addressee, pronoun, entity). A filler is accepted if its node is an entity of the right kind. This is weaker than identity and is stated in README.md.
+5. **Absent tense.** mclread accepts an Ev without `t:` attribute. The scorer reads that as present (now). This is an assumption; the engine's default is not confirmed by reading crates/lingua/src/mcl/text.rs (not re-read here).
+6. **Expected-meaning inconsistency (not a mclread gap).** HW66 "The cook sold more bread than the baker." has expected meaning AskIf(...), but the sentence is an assertion. Roles follow the sentence (act Assert). S4 to decide.
+7. **Variant labels.** HW24 and HW46 carry variant "real ambiguity" but their expected meaning has one reading. Roles follow the expected meaning; flagged in the roles notes.
+8. **Notation differences.** Expected meanings write `opponent=` where legend Fight/Quarrel use patient, and `P`/`N` for the speaker/addressee. The scorer maps opponent to patient through the legend signature; P and N are not used as filler text.

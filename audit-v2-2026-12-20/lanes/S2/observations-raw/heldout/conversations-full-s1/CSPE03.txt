@@ -1,0 +1,16 @@
+> Did you ask the miller about the price?
+  reply: What is a miller?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En D Person given | n3 En D Price given
+> The price, of the flour.
+  reply: I can't quote a price. I have no flour.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Flour given | n2 En asked
+> Why not?
+  reply: I haven't any flour to spare.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Have agent:n2 theme:n3 neg | n2 En addressee | n3 En D Flour given | n4 Ev Happen topic:n5 | n5 En asked
+> Where were we?
+  reply: I don't know.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En asked

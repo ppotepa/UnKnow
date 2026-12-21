@@ -1,0 +1,55 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I have the ladder. Did John take it from the miller?
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) the: DET
+  (info) ladder: 
+  (info) .: END
+  (info) Did: DO V NAME
+  (info) John: NAME
+  (info) take: V
+  (info) it: PRON
+  (info) from: PREP
+  (info) the: DET
+  (info) miller: 
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have the ladder. Did John take it from the miller?
+Cara: What is a ladder?
+> /why
+  read: Assert, confidence 92
+  heard_text: I have the ladder. Did John take it from the miller?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Cart given
+  choice: direct, Ordinary, graph -, anchor None, attention 24, gap Some(Trouble { kind: Unexpected { span: (19, 22), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Cart given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Cart given // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 t:past | n1 En name:0 | n2 En D Thing given | n3 En D Person given | names John
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a ladder?
+  input_fingerprint: 2b9366853c137cf6
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 24
+  focus: Cart
+  stage.read: reader=legacy readings=2 unknown=0 class_only=2 unsupported=false
+  stage.construction: none
+  stage.text: What is a ladder?

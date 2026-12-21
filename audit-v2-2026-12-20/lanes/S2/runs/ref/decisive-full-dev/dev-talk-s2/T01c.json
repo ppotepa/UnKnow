@@ -1,0 +1,120 @@
+{
+ "id": "T01c",
+ "kit": "T01",
+ "profile": "dev-talk",
+ "seed": 2,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/hunger 80",
+  "/coins 12"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\ref\\decisive-full-dev\\dev-talk-s2\\T01c.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.52,
+ "script": "T01c.chat",
+ "transcript": "T01c.txt",
+ "transcript_sha256": "10e7ee473490f959bb69d1681e2d0713e4b1da6305145ae5f8efe8ec461231ea",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Do you want to buy something?",
+   "replies": [
+    {
+     "who": "Cara",
+     "text": "I don't know."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Do you want to buy something?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "worded_text": "I don't know.",
+    "input_fingerprint": "41cd4096583b7b88",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "78:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "100",
+    "focus": "Thing",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=unset by=arm",
+    "stage.plan": "Assert None",
+    "stage.text": "I don't know."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+   "turn_graph": "none",
+   "turns": "unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "to: PREP",
+     "buy: V",
+     "something: PRON",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "to-infinitive-question",
+     "verdict": "correct",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "to: PREP",
+     "buy: V",
+     "something: PRON",
+     "?: END",
+     "construction: to-infinitive-question",
+     "verdict: correct",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+> /seed 2
+> /profile full
+> /add smith at 2
+> /add farmer at 10
+> My secret price for flour is five coins.
+Cara: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: My secret price for flour is five coins.
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unexpected { span: (10, 15), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: secret
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: b4a6cf7220e6367f
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 31
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?
+> /parse My secret price for flour is five coins.
+  (info) My: POSS NAME
+  (info) secret: N
+  (info) price: N
+  (info) for: PREP
+  (info) flour: N N
+  (info) is: COP
+  (info) five: NUM
+  (info) coins: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> /mem
+  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house
+  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60
+  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown
+  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod
+  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods
+  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En P30
+> /mem San
+  (info) sight 06:21-07:24 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Sana | n3 En Dray house
+  (info) deed 07:33-07:33 x1 did  mcl1 Assert sp:San ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En San | n2 En Harler Forge | n3 Nu 60
+  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Paric | n3 En Harler Forge
+  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Levin | n3 En Harler Forge
+  (info) sight 07:39-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Ild | n3 En Harler Forge
+  (info) sight 07:41-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Salin | n3 En Harler Forge
+> /mem Hera
+  (info) move 06:36-06:36 x1 heard  mcl1 Greet sp:Yodre ad:Hera c:Sure s:None | n0 En unknown
+  (info) talk 06:36-06:36 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Hera | n2 En Yodre
+  (info) move 06:44-06:44 x1 heard  mcl1 Greet sp:Mamon ad:Hera c:Sure s:None | n0 En unknown
+  (info) talk 06:44-06:44 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Hera | n2 En Mamon
+  (info) sight 06:59-07:01 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Ilvin | n3 En Rusk house
+  (info) sight 06:19-07:08 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Yodre | n3 En Rusk house
+  (info) sight 06:19-07:08 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Mamon | n3 En Rusk house
+  (info) sight 07:09-07:09 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Levin
+  (info) deed 07:32-07:32 x1 did  mcl1 Assert sp:Hera ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Hera | n2 En Jorlley Farm | n3 Nu 60
+  (info) sight 07:27-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Ulmon
+  (info) sight 07:30-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Pavin
+  (info) sight 07:39-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Ilvin
+  (info) sight 07:54-10:00 x2 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Fala

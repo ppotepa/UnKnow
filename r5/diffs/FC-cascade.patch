@@ -1,0 +1,62 @@
+diff --git a/crates/lingua/src/english/entry/rows_b.rs b/crates/lingua/src/english/entry/rows_b.rs
+index ed17e5d9..73ffa2d3 100644
+--- a/crates/lingua/src/english/entry/rows_b.rs
++++ b/crates/lingua/src/english/entry/rows_b.rs
+@@ -54,6 +54,8 @@ pub(super) const ROWS: [Entry; 515] = [
+     Entry { lemma: "boy", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+     Entry { lemma: "girl", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+     Entry { lemma: "brother", cat: Cat::Noun, concept: Some(Concept(291)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
++    Entry { lemma: "parent", cat: Cat::Noun, concept: Some(Concept(320)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
++    Entry { lemma: "sibling", cat: Cat::Noun, concept: Some(Concept(321)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+     Entry { lemma: "sister", cat: Cat::Noun, concept: Some(Concept(321)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+     Entry { lemma: "mother", cat: Cat::Noun, concept: Some(Concept(320)), irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+     Entry { lemma: "father", cat: Cat::Noun, concept: None, irregular: None, class: None, register: Register::Neutral, level: Level::A1 },
+@@ -508,8 +510,6 @@ pub(super) const ROWS: [Entry; 515] = [
+     Entry { lemma: "mistake", cat: Cat::Noun, concept: Some(Concept(236)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+     Entry { lemma: "stew", cat: Cat::Noun, concept: Some(Concept(88)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+     Entry { lemma: "spouse", cat: Cat::Noun, concept: Some(Concept(319)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+-    Entry { lemma: "parent", cat: Cat::Noun, concept: Some(Concept(320)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+-    Entry { lemma: "sibling", cat: Cat::Noun, concept: Some(Concept(321)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+     Entry { lemma: "cloudy", cat: Cat::Adj, concept: Some(Concept(322)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+     Entry { lemma: "foggy", cat: Cat::Adj, concept: Some(Concept(323)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+     Entry { lemma: "rainy", cat: Cat::Adj, concept: Some(Concept(324)), irregular: None, class: None, register: Register::Neutral, level: Level::A2 },
+diff --git a/crates/lingua/src/plan/turn.rs b/crates/lingua/src/plan/turn.rs
+index b77b9180..ef6e66f4 100644
+--- a/crates/lingua/src/plan/turn.rs
++++ b/crates/lingua/src/plan/turn.rs
+@@ -250,12 +250,16 @@ impl TurnReadings {
+ 
+     /// The port's standing on the whole line. It read the line when a turn has the shape of a turn; it refused it when
+     /// it answered with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it
+-    /// answered nothing at all. Nothing revives a refusal. The one copy of this rule: `ListenerReading::standing`,
+-    /// `english::graph::standing` and the town's choice of a reading all read it from here.
++    /// answered nothing at all. A `Gap::Conversion` is no answer about the line: the reader holds a reading that it
++    /// cannot state as a typed meaning without a loss, so it has no turn to give and does not refuse the line. Alone (no
++    /// turn, no other gap, no cut search) it passes the line on, as an answer of nothing does, and the older reading
++    /// the adapter attached stays for the caller. Every other gap is a refusal. Nothing revives a refusal. The one copy
++    /// of this rule: `ListenerReading::standing`, `english::graph::standing` and the town's choice of a reading all
++    /// read it from here.
+     pub fn standing(&self) -> Standing {
+         if self.turns.iter().any(|turn| turn.validate().is_ok()) {
+             Standing::Read
+-        } else if !self.turns.is_empty() || !self.gaps.is_empty() || self.truncated {
++        } else if !self.turns.is_empty() || self.gaps.iter().any(|gap| !matches!(gap, Gap::Conversion(_))) || self.truncated {
+             Standing::Refused
+         } else {
+             Standing::PassedOn
+diff --git a/crates/town/src/speech/interpret/select.rs b/crates/town/src/speech/interpret/select.rs
+index a0192e26..65425574 100644
+--- a/crates/town/src/speech/interpret/select.rs
++++ b/crates/town/src/speech/interpret/select.rs
+@@ -30,9 +30,8 @@ impl Chat {
+             return single(text, question, None, Some(projected.analysis), projected.form.as_ref());
+         }
+         // A line the port refused outright (a gap, nothing read, nothing English behind it) is not read again by the
+-        // English composition reader: its refusal stands.
+-        let outright = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated);
+-        let turns = if outright { Vec::new() } else { lingua::english::composition::parses(text) };
++        // English composition reader: its refusal stands. A line it only could not state as a typed meaning is no refusal.
++        let turns = if refused { Vec::new() } else { lingua::english::composition::parses(text) };
+         let Some(best) = turns.first() else {
+             return single(text, question, None, None, None);
+         };

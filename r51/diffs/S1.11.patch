@@ -1,0 +1,186 @@
+diff --git a/crates/lingua/src/english/segment/assemble.rs b/crates/lingua/src/english/segment/assemble.rs
+index 466b8edf..7ace41e2 100644
+--- a/crates/lingua/src/english/segment/assemble.rs
++++ b/crates/lingua/src/english/segment/assemble.rs
+@@ -133,6 +133,7 @@ pub(super) fn build(c: &Ctx, groups: &[Group], st: &State, tag: Option<&(usize,
+         s.parent = s.parent.map(|p| rank[p]);
+     }
+     segments = sorted;
++    distribute_subject(c, &mut segments);
+     if let Some((s, readings, _)) = tag {
+         let root = segments.iter().position(|s| s.parent.is_none()).unwrap_or(0);
+         let words_len = whole.n();
+@@ -168,3 +169,83 @@ pub(super) fn link_start(c: &Ctx, groups: &[Group], st: &State, k: usize) -> usi
+         }
+     }
+ }
++
++/// Adverbs that make a predicate collective: "Mira and Tom sell bread together" is said of the two as a
++/// pair, which two clauses with one subject each (decision 310) cannot say.
++const COLLECTIVE: [&str; 2] = ["together", "jointly"];
++
++/// A subject of two noun groups joined by "and" in the main clause is read as two clauses joined by
++/// "and", one subject each, the second sharing the verb group of the first (decision 310): "Mira and Tom
++/// sell bread" is "Mira sells bread" and "Tom sells bread". The first keeps its span; the second begins
++/// after the "and" and ends where the first's own words end. A collective predicate is not split (see
++/// [`Segmentation::collective_predicate`]).
++fn distribute_subject(c: &Ctx, segments: &mut Vec<Segment>) {
++    let Some(p) = segments.iter().position(|s| s.parent.is_none() && s.link == Link::Root) else { return };
++    let root = segments[p].clone();
++    let Some(sub) = root.subject.clone() else { return };
++    if root.form != ClauseForm::Statement || root.inversion.is_some() || root.elided_subject {
++        return;
++    }
++    if (root.span.start..root.span.end).any(|w| COLLECTIVE.contains(&c.lc[w].as_str())) {
++        return;
++    }
++    let Some(a) = (sub.start + 1..sub.end.saturating_sub(1))
++        .find(|a| c.lc[*a] == "and" && !c.brk[*a] && c.subject_np(sub.start, *a) && c.subject_np(*a + 1, sub.end))
++    else {
++        return;
++    };
++    let end = segments
++        .iter()
++        .filter(|s| s.parent == Some(p) && s.span.start >= root.verb.end)
++        .map(|s| s.span.start)
++        .min()
++        .map_or(root.span.end, |x| x.min(root.span.end));
++    let second = Segment {
++        span: a + 1..end,
++        link: Link::Coordinate("and"),
++        link_at: Some(a),
++        parent: Some(p),
++        subject: Some(a + 1..sub.end),
++        elided_subject: false,
++        as_subject: false,
++        antecedent: None,
++        ..root.clone()
++    };
++    segments[p].subject = Some(sub.start..a);
++    let at = (p + 1..segments.len())
++        .find(|q| (segments[*q].span.start, std::cmp::Reverse(segments[*q].span.end)) > (second.span.start, std::cmp::Reverse(second.span.end)))
++        .unwrap_or(segments.len());
++    for s in segments.iter_mut() {
++        s.parent = s.parent.map(|x| if x >= at { x + 1 } else { x });
++    }
++    segments.insert(at, second);
++}
++
++impl Segment {
++    /// The words of a clause that shares the verb group of the one it hangs on ("Tom", after "and", in
++    /// "Mira and Tom sell bread"): the "and" and the subject, which the clause it hangs on does not own.
++    /// None for any other clause.
++    pub fn borrowed_from_parent(&self, parent: &Segment) -> Option<Range<usize>> {
++        let sub = self.subject.as_ref()?;
++        let at = self.link_at?;
++        (matches!(self.link, Link::Coordinate("and")) && !self.elided_subject && self.verb == parent.verb && sub.start == at + 1 && self.span.start == at + 1)
++            .then(|| at..sub.end)
++    }
++}
++
++impl Segmentation {
++    /// The word of a collective predicate ("together") in a main clause with a coordinated subject: the
++    /// line is said of the two as a pair, and the reader refuses it with a typed gap instead of reading
++    /// two clauses.
++    pub fn collective_predicate(&self) -> Option<usize> {
++        self.segments.iter().filter(|g| g.parent.is_none() && g.link == Link::Root).find_map(|g| {
++            let sub = g.subject.as_ref()?;
++            (sub.start + 1..sub.end.saturating_sub(1)).find(|a| self.words[*a] == "and")?;
++            (g.span.start..g.span.end).find(|w| COLLECTIVE.contains(&self.words[*w].as_str()))
++        })
++    }
++}
++
++#[cfg(test)]
++#[path = "distribute_tests.rs"]
++mod distribute_tests;
+diff --git a/crates/lingua/src/english/segment/tests.rs b/crates/lingua/src/english/segment/tests.rs
+index 2ba61392..991dc232 100644
+--- a/crates/lingua/src/english/segment/tests.rs
++++ b/crates/lingua/src/english/segment/tests.rs
+@@ -93,8 +93,8 @@ fn coordinators_and_subordinators() {
+     }
+     // A noun after "since" is no clause.
+     assert_eq!(shape(&first("I have been walking since dawn.")), vec![ROOT]);
+-    // A coordinated subject is no coordinated clause.
+-    assert_eq!(shape(&first("The smith and the baker work here.")), vec![ROOT]);
++    // A coordinated subject is two clauses, one subject each (decision 310).
++    assert_eq!(shape(&first("The smith and the baker work here.")), vec![ROOT, on0(Link::Coordinate("and"))]);
+     // A coordinated predicate shares the subject.
+     let s = first("I went home and bought bread.");
+     assert_eq!(shape(&s), vec![ROOT, on0(Link::Coordinate("and"))]);
+--- NEW: segment/distribute_tests.rs
+//! Compound subjects on the reading side (decision 310): "X and Y V ..." is two clauses joined by
+//! "and", one subject each, sharing the verb group; a collective predicate is not split.
+
+use super::*;
+use crate::english::token::tokenize;
+
+fn seg(text: &str) -> Vec<Segmentation> {
+    let toks = tokenize(text);
+    let words: Vec<&str> = toks.iter().map(|t| if t.cap { t.orig.as_str() } else { t.t.as_str() }).collect();
+    segment(&words)
+}
+
+fn first(text: &str) -> Segmentation {
+    let mut all = seg(text);
+    assert!(!all.is_empty(), "{text}: no reading");
+    all.remove(0)
+}
+
+fn said(s: &Segmentation, r: &Option<Range<usize>>) -> String {
+    let r = r.clone().expect("a subject");
+    s.words[r].join(" ")
+}
+
+#[test]
+fn a_compound_subject_is_two_clauses_with_one_subject_each() {
+    let s = first("Mira and Tom sell bread.");
+    assert_eq!(s.segments.len(), 2, "{:?}", s.segments);
+    let (a, b) = (&s.segments[0], &s.segments[1]);
+    assert_eq!((a.link, a.parent), (Link::Root, None));
+    assert_eq!((b.link, b.parent), (Link::Coordinate("and"), Some(0)));
+    assert_eq!(said(&s, &a.subject), "Mira");
+    assert_eq!(said(&s, &b.subject), "Tom");
+    assert!(!b.elided_subject);
+    assert_eq!((a.form, b.form), (ClauseForm::Statement, ClauseForm::Statement));
+    // The same verb group and the same readings; the object is the same words.
+    assert_eq!(a.verb, b.verb);
+    assert_eq!(a.readings, b.readings);
+    assert!(!a.readings.is_empty());
+    assert_eq!(s.words[a.verb.clone()].join(" "), "sell");
+    assert_eq!(s.words[b.span.clone()].join(" "), "Tom sell bread");
+}
+
+#[test]
+fn the_second_clause_borrows_the_verb_of_the_first_and_no_other_clause_does() {
+    let s = first("Mira and Tom sell bread.");
+    let own = s.segments[1].borrowed_from_parent(&s.segments[0]).expect("a shared verb group");
+    assert_eq!(s.words[own].join(" "), "and Tom");
+    // A second clause with a verb group of its own borrows nothing.
+    let s = first("I went home and I ate.");
+    assert_eq!(s.segments.len(), 2);
+    assert!(s.segments[1].borrowed_from_parent(&s.segments[0]).is_none());
+}
+
+#[test]
+fn a_collective_predicate_is_not_split_and_is_named() {
+    let s = first("Mira and Tom sell bread together.");
+    assert_eq!(s.segments.len(), 1, "{:?}", s.segments);
+    let at = s.collective_predicate().expect("a collective predicate");
+    assert_eq!(s.words[at], "together");
+    // The distributive line has none.
+    assert_eq!(first("Mira and Tom sell bread.").collective_predicate(), None);
+}
+
+#[test]
+fn single_subject_sentences_keep_their_shape() {
+    let s = first("Mira sells bread.");
+    assert_eq!(s.segments.len(), 1);
+    assert_eq!(said(&s, &s.segments[0].subject), "Mira");
+    assert_eq!(first("Mira sells bread together.").collective_predicate(), None);
+    // A coordinated predicate still shares the subject, not the verb.
+    let s = first("I went home and bought bread.");
+    assert_eq!(s.segments.len(), 2);
+    assert!(s.segments[1].elided_subject);
+}

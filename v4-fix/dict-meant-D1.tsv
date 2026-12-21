@@ -1,0 +1,29 @@
+Eases	Altar	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Bow	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Chest	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Coat	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Door	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Hearth	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Jerkin	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Key	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Lamp	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Spear	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Tonic	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Roof	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Fire	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Home	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Shrine	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Town	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Wall	Safety	safe is a state; a state wants only food, an activity or a person, and used_for may not point to a state, so the files cannot say that a thing eases it
+Eases	Draught	Hunger	hungry wants only food, an activity or a person; a Draught is none of them (a medicine, not food)
+Eases	Inn	Hunger	hungry wants only food, an activity or a person; a Inn is none of them (a medicine, not food)
+Eases	Salt	Hunger	salt is a material, not a food, in the files; hungry wants only food, an activity or a person
+Eases	Book	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	Letter	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	Notebook	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	News	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	NoticeBoard	Curiosity	curious is a state; it wants only food, an activity or a person, and used_for may not point to a state
+Eases	Friend	Regard	respected is a standing in the town, not a need that wants anything; nothing in the files is called for by it
+Eases	Mayor	Regard	respected is a standing in the town, not a need that wants anything; nothing in the files is called for by it
+UsedFor	Help	Aid	both legend names are the one entry help; an activity is not used for itself
+UsedFor	Work	Labour	both legend names are the one entry work; an activity is not used for itself

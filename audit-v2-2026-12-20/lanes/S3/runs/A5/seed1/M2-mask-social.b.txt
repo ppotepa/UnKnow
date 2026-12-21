@@ -1,0 +1,64 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /inject mask Social
+  (info) module Social masked off
+> /hunger 80
+  (info) hunger set
+> Can you give me some bread?
+Wina: I don't have bread.
+> What happened?
+Wina: I don't know.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What happened?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice: direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 38, gap None, prior question Some(2530978591789959172), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: a0323be3ceabec3b
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 38
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.
+> /wait next day
+Wina: I must get something to eat.
+Alta: Well?
+Alta: Never mind.
+Kana: I don't have bread.
+Wina: Never mind.
+Wis: I don't have bread.
+Yodre: I don't have bread.
+Alta: Well?
+Alta: Never mind.
+Wis: Nice to see you again, Wina Drayley.
+Wina: Hello.
+Wis: Hello, Kana Brantham!
+Sara: Hello, Wis Dray!
+  (info) waited next day; now d2 10:00

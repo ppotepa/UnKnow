@@ -1,0 +1,246 @@
+insult	to say rude or hurtful words to someone to make them feel small
+frighten	to make someone feel sudden fear by jumping out or shouting
+trespass	to go onto land or into a place where you are not allowed
+walk	to move forward on your feet, one step after another
+ride	to sit on a horse and let it carry you along
+sail	to travel across water on a boat, with the wind in the cloth overhead
+travel	to go from one place to another far away, often for a long time
+cross	to go from one side of a river, road or bridge to the other
+arrive	to come to the place you were heading for
+leave	to go away from a place where you were
+return	to come back to the place you started from
+get_lost	to wander without knowing which way leads home
+sleep	to lie down with closed eyes at night and rest, with no awareness
+wake	to open your eyes and come out of the night's rest
+rest	to stop working and sit down to get your strength back
+wash	to scrub your body or clothes with soap and water until they are clean
+daily_act.dress	to put clothes on your body in the morning
+eat	to put food in your mouth, chew and swallow it
+work	to do tasks, often with your hands, that someone needs or pays for
+idle	to do nothing at all, lazily, while others are busy
+learn	to take in new knowledge or skills by studying or practising
+teach	to show someone how to do something or explain it so they understand
+read	to look at written words and understand what they say
+write	to put words on paper with a quill and ink
+remember	to keep something in your mind and bring it back later
+forget	to lose from your mind what you once knew
+birth	when a baby comes into the world and cries its first cry
+death	when a life ends and the body goes still and cold
+wedding	a ceremony where two people promise to live together as spouses before guests
+funeral	a ceremony where friends and family gather to bury someone and say goodbye
+betrothal	when two people agree and promise to marry each other later
+coming_of_age	a time when a young person is treated as a grown-up for the first time
+market_day	a morning when sellers set up their tables in the square and people crowd to buy
+feast_day	a holiday in honour of a saint when no one works and there is a feast
+harvest_festival	a great party after the crops are gathered, with food, music and thanks to the gods
+midwinter	the darkest, coldest time of the year when nights are longest
+spring_fair	a gathering in the new warm season with stalls, games and animals for sale
+midsummer_night	the shortest night of summer, when people light bonfires and stay up late
+storm	when strong wind, dark clouds, thunder and heavy rain crash down
+flood	when a river rises and spills over its banks, covering the fields
+drought	a long stretch without rain when the ground cracks and crops wither
+frost	a cold morning when the grass and puddles turn white and stiff
+snowfall	when white flakes fall from the sky and cover the ground
+fire	when flames burn out of control and eat up houses or trees
+earthquake	when the ground shakes and walls crack and fall
+comet	a bright star with a long glowing tail that crosses the night sky
+eclipse	when the moon or sun is covered by a dark shadow for a short time
+rain	when drops of water fall from the clouds and wet everything
+famine	a long time when there is almost nothing to eat and people go starving
+sickness	a time when many people feel weak, feverish and ill
+plague	a deadly disease that spreads from person to person and kills many in a village
+poor_harvest	a year when the fields give little grain and barns stay half empty
+cattle_sickness	a disease that spreads among cows and sheep and makes them die
+shortage	a time when there is not enough of something that everyone needs
+theft	when someone takes something that belongs to another and runs off with it
+brawl	a rough fight between several people in a tavern or street
+beast_attack	when a wild animal comes out of the forest and hurts people or livestock
+raid	when armed outsiders storm a village to loot and burn
+robbery	when someone takes goods or coins from a person by force on the road
+disappearance	when someone is suddenly gone and nobody knows where they went
+murder	when someone deliberately takes another person's life
+arson	when someone lights a building on purpose to burn it down
+war	a long fight between two realms with armies and many dead
+battle	a clash where two armies meet and fight on a field
+peace_treaty	a written agreement that ends a war and lets both sides stop fighting
+coronation	a ceremony where a new ruler is given a crown
+royal_death	when the king or queen dies and the whole land mourns
+royal_wedding	a grand celebration when the king, queen or their children marry
+tax_levy	when the ruler orders everyone to hand over a share of their earnings
+conscription	when men are forced to leave home and join the army
+rebellion	when many people rise up against the ruler and fight to overthrow him
+stranger_arrives	when someone nobody knows walks into the village for the first time
+merchant_comes	when a trader with a loaded cart arrives to sell wares
+soldiers_pass	when an armed troop marches through on its way somewhere else
+pilgrims_pass	when a group of travellers walks through on their way to a holy place
+job_posted	when someone puts up a request for work with a promised reward
+job_taken	when someone agrees to do the work that was offered
+job_done	when the work that was asked for has been finished
+reward_paid	when the promised coins are handed over after the work is complete
+promise_broken	when someone fails to do what they swore they would do
+dragon_sighting	when someone sees a huge fire-breathing winged beast in the sky or on the hills
+ghost_seen	when someone sees the pale shape of a dead person
+fairy_theft	when the little winged folk carry off a child or a precious thing
+cursed_well	a time when a well's water turns foul and the people believe an evil wish has been laid on it
+miracle	when something wonderful happens that cannot be explained, seen as a gift from the gods
+prophecy	a foretelling of what will happen in the future, spoken by a seer
+hungry	feeling empty in the belly and wanting food
+thirsty	feeling dry in the mouth and wanting something to drink
+tired	feeling heavy and weary, with no strength and wanting to lie down
+sick	how someone is when they have a fever, ache or weakness and cannot do their usual tasks
+wounded	how someone is when their skin is cut and bleeding or a bone is hurt
+healthy	how someone is when their body works well, with no pain or illness
+pregnant	how a woman is when she is carrying an unborn baby in her belly
+drunk	how someone is after too much ale, swaying, slurring and laughing too loudly
+old	having lived for many years, with grey hair and wrinkled skin
+young	having lived only a few years and still growing
+strong	how someone is who can lift heavy loads and push hard without tiring
+weak	how someone is who has little power and cannot lift or push much
+dead	how someone or something is when life has gone out and it no longer moves or breathes
+alive	how a creature is when it still breathes, moves and grows
+safe	feeling that no harm can reach you, behind a locked door or strong wall
+lost	how someone is when they do not know where they are or how to get home
+happy	feeling joy and wanting to smile and laugh
+sad	feeling heavy-hearted with tears in the eyes, because of something bad
+angry	feeling hot and furious, wanting to shout or hit because of something unfair
+afraid	feeling your heart race because something dangerous might hurt you
+lonely	feeling that nobody is near you and you have no one to talk to
+proud	feeling good about yourself or your work and holding your head high
+ashamed	feeling hot in the face because you did something others will look down on
+jealous	feeling bitter because another person has what you want
+bored	feeling restless because there is nothing interesting to do
+curious	wanting to find out more about something strange or new
+worried	feeling uneasy and thinking about what could go wrong
+grieving	feeling deep sorrow and sadness because someone you loved has died
+relieved	feeling light again because something bad that you feared did not happen
+hopeful	feeling that things will turn out well in the end
+grateful	feeling warm thanks toward someone who did something kind for you
+suspicious	feeling that someone might be lying to you or hiding something
+surprised	how someone is when something unexpected happens and they gasp or stare
+frustrated	feeling annoyed and stuck because something keeps going wrong and you cannot fix it
+guilty	feeling bad inside because you did something wrong
+interested	feeling that something holds your attention and you want to look closer
+fond	feeling a warm liking for someone, and wanting to be near them
+scornful	looking down on someone as if they were worth nothing
+rich	having plenty of coins, land and fine things
+poor	having almost no coins, land or things and often going without
+in_debt	owing coins to another person that you cannot yet repay
+married	joined to another person by the vows of a wedding
+widowed	how someone is whose husband or wife has died
+single	not joined to anyone by marriage, living on your own
+outcast	someone whom the others have thrown out and want nothing to do with
+respected	how someone is when others look up to them and listen to what they say
+trusted	how someone is when others believe their word and leave valuables with them
+suspected	how someone is when others think they may have done something wrong
+missing	how someone or something is when it is not where it should be and no one knows where it is
+jailed	how someone is when they are shut up behind bars as a punishment
+busy	how someone is who has a lot of tasks and no time to rest
+broken	in pieces or no longer working because it was dropped, hit or bent too far
+new	just made, clean and never used before
+worn	thin, frayed and faded from much use over many years
+sharp	having an edge or tip that cuts or pierces easily
+blunt	having an edge or tip that is rounded and will not cut
+full	having no more room inside because it holds as much as it can
+empty	having nothing inside it
+fresh	just picked or baked, not yet spoiled or old, and still good to eat
+rotten	gone bad and soft, smelly and not safe to eat
+cooked	made ready to eat by heating over a fire or in an oven
+raw	not yet heated, as it came from the ground or the animal
+open	not closed, so that you can go or look through it
+shut	closed tight so that nothing can go in or out
+clean	free of mud, stains and grime
+dirty	covered with mud, stains and grime
+stale	no longer new, hard and dry because it sat for too long, like old loaves
+peace	a time when no fighting takes place and people live quietly
+war_time	a time when armies march and fight and everyone is afraid
+plenty	a time when there is more than enough of everything
+cold	when the air makes your skin shiver and your breath turn white
+hot	when the air or a thing makes you sweat and burns to touch
+wet	covered or soaked with water so that it drips
+dry	with no water or moisture in it, thirsty and cracked
+cloudy	when the sky is covered with grey or white puffs and the sun is hidden
+foggy	when thick white mist hangs low and you cannot see far
+rainy	when drops of water fall from the clouds again and again
+snowy	when white flakes lie on the ground and roofs
+price	how many coins you must hand over to get something
+value	how much something is worth to people, whether in coins or usefulness
+debt	what you must pay back to someone who gave you coins or goods before
+wage	the coins paid to a worker for the work they do
+reward	something given to a person as thanks for finishing a task
+tax	a share of earnings or crops that must be handed to the lord
+law	a rule that everyone must follow, made by the ruler and enforced by judges
+right	what a person may claim or do by custom, which others must allow
+duty	something a person must do because their place, their word or their promise demands it
+promise_idea	a solemn word given to another that you will do something
+honour	the good name and respect a person earns by acting rightly and keeping their word
+shame	the burning feeling in your face when you did something that others look down on
+trust	believing that another person will keep their word and not hurt you
+luck	good or bad things that happen to you by chance, with no one's doing
+fate	a power that is said to decide ahead of time everything that will happen to you
+fortune	what comes to a person in life, rich or poor, good or bad
+curse	words said in anger to bring bad things on another person
+blessing	a kind word, often spoken by a priest, that asks the gods to give good things to someone
+god	an all-powerful being who made the world, whom people pray to and fear
+saint	a very holy dead person who is honoured in the church and prayed to
+devil	the lord of evil, with horns and a tail, who tempts people to wrong
+heaven	the place above the clouds where good people go after they die
+hell	the fiery place below the ground where wicked people go after they die
+soul	the part of a person that is said to live on after the body dies
+magic	strange power that makes impossible things happen when spells are spoken
+spell	a set of words spoken aloud to make something magic happen
+omen	a sign, such as a black bird or a falling star, that foretells good or bad luck
+dream	pictures and stories that your mind sees while you sleep
+secret	something that is known to only a few and kept hidden from others
+rumour	a story passed from mouth to mouth that may or may not be true
+story	an account of things that happened, told to entertain or teach
+legend	an old tale about heroes or monsters, told for so long that no one knows what is real
+truth	what really happened, the way it is, with nothing false added
+falsehood	a statement that is not true, said to fool someone
+name	the word that people call you by and by which they know who you are
+craft_skill	the ability to make things well with your hands, learned through years of practice
+news	what is told about recent happenings in places you have not been
+freedom	being able to go where you want and do what you want without anyone forcing you
+weather	what the sky and air are doing outside, such as sun, wind, rain or snow
+danger	a situation in which someone might be hurt or killed
+mistake	something done wrongly by accident
+job	regular work that a person does and is paid for
+belonging	something that is yours, kept with you, or someone who is part of your family or group
+charm	a pleasing quality that makes people like you and want to listen to you
+guile	clever sly trickery that fools others into doing what you want
+grit	stubborn courage to keep going when things are hard and painful
+lore	old knowledge and tales gathered over long years and passed from old to young
+north	the direction in which you face when the sun is on your right at midday, toward the cold side
+south	the direction opposite to the cold side, toward the warm lands
+east	the direction in which the sun comes up
+west	the direction in which the sun goes down
+dawn	the first light in the sky just before the sun comes up
+morning	the early hours after sunrise when people start their work
+noon	the middle of the day when the sun is highest
+afternoon	the hours after midday until the sun begins to sink
+evening	the hours when the sun has sunk and people come home for supper
+dusk	the dim time just after the sun has set when the sky turns red and grey
+night	the dark hours when people sleep and the moon and stars are out
+midnight	the deep middle of the dark hours when everyone is asleep
+moment	a very short bit of time, over in a blink
+day	the time from one sunrise to the next, with light and dark
+week	seven days, from one rest day to the next
+month	about thirty days, from one new moon to the next
+year	twelve of the long stretches from one new moon to the next, as the seasons go full round
+monday	the first working day after the day of rest
+tuesday	the second working day of the seven, after the first
+wednesday	the middle day of the seven, in the centre of the working days
+thursday	the fourth working day, near the end of the working days
+friday	the last working day before the day of rest
+saturday	the sixth day of the seven, just before the day of rest, often kept for the market
+sunday	the seventh day of rest, when people go to church and do not work
+spring	the time of year when snow melts, buds open and fields are sown
+summer	the warm bright time of year with long light days when crops ripen
+autumn	the time of year when leaves turn brown and fall and the harvest is brought in
+winter	the cold dark time of year with snow, ice and short days
+today	the time that is going on right now, between yesterday and tomorrow
+yesterday	the time that has just passed, the one that came right before this one
+tomorrow	the time that comes right after this one, not yet here
+last_week	the seven days that came just before this one
+next_week	the seven days that come just after this one
+long_ago	a very distant time in the past that no one alive remembers
+grandfathers_time	a time long past, when the oldest people alive were young

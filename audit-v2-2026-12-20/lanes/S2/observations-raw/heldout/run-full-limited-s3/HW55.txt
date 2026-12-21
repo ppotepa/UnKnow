@@ -1,0 +1,56 @@
+> /seed 3
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Tom said that the mill was closed.
+  (info) Tom: NAME
+  (info) said: V V
+  (info) that: PRON DET
+  (info) the: DET
+  (info) mill: N
+  (info) was: COP
+  (info) closed: V V ADJ
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Tom said that the mill was closed.
+Rivin: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Tom said that the mill was closed.
+  reader: legacy
+  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Be theme:n3 quality:n4 | n3 En D Mill given | n4 En D Shut | names Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap Some(Trouble { kind: Unexpected { span: (23, 26), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Be theme:n3 quality:n4 | n3 En D Mill given | n4 En D Shut | names Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Be theme:n3 quality:n4 | n3 En D Mill given | n4 En D Shut | names Tom
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: via
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 7efbae5630e02249
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Mill
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Be theme:n3 quality:n4 | n3 En D Mill given | n4 En D Shut | names Tom
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

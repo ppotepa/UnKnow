@@ -1,0 +1,86 @@
+{
+ "label": "OA-hidden-shortage",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "19f6f2bb9387f65c0739c3b83ba422e9a160f1f3dfb9cbec596fed9d265abef2",
+ "b_script_sha256": "512b5ac0aaf10a5cc2aeb6b0bbf100498dbcbf0804ca79df59f01c6bf7144d4b",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  6.2,
+  6.2
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/hunger 95"
+ ],
+ "aligned": true,
+ "n_blocks_a": 11,
+ "n_diff_blocks": 3,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Wina: Well?",
+   "Wis: Hello, Wina Drayley!",
+   "Wina: Hey."
+  ],
+  "lines_b": [
+   "Kana: Well, I don't have bread.",
+   "Alta: Food, you said?",
+   "Wis: Hm, I don't have bread.",
+   "Hed: I don't have bread.",
+   "Kana: Sleep, you said?",
+   "Wis: Nice to see you again, Wina Drayley."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Wina: Well?",
+    "Wis: Hello, Wina Drayley!",
+    "Wina: Hey."
+   ],
+   "lines_b": [
+    "Kana: Well, I don't have bread.",
+    "Alta: Food, you said?",
+    "Wis: Hm, I don't have bread.",
+    "Hed: I don't have bread.",
+    "Kana: Sleep, you said?",
+    "Wis: Nice to see you again, Wina Drayley."
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Kana: Welcome back, Wina Drayley.",
+    "Wina: Nice to see you again, Alta Garr."
+   ],
+   "lines_b": [
+    "Kana: Good to see you again, Wina Drayley.",
+    "Wina: Drayley, you said?"
+   ]
+  },
+  {
+   "i": 9,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Wis: Nice to see you again, Wina Drayley.",
+    "Wina: Nice to see you again, Alta Garr."
+   ],
+   "lines_b": [
+    "Wis: Welcome back, Wina Drayley.",
+    "Wina: Hello, you said?"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

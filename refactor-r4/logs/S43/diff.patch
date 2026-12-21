@@ -1,0 +1,130 @@
+diff --git a/crates/app-game/src/tasks.rs b/crates/app-game/src/tasks.rs
+index 099ba411..b1268e4e 100644
+--- a/crates/app-game/src/tasks.rs
++++ b/crates/app-game/src/tasks.rs
+@@ -56,9 +56,8 @@ impl Game {
+     /// come down from the board.
+     pub(crate) fn leader_morning(&mut self) {
+         let Some(chain) = self.chain.as_mut() else { return };
+-        let day = self.sim.now().day() as u32;
+         let rep = self.life.living().map(|l| l.last_report.clone()).unwrap_or_default();
+-        chain.day(self.sim.world(), &mut self.life, &mut self.soc, &mut self.board, day, &rep);
++        chain.morning(self.sim.now(), self.sim.world(), &mut self.life, &mut self.soc, &mut self.board, &rep);
+         self.life.show_tasks(chain);
+         // A task that is over comes off the board.
+         let over: Vec<u32> = chain.lead.leader.tasks().iter().filter(|t| matches!(t.state, TaskState::Done)).map(|t| t.id).collect();
+diff --git a/crates/app-headless/src/main.rs b/crates/app-headless/src/main.rs
+index ada69ee8..8a688465 100644
+--- a/crates/app-headless/src/main.rs
++++ b/crates/app-headless/src/main.rs
+@@ -326,6 +326,8 @@ impl Town {
+     fn leader_morning(&mut self) {
+         let Some(mut run) = self.leader.take() else { return };
+         let day = self.sim.now().day() as u32;
++        // The leader's morning is measured from the real time, not from midnight of its day.
++        run.chain.set_morning(self.sim.now());
+         let line = run.morning(self, day);
+         if self.journal.on {
+             self.journal.at = self.sim.now();
+diff --git a/crates/town/src/chain.rs b/crates/town/src/chain.rs
+index 1c2c0318..2d9a7359 100644
+--- a/crates/town/src/chain.rs
++++ b/crates/town/src/chain.rs
+@@ -87,6 +87,9 @@ pub struct Chain {
+     /// Days a task stays open to the player before a villager may offer for it (packet 7G8); 0
+     /// for none, as in the headless run.
+     pub head_start: u32,
++    /// The real time of the morning being run, set by [`Chain::set_morning`] and spent by the next [`Chain::day`]; without it
++    /// the morning is taken to be at the start of its day.
++    morning_at: Option<GameTime>,
+     /// Answers to orders and hires by outcome: Accept, Refuse, Bargain, Postpone, Impossible (packet 6S6).
+     pub outcomes: [u32; 5],
+     /// Refusals recorded: (day, task, who).
+@@ -133,7 +136,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
+ 
+ impl Chain {
+     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
+-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
++        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
+     }
+ 
+     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
+@@ -256,12 +259,25 @@ impl Chain {
+         true
+     }
+ 
++    /// The real time of the morning the next [`Chain::day`] runs. The age of what the leader was told is measured from it;
++    /// the day numbers (deadlines, taxes, the log) stay the calendar day given to `day`. The clock is not moved.
++    pub fn set_morning(&mut self, now: GameTime) {
++        self.morning_at = Some(now);
++    }
++
++    /// One morning at the real time `now` (06:00 in play): the calendar day is `now.day()`, as for `day`.
++    #[allow(clippy::too_many_arguments)]
++    pub fn morning(&mut self, now: GameTime, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, rep: &LivingReport) {
++        self.set_morning(now);
++        self.day(world, life, soc, board, now.day() as u32, rep);
++    }
++
+     /// One morning. `rep` is what the world reported the day before.
+     pub fn day(&mut self, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, day: u32, rep: &LivingReport) {
+         // What the leader was told of a shortage and still holds, as a Food report. The value must start a task:
+         // below the leader's act threshold (`alarm_below`), so a larger value becomes the largest one below it.
+         let alarm = self.lead.leader.character.alarm_below;
+-        let told = told_shortage(soc.minds.held_of(self.lead.leader.who), GameTime(u64::from(day) * GameTime::DAY)).and_then(|v| told_value(v, alarm));
++        let told = told_shortage(soc.minds.held_of(self.lead.leader.who), self.morning_at.take().unwrap_or(GameTime(u64::from(day) * GameTime::DAY))).and_then(|v| told_value(v, alarm));
+         self.reports(world, life.living(), rep, day, told);
+         let done = std::mem::take(&mut self.done);
+         for &t in &done {
+diff --git a/crates/town/src/chain/tests/path.rs b/crates/town/src/chain/tests/path.rs
+index 1c554d23..71b217c6 100644
+--- a/crates/town/src/chain/tests/path.rs
++++ b/crates/town/src/chain/tests/path.rs
+@@ -141,3 +141,47 @@ fn the_edges_of_belief_and_age_of_a_told_shortage() {
+     assert_eq!(told_shortage(std::slice::from_ref(&none), GameTime(day.0 + 3 * GameTime::DAY)), Some(TOLD_SHORTAGE));
+     assert_eq!(told_shortage(std::slice::from_ref(&none), GameTime(day.0 + 3 * GameTime::DAY + 1)), None);
+ }
++
++/// What the leader's morning at `now` makes of a "I have no bread." the leader heard at `heard_at`: whether a Food report
++/// was logged, through the morning entry (`Chain::morning`) or through the headless one (`set_morning` then `day`), the
++/// way `app-game` and `app-headless` run it. Nothing sets the age by hand.
++fn reported_at(heard_at: GameTime, now: GameTime, headless: bool) -> bool {
++    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++    let (leader, _) = leader_and_a_speaker(&chain, &world);
++    let line = heard(&soc.minds, "I have no bread.", leader, player(&world), heard_at).expect("the hearing keeps the line");
++    take_in_heard(&mut soc.minds, leader, line, heard_at);
++    let rep = LivingReport::default();
++    if headless {
++        chain.set_morning(now);
++        chain.day(&world, &mut life, &mut soc, &mut board, now.day() as u32, &rep);
++    } else {
++        chain.morning(now, &world, &mut life, &mut soc, &mut board, &rep);
++    }
++    chain.log.iter().any(|e| matches!(e.1, Event::Reported(Measure::Food, _)))
++}
++
++/// S43: the age of a told shortage is measured from the morning's real time (06:00), not from midnight of its day, which
++/// made a report from day 1 at 02:00 look 70 hours old on day 4 at 06:00 when it is 76. Fails on the old code at 76 hours.
++#[test]
++fn the_age_of_a_told_shortage_is_measured_from_six_in_the_morning_in_both_entries() {
++    let hours = |h: u64| h * GameTime::HOUR;
++    let heard_at = GameTime(GameTime::DAY + hours(2));
++    for headless in [false, true] {
++        // Exactly 72 hours: still counts. A second more: does not. 76 hours (day 4 at 06:00): does not.
++        assert!(reported_at(heard_at, GameTime(heard_at.0 + hours(72)), headless), "72 h, headless {headless}");
++        assert!(!reported_at(heard_at, GameTime(heard_at.0 + hours(72) + 1), headless), "72 h and a second, headless {headless}");
++        let day4_six = GameTime(4 * GameTime::DAY + hours(6));
++        assert_eq!(day4_six.0 - heard_at.0, hours(76));
++        assert!(!reported_at(heard_at, day4_six, headless), "76 h, headless {headless}");
++        // Under three days it is reported, at the morning after.
++        assert!(reported_at(heard_at, GameTime(2 * GameTime::DAY + hours(6)), headless), "28 h, headless {headless}");
++    }
++}
++
++/// A claim dated after the morning has no age (`GameTime::since` gives zero): it is believed as today's, as it was before.
++#[test]
++fn a_claim_dated_after_the_morning_keeps_counting_as_it_did() {
++    let (heard_at, now) = (GameTime(3 * GameTime::DAY), GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR));
++    assert!(reported_at(heard_at, now, false));
++    assert!(reported_at(heard_at, now, true));
++}

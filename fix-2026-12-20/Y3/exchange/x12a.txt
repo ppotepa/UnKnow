@@ -1,0 +1,54 @@
+> /cast keeper
+> Where is the shop near the inn?
+Wina: Do you want the store?
+> /why
+  read: AskWh(Where), confidence 92
+  heard_text: Where is the shop near the inn?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 59, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  families: going=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+  decision_meaning: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+  worded_text: Do you want the store?
+  input_fingerprint: a96c98d73cb635be
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 59
+  focus: Shop
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: AskIf Some(Want)
+  stage.text: Do you want the store?
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Shop given | n2 En asked
+  limit: none
+> /parse Where is the shop near the inn?
+  (info) Where: WH NAME
+  (info) is: COP
+  (info) the: DET
+  (info) shop: N
+  (info) near: PREP ADJ
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: wh-copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 quality:n4 | n1 En D Shop given | n2 En asked | n3 En D Inn given | n4 En D Near

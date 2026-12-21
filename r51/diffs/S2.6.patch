@@ -1,0 +1,256 @@
+diff --git a/crates/town/src/speech/expect.rs b/crates/town/src/speech/expect.rs
+index c89e9c4f..5156e46b 100644
+--- a/crates/town/src/speech/expect.rs
++++ b/crates/town/src/speech/expect.rs
+@@ -110,6 +110,14 @@ fn class_of(e: &Ent) -> Option<Class> {
+     }
+ }
+ 
++/// The fragment a bare noun line ("Bread.") is, by its typed construction (`Form::Nominal`): the noun as a one-node message.
++/// The reader gives such a line no reading of its own, because it means nothing without the question before it; the
++/// resident's own open question is that question. `None` for any other line.
++pub(super) fn nominal_fragment(line: &str) -> Option<Message> {
++    let Some(lingua::english::dialogue::Form::Nominal(item)) = lingua::english::dialogue::construction(line) else { return None };
++    Message::parse(&format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En D {}", legend::name_of(item))).ok()
++}
++
+ /// A fragment that is a noun group, a name or a time word and nothing else ("Tom", "Tomorrow", "A fish") is bound to the
+ /// newest open question whose role fits its class: the full message, as the one asked says it, with the role filled. The
+ /// question is taken off. Only a question `owner` put to `addressee` counts, and only until it expires. `None` when the
+@@ -297,6 +305,21 @@ mod tests {
+         }
+     }
+ 
++    /// A bare noun line is a fragment by its typed construction, so it answers a question even where the reader gave the
++    /// line no reading (S2.6: the red `a_bare_answer_completes_only...` had no fragment to bind). Whole lines are none.
++    #[test]
++    fn a_bare_noun_line_is_a_fragment_that_binds_and_a_whole_line_is_not() {
++        let fragment = nominal_fragment("Bread.").expect("a bare noun is a fragment");
++        assert!(matches!(fragment.nodes.as_slice(), [Node::En(Ent::Desc { concept, .. })] if legend::name_of(*concept) == "Bread"));
++        let mut opens = vec![thing_question("Have")];
++        let bound = bind(&mut opens, &fragment, GameTime(1), ME, VISITOR).expect("it answers the one open question");
++        assert!(matches!(bound.nodes.first(), Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == "Have"));
++        assert!(opens.is_empty());
++        for line in ["Do you have bread?", "Hello.", "I want bread."] {
++            assert!(nominal_fragment(line).is_none(), "{line}");
++        }
++    }
++
+     #[test]
+     fn an_invalid_named_fragment_does_not_consume_the_question() {
+         let mut opens = vec![thing_question("Have")];
+diff --git a/crates/town/src/speech/repair.rs b/crates/town/src/speech/repair.rs
+index 88e64d22..fafb101a 100644
+--- a/crates/town/src/speech/repair.rs
++++ b/crates/town/src/speech/repair.rs
+@@ -90,10 +90,18 @@ impl Chat {
+         if guard.is_none() {
+             // A question nobody answered in time is no longer waited for.
+             self.convs[ci].opens.retain(|o| o.live(now));
+-            if let Some(first) = p.heard.readings.first() {
++            // A bare noun ("Bread.") has no meaning of its own for the reader, which may give it no reading at all; its typed
++            // construction (`Form::Nominal`) is still the fragment. A reading that is already a bare fragment is kept.
++            let bare = |m: &lingua::mcl::Message| matches!(m.nodes.as_slice(), [lingua::mcl::Node::En(_)]);
++            let read = p.heard.readings.first().map(|r| (lingua::english::speech::heard(r).0, r.confidence));
++            let from_line = || expect::nominal_fragment(&p.line);
++            let taken = match read {
++                Some((m, c)) if bare(&m) => Some((m, c, true)),
++                Some((m, c)) => Some(from_line().map_or((m, c, true), |f| (f, c, true))),
++                None => from_line().map(|f| (f, 50, false)),
++            };
++            if let Some((mut fragment, confidence, had_reading)) = taken {
+                 why = BindWhy::NoFit;
+-                let mut fragment = lingua::english::speech::heard(first).0;
+-                let confidence = first.confidence;
+                 // Keep the live queue intact until the listener can use the entire answer.
+                 let mut proposed = self.convs[ci].opens.clone();
+                 // A line that points back to an earlier question ("About the bread you asked, ..."): the question is the pair's own, by
+@@ -145,7 +153,11 @@ impl Chat {
+                             }
+                         }
+                         self.convs[ci].opens = proposed;
+-                        p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
++                        let completed = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
++                        match p.heard.readings.first_mut() {
++                            Some(first) if had_reading => *first = completed,
++                            _ => p.heard.readings.insert(0, completed),
++                        }
+                         p.reconstructed = true;
+                         p.understood = true;
+                         self.turns.answered(p.me, p.speaker);
+diff --git a/crates/town/src/speech/tests/partial_path.rs b/crates/town/src/speech/tests/partial_path.rs
+index de592f90..3e9ab878 100644
+--- a/crates/town/src/speech/tests/partial_path.rs
++++ b/crates/town/src/speech/tests/partial_path.rs
+@@ -181,7 +181,15 @@ fn a_loan_a_promise_or_a_gift_of_meat_whose_condition_was_lost_makes_nothing_and
+             // A loan is handed from hand to hand (`reply::lending::borrow` asks one more than a tile away to come): once the
+             // line is heard the borrower steps up to the host. The words were lost or kept at the distance above.
+             f.life.set_visitors(vec![Stand { who: f.visitor, place, tile: Pos::new(tile.x + 1, tile.y) }], 0);
+-            let replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
++            let mut replies: Vec<String> = f.wait(14).into_iter().map(|s| s.utter.text).collect();
++            // `borrow` only asks the borrower to come ("Could you please come?") and makes no loan from a line said from afar: the
++            // loan is made by the line said again from hand to hand (the red run of 78fa4366 had the borrower step up but never ask
++            // again). Only the whole line is asked again; the blurred one is not, so it still makes nothing.
++            if case.name == "Lend" && caught == Caught::All {
++                let host = f.host;
++                f.say(case.line, Volume::Say, Some(host));
++                replies.extend(f.wait(14).into_iter().map(|s| s.utter.text));
++            }
+             let after = made(&mut f);
+             let want = if caught == Caught::All { case.made } else { Made::default() };
+             assert_eq!(after, want, "{} {caught:?}: heard {heard:?}, replies {replies:?}", case.name);
+diff --git a/crates/town/src/speech/tests/requests_stance.rs b/crates/town/src/speech/tests/requests_stance.rs
+index 99dc941b..3a032682 100644
+--- a/crates/town/src/speech/tests/requests_stance.rs
++++ b/crates/town/src/speech/tests/requests_stance.rs
+@@ -112,3 +112,14 @@ fn a_reason_of_the_body_or_the_purse_is_told_to_one_who_is_known_and_not_to_a_st
+         assert!(requests::disclosable(cause, &stranger), "{cause:?} is of the hour, the work or the acquaintance");
+     }
+ }
++
++/// Trust only widens what is told: raising how well the resident knows the asker never takes a reason back, and the two
++/// ends of the scale differ (F241), so the check is not one that every value passes.
++#[test]
++fn a_reason_of_the_body_once_told_is_never_taken_back_as_the_asker_becomes_better_known() {
++    for cause in [Cause::Hungry, Cause::NeedsCoins] {
++        let told: Vec<bool> = (0..=100).map(|familiarity| requests::disclosable(cause, &resident(80, familiarity))).collect();
++        assert!(!told[0] && told[100], "{cause:?}: refused to a stranger, told to a friend");
++        assert!(told.windows(2).all(|w| !w[0] || w[1]), "{cause:?}: once told, always told: {told:?}");
++    }
++}
+diff --git a/crates/town/src/speech/tests/resume_expired.rs b/crates/town/src/speech/tests/resume_expired.rs
+index c39e483f..c81dba56 100644
+--- a/crates/town/src/speech/tests/resume_expired.rs
++++ b/crates/town/src/speech/tests/resume_expired.rs
+@@ -60,3 +60,16 @@ fn the_lapse_is_a_dialogue_of_its_own_and_not_the_ordinary_one() {
+     assert_ne!(Dialogue::Lapsed, Dialogue::Ordinary, "bind_fragment hands the line on as a lapse, so no ordinary reader or quote restore runs");
+     assert_ne!(Dialogue::Lapsed, Dialogue::WhichQuestion, "a lapsed question is not asked about as two that fit");
+ }
++
++/// A pointed-back question is waited for until the last second of its wait and lapses one second after (F242): the
++/// answer binds at the boundary and finds the question lapsed one second later, which is dropped and never revived.
++#[test]
++fn the_wait_for_a_pointed_back_question_ends_exactly_one_second_after_its_last() {
++    let back = back_reference("Back to the bread.", &LanguageContext::everything()).expect("a pointer back");
++    let last = GameTime(0).plus(5 * GameTime::MINUTE);
++    let mut opens = vec![who_sold_the_bread(GameTime(0))];
++    assert!(opens[0].live(last) && !opens[0].live(last.plus(1)), "the fixture's last second of waiting");
++    assert!(matches!(resume(&mut opens.clone(), &back, Some(&a_person()), last, ME, VISITOR), Resumed::Answered(_)), "waited for at the last second");
++    assert_eq!(resume(&mut opens, &back, Some(&a_person()), last.plus(1), ME, VISITOR), Resumed::Expired, "lapsed one second later");
++    assert!(opens.is_empty(), "the lapsed question is dropped");
++}
+diff --git a/crates/town/src/weigh/tests.rs b/crates/town/src/weigh/tests.rs
+index 1e64e0b1..de65b320 100644
+--- a/crates/town/src/weigh/tests.rs
++++ b/crates/town/src/weigh/tests.rs
+@@ -103,6 +103,27 @@ fn town(seed: u64) -> (Sim, Society) {
+     (sim, soc)
+ }
+ 
++/// The weights are pure: the same claim, person and world give the same numbers however often they are asked, and asking
++/// for one does not move another (F255; `weigh` has no diagnostics switch, so repeatability is the whole of the contract).
++#[test]
++fn the_same_input_gives_the_same_weights_each_time_it_is_asked() {
++    let (sim, soc) = town(1);
++    let set = set();
++    assert!(!set.is_empty());
++    let mut compared = 0u32;
++    for f in set.iter().step_by(11) {
++        let c = claim_of(f);
++        let first: Vec<_> = (0..4u32).map(PersonId).map(|who| (threat_claim(&c), nearness_claim(who, &c, &sim, &soc),
++            could_fill_claim(who, &c, &soc), press_claim(who, &c, &sim, &soc))).collect();
++        // Ask in the other order, and twice: nothing remembered between calls changes an answer.
++        let again: Vec<_> = (0..4u32).rev().map(PersonId).map(|who| (threat_claim(&c), nearness_claim(who, &c, &sim, &soc),
++            could_fill_claim(who, &c, &soc), press_claim(who, &c, &sim, &soc))).collect::<Vec<_>>().into_iter().rev().collect();
++        assert_eq!(first, again, "weights of {f:?}");
++        compared += 1;
++    }
++    assert!(compared > 0, "at least one claim was compared");
++}
++
+ #[test]
+ fn the_set_is_not_empty_and_each_claim_gives_its_frame_back() {
+     let set = set();
+diff --git a/crates/town/src/speech/tests/after_the_change.rs b/crates/town/src/speech/tests/after_the_change.rs
+new file mode 100644
+index 00000000..e5c3b97c
+--- /dev/null
++++ b/crates/town/src/speech/tests/after_the_change.rs
+@@ -0,0 +1,77 @@
++//! What the talk does when the world or the talk has moved on since the price was said (cards F240 and F243, controls
++//! O05.04, O09.07, O09.10, O03.09): an acceptance after the stock is gone moves neither bread nor coins, and a request to
++//! hear a reply again or plainer, said after a sale, does no second deed.
++
++use super::*;
++use crate::ledger::Account;
++
++fn counter() -> Fix {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    f
++}
++
++/// Every loaf in town taken away, as `inn_stock::inn_with` does.
++fn no_loaves(f: &mut Fix) {
++    let l = f.things();
++    let all: Vec<ThingId> = l.things.ids().into_iter().filter(|&id| l.things.get(id).is_some_and(|t| t.kind == Kind::Loaf && t.qty > 0)).collect();
++    assert!(!all.is_empty(), "there was bread to take away");
++    for id in all {
++        let qty = l.things.get(id).map_or(0, |t| t.qty);
++        l.things.consume(id, qty).expect("a loaf taken away");
++    }
++}
++
++fn sold(f: &mut Fix) -> bool {
++    f.life.take_deed_trace().iter().any(|t| matches!(t.deed, Deed::Sell { .. }) && t.outcome == DeedOutcome::Applied)
++}
++
++/// The price is said, then the stock changes, then the visitor accepts: with the stock gone nothing is sold and no coin
++/// is charged for absent goods; the control, the stock kept, sells the two loaves once.
++#[test]
++fn an_acceptance_after_the_stock_is_gone_charges_nothing_and_with_the_stock_kept_it_sells_once() {
++    for kept in [true, false] {
++        let mut f = counter();
++        assert!(asked(&mut f, "How much for two loaves?").contains("3 coins"));
++        if !kept {
++            no_loaves(&mut f);
++        }
++        let buyer = f.visitor;
++        let (coins, loaves, sales) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf), f.life.chat.counters.sales);
++        let _ = f.life.take_deed_trace();
++        let _ = asked(&mut f, "I'll take both.");
++        let made = f.life.chat.counters.sales - sales;
++        if kept {
++            assert_eq!((made, f.stock_of(buyer, Kind::Loaf), coins_of(&mut f, buyer)), (1, loaves + 2, coins - 3), "stock kept");
++            assert!(sold(&mut f));
++        } else {
++            assert_eq!(made, 0, "stock gone");
++            assert_eq!((f.stock_of(buyer, Kind::Loaf), coins_of(&mut f, buyer)), (loaves, coins), "no coin for absent goods");
++            assert!(!sold(&mut f));
++        }
++    }
++}
++
++/// "Pardon?" and "I don't follow." say the last reply again or plainer; after a sale they sell nothing more, charge nothing
++/// more and add no ledger entry.
++#[test]
++fn a_request_to_hear_the_sale_again_or_plainer_does_no_second_deed() {
++    for repeat in ["Pardon?", "I don't follow."] {
++        let mut f = counter();
++        assert!(asked(&mut f, "How much for three loaves?").contains("coins"));
++        let _ = asked(&mut f, "I'll take them.");
++        assert_eq!(f.life.chat.counters.sales, 1, "{repeat}: the sale was made");
++        let buyer = f.visitor;
++        let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
++        let entries = f.things().ledger.entries().len();
++        let inn = f.inn;
++        let host_coins = f.things().ledger.coins(Account::Place(inn));
++        let _ = f.life.take_deed_trace();
++        let _ = asked(&mut f, repeat);
++        assert_eq!(f.life.chat.counters.sales, 1, "{repeat}: no second sale");
++        assert_eq!((coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf)), (coins, loaves), "{repeat}: nothing moved");
++        assert_eq!(f.things().ledger.coins(Account::Place(inn)), host_coins, "{repeat}: the inn was paid nothing more");
++        assert_eq!(f.things().ledger.entries().len(), entries, "{repeat}: no ledger entry");
++        assert!(!sold(&mut f), "{repeat}: no sale deed");
++    }
++}

@@ -1,0 +1,877 @@
+diff --git a/crates/town/src/answers/sources.rs b/crates/town/src/answers/sources.rs
+index bedbc585..4a122e06 100644
+--- a/crates/town/src/answers/sources.rs
++++ b/crates/town/src/answers/sources.rs
+@@ -5,7 +5,9 @@
+ //! the teller named when the asker may be given the name (a person the resident has not met is "somebody"), and two
+ //! reports that disagree are told as two reports, each with its holder, and the resident's own view apart, with the
+ //! certainty `news.rs` gives. Nothing in the minds says a source was told in confidence, so no source is withheld on
+-//! that account; the name rule of `day::nameable` is the only one. The caller gives the claim the question is about
++//! that account; the name rule of `day::nameable` is one rule, and `telling` is the other: one who holds the claim and
++//! is wary of the asker, or whose claim is of a home or a farm, refuses (`Telling::Withheld`), which is a different
++//! decision from one who holds nothing ("I can't say.") and from one who saw it. The caller gives the claim the question is about
+ //! (the claim last told or asked in the talk); this file reads no question message.
+ 
+ use kernel::PersonId;
+@@ -13,8 +15,8 @@ use know::claim::Claim;
+ use lingua::english::lead::Response;
+ use lingua::english::say::{Np, Say};
+ use lingua::english::{Act, Certainty, Concept as C};
+-use lingua::mcl::{Modality, Op, Tense};
+-use world::Evidence;
++use lingua::mcl::{Ent, Modality, Node, Op, Tense};
++use world::{Evidence, PlaceKind};
+ 
+ use super::claims::{self, Stands};
+ use super::families::{cannot_say, disclosed_person, Ask, Reply};
+@@ -22,6 +24,48 @@ use super::news::{SURE_AT, THINK_AT};
+ use crate::memory::Ev;
+ use crate::reply::Known;
+ 
++/// How wary of the asker a resident is from here on (`Trade::suspicion`, 0 to 100): it keeps back what it holds of others.
++const WARY_FROM: i32 = 60;
++
++/// How the one asked stands to telling where a claim comes from (docs/lingua.md 22.16, card B05C). Three different
++/// decisions for the same question: one who saw it, one who holds nothing about it, and one who holds it and keeps it back.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) enum Telling {
++    /// It saw the claim, or did it.
++    Saw,
++    /// It holds the claim from what it was told.
++    Told,
++    /// It holds nothing that bears on the claim.
++    Uninformed,
++    /// It holds the claim and does not say: the claim is of a home or a farm, or it is wary of the asker.
++    Withheld,
++}
++
++/// The claim names a home or a farm: a private place, never given away (as `day::withheld` keeps it from the account).
++fn private_place(a: &Ask, claim: &Claim) -> bool {
++    let world = a.g.sim.world();
++    claim.message().nodes.iter().any(|n| matches!(n, Node::En(Ent::Place(l))
++        if world.places.get(*l as usize).is_some_and(|p| p.id.0 == *l && matches!(p.kind, PlaceKind::Home | PlaceKind::Farm))))
++}
++
++/// How the resident stands to telling `claim`, from what it holds and who asks. Nothing held is `Uninformed` whoever asks:
++/// a resident cannot keep back what it does not have.
++pub(crate) fn telling(a: &Ask, claim: &Claim) -> Telling {
++    let held = a.g.soc.minds.held(a.me, claim);
++    if held.is_none() && claims::stands(a.me, claim, a.g) == Stands::Unknown {
++        return Telling::Uninformed;
++    }
++    if a.tr.suspicion >= WARY_FROM || private_place(a, claim) {
++        return Telling::Withheld;
++    }
++    if held.is_some_and(|h| h.evidence >= Evidence::Witnessed) { Telling::Saw } else { Telling::Told }
++}
++
++/// The refusal to say: a decision of its own, which "I can't say." (nothing is held) never is.
++fn withhold(a: &Ask) -> Option<Reply> {
++    Reply::of(Say::new(Act::Refuse, C::Tell).agent(Np::Speaker).patient(Np::Addressee).register(a.reg))
++}
++
+ /// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
+ /// own memory, or a claim it told. `None` when the last thing said was neither, so there is nothing to ask about.
+ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
+@@ -78,6 +122,9 @@ fn two(first: Say, second: Say) -> Option<Reply> {
+ 
+ /// "How do you know?": as seen, or by whom it was told.
+ pub(crate) fn how_known(a: &Ask, claim: &Claim) -> Option<Reply> {
++    if telling(a, claim) == Telling::Withheld {
++        return withhold(a);
++    }
+     let Some(h) = a.g.soc.minds.held(a.me, claim) else { return cannot_say(a) };
+     match (h.evidence, h.teller) {
+         (Evidence::Own | Evidence::Witnessed, _) => Reply::of(saw(a)),
+@@ -89,6 +136,9 @@ pub(crate) fn how_known(a: &Ask, claim: &Claim) -> Option<Reply> {
+ 
+ /// "Who says so?": the tellers the resident holds, at most two, each as a report; its own sight is said as seen.
+ pub(crate) fn who_says(a: &Ask, claim: &Claim) -> Option<Reply> {
++    if telling(a, claim) == Telling::Withheld {
++        return withhold(a);
++    }
+     let minds = &a.g.soc.minds;
+     let own = minds.held(a.me, claim).filter(|h| h.evidence >= Evidence::Witnessed);
+     match claims::stands(a.me, claim, a.g) {
+@@ -124,6 +174,9 @@ fn with_view(h: Option<&know::Held>, mut r: Reply) -> Reply {
+ 
+ /// "Does Tom say the same?": only what the resident holds of Tom's report. Not held is not "no".
+ pub(crate) fn same_as(a: &Ask, whom: PersonId, claim: &Claim) -> Option<Reply> {
++    if telling(a, claim) == Telling::Withheld {
++        return withhold(a);
++    }
+     match claims::stands(a.me, claim, a.g) {
+         Stands::Alone(p) if p == whom => Reply::of(says(a, teller(a, whom), true)),
+         Stands::Agreed(_) | Stands::Disputed { .. } | Stands::Withdrawn(_) => {
+@@ -144,6 +197,9 @@ pub(crate) fn same_as(a: &Ask, whom: PersonId, claim: &Claim) -> Option<Reply> {
+ 
+ /// "Who else knows?": the other tellers it holds, not the asker and not itself; names only of people it has met.
+ pub(crate) fn who_else(a: &Ask, claim: &Claim) -> Option<Reply> {
++    if telling(a, claim) == Telling::Withheld {
++        return withhold(a);
++    }
+     let mut others: Vec<PersonId> = a.g.soc.minds.sources_of(a.me, claim).into_iter().filter(|s| !s.withdrawn)
+         .filter_map(|s| s.teller).filter(|&p| p != a.me && p != a.asker).collect();
+     others.sort();
+@@ -158,6 +214,9 @@ pub(crate) fn who_else(a: &Ask, claim: &Claim) -> Option<Reply> {
+ 
+ /// "Is it true that ...?": what it saw, else what it was told and by whom, never a verdict on the world.
+ pub(crate) fn is_it_true(a: &Ask, claim: &Claim) -> Option<Reply> {
++    if telling(a, claim) == Telling::Withheld {
++        return withhold(a);
++    }
+     if a.g.soc.minds.held(a.me, claim).is_some_and(|h| h.evidence >= Evidence::Witnessed) {
+         return Reply::of(saw(a));
+     }
+diff --git a/crates/town/src/basis.rs b/crates/town/src/basis.rs
+index 12ec6b7d..26a10167 100644
+--- a/crates/town/src/basis.rs
++++ b/crates/town/src/basis.rs
+@@ -29,6 +29,17 @@ pub enum Basis {
+ }
+ 
+ impl Basis {
++    /// Whether the part speaks as a report: it rests on what somebody told, and says so.
++    pub fn is_report(self) -> bool {
++        matches!(self, Basis::Told(_))
++    }
++
++    /// Whether the part names a ground a statement may rest on. `Unset` names none, and `Formula` grounds only what
++    /// states nothing (a greeting, an "I don't know.").
++    pub fn grounds_a_statement(self) -> bool {
++        !matches!(self, Basis::Unset | Basis::Formula)
++    }
++
+     /// The word the lab, the traces and the dialogue suites use for it.
+     pub fn name(self) -> &'static str {
+         match self {
+diff --git a/crates/town/src/reply.rs b/crates/town/src/reply.rs
+index 1b17d5ee..f687c664 100644
+--- a/crates/town/src/reply.rs
++++ b/crates/town/src/reply.rs
+@@ -37,7 +37,9 @@ mod work_needs;
+ mod told;
+ mod buy_from_player;
+ mod respond;
++mod accounting;
+ 
++pub use accounting::*;
+ pub(crate) use pricing::*;
+ pub use lending::*;
+ pub(crate) use reaction::*;
+@@ -192,6 +194,8 @@ pub struct ReplyPart {
+     pub(crate) basis: crate::basis::Basis,
+     /// The reason of a refusal or a choice, as a message with world ids; it is remembered as a decision at delivery.
+     pub(crate) why: Option<lingua::mcl::Message>,
++    /// The sentence this part answers and its place there; it stays with the part through composition and delivery.
++    pub(crate) id: PartId,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -214,7 +218,7 @@ impl From<lingua::english::lead::Response> for ExplicitResponse {
+ 
+ impl ReplyPart {
+     pub(crate) fn main(said: Said) -> Self {
+-        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main, basis: Default::default(), why: None }
++        Self { said, response: None, deed: None, source: None, link: Link::First, role: Role::Main, basis: Default::default(), why: None, id: PartId::default() }
+     }
+ 
+     fn required(&self) -> bool {
+@@ -236,6 +240,8 @@ pub struct Turn {
+     pub lies: Vec<crate::deceit::Lied>,
+     /// The line a question about the memory is answered with (answers/recall.rs); it replaces the composer's text at delivery.
+     pub recalled: Option<answers::recall::Line>,
++    /// What of the line was left out and why (reply/accounting.rs); in no hash.
++    pub(crate) coverage: Coverage,
+ }
+ 
+ impl Turn {
+@@ -251,8 +257,9 @@ impl Turn {
+             role: if index == main { Role::Main } else { Role::Extra },
+             basis: Default::default(),
+             why: None,
++            id: PartId::of(0, index),
+         }).collect();
+-        Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None }
++        Turn { parts, main, latency, print: 0, lies: Vec::new(), recalled: None, loan_ground: None, coverage: Coverage::default() }
+     }
+ 
+     fn one(plan: SpeechPlan, deed: Option<Deed>, latency: u32) -> Turn {
+@@ -288,47 +295,34 @@ impl Turn {
+         self.parts.iter().filter(|part| part.required()).count()
+     }
+ 
+-    fn retain_parts(&mut self, spare: &mut usize) {
+-        let mut original = 0;
+-        let mut kept = 0;
+-        let mut main = 0;
+-        self.parts.retain(|part| {
+-            let required = part.required();
+-            let keep = required || *spare != 0;
+-            if keep {
+-                if !required { *spare -= 1; }
+-                let fallback = part.role == Role::Stock && original + 1 == self.main;
+-                if original == self.main || fallback { main = kept; }
+-                kept += 1;
+-            }
+-            original += 1;
+-            keep
+-        });
+-        self.main = main;
+-    }
+-
+     pub(crate) fn bound_pair(first: &mut Self, second: &mut Self) {
+         let stock_and_price = |turn: &Self| {
+             matches!(turn.parts.as_slice(), [ReplyPart { role: Role::Stock, .. }, ReplyPart { role: Role::Price, .. }])
+         };
+         // Two named lots retain both complete offers so either can be selected by name.
+         let capacity = PLAN_CAP + usize::from(stock_and_price(first) && stock_and_price(second));
+-        let mut spare = capacity.saturating_sub(first.required_parts() + second.required_parts());
+-        first.retain_parts(&mut spare);
+-        second.retain_parts(&mut spare);
++        let spare = capacity.saturating_sub(first.required_parts() + second.required_parts());
++        Self::trim_all(&mut [first, second], spare);
+     }
+ 
+     pub(crate) fn prepend_answers(&mut self, earlier: &mut [Self]) {
++        // The sentences of the answers ahead of this one are numbered ahead of its own, so that no part id repeats.
++        let mut base = 0u8;
++        for answer in earlier.iter_mut() {
++            answer.shift_sentences(base);
++            base = base.saturating_add(answer.width());
++        }
++        self.shift_sentences(base);
+         if let [first] = earlier {
+             Self::bound_pair(first, self);
+         } else {
+             let required = self.required_parts() + earlier.iter().map(Self::required_parts).sum::<usize>();
+-            let mut spare = PLAN_CAP.saturating_sub(required);
+-            for answer in earlier.iter_mut() {
+-                answer.retain_parts(&mut spare);
+-            }
+-            self.retain_parts(&mut spare);
++            let spare = PLAN_CAP.saturating_sub(required);
++            let mut all: Vec<&mut Self> = earlier.iter_mut().collect();
++            all.push(&mut *self);
++            Self::trim_all(&mut all, spare);
+         }
++        self.take_coverage_of(earlier);
+         let mut parts = Vec::new();
+         for answer in earlier {
+             parts.append(&mut answer.parts);
+@@ -495,3 +489,6 @@ mod manner_tests;
+ 
+ #[cfg(test)]
+ mod peel_tests;
++
++#[cfg(test)]
++mod accounting_tests;
+diff --git a/crates/town/src/reply/respond/entry.rs b/crates/town/src/reply/respond/entry.rs
+index 12a14a3c..d8443560 100644
+--- a/crates/town/src/reply/respond/entry.rs
++++ b/crates/town/src/reply/respond/entry.rs
+@@ -112,9 +112,12 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
+             if !extra.more.is_empty() {
+                 let (plans, bases): (Vec<_>, Vec<_>) = extra.more.into_iter().unzip();
+                 let mut tail = Turn::of(plans, usize::MAX, None, 0);
+-                for (part, basis) in tail.parts.iter_mut().zip(bases) {
++                let after = t.parts.len();
++                for (at, (part, basis)) in tail.parts.iter_mut().zip(bases).enumerate() {
+                     part.basis = basis;
+                     part.link = Link::Next;
++                    // The parts after the main one are numbered after it, in the same sentence.
++                    part.id = PartId::of(t.parts[0].id.sentence, after + at);
+                 }
+                 t.parts.append(&mut tail.parts);
+             }
+@@ -195,32 +198,59 @@ pub(in crate::reply) fn supposed(heard: &Analysis) -> bool {
+ 
+ pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
+     if tr.organic && heard.sentences.len() >= 2 {
+-        let mut parts: Vec<Turn> = Vec::new();
+-        for r in heard.sentences.iter().take(PARTS) {
+-            let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else { continue };
++        let mut parts: Vec<(u8, Turn)> = Vec::new();
++        // What of the line is not answered is written down, with the reason, and never dropped without a trace.
++        let mut left: Vec<(u8, Omitted)> = Vec::new();
++        for (ordinal, r) in heard.sentences.iter().enumerate() {
++            let sentence = u8::try_from(ordinal).unwrap_or(u8::MAX);
++            if ordinal >= PARTS {
++                left.push((sentence, Omitted::OverBudget));
++                continue;
++            }
++            let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else {
++                left.push((sentence, Omitted::NoAnswer));
++                continue;
++            };
+             // One deed to a turn: a part that would do a second thing is left unsaid.
+-            if part.deed().is_some() && parts.iter().any(|p| p.deed().is_some()) {
++            if part.deed().is_some() && parts.iter().any(|(_, p)| p.deed().is_some()) {
++                left.push((sentence, Omitted::SecondDeed));
+                 continue;
+             }
+-            parts.push(part);
++            parts.push((sentence, part));
+         }
+-        return join_sentence_answers(parts);
++        return join_sentence_answers_of(parts, left);
+     }
+     reply_to(me, heard, heard.readings.first(), true, ctx, g, now, bias, tr)
+ }
+ 
+-/// Keep one answer per accepted sentence before spending space on extras.
++/// Keep one answer per accepted sentence before spending space on extras (answers numbered in the order given).
++#[cfg(test)]
+ pub(in crate::reply) fn join_sentence_answers(parts: Vec<Turn>) -> Option<Turn> {
+-    let required = parts.iter().map(Turn::required_parts).sum::<usize>();
+-    let mut spare = PLAN_CAP.saturating_sub(required);
++    let numbered = parts.into_iter().enumerate().map(|(i, part)| (u8::try_from(i).unwrap_or(u8::MAX), part)).collect();
++    join_sentence_answers_of(numbered, Vec::new())
++}
++
++/// As `join_sentence_answers`, for answers numbered by the sentence of the line they answer, with the sentences that have
++/// none (`left`, and why). The parts keep their numbers; of the optional parts a greeting is cut first (`Turn::trim_all`).
++pub(in crate::reply) fn join_sentence_answers_of(mut parts: Vec<(u8, Turn)>, left: Vec<(u8, Omitted)>) -> Option<Turn> {
++    for (sentence, part) in &mut parts {
++        part.shift_sentences(*sentence);
++    }
++    let required = parts.iter().map(|(_, part)| part.required_parts()).sum::<usize>();
++    let spare = PLAN_CAP.saturating_sub(required);
++    {
++        let mut all: Vec<&mut Turn> = parts.iter_mut().map(|(_, part)| part).collect();
++        Turn::trim_all(&mut all, spare);
++    }
+     let mut turn = Turn::of(Vec::new(), 0, None, 0);
++    turn.coverage.unanswered = left;
+     let mut carries_deed = None;
+-    for mut part in parts {
+-        part.retain_parts(&mut spare);
++    for (_, mut part) in parts {
+         turn.latency = turn.latency.max(part.latency);
+         if part.deed().is_some() {
+             carries_deed = Some(turn.parts.len() + part.main);
+         }
++        turn.coverage.dropped.append(&mut part.coverage.dropped);
+         turn.parts.append(&mut part.parts);
+     }
+     turn.main = carries_deed.or_else(|| turn.parts.iter().position(|p| p.said.plan.utt.act != Act::Greet)).unwrap_or(0);
+diff --git a/crates/town/src/speech/tests/settlement.rs b/crates/town/src/speech/tests/settlement.rs
+index 0745f4c2..5c240851 100644
+--- a/crates/town/src/speech/tests/settlement.rs
++++ b/crates/town/src/speech/tests/settlement.rs
+@@ -456,3 +456,88 @@ fn a_remembered_sale_does_not_certify_the_stock_that_is_left() {
+     assert!(!said.contains("coins"), "no price is quoted for bread that is not there: {said}");
+     assert!(f.life.chat.memory.of(host).into_iter().filter(|m| m.kind == crate::memory::Kind::Trade).count() >= remembered, "the memory of the sale stays");
+ }
++
++/// What `me` answers to "Who told you?" about `claim`, from one who asks while the resident is as wary as `suspicion`: the
++/// decision the answer path takes and the plan it gives.
++fn who_told_by(f: &Fix, me: PersonId, claim: &know::claim::Claim, suspicion: i32) -> (crate::answers::sources::Telling, lingua::english::SpeechPlan) {
++    let g = Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: Vec::new(), quote: None, requests: &[] };
++    let tr = crate::reply::Trade { suspicion, ..crate::reply::Trade::OLD };
++    let now = f.sim.now();
++    let ask = crate::answers::families::Ask { me, asker: f.visitor, now, heard: now, reg: lingua::english::Register::Plain, g: &g, memory: None, debts: &[], tr: &tr, chain: None, episodes: None };
++    let decision = crate::answers::sources::telling(&ask, claim);
++    (decision, crate::answers::sources::who_says(&ask, claim).expect("an answer to who told").plan)
++}
++
++/// Six residents: the one who saw, the one who was told, a rival, one who holds nothing, and the doer and the one done to.
++fn six(f: &Fix) -> [PersonId; 6] {
++    let ids: Vec<PersonId> = f.sim.world().people.iter().map(|q| q.id).filter(|&p| p != f.host).take(6).collect();
++    <[PersonId; 6]>::try_from(ids).expect("six residents besides the host")
++}
++
++fn a_deed(f: &Fix, doer: PersonId, victim: PersonId) -> know::claim::Claim {
++    use lingua::mcl::edit::{self, Val};
++    let day = f.sim.now().day() as u32;
++    know::claim::Claim::of(&world::social::deed_message("Attack", doer, &edit::person(victim.0), &Val::Absent, f.inn, day))
++}
++
++#[test]
++fn the_same_question_to_a_witness_an_uninformed_person_and_one_who_withholds_gets_three_decisions() {
++    use crate::answers::sources::Telling;
++    use crate::reply::Disposition;
++    let mut f = Fix::new();
++    let [witness, told, _, uninformed, doer, victim] = six(&f);
++    let (claim, now) = (a_deed(&f, doer, victim), f.sim.now());
++    f.soc.minds.track_tellings(true);
++    for (x, y) in [(witness, told), (told, witness)] {
++        f.soc.minds.adjust(x, y, 60, 0, 0);
++    }
++    f.soc.minds.learn_held(witness, know::Held::own(claim.clone(), world::Evidence::Witnessed, kernel::Unit::from_percent(95), now));
++    f.soc.minds.tell_held(witness, told, &claim, now);
++
++    let (saw, saw_plan) = who_told_by(&f, witness, &claim, 0);
++    let (none, none_plan) = who_told_by(&f, uninformed, &claim, 0);
++    let (kept, kept_plan) = who_told_by(&f, told, &claim, 70);
++    assert_eq!((saw, none, kept), (Telling::Saw, Telling::Uninformed, Telling::Withheld));
++    assert_eq!(
++        [saw_plan.clone(), none_plan, kept_plan].map(|plan| Disposition::of_plan(&plan)),
++        [Disposition::Answered, Disposition::Unknown, Disposition::Refused],
++        "a witness answers, one who holds nothing does not know, one who holds it and keeps it back refuses"
++    );
++    assert_eq!(saw_plan.utt.content.as_ref().map(|c| c.pred), Some(lingua::english::Concept::See), "its own sight is said as seen");
++
++    // The same resident, asked by one it is not wary of, tells it as a report and not as its own sight.
++    let (told_so, report) = who_told_by(&f, told, &claim, 0);
++    assert_eq!(told_so, Telling::Told);
++    let said = report.utt.content.as_ref().expect("a clause");
++    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false));
++    assert_ne!(said.agent, lingua::english::Arg::Speaker, "the teller is not the speaker");
++}
++
++#[test]
++fn two_conflicting_reports_are_told_as_two_reports_with_the_resident_apart_and_never_as_sight() {
++    use crate::answers::sources::Telling;
++    use crate::reply::Disposition;
++    let mut f = Fix::new();
++    let [witness, listener, rival, _, doer, victim] = six(&f);
++    let (claim, now) = (a_deed(&f, doer, victim), f.sim.now());
++    f.soc.minds.track_tellings(true);
++    for &x in &[witness, listener, rival] {
++        for &y in &[witness, listener, rival] {
++            if x != y {
++                f.soc.minds.adjust(x, y, 60, 0, 0);
++            }
++        }
++    }
++    f.soc.minds.learn_held(witness, know::Held::own(claim.clone(), world::Evidence::Witnessed, kernel::Unit::from_percent(95), now));
++    f.soc.minds.tell_held(witness, listener, &claim, now);
++    f.soc.minds.tell_held(rival, listener, &claim.not(), now);
++
++    let (telling, plan) = who_told_by(&f, listener, &claim, 0);
++    assert_eq!(telling, Telling::Told);
++    assert_eq!(Disposition::of_plan(&plan), Disposition::Answered);
++    let said = plan.utt.content.as_ref().expect("a clause");
++    let link = said.link.as_ref().expect("two reports joined");
++    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false), "the first says it");
++    assert_eq!((link.others.len(), link.others[0].pred, link.others[0].neg), (1, lingua::english::Concept::Tell, true), "the second denies it");
++    assert!(crate::reply::Turn::of(vec![plan], 0, None, 0).parts.iter().all(|part| crate::reply::breach(part, Some(world::Evidence::Told)).is_none()));
++}
+diff --git a/crates/town/src/reply/accounting.rs b/crates/town/src/reply/accounting.rs
+new file mode 100644
+index 00000000..02f4e0c9
+--- /dev/null
++++ b/crates/town/src/reply/accounting.rs
+@@ -0,0 +1,258 @@
++//! What became of every sentence asked and every part said (docs/lingua.md 22.16, card B05C).
++//!
++//! A line of several questions is answered sentence by sentence, and the parts of the answers are trimmed to the most
++//! the realizer words (`PLAN_CAP`). This file keeps the account of that, as typed values and never as words:
++//!
++//! - `PartId` names a part by the sentence it answers and its place there; it stays with the part through the join of the
++//!   sentences (`join_sentence_answers_of`), the prepending of earlier answers (`Turn::prepend_answers`) and delivery.
++//! - `Disposition` says what a plan is to its question: answered, unknown, refused, or a request to clarify.
++//! - `Coverage` keeps what was left out and why, so that a part left out for room is a record and never a silent loss; at
++//!   most one sentence is named as the pending question to continue under (`Turn::pending`).
++//! - `trim_all` decides which optional parts stay: the required parts (the main answer and the stock) always do; of the
++//!   rest a greeting goes first, then plain detail; a part that carries a doubt or a report ("I think", "Tom told me") goes
++//!   last, so that the uncertainty of an answer is not cut away while a certain part of it stays.
++//! - `breach` is the check over one part against what the resident holds: a statement with no ground, a doubt dropped, and
++//!   a report said as the resident's own sight.
++
++use std::cmp::Reverse;
++
++use lingua::english::{Act, Arg, Certainty, Concept, SpeechPlan};
++use world::Evidence;
++
++use super::{ReplyPart, Role, Turn};
++
++/// A part of a reply, by the sentence it answers (counted from 0 in the line heard) and its place among the parts of that
++/// sentence's answer. Unique within a turn; it is not a hash and is in no hash.
++#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
++pub struct PartId {
++    pub sentence: u8,
++    pub index: u8,
++}
++
++impl PartId {
++    pub(crate) fn of(sentence: u8, index: usize) -> PartId {
++        PartId { sentence, index: u8::try_from(index).unwrap_or(u8::MAX) }
++    }
++}
++
++/// What a plan is to the question it answers.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Disposition {
++    /// It says what was asked.
++    Answered,
++    /// It says that the answer is not known: "I don't know." or "I can't say.".
++    Unknown,
++    /// It declines.
++    Refused,
++    /// It asks for the question again or more clearly.
++    NeedsClarification,
++}
++
++impl Disposition {
++    /// Read from the typed plan: the act, the certainty and the clause, never from words. "I can't say." is the bare
++    /// refusal of `answers::families::cannot_say`: an assertion that the speaker cannot say, which tells nothing held.
++    pub fn of_plan(plan: &SpeechPlan) -> Disposition {
++        let cannot_say = plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Say && c.neg && c.agent == Arg::Speaker);
++        match plan.utt.act {
++            Act::Refuse => Disposition::Refused,
++            Act::Clarify => Disposition::NeedsClarification,
++            _ if plan.certainty == Certainty::DontKnow || (plan.utt.act == Act::Assert && cannot_say) => Disposition::Unknown,
++            _ => Disposition::Answered,
++        }
++    }
++}
++
++/// Why a sentence or a part is not in the turn.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Omitted {
++    /// There was no room: more sentences than `PARTS`, or an optional part over `PLAN_CAP`.
++    OverBudget,
++    /// The sentence would have done a second deed in one turn, and a turn does one.
++    SecondDeed,
++    /// Nothing was decided to say to it.
++    NoAnswer,
++}
++
++/// What became of one sentence of the line.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Settled {
++    Said(Disposition),
++    Left(Omitted),
++}
++
++/// What was left out of a turn: whole sentences, and optional parts of the answers kept.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Coverage {
++    /// Sentences with no answer in the turn, with the reason, in the order of the line.
++    pub unanswered: Vec<(u8, Omitted)>,
++    /// Optional parts cut for room, with the reason.
++    pub dropped: Vec<(PartId, Omitted)>,
++}
++
++impl Coverage {
++    fn append(&mut self, other: &mut Coverage) {
++        self.unanswered.append(&mut other.unanswered);
++        self.dropped.append(&mut other.dropped);
++    }
++
++    fn shift(&mut self, by: u8) {
++        for (sentence, _) in &mut self.unanswered {
++            *sentence = sentence.saturating_add(by);
++        }
++        for (id, _) in &mut self.dropped {
++            id.sentence = id.sentence.saturating_add(by);
++        }
++    }
++}
++
++/// What a part says about how sure it is or whose word it is: a doubt, a "heard", or a thing the asker told.
++fn qualifies(part: &ReplyPart) -> bool {
++    matches!(part.said.plan.certainty, Certainty::Think | Certainty::Guess | Certainty::Heard) || part.basis.is_report()
++}
++
++impl ReplyPart {
++    /// How much an optional part is worth keeping: 0 a greeting, 1 plain detail, 2 a part that carries a doubt or a report.
++    fn weight(&self) -> u8 {
++        if self.said.plan.utt.act == Act::Greet {
++            0
++        } else if qualifies(self) {
++            2
++        } else {
++            1
++        }
++    }
++}
++
++impl Turn {
++    /// How many sentences' ordinals the turn spans: the one past the greatest it names, at least one.
++    pub(crate) fn width(&self) -> u8 {
++        let parts = self.parts.iter().map(|part| part.id.sentence);
++        let left = self.coverage.unanswered.iter().map(|(sentence, _)| *sentence).chain(self.coverage.dropped.iter().map(|(id, _)| id.sentence));
++        parts.chain(left).max().map_or(1, |last| last.saturating_add(1))
++    }
++
++    /// The turn as part of a longer one: its sentences are numbered `by` further on.
++    pub(crate) fn shift_sentences(&mut self, by: u8) {
++        for part in &mut self.parts {
++            part.id.sentence = part.id.sentence.saturating_add(by);
++        }
++        self.coverage.shift(by);
++    }
++
++    /// Keeps the required parts and the optional parts `keep` says, in order; the main part stays the main one (or the
++    /// stock, when the price after it was cut). Every part cut is written to the coverage.
++    fn keep_only(&mut self, keep: impl Fn(usize) -> bool) {
++        let old = std::mem::take(&mut self.parts);
++        let old_main = self.main;
++        let (mut main, mut kept) = (0, Vec::with_capacity(old.len()));
++        for (original, part) in old.into_iter().enumerate() {
++            if part.required() || keep(original) {
++                let fallback = part.role == Role::Stock && original + 1 == old_main;
++                if original == old_main || fallback {
++                    main = kept.len();
++                }
++                kept.push(part);
++            } else {
++                self.coverage.dropped.push((part.id, Omitted::OverBudget));
++            }
++        }
++        self.parts = kept;
++        self.main = main;
++    }
++
++    /// Of the optional parts of all `turns`, keeps `spare` of them: the heavier first (`ReplyPart::weight`), and of equal
++    /// weight the earlier turn and the earlier part. The rest are cut and recorded.
++    pub(crate) fn trim_all(turns: &mut [&mut Turn], spare: usize) {
++        let mut optional: Vec<(Reverse<u8>, usize, usize)> = Vec::new();
++        for (t, turn) in turns.iter().enumerate() {
++            for (p, part) in turn.parts.iter().enumerate().filter(|(_, part)| !part.required()) {
++                optional.push((Reverse(part.weight()), t, p));
++            }
++        }
++        optional.sort();
++        let kept: Vec<(usize, usize)> = optional.into_iter().take(spare).map(|(_, t, p)| (t, p)).collect();
++        for (t, turn) in turns.iter_mut().enumerate() {
++            turn.keep_only(|p| kept.contains(&(t, p)));
++        }
++    }
++
++    /// What became of each sentence of the line, in order: the disposition of the first required part that answers it, or
++    /// why it has none here.
++    pub fn accounts(&self) -> Vec<(u8, Settled)> {
++        let mut out: Vec<(u8, Settled)> = Vec::new();
++        for part in self.parts.iter().filter(|part| part.required()) {
++            if !out.iter().any(|(sentence, _)| *sentence == part.id.sentence) {
++                out.push((part.id.sentence, Settled::Said(Disposition::of_plan(&part.said.plan))));
++            }
++        }
++        for &(sentence, why) in &self.coverage.unanswered {
++            if !out.iter().any(|(s, _)| *s == sentence) {
++                out.push((sentence, Settled::Left(why)));
++            }
++        }
++        out.sort_by_key(|(sentence, _)| *sentence);
++        out
++    }
++
++    /// The one sentence the talk goes on under, as a bounded pending question: the first left for room or for the one-deed
++    /// rule. A sentence nothing was decided to say to is not pending.
++    pub fn pending(&self) -> Option<u8> {
++        self.coverage.unanswered.iter().find(|(_, why)| matches!(why, Omitted::OverBudget | Omitted::SecondDeed)).map(|(sentence, _)| *sentence)
++    }
++
++    /// Whether every sentence of the line has an answer in the turn.
++    pub fn complete(&self) -> bool {
++        self.coverage.unanswered.is_empty()
++    }
++
++    /// Takes the coverage of the answers `earlier` ahead of this turn's own, as `prepend_answers` takes their parts.
++    pub(super) fn take_coverage_of(&mut self, earlier: &mut [Turn]) {
++        let mut all = Coverage::default();
++        for answer in earlier.iter_mut() {
++            all.append(&mut answer.coverage);
++        }
++        all.append(&mut self.coverage);
++        self.coverage = all;
++    }
++
++    /// The parts that state something and name no ground (`Basis::Unset`): a proposition with no evidence behind it. Only
++    /// meaningful when the switch `basis` is on, since only then is every part given its ground.
++    pub fn ungrounded(&self) -> Vec<PartId> {
++        self.parts.iter().filter(|part| breach(part, None) == Some(Breach::NoEvidence)).map(|part| part.id).collect()
++    }
++}
++
++/// How a part fails the account of what the resident holds.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Breach {
++    /// A statement that rests on nothing.
++    NoEvidence,
++    /// A doubt held (an opinion, a guess) is said as sure.
++    DroppedHedge,
++    /// What was only told (hearsay, a report) is said as the resident's own sight.
++    ReportAsDirect,
++}
++
++/// Whether a plan speaks as a report: it says that someone told or said it, or names who said it.
++fn reports(plan: &SpeechPlan) -> bool {
++    plan.utt.content.as_ref().is_some_and(|c| {
++        c.source != Arg::None || (matches!(c.pred, Concept::Tell | Concept::Say) && !matches!(c.agent, Arg::Speaker | Arg::None))
++    })
++}
++
++/// The breach of one part, against the evidence the resident holds for what it says (`None`: not known here). A part that
++/// says "I don't know.", refuses or asks says nothing held, so it breaches nothing.
++pub fn breach(part: &ReplyPart, held: Option<Evidence>) -> Option<Breach> {
++    let plan = &part.said.plan;
++    if Disposition::of_plan(plan) != Disposition::Answered || plan.utt.act != Act::Assert || plan.utt.content.is_none() {
++        return None;
++    }
++    if !part.basis.grounds_a_statement() && held.is_none() {
++        return Some(Breach::NoEvidence);
++    }
++    match held? {
++        Evidence::Hearsay | Evidence::Told if !reports(plan) => Some(Breach::ReportAsDirect),
++        Evidence::Opinion if plan.certainty == Certainty::Sure => Some(Breach::DroppedHedge),
++        _ => None,
++    }
++}
+diff --git a/crates/town/src/reply/accounting_tests.rs b/crates/town/src/reply/accounting_tests.rs
+new file mode 100644
+index 00000000..eac957bc
+--- /dev/null
++++ b/crates/town/src/reply/accounting_tests.rs
+@@ -0,0 +1,157 @@
++//! The account of a turn (reply/accounting.rs, card B05C): what each plan is to its question, which optional parts go first,
++//! what is recorded of what was left out, and the breaches of what the resident holds. Typed values throughout.
++
++use super::*;
++use world::Evidence;
++
++fn p(act: Act) -> SpeechPlan {
++    plan(act, None, Certainty::Sure, Register::Plain)
++}
++
++fn one(act: Act) -> Turn {
++    Turn::one(p(act), None, 0)
++}
++
++fn acts(turn: &Turn) -> Vec<Act> {
++    turn.parts.iter().map(|part| part.said.plan.utt.act).collect()
++}
++
++fn ids(turn: &Turn) -> Vec<PartId> {
++    turn.parts.iter().map(|part| part.id).collect()
++}
++
++fn id(sentence: u8, index: u8) -> PartId {
++    PartId { sentence, index }
++}
++
++fn bread(certainty: Certainty) -> SpeechPlan {
++    Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).qty(3).certainty(certainty).plan()
++}
++
++fn told_by_someone() -> SpeechPlan {
++    Say::new(Act::Assert, Concept::Tell).agent(Np::Third(1)).patient(Np::Speaker).thing(Np::Third(2)).plan()
++}
++
++fn part_of(plan: SpeechPlan, basis: crate::basis::Basis) -> ReplyPart {
++    let mut turn = Turn::one(plan, None, 0);
++    let mut part = turn.parts.remove(0);
++    part.basis = basis;
++    part
++}
++
++#[test]
++fn a_plan_is_answered_unknown_refused_or_a_request_to_clarify_by_its_act_and_clause() {
++    let cannot_say = Say::new(Act::Assert, Concept::Say).agent(Np::Speaker).negated(true).plan();
++    let cases = [
++        (p(Act::Refuse), Disposition::Refused),
++        (p(Act::Clarify), Disposition::NeedsClarification),
++        (plan(Act::Assert, None, Certainty::DontKnow, Register::Plain), Disposition::Unknown),
++        (cannot_say, Disposition::Unknown),
++        (told_by_someone(), Disposition::Answered),
++        (bread(Certainty::Think), Disposition::Answered),
++        (p(Act::Accept), Disposition::Answered),
++    ];
++    for (plan, want) in cases {
++        assert_eq!(Disposition::of_plan(&plan), want, "{plan:?}");
++    }
++}
++
++#[test]
++fn a_greeting_is_cut_before_detail_and_the_cut_is_recorded_with_the_id_of_the_part() {
++    let first = Turn::of(vec![p(Act::Greet), p(Act::Assert)], 1, None, 0);
++    let second = Turn::of(vec![p(Act::Refuse), p(Act::Offer)], 0, None, 0);
++    let joined = join_sentence_answers(vec![first, second]).expect("two answers");
++    assert_eq!(acts(&joined), [Act::Assert, Act::Refuse, Act::Offer]);
++    assert_eq!(ids(&joined), [id(0, 1), id(1, 0), id(1, 1)], "the parts keep the sentence they answer through the join");
++    assert_eq!(joined.coverage.dropped, [(id(0, 0), Omitted::OverBudget)]);
++    assert_eq!(joined.plan().utt.act, Act::Assert);
++}
++
++#[test]
++fn a_part_that_carries_a_doubt_is_kept_over_plain_detail() {
++    let first = Turn::of(vec![p(Act::Greet), p(Act::Assert)], 1, None, 0);
++    let doubtful = plan(Act::Exclaim, None, Certainty::Think, Register::Plain);
++    let second = Turn::of(vec![p(Act::Refuse), p(Act::Offer), doubtful], 0, None, 0);
++    let joined = join_sentence_answers(vec![first, second]).expect("two answers");
++    assert_eq!(acts(&joined), [Act::Assert, Act::Refuse, Act::Exclaim], "the doubt stays, the plain detail goes");
++    assert_eq!(joined.coverage.dropped, [(id(0, 0), Omitted::OverBudget), (id(1, 1), Omitted::OverBudget)]);
++    assert_eq!(joined.parts[2].said.plan.certainty, Certainty::Think);
++}
++
++#[test]
++fn the_required_parts_are_never_cut_whatever_the_budget() {
++    let crowded = (0..PLAN_CAP + 2).map(|_| one(Act::Assert)).collect::<Vec<_>>();
++    let joined = join_sentence_answers(crowded).expect("answers");
++    assert_eq!(joined.parts.len(), PLAN_CAP + 2);
++    assert!(joined.coverage.dropped.is_empty());
++}
++
++#[test]
++fn a_sentence_with_no_room_or_no_answer_is_accounted_for_and_one_is_pending() {
++    let answered = join_sentence_answers_of(vec![(0, one(Act::Assert)), (2, one(Act::Refuse))], vec![(1, Omitted::NoAnswer), (3, Omitted::OverBudget)])
++        .expect("two answers");
++    assert_eq!(answered.accounts(), [
++        (0, Settled::Said(Disposition::Answered)),
++        (1, Settled::Left(Omitted::NoAnswer)),
++        (2, Settled::Said(Disposition::Refused)),
++        (3, Settled::Left(Omitted::OverBudget)),
++    ]);
++    assert_eq!(answered.pending(), Some(3), "a sentence nothing was decided to say to is not pending");
++    assert!(!answered.complete());
++
++    let deed_left = join_sentence_answers_of(vec![(0, one(Act::Assert))], vec![(1, Omitted::NoAnswer), (2, Omitted::SecondDeed)]).expect("an answer");
++    assert_eq!(deed_left.pending(), Some(2));
++
++    let whole = join_sentence_answers_of(vec![(0, one(Act::Assert)), (1, one(Act::Clarify))], Vec::new()).expect("two answers");
++    assert_eq!(whole.accounts(), [(0, Settled::Said(Disposition::Answered)), (1, Settled::Said(Disposition::NeedsClarification))]);
++    assert!(whole.complete() && whole.pending().is_none());
++}
++
++#[test]
++fn answers_put_ahead_of_a_turn_keep_distinct_part_ids_and_their_coverage() {
++    for count in [1usize, 2] {
++        let mut earlier: Vec<Turn> = (0..count)
++            .map(|_| join_sentence_answers_of(vec![(0, one(Act::Assert)), (1, one(Act::Refuse))], vec![(2, Omitted::OverBudget)]).expect("answers"))
++            .collect();
++        let mut turn = one(Act::Accept);
++        turn.prepend_answers(&mut earlier);
++        let all = ids(&turn);
++        let mut distinct = all.clone();
++        distinct.sort();
++        distinct.dedup();
++        assert_eq!(all.len(), 2 * count + 1);
++        assert_eq!(distinct.len(), all.len(), "{all:?}");
++        let mut left: Vec<u8> = turn.coverage.unanswered.iter().map(|(sentence, _)| *sentence).collect();
++        left.dedup();
++        assert_eq!(left.len(), count, "each earlier answer keeps the sentence it left out, under its own number");
++        assert_eq!(turn.main, 2 * count, "the main part is still the turn's own");
++    }
++}
++
++#[test]
++fn a_statement_with_no_ground_a_dropped_doubt_and_a_report_said_as_sight_are_breaches() {
++    use crate::basis::Basis;
++    // A proposition with nothing behind it.
++    assert_eq!(breach(&part_of(bread(Certainty::Sure), Basis::Unset), None), Some(Breach::NoEvidence));
++    assert_eq!(breach(&part_of(bread(Certainty::Sure), Basis::Held(1)), None), None);
++    // What was only told, said as the resident's own: the report scope is lost.
++    for told in [Evidence::Hearsay, Evidence::Told] {
++        assert_eq!(breach(&part_of(bread(Certainty::Sure), Basis::Held(1)), Some(told)), Some(Breach::ReportAsDirect));
++        assert_eq!(breach(&part_of(told_by_someone(), Basis::Told(PersonId(1))), Some(told)), None, "said as a report it stands");
++    }
++    // An opinion said as sure: the hedge is dropped.
++    assert_eq!(breach(&part_of(bread(Certainty::Sure), Basis::Held(1)), Some(Evidence::Opinion)), Some(Breach::DroppedHedge));
++    assert_eq!(breach(&part_of(bread(Certainty::Guess), Basis::Held(1)), Some(Evidence::Opinion)), None);
++    // Its own sight may be said straight, and "I don't know." claims nothing.
++    assert_eq!(breach(&part_of(bread(Certainty::Sure), Basis::Held(1)), Some(Evidence::Witnessed)), None);
++    let unknown = plan(Act::Assert, None, Certainty::DontKnow, Register::Plain);
++    assert_eq!(breach(&part_of(unknown, Basis::Unset), Some(Evidence::Told)), None);
++}
++
++#[test]
++fn a_turn_names_the_parts_that_state_something_with_no_ground() {
++    let turn = Turn::of(vec![p(Act::Greet), bread(Certainty::Sure)], 1, None, 0);
++    assert_eq!(turn.ungrounded(), [id(0, 1)], "a greeting states nothing; the statement names no ground");
++    let grounded = turn.with_basis(crate::basis::Basis::Held(7));
++    assert!(grounded.ungrounded().is_empty());
++}

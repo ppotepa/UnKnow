@@ -1,0 +1,58 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Do you know whether you work at the forge?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) whether: 
+  (info) you: PRON
+  (info) work: N N V
+  (info) at: PREP
+  (info) the: DET
+  (info) forge: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: indirect-question 12..41 "whether you work at the forge"
+> Do you know whether you work at the forge?
+Wina: No, I work at Sarner Goods.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you know whether you work at the forge?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  choice: indirect-question, final construction, Work(At(Forge), None), graph work-at, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  choice_schema: 1
+  turn_graph: work-at
+  composition: indirect-question
+  child_spans: 12..41
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Sarner Goods
+  worded_text: No, I work at Sarner Goods.
+  input_fingerprint: 71c9ff0769ba1cfd
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Forge
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: work-at
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  stage.intention: none
+  stage.dialogue: Work(At(Forge), None)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: No, I work at Sarner Goods.

@@ -1,0 +1,635 @@
+hello	1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Orra Marl id 7 trade host age 41
+info	temperament: openness 67 discipline 76 sociability 58 warmth 82 neuroticism 17 (percent)
+info	character: curiosity 69, patience 75, risk 32, honesty 25, empathy 70, ambition 24, loyalty 47, suspicion 84, independence 64, gossip 55, need for control 46
+info	mood: anxiety 34 irritability 18 suspicion 28 (percent)
+info	home: Marl house (Home); work: The Quiet Plow (Tavern)
+info	needs: hunger 17 (0 fed, 100 starving)
+info	carries: nothing; coins 36
+info	relations: 19 people known: Led Tarn (smith) familiarity 14 liking 22 trust 27; Jona Ruskham (farmer) familiarity 36 liking 5 trust 4; Tota Garr (farmer) familiarity 63 liking 47 trust 73; Elna Garrer (farmer) familiarity 18 liking 13 trust 45; Garic Marl (farmer) familiarity 100 liking -17 trust -19; Rin Woldley (farmer) familiarity 32 liking 29 trust 46; Tora Jorl (farmer) familiarity 36 liking 12 trust 27; Vana Jorl (carpenter) familiarity 10 liking -7 trust 6
+info	beliefs: 236 held, first 8: Frame { verb: Attack, agent: Person(PersonId(8)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(26)), time: Day(50), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(7)), patient: Person(PersonId(28)), thing: Item(5), place: At(PlaceId(2)), time: Day(54), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(16)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(3)), time: Day(56), mode: Fact } at 67%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(7)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(8)), patient: Person(PersonId(7)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(9)), patient: Person(PersonId(7)), thing: Coins(8), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(26)), patient: Person(PersonId(7)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 62%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Plow (Tavern), Neskley Goods (Store), Shrine of Oruur (Shrine), Brant Forge (Workshop), Fennham Joinery (Workshop), Tarn house (Home), Marler house (Home), Ruskham house (Home), Garr house (Home), Garrer house (Home), Marl house (Home), Woldley house (Home), Jorl house (Home), Garrham house (Home), Keller house (Home), Fenn house (Home), Vennham house (Home), Wold house (Home), Brantley house (Home), Rusk house (Home), Nesk house (Home), Cordley Farm (Farm), Venn Farm (Farm), Wolder Farm (Farm), Lornley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	406de82be22b1d15
+why	town_hash	78f681a61103b422
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Orra	I don't know you.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	46
+status	focus	Know
+done
+why	read	AskWh(HowMany), confidence 90
+why	heard_text	How old are you?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 46, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know you.
+why	input_fingerprint	53cad62445a9da6e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Know
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	46
+status	focus	Know
+done
+info	How: WH NAME
+info	old: ADJ
+info	are: COP
+info	you: PRON
+info	?: END
+info	construction: how-old
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	46
+status	focus	Know
+done
+say	Orra	No, I live at Marl house.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Place
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you live here?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+why	choice	construction, Residence(Some(2)), graph ask-about-home, anchor None, attention 44, gap None, prior question Some(15902672748281402294), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+why	choice_schema	1
+why	turn_graph	ask-about-home
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L12
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L12
+why	worded_text	No, I live at Marl house.
+why	input_fingerprint	531941b29c5b5705
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Place
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-about-home
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+why	stage.intention	none
+why	stage.dialogue	Residence(Some(2))
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Live)
+why	stage.text	No, I live at Marl house.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Place
+done
+info	Do: DO V
+info	you: PRON
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En unknown
+info	turn: ask-about-home Residence(Here) resident=1..2 place=3..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Place
+done
+say	Orra	I live at Marl house.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	41
+status	focus	Place
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where is your home?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Residence(None), graph where-home, anchor Address(Home), attention 41, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 | n1 En D Home of:n2 given | n2 En addressee | n3 En asked
+why	choice_schema	1
+why	turn_graph	where-home
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 | n1 En D Home of:n2 given | n2 En addressee | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L12
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L12
+why	worded_text	I live at Marl house.
+why	input_fingerprint	7c5c44a0c827b564
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Place
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	where-home
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Residence(None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Live)
+why	stage.text	I live at Marl house.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	41
+status	focus	Place
+done
+info	Where: WH NAME
+info	is: COP
+info	your: POSS
+info	home: N
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 | n1 En D Home of:n2 given | n2 En addressee | n3 En asked
+info	turn: where-home Residence(Where) location=0..1 place=2..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	41
+status	focus	Place
+done
+say	Orra	The well is a short walk away, southwest of my house.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Well
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is your home near the well?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n4 | n1 En D Well given | n2 En D Home of:n3 given | n3 En addressee | n4 En D Near
+why	choice	construction, Route { destination: Well, query: FromHome }, graph near-home, anchor Address(Home), attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 | n1 En D Home of:n2 given | n2 En addressee | n3 En D Well given
+why	choice_schema	1
+why	turn_graph	near-home
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	worded_text	The well is a short walk away, southwest of my house.
+why	input_fingerprint	cb91cc35c3fd7592
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	near-home
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n4 | n1 En D Well given | n2 En D Home of:n3 given | n3 En addressee | n4 En D Near
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Well, query: FromHome }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The well is a short walk away, southwest of my house.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Well
+done
+info	Is: COP NAME
+info	your: POSS
+info	home: N
+info	near: PREP ADJ
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n3 quality:n4 | n1 En D Home of:n2 given | n2 En addressee | n3 En D Well given | n4 En D Near
+info	turn: near-home Route { query: FromHome, destination: Some(Well) } origin=1..3 distance=3..4 destination=4..6 place=5..6
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Well
+done
+say	Orra	I don't know you.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Know
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is your family nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice	construction, Kin(FamilyNear, Family), graph family-near, anchor Place { destination: Well, query: FromHome, id: Some(1) }, attention 44, gap None, prior question Some(2496054667851494827), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice_schema	1
+why	turn_graph	family-near
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know you.
+why	input_fingerprint	a0ac5189f71fee43
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	family-near
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	stage.intention	none
+why	stage.dialogue	Kin(FamilyNear, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Know
+done
+info	Is: COP NAME
+info	your: POSS
+info	family: N
+info	nearby: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: family-near Kin(FamilyNear) relationship=2..3 distance=3..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	44
+status	focus	Know
+done
+say	Orra	I don't know you.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	41
+status	focus	Know
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do they live here?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Town given
+why	choice	construction, Kin(Residence, Family), graph live-here, anchor Family(Family), attention 41, gap None, prior question Some(9299754537168281669), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Year given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	live-here
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Year given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	worded_text	I don't know you.
+why	input_fingerprint	18afd6b472179baa
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 Nx 0+0
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Know
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	live-here
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Town given
+why	stage.intention	none
+why	stage.dialogue	Kin(Residence, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know you.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	41
+status	focus	Know
+done
+info	Do: DO V
+info	they: PRON
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En unknown | n2 En unknown
+info	turn: live-here Kin(Residence) group=1..2 area=3..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	open
+status	listening	41
+status	focus	Know
+done
+say	Orra	Sorry, what do you mean?
+say	Orra	I should get back to work.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Do they live where you live?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Family(Family), attention 36, gap Some(Trouble { kind: Unexpected { span: (13, 18), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(8406696962293673763), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	49ce52bfc241489b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Do: DO V
+info	they: PRON
+info	live: V
+info	where: WH
+info	you: PRON
+info	live: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	How far is your home from here?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 52, gap Some(Trouble { kind: Unexpected { span: (4, 7), expected: ["\"about\"", "\"old\"", "ADV", "COP", "DO", "HAVE", "MOD", "QUANT", "V(fin)"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	75552bda8e46b5e2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	How: WH NAME
+info	far: ADJ
+info	is: COP
+info	your: POSS
+info	home: N
+info	from: PREP
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220016
+why	world_hash	406de82be22b1d15
+why	town_hash	fa15c5087e289bf6
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Orra Marl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

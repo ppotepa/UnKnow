@@ -1,0 +1,261 @@
+> /cast smith
+> Do you sell hammers?
+Alta: I don't sell the hammer.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do you sell hammers?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+  choice: direct, Ordinary, graph -, anchor None, attention 79, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+  worded_text: I don't sell the hammer.
+  input_fingerprint: 973ffa16ca68ee22
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 79
+  focus: Sell
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I don't sell the hammer.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+  limit: none
+> /parse Do you sell hammers?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) hammers: N V
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer q:Plural
+> What would a hammer cost?
+Alta: As I said, I don't sell the hammer.
+> /why
+  read: AskWh(HowMuch), confidence 80
+  heard_text: What would a hammer cost?
+  reader: turn
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Hammer given | n2 En asked
+  choice: construction, Ordinary, graph ask-price, anchor None, attention 80, gap None, prior question Some(12026323408530639369), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Hammer given | n2 En asked
+  choice_schema: 1
+  turn_graph: ask-price
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+  worded_text: As I said, I don't sell the hammer.
+  input_fingerprint: 5ed6bbcb55a8d39e
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En speaker | n2 En D Hammer given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 80
+  focus: Sell
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-price
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Hammer given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I don't sell the hammer.
+  chosen_moves: none
+  limit: none
+> /parse What would a hammer cost?
+  (info) What: WH NAME
+  (info) would: MOD
+  (info) a: DET
+  (info) hammer: N V
+  (info) cost: V V V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: conditional-price Goods { action: Price, item: Some(Hammer), count: None } goods=2..4 item=3..4
+> Can I use yours instead?
+Alta: I won't lend you the hammer.
+> /why
+  read: Request, confidence 80
+  heard_text: Can I use yours instead?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+  choice: construction, Ordinary, graph ask-personal-use, anchor None, attention 77, gap None, prior question Some(123894556637206425), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  choice_schema: 1
+  turn_graph: ask-personal-use
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  worded_text: I won't lend you the hammer.
+  input_fingerprint: 4c0bc622ccc1d425
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 77
+  focus: Lend
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-personal-use
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Lend)
+  stage.text: I won't lend you the hammer.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  limit: none
+> /parse Can I use yours instead?
+  (info) Can: MOD NAME
+  (info) I: PRON
+  (info) use: V
+  (info) yours: PRON
+  (info) instead: ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-personal-use Goods { action: Borrow { yours: true }, item: None, count: None } owner=3..4
+> I can give it back tomorrow.
+Alta: As I said, I won't lend you the hammer.
+> /why
+  read: Request, confidence 80
+  heard_text: I can give it back tomorrow.
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 until:n4 | n1 En speaker | n2 En D Hammer given | n3 En addressee | n4 En D Tomorrow
+  choice: construction, Ordinary, graph return-date, anchor Loan { item: Hammer, ground: Trust }, attention 73, gap None, prior question Some(12059795716513669068), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:debt
+  choice_schema: 1
+  turn_graph: return-date
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:debt
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  worded_text: As I said, I won't lend you the hammer.
+  input_fingerprint: 2a2f11981a5f0ce8
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 73
+  focus: Lend
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: return-date
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 until:n4 | n1 En speaker | n2 En D Hammer given | n3 En addressee | n4 En D Tomorrow
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Lend)
+  stage.text: I won't lend you the hammer.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:debt
+  limit: none
+> /parse I can give it back tomorrow.
+  (info) I: PRON
+  (info) can: MOD
+  (info) give: V
+  (info) it: PRON
+  (info) back: ADV N
+  (info) tomorrow: TIME N N ADV
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: return-date Goods { action: ShortLoan, item: None, count: None } commitment=0..5 time=5..6
+> What do you need it for?
+Alta: I use the hammer for work.
+> /why
+  read: AskWh(What), confidence 60
+  heard_text: What do you need it for?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+  choice: construction, Personal(Purpose, Some(Hammer)), graph ask-about-tool, anchor Loan { item: Hammer, ground: Trust }, attention 49, gap None, prior question Some(11866253424889608861), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+  choice_schema: 1
+  turn_graph: ask-about-tool
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Use agent:n1 theme:n2 | n1 En speaker | n2 En D Hammer given
+  worded_text: I use the hammer for work.
+  input_fingerprint: 85564c588089c9c8
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: Thing
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-about-tool
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+  stage.intention: none
+  stage.dialogue: Personal(Purpose, Some(Hammer))
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Use)
+  stage.text: I use the hammer for work.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En T35 | n3 En asked
+  limit: none
+> /parse What do you need it for?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) need: V
+  (info) it: PRON
+  (info) for: PREP
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 | n1 En addressee | n2 En unknown | n3 En asked
+  (info) turn: ask-about-tool Personal(Purpose) agent=2..3 theme=4..5

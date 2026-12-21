@@ -1,0 +1,15 @@
+{
+  "schema": "s2-cases/1", "lane": "S2",
+  "note": "second round of data-only extension tests (documented routes). Not decisive cases. Seed 1, Alta = smith.",
+  "defaults": {"seed": 1, "time": "10:00", "role": "keeper", "profile": "full", "pre": []},
+  "cases": [
+    {"id": "V1-past-sw", "kit": "ext1b", "pre": ["/switch worldgraph on"], "steps": ["I vended bread to Alta."]},
+    {"id": "V1-present-sw", "kit": "ext1b", "pre": ["/switch worldgraph on"], "steps": ["I vend bread to Alta."]},
+    {"id": "V1-3sg-sw", "kit": "ext1b", "pre": ["/switch worldgraph on"], "steps": ["Alta vends bread to me."]},
+    {"id": "V1-neg-sw", "kit": "ext1b-negative", "pre": ["/switch worldgraph on"], "steps": ["Alta vend me bread."]},
+    {"id": "V1-control-sold-sw", "kit": "ext1b-control", "pre": ["/switch worldgraph on"], "steps": ["I sold bread to Alta."]},
+    {"id": "V1-past-nosw", "kit": "ext1b-noswitch", "steps": ["I vended bread to Alta."]},
+    {"id": "V1-control-sold-nosw", "kit": "ext1b-control", "steps": ["I sold bread to Alta."]}
+  ],
+  "wina": [], "wina_steps": []
+}

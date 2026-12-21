@@ -1,0 +1,61 @@
+08:00 goto inn
+08:02 say Hello.
+08:04 say My name is Anna, I am a baker.
+08:07 say Hello.
+08:09 say My name is Pawel, I am a trader.
+08:12 say Hello.
+08:14 say I'm Anna and I'm a baker.
+08:17 say Hello.
+08:19 say I am Tomas, a carpenter from Varn.
+08:22 say Hello.
+08:24 say Hello, I'm Mira, I'm new here.
+08:27 say Hello.
+08:29 say Good morning, my name is Oren and I come from the north.
+08:32 say Hello.
+08:34 say Hi, I'm Kael. I just arrived.
+08:37 say Hello.
+08:39 say My name is Ilka. I'm looking for work.
+08:42 say Hello.
+08:44 say I'm Brann, the new smith.
+08:47 say Hello.
+08:49 say I am Anna, I come from Varn and I bake bread.
+08:52 say Hello.
+08:54 say Hello! My name is Tomas. Nice to meet you.
+08:57 say Hello.
+08:59 say I'm Mira, from the coast.
+09:02 say Hello.
+09:04 say My name is Oren, and I have only just arrived in town.
+09:07 say Hello.
+09:09 say I'm Kael, a hunter. I'm hungry.
+09:12 say Hello.
+09:14 say Hello, I am a trader and I sell salt.
+09:17 say Hello.
+09:19 say I'm a baker from Varn.
+09:22 say Hello.
+09:24 say I'm new here and I need work.
+09:27 say Hello.
+09:29 say I just arrived and I'm looking for a room.
+09:32 say Hello.
+09:34 say My name is Ilka, I'm tired from the road.
+09:37 say Hello.
+09:39 say I'm Anna. I have bread to sell.
+09:42 say Hello.
+09:44 say Hi, I'm Tomas, Mira's brother.
+09:47 say Hello.
+09:49 say My name is Brann and I'm a friend of Mira.
+09:52 say Hello.
+09:54 say I'm Oren, I'm thirty and I'm a farmer.
+09:57 say Hello.
+09:59 say Good evening, I'm Kael, I'll stay one night.
+10:02 say Hello.
+10:04 say Hello, I'm Mira, what's your name?
+10:07 say Hello.
+10:09 say My name is Anna. What's yours?
+10:12 say Hello.
+10:14 say I am Tomas. And you are?
+10:17 say Hello.
+10:19 say I'm a carpenter, my name is Brann.
+10:22 say Hello.
+10:24 say Pleased to meet you, I am Ilka.
+10:27 say Hello.
+10:29 say Nice to meet you, I'm Oren.

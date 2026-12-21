@@ -1,0 +1,132 @@
+dialogs transcript
+suite: v4-canon
+profile: full
+scenarios: 4
+indicators: a=follow-up resolved; b=answer not a repeat; c=told is held later; d=refusal has a reason; e=answer on topic; f=context not empty with a thread; g=answered
+
+== scenario dragons-elder (dragons) seed 1 profile full
+resident: Gad Fenn (carpenter) id 29
+  person: Gad Fenn id 29 trade carpenter age 70
+  temperament: openness 6 discipline 54 sociability 55 warmth 28 neuroticism 92 (percent)
+  character: curiosity 67, patience 26, risk 6, honesty 51, empathy 46, ambition 24, loyalty 47, suspicion 81, independence 9, gossip 12, need for control 69
+  mood: anxiety 19 irritability 29 suspicion 21 (percent)
+  home: Fenn house (Home); work: Venn Joinery (Workshop)
+  needs: hunger 22 (0 fed, 100 starving)
+  carries: hammer x1, saw x1; coins 22
+  relations: 12 people known: Fas Harlley (acolyte) familiarity 36 liking 12 trust 0; Bedre Brantham (carpenter) familiarity 100 liking 60 trust 63; Kan Garr (carpenter) familiarity 18 liking 13 trust 23; Jola Marler (stallkeeper) familiarity 67 liking -39 trust -34; Vad Venner (carpenter) familiarity 52 liking -11 trust -3; Fana Haskley (clerk) familiarity 30 liking 16 trust 29; Elna Vennley (carpenter) familiarity 46 liking -3 trust -2; Kas Yarr (smith) familiarity 38 liking -18 trust -21
+  beliefs: 175 held, first 8: Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(6)), time: Day(37), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(6)), thing: Coins(4), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(8)), thing: Coins(4), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(14)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(29)), patient: Person(PersonId(25)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 62%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at The Ember Plow
+   you: "Have you heard of dragons?"
+   reach: Responding; reply took 3 s
+   answer: Gad Fenn (Assert, after 3 s): "They say that dragons live at the mountain."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Heard s:Rumour | n0 Ev Live agent:n1 place:n2 | n1 En K Dragon | n2 En D Mountains given
+   reader: frame act=AskIf pred=Hear conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon
+   interpretation: direct, Ordinary, graph -, anchor None, attention 45, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 topic:n2 t:past | n1 En addressee | n2 En K Dragon
+   context: conv=false refs=0 last=- mentions=[] knows=264 says=264
+   control (no thread): read act=AskIf conf=80 missing=[] topics={"Dragon", "Hear"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Live mentions=[Dragon, Mountains]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=ok f=- g=ok
+
+== scenario king-keeper (king) seed 1 profile full
+resident: Wina Drayley (keeper) id 27
+  person: Wina Drayley id 27 trade keeper age 47
+  temperament: openness 94 discipline 72 sociability 42 warmth 45 neuroticism 29 (percent)
+  character: curiosity 58, patience 92, risk 45, honesty 25, empathy 79, ambition 35, loyalty 35, suspicion 56, independence 54, gossip 58, need for control 29
+  mood: anxiety 19 irritability 29 suspicion 20 (percent)
+  home: Drayley house (Home); work: Sarner Goods (Store)
+  needs: hunger 17 (0 fed, 100 starving)
+  carries: nothing; coins 37
+  relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -2 trust 7; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15
+  beliefs: 195 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 94%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(20)), patient: Person(PersonId(27)), thing: Item(5), place: At(PlaceId(5)), time: Day(7), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(7)), thing: Item(8), place: At(PlaceId(3)), time: Day(40), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(12)), patient: Person(PersonId(14)), thing: None, place: At(PlaceId(6)), time: Day(58), mode: Fact } at 57%; Frame { verb: Owe, agent: Person(PersonId(27)), patient: Person(PersonId(14)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 65%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at Sarner Goods
+   you: "Who is the king?"
+   reach: Responding; reply took 2 s
+   answer: Wina Drayley (Assert, after 2 s): "A king exists."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Exist agent:n1 | n1 En D King
+   reader: frame act=AskWh(Who) pred=Be conf=70 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D King given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D King given
+   context: conv=false refs=0 last=- mentions=[] knows=264 says=264
+   control (no thread): read act=AskWh(Who) conf=70 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Exist mentions=[King]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=- f=- g=ok
+
+== scenario sea-farmer (sea) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 129 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "Where is the sea?"
+   reach: Responding; reply took 2 s
+   answer: Yora Harlley (Assert, after 2 s): "I don't know the way to the sea."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+   reader: old act=AskWh(Where) pred=Be conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Sea given | n2 En asked
+   interpretation: construction, Route { destination: Sea, query: Location }, graph locate-place, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Sea given | n2 En asked
+   context: conv=false refs=0 last=- mentions=[] knows=264 says=264
+   control (no thread): read act=AskWh(Where) conf=92 missing=[] topics={"Sea"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=AskWh(Where) Be mentions=[Sea]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=- f=- g=ok
+
+== scenario dragon-out-of-place (dragon) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 129 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "There is a dragon in the forest!"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Exclaim, after 3 s): "I see."
+   answer-mcl: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+   reader: old act=Assert pred=Be conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Dragon | n2 En D Forest given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Dragon | n2 En D Forest given
+   context: conv=false refs=0 last=- mentions=[] knows=264 says=264
+   control (no thread): read act=Assert conf=92 missing=[] topics={"Dragon", "Forest"}
+   memory: kept=stored Frame { verb: Be, agent: Unknown, patient: Unknown, thing: None, place: Unknown, time: Unknown, mode: Fact }; new facts []; facts held 0
+   thread-after: refs=0 last=Exclaim See mentions=[Dragon, Forest]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=ok f=- g=ok
+
+== table scenario x indicator (ok = all applicable turns fine, X<n> = n cracked turns, - = did not apply)
+table	scenario	a	b	c	d	e	f	g
+table	dragons-elder	-	-	-	-	ok	-	ok
+table	king-keeper	-	-	-	-	-	-	ok
+table	sea-farmer	-	-	-	-	-	-	ok
+table	dragon-out-of-place	-	-	-	-	ok	-	ok
+
+== cracks (scenario, turn, indicator, layer: detail)
+
+== totals
+basis	answered 4	with a basis 4
+total	a	follow-up resolved	applied 0	cracked 0
+total	b	answer not a repeat	applied 0	cracked 0
+total	c	told is held later	applied 0	cracked 0
+total	d	refusal has a reason	applied 0	cracked 0
+total	e	answer on topic	applied 2	cracked 0
+total	f	context not empty with a thread	applied 0	cracked 0
+total	g	answered	applied 4	cracked 0

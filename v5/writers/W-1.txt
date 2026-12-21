@@ -1,0 +1,247 @@
+boar	pig wild hog swine tusk tusks bristly forest woods hunt dangerous charge snout fierce pork mud root
+deer	stag doe fawn antlers venison forest graceful herd timid hoofs hunt brown spotted woods antler fast
+stag	deer male antlers antler buck rutting forest noble hunt royal horned proud hart tines herd venison majestic
+hare	rabbit long ears fast leap run field meadow fur brown timid hunted march mad jump swift tail
+rabbit	bunny hare burrow warren ears long fluffy furry carrot hop small tail fast timid breed hutch pet meat
+fox	red cunning sly clever bushy tail den hens chicken thief hunt hound fur orange wild pointed ears snout
+badger	striped black white burrow sett digs night nocturnal claws stocky furry woods fierce shaggy brock snout small
+squirrel	bushy tail nut nuts acorn tree climb hoard small furry red rodent forest quick winter store
+wolf	pack howl hound wild grey fangs hunt prey forest sheep predator moon hungry dog fierce winter snarl
+bear	huge brown growl claws fur honey hibernate winter cave forest fierce paws strong beast roar fish salmon big shaggy
+wildcat	cat feral forest striped fangs claws hunter predator stealthy prowl night spotted fierce hiss mouse tail tabby small
+otter	river swim fish playful sleek brown fur webbed paws water stream slide dam whiskers small weasel hunt
+beaver	dam river logs gnaws teeth flat tail lodge builds wood water busy rodent brown fur gnaw stream chew
+hedgehog	spines spiky prickly curl ball small snout night garden hedge slow snail insects hibernate round brown rolls quill
+horse	ride rider saddle mane hooves gallop trot stable hay oats reins cart pull knight steed mare stallion animal fast
+pony	small horse young child ride shaggy mane hooves stable short cart foal pet gentle hay trot saddle stocky
+donkey	ass mule grey ears long bray stubborn burden carry load beast pack cart slow hee stable hooves hay patient
+ox	cattle plough pull yoke strong horns beast burden field farm cart slow castrated bull large heavy labour work steady
+cow	milk udder moo cattle barn field grass dairy cheese butter calf horns herd graze bell farm spots beef
+bull	cattle male horns angry charge fierce red cow strong bellow beef herd stud snort rage huge breeding ring
+calf	young cow cattle baby milk small wobbly legs farm newborn suckle bull veal leather field moo mother
+sheep	wool flock fleece baa graze shepherd hill lamb ram woolly white mutton shear field meadow dog follow grass pasture
+lamb	young sheep baby wool white fluffy spring bleat gentle innocent mutton meadow ewe small soft sacrifice meek flock
+ram	male sheep horns curled butt charge flock wool battering tup strong ewe lamb fierce hill mutton
+goat	horns beard bearded billy nanny milk cheese kid climb hills stubborn bleat eats everything cliff hoof farm
+pig	swine hog sow mud oink snout pink pork bacon ham sty trotters farm fat greedy curly tail acorns slop
+piglet	baby pig young swine small pink squeal sow litter suckle farm mud curly tail snout cute roast
+chicken	bird farm hen rooster eggs egg feathers peck cluck coop roast meat wings beak farmyard poultry fowl flock
+hen	female chicken egg eggs lays clucks coop nest brood chick feathers farm poultry fowl peck roost bird barn
+rooster	male chicken cock crow dawn morning comb red cockerel farm yard proud rises loud feathers tail spurs
+goose	bird honk geese white wings water pond farm gander gosling feathers down neck long hiss loud migrate flock fat
+duck	bird quack pond water waddle feathers swim bill webbed feet mallard drake chicks flat farm lake eggs flock
+dog	bark loyal pet tail fur wag fetch bone master guard faithful puppy paws friend sniff walk leash hunt
+hound	hunting dog hunter scent track nose pack baying bark fast tail ears long hare fox fur loyal kennel
+cat	pet whiskers purr meow claws mouse fur tail paws nine lives sleep lap hunt night kitten stealthy independent
+kitten	baby cat young small fluffy mew purr playful paws whiskers cute tiny soft claws yarn milk litter pet fur
+crow	black bird caw corn field scarecrow feathers beak omen carrion clever raven rook wings flock death scavenge dark
+raven	black bird large caw croak omen dark feathers beak death carrion crow clever wings tower foreboding gloomy
+magpie	black white bird thief shiny steals chatter long tail rhyme sorrow joy bright pied nest clever noisy
+owl	night bird hoot wise eyes round big feathers silent hunt mouse talons nocturnal tree barn wings beak moon
+hawk	bird prey hunter talons beak sharp eyes soar wings swoop sky fast chickens predator feathers circle falconer
+falcon	bird prey hunter hunting trained glove hood fast dive swoop talons beak sharp wings sky noble hawk fierce
+eagle	bird prey huge wings soar mountain nest eyrie talons beak sharp eyes golden king sky emblem majestic feathers banner
+sparrow	small brown bird chirp tiny crumbs common feathers nest flock roof beak twitter grey plain street thatch
+pigeon	grey bird coo city cooing messenger homing flock crumbs roost dovecote dove feathers square wings pest plump
+swallow	small bird summer migrate forked tail nest eaves wings swift spring dive dart insects blue return rooftop
+heron	tall bird wading river marsh pond long legs neck beak fish grey stands still stalk wings slender reeds
+stork	tall bird long legs beak white black wings chimney nest babies delivers marsh frog migrate spring red neck
+trout	fish river stream speckled freshwater fillet fry rod angler cold clear brook swim silver fin catch bait scales
+pike	fish long toothed predator freshwater river lake sharp teeth fierce lurk green jaws pond angler catch big
+carp	fish pond freshwater scales bottom feeder golden big mouth whiskers fat lake feast christmas catch angler monastery slow
+perch	fish freshwater striped spiny fin lake river green small catch angler rod fry pond scales bait stripe
+eel	fish snake slippery slimy long slither river wriggle smoked elongated dark water mud catch trap skin pie
+salmon	fish pink orange river upstream leap spawn migrate sea silver fillet smoked bear fisher catch return stream scales run
+bee	insect honey hive buzz sting wax flower nectar queen swarm yellow black striped wings pollen
+wasp	insect sting yellow black stripes buzz nest paper angry jam summer pest wings picnic aggressive hornet
+fly	insect buzz tiny wings annoying pest dung rot meat carcass swat irritating maggot window spoil small black
+moth	insect night wings flutter lamp candle flame cloth holes wool pale dusty drawn light dull larva
+butterfly	insect colourful wings flutter flower caterpillar cocoon pretty bright delicate summer meadow nectar pattern graceful beautiful
+spider	eight legs web weaves silk trap insect scary cobweb corner venom bite hairy crawl arachnid thread
+ant	insect colony anthill queen workers march busy crumbs sugar carry strong bite trail line small black red hardworking
+beetle	insect hard shell wings black crawl dung scarab armour legs small bug horned carapace beautiful iridescent
+worm	wriggle soil earth garden rain bait fishing slimy pink crawl legless tube long thin dig bird eats compost
+snail	shell slow slimy slime trail garden rain horns eyes stalks crawl spiral mollusc cabbage lettuce pace leaves
+rat	rodent vermin plague pest tail long sewer disease grain cellar gnaw whiskers squeak grey brown filth cat trap
+mouse	small rodent squeak cheese cat whiskers tail tiny grey hole trap grain nibble scurry quiet ears timid pest
+mole	small dig tunnel underground blind soil hills earth garden velvet fur claws lawn worms burrow dark
+snake	reptile slither scales hiss venom bite fangs long legless coil forked tongue grass poison skin sheds serpent
+adder	snake venomous viper poison bite zigzag heath grass slither fangs reptile dangerous coil hiss scales sun
+toad	warty amphibian ugly frog bumpy skin pond croak hop garden slimy brown damp rain witch spell
+frog	green amphibian pond croak hop tadpole jump slimy water lily webbed legs prince kiss spawn damp
+whale	huge sea mammal ocean giant blow spout tail fins swim blubber oil harpoon song deep fish biggest
+seal	sea animal flippers whiskers fur rocks coast fish swim barking pup blubber water cold shore playful
+crab	shell claws pincers sideways scuttle sea beach shore rock pool legs red crustacean pinch boil seafood tide
+shark	fish sea ocean fin teeth sharp predator dangerous bite fierce blood deadly jaws swim huge grey fear dorsal
+dragon	fire breath wings scales huge lizard monster treasure hoard cave claws tail knight slay smoke roar legend fear
+wyvern	small dragon two legs wings tail sting venom lizard monster scales flying beast claws serpent reptile mythical fierce
+griffin	eagle lion head wings beast mythical claws feathers beak body talons guardian gold king noble fierce hybrid legend
+troll	bridge monster ugly huge stone sunlight grumpy club brutish toll cave mountain dumb strong green hairy giant ogre
+giant	huge tall enormous large big towering colossal strong beanstalk mountain stomp heavy club human monster myth
+ogre	monster huge ugly brutish cannibal flesh people swamp club fat green fierce cruel dumb giant troll hungry fable
+werewolf	man wolf moon full cursed beast howl transform silver bullet fangs fur monster night curse bite hairy claws legend
+ghost	spirit dead haunt pale white transparent spook phantom soul night chains wail fear grave castle cold
+wraith	ghost spirit dark cloaked shadow undead dead pale cold fear cursed fading hooded eerie phantom soul drain terrifying
+fairy	tiny winged magic wings sprite pixie dust wand flower small glow forest pretty wish tale folk
+elf	pointed ears slender forest magic immortal archer tall graceful fair woods ancient bow folk beautiful wise nimble
+dwarf	short stout beard bearded mine miner mountain axe gold gems underground forge stubborn hammer gruff small strong tunnels
+goblin	small green ugly monster greedy sneaky cave gnome malicious sharp teeth ears thief mischief pointy cunning dagger orc
+unicorn	horse horn single white magic magical mythical pure maiden forest mane rainbow beautiful rare gentle legend healing
+basilisk	serpent lizard snake king gaze stare petrify stone deadly venom monster mythical rooster crown poison kill myth legend
+sea_serpent	monster snake long coils ocean waves ship sailors scales beast giant tail depths wreck legend dragon deep fearsome water
+kraken	tentacles squid octopus monster giant ocean ship sailors depths drag deep sea beast legend arms huge ink
+mermaid	woman fish tail ocean sea siren sing hair beautiful sailors rocks scales shells lure water myth legend half
+phoenix	bird fire flame rebirth reborn ashes immortal burning red gold wings rises legend magic tears mythical eternal feathers
+wild_hunt	ghostly riders night sky storm horns hounds spectral chase dead howling wind omen host gallop dread legend phantom
+blacksmith	forge iron anvil hammer fire metal smith smelt horseshoe sword bellows tongs sweat strong glowing shapes steel village craft
+carpenter	wood timber saw hammer nails planks builds joiner beams furniture chisel plane carves craftsman roof tools workshop
+mason	stone brick builder wall walls chisel mortar cathedral castle cut carve cutter trowel mallet craftsman cement builds foundation
+potter	clay pots wheel kiln fired shape jugs bowls vessels earthenware craftsman glaze mud spin hands bake dish
+weaver	loom cloth thread wool fabric yarn shuttle spins textile craftsman linen warp weft tapestry cotton looms dye pattern
+tailor	clothes sew needle thread cloth suit fabric measure stitch seam coat dress garments craftsman scissors shears fit
+cobbler	shoes shoe boots leather sole mend repair heel last nails craftsman cut stitch awl sandals
+tanner	leather hides hide skins skin animal tan stench smell vat bark lime curing craftsman dye smelly stinks river cow
+cooper	barrels casks staves hoops wooden wood wine ale craftsman tubs buckets vats brewer vessels bend round
+wheelwright	wheels wheel cart carts wood spokes rim hub axle iron craftsman wagon carriage carpenter builds mend repair roll tyre
+thatcher	roof roofs straw reed reeds cottage ladder bundle bundles cover cottages dry craftsman rain mend repair climbs hay
+chandler	candles candle wax tallow wick wicks light flame lamp dips melt seller shop soap craftsman dip candlelight
+basketmaker	baskets wicker willow reeds craftsman straw rods handles hamper cane osier container carry bends twigs crafts bundles rushes
+baker	bread loaf loaves oven flour dough bake pastry buns rolls early morning crust yeast shop wheat fresh warm cakes
+miller	mill grain flour wheat grinds grind millstone wheel water windmill sacks corn dust white stones river grinder
+butcher	meat knife cleaver carcass slaughter blood pork beef shop sausages bones chops cuts cut apron hooks cattle stall
+brewer	beer ale malt hops barley vat ferment yeast tavern drink alcohol cask barrels mash cellar thirsty hop
+cook	kitchen chef food meal meals pot stove fire stew soup knife spoon recipe feed hungry tavern apron dishes ladle
+innkeeper	inn tavern landlord host rooms beds beer ale guests travellers stable stay lodge lodging pays pub pay keys landlady
+barmaid	serves tavern inn drinks beer ale tankards tray waitress pour tips girl bar counter jug young apron table
+farmer	fields crops plough harvest wheat barley cattle soil seeds sow barn grows land rural village muck muddy boots
+shepherd	sheep flock crook staff pasture hills dog lambs wool graze herder watch wolf meadow lonely guide pastor
+swineherd	pigs pig swine forest acorns mud herder oak herds snout pork keeper woods boars filthy sty tends farm
+beekeeper	bees bee hive hives honey wax swarm sting smoker veil queen apiary hood gloves buzz nectar flowers keeper
+gardener	garden plants plant flowers flower weeds seeds spade hoe soil prune water rake vegetables roses green fingers digs hedge
+hunter	bow arrow spear game deer boar tracks forest prey stalk kill kills woods hounds meat pelt quiver
+trapper	snare snares furs fur pelts animals forest woods skins catches cage bait hide wilderness rabbit beaver fox lone cabin
+fisher	fish river lake net nets rod line hook bait boat catch catches angler water pond trout bank patient sea
+woodcutter	axe trees tree forest logs timber chops chop lumber fell saw wood fire fuel hatchet strong beard axeman felled
+charcoal_burner	forest kiln smoke soot black coal logs mound smoulder fuel wood hermit dirty ash fire blacksmith hut tends
+forager	gathers berries mushrooms nuts roots herbs wild woods hedgerow picks basket plants edible fruit forest scavenge food
+miner	mine pit tunnel tunnels underground pick ore coal iron gold dark lamp cave dig digs dwarf shaft dust rock
+quarryman	stone rock cuts blocks chisel pit hammer limestone granite slab wedge dust mason cliff heavy digs gravel marble
+merchant	trade trader goods sell sells buys buy wares cart caravan market coin gold profit rich cloth spices silk shop
+peddler	sells wares cart pack hawker travels door village trinkets cheap ribbons pans needles tinker wanderer basket haggles haggle
+shopkeeper	shop store counter goods sells sell customers coin till wares owner scales door bell haggle prices stock merchant
+moneylender	coin coins loan loans debt interest gold lends lend borrow rich usurer greedy pawn credit cheat silver debtor bank
+clerk	writes pen ink ledger records scroll office papers counts accounts desk scribe parchment books sums tax registers quill
+stallkeeper	market stand booth sells wares fruit goods table cloth shout crowd square vegetables canopy trader prices bargain cheap
+healer	heals cure cures medicine herbs wounds sick ill illness remedy potion bandage doctor physician pain magic gentle care touch
+herbalist	herbs plants roots leaves medicine remedies tea potion cures drying garden healer flowers poultice tincture mortar pestle
+midwife	birth babies baby delivers mother labour pregnant woman womb newborn cord wise nurse cradle hands bed bowl water
+gravedigger	grave graves dig digs spade shovel burial bury funeral coffin cemetery churchyard dead death earth hole corpse tomb dirt grim
+guard	protects protect watch gate castle armour spear sword shield duty post sentry stands vigil door prison keep wall
+watchman	night patrol lantern streets rounds bell call calls safe sleeping town fire alarm halberd cry guard sentinel lamp curfew
+reeve	bailiff steward manor village lord overseer collects rents fields officer elected peasants estate serfs labour tithe order oversees
+elder	old ancient wise respected grey beard council village senior leader grandfather advice years experience venerable wrinkled aged tribe
+judge	court trial law verdict sentence gavel robe guilty innocent crime justice decides jury hearing punishment bench fair magistrate
+mayor	town leader chief head chain office council rules ruler city speech elected official governs village law gold
+priest	church prayer pray altar sermon god gods robe holy blessing bless mass pulpit confession faith parish cleric chapel
+monk	monastery abbey robe hood cowl prays prayer silent silence vows celibate brother bald tonsure scriptures cloister beer bread
+nun	convent abbey habit veil prayer vows sister woman holy chaste cloister celibate black white church silent devout kneel
+acolyte	novice assistant helper young priest church altar candles servant robe learner temple apprentice incense devout trainee beginner
+scribe	writes writer pen quill ink parchment copies copy manuscript scroll books letters clerk monastery documents records literate reads
+teacher	school lessons pupils students learn teaches teach instruct class tutor professor knowledge books chalk cane reads master wise
+bard	songs song poet poems singer sings minstrel lute harp tales stories tavern verse music rhyme legend entertainer wanders
+servant	serves obeys maid butler house chores lord master cleans cleaning cook cooks livery household attends errands humble waits
+labourer	work heavy hard toil dig carry strong sweat wages poor day field builder peasant hands muscle digging
+beggar	poor begs asks alms coins hungry rags street homeless cup hand pity charity needy ragged dirty scraps desperate pleads
+child	young small kid boy girl little play plays toy parent age baby youth son daughter innocent school grows
+orphan	parentless parents dead lost alone child poor abandoned homeless young waif foundling pity sad hungry no family street
+widow	husband dead died woman mourning black grief lonely alone wife veil bereaved loss grave survivor sorrow
+drunkard	tipsy ale beer wine tavern stumbles sways staggers booze sot reeks mug smell loud slurs sloppy tankard wobbly
+traveller	journey road roads wanderer wanders trip far foreign pack boots visitor passes pilgrim cart horse map inn stranger distance
+pilgrim	holy journey shrine travel faith staff robe walks shell devout prays saint relic temple church long road barefoot
+soldier	army fighter sword spear shield armour war battle uniform march orders captain troops king obey weapon rank
+mercenary	hired sword paid gold coin fighter fights war soldier pay hire greedy loyalty bought freelance sellsword blade
+sailor	ship boat sea ocean crew deck sails sail mast rope waves captain salt voyage rum anchor harbour port knots
+messenger	letter letters message delivers runs rides horse courier news carries herald scroll errand fast swift envoy post bearer
+tax_collector	coin money gold king lord demands dues tithe unpopular hated ledger rents payment duty greedy knocks door levy toll treasury
+bandit	robber robs thief steals road ambush highwayman gang forest loot plunder mask knife gold travellers crime masked outlaw
+outlaw	criminal fugitive hunted banished wanted forest bandit hiding reward exile fled crime runaway lawless rebel hood wild robber
+smuggler	contraband illegal secret sneaks hidden cargo night coast boat goods ship bribe customs crates cheat cellar brandy tunnels caves
+hermit	lives alone solitary cave hut wilderness forest recluse quiet silent beard old wise holy monk isolated apart
+king	crown throne ruler rules kingdom realm royal palace queen prince sceptre castle monarch majesty sovereign subjects robe gold lord
+queen	crown throne ruler royal king wife kingdom palace woman sceptre majesty monarch regal jewels lady court princess sovereign
+prince	royal son king queen heir young crown castle palace noble throne charming princess boy sword future kingdom
+princess	royal daughter king queen young girl crown castle palace noble tower dress charming prince tiara heir kingdom fairy
+lord	noble master manor castle land estate rules vassal serfs titled baron earl duke rich peasants rent knight sir
+lady	noble woman gentlewoman elegant dress gown manor castle polite refined title wealthy courtly lord wife graceful gentle fine
+knight	armour armor sword horse shield lance helmet castle chivalry noble sir quest honour tournament oath joust steed squire brave
+squire	knight servant apprentice young attendant shield sword carries armour horse trains page boy learns noble serves lord
+steward	manages manager estate castle household lord keys accounts servants stores pantry overseer chief rents order butler official trusted
+bishop	church cathedral priest diocese mitre staff robe crook ring holy blessing clergy rank pope chess diagonal ordains senior religious
+captain	leader commander ship soldiers rank crew guard officer orders leads command sword boat company chief boss lieutenant
+general	army commander war battle soldiers officer strategy tactics leads armies medals highest rank orders troops field marshal uniform
+witch	woman magic spell spells curse cauldron broom hat potion black cat hag crone herbs evil toad warts hex burn
+wizard	magic staff beard robe pointy hat spells spell old wise tower powerful magician mage sorcerer wand books arcane
+seer	sees future visions vision prophecy prophet oracle foretells predicts blind mystic fortune dreams wise trance omen eyes fate
+sorcerer	magic spells dark evil wizard power powerful mage curses curse demon summons staff robe forbidden arcane tower villain wicked
+necromancer	dead undead raises raise corpses skeletons bones magic dark evil spirits graveyard black grave curse death summon summons tomb sorcerer
+mother	parent woman mum mama female child children birth born womb nurse feeds love care family wife daughter son kin
+father	parent man dad papa male child children family husband head provides son daughter love protects kin sire
+son	boy male child offspring parent mother father heir family born brother young lad descendant kin sibling
+daughter	girl female child offspring parent mother father family born sister young lass maiden heiress descendant kin sibling
+brother	sibling boy male family kin mother father son twin same parents monk friend fellow bond youngest elder
+sister	sibling girl female family kin mother father daughter same parents nun twin fellow bond youngest elder relative
+grandfather	old man elder grandpa granddad grey beard wise family grandchildren stories ancestor patriarch wrinkled kin retired cane gramps pipe
+grandmother	old woman elder granny grandma gran grey wise family grandchildren stories knitting kin cookies cane wrinkled shawl matriarch tea
+grandchild	young child grandson granddaughter grandpa grandma grandparents family descendant kin offspring small generation heir third little spoiled
+uncle	father brother relative kin family aunt nephew niece male cousin parent sibling visits gifts elder man married
+aunt	mother sister relative kin family uncle nephew niece female cousin parent sibling woman father visits kind married
+cousin	relative kin family uncle aunt child same grandparents distant playmate related blood similar kinsman kinswoman generation clan
+nephew	brother sister son relative kin family uncle aunt boy male young child sibling niece heir youth cousin
+niece	brother sister daughter relative kin family uncle aunt girl female young child sibling nephew cousin lass
+husband	wife married man spouse marriage groom partner bride ring wed father head family lover mate vow home
+wife	husband married woman spouse marriage bride partner ring wed mother lady family lover mate vow home missus
+widower	wife dead died man husband alone grief mourning lonely bereaved loss spouse grave survivor sorrow black single
+in_law	relative marriage married spouse family wife husband mother father brother sister kin by wed bride groom nuisance joke
+ancestor	forebear forefather predecessor elder past old dead family line lineage blood descendants history grandfather heritage root clan generations
+friend	companion pal mate buddy ally trusted loyal close fond kind like trust company laughs together support bond neighbour
+enemy	foe opponent rival hate hostile war fight attacks threat danger against evil adversary opposite friend hatred invader
+rival	competitor opponent contest challenger enemy race compete jealous match opposed beat win envy suitor adversary equal
+neighbour	next door house near close beside fence village nearby borrow friend hedge street wall side stranger visit
+stranger	unknown unfamiliar foreign outsider visitor newcomer traveller never met suspicious cloaked mysterious odd wary friend alien
+guest	visitor invited invite dinner house stay stays host welcome table polite bed room company arrives feast overnight
+host	welcomes welcome invites invite guests guest dinner house feast party hospitable provides table lord inn hospitality
+master	teacher lord owner boss expert skilled craftsman apprentice servant commands rules skill chief sir superior craft owns
+apprentice	learner learns trainee young craft craftsman master beginner novice pupil assistant trade teaching studies indenture student years
+employer	boss pays wages work worker hire hires owner master pay job labour firm hirer paymaster commands rich
+worker	labourer works toil job wages employee hands boss employer craft factory field busy duty hired common sweat
+customer	buyer buys shopper shop market client purchase coin pays pay goods wares sale stall trade bargain patron
+debtor	owes owe debt money borrower loan lender creditor coins repay pay prison poor behind unpaid broke bankrupt
+creditor	lender loan money debt debtor lends coins repay demands collects bank interest rich claims moneylender owed
+lover	sweetheart love beloved darling romance kiss passion partner affair heart sweet secret courting suitor desire fond mistress
+betrothed	engaged promised fiance fiancee marriage wedding ring bride groom future spouse pledge vow oath wed couple engagement soon
+newcomer	arrived arrives recent new stranger outsider settler visitor moved fresh arrival unknown guest foreign beginner novice
+helper	assists aid assistant support hand useful volunteer servant friend kind aide ally partner sidekick work together favour
+hammer	tool strike strikes nail nails iron head handle heavy smith pound bang blow wood smash anvil mallet metal
+anvil	iron block heavy smith forge metal hammer strike flat shape steel horn blacksmith bang base hot rest
+tongs	tool grip grips pincers hold holds hot metal forge fire coals iron smith pinch handles gripper tweezers kitchen
+bellows	air blow blows fire forge pump puffs leather hearth wind squeeze smith flames hot stoke blower tool
+axe	chop chops tree wood blade handle sharp heavy logs lumber woodcutter head cut cuts fell battle weapon swing
+hatchet	small axe blade handle chop sharp tool kindling wood light camp cut weapon throwing short hand cleaver
+saw	teeth blade toothed cut wood timber planks carpenter tool handle forth rasp dust log jagged sharp
+chisel	tool sharp blade wood stone carve carves carving mallet cut flat edge sculptor mason carpenter handle chip shape
+drill	bore bores hole holes tool twist bit wood spin turns pierce handle auger boring metal practice soldiers training
+pick	tool pointed iron head miner mine rock stone dig breaks swing handle heavy ore hard ground chip choose
+shovel	tool dig digs blade handle scoop earth soil dirt coal snow gravedigger lift lifts spade hole garden flat broad
+spade	tool dig digs blade handle earth soil garden gardener flat turn turns shovel hole ground cards suit black
+hoe	tool garden weeds weed soil blade handle long field furrow chop chops farmer scrape till tilling dig
+rake	tool garden leaves hay prongs tines handle long gather comb scrape soil lawn farmer autumn teeth drag pile
+scythe	blade curved long handle crop grass wheat reap reaps harvest cut cuts mow mower farmer grim reaper death field swing
+sickle	blade curved small crescent harvest reap grain wheat cut cuts hand tool farmer stalks corn crop field handle
+plough	field soil furrow furrows farmer ox horse pull tool blade turns earth ground seed sow spring share till farm
+flail	threshing grain threshes swing swings stick chain hinged handle farmer barn wheat weapon spiked ball mace knight hinge beat beats
+knife	blade sharp cut cuts slice handle steel tool kitchen dagger edge point stab meat bread weapon carve carves pocket
+needle	sew sews thin sharp pointed steel tailor thread eye stitch cloth haystack prick fine pin small tool embroidery
+thread	yarn string cotton wool fibre spool needle sew sewing tailor weaver spin spun fine long cloth reel line silk linen
+spindle	spin spins yarn wool thread distaff rod turns twist twists wooden spinning wheel fibre weaver pricked sleeping beauty
+loom	weave weaves cloth frame weaver threads warp weft shuttle fabric wooden machine tapestry yarn pedal textile wool linen
+shears	cut cuts scissors blades sheep wool fleece clip clips hedge tool two handles garden trim sharp snip metal tailor

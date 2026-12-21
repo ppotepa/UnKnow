@@ -1,0 +1,12 @@
+> Did you say anything to Tom?
+  reply: I don't know.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En name:0 | n3 Nx 0+0 | names Tom
+> Why not?
+  reply: Why what?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+> The price, of the flour.
+  reply: I can't quote a price. I have no flour.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Flour given | n2 En asked

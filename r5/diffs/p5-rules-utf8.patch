@@ -1,0 +1,45 @@
+diff --git a/scripts/rules_kit/commands.py b/scripts/rules_kit/commands.py
+index d5c38b48..2979f80f 100644
+--- a/scripts/rules_kit/commands.py
++++ b/scripts/rules_kit/commands.py
+@@ -265,7 +265,10 @@ def context(layout, rid):
+     kind = kind_of(layout, a, rid)
+     directory = layout.rel(layout.rules_dir / rid)
+     own = [f"{directory}/{f}" for f in ("manifest.txt", "mod.rs", "tests.rs")] if kind != "builtin" else []
+-    cand = read_text(layout.candidates)
++    try:
++        cand = read_text(layout.candidates)
++    except NotUtf8:  # analyze() refuses this file first; the guard holds on its own too
++        raise RuleError(f"{layout.rel(layout.candidates)}: not valid UTF-8") from None
+     symbol = src.builtin_symbols(cand).get(rid) if kind == "builtin" else None
+     out = {
+         "ok": not a.all_problems, "contract": CONTRACT, "version": CONTRACT_VERSION, "supported_versions": [CONTRACT_VERSION],
+diff --git a/scripts/test_rules_cli.py b/scripts/test_rules_cli.py
+index 7c133dc1..5bcc2aa6 100644
+--- a/scripts/test_rules_cli.py
++++ b/scripts/test_rules_cli.py
+@@ -429,6 +429,24 @@ class Faults(Cli):
+         self.assertFalse(str(self.layout.rules_dir).startswith(str(Path(__file__).resolve().parent.parent)), "tests use a disposable tree")
+ 
+ 
++class Utf8Guards(Cli):
++    def test_context_called_directly_names_a_candidates_file_that_is_not_utf8(self):
++        self.layout.candidates.write_bytes(b"\xff\xfe\xfd")
++        with self.assertRaises(rules.RuleError) as error:
++            rules.context(self.layout, "alpha")
++        self.assertEqual(str(error.exception), "crates/town/src/motive/candidates.rs: not valid UTF-8")
++
++    def test_read_text_turns_crlf_into_lf_and_refuses_bytes_that_are_not_utf8(self):
++        good = self.layout.root / "probe-good.txt"
++        good.write_bytes(b"alpha\r\nbeta\r\n")
++        self.assertEqual(rules.core.read_text(good), "alpha\nbeta\n")
++        bad = self.layout.root / "probe-bad.txt"
++        bad.write_bytes(b"\xff\xfe")
++        with self.assertRaises(rules.core.NotUtf8):
++            rules.core.read_text(bad)
++        self.assertTrue(issubclass(rules.core.NotUtf8, rules.RuleError), "the CLI reports it as JSON, not a traceback")
++
++
+ class Help(Cli):
+     def test_every_command_documents_itself(self):
+         words = {"contract": "signatures", "context": "bundle", "new": "manifest.txt", "add": "manifest.txt", "register": "--check",

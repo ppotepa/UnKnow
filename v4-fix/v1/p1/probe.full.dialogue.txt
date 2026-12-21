@@ -1,0 +1,33 @@
+dialogue view of probe on full
+
+== a (a) with Yora Harlley (farmer)
+You: What do you do?
+Yora: I am a farmer.
+   [basis self]
+You: What did I ask you?
+Yora: I think you asked me what I do.
+   [basis unset]
+
+== b (b) with Yora Harlley (farmer)
+You: What do you do?
+Yora: I am a farmer.
+   [basis self]
+You: What did I ask?
+Yora: I think you asked me what I do.
+   [basis unset]
+
+== c (c) with Yora Harlley (farmer)
+You: What do you do?
+Yora: I am a farmer.
+   [basis self]
+You: What did I just ask?
+Yora: I do not know.
+   [basis formula]
+
+== d (d) with Yora Harlley (farmer)
+You: What do you do?
+Yora: I am a farmer.
+   [basis self]
+You: What did I just ask you?
+Yora: I think you asked me what I do.
+   [basis unset]

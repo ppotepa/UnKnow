@@ -1,0 +1,640 @@
+hello	1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Jona Ruskham id 2 trade farmer age 39
+info	temperament: openness 54 discipline 84 sociability 40 warmth 37 neuroticism 24 (percent)
+info	character: curiosity 71, patience 28, risk 66, honesty 66, empathy 36, ambition 46, loyalty 56, suspicion 51, independence 58, gossip 50, need for control 32
+info	mood: anxiety 34 irritability 18 suspicion 28 (percent)
+info	home: Ruskham house (Home); work: Venn Farm (Farm)
+info	needs: hunger 25 (0 fed, 100 starving)
+info	carries: spade x1; coins 40
+info	relations: 12 people known: Jona Marler (smith) familiarity 14 liking 25 trust 34; Bevin Ruskham (farmer) familiarity 100 liking 2 trust 29; Orra Marl (host) familiarity 36 liking 9 trust 26; Garic Marl (farmer) familiarity 46 liking 26 trust 36; Rin Woldley (farmer) familiarity 19 liking -7 trust 7; Tora Jorl (farmer) familiarity 46 liking 12 trust 31; Mas Garrham (farmer) familiarity 40 liking 19 trust 27; Ild Keller (farmer) familiarity 49 liking -35 trust -28
+info	beliefs: 163 held, first 8: Frame { verb: Steal, agent: Person(PersonId(10)), patient: Person(PersonId(11)), thing: Coins(6), place: At(PlaceId(26)), time: Day(40), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(14)), thing: Item(9), place: At(PlaceId(24)), time: Day(52), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(11)), patient: Person(PersonId(2)), thing: Item(9), place: At(PlaceId(24)), time: Day(48), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(7)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(14)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(11)), patient: Person(PersonId(2)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 62%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Plow (Tavern), Neskley Goods (Store), Shrine of Oruur (Shrine), Brant Forge (Workshop), Fennham Joinery (Workshop), Tarn house (Home), Marler house (Home), Ruskham house (Home), Garr house (Home), Garrer house (Home), Marl house (Home), Woldley house (Home), Jorl house (Home), Garrham house (Home), Keller house (Home), Fenn house (Home), Vennham house (Home), Wold house (Home), Brantley house (Home), Rusk house (Home), Nesk house (Home), Cordley Farm (Farm), Venn Farm (Farm), Wolder Farm (Farm), Lornley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	406de82be22b1d15
+why	town_hash	78f681a61103b422
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Jona	I have a spouse.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	58
+status	focus	Spouse
+done
+why	read	AskIf, confidence 80
+why	heard_text	Are you married?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	choice	construction, Kin(Spouse, Spouse), graph marriage, anchor None, attention 58, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	choice_schema	1
+why	turn_graph	marriage
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	worded_text	I have a spouse.
+why	input_fingerprint	11a3939a229d0c11
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	58
+why	focus	Spouse
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	marriage
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Spouse, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I have a spouse.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	58
+status	focus	Spouse
+done
+info	Are: COP NAME
+info	you: PRON
+info	married: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: marriage Kin(Spouse) relationship=0..3
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	58
+status	focus	Spouse
+done
+say	Jona	I'm married to Bevin Ruskham.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	Spouse
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	And your spouse?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	choice	construction, Kin(Partner, Spouse), graph ask-partner, anchor Family(Spouse), attention 55, gap None, prior question Some(5601671991506515955), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	choice_schema	1
+why	turn_graph	ask-partner
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En speaker | n3 En name:0 | names Bevin Ruskham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En speaker | n3 En name:0 | names Bevin Ruskham
+why	worded_text	I'm married to Bevin Ruskham.
+why	input_fingerprint	594ad8255dc3b6ee
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	55
+why	focus	Spouse
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-partner
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Spouse of:n2 given | n2 En addressee | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Kin(Partner, Spouse)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I'm married to Bevin Ruskham.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	Spouse
+done
+info	And: NAME
+info	your: POSS
+info	spouse: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: ask-partner Kin(Partner) link=0..1 relationship=2..3
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	Spouse
+done
+say	Jona	I don't have kids.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	52
+status	focus	Have
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you have children?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	choice	construction, Kin(Children, Child), graph children, anchor Family(Spouse), attention 52, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	choice_schema	1
+why	turn_graph	children
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Family
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+why	worded_text	I don't have kids.
+why	input_fingerprint	76f2c07f17227e3b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	52
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	children
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+why	stage.intention	none
+why	stage.dialogue	Kin(Children, Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have kids.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	52
+status	focus	Have
+done
+info	Do: DO V
+info	you: PRON
+info	have: HAVE V
+info	children: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+info	turn: children Kin(Children) relationship=3..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	52
+status	focus	Have
+done
+say	Jona	Which children do you mean? I don't have any.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	Have
+done
+why	read	Clarify, confidence 80
+why	heard_text	Do they live here?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, AbsentKin(Child), graph live-here, anchor AbsentKin(Child), attention 43, gap None, prior question Some(10494368079701870067), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	live-here
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En D Person x2 given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which children do you mean? I don't have any.
+why	input_fingerprint	23c72f87e406ce8e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	live-here
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	AbsentKin(Child)
+why	stage.source	basis=world by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which children do you mean? I don't have any.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	Have
+done
+info	Do: DO V
+info	they: PRON
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En unknown | n2 En unknown
+info	turn: live-here Kin(Residence) group=1..2 area=3..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	Have
+done
+say	Jona	My nearest relative lives a short walk from here.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	Family
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is your family nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice	construction, Kin(FamilyNear, Family), graph family-near, anchor None, attention 43, gap None, prior question Some(10494368079701870067), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	choice_schema	1
+why	turn_graph	family-near
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En speaker | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En speaker | n3 En D Near
+why	worded_text	My nearest relative lives a short walk from here.
+why	input_fingerprint	af626faf568da363
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	Family
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	family-near
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En D Near
+why	stage.intention	none
+why	stage.dialogue	Kin(FamilyNear, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	My nearest relative lives a short walk from here.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	Family
+done
+info	Is: COP NAME
+info	your: POSS
+info	family: N
+info	nearby: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: family-near Kin(FamilyNear) relationship=2..3 distance=3..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	Family
+done
+say	Jona	I live with Bevin Ruskham.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	41
+status	focus	Home
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Who lives with you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	choice	construction, Kin(Housemates, Family), graph housemates, anchor Family(Family), attention 41, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En unknown
+why	choice_schema	1
+why	turn_graph	housemates
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En name:0 | n2 En D Home of:n3 given | n3 En speaker | names Bevin Ruskham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En name:0 | n2 En D Home of:n3 given | n3 En speaker | names Bevin Ruskham
+why	worded_text	I live with Bevin Ruskham.
+why	input_fingerprint	579140e45669a7d3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Home
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	housemates
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+why	stage.intention	none
+why	stage.dialogue	Kin(Housemates, Family)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Live)
+why	stage.text	I live with Bevin Ruskham.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	41
+status	focus	Home
+done
+info	Who: WH NAME
+info	lives: V N
+info	with: PREP
+info	you: PRON
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En addressee
+info	turn: housemates Kin(Housemates) resident=2..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	41
+status	focus	Home
+done
+say	Jona	Sorry, what do you mean?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	35
+status	focus	Home
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you say any of your children live here?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 35, gap Some(Trouble { kind: Unexpected { span: (16, 18), expected: ["ADJ", "N", "NUM", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	69575c92974c4f09
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Home
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	35
+status	focus	Home
+done
+info	Did: DO V NAME
+info	you: PRON
+info	say: V
+info	any: DET
+info	of: PREP
+info	your: POSS
+info	children: N
+info	live: V
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	35
+status	focus	Home
+done
+say	Jona	I don't know.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	33
+status	focus	Family
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where does your family live?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor Words, attention 33, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know.
+why	input_fingerprint	5c82f7a4b56c33b8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	90:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Family
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	33
+status	focus	Family
+done
+info	Where: WH NAME
+info	does: DO V
+info	your: POSS
+info	family: N
+info	live: V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n3 | n1 En D Family of:n2 given | n2 En addressee | n3 En asked
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	33
+status	focus	Family
+done
+why	tick	5220016
+why	world_hash	406de82be22b1d15
+why	town_hash	3f7761b677f61a9d
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	33
+status	focus	Family
+done

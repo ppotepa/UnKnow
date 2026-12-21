@@ -1,0 +1,60 @@
+> /cast farmer
+> Please tell me whether you are married and whether you have children.
+Yora: I have a spouse. I don't have children.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Please tell me whether you are married and whether you have children.
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  choice: indirect-questions, earlier mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural, final construction, Kin(Children, Child), graph children, anchor None, attention 37, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  choice_schema: 1
+  turn_graph: children
+  composition: indirect-questions
+  child_spans: 15..38,43..68
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  families: not-asked
+  earlier: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+  worded_text: I have a spouse. I don't have children.
+  input_fingerprint: abc96520c03802f4
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Spouse | 62:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 37
+  focus: Have
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: children
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  stage.intention: none
+  stage.dialogue: Kin(Children, Child)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I have a spouse. I don't have children.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural || mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  limit: unsupported
+> /parse Please tell me whether you are married and whether you have children.
+  (info) Please: PLEASE V
+  (info) tell: V
+  (info) me: PRON
+  (info) whether: 
+  (info) you: PRON
+  (info) are: COP
+  (info) married: V V
+  (info) and: 
+  (info) whether: 
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) children: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-questions 15..38 "whether you are married" / 43..68 "whether you have children"

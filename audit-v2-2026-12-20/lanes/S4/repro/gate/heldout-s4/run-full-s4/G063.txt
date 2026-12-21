@@ -1,0 +1,54 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Does John quarrel in the forest?
+  (info) Does: DO V NAME
+  (info) John: NAME
+  (info) quarrel: V
+  (info) in: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Does John quarrel in the forest?
+Sana: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Does John quarrel in the forest?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  choice: direct, Ordinary, graph -, anchor None, attention 54, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  families: quarrels=declined
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 6602e5fa7f97efac
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 54
+  focus: Man(John)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

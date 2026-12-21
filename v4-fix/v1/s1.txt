@@ -1,0 +1,24 @@
+suite probe
+seed 1
+profile full
+time 10:00
+
+scenario a
+resident role farmer
+say What do you do?
+say What did I ask you?
+
+scenario b
+resident role farmer
+say What do you do?
+say What did I ask?
+
+scenario c
+resident role farmer
+say What do you do?
+say What did I just ask?
+
+scenario d
+resident role farmer
+say What do you do?
+say What did I just ask you?

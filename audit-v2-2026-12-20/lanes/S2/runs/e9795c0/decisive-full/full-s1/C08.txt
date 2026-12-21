@@ -1,0 +1,52 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> I believe he left.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I believe he left.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En unknown | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En unknown | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: lost
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 188f4494aa53b872
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En unknown | n2 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse I believe he left.
+  (info) I: PRON
+  (info) believe: V
+  (info) he: PRON
+  (info) left: V V N ADJ
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

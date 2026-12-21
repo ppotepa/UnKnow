@@ -1,0 +1,86 @@
+> /seed 3
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /hunger 95
+  (info) hunger set
+> There is no bread in the town. Tell the leader.
+  (info) no reply
+> /chainwatch
+  (info) chainwatch day 60 stores 148
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 0
+  (info) last -
+> /wait next day
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Well?
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Belin: Well?
+Belin: Never mind.
+Belin: I don't have timber.
+Sara: Well?
+Sara: Never mind.
+Ulric: I don't have timber.
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch day 61 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 2
+  (info) last LEADER day:61 holder:24 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Rivin: Hello.
+Kan: Nice to see you again, Rivin Garrham.
+Vavin: Welcome back, Bes Nesk.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch day 62 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 45, evidence: Told, age: 2 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 3
+  (info) last LEADER day:62 holder:24 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Sara: Welcome back, Vavin Garrham.
+Vavin: Welcome back, Rivin Garrham.
+  (info) waited next day; now d4 10:00
+> /chainwatch
+  (info) chainwatch day 63 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 35, evidence: Told, age: 3 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 4
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 63 }, author: PersonId(24), receiver: Anyone, deed: Guard, budget: 0, deadline: 66, made_on: 63, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }
+  (info) last LEADER day:63 holder:24 kind:neurotic tasks:1 open:1 taken:0 done:0 stores:14 tax:0 carried:0

@@ -1,0 +1,153 @@
+diff --git a/scripts/test_line_gate.py b/scripts/test_line_gate.py
+index 9346fa7e..53882a49 100644
+--- a/scripts/test_line_gate.py
++++ b/scripts/test_line_gate.py
+@@ -293,5 +293,148 @@ class LineGate(unittest.TestCase):
+         self.assertEqual(code("--base", "nope").returncode, 2)
+ 
+ 
++    # The checked Rust verdict (--mode rust) over the same run() result: no second counter, exit 2 is never green.
++    def rust(self, *args):
++        return self.cli("--mode", "rust", *args)
++
++    def test_599_600_and_601_lines_give_the_opposite_verdicts(self):
++        self.put("src/a599.rs", lines(599))
++        self.put("src/a600.rs", lines(600))
++        self.commit()
++        done = self.rust()
++        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
++        self.assertIn("rust verdict: 2 .rs files, 0 over 600 lines", done.stdout)
++        self.put("src/a601.rs", lines(601))
++        self.commit()
++        done = self.rust()
++        self.assertEqual(done.returncode, 1)
++        self.assertIn("RUST OVER LIMIT src/a601.rs\t601", done.stdout)
++        self.assertNotIn("a600.rs\t", done.stdout.split("rust verdict")[1])
++        self.assertEqual(gate["rust_rows"](self.report()), [("src/a601.rs", 601)])
++
++    def test_the_verdict_reads_the_strict_rows_of_the_run_and_only_rust_paths(self):
++        self.put("big.txt", lines(900))
++        self.put("src/BIG.RS", lines(601))
++        self.put("src/ok.rs", lines(3))
++        self.commit()
++        report = self.report()
++        self.assertEqual(gate["rust_rows"](report), [("src/BIG.RS", 601)])
++        self.assertEqual(gate["rust_files"](report), 2)
++        self.assertEqual(report["strict"], [("big.txt", 900), ("src/BIG.RS", 601)])
++
++    def test_a_missing_final_newline_counts_the_last_line(self):
++        self.put("src/exact.rs", lines(600, last=False))  # 599 LF plus a last line without one
++        self.commit()
++        self.assertEqual(self.rust().returncode, 0)
++        self.assertEqual(self.counts()["src/exact.rs"], 600)
++        self.put("src/over.rs", lines(601, last=False))
++        self.commit()
++        self.assertEqual(self.counts()["src/over.rs"], 601)
++        self.assertEqual(self.rust().returncode, 1)
++
++    def test_crlf_counts_once_per_line(self):
++        self.put("src/exact.rs", lines(600, "\r\n"))
++        self.commit()
++        self.assertEqual(self.rust().returncode, 0)
++        self.put("src/over.rs", lines(601, "\r\n"))
++        self.commit()
++        done = self.rust()
++        self.assertEqual(done.returncode, 1)
++        self.assertIn("src/over.rs\t601", done.stdout)
++
++    def test_a_moved_rust_file_keeps_its_lines_and_the_migration_allowance_does_not_waive_it(self):
++        self.put("src/old_name.rs", "".join(f"let a{i} = {i};\n" for i in range(700)))
++        self.put("src/small.rs", lines(2))
++        base = self.commit("base")
++        self.git("mv", "src/old_name.rs", "src/new_name.rs")
++        self.commit("move")
++        migration = self.cli("--mode", "migration", "--base", base)
++        self.assertEqual(migration.returncode, 0, migration.stdout)  # the legacy allowance covers the rename
++        done = self.rust("--base", base)
++        self.assertEqual(done.returncode, 1)  # but the Rust verdict has no allowance
++        self.assertIn("RUST OVER LIMIT src/new_name.rs\t700", done.stdout)
++        self.assertNotIn("old_name.rs\t", done.stdout)
++
++    def test_a_new_untracked_rust_file_is_seen_by_the_worktree_and_not_by_the_index(self):
++        self.put("src/tracked.rs", lines(5))
++        self.commit()
++        self.put("src/untracked.rs", lines(601))
++        done = self.rust("--source", "worktree")
++        self.assertEqual(done.returncode, 1)
++        self.assertIn("src/untracked.rs\t601", done.stdout)
++        self.assertEqual(self.rust("--source", "index").returncode, 0)  # not in the index, so not in that source
++        self.assertEqual(self.rust().returncode, 0)  # nor in the commit
++
++    def test_mixed_legacy_text_debt_cannot_hide_or_cause_a_rust_verdict(self):
++        self.put("docs/legacy.txt", lines(900))
++        self.put("src/legacy.rs", lines(650))
++        self.put("src/fine.rs", lines(10))
++        base = self.commit("base")
++        self.put("src/touched.rs", lines(1))
++        self.commit("work")
++        # unchanged text debt: migration is green and the Rust verdict only names the Rust file
++        self.assertEqual(self.cli("--mode", "migration", "--base", base).returncode, 0)
++        done = self.rust("--base", base)
++        self.assertEqual(done.returncode, 1)
++        self.assertIn("src/legacy.rs\t650", done.stdout)
++        self.assertEqual([r for r in done.stdout.splitlines() if "RUST OVER" in r], ["  RUST OVER LIMIT src/legacy.rs\t650\tlimit 600"])
++        # the Rust file gets fixed, the text debt stays: Rust is green although the strict report still lists the text
++        self.put("src/legacy.rs", lines(600))
++        self.commit("split")
++        done = self.rust("--base", base)
++        self.assertEqual(done.returncode, 0, done.stdout)
++        self.assertIn("docs/legacy.txt\t900", done.stdout)
++        # growth of the text debt fails the migration mode only
++        self.put("docs/legacy.txt", lines(901))
++        self.commit("grow")
++        self.assertEqual(self.rust("--base", base).returncode, 0)
++        self.assertEqual(self.cli("--mode", "migration", "--base", base).returncode, 1)
++
++    def test_a_tool_error_or_a_missing_rust_enumeration_is_exit_2_never_green(self):
++        self.put("docs/only.txt", lines(3))
++        self.commit()
++        done = self.rust()
++        self.assertEqual(done.returncode, 2)  # no .rs file: a verdict over nothing is BLOCKED, not green
++        self.assertIn("no .rs file was enumerated", done.stderr)
++        self.put("src/a.rs", lines(3))
++        self.commit()
++        self.assertEqual(self.rust().returncode, 0)
++        self.assertEqual(self.rust("--base", "no-such-ref").returncode, 2)
++        self.put("src/bad.rs", b"fn main() {}\n\xff\xfe\xfa\n")
++        self.commit()
++        done = self.rust()
++        self.assertEqual(done.returncode, 2)
++        self.assertIn("bad.rs", done.stderr)
++        with tempfile.TemporaryDirectory() as empty:
++            done = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), "--root", empty, "--mode", "rust", "--source", "worktree"],
++                                  capture_output=True, text=True, env=ENV)
++            self.assertEqual(done.returncode, 2)
++
++    def test_an_unresolved_conflict_blocks_the_rust_verdict(self):
++        self.put("c.rs", lines(1))
++        self.put("keep.rs", lines(2))
++        self.commit("base")
++        self.git("checkout", "-q", "-b", "other")
++        self.put("c.rs", lines(2))
++        self.commit("theirs")
++        self.git("checkout", "-q", "main")
++        self.put("c.rs", lines(601))
++        self.commit("ours")
++        subprocess.run(["git", "-C", self.root, "merge", "other"], capture_output=True, env=ENV)
++        done = self.rust("--source", "index")
++        self.assertEqual(done.returncode, 2)
++        self.assertIn("unresolved conflict c.rs", done.stderr)
++        self.assertEqual(self.rust("--source", "worktree").returncode, 2)
++        self.assertEqual(self.rust("--rev", "HEAD").returncode, 1)  # the commit itself is still measurable
++
++    def test_report_mode_still_exits_0_over_the_limit_and_prints_the_rust_verdict(self):
++        self.put("src/a.rs", lines(601))
++        self.commit()
++        done = self.cli()
++        self.assertEqual(done.returncode, 0)
++        self.assertIn("src/a.rs\t601", done.stdout)
++        self.assertIn("rust verdict: 1 .rs files, 1 over 600 lines", done.stdout)
++
++
+ if __name__ == "__main__":
+     unittest.main()

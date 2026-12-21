@@ -1,0 +1,16 @@
+SAMPLE SIZE (fixed before data; no human data exist; HUMAN = UNVERIFIED)
+alpha (two-sided) 0.05, power 0.8, z_alpha 1.9600, z_power 0.8416
+
+Q1 identification (P1): interval of the rate inside [0.40, 0.60]; assumed true rate 0.50 (indistinguishable)
+  ICC 0.05, pairs per rater 10, design effect 1.45
+  effective n needed for power >= 0.8: 263  (formula: |p-0.5| <= min(0.10 - z*sd) with sd = sqrt(0.25/n_eff))
+  pairs needed = ceil(263 x 1.45) = 382; whole raters of 10: 39 raters -> N_Q1 = 390 pairs
+  check: power at N_Q1 = 390: effective n 269 -> 0.813
+  S4 power_sim at 300 pairs (its own numbers): 0.88 independent, 0.67 clustered -> 300 is below the 0.80 target under clustering
+
+Q2 usefulness (P2): lower 95% bound of (machine - human) above -0.1; equal rates 0.85; independent sessions
+  n per arm needed for power >= 0.8: 201; at n = 390 per arm, power 0.974
+  power at n=390 when the true difference is -0.05 (0.80 vs 0.85): 0.453  (a real 5-point gap is not detected reliably)
+
+DECISION: the larger requirement is Q1 (390 pairs, 39 raters). Q2 is met at this N per arm (power 0.974).
+Not fixed here: scenario list (taken from the held-out lock, not yet locked); reserve pairs (10 % of N, see protocol).

@@ -1,0 +1,48 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> I found it by accident.
+Wina: Which one?
+> /why
+  read: Assert, confidence 92
+  heard_text: I found it by accident.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 29, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Thing given | n3 En D Mistake q:Plural
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Which one?
+  input_fingerprint: 1bac9dfa8023d070
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Mistake
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: Which one?
+> /parse I found it by accident.
+  (info) I: PRON
+  (info) found: V V V
+  (info) it: PRON
+  (info) by: PREP
+  (info) accident: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

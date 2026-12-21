@@ -1,0 +1,55 @@
+{
+ "label": "OB-message-seed9",
+ "kind": "dev-smoke",
+ "engine_sha256": "07ecf55c4a415bc0c17a965527ae126295072b02416b73d9c19eaa8f0c4cd973",
+ "a_script_sha256": "146bbf43112126502e9026585375eeb87e03daed4ab692e5c22a277f0aea0fc6",
+ "b_script_sha256": "ac410856c9f1082ad19ce609e53eb79ec1fa79ba4514563e5cdceebdafbbabeb",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  37.1,
+  37.5
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "aligned": true,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 2,
+ "first_diff": {
+  "i": 6,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Wira: Hm, I don't have bread."
+  ],
+  "lines_b": [
+   "Wira: I don't have bread."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 6,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Wira: Hm, I don't have bread."
+   ],
+   "lines_b": [
+    "Wira: I don't have bread."
+   ]
+  },
+  {
+   "i": 8,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [],
+   "lines_b": [
+    "Alta: What do you mean, pleasant?"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

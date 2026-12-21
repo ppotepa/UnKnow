@@ -1,0 +1,199 @@
+# organic-oh: inference from what is said (packet OH, docs/dialogs/organic.md). Each state the speaker says of themself, in two wordings,
+# said to a host (who knows the inn, the shop, the square) and to a farmer; then lines that only look like one. Run:
+#   dialogs --suite docs/dialogs/organic-oh.txt --profile dev-talk,dev-talk+infer --out D:/Temp/w-oh/dlg
+suite organic-oh
+seed 1
+profile dev-talk
+time 10:00
+
+scenario tired-a-host
+resident role host
+say Today I'm exhausted.
+
+scenario tired-a-farmer
+resident role farmer
+say Today I'm exhausted.
+
+scenario tired-b-host
+resident role host
+say I am so tired.
+
+scenario tired-b-farmer
+resident role farmer
+say I am so tired.
+
+scenario tired-c-host
+resident role host
+say I feel worn out.
+
+scenario tired-c-farmer
+resident role farmer
+say I feel worn out.
+
+scenario tired-d-host
+resident role host
+say I am sleepy.
+
+scenario tired-d-farmer
+resident role farmer
+say I am sleepy.
+
+scenario hungry-a-host
+resident role host
+say I am hungry.
+
+scenario hungry-a-farmer
+resident role farmer
+say I am hungry.
+
+scenario hungry-b-host
+resident role host
+say I'm starving.
+
+scenario hungry-b-farmer
+resident role farmer
+say I'm starving.
+
+scenario lost-a-host
+resident role host
+say I am lost.
+
+scenario lost-a-farmer
+resident role farmer
+say I am lost.
+
+scenario lost-b-host
+resident role host
+say I'm lost in this town.
+
+scenario lost-b-farmer
+resident role farmer
+say I'm lost in this town.
+
+scenario broke-a-host
+resident role host
+say I have no coins.
+
+scenario broke-a-farmer
+resident role farmer
+say I have no coins.
+
+scenario broke-b-host
+resident role host
+say I am broke.
+
+scenario broke-b-farmer
+resident role farmer
+say I am broke.
+
+scenario cold-a-host
+resident role host
+say I am cold.
+
+scenario cold-a-farmer
+resident role farmer
+say I am cold.
+
+scenario cold-b-host
+resident role host
+say I'm wet.
+
+scenario cold-b-farmer
+resident role farmer
+say I'm wet.
+
+scenario hurt-a-host
+resident role host
+say I am hurt.
+
+scenario hurt-a-farmer
+resident role farmer
+say I am hurt.
+
+scenario hurt-b-host
+resident role host
+say I am ill.
+
+scenario hurt-b-farmer
+resident role farmer
+say I am ill.
+
+scenario new-a-host
+resident role host
+say I am new here.
+
+scenario new-a-farmer
+resident role farmer
+say I am new here.
+
+scenario new-b-host
+resident role host
+say I'm new in this town.
+
+scenario new-b-farmer
+resident role farmer
+say I'm new in this town.
+
+scenario fake-a-host
+resident role host
+say The bread is cold.
+
+scenario fake-a-farmer
+resident role farmer
+say The bread is cold.
+
+scenario fake-b-host
+resident role host
+say The inn is old.
+
+scenario fake-b-farmer
+resident role farmer
+say The inn is old.
+
+scenario fake-c-host
+resident role host
+say My friend is tired.
+
+scenario fake-c-farmer
+resident role farmer
+say My friend is tired.
+
+scenario tired-e-host
+resident role host
+say I'm knackered.
+
+scenario tired-e-farmer
+resident role farmer
+say I'm knackered.
+
+scenario hungry-c-host
+resident role host
+say I could eat a horse.
+
+scenario hungry-c-farmer
+resident role farmer
+say I could eat a horse.
+
+scenario cold-c-host
+resident role host
+say I'm freezing.
+
+scenario cold-c-farmer
+resident role farmer
+say I'm freezing.
+
+scenario cold-d-host
+resident role host
+say I'm soaked.
+
+scenario cold-d-farmer
+resident role farmer
+say I'm soaked.
+
+scenario new-c-host
+resident role host
+say I don't know anyone here.
+
+scenario new-c-farmer
+resident role farmer
+say I don't know anyone here.

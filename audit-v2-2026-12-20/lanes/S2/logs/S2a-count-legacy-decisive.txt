@@ -1,0 +1,52 @@
+== runs/ref/decisive-full-dev/full-s1
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/ref/decisive-full-dev/full-s2
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/ref/decisive-full-dev/full-s3
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/ref/decisive-full-dev/dev-talk-s1
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 164/164 = 1.0000
+== runs/ref/decisive-full-dev/dev-talk-s2
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 164/164 = 1.0000
+== runs/ref/decisive-full-dev/dev-talk-s3
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 164/164 = 1.0000
+== runs/ref/decisive-limited/full-limited-s1
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/ref/decisive-limited/full-limited-s2
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/ref/decisive-limited/full-limited-s3
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/e9795c0/decisive-full/full-s1
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/e9795c0/decisive-full/full-s2
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/e9795c0/decisive-full/full-s3
+unobserved	0	0.0000
+UNPARSED	0	0.0000
+legacy share: 119/164 = 0.7256
+== runs/ref/exchange-ref
+error: [Errno 2] No such file or directory: '..\\runs\\ref\\exchange-ref\\turns.tsv'
+UNPARSED	0	0.0000
+legacy share: 38/61 = 0.6230

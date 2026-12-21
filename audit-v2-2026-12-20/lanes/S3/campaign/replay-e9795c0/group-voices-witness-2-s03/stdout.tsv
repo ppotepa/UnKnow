@@ -1,0 +1,644 @@
+hello	1
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Belin Hasker id 1 trade smith age 74
+info	temperament: openness 80 discipline 52 sociability 64 warmth 77 neuroticism 54 (percent)
+info	character: curiosity 45, patience 29, risk 36, honesty 68, empathy 20, ambition 43, loyalty 42, suspicion 33, independence 50, gossip 73, need for control 88
+info	mood: anxiety 20 irritability 21 suspicion 22 (percent)
+info	home: Hasker house (Home); work: Pask Forge (Workshop)
+info	needs: hunger 26 (0 fed, 100 starving)
+info	carries: hammer x1; coins 33
+info	relations: 13 people known: Yoric Hasker (stallkeeper) familiarity 93 liking 47 trust 56; Vamon Rusk (smith) familiarity 80 liking -5 trust 15; Hera Lorn (acolyte) familiarity 10 liking -4 trust 3; Cas Lorn (farmer) familiarity 10 liking 13 trust 28; Cata Cord (farmer) familiarity 10 liking 9 trust 29; Saric Cord (farmer) familiarity 10 liking 11 trust 17; Vad Kell (acolyte) familiarity 10 liking 22 trust 44; Vad Drayham (smith) familiarity 73 liking -9 trust 17
+info	beliefs: 161 held, first 8: Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(6)), time: Day(38), mode: Fact } at 94%; Frame { verb: Steal, agent: Person(PersonId(18)), patient: Person(PersonId(12)), thing: Coins(3), place: At(PlaceId(6)), time: Day(51), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(6)), thing: Item(5), place: At(PlaceId(5)), time: Day(42), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(26)), thing: Item(8), place: At(PlaceId(5)), time: Day(35), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(1)), thing: Item(5), place: At(PlaceId(5)), time: Day(55), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(19)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(5)), time: Day(16), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(27)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(3)), time: Day(35), mode: Fact } at 66%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(15)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Kettle (Tavern), Lornley Goods (Store), Shrine of Vaela (Shrine), Pask Forge (Workshop), Rusk Joinery (Workshop), Hasker house (Home), Rusk house (Home), Lorn house (Home), Cord house (Home), Nesk house (Home), Wold house (Home), Kell house (Home), Drayham house (Home), Jorl house (Home), Paskley house (Home), Cordham house (Home), Kellley house (Home), Garrham house (Home), Yarr Farm (Farm), Yarr Farm (Farm), Neskham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+info	standing by: Cas Lorn (farmer)
+info	standing by: Sara Kellley (host)
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	33a408ccda1f120d
+why	town_hash	b3de5890c4fae0fe
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Belin	I see.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+why	read	Assert, confidence 92
+why	heard_text	I am going to the well later.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 place:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Well given
+why	choice	direct, Ordinary, graph -, anchor None, attention 38, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 place:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Well given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 place:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Well given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: future
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	9d6d489ea15d5e3e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Well
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 place:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Well given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+info	I: PRON
+info	am: COP
+info	going: V
+info	to: PREP
+info	the: DET
+info	well: ADV N ADJ
+info	later: ADJ
+info	.: END
+info	construction: progressive-statement
+info	verdict: correct
+info	message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 t:now a:ong | n1 En speaker | n2 En entry:healthy
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+say	Cas	The well, you said?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did ... see me go to the well?
+why	reader	legacy
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: lost
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	The well, you said?
+why	input_fingerprint	98348b4b30ea16cf
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.text	The well, you said?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	me: PRON
+info	go: V
+info	to: PREP
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+say	Sara	... you ...
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+why	read	AskWh(Where), confidence 57
+why	heard_text	... ... told ... where ... going?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: lost
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Going, you said?
+why	input_fingerprint	afd52d50cb8ba9dd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	56
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.text	Going, you said?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+info	Has: HAVE V NAME
+info	someone: PRON
+info	told: V V
+info	you: PRON
+info	where: WH
+info	I: PRON
+info	am: COP
+info	going: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+say	Belin	Sorry, what do you mean?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	41
+status	focus	Well
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I say I had already been there?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap Some(Trouble { kind: Unexpected { span: (12, 15), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	c3e91ebe18f67029
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Well
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	41
+status	focus	Well
+done
+info	Did: DO V NAME
+info	I: PRON
+info	say: V
+info	I: PRON
+info	had: HAVE V V
+info	already: ADV
+info	been: V
+info	there: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	41
+status	focus	Well
+done
+say	Belin	Which part?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	40
+status	focus	Well
+done
+why	read	Exclaim, confidence 0
+why	heard_text	How do you know that?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 40, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which part?
+why	input_fingerprint	3e66ab57d4733ce1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	Well
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which part?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	40
+status	focus	Well
+done
+info	How: WH NAME
+info	do: DO V
+info	you: PRON
+info	know: V
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	40
+status	focus	Well
+done
+say	Sara	... ... ... ...
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	40
+status	focus	Well
+done
+why	read	AskWh(Who), confidence 57
+why	heard_text	Who ... ...
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	1b92028cb5cbaddd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	56
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	40
+status	focus	Well
+done
+info	Who: WH NAME
+info	told: V V
+info	you: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	40
+status	focus	Well
+done
+say	Belin	Which part?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Was that what I said, or what someone told you?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 38, gap Some(Trouble { kind: Unexpected { span: (9, 13), expected: ["ADJ", "ADV", "DET", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "V(base)", "V(ing)"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which part?
+why	input_fingerprint	fc977ae7e452c55b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Well
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which part?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	what: WH
+info	I: PRON
+info	said: V V
+info	or: 
+info	what: WH
+info	someone: PRON
+info	told: V V
+info	you: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	38
+status	focus	Well
+done
+say	Belin	What do you mean by that?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	35
+status	focus	Well
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What are you sure about?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 35, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean by that?
+why	input_fingerprint	1135448058c13c2a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Well
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean by that?
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	35
+status	focus	Well
+done
+info	What: WH NAME
+info	are: COP
+info	you: PRON
+info	sure: ADJ
+info	about: PREP
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	35
+status	focus	Well
+done
+why	tick	5220025
+why	world_hash	33a408ccda1f120d
+why	town_hash	8bdab66ce5a9fd41
+status	seed	3
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Belin Hasker, smith
+status	thread	open
+status	listening	35
+status	focus	Well
+done

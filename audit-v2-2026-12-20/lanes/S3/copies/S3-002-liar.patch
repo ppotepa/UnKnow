@@ -1,0 +1,41 @@
+diff -ru -x target a/crates/app-headless/src/chatlab/session.rs b/crates/app-headless/src/chatlab/session.rs
+--- a/crates/app-headless/src/chatlab/session.rs	2026-12-20 10:24:07.869353600 +0100
++++ b/crates/app-headless/src/chatlab/session.rs	2026-12-20 10:24:08.246919400 +0100
+@@ -663,7 +663,20 @@
+                     _ => out.push(Event::Err("trust FROM TO N".into())),
+                 }
+             }
+-            _ => out.push(Event::Err("inject report M V [AGO] | stores N | trust A B N".into())),
++            ["liar", a, b] => {
++                let world = self.town.sim.world();
++                let seed = self.scene.seed;
++                let find = |s: &str| selector(world, s, seed).and_then(|sel| person_of(world, &sel).ok_or_else(|| format!("nobody matches {s:?}")));
++                match (find(a), find(b)) {
++                    (Ok(liar), Ok(asker)) => {
++                        let now = self.town.sim.now();
++                        self.town.life.plant_lie(liar, asker, now, &mut self.town.soc);
++                        out.push(Event::Info("known lie planted (liar, asker)".into()));
++                    }
++                    _ => out.push(Event::Err("liar LIAR ASKER".into())),
++                }
++            }
++            _ => out.push(Event::Err("inject report M V [AGO] | stores N | trust A B N | liar L A".into())),
+         }
+     }
+ 
+diff -ru -x target a/crates/town/src/lib.rs b/crates/town/src/lib.rs
+--- a/crates/town/src/lib.rs	2026-12-20 10:24:08.048865800 +0100
++++ b/crates/town/src/lib.rs	2026-12-20 10:24:13.495381700 +0100
+@@ -610,6 +610,12 @@
+         }
+     }
+ 
++    /// AUDIT S3 copy only: puts a known lie of `liar` to `asker` in the log (found out at once) and charges it as `know` does.
++    pub fn plant_lie(&mut self, liar: PersonId, asker: PersonId, now: GameTime, soc: &mut overmind::Society) {
++        self.chat.lies_mut().push(deceit::Lied { at: now, liar, asker, kind: world::things::Kind::Loaf, how: deceit::How::Deny, held: 2, said: 0, found: Some(now) });
++        soc.minds.adjust(asker, liar, 0, deceit::FOUND_LIKING, deceit::FOUND_TRUST);
++    }
++
+     /// The lies residents have told (packet OG), oldest first; empty with `deceit` off.
+     pub fn lies(&self) -> &[deceit::Lied] {
+         self.chat.lies()

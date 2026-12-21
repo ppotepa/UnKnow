@@ -1,0 +1,63 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse I have the saw. No, I meant Ada stores it in the forest.
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) the: DET
+  (info) saw: N V V
+  (info) .: END
+  (info) No: DET YES NAME
+  (info) I: PRON
+  (info) meant: V V
+  (info) Ada: NAME
+  (info) stores: N V
+  (info) it: PRON
+  (info) in: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have the saw. No, I meant Ada stores it in the forest.
+Cara: I see. I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I have the saw. No, I meant Ada stores it in the forest.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Saw given
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap Some(Trouble { kind: Unexpected { span: (16, 18), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Saw given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Saw given // mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 place:n2 topic:n3 | n1 En speaker | n2 En D Forest given | n3 En D Tonic
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see. I see.
+  input_fingerprint: d1858398f27f67a6
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown | 76:1 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Saw
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Saw given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see. I see.

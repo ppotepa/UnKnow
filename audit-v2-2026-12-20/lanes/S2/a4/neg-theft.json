@@ -1,0 +1,40 @@
+{
+ "schema": "s2-cases/1",
+ "lane": "S2",
+ "note": "A4 item 1: negated theft reports (X13, X14 from the exchange suite; MP04a from the fixture). Seed 1, full.",
+ "defaults": {
+  "seed": 1,
+  "time": "10:00",
+  "role": "keeper",
+  "profile": "full",
+  "pre": []
+ },
+ "cases": [
+  {
+   "id": "MP04a",
+   "pair": "P4",
+   "steps": [
+    "I didn't say he stole it.",
+    "I said he didn't steal it."
+   ],
+   "setup_map": "new pair (not in criteria)",
+   "stageable": "yes"
+  },
+  {
+   "id": "X13",
+   "kit": "X13",
+   "steps": [
+    "I didn't say he stole it."
+   ]
+  },
+  {
+   "id": "X14",
+   "kit": "X14",
+   "steps": [
+    "I said he didn't steal it."
+   ]
+  }
+ ],
+ "wina": [],
+ "wina_steps": []
+}

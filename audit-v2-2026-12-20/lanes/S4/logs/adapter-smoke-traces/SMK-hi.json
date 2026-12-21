@@ -1,0 +1,15 @@
+{
+ "id": "SMK-hi",
+ "build": "889e4f1240ce856df158d7ac7c247a9e91dd55c3c9b7711dc98257a74783053f",
+ "profile": "full",
+ "steps": [
+  {
+   "input": "Hi.",
+   "before": "unobserved",
+   "after": "change=unobserved; counterpart=unobserved; obligations=unobserved",
+   "decision": "unobserved",
+   "evidence": "SMK-hi.json#turn1 transcript_sha256=843d789a19ff69aada88079012f764938ff6e190ab91bd8525fa8acafb4975f0",
+   "verdict": "UNVERIFIED"
+  }
+ ]
+}

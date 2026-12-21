@@ -1,0 +1,207 @@
+{
+ "id": "T01a",
+ "kit": "T01",
+ "profile": "dev-talk",
+ "seed": 3,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\ref\\decisive-full-dev\\dev-talk-s3\\T01a.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.41,
+ "script": "T01a.chat",
+ "transcript": "T01a.txt",
+ "transcript_sha256": "697f3d797b7d7712b91e9c453ed684ac3f397504ce333ab49189338f0f983fc2",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Do you have any bread?",
+   "replies": [
+    {
+     "who": "Rivin",
+     "text": "I don't have bread."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Do you have any bread?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+    "worded_text": "I don't have bread.",
+    "input_fingerprint": "c49c5f7f878f9a4d",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "100",
+    "focus": "Have",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=unset by=arm",
+    "stage.plan": "Assert Some(Have)",
+    "stage.text": "I don't have bread."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+   "turn_graph": "none",
+   "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Do: DO V",
+     "you: PRON",
+     "have: HAVE V",
+     "any: DET",
+     "bread: N N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "do-question",
+     "verdict": "correct",
+     "message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread"
+    },
+    "turn_lines": [
+     "stock-available Goods { action: Available, item: Some(Bread), count: None } quantity=3..4 goods=4..5 item=4..5"
+    ],
+    "info": [
+     "Do: DO V",
+     "you: PRON",
+     "have: HAVE V",
+     "any: DET",
+     "bread: N N",
+     "?: END",
+     "construction: do-question",
+     "verdict: correct",
+     "message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+     "turn: stock-available Goods { action: Available, item: Some(Bread), count: None } quantity=3..4 goods=4..5 item=4..5"
+    ]
+   }
+  },
+  {
+   "turn": 2,
+   "input": "Do you want to buy something?",
+   "replies": [
+    {
+     "who": "Rivin",
+     "text": "I don't know."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Do you want to buy something?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "worded_text": "I don't know.",
+    "input_fingerprint": "542bc95a1b7ec0d0",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "78:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "100",
+    "focus": "Thing",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=unset by=arm",
+    "stage.plan": "Assert None",
+    "stage.text": "I don't know."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+   "turn_graph": "none",
+   "turns": "unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "to: PREP",
+     "buy: V",
+     "something: PRON",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "to-infinitive-question",
+     "verdict": "correct",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "to: PREP",
+     "buy: V",
+     "something: PRON",
+     "?: END",
+     "construction: to-infinitive-question",
+     "verdict: correct",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

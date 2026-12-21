@@ -1,0 +1,256 @@
+> /cast keeper
+> Can you lend me ten coins?
+Wina: I won't lend you 10 coins.
+> /why
+  read: Request, confidence 92
+  heard_text: Can you lend me ten coins?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+  worded_text: I won't lend you 10 coins.
+  input_fingerprint: 9f8327723ac76d53
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 10c | n3 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Lend
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Lend)
+  stage.text: I won't lend you 10 coins.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+  limit: none
+> /parse Can you lend me ten coins?
+  (info) Can: MOD NAME
+  (info) you: PRON
+  (info) lend: V
+  (info) me: PRON
+  (info) ten: NUM
+  (info) coins: N
+  (info) ?: END
+  (info) construction: modal-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now m:can | n1 En addressee | n2 Nu 10c | n3 En speaker
+> I'll pay you back tomorrow.
+Wina: Even so, I won't lend you the coins.
+> /why
+  read: Promise, confidence 80
+  heard_text: I'll pay you back tomorrow.
+  reader: legacy
+  chosen: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow
+  choice: construction, Payment(Repay), graph promise-repayment, anchor Loan { item: Coin, ground: CoinPolicy }, attention 42, gap None, prior question Some(13968421912677041321), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:in_debt
+  choice_schema: 1
+  turn_graph: promise-repayment
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:in_debt
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: stored
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Even so, I won't lend you the coins.
+  input_fingerprint: c232bf48295deee7
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Lend
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: promise-repayment
+  stage.message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow
+  stage.intention: none
+  stage.dialogue: Payment(Repay)
+  stage.source: basis=world by=arm
+  stage.plan: Refuse None
+  stage.text: Even so, I won't lend you the coins.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:in_debt
+  limit: none
+> /parse I'll pay you back tomorrow.
+  (info) I: PRON
+  (info) will: MOD
+  (info) pay: V
+  (info) you: PRON
+  (info) back: ADV N
+  (info) tomorrow: TIME N N ADV
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: promise-repayment Payment(Repay) time=5..6
+> What about one coin?
+Wina: I won't lend you 1 coin.
+> /why
+  read: Request, confidence 80
+  heard_text: What about one coin?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 Nu 1c | n3 En speaker
+  choice: construction, Ordinary, graph revise-sum, anchor Loan { item: Coin, ground: CoinPolicy }, attention 39, gap None, prior question Some(13968421912677041321), base mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 1c
+  choice_schema: 1
+  turn_graph: revise-sum
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 1c | n3 En addressee
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 1c | n3 En addressee
+  worded_text: I won't lend you 1 coin.
+  input_fingerprint: c31246a2df1ce679
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 Nu 1c | n3 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Lend
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: revise-sum
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 Nu 1c | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Lend)
+  stage.text: I won't lend you 1 coin.
+  chosen_moves: none
+  limit: none
+> /parse What about one coin?
+  (info) What: WH NAME
+  (info) about: PREP
+  (info) one: NUM
+  (info) coin: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: revise-sum Goods { action: ReviseSum, item: None, count: Some(1) } count=2..3 unit=3..4
+> Do I owe you anything?
+Wina: No, you don't owe me anything.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do I owe you anything?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  choice: direct, Ordinary, graph -, anchor Loan { item: Coin, ground: CoinPolicy }, attention 37, gap None, prior question Some(14783948568359596488), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: No, you don't owe me anything.
+  input_fingerprint: f91eebaddf8b6a9a
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 37
+  focus: Lend
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No thanks.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 patient:n2 | n1 En speaker | n2 En addressee
+  limit: none
+> /parse Do I owe you anything?
+  (info) Do: DO V
+  (info) I: PRON
+  (info) owe: V
+  (info) you: PRON
+  (info) anything: PRON
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Owe agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En unknown | n3 En addressee
+> Goodbye.
+Wina: Goodbye.
+> /why
+  read: Farewell, confidence 80
+  heard_text: Goodbye.
+  reader: turn
+  chosen: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph farewell, anchor None, attention 36, gap None, prior question Some(14783948568359596488), base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: farewell
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Goodbye.
+  input_fingerprint: 7e3257e4b0a7320c
+  deeds: applied leave
+  open_question: none
+  delivered_parts: 70:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: closed
+  listening: -
+  focus: -
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: farewell
+  stage.message: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Farewell None
+  stage.text: Goodbye.
+  chosen_moves: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Goodbye.
+  (info) Goodbye: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: farewell Courtesy(Farewell) closing=0..1

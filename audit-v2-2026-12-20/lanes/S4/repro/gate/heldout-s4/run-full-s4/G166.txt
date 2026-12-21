@@ -1,0 +1,57 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Yesterday, You did not find flour at the mill.
+  (info) Yesterday: TIME N N ADV
+  (info) You: PRON
+  (info) did: DO V
+  (info) not: NOT
+  (info) find: V
+  (info) flour: N N
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Yesterday, You did not find flour at the mill.
+Sana: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Yesterday, You did not find flour at the mill.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En addressee | n2 En D Flour | n3 En D Mill given | n4 En D Yesterday
+  choice: direct, Ordinary, graph -, anchor None, attention 49, gap Some(Trouble { kind: Unexpected { span: (19, 22), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En addressee | n2 En D Flour | n3 En D Mill given | n4 En D Yesterday
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En addressee | n2 En D Flour | n3 En D Mill given | n4 En D Yesterday
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: ad1f8b5fe27bc184
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: Find
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 time:n4 t:past neg | n1 En addressee | n2 En D Flour | n3 En D Mill given | n4 En D Yesterday
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

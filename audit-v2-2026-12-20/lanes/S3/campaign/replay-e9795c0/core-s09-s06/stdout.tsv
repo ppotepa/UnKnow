@@ -1,0 +1,633 @@
+hello	1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Rina Yarr id 0 trade farmer age 65
+info	temperament: openness 53 discipline 62 sociability 48 warmth 41 neuroticism 34 (percent)
+info	character: curiosity 48, patience 58, risk 55, honesty 36, empathy 73, ambition 65, loyalty 65, suspicion 92, independence 47, gossip 16, need for control 43
+info	mood: anxiety 20 irritability 21 suspicion 20 (percent)
+info	home: Yarr house (Home); work: Sarnham Farm (Farm)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: spade x1; coins 38
+info	relations: 14 people known: Ben Yarr (keeper) familiarity 100 liking 51 trust 88; Varic Yarr (farmer) familiarity 100 liking 71 trust 85; Kamon Yarr (clerk) familiarity 100 liking 56 trust 78; Rivin Wold (potter) familiarity 71 liking 9 trust 7; Damon Lornham (farmer) familiarity 65 liking 61 trust 58; Jomon Harl (clerk) familiarity 88 liking 23 trust 24; Sana Fenn (farmer) familiarity 23 liking -19 trust -18; Lemon Fenn (farmer) familiarity 30 liking 42 trust 21
+info	beliefs: 156 held, first 8: Frame { verb: Rescue, agent: Person(PersonId(3)), patient: Person(PersonId(15)), thing: None, place: At(PlaceId(3)), time: Day(31), mode: Fact } at 64%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(0)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 80%; Frame { verb: Dwell, agent: Person(PersonId(8)), patient: Unknown, thing: None, place: At(PlaceId(11)), time: Unknown, mode: Fact } at 77%; Frame { verb: Dwell, agent: Person(PersonId(12)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 88%
+info	places in town: Market Square (Square), The Well (Well), The Pale Kettle (Tavern), Haskham Goods (Store), Shrine of Thaur (Shrine), Paskley Forge (Workshop), Cordham Joinery (Workshop), Yarr house (Home), Garrham house (Home), Wold house (Home), Jorlham house (Home), Lornham house (Home), Harl house (Home), Fenn house (Home), Hask house (Home), Paskley house (Home), Fenner house (Home), Drayham house (Home), Fennham house (Home), Woldham house (Home), Garrley house (Home), Hask Farm (Farm), Sarnham Farm (Farm), Jorlley Farm (Farm), Marlham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	5c3c130830046f0e
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Rina	Jon Hask said that Kamon Yarr helped Jon Hask at Haskham Goods earlier.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Kamon Yarr)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Any gossip around here?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(News), graph news-in-town, anchor None, attention 42, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+why	choice_schema	1
+why	turn_graph	news-in-town
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Jon Hask,Kamon Yarr,Haskham Goods
+why	decision_meaning	mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Jon Hask,Kamon Yarr,Haskham Goods
+why	worded_text	Jon Hask said that Kamon Yarr helped Jon Hask at Haskham Goods earlier.
+why	input_fingerprint	c37dd365e50c66ea
+why	deeds	none
+why	open_question	none
+why	delivered_parts	58:0 mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Jon Hask,Kamon Yarr,Haskham Goods
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Man(Kamon Yarr)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	news-in-town
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(News)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(HelpV)
+why	stage.text	Jon Hask said that Kamon Yarr helped Jon Hask at Haskham Goods earlier.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Kamon Yarr)
+done
+info	Any: DET
+info	gossip: 
+info	around: PREP ADV
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: news-in-town Notice(News) topic=1..2
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Kamon Yarr)
+done
+say	Rina	I haven't heard any more news.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Kamon Yarr)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Tell me more.
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph continue-report, anchor News, attention 46, gap None, prior question Some(13079792759698350186), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+why	choice_schema	1
+why	turn_graph	continue-report
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	worded_text	I haven't heard any more news.
+why	input_fingerprint	10ec8a5900bce327
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Man(Kamon Yarr)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	continue-report
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any more news.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Kamon Yarr)
+done
+info	Tell: V
+info	me: PRON
+info	more: 
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: continue-report Continue 
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Kamon Yarr)
+done
+say	Rina	I told you already: I haven't heard any more news.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Kamon Yarr)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Anything else happening?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph repeat-news, anchor News, attention 46, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	choice_schema	1
+why	turn_graph	repeat-news
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	worded_text	I told you already: I haven't heard any more news.
+why	input_fingerprint	98eece2e72f7446f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Man(Kamon Yarr)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	repeat-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any more news.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Kamon Yarr)
+done
+info	Anything: PRON
+info	else: ADV
+info	happening: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: repeat-news Notice(More) 
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Kamon Yarr)
+done
+say	Rina	I haven't heard any news today.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	44
+status	focus	Man(Kamon Yarr)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What happened today?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	choice	construction, Notice(Today), graph daily-news, anchor News, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice_schema	1
+why	turn_graph	daily-news
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	worded_text	I haven't heard any news today.
+why	input_fingerprint	5ff3899cdea1088a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Man(Kamon Yarr)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	daily-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(Today)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any news today.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	44
+status	focus	Man(Kamon Yarr)
+done
+info	What: WH NAME
+info	happened: V V
+info	today: TIME N N ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:past | n1 En D Today | n2 En asked
+info	turn: daily-news Notice(Today) time=2..3
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	44
+status	focus	Man(Kamon Yarr)
+done
+say	Rina	I haven't heard any more news.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Kamon Yarr)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	More news from town?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph local-news, anchor News, attention 42, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	local-news
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	worded_text	I haven't heard any more news.
+why	input_fingerprint	8a4df10af11e186a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Man(Kamon Yarr)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	local-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any more news.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Kamon Yarr)
+done
+info	More: NAME
+info	news: N N
+info	from: PREP
+info	town: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: local-news Notice(More) 
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Kamon Yarr)
+done
+say	Rina	You are very welcome.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	33
+status	focus	Man(Kamon Yarr)
+done
+why	read	Thank, confidence 92
+why	heard_text	Thanks for the news.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor News, attention 33, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	39ccaaf0915310df
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Man(Kamon Yarr)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	33
+status	focus	Man(Kamon Yarr)
+done
+info	Thanks: V N
+info	for: PREP
+info	the: DET
+info	news: N N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=1..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	33
+status	focus	Man(Kamon Yarr)
+done
+say	Rina	I see.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	28
+status	focus	Man(Kamon Yarr)
+done
+why	read	Assert, confidence 60
+why	heard_text	Were you there yourself?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice	direct, Ordinary, graph -, anchor None, attention 28, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	67a1fccd1df03c92
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	28
+why	focus	Man(Kamon Yarr)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	28
+status	focus	Man(Kamon Yarr)
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	28
+status	focus	Man(Kamon Yarr)
+done
+say	Rina	I do not know.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Haskham Goods)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who told you that?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En name:0 | names Haskham Goods
+why	choice	direct, Ordinary, graph -, anchor None, attention 24, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En name:0 | names Haskham Goods
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En name:0 | names Haskham Goods
+why	families	common=declined
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	95adfc0837264294
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	24
+why	focus	Man(Haskham Goods)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En name:0 | names Haskham Goods
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Haskham Goods)
+done
+info	Who: WH NAME
+info	told: V V
+info	you: PRON
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Haskham Goods)
+done
+why	tick	5220017
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	724100f65ce8908e
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Rina Yarr, farmer
+status	thread	open
+status	listening	24
+status	focus	Man(Haskham Goods)
+done

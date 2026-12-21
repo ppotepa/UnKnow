@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Do you usually sleep at the inn?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) usually: ADV
+  (info) sleep: V
+  (info) at: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Do you usually sleep at the inn?
+Wina: I don't sleep at the inn. I sleep at Drayley house.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do you usually sleep at the inn?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 a:hab | n1 En addressee | n2 En D Inn given
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 a:hab | n1 En addressee | n2 En D Inn given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 a:hab | n1 En addressee | n2 En D Inn given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 a:hab neg | n1 En speaker | n2 En D Inn given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 a:hab neg | n1 En speaker | n2 En D Inn given
+  worded_text: I don't sleep at the inn. I sleep at Drayley house.
+  input_fingerprint: 1f613708818745ee
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 a:hab neg | n1 En speaker | n2 En D Inn given | 62:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En speaker | n2 En L21
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Place(Drayley house)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 a:hab | n1 En addressee | n2 En D Inn given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Sleep)
+  stage.text: I don't sleep at the inn. I sleep at Drayley house.

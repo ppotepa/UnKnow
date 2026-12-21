@@ -1,0 +1,9 @@
+suite t
+seed 1
+profile full
+time 10:00
+resident role farmer
+
+scenario want
+say Do you want a drink?
+say Do you want an ale?

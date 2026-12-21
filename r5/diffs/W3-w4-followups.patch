@@ -1,0 +1,249 @@
+diff --git a/crates/app-headless/src/save/tests/cuts.rs b/crates/app-headless/src/save/tests/cuts.rs
+index cbeb3d7b..dff54733 100644
+--- a/crates/app-headless/src/save/tests/cuts.rs
++++ b/crates/app-headless/src/save/tests/cuts.rs
+@@ -61,9 +61,16 @@ struct Cut {
+     at_cut: Play,
+     said_straight: Vec<SaidRecord>,
+     said_resumed: Vec<SaidRecord>,
++    /// What `look` read at the cut, at the end of the straight play and at the end of the resumed one (empty for `cut`).
++    look: [String; 3],
+ }
+ 
+ fn cut(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64) -> Cut {
++    cut_looking(mk, inputs, when, end, &|_| String::new())
++}
++
++/// `cut`, and what `look` reads of each session at the three moments, so that a test can say what the play did to a mind.
++fn cut_looking(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64, look: &dyn Fn(&Session) -> String) -> Cut {
+     let mut a = mk();
+     a.town.life.record_said(true);
+     for c in inputs {
+@@ -76,6 +83,7 @@ fn cut(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64) -> Cut {
+     }
+     b.advance_to(when);
+     let at_cut = play(&b);
++    let looked_at_cut = look(&b);
+     let text = b.save().encode();
+     let saved = Save::decode(&text).expect("the save reads back");
+     assert_eq!(saved.encode(), text, "the save reads back to itself");
+@@ -92,6 +100,7 @@ fn cut(mk: &dyn Fn() -> Session, inputs: &[Cmd], when: u64, end: u64) -> Cut {
+         at_cut,
+         said_straight: said_after(a.town.life.take_said_records(), when),
+         said_resumed: said_after(r.town.life.take_said_records(), when),
++        look: [looked_at_cut, look(&a), look(&r)],
+     }
+ }
+ 
+@@ -201,3 +210,43 @@ fn a_save_cut_before_and_after_a_settlement_resumes_with_the_sale_applied_once()
+     assert_eq!(after.resumed.counters.sales, after.straight.counters.sales, "the sale is applied once, not again by the replay");
+     assert_same(&after, "after the settlement");
+ }
++
++/// A save cut one second before the visitor takes back what it told ("I was wrong about that.") resumes to the play in which the telling is
++/// then withdrawn, once: what the host holds of the claim (its sources, live and withdrawn) and every digest are the straight play's.
++#[test]
++fn a_save_cut_just_before_a_retraction_resumes_with_the_telling_withdrawn_once() {
++    let mut o = opts("rules", "off", false, true);
++    o.living = true;
++    o.speech = true;
++    o.features.organic = Organic::parse("turns,native-vocab,focus,repair,ladder,grammar,intent,wide-memory").unwrap();
++    let start = at(0, 12, 0, 0);
++    let mut scene = None;
++    for seed in 1..=12u64 {
++        let p = params(seed, Scenario::Town);
++        let mut s = Session::new(&p, &o, false).unwrap();
++        s.advance_to(start);
++        let tavern = s.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
++        let Some(who) = s.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
++        let name = s.town.sim.world().people[who].name.clone();
++        let (host, visitor) = (kernel::PersonId(who as u32), kernel::PersonId(s.town.sim.world().people.len() as u32));
++        s.input(say(start, Some(&name), "I have no bread."));
++        s.advance_to(start + 29);
++        let Some(claim) = s.town.soc.minds.all_held(host).iter().find(|h| h.teller == Some(visitor)).map(|h| h.claim.clone()) else { continue };
++        s.input(say(start + 30, Some(&name), "I was wrong about that."));
++        s.advance_to(start + 60);
++        if s.town.soc.minds.sources_of(host, &claim).iter().any(|x| x.withdrawn) {
++            scene = Some((p, name, host, claim));
++            break;
++        }
++    }
++    let (p, name, host, claim) = scene.expect("no seed of twelve keeps the told line and withdraws it when it is taken back");
++    let mk = || Session::new(&p, &o, false).unwrap();
++    let inputs = vec![say(start, Some(&name), "I have no bread."), say(start + 30, Some(&name), "I was wrong about that.")];
++    let look = |s: &Session| format!("{:?}", s.town.soc.minds.sources_of(host, &claim));
++    let c = cut_looking(&mk, &inputs, start + 29, start + 120, &look);
++    let [at_cut, straight, resumed] = &c.look;
++    assert!(at_cut.contains("withdrawn: false") && !at_cut.contains("withdrawn: true"), "at the cut the telling stands and nothing is withdrawn: {at_cut}");
++    assert!(straight.contains("withdrawn: true"), "the straight play withdraws it: {straight}");
++    assert_eq!(resumed, straight, "the resumed play withdraws it the same way, once");
++    assert_same(&c, "before the retraction");
++}
+diff --git a/crates/town/src/chain/shortage.rs b/crates/town/src/chain/shortage.rs
+index 9a0346d8..e08a7df0 100644
+--- a/crates/town/src/chain/shortage.rs
++++ b/crates/town/src/chain/shortage.rs
+@@ -35,6 +35,34 @@ pub(super) struct Stock {
+     pub place: Option<Ent>,
+ }
+ 
++/// Whether the same concept stands on both sides: two descriptions of a kind of thing or place are the same when their concept is (a
++/// told "the inn" and "an inn" are the one kind), anything else when the two are equal.
++fn same_ent(a: &Ent, b: &Ent) -> bool {
++    match (a, b) {
++        (Ent::Desc { concept: x, .. }, Ent::Desc { concept: y, .. }) => x == y,
++        _ => a == b,
++    }
++}
++
++/// Whether the later positive claim `later` takes back the shortage `short` (both of the same thing). The told lack of a place
++/// ("There is no bread at the inn.") has no holder told (`Ent::Unknown`) and a place: it is taken back by the same lack read the same
++/// way, and by the place itself having the stock ("The inn has bread."). It is not taken back by a person's bread ("I have bread.",
++/// "Ana has bread": whose bread, and where, is not the place's), nor by a claim of another place, nor by one with no place at all: a
++/// partial location or an ambiguous person leaves the shortage standing. A lack with a holder of its own is taken back only by the same
++/// holder at the same place, as before.
++pub(super) fn takes_back(short: &Stock, later: &Stock) -> bool {
++    if later.none || later.of != short.of {
++        return false;
++    }
++    let told_of_a_place = matches!(short.holder, Some(Ent::Unknown)) && short.place.is_some();
++    if told_of_a_place {
++        let same_place = |p: &Option<Ent>| matches!((p, &short.place), (Some(x), Some(y)) if same_ent(x, y));
++        let by_the_place = later.place.is_none() && matches!((&later.holder, &short.place), (Some(h), Some(p)) if matches!(h, Ent::Desc { .. }) && same_ent(h, p));
++        return (matches!(later.holder, Some(Ent::Unknown)) && same_place(&later.place)) || by_the_place;
++    }
++    later.holder == short.holder && later.place == short.place
++}
++
+ /// What a held claim says of a stock. None for any claim that is not a `Have` of a thing.
+ pub(super) fn stock_claim(m: &Message) -> Option<Stock> {
+     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+@@ -62,9 +90,9 @@ fn credible(h: &know::Held) -> bool {
+ 
+ /// The Food measure of what the leader was told is gone: `TOLD_SHORTAGE` when a held claim that is told, at least
+ /// 50 percent sure and at most 3 days old (from `acquired`) says that a Food thing is none, and no later claim takes
+-/// it back. A claim takes it back when it says the same thing is there, of the same holder and the same place, was
+-/// acquired at or after the shortage and is itself at least 50 percent sure: another person's bread, another place's
+-/// bread and a doubted "there is bread" leave the shortage standing. None otherwise.
++/// it back. A claim takes it back (`takes_back`) when it says the same thing is there, of the same holder and the same place
++/// (a located lack: the place itself), was acquired at or after the shortage and is itself at least 50 percent sure: another
++/// person's bread, another place's bread and a doubted "there is bread" leave the shortage standing. None otherwise.
+ pub(super) fn told_shortage(held: &[know::Held], now: GameTime) -> Option<u8> {
+     let stocks: Vec<(&know::Held, Stock)> = held.iter()
+         .filter_map(|h| stock_claim(h.claim.message()).map(|s| (h, s)))
+@@ -79,8 +107,7 @@ pub(super) fn told_shortage(held: &[know::Held], now: GameTime) -> Option<u8> {
+         if !things_of_mcl(s.of).iter().any(|&k| measure_of(k) == Measure::Food) {
+             continue;
+         }
+-        let negated_back = stocks.iter().any(|(o, os)| !os.none && os.of == s.of && os.holder == s.holder && os.place == s.place
+-            && o.acquired >= h.acquired && credible(o));
++        let negated_back = stocks.iter().any(|(o, os)| takes_back(s, os) && o.acquired >= h.acquired && credible(o));
+         if !negated_back {
+             return Some(TOLD_SHORTAGE);
+         }
+diff --git a/crates/town/src/chain/tests/located.rs b/crates/town/src/chain/tests/located.rs
+new file mode 100644
+index 00000000..949cb1bf
+--- /dev/null
++++ b/crates/town/src/chain/tests/located.rs
+@@ -0,0 +1,100 @@
++//! Card B06B follow-up: the told lack of a place ("There is no bread at the inn.", read as a negative `Have` with no holder told,
++//! `Ent::Unknown`, and the place as its place) and what takes it back. The rule is `shortage::takes_back`, tried on hand-built stocks
++//! first (so no reading of English stands between the case and the check) and then once through the real held lines. Written
++//! without a run: none of these has been run yet.
++
++use super::*;
++use crate::chain::shortage::{takes_back, Stock};
++use lingua::mcl::{legend, Concept, Ent};
++
++fn desc(name: &str, given: bool) -> Ent {
++    Ent::Desc { concept: legend::concept(name).expect(name), count: None, qualities: Vec::new(), of: None, given }
++}
++
++fn bread() -> Concept {
++    legend::concept("Bread").expect("bread")
++}
++
++fn stock(none: bool, holder: Option<Ent>, place: Option<Ent>) -> Stock {
++    Stock { of: bread(), none, holder, place }
++}
++
++/// "There is no bread at the inn.": no holder told, the place the inn.
++fn lack_at_the_inn() -> Stock {
++    stock(true, Some(Ent::Unknown), Some(desc("Inn", true)))
++}
++
++#[test]
++fn a_told_lack_of_a_place_is_taken_back_by_the_place_having_the_stock() {
++    let lack = lack_at_the_inn();
++    // "The inn has bread." (the place is the holder), "an inn" as well as "the inn", and the same line told the other way.
++    assert!(takes_back(&lack, &stock(false, Some(desc("Inn", true)), None)), "the inn has bread");
++    assert!(takes_back(&lack, &stock(false, Some(desc("Inn", false)), None)), "an inn is the same kind of place");
++    assert!(takes_back(&lack, &stock(false, Some(Ent::Unknown), Some(desc("Inn", true)))), "there is bread at the inn");
++}
++
++#[test]
++fn a_person_another_place_or_no_place_leaves_the_told_lack_standing() {
++    let lack = lack_at_the_inn();
++    let at_the_inn = |holder: Ent| stock(false, Some(holder), Some(desc("Inn", true)));
++    let cases = [
++        ("the speaker's own bread", stock(false, Some(Ent::Speaker), None)),
++        ("a person's bread, no place", stock(false, Some(Ent::Person(3)), None)),
++        ("a person's bread at the inn: whose is not the inn's", at_the_inn(Ent::Person(3))),
++        ("the other place's stock", stock(false, Some(desc("Mill", true)), None)),
++        ("bread at the other place", stock(false, Some(Ent::Unknown), Some(desc("Mill", true)))),
++        ("bread, no holder and no place (a partial location)", stock(false, Some(Ent::Unknown), None)),
++        ("no holder named at all", stock(false, None, None)),
++    ];
++    for (what, later) in cases {
++        assert!(!takes_back(&lack, &later), "{what} does not take back the lack of the inn");
++    }
++    // A negative claim never takes anything back, and bread is not another thing.
++    assert!(!takes_back(&lack, &lack_at_the_inn()));
++    let wood = Stock { of: legend::concept("Wood").expect("wood"), ..stock(false, Some(desc("Inn", true)), None) };
++    assert!(!takes_back(&lack, &wood), "wood is not bread");
++}
++
++#[test]
++fn a_lack_with_a_holder_of_its_own_is_taken_back_as_it_was_only_by_that_holder_and_place() {
++    let own = stock(true, Some(Ent::Speaker), None);
++    assert!(takes_back(&own, &stock(false, Some(Ent::Speaker), None)), "the same holder, no place");
++    assert!(!takes_back(&own, &stock(false, Some(Ent::Person(3)), None)), "another person's bread");
++    assert!(!takes_back(&own, &stock(false, Some(Ent::Speaker), Some(desc("Inn", true)))), "the same holder at a place the lack did not name");
++    // A bare "there is none" (no holder, no place) is taken back by the same bare telling and by nothing located.
++    let bare = stock(true, None, None);
++    assert!(takes_back(&bare, &stock(false, None, None)));
++    assert!(!takes_back(&bare, &stock(false, Some(desc("Inn", true)), None)));
++}
++
++#[test]
++fn through_the_held_lines_a_told_lack_of_the_inn_stands_against_a_persons_bread() {
++    let r = run(2, 0, false);
++    let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
++    let day = GameTime(GameTime::DAY);
++    let lack = told_line(leader, speaker, "There is no bread at the inn.", day);
++    assert_eq!(told_shortage(std::slice::from_ref(&lack), day), Some(TOLD_SHORTAGE), "a told lack of the inn is a Food shortage");
++    // "I have bread." is the speaker's own bread: the old rule (the same holder and place) would not have taken it back either, but the
++    // reading of the lack has a holder `Unknown`, which no person's claim equals, so this pins that it stays.
++    let later = GameTime(2 * GameTime::DAY);
++    let mine = told_line(leader, speaker, "I have bread.", later);
++    assert_eq!(told_shortage(&[lack, mine], later), Some(TOLD_SHORTAGE), "a person's bread does not take back the lack of a place");
++}
++
++#[test]
++fn a_quoted_rumour_or_an_opinion_is_not_direct_testimony_of_a_shortage() {
++    let r = run(2, 0, false);
++    let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
++    let day = GameTime(GameTime::DAY);
++    let direct = told_line(leader, speaker, "I have no bread.", day);
++    assert_eq!(told_shortage(std::slice::from_ref(&direct), day), Some(TOLD_SHORTAGE), "control: told first-hand, it starts a shortage");
++    // The same line passed on (told by someone who was told) or only thought: the leader's picture is not changed by it.
++    for evidence in [Evidence::Hearsay, Evidence::Opinion] {
++        let mut quoted = direct.clone();
++        quoted.evidence = evidence;
++        quoted.hops = 1;
++        quoted.via = Some(speaker);
++        assert_eq!(told_shortage(&[quoted], day), None, "{evidence:?} is no direct testimony");
++    }
++}
++

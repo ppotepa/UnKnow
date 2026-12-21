@@ -1,0 +1,41 @@
+id	set	sentence	expected_meaning	judgement	v1_status	v2_status	v2_rules_fired
+G428	held-out	Tom did not fight with Mara.	AMBIGUOUS Not(Past(Ev Fight(agent=Tom, side=Mara | opponent=Mara))): reading A = side=Mara (via alongside/for person side); reading B = opponent=Mara (via against being opponent)	engine-wrong	FAIL	FAIL	-
+G067	held-out	The miller attacks a wolf in the inn.	Now(Ev Attack(agent=Miller, theme=a wolf, place=the inn))	scorer-too-strict	FAIL	FAIL	-
+G376	held-out	Later, You meet John in the harbour.	Now(Ev Meet(agent=N, theme=John, place=the harbour))	expectation-wrong	FAIL	FAIL	-
+G070	held-out	Later, John attacks a wolf for Mara.	Now(Ev Attack(agent=John, theme=a wolf, beneficiary=Mara))	expectation-wrong	FAIL	FAIL	-
+G224	held-out	The miller did not eat the soup.	Not(Past(Ev Eat(agent=Miller, theme=the soup)))	engine-wrong	FAIL	FAIL	-
+G295	held-out	No, I meant John pays Ada three coins.	Repair(prior reading, Now(Ev Pay(agent=John, theme=Ada, theme2=three coins)))	engine-wrong	FAIL	FAIL	-
+G390	held-out	Yesterday, Mara did not tell Ada the tax.	Not(Past(Ev Tell(agent=Mara, theme=Ada, theme2=the tax)))	expectation-wrong	FAIL	FAIL	-
+G227	held-out	Ada did not help Tom with the harvest.	Not(Past(Ev Aid(agent=Ada, theme=Tom, side=the harvest)))	engine-wrong	FAIL	FAIL	-
+G171	held-out	If Mara had stored the milk in the inn, would you tell me?	If(Unlikely, Past(Ev Store(agent=Mara, theme=the milk, place=the inn))); consequent AskIf(Tell(N, same event))	engine-wrong	FAIL	FAIL	-
+G398	held-out	Later, the miller borrows flour from Mara.	Now(Ev Borrow(agent=Miller, theme=flour, source=Mara))	expectation-wrong	FAIL	FAIL	-
+G272	held-out	Did you owe Mara ten coins?	AskIf(Past(Ev Owe(agent=N, theme=Mara, theme2=ten coins)))	scorer-too-strict	FAIL	PASS	E5
+G426	held-out	Tom fought with John.	AMBIGUOUS Past(Ev Fight(agent=Tom, side=John | opponent=John)): reading A = side=John (via alongside/for person side); reading B = opponent=John (via against being opponent)	engine-wrong	FAIL	FAIL	-
+G011	held-out	I have the eggs. The miller purchases them for two coins.	Now(Ev Buy(agent=Miller, theme=the eggs, price=two coins)) (them = the eggs)	engine-wrong	FAIL	FAIL	-
+G423	held-out	Tom did not fight with Bran.	AMBIGUOUS Not(Past(Ev Fight(agent=Tom, side=Bran | opponent=Bran))): reading A = side=Bran (via alongside/for person side); reading B = opponent=Bran (via against being opponent)	engine-wrong	FAIL	FAIL	-
+G119	held-out	No, I meant Ada goes to the forest.	Repair(prior reading, Now(Ev Go(agent=Ada, recipient=the forest)))	engine-wrong	FAIL	FAIL	-
+G380	held-out	Did Ada put the saw in the forest?	AskIf(Past(Ev Store(agent=Ada, theme=the saw, place=the forest)))	engine-wrong	FAIL	FAIL	-
+G019	held-out	If the miller purchases flour for five coins, what would you do?	If(Unlikely, Now(Ev Buy(agent=Miller, theme=flour, price=five coins))); consequent AskWh(Do(N, same event))	engine-wrong	FAIL	FAIL	-
+HW27	held-out	Mara has not stored the grain in the barn.	Not(Perfect(Ev Store(agent=Mara, theme=Grain, place=Barn)))	engine-wrong	FAIL	FAIL	-
+G235	held-out	No, I meant Bran eats bread.	Repair(prior reading, Now(Ev Eat(agent=Bran, theme=bread)))	engine-wrong	FAIL	FAIL	-
+G176	held-out	No, I meant Ada stores the saw in the forest.	Repair(prior reading, Now(Ev Store(agent=Ada, theme=the saw, place=the forest)))	engine-wrong	FAIL	FAIL	-
+KM032	known-matched	Could you come with me, please?	AskIf(Now(Ev Come(agent=you, side=me)))	scorer-too-strict	FAIL	FAIL	E1
+KM089	known-matched	Have you had enough sleep?	AskIf(Perfect(Ev Sleep(agent=you)))	engine-wrong	FAIL	FAIL	-
+KM100	known-matched	Tell me who runs this shop.	Now(Ev Tell(agent=addressee, recipient=me, topic=who runs this shop))	engine-wrong	FAIL	FAIL	-
+KM049	known-matched	Pleased to meet you, I'm Tom.	Now(Ev Meet(agent=I, patient=you))	scorer-too-strict	FAIL	PASS	E2
+KM045	known-matched	Why don't we meet at the inn tomorrow?	AskWh(Not(Now(Ev Meet(agent=we, place=the inn, time=tomorrow))))	expectation-wrong	FAIL	FAIL	-
+KM031	known-matched	Please, I have nowhere to go.	Not(Now(Ev Go(agent=I, goal=nowhere)))	engine-wrong	FAIL	FAIL	-
+KM091	known-matched	Who needs help?	AskWh(Now(Ev Aid(agent=who)))	expectation-wrong	FAIL	FAIL	-
+KM014	known-matched	Hi, may I borrow your hammer?	AskIf(Now(Ev Borrow(agent=I, theme=your hammer)))	scorer-too-strict	FAIL	FAIL	-
+KM048	known-matched	Did you see me again after we talked?	AskIf(Past(Ev See(agent=you, theme=I, time=after we talked)))	engine-wrong	FAIL	FAIL	-
+KM024	known-matched	What did you quarrel about?	AskWh(Past(Ev Quarrel(agent=you, topic=what)))	engine-wrong	FAIL	FAIL	-
+KM025	known-matched	Jola Marler sells apples at Market Square	Now(Ev Sell(agent=Jola Marler, theme=apples, place=Market Square))	engine-wrong	FAIL	FAIL	-
+KM007	known-matched	I'll buy bread as soon as the shop is ready.	Future(Ev Buy(agent=I, theme=bread, time=as soon as the shop is ready))	scorer-too-strict	FAIL	PASS	E6
+KM009	known-matched	Did you actually lend it to me?	AskIf(Past(Ev Give(agent=you, theme=it, recipient=me)))	expectation-wrong	FAIL	FAIL	-
+KM092	known-matched	Do you know where I can eat?	AskIf(Now(Ev Eat(agent=I, place=where)))	scorer-too-strict	FAIL	PASS	E3
+KM041	known-matched	It goes without saying that I will pay you back.	Future(Ev Pay(agent=I, recipient=you))	engine-wrong	FAIL	FAIL	-
+KM010	known-matched	What did you say I couldn't borrow?	AskWh(Past(Ev Say(agent=you, topic=what)))	engine-wrong	FAIL	FAIL	-
+KM118	known-matched	What would I owe you if I bought it?	AskWh(Now(Ev Owe(agent=I, recipient=you, theme=what)))	engine-wrong	FAIL	FAIL	-
+KM128	known-matched	Can I have some bread for free?	AskIf(Now(Ev Give(agent=you, recipient=I, theme=bread)))	expectation-wrong	FAIL	FAIL	E1
+KM013	known-matched	Can you lend me ten coins?	AskIf(Now(Ev Give(agent=you, recipient=me, amount=ten coins)))	expectation-wrong	FAIL	FAIL	E1
+KM026	known-matched	I will take the cheaper one.	Future(Ev Take(agent=I, theme=the cheaper one))	engine-wrong	FAIL	FAIL	-

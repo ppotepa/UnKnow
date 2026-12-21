@@ -1,0 +1,408 @@
+diff --git a/crates/lingua/src/english/mod.rs b/crates/lingua/src/english/mod.rs
+index b584473f..762032bc 100644
+--- a/crates/lingua/src/english/mod.rs
++++ b/crates/lingua/src/english/mod.rs
+@@ -537,3 +537,4 @@ mod tests_lex;
+ mod reference_tests;
+ #[cfg(test)] mod number_tests;
+ #[cfg(test)] mod limit_tests;
++#[cfg(test)] mod compat_tests;
+diff --git a/crates/lingua/src/plan/mod.rs b/crates/lingua/src/plan/mod.rs
+index 5b6b222e..df514d39 100644
+--- a/crates/lingua/src/plan/mod.rs
++++ b/crates/lingua/src/plan/mod.rs
+@@ -13,6 +13,8 @@ mod contract_tests;
+ #[cfg(test)]
+ mod fixture_tests;
+ #[cfg(test)]
++mod standing_tests;
++#[cfg(test)]
+ mod validate_tests;
+ 
+ pub use listener::{
+diff --git a/crates/lingua/src/plan/standing_tests.rs b/crates/lingua/src/plan/standing_tests.rs
+new file mode 100644
+index 00000000..9362b6f7
+--- /dev/null
++++ b/crates/lingua/src/plan/standing_tests.rs
+@@ -0,0 +1,205 @@
++//! Standing and deeds are two questions (cards F137, F133, F138; R5.1 S1.2). `TurnReadings::standing` says what the
++//! adapter did with a line (read, refused, passed on); `protects_deeds` says whether a deed may follow from it. They are
++//! asked apart and answered apart: a line can be read and still protect every deed, and no standing ever lets a
++//! tie, a cut search or an incomplete answer authorize one. `validate_in` runs on the very text that was heard.
++
++use super::turn::{Move, Open, Scope, Slot, Turn, TurnReadings, MAX_MOVES};
++use super::{Gap, LanguagePort, ListenerFacts, ListenerReading, Readings, SearchStop, Standing, Wording};
++use crate::english::{compat, graph, Analysis, Engine, LanguageContext, LanguageEngine};
++use crate::mcl::{Context, Manner, Message, Node, NodeId, Role};
++use std::cell::Cell;
++
++fn offer() -> Message {
++    Message::parse("mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Flour | n3 En addressee").unwrap()
++}
++
++fn question() -> Message {
++    Message::parse("mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread").unwrap()
++}
++
++fn turn_of(meaning: Message, source: std::ops::Range<usize>, confidence: u8) -> Turn {
++    Turn { moves: vec![Move { source, scope: Scope::Direct, meaning, slots: Vec::new() }], links: Vec::new(), confidence }
++}
++
++fn broken() -> Turn {
++    let one = Move { source: 0..4, scope: Scope::Direct, meaning: offer(), slots: Vec::new() };
++    Turn { moves: vec![one; MAX_MOVES + 1], links: Vec::new(), confidence: 99 }
++}
++
++fn answer(turns: Vec<Turn>, gaps: Vec<Gap>, truncated: bool) -> TurnReadings {
++    TurnReadings { turns, gaps, declined: false, truncated }
++}
++
++/// Standing is the adapter's answer; protection is the caller's guard on deeds. The table gives both for each answer.
++#[test]
++fn what_the_adapter_did_with_a_line_and_whether_a_deed_may_follow_are_answered_apart() {
++    let all = 0..4;
++    let conversion = Gap::Conversion(all.clone());
++    let unknown = Gap::Unknown(all.clone());
++    let cut = Gap::SearchLimit(all.clone(), SearchStop::EdgeVisits);
++    let sell = || turn_of(offer(), all.clone(), 80);
++    let flour = || turn_of(offer(), all.clone(), 60);
++    let other = || turn_of(Message::parse("mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Bread | n3 En addressee").unwrap(), all.clone(), 80);
++    // (answer, standing, protects deeds)
++    let table: Vec<(&str, TurnReadings, Standing, bool)> = vec![
++        ("nothing at all", TurnReadings::default(), Standing::PassedOn, true),
++        ("declined", TurnReadings::declined(), Standing::PassedOn, true),
++        ("a conversion gap alone", answer(vec![], vec![conversion.clone()], false), Standing::PassedOn, true),
++        ("an unknown word alone", answer(vec![], vec![unknown.clone()], false), Standing::Refused, true),
++        ("a conversion gap beside an unknown word", answer(vec![], vec![conversion.clone(), unknown.clone()], false), Standing::Refused, true),
++        ("a conversion gap beside a cut search", answer(vec![], vec![conversion.clone()], true), Standing::Refused, true),
++        ("a search limit gap alone", answer(vec![], vec![cut.clone()], false), Standing::Refused, true),
++        ("a turn that is no turn", answer(vec![broken()], vec![], false), Standing::Refused, true),
++        ("one complete order", answer(vec![sell()], vec![], false), Standing::Read, false),
++        ("one complete question", answer(vec![turn_of(question(), all.clone(), 90)], vec![], false), Standing::Read, true),
++        ("an order and a tie of the same confidence", answer(vec![sell(), other()], vec![], false), Standing::Read, true),
++        ("an order and a worse one", answer(vec![sell(), flour()], vec![], false), Standing::Read, false),
++        ("an order from a search cut short", answer(vec![sell()], vec![cut], true), Standing::Read, true),
++        ("an order with an unknown word beside it", answer(vec![sell()], vec![unknown], false), Standing::Read, true),
++        ("an order with a conversion gap beside it", answer(vec![sell()], vec![conversion], false), Standing::Read, true),
++        ("an order beside a turn that is no turn", answer(vec![broken(), sell()], vec![], false), Standing::Read, true),
++    ];
++    assert!(table.len() >= 16, "the table has all its rows");
++    let mut refused = 0;
++    for (name, read, standing, protects) in &table {
++        assert_eq!(read.standing(), *standing, "{name}");
++        assert_eq!(graph::standing(read), *standing, "{name}: the chart's name for the same rule");
++        assert_eq!(ListenerReading { turns: read.clone(), ..ListenerReading::default() }.standing(), *standing, "{name}");
++        assert_eq!(read.protects_deeds(), *protects, "{name}");
++        // no standing but a lone complete order ever lets a deed through, and a refusal or a pass never does
++        if *standing != Standing::Read {
++            assert!(read.protects_deeds(), "{name}: no deed without a reading");
++            assert!(read.only().is_none(), "{name}");
++            refused += usize::from(*standing == Standing::Refused);
++        }
++    }
++    assert_eq!(refused, 5, "five of the rows are refusals");
++    assert_eq!(table.iter().filter(|row| !row.1.protects_deeds()).count(), 2, "only two rows allow a deed to be checked");
++}
++
++/// The text the turn was read from is the text it is checked against: a turn read from a longer line is no reading of the
++/// shorter line that was heard.
++#[test]
++fn a_turn_read_from_a_longer_line_is_dropped_for_the_clipped_line_that_was_heard() {
++    let full = "Sell me flour, please.";
++    let heard = &full[..full.find(',').unwrap()];
++    let read = answer(vec![turn_of(offer(), 0..full.len(), 90)], vec![], false);
++    assert_eq!(read.standing(), Standing::Read);
++    assert_eq!(read.clone().checked(full), read, "a reading of this very text stays as it was");
++    let clipped = read.checked(heard);
++    assert!(clipped.turns.is_empty() && clipped.truncated && !clipped.declined, "{clipped:?}");
++    assert_eq!(clipped.standing(), Standing::Refused);
++    assert!(clipped.protects_deeds() && clipped.only().is_none());
++}
++
++/// Every span of a turn lies on byte boundaries of the heard text, not only the span of its moves. Each case has its valid
++/// control, so that the failure is the boundary and nothing else.
++#[test]
++fn a_slot_and_a_part_not_understood_must_lie_on_characters_of_the_heard_text() {
++    let text = "Do you sell \u{17c}\u{f3}\u{142}\u{107}?";
++    let at = text.find('\u{17c}').expect("the accented word");
++    let (inside, end) = (at + 1, text.len() - 1);
++    assert!(!text.is_char_boundary(inside) && text.is_char_boundary(at) && text.is_char_boundary(end));
++    let slot = |source: std::ops::Range<usize>| Slot { event: NodeId(0), role: Role::Theme, open: Open::Indefinite, source };
++    let with = |slot: Slot| Turn { moves: vec![Move { slots: vec![slot], ..turn_of(offer(), 0..text.len(), 80).moves.remove(0) }], links: Vec::new(), confidence: 80 };
++    assert_eq!(with(slot(at..end)).validate_in(text), Ok(()), "control");
++    assert_eq!(with(slot(inside..end)).validate_in(text), Err("slot source"), "the start is inside a letter");
++    assert_eq!(with(slot(at..end - 1)).validate_in(text), Err("slot source"), "the end is inside a letter");
++    let part = |start: usize, len: usize| {
++        let mut turn = turn_of(offer(), 0..text.len(), 80);
++        turn.moves[0].meaning.nodes[2] = Node::Nx { start: start as u16, len: len as u16 };
++        turn
++    };
++    assert_eq!(part(at, 2).validate_in(text), Ok(()), "control: the first letter is two bytes");
++    assert_eq!(part(inside, 2).validate_in(text), Err("part not understood"));
++    assert_eq!(part(at, 1).validate_in(text), Err("part not understood"));
++    // the same turns, through `checked`, are refused for the text and never mended
++    for turn in [with(slot(inside..end)), part(inside, 2)] {
++        let read = answer(vec![turn], vec![], false).checked(text);
++        assert_eq!((read.standing(), read.truncated, read.turns.len()), (Standing::Refused, true, 0));
++    }
++}
++
++// ---- the English analysis behind a port that answers a conversion gap (cards F052, F133) ----
++
++const LINE: &str = "Do you have bread?";
++
++/// What the scripted adapter answers for `LINE`.
++#[derive(Clone, Copy, Debug)]
++enum Answer {
++    /// A reading it cannot state as a meaning without a loss, and nothing else.
++    ConversionOnly,
++    /// The same, and an unknown word beside it.
++    ConversionAndUnknown,
++}
++
++/// An adapter that answers as scripted, may keep an English analysis beside the answer, and counts its reads.
++struct Scripted {
++    answer: Answer,
++    attach: bool,
++    reads: Cell<usize>,
++}
++
++impl LanguagePort for Scripted {
++    fn read(&self, _: &str, _: &Context) -> Readings {
++        Readings::default()
++    }
++
++    fn word(&self, _: &Message, _: &Context, _: Manner) -> Option<Wording> {
++        None
++    }
++
++    fn read_turn(&self, _: &str, _: &Context) -> TurnReadings {
++        self.reads.set(self.reads.get() + 1);
++        let mut gaps = vec![Gap::Conversion(0..LINE.len())];
++        if matches!(self.answer, Answer::ConversionAndUnknown) {
++            gaps.push(Gap::Unknown(12..17));
++        }
++        answer(Vec::new(), gaps, false)
++    }
++
++    fn read_for_listener(&self, text: &str, context: &Context, _: &super::ListenerView<'_>) -> ListenerReading {
++        let attached = if self.attach { compat::attach(Engine.analyze(text, &LanguageContext::everything())) } else { Default::default() };
++        ListenerReading { turns: self.read_turn(text, context), hints: Default::default(), attached }.checked(text)
++    }
++}
++
++/// Old behaviour (before 15370dc7): a conversion gap alone refused the line, so the attached reading was stripped to
++/// hints and the town asked "Say that again?" for lines the older reader understands ("See you later!").
++#[test]
++fn a_conversion_gap_alone_keeps_the_attached_english_reading_and_asks_the_port_once() {
++    let everything = LanguageContext::everything();
++    let fresh = Engine.analyze(LINE, &everything);
++    assert!(!fresh.readings.is_empty(), "English has a reading of the line to keep");
++    let facts = ListenerFacts::default();
++    for attach in [true, false] {
++        let port = Scripted { answer: Answer::ConversionOnly, attach, reads: Cell::new(0) };
++        let reading = port.read_for_listener(LINE, &Context::default(), &facts.view());
++        assert_eq!(reading.standing(), Standing::PassedOn, "attach={attach}");
++        assert!(!compat::refused(&reading), "attach={attach}");
++        assert!(reading.turns.protects_deeds() && reading.turns.only().is_none(), "attach={attach}: no turn, no deed");
++        let given = compat::analysis_for(&reading, LINE, &everything);
++        // kept as it is when the adapter kept it, made once by the consumer when it did not: never the port again
++        assert_eq!(given, fresh, "attach={attach}");
++        assert_eq!(port.reads.get(), 1, "attach={attach}: one primary read, no fallback read of the port");
++    }
++}
++
++#[test]
++fn a_conversion_gap_beside_another_gap_is_a_refusal_that_leaves_only_what_is_unclear() {
++    let everything = LanguageContext::everything();
++    let mut kept = Engine.analyze(LINE, &everything);
++    assert!(!kept.readings.is_empty());
++    kept.unknown = vec![(12, 17)];
++    let facts = ListenerFacts::default();
++    let port = Scripted { answer: Answer::ConversionAndUnknown, attach: false, reads: Cell::new(0) };
++    let bare = port.read_for_listener(LINE, &Context::default(), &facts.view());
++    assert_eq!(bare.standing(), Standing::Refused);
++    // a refusal with nothing attached is the empty analysis, and English is not asked in its place
++    assert_eq!(compat::analysis_for(&bare, LINE, &everything), Analysis::default());
++    let with = ListenerReading { attached: compat::attach(kept.clone()), hints: compat::hints_of(&kept), ..bare };
++    let given = compat::analysis_for(&with, LINE, &everything);
++    assert!(given.readings.is_empty() && given.sentences.is_empty() && given.alternatives.is_empty(), "{given:?}");
++    assert_eq!(given.unknown, vec![(12, 17)]);
++    assert_eq!(port.reads.get(), 1);
++}
+diff --git a/crates/lingua/src/english/compat_tests.rs b/crates/lingua/src/english/compat_tests.rs
+new file mode 100644
+index 00000000..9a74507c
+--- /dev/null
++++ b/crates/lingua/src/english/compat_tests.rs
+@@ -0,0 +1,169 @@
++//! `compat::analysis_for` on what the English adapter really answers (cards F052, F067, F103; R5.1 S1.2).
++//!
++//! The law under test, for every line and every listener: the standing of the reading decides first. Refused: only what
++//! is unclear stays (no reading, sentence, alternative or sequence that could authorize a deed); anything else: the
++//! analysis the adapter kept, exactly. The adapter is asked once for each line and nothing here asks it again (the
++//! signature of `analysis_for` holds no port). The four classes of input of the S1 to S2 matrix are read here:
++//! "See you later!", a true unknown, a clipped actionable order and a refused line with an analysis attached.
++
++use super::port::English;
++use super::{compat, graph, listener_facts, repair, Act, Analysis, Engine, LanguageContext, LanguageEngine, Repair};
++use crate::mcl::Context;
++use crate::plan::{LanguagePort, ListenerReading, Standing};
++
++fn read(line: &str, cx: &LanguageContext) -> ListenerReading {
++    English::without_settings().read_for_listener(line, &Context::default(), &listener_facts(cx).view())
++}
++
++fn knows_nothing() -> LanguageContext {
++    let mut cx = LanguageContext::everything();
++    cx.knows.clear();
++    cx
++}
++
++/// What `analysis_for` gives for an English reading, checked against the standing, and the analysis it was made from.
++fn law(reading: &ListenerReading, line: &str, cx: &LanguageContext) -> (Standing, Analysis, Analysis) {
++    let kept = compat::analysis_in(reading).expect("the English adapter keeps its analysis beside every reading").clone();
++    let given = compat::analysis_for(reading, line, cx);
++    let standing = reading.standing();
++    assert_eq!(compat::refused(reading), standing == Standing::Refused, "{line}");
++    assert_eq!(reading.hints, compat::hints_of(&kept), "{line}: the hints are the unclear things of the kept analysis");
++    if standing == Standing::Refused {
++        assert!(given.readings.is_empty() && given.sentences.is_empty() && given.alternatives.is_empty(), "{line}: {given:?}");
++        assert!(given.seq == Analysis::default().seq && given.marks.is_empty(), "{line}");
++        assert_eq!(compat::hints_of(&given), reading.hints, "{line}: what is unclear stays for the repair question");
++        assert_eq!((given.unsupported, given.ambiguous_ref), (kept.unsupported, kept.ambiguous_ref), "{line}");
++        assert!(reading.turns.protects_deeds(), "{line}: a refusal authorizes no deed");
++    } else {
++        assert_eq!(given, kept, "{line}: read or passed on, the adapter's own analysis and no other");
++    }
++    (standing, given, kept)
++}
++
++/// A line of `n` content words that begins with an order: "Sell me two loaves of bread please bread bread ...".
++fn order_of(n: usize) -> String {
++    let head = ["Sell", "me", "two", "loaves", "of", "bread", "please"];
++    let words: Vec<&str> = head.iter().copied().chain(std::iter::repeat("bread")).take(n).collect();
++    format!("{}.", words.join(" "))
++}
++
++/// Before 15370dc7 the line was refused whenever the adapter held a reading it could not state as a meaning, so the
++/// older reading was stripped and the listener asked "Say that again?" for a plain farewell.
++#[test]
++fn see_you_later_keeps_the_farewell_of_the_older_reading_whether_the_adapter_read_or_passed_it_on() {
++    let everything = LanguageContext::everything();
++    let line = "See you later!";
++    let reading = read(line, &everything);
++    let (standing, given, _) = law(&reading, line, &everything);
++    assert_ne!(standing, Standing::Refused, "a conversion gap alone is no refusal: {:?}", reading.turns);
++    assert!(given.readings.iter().any(|r| r.utt.act == Act::Farewell), "the kept analysis still holds the farewell: {given:?}");
++    // no deed may follow from a farewell, whatever the standing
++    assert!(reading.turns.protects_deeds());
++}
++
++#[test]
++fn a_true_unknown_word_is_asked_about_from_the_hints_and_is_never_read_as_the_line_it_resembles() {
++    let line = "Do you have zorbleberries?";
++    let everything = LanguageContext::everything();
++    let reading = read(line, &everything);
++    let (standing, given, kept) = law(&reading, line, &everything);
++    assert!(!reading.hints.unknown.is_empty() || !reading.hints.class_only.is_empty(), "{reading:?}");
++    assert!(!kept.unknown.is_empty() || !kept.class_only.is_empty());
++    if standing == Standing::Refused {
++        // only the hints are left, and they are enough to ask about the word
++        assert!(matches!(repair(&given, &[]), Some(Repair::UnknownWord(_) | Repair::ClassWord(_))), "{given:?}");
++    }
++    // two listeners, in either order, each get the answer made from itself alone
++    let ignorant = knows_nothing();
++    let (first, second) = (read(line, &ignorant), read(line, &everything));
++    let (again, last) = (read(line, &everything), read(line, &ignorant));
++    assert_eq!((&first, &second), (&last, &again));
++    law(&first, line, &ignorant);
++    // and the vocabulary of a listener matters to what is unclear
++    let bread = "Do you have bread?";
++    assert_ne!(read(bread, &ignorant).hints, read(bread, &everything).hints);
++}
++
++#[test]
++fn a_clipped_actionable_order_is_refused_whole_with_its_unsupported_span_and_no_deed() {
++    let everything = LanguageContext::everything();
++    // 24 content words are within the limit, 25 are over it, at the same entry
++    let (within, over) = (order_of(24), order_of(25));
++    assert_eq!(graph::over_limit(&within), None, "{within}");
++    let span = graph::over_limit(&over).expect("twenty-five content words");
++    let reading = read(&over, &everything);
++    let (standing, given, _) = law(&reading, &over, &everything);
++    assert_eq!(standing, Standing::Refused);
++    assert!(reading.turns.turns.is_empty() && reading.turns.truncated && reading.turns.only().is_none());
++    assert_eq!(given.unsupported, Some(span), "the words past the limit are the unsupported span");
++    assert!(over[span.0..].starts_with("bread"), "{over}");
++    // the same order said within the limit is another answer altogether, and obeys the same law
++    law(&read(&within, &everything), &within, &everything);
++    // the analysis of the line, read alone, refuses the same line
++    let alone = Engine.analyze(&over, &everything);
++    assert!(alone.readings.is_empty() && alone.unsupported == Some(span));
++}
++
++#[test]
++fn a_refusal_that_has_an_analysis_attached_leaves_hints_and_nothing_to_authorize() {
++    let everything = LanguageContext::everything();
++    for listener in [&everything, &knows_nothing()] {
++        let over = order_of(25);
++        let reading = read(&over, listener);
++        assert_eq!(reading.standing(), Standing::Refused);
++        assert!(!reading.attached.is_empty(), "the adapter attached its analysis to its refusal");
++        let (_, given, _) = law(&reading, &over, listener);
++        assert!(given.readings.is_empty() && given.sentences.is_empty() && given.alternatives.is_empty());
++        // asking again for the same refused line gives the same answer
++        assert_eq!(compat::analysis_for(&reading, &over, listener), given);
++    }
++}
++
++/// The compat path and the adapter read the same line under the same listener: the analysis the adapter keeps is the
++/// analysis of the context as English reads it, with a list of words put in order and without doubles. The first
++/// difference between the two paths is that repair, which `analysis_of` on the raw context does not make.
++#[test]
++fn the_kept_analysis_is_the_analysis_of_the_context_as_english_reads_it() {
++    let line = "Do you have bread?";
++    let mut unordered = LanguageContext::everything();
++    unordered.knows.reverse();
++    let mut ordered = unordered.clone();
++    ordered.knows.sort();
++    ordered.knows.dedup();
++    assert_ne!(unordered.knows, ordered.knows, "the list is out of order");
++    let reading = read(line, &unordered);
++    assert_eq!(compat::analysis_in(&reading), Some(&compat::analysis_of(line, &ordered)));
++    // a listener whose lists are in order reads the same by either path
++    let plain = read(line, &ordered);
++    assert_eq!(compat::analysis_in(&plain), Some(&compat::analysis_of(line, &ordered)));
++}
++
++/// A line over the limit is refused whole at every public entry that reads a line, with the same span, so that no entry
++/// gives a reading of a valid prefix (O08.10). A line within the limit is not named "limit" by any of them.
++#[test]
++fn twenty_five_words_are_refused_whole_at_every_public_entry_and_twenty_four_are_not_over_the_limit() {
++    use crate::plan::Gap;
++    let cx = LanguageContext::everything();
++    let (context, adapter) = (Context::default(), English::without_settings());
++    let over = order_of(25);
++    let span = graph::over_limit(&over).expect("twenty-five content words");
++    assert_eq!(Engine.analyze(&over, &cx).unsupported, Some(span));
++    assert_eq!(super::read::analyze(&over, &cx).readings.len(), 0);
++    assert_eq!(super::read::reader_of(&over, &cx), "limit");
++    assert_eq!(graph::read(&over, &cx), None);
++    let recall = format!("Did I ask this morning about {}", over.to_lowercase());
++    assert!(super::read::implicit_recall(&recall, &cx).is_none_or(|a| a.readings.is_empty()), "{recall}");
++    for readings in [adapter.read(&over, &context), adapter.read_direct(&over, &context)] {
++        assert!(readings.candidates.is_empty(), "{readings:?}");
++        assert!(readings.gaps.contains(&Gap::Unsupported(span.0..span.1)), "{readings:?}");
++    }
++    let turns = adapter.read_turn(&over, &context);
++    assert!(turns.turns.is_empty() && turns.truncated && turns.gaps.contains(&Gap::Unsupported(span.0..span.1)), "{turns:?}");
++    assert_eq!(turns.standing(), Standing::Refused);
++    // the same line one word shorter is no input overflow at any of them
++    for fits in [23, 24] {
++        let line = order_of(fits);
++        assert_eq!(graph::over_limit(&line), None);
++        assert_ne!(super::read::reader_of(&line, &cx), "limit", "{line}");
++    }
++}

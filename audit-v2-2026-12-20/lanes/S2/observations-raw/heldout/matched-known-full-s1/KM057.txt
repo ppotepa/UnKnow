@@ -1,0 +1,59 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse How long does it take to walk to the inn?
+  (info) How: WH NAME
+  (info) long: ADJ
+  (info) does: DO V
+  (info) it: PRON
+  (info) take: V
+  (info) to: PREP
+  (info) walk: V
+  (info) to: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: walk-to Route { query: Duration, destination: Some(Inn) } destination=8..10 place=9..10
+> How long does it take to walk to the inn?
+Wina: It's only a few steps.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: How long does it take to walk to the inn?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Inn given | n3 En asked
+  choice: construction, Route { destination: Inn, query: Duration }, graph walk-to, anchor None, attention 44, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: walk-to
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: It's only a few steps.
+  input_fingerprint: c2cd5acba168f170
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Inn
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: walk-to
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Inn given | n3 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Inn, query: Duration }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: It's only a few steps.

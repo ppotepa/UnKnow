@@ -1,0 +1,52 @@
+> /seed 3
+> /profile dev-talk
+> /time 10:00
+> /cast keeper
+> The bread was stolen.
+Rivin: I see.
+> /why
+  read: Assert, confidence 70
+  heard_text: The bread was stolen.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 2318d2c2b42654ac
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse The bread was stolen.
+  (info) The: DET
+  (info) bread: N N
+  (info) was: COP
+  (info) stolen: V
+  (info) .: END
+  (info) construction: passive-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown

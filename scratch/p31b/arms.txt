@@ -1,0 +1,164 @@
+./act.rs|set_out|Goal|2|-|    fn set_out(&mut self, who: PersonId, goal: Goal, plan: &Plan, cx: &mut Ctx) {
+./acts/mod.rs|steps|Row|17|-|fn steps(cx: &Ctx, a: PersonId, b: PersonId) -> u32 {
+./acts/mod.rs|of|Act|17|CATCHALL|    pub fn of(m: &Message) -> Option<Row> {
+./acts/mod.rs|reply|Row|15|CATCHALL|pub fn reply(heard: &Message, st: &Stance, register: Register) -> Option<Line> {
+./acts/mod.rs|reply|Holds|11|CATCHALL|pub fn reply(heard: &Message, st: &Stance, register: Register) -> Option<Line> {
+./admit.rs|start|Row|23|-|pub fn start(row: Row, t: &Topic, register: Register) -> Line {
+./admit.rs|world_stock|At|2|CATCHALL|pub fn world_stock(things: &Things, kind: Kind, holder: Holder) -> i32 {
+./answer.rs|manner|Operation|1|CATCHALL|    pub fn manner(&self) -> Option<Manner> {
+./answers/caring.rs|making_now|Task|3|CATCHALL|fn making_now(a: &Ask) -> Option<Reply> {
+./answers/caring.rs|made_today|Product|2|CATCHALL|fn made_today(a: &Ask) -> Option<Reply> {
+./answers/common.rs|being_built|Progress|1|CATCHALL|fn being_built(a: &Ask) -> Option<Reply> {
+./answers/common.rs|my_part|Mine|2|CATCHALL|fn my_part(a: &Ask, job: Option<&Job>) -> Say {
+./answers/holdings.rs|own|At|3|CATCHALL|pub(crate) fn own(me: PersonId, g: &Ground, _now: GameTime) -> Vec<Hold> {
+./answers/movement.rs|next|Goal|2|CATCHALL|pub(crate) fn next(me: PersonId, g: &Ground, now: GameTime) -> Option<(PlaceId, GameTime)> {
+./answers/news.rs|want|Act|7|CATCHALL|pub fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/news.rs|tell|Want|4|-|pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
+./answers/own.rs|want|Act|20|CATCHALL|fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/own.rs|doing|Activity|5|CATCHALL|fn doing(a: &Ask) -> Option<SpeechPlan> {
+./answers/own.rs|liking_concept|Liking|6|-|fn liking_concept(l: Liking) -> Concept {
+./answers/own.rs|relatives|Household|3|-|fn relatives(a: &Ask, q: Household) -> Option<Vec<Relative>> {
+./answers/own.rs|household|Household|3|-|pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
+./answers/own.rs|reply|Want|16|-|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+./answers/people.rs|want|Act|7|CATCHALL|fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/people.rs|reply_with|Want|8|-|pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechPlan>>) -> Option<Spe
+./answers/place.rs|target|Act|4|CATCHALL|fn target(act: Act, c: &Content) -> Option<Target> {
+./answers/presence.rs|busy|Goal|2|CATCHALL|pub fn busy(me: PersonId, g: &Ground, now: GameTime) -> Busy {
+./answers/reach.rs|allowed_take|At|5|-|fn allowed_take(me: PersonId, id: ThingId, g: &Ground, me_stand: Stand) -> Answer {
+./answers/requests.rs|causes|Req|5|-|pub fn causes(req: Req) -> &'static [Cause] {
+./answers/requests.rs|because|Cause|7|CATCHALL|pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
+./answers/site.rs|reply|Req|10|CATCHALL|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>)> {
+./answers/talk.rs|want|Act|7|CATCHALL|pub fn want(act: Act, c: Option<&Content>) -> Option<Meta> {
+./answers/tasks.rs|record|Event|5|CATCHALL|fn record(log: &[(u32, Event)], task: u32, who: PersonId) -> Record {
+./answers/tasks.rs|known|Decree|2|CATCHALL|pub(crate) fn known(me: PersonId, chain: &Chain, _now: GameTime) -> Vec<Task> {
+./answers/tasks.rs|recipient|Receiver|2|-|fn recipient(t: &LeaderTask) -> Option<PersonId> {
+./answers/tasks.rs|orders|Decree|1|CATCHALL|pub(crate) fn orders(me: PersonId, chain: &Chain) -> Vec<Order> {
+./answers/time.rs|season_word|Season|4|-|fn season_word(s: Season) -> &'static str {
+./answers/time.rs|target|Act|4|CATCHALL|fn target(act: Act, c: &Content) -> Option<Target> {
+./answers/time.rs|weather_quality|Weather|7|-|fn weather_quality(w: Weather, season: Season) -> Quality {
+./answers/ways.rs|for_asker|What|2|CATCHALL|fn for_asker(a: &Ask, goods: C, search: &methods::Search) -> Option<Reply> {
+./answers/ways.rs|for_me|What|1|CATCHALL|fn for_me(a: &Ask, goods: C, search: &methods::Search) -> Option<Reply> {
+./board.rs|public_hours|PlaceKind|4|CATCHALL|pub fn public_hours(world: &World, soc: &Society, place: PlaceId) -> Option<(u8, u8)> {
+./board.rs|note_day|Happening|2|CATCHALL|    pub(crate) fn note_day(&mut self, sim: &Sim, h: Happening) {
+./chain.rs|measure_of|Kind|1|CATCHALL|pub fn measure_of(k: Kind) -> Measure {
+./chain.rs|day|Decree|2|CATCHALL|    pub fn day(&mut self, world: &World, life: &mut Life, soc: &mut Society, board: &mut Board, day:
+./chain.rs|run_errands|TaskState|1|CATCHALL|    fn run_errands(&mut self, world: &World, life: &mut Life, day: u32) {
+./commitment.rs|settle|Resolution|4|CATCHALL|    pub fn settle(
+./commitment.rs|settle|Fate|3|-|    pub fn settle(
+./commitment.rs|hash_into|Fate|3|-|    pub fn hash_into(&self, h: &mut Hash64) {
+./concepts.rs|mcl_of_item|Item|10|-|pub fn mcl_of_item(item: Item) -> mcl::Concept {
+./concepts.rs|mcl_of_place_kind|PlaceKind|8|-|pub fn mcl_of_place_kind(pk: PlaceKind) -> mcl::Concept {
+./concepts.rs|eng_of_place_kind|PlaceKind|8|-|pub fn eng_of_place_kind(pk: PlaceKind) -> EngConcept {
+./concepts.rs|mcl_of_kin|Kin|4|-|pub fn mcl_of_kin(k: Kin) -> mcl::Concept {
+./concepts.rs|mcl_of_liking|Liking|6|-|pub fn mcl_of_liking(l: Liking) -> mcl::Concept {
+./context.rs|motive_code|Motive|5|-|pub fn motive_code(m: Motive) -> u8 {
+./context.rs|kind_name|Kind|22|-|fn kind_name(k: Kind) -> &'static str {
+./context.rs|build_with|PlaceKind|8|CATCHALL|fn build_with(i: &Input) -> (Context, u64) {
+./culture.rs|feed_chat|Act|4|CATCHALL|    pub fn feed_chat(&mut self, spoken: &[Spoken], before: Counters, after: Counters, day: u32, fami
+./culture.rs|feed_projects|Event|5|CATCHALL|    pub fn feed_projects(&mut self, events: &[Event], projects: &Projects, day: u32) {
+./culture.rs|feed_report|What|8|CATCHALL|    pub fn feed_report(&mut self, what: &What, day: u32) {
+./deceit.rs|lie|How|3|-|pub fn lie(me: PersonId, asker: PersonId, now: GameTime, g: &Ground, og: &Og, kind: Kind, concept: C
+./drive.rs|step|Season|4|-|    pub fn step(&mut self, sim: &Sim) {
+./episodes.rs|word|Act|2|CATCHALL|    pub fn word(&mut self, t: Turn) -> (String, PendingAnswer) {
+./fixtures.rs|root_place|At|1|CATCHALL|fn root_place(living: &Living, id: world::things::ThingId) -> Option<PlaceId> {
+./handle.rs|at_lot|At|2|CATCHALL|pub fn at_lot(things: &Things, who: PersonId, id: ThingId) -> Stand {
+./handle.rs|root_seen|At|3|CATCHALL|fn root_seen(s: &Stand, others: &[Stand], at: At) -> bool {
+./handle.rs|reachable|At|3|CATCHALL|pub fn reachable(things: &Things, s: &Stand, id: ThingId) -> bool {
+./handle.rs|allow_take|Owner|3|-|fn allow_take(things: &Things, s: &Stand, id: ThingId) -> bool {
+./handle.rs|why|Reason|8|-|fn why(r: Reason) -> Why {
+./handle.rs|near_dest|At|2|CATCHALL|fn near_dest(s: &Stand, at: At) -> bool {
+./handle.rs|act|Deed|6|CATCHALL|pub fn act(world: &World, things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result<Done
+./handle.rs|act|Owner|2|CATCHALL|pub fn act(world: &World, things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result<Done
+./handle.rs|act|At|3|CATCHALL|pub fn act(world: &World, things: &mut Things, s: &Stand, others: &[Stand], d: &Deed) -> Result<Done
+./happen.rs|happening_inner|Happening|3|CATCHALL|    fn happening_inner(&mut self, t: &Timed, event: Option<EventId>, cx: &mut Ctx) -> Step {
+./hunt.rs|strike_once|Blow|6|-|    fn strike_once(&mut self, k: usize, place: kernel::PlaceId, cx: &mut Ctx) {
+./intent.rs|serves|Kind|8|-|    fn serves(self) -> [u32; 5] {
+./item_words.rs|name|Item|10|-|    fn name(self) -> &'static str {
+./item_words.rs|use_word|Item|6|-|    fn use_word(self) -> &'static str {
+./leader.rs|deed_word|Deed|5|-|fn deed_word(d: Deed) -> &'static str {
+./leader.rs|step|Act|2|-|    pub fn step(&mut self, board: &mut Board, day: u32, purse: u32) -> Vec<Act> {
+./ledger.rs|info|Recipe|4|-|    pub fn info(self) -> RecipeInfo {
+./ledger.rs|account_of|Owner|3|-|fn account_of(o: Owner) -> Account {
+./ledger.rs|usable|Owner|2|CATCHALL|fn usable(things: &Things, id: ThingId, by: PersonId, at: At) -> bool {
+./ledger.rs|usable|At|5|CATCHALL|fn usable(things: &Things, id: ThingId, by: PersonId, at: At) -> bool {
+./ledger.rs|no_of|Reason|6|-|fn no_of(r: Reason) -> No {
+./ledger.rs|put_owner|Owner|3|-|fn put_owner(w: Owner, o: &mut Vec<u8>) {
+./lib.rs|hash|Goal|2|-|    pub fn hash(&self) -> u64 {
+./living.rs|name|Without|4|-|    pub fn name(self) -> &'static str {
+./living.rs|kinds|Without|4|-|    fn kinds(self) -> &'static [Kind] {
+./living.rs|furnish|PlaceKind|5|CATCHALL|    fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
+./living.rs|trace|Kind|4|CATCHALL|    pub fn trace(&self, world: &World) -> String {
+./living.rs|trace|At|5|CATCHALL|    pub fn trace(&self, world: &World) -> String {
+./living.rs|closed_around|At|1|CATCHALL|    fn closed_around(&self, id: ThingId) -> Option<Vec<ThingId>> {
+./living.rs|eat_own|Owner|3|CATCHALL|    fn eat_own(&mut self, world: &World, p: &world::Person) -> Option<bool> {
+./living.rs|eat_own|At|2|CATCHALL|    fn eat_own(&mut self, world: &World, p: &world::Person) -> Option<bool> {
+./living.rs|find_root|At|1|CATCHALL|    fn find_root(&self, id: ThingId) -> PlaceId {
+./living.rs|seeding_furnishes_every_tavern_and_reconciles|Owner|1|-|    fn seeding_furnishes_every_tavern_and_reconciles() {
+./living.rs|every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things|Kind|4|CATCHALL|    fn every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things() {
+./memory.rs|note|Kind|3|CATCHALL|    pub fn note(&mut self, who: PersonId, mut m: Mem) {
+./methods/after.rs|after|What|4|-|pub(crate) fn after(step: &Step, from: &Assumed) -> Assumed {
+./methods/how.rs|runs_for_me|Recipe|1|CATCHALL|    fn runs_for_me(&self, recipe: Recipe) -> bool {
+./minds.rs|candidate_key|Motive|6|CATCHALL|fn candidate_key(c: &crate::motive::Candidate) -> u64 {
+./minds.rs|open_predictions_for|CandKind|2|CATCHALL|    pub(crate) fn open_predictions_for(&mut self, who: PersonId, c: &crate::motive::Candidate, now: 
+./motive.rs|word|Motive|6|-|    pub fn word(self) -> &'static str {
+./motive.rs|label|Motive|1|-|    pub fn label(self) -> String {
+./motive.rs|slot|Motive|6|-|    fn slot(self) -> u8 {
+./motive.rs|cooldown|Motive|6|-|    fn cooldown(self) -> u64 {
+./motive.rs|score|CandKind|2|CATCHALL|pub fn score(c: &Candidate, s: &ScoreState) -> Fx {
+./motive.rs|of|CandKind|9|CATCHALL|    pub fn of(c: &Candidate) -> Option<Class> {
+./motive.rs|tag|Motive|1|CATCHALL|pub(crate) fn tag(c: &Candidate) -> u8 {
+./motive.rs|tag|CandKind|8|CATCHALL|pub(crate) fn tag(c: &Candidate) -> u8 {
+./motive.rs|place_concept|PlaceKind|5|CATCHALL|fn place_concept(kind: PlaceKind) -> Option<Concept> {
+./motive.rs|note_heard|Act|2|CATCHALL|    pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, to: Option<PersonId>,
+./motive.rs|content_key|CandKind|2|CATCHALL|    fn content_key(who: PersonId, c: &Candidate) -> Option<(u32, u32, String)> {
+./motive.rs|said|Motive|2|CATCHALL|    fn said(&mut self, who: PersonId, c: &Candidate, lacking: u32, now: GameTime) {
+./motive.rs|features|Motive|2|CATCHALL|    fn features(&self, snap: &Snapshot, me: &Stand, stands: &[Stand], c: &Candidate, st: &ScoreState
+./motive.rs|features|CandKind|4|CATCHALL|    fn features(&self, snap: &Snapshot, me: &Stand, stands: &[Stand], c: &Candidate, st: &ScoreState
+./motive.rs|facts_for|Motive|6|CATCHALL|    fn facts_for(&mut self, p: &crate::scheduler::Pending, stands: &[Stand], cx: &mut Ctx) -> Facts 
+./motive.rs|murmur_candidates|Ending|3|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], working: bo
+./motive.rs|volunteer_candidates|Act|2|CATCHALL|    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(Candidate))
+./motive.rs|cared_topic|Act|2|CATCHALL|    pub(crate) fn cared_topic(&self, who: PersonId, from: PersonId, text: &str, cx: &Ctx) -> Option<
+./motive.rs|flour_fixture_follow_through|Ending|1|CATCHALL|    fn flour_fixture_follow_through() {
+./orders.rs|word|Reason|3|-|    pub fn word(self) -> &'static str {
+./orders.rs|order_message|Kind|2|-|pub fn order_message(deed: Deed, kind: Option<Kind>) -> Message {
+./orders.rs|order_message|Deed|5|-|pub fn order_message(deed: Deed, kind: Option<Kind>) -> Message {
+./orders.rs|ability|Deed|5|CATCHALL|pub fn ability(p: &Person, deed: Deed) -> Option<Reason> {
+./orders.rs|verb_of|Deed|5|-|fn verb_of(deed: Deed) -> Concept {
+./orders.rs|read|Act|4|CATCHALL|pub fn read(m: &Message) -> Reply {
+./picture.rs|food_days_x10|Kind|3|CATCHALL|pub fn food_days_x10(living: &Living, people: usize) -> u32 {
+./player_facts.rs|read|Act|5|CATCHALL|pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
+./player_facts.rs|heard_plan|Kind|5|-|pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
+./player_facts.rs|question_plan|Kind|4|CATCHALL|pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
+./project.rs|plan_road|Tile|2|CATCHALL|fn plan_road(terrain: &Terrain, from: Pos, to: Pos) -> Vec<Pos> {
+./project.rs|classify|Tile|3|CATCHALL|fn classify(terrain: &Terrain, t: Pos) -> Option<(Tool, Act)> {
+./project.rs|step|Act|2|-|fn step(world: &World, living: &mut Living, who: PersonId, t: Pos, day: u32) -> Result<(), Fail> {
+./project.rs|encode|Stall|4|-|    pub fn encode(&self, out: &mut Vec<u8>) {
+./project.rs|a_tool_is_lent_and_returned_with_ownership_unchanged|Event|1|CATCHALL|    fn a_tool_is_lent_and_returned_with_ownership_unchanged() {
+./reply.rs|concept_of|Kind|16|CATCHALL|pub fn concept_of(k: Kind) -> Option<Concept> {
+./reply.rs|item_of|Kind|1|CATCHALL|pub(crate) fn item_of(k: Kind) -> Option<Item> {
+./reply.rs|place_stock|Owner|3|-|fn place_stock(l: &crate::living::Living, world: &world::World, work: PlaceId, t: &world::things::Th
+./reply.rs|seller_of_stock|Owner|1|CATCHALL|pub fn seller_of_stock(l: &crate::living::Living, thing: ThingId, me: PersonId) -> PersonId {
+./reply.rs|in_stock|Owner|2|CATCHALL|pub(crate) fn in_stock(g: &Ground, me: PersonId, id: ThingId, qty: u16) -> bool {
+./reply.rs|trade_response|Act|9|CATCHALL|fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &Ground, tr: &Trade)
+./reply.rs|conversation|Kin|4|CATCHALL|fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTime, bias: 
+./reply.rs|respond_one|Act|44|CATCHALL|fn respond_one(
+./reply.rs|whose|Owner|2|CATCHALL|fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32) -> Opti
+./reply.rs|wares|Wares|4|-|fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &Ground, reg: Register, tr: &Trad
+./report.rs|claim|Cause|1|CATCHALL|    pub fn claim(&self) -> Option<&Claim> {
+./report.rs|claim|What|4|CATCHALL|    pub fn claim(&self) -> Option<&Claim> {
+./report.rs|whole|What|2|CATCHALL|    pub fn whole(&self) -> Option<&Claim> {
+./report.rs|spell|Act|14|CATCHALL|    pub fn spell(&self, n: &dyn Namer) -> String {
+./scheduler.rs|word|Reason|4|-|    pub fn word(self) -> &'static str {
+./speech.rs|route|Act|2|CATCHALL|    fn route(&mut self, u: Utter, now: GameTime, g: &Ground, may_answer: bool, mut minds: Option<&mu
+./speech.rs|engage|Act|3|CATCHALL|    fn engage(&mut self, me: PersonId, u: &Utter, now: GameTime, g: &Ground, analysis: Analysis, del
+./speech.rs|turn_lines|Kind|13|CATCHALL|    fn turn_lines(&mut self, now: GameTime, gm: &mut GroundMut) -> Vec<(Spoken, Vec<Delivery>)> {
+./speech.rs|apply|Deed|5|-|    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, gm: &mut GroundMut) -> bool {
+./speech.rs|trade_line|Act|4|CATCHALL|fn trade_line(p: &SpeechPlan) -> bool {
+./speech.rs|the_eight_lines_at_the_inn_get_grounded_answers|Act|1|-|    fn the_eight_lines_at_the_inn_get_grounded_answers() {
+./speech/interpret.rs|delivered|Act|1|CATCHALL|    pub(super) fn delivered(previous: Self, dialogue: Dialogue, plan: &SpeechPlan, lied: bool, loan:
+./speech/obligations.rs|interpret_one|Kin|4|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+./speech/obligations.rs|interpret_one|Sought|2|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+./treasury.rs|rule_text|RuleKind|2|-|fn rule_text(k: RuleKind) -> &'static str {
+./treasury.rs|day|Decree|7|-|    pub fn day(&mut self, lead: &mut Leadership, life: &mut Life, soc: &mut Society, board: &mut Boa
+./turns.rs|plan_of|Kind|7|-|pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
+./usage.rs|count|What|3|CATCHALL|    pub(crate) fn count(&mut self, what: &What) {

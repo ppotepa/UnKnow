@@ -1,0 +1,307 @@
+> /cast host
+> Do you have bread?
+Bedre: Er, I have eight loaves. Er, the bread costs 2 coins.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you have bread?
+  reader: turn
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice: construction, Ordinary, graph stock-available, anchor None, attention 80, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice_schema: 1
+  turn_graph: stock-available
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  worded_text: Er, I have eight loaves. Er, the bread costs 2 coins.
+  input_fingerprint: 992334f6f10e37ae
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x8 | 62:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 80
+  focus: Bread 2c
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: stock-available
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Cost)
+  stage.text: Er, I have eight loaves. Er, the bread costs 2 coins.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  limit: none
+> /parse Do you have bread?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  (info) turn: stock-available Goods { action: Available, item: Some(Bread), count: None } goods=3..4 item=3..4
+> Are you lying to me?
+Bedre: No. I meant what I said.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Are you lying to me?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:now a:ong | n1 En addressee | n2 En speaker | n3 Op And n4 n7 | n4 Ev Cost theme:n5 amount:n6 | n5 En D Bread given | n6 Nu 2c | n7 Ev Have agent:n8 theme:n9 | n8 En addressee | n9 En D Bread x8
+  choice: construction, Challenge { why: false, lied: Some(false), topic: Some(56044587866558873) }, graph challenge, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 81, gap None, prior question Some(7243346995519242629), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En unknown
+  choice_schema: 1
+  turn_graph: challenge
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Op And n4 n7 | n4 Ev Cost theme:n5 amount:n6 | n5 En D Bread given | n6 Nu 2c | n7 Ev Have agent:n8 theme:n9 | n8 En speaker | n9 En D Bread x8
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Op And n4 n7 | n4 Ev Cost theme:n5 amount:n6 | n5 En D Bread given | n6 Nu 2c | n7 Ev Have agent:n8 theme:n9 | n8 En speaker | n9 En D Bread x8
+  worded_text: No. I meant what I said.
+  input_fingerprint: a2f962dfe9c8605c
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 81
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: challenge
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:now a:ong | n1 En addressee | n2 En speaker | n3 Op And n4 n7 | n4 Ev Cost theme:n5 amount:n6 | n5 En D Bread given | n6 Nu 2c | n7 Ev Have agent:n8 theme:n9 | n8 En addressee | n9 En D Bread x8
+  stage.intention: none
+  stage.dialogue: Challenge { why: false, lied: Some(false), topic: Some(56044587866558873) }
+  stage.source: basis=held by=arm
+  stage.plan: Assert Some(Say)
+  stage.text: No. I meant what I said.
+  chosen_moves: none
+  limit: none
+> /parse Are you lying to me?
+  (info) Are: COP NAME
+  (info) you: PRON
+  (info) lying: V
+  (info) to: PREP
+  (info) me: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: challenge Challenge { why: false, past: false, aspect: Some(Ongoing) } claim=0..3 ongoing=0..1 recipient=3..5
+> Why do you lie?
+Bedre: I wasn't trying to mislead you.
+> /why
+  read: AskWh(Why), confidence 80
+  heard_text: Why do you lie?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n11 | n1 Ev Lie agent:n2 recipient:n3 topic:n4 t:now a:hab | n2 En addressee | n3 En speaker | n4 Op And n5 n8 | n5 Ev Cost theme:n6 amount:n7 | n6 En D Bread given | n7 Nu 2c | n8 Ev Have agent:n9 theme:n10 | n9 En addressee | n10 En D Bread x8 | n11 Ev Happen topic:n12 | n12 En asked
+  choice: construction, Challenge { why: true, lied: Some(false), topic: Some(56044587866558873) }, graph challenge, anchor Dispute, attention 78, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: challenge
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Op And n4 n7 | n4 Ev Cost theme:n5 amount:n6 | n5 En D Bread given | n6 Nu 2c | n7 Ev Have agent:n8 theme:n9 | n8 En speaker | n9 En D Bread x8
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Op And n4 n7 | n4 Ev Cost theme:n5 amount:n6 | n5 En D Bread given | n6 Nu 2c | n7 Ev Have agent:n8 theme:n9 | n8 En speaker | n9 En D Bread x8
+  worded_text: I wasn't trying to mislead you.
+  input_fingerprint: 195efc2972927e3e
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 78
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: challenge
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n11 | n1 Ev Lie agent:n2 recipient:n3 topic:n4 t:now a:hab | n2 En addressee | n3 En speaker | n4 Op And n5 n8 | n5 Ev Cost theme:n6 amount:n7 | n6 En D Bread given | n7 Nu 2c | n8 Ev Have agent:n9 theme:n10 | n9 En addressee | n10 En D Bread x8 | n11 Ev Happen topic:n12 | n12 En asked
+  stage.intention: none
+  stage.dialogue: Challenge { why: true, lied: Some(false), topic: Some(56044587866558873) }
+  stage.source: basis=held by=arm
+  stage.plan: Assert Some(Say)
+  stage.text: I wasn't trying to mislead you.
+  chosen_moves: none
+  limit: unsupported
+> /parse Why do you lie?
+  (info) Why: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) lie: V N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: challenge Challenge { why: true, past: false, aspect: Some(Habit) } reason=0..1 claim=1..4 habit=1..2
+> I mean that...
+Bedre: Go on. I'm listening.
+> /why
+  read: Clarify, confidence 80
+  heard_text: I mean that...
+  reader: legacy
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Rephrase, graph unfinished-repair, anchor Dispute, attention 54, gap None, prior question None, base mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+  choice_schema: 1
+  turn_graph: unfinished-repair
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Go on. I'm listening.
+  input_fingerprint: 6ee20ec19f961206
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 54
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: unfinished-repair
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Rephrase
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Go on. I'm listening.
+  chosen_moves: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+  limit: none
+> /parse I mean that...
+  (info) I: PRON
+  (info) mean: V ADJ
+  (info) that: PRON DET
+  (info) .: END
+  (info) .: END
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: unfinished-repair Rephrase 
+> How much is one loaf?
+Bedre: It costs 2 coins.
+> /why
+  read: AskWh(HowMuch), confidence 92
+  heard_text: How much is one loaf?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x1 | n2 En asked
+  choice: direct, Ordinary, graph -, anchor Dispute, attention 61, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x1 | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x1 | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+  worded_text: It costs 2 coins.
+  input_fingerprint: e43bf21473e3f06c
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En T12 | n2 Nu 2c
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 61
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x1 | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Cost)
+  stage.text: It costs 2 coins.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread x1 | n2 En asked
+  limit: none
+> /parse How much is one loaf?
+  (info) How: WH NAME
+  (info) much: QUANT
+  (info) is: COP
+  (info) one: NUM
+  (info) loaf: N
+  (info) ?: END
+  (info) construction: how-much-is
+  (info) verdict: correct
+  (info) message: none
+> No, thanks.
+Bedre: All right.
+> /why
+  read: Refuse, confidence 80
+  heard_text: No, thanks.
+  reader: legacy
+  chosen: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Payment(Withdraw), graph withdraw, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 43, gap None, prior question Some(10340500882771138717), base mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: withdraw
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: All right.
+  input_fingerprint: d47b356a9a25237a
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 43
+  focus: Do
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: withdraw
+  stage.message: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Payment(Withdraw)
+  stage.source: basis=world by=arm
+  stage.plan: Accept None
+  stage.text: All right.
+  chosen_moves: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown || mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse No, thanks.
+  (info) No: DET YES NAME
+  (info) thanks: V N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: withdraw Payment(Withdraw) refusal=0..2

@@ -1,0 +1,49 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse No, I meant I help Bran.
+  (info) No: DET YES NAME
+  (info) I: PRON
+  (info) meant: V V
+  (info) I: PRON
+  (info) help: N N V
+  (info) Bran: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> No, I meant I help Bran.
+Rivin: Do you mean charm?
+> /why
+  read: Assert, confidence 60
+  heard_text: No, I meant I help Bran.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D CharmSkill
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (6, 11), expected: ["COP", "DO", "HAVE", "MOD"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D CharmSkill
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D CharmSkill
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Do you mean charm?
+  input_fingerprint: f358620e8371ef39
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Do you mean charm?

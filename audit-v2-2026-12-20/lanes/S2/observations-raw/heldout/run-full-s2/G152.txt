@@ -1,0 +1,56 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Ada store the saw in the forest?
+  (info) Did: DO V NAME
+  (info) Ada: NAME
+  (info) store: N V
+  (info) the: DET
+  (info) saw: N V V
+  (info) in: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Forest given | names Ada
+> Did Ada store the saw in the forest?
+Cara: Well, I don't know.
+> /why
+  read: AskIf, confidence 70
+  heard_text: Did Ada store the saw in the forest?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Forest given | names Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Forest given | names Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Forest given | names Ada
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: Well, I don't know.
+  input_fingerprint: 77abab847efd6da7
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Store agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Saw given | n3 En D Forest given | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: Well, I don't know.

@@ -1,0 +1,10 @@
+grant meat
+inventory
+look
+whisper grey-haired "You can have the meat."
+wait reply secs=10
+state
+wait minutes=2
+inventory
+journal
+quit

@@ -1,0 +1,338 @@
+diff --git a/crates/app-headless/src/save.rs b/crates/app-headless/src/save.rs
+index f3159f8..663100f 100644
+--- a/crates/app-headless/src/save.rs
++++ b/crates/app-headless/src/save.rs
+@@ -37,6 +37,10 @@ use town::features::Organic;
+ use town::living::Without;
+ use town::speech::Volume;
+ 
++#[path = "save_parts.rs"] mod parts; // helpers in their own files so that this one does not grow
++#[path = "save_publish.rs"] mod publish;
++#[cfg(test)] #[path = "save_tests.rs"] mod guard_tests;
++
+ /// The first line of a save, which is also its format version.
+ pub const FORMAT: &str = "UKNOWN-SAVE-1";
+ /// The game second a run starts at: 06:00 of the first day.
+@@ -334,8 +338,9 @@ impl Session {
+             Some(stage) => stage.flow(&mut self.town, to),
+             None => {
+                 let now = self.town.sim.now().0;
+-                if to > now {
+-                    self.town.advance((to - now) as u32, &mut Tally::default()).expect("advance without a file");
++                // A jump longer than a u32 of seconds goes in pieces; a short one is one piece, as before.
++                for step in parts::time_chunks(to.saturating_sub(now)) {
++                    self.town.advance(step, &mut Tally::default()).expect("advance without a file");
+                 }
+             }
+         }
+@@ -500,7 +505,10 @@ impl Save {
+             if let Some(rest) = line.strip_prefix("in\t") {
+                 raw.push(rest);
+             } else if let Some((k, v)) = line.split_once('=') {
+-                kv.insert(k, v);
++                // The encoder writes each key once; a repeat would silently replace the earlier value.
++                if kv.insert(k, v).is_some() {
++                    return Err(format!("duplicate key {k:?}"));
++                }
+             } else {
+                 return Err(format!("unreadable line {line:?}"));
+             }
+@@ -542,7 +550,7 @@ impl Save {
+             engine: get("engine")?.to_string(),
+             minds: get("minds")?.to_string(),
+             world: hex("world")?,
+-            params: Params { seed: num("seed")?, size: num("size")? as u16, people: num("people")? as u16, scenario },
++            params: Params { seed: num("seed")?, size: parts::narrow_u16("size", num("size")?)?, people: parts::narrow_u16("people", num("people")?)?, scenario },
+             opts,
+             at: num("at")?,
+             state: hex("state")?,
+@@ -605,11 +613,18 @@ pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
+ 
+ /// `DAY:HH:MM` (also `DAY:HH:MM:SS`) as a game second; day 0 is the day the run starts, at 06:00.
+ pub fn parse_at(word: &str) -> Result<u64, String> {
+-    let parts: Vec<u64> = word.split(':').map(|p| p.parse::<u64>().map_err(|_| format!("bad time {word:?}; use DAY:HH:MM"))).collect::<Result<_, _>>()?;
+-    match parts.as_slice() {
+-        [d, h, m] | [d, h, m, _] if *h < 24 && *m < 60 => Ok((sim::START_DAY + d) * GameTime::DAY + h * 3600 + m * 60 + parts.get(3).copied().unwrap_or(0)),
+-        _ => Err(format!("bad time {word:?}; use DAY:HH:MM")),
++    let bad = || format!("bad time {word:?}; use DAY:HH:MM");
++    let fields: Vec<u64> = word.split(':').map(|p| p.parse::<u64>().map_err(|_| bad())).collect::<Result<_, _>>()?;
++    let (d, h, m, s) = match fields.as_slice() {
++        [d, h, m] => (*d, *h, *m, 0),
++        [d, h, m, s] => (*d, *h, *m, *s),
++        _ => return Err(bad()),
++    };
++    if h >= 24 || m >= 60 || s >= 60 {
++        return Err(bad());
+     }
++    sim::START_DAY.checked_add(d).and_then(|day| day.checked_mul(GameTime::DAY)).and_then(|t| t.checked_add(h * 3600 + m * 60 + s))
++        .ok_or_else(|| format!("bad time {word:?}; the day is too large"))
+ }
+ 
+ /// `--save-at`: runs to `at` (taking the inputs of `script` that fall due by then), writes the save.
+@@ -637,7 +652,8 @@ pub fn cli_save(params: &Params, opts: &Options, without: &[Without], script: Op
+     }
+     s.advance_to(at);
+     let save = s.save();
+-    std::fs::write(path, save.encode())?;
++    // The file appears whole or not at all, and an existing file is never replaced (even one made since the check above).
++    publish::publish_new(std::path::Path::new(path), save.encode().as_bytes())?;
+     println!("saved {path}: game second {} ({} inputs) state hash {:016x}", save.at, save.inputs.len(), save.state);
+     Ok(())
+ }
+diff --git a/crates/app-headless/src/save_parts.rs b/crates/app-headless/src/save_parts.rs
+new file mode 100644
+index 0000000..e704ae2
+--- /dev/null
++++ b/crates/app-headless/src/save_parts.rs
+@@ -0,0 +1,19 @@
++//! Pure helpers of the save format: no clock, no files.
++
++/// The pieces a jump of `left` game seconds is run in: each fits a `u32`, they add up to `left`, and a jump that
++/// fits is a single piece (so a short step runs exactly as one call would). Zero gives no piece.
++pub(super) fn time_chunks(mut left: u64) -> impl Iterator<Item = u32> {
++    std::iter::from_fn(move || {
++        if left == 0 {
++            return None;
++        }
++        let step = u32::try_from(left).unwrap_or(u32::MAX);
++        left -= u64::from(step);
++        Some(step)
++    })
++}
++
++/// A number of a save that must fit sixteen bits; the error names the field.
++pub(super) fn narrow_u16(key: &str, value: u64) -> Result<u16, String> {
++    u16::try_from(value).map_err(|_| format!("bad {key}: {value} is more than {}", u16::MAX))
++}
+diff --git a/crates/app-headless/src/save_publish.rs b/crates/app-headless/src/save_publish.rs
+new file mode 100644
+index 0000000..b5b82b4
+--- /dev/null
++++ b/crates/app-headless/src/save_publish.rs
+@@ -0,0 +1,57 @@
++//! Publishing a save file: whole or not at all, and never over a file that is already there.
++//!
++//! Two guarantees, kept apart. Completeness: the bytes are written and synced to a scratch file of our own
++//! (named so that no one else holds it) before the real name is touched. No replacement: the scratch file is
++//! linked to the real name, which fails with `AlreadyExists` when the name is taken, atomically; where hard
++//! links are not available the file is created with `create_new` and written in one go, and removed again only
++//! if that very creation succeeded and the write then failed. A path we did not create is never removed.
++
++use std::fs::{self, File, OpenOptions};
++use std::io::{self, Write};
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicU64, Ordering};
++
++static NEXT: AtomicU64 = AtomicU64::new(0);
++
++/// Writes `bytes` to `path`, which must not exist. `AlreadyExists` when it does (also when it appeared meanwhile).
++pub(super) fn publish_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
++    let (scratch, mut file) = create_scratch(path)?;
++    let written = file.write_all(bytes).and_then(|()| file.sync_all());
++    drop(file);
++    let result = written.and_then(|()| link_new(&scratch, path, bytes));
++    // The scratch file is ours alone.
++    let _ = fs::remove_file(&scratch);
++    result
++}
++
++fn create_scratch(path: &Path) -> io::Result<(PathBuf, File)> {
++    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
++    let name = path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "the save path has no file name"))?;
++    let mut last = io::Error::other("no scratch file");
++    for _ in 0..64 {
++        let scratch = dir.join(format!(".{}.{}.{}.tmp", name.to_string_lossy(), std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
++        match OpenOptions::new().write(true).create_new(true).open(&scratch) {
++            Ok(file) => return Ok((scratch, file)),
++            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => last = e,
++            Err(e) => return Err(e),
++        }
++    }
++    Err(last)
++}
++
++fn link_new(scratch: &Path, path: &Path, bytes: &[u8]) -> io::Result<()> {
++    match fs::hard_link(scratch, path) {
++        Ok(()) => Ok(()),
++        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Err(e),
++        // No hard links here (or not allowed): create the target exclusively and write it whole.
++        Err(_) => {
++            let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
++            if let Err(e) = file.write_all(bytes).and_then(|()| file.sync_all()) {
++                drop(file);
++                let _ = fs::remove_file(path);
++                return Err(e);
++            }
++            Ok(())
++        }
++    }
++}
+diff --git a/crates/app-headless/src/save_tests.rs b/crates/app-headless/src/save_tests.rs
+new file mode 100644
+index 0000000..045bee8
+--- /dev/null
++++ b/crates/app-headless/src/save_tests.rs
+@@ -0,0 +1,163 @@
++//! Tests of the guards of the save format: the time word, the sizes, repeated keys and publishing a save.
++
++use std::path::PathBuf;
++use std::sync::{Arc, Barrier};
++
++use super::*;
++use std::{fs, io};
++
++/// Past the start of the run, where inputs and a save are safe.
++const T: u64 = START + 5400;
++
++fn options() -> Options {
++    Options { will: "rules".into(), learn: "off".into(), affect: false, living: false, group: false, culture: false, visitor: true, speech: false, features: Default::default() }
++}
++
++fn params() -> Params {
++    Params { seed: 1, scenario: Scenario::Town, ..Params::default() }
++}
++
++fn saved_text(inputs: usize) -> String {
++    let mut s = Session::new(&params(), &options(), false).unwrap();
++    for _ in 0..inputs {
++        s.input(Cmd::Speak { at: T, volume: Volume::Say, to: None, text: "Hello.".into() });
++    }
++    s.advance_to(T + 60);
++    s.save().encode()
++}
++
++/// The text with the line starting `key=` replaced (or `extra` added after the header), and the closing checksum made again.
++fn resealed(text: &str, key: &str, line: Option<&str>, extra: Option<&str>) -> String {
++    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
++    lines.pop();
++    if let Some(line) = line {
++        let at = lines.iter().position(|l| l.starts_with(&format!("{key}="))).unwrap();
++        lines[at] = line.to_string();
++    }
++    if let Some(extra) = extra {
++        lines.insert(1, extra.to_string());
++    }
++    let body: String = lines.iter().map(|l| format!("{l}\n")).collect();
++    format!("{body}end {:016x}\n", checksum(&body))
++}
++
++#[test]
++fn the_time_word_takes_seconds_up_to_59_and_refuses_overflow() {
++    assert_eq!(parse_at("0:06:00:59").unwrap(), START + 59);
++    assert_eq!(parse_at("2:06:00").unwrap(), parse_at("2:06:00:00").unwrap());
++    for bad in ["0:06:00:60", "0:06:60", "0:24:00", "1:2", "1:2:3:4:5", "x:06:00"] {
++        assert!(parse_at(bad).is_err(), "{bad}");
++    }
++    // The day times a day of seconds must not wrap, and the sum must not either.
++    for day in [u64::MAX, u64::MAX / GameTime::DAY, u64::MAX / GameTime::DAY - sim::START_DAY + 1] {
++        let word = format!("{day}:00:00");
++        assert!(parse_at(&word).is_err(), "{word}");
++    }
++    let last = u64::MAX / GameTime::DAY - sim::START_DAY;
++    assert!(parse_at(&format!("{last}:00:00")).is_ok());
++}
++
++#[test]
++fn a_long_jump_runs_in_pieces_that_add_up_and_a_short_one_in_one() {
++    use super::parts::time_chunks;
++    assert_eq!(time_chunks(0).count(), 0);
++    assert_eq!(time_chunks(1).collect::<Vec<_>>(), [1]);
++    assert_eq!(time_chunks(600).collect::<Vec<_>>(), [600]);
++    assert_eq!(time_chunks(u64::from(u32::MAX)).collect::<Vec<_>>(), [u32::MAX]);
++    // Exactly 2^32 seconds used to wrap to zero.
++    assert_eq!(time_chunks(1 << 32).collect::<Vec<_>>(), [u32::MAX, 1]);
++    let left = 3 * (1u64 << 32) + 7;
++    let pieces: Vec<u32> = time_chunks(left).collect();
++    assert_eq!(pieces.iter().map(|&p| u64::from(p)).sum::<u64>(), left);
++    assert!(pieces.iter().all(|&p| p > 0));
++    assert_eq!(pieces.len(), 4);
++}
++
++#[test]
++fn a_size_or_people_of_65536_is_refused_naming_the_field_and_65535_is_read() {
++    let text = saved_text(0);
++    for (key, line) in [("size", "size=65536"), ("people", "people=65536")] {
++        let e = Save::decode(&resealed(&text, key, Some(line), None)).unwrap_err();
++        assert!(e.contains(key) && e.contains("65536"), "{e}");
++    }
++    let wide = resealed(&resealed(&text, "size", Some("size=65535"), None), "people", Some("people=65535"), None);
++    let read = Save::decode(&wide).unwrap();
++    assert_eq!((read.params.size, read.params.people), (65535, 65535));
++    // The untouched save still reads back to itself.
++    assert_eq!(Save::decode(&text).unwrap().encode(), text);
++}
++
++#[test]
++fn a_repeated_key_is_refused_but_repeated_inputs_are_kept() {
++    let text = saved_text(2);
++    let e = Save::decode(&resealed(&text, "", None, Some("seed=2"))).unwrap_err();
++    assert!(e.contains("duplicate key") && e.contains("seed"), "{e}");
++    let decoded = Save::decode(&text).unwrap();
++    assert_eq!(decoded.inputs.len(), 2, "two identical input records are both kept");
++    assert_eq!(decoded.inputs[0], decoded.inputs[1]);
++}
++
++/// A private folder for one test.
++fn folder(name: &str) -> PathBuf {
++    let dir = std::env::temp_dir().join(format!("uk-save-{}-{name}", std::process::id()));
++    let _ = fs::remove_dir_all(&dir);
++    fs::create_dir_all(&dir).unwrap();
++    dir
++}
++
++#[test]
++fn publishing_never_replaces_an_existing_file_and_leaves_no_scratch_file() {
++    let dir = folder("keeps");
++    let target = dir.join("a.save");
++    publish::publish_new(&target, b"first").unwrap();
++    let e = publish::publish_new(&target, b"second").unwrap_err();
++    assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
++    assert_eq!(fs::read(&target).unwrap(), b"first", "the existing file is byte for byte as it was");
++    let names: Vec<_> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
++    assert_eq!(names.len(), 1, "{names:?}");
++    // A name nobody holds works, and one inside a folder that is not there fails without making anything.
++    assert!(publish::publish_new(&dir.join("b.save"), b"x").is_ok());
++    assert!(publish::publish_new(&dir.join("missing").join("c.save"), b"x").is_err());
++    let _ = fs::remove_dir_all(&dir);
++}
++
++#[test]
++fn two_concurrent_saves_under_one_new_name_give_exactly_one_success() {
++    let dir = folder("race");
++    let target = dir.join("race.save");
++    let gate = Arc::new(Barrier::new(2));
++    let handles: Vec<_> = [T, T + 60]
++        .into_iter()
++        .map(|at| {
++            let (gate, target) = (gate.clone(), target.clone());
++            std::thread::spawn(move || {
++                // The check of `cli_save` runs first in both; the race is at the publication.
++                gate.wait();
++                cli_save(&params(), &options(), &[], None, None, at, target.to_str().unwrap()).map_err(|e| e.kind())
++            })
++        })
++        .collect();
++    let results: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
++    let wins = results.iter().filter(|r| r.is_ok()).count();
++    assert_eq!(wins, 1, "{results:?}");
++    assert!(results.iter().filter_map(|r| r.as_ref().err()).all(|k| *k == io::ErrorKind::AlreadyExists), "{results:?}");
++    // The winner's file is whole: it decodes and resumes.
++    let text = fs::read_to_string(&target).unwrap();
++    let save = Save::decode(&text).unwrap();
++    assert!(save.at == T || save.at == T + 60);
++    assert!(resume(&save, false).is_ok());
++    let names: Vec<_> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
++    assert_eq!(names.len(), 1, "no scratch file is left: {names:?}");
++    let _ = fs::remove_dir_all(&dir);
++}
++
++#[test]
++fn a_save_to_a_name_that_appeared_meanwhile_is_refused_and_untouched() {
++    let dir = folder("late");
++    let target = dir.join("late.save");
++    fs::write(&target, "someone else's").unwrap();
++    let e = cli_save(&params(), &options(), &[], None, None, T, target.to_str().unwrap()).unwrap_err();
++    assert_eq!(e.kind(), io::ErrorKind::AlreadyExists);
++    assert_eq!(fs::read_to_string(&target).unwrap(), "someone else's");
++    let _ = fs::remove_dir_all(&dir);
++}

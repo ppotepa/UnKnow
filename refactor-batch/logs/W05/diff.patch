@@ -1,0 +1,159 @@
+diff --git a/crates/genesis/src/folk.rs b/crates/genesis/src/folk.rs
+index 2db0c71..83fd1eb 100644
+--- a/crates/genesis/src/folk.rs
++++ b/crates/genesis/src/folk.rs
+@@ -30,11 +30,19 @@ pub fn household_sizes(seed: u64, people: u16) -> Vec<u8> {
+     sizes
+ }
+ 
+-struct Job {
+-    place: PlaceId,
+-    kind: PlaceKind,
+-    first: &'static str,
+-    later: &'static str,
++/// A workplace of the town and who works it, by shift (`roster::workplace`).
++pub(crate) struct Job {
++    pub(crate) place: PlaceId,
++    pub(crate) kind: PlaceKind,
++    pub(crate) first: &'static str,
++    pub(crate) later: &'static str,
++}
++
++/// The number of the place at `at` among the places of its kind, from 0, in the order of `places` (which is the
++/// order of their ids: `geometry` and `towns` number a place by its position in the vector). The one definition of
++/// the index that picks a pair of trades: `jobs` and the commuters' `later_trade` both use it.
++pub(crate) fn nth_of_kind(places: &[Place], at: usize) -> usize {
++    places[..at].iter().filter(|q| q.kind == places[at].kind).count()
+ }
+ 
+ struct Hubs {
+@@ -52,7 +60,7 @@ fn find(places: &[Place], kind: PlaceKind) -> PlaceId {
+ /// The jobs of the town, in order: the stall on the square first, so that a small town always
+ /// has its keeper; then every place whose kind the pack gives a workplace, the nth place of a
+ /// kind taking the pack's pair `n % k` (`roster::workplace`).
+-fn jobs(places: &[Place]) -> Vec<Job> {
++pub(crate) fn jobs(places: &[Place]) -> Vec<Job> {
+     let mut jobs = Vec::new();
+     if let (Some(sq), Some((first, later))) = (places.iter().find(|p| p.kind == PlaceKind::Square), roster::workplace(PlaceKind::Square, 0)) {
+         jobs.push(Job { place: sq.id, kind: PlaceKind::Square, first, later });
+@@ -62,7 +70,7 @@ fn jobs(places: &[Place]) -> Vec<Job> {
+         if p.kind == PlaceKind::Square {
+             continue;
+         }
+-        let nth = places[..i].iter().filter(|q| q.kind == p.kind).count();
++        let nth = nth_of_kind(places, i);
+         let Some((first, later)) = roster::workplace(p.kind, nth) else { continue };
+         jobs.push(Job { place: p.id, kind: p.kind, first, later });
+     }
+diff --git a/crates/genesis/src/road.rs b/crates/genesis/src/road.rs
+index 1dace69..de6d140 100644
+--- a/crates/genesis/src/road.rs
++++ b/crates/genesis/src/road.rs
+@@ -112,7 +112,7 @@ fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize
+     let mut cross = people.iter().filter(|p| hamlet(p.home) != hamlet(p.work)).count();
+     let jobs: Vec<&Place> = places
+         .iter()
+-        .filter(|p| !hamlet(p.id) && matches!(p.kind, PlaceKind::Workshop | PlaceKind::Farm | PlaceKind::Tavern | PlaceKind::Store))
++        .filter(|p| !hamlet(p.id) && matches!(p.kind, PlaceKind::Workshop | PlaceKind::Farm | PlaceKind::Tavern | PlaceKind::Store) && workplace(p.kind, 0).is_some())
+         .collect();
+     let mut rng = Rng::new(seed, stream::GENESIS, 6100);
+     for p in people.iter_mut() {
+@@ -137,9 +137,12 @@ fn commuters(places: &[Place], people: &mut [world::Person], first_hamlet: usize
+ }
+ 
+ /// The trade of the later shift at a place: the roster's second name for the place's
+-/// number among the places of its kind (counting itself, from 0).
++/// number among the places of its kind (`folk::nth_of_kind`, the one index `folk::jobs` uses too).
++/// A kind the pack gives no workplace is not a job (`commuters` leaves it out); the smith and the carpenter
++/// by the parity of the number answer only a caller that asks about such a place.
+ fn later_trade(places: &[Place], job: &Place) -> &'static str {
+-    let nth = places.iter().filter(|q| q.kind == job.kind && q.id <= job.id).count().saturating_sub(1);
++    let at = places.iter().position(|q| q.id == job.id).unwrap_or(places.len().saturating_sub(1));
++    let nth = folk::nth_of_kind(places, at);
+     // Core roster: Farm farmer/farmer, Tavern host/cook and Store keeper/clerk give farmer, cook and clerk as before; Workshop smith/smith, carpenter/carpenter by nth % 2 gives smith for an even nth, the old odd 1-based count.
+     match workplace(job.kind, nth) {
+         Some((_, later)) => later,
+@@ -378,6 +381,8 @@ mod tests {
+ 
+     use super::*;
+ 
++    mod shifts;
++
+     fn params(seed: u64) -> Params {
+         Params { seed, scenario: Scenario::Road, ..Params::default() }
+     }
+diff --git a/crates/genesis/src/road/tests/shifts.rs b/crates/genesis/src/road/tests/shifts.rs
+new file mode 100644
+index 0000000..057d23e
+--- /dev/null
++++ b/crates/genesis/src/road/tests/shifts.rs
+@@ -0,0 +1,69 @@
++//! Card W05: the two shifts of a workplace and the index that picks their trades. `folk::jobs` staffs the first and
++//! the later shift of each place; `commuters` gives a moved person the later shift of the place they move to. Both pick
++//! the pair of the nth place of a kind with `folk::nth_of_kind`. Written without a run: none of these has been run yet.
++
++use super::*;
++use crate::folk::{jobs, nth_of_kind};
++use world::roster;
++
++/// Worlds of every scenario the generator makes, over a few seeds.
++fn worlds() -> Vec<World> {
++    let mut out = Vec::new();
++    for seed in 1..=8 {
++        for scenario in [Scenario::Town, Scenario::Road, Scenario::Towns] {
++            out.push(crate::generate(&Params { seed, scenario, ..Params::default() }));
++        }
++    }
++    out
++}
++
++#[test]
++fn a_place_is_numbered_by_its_position_so_the_index_by_position_and_by_id_agree() {
++    for w in worlds() {
++        for (i, p) in w.places.iter().enumerate() {
++            assert_eq!(p.id.index(), i, "scenario {:?} seed {}", w.params.scenario, w.params.seed);
++            let by_id = w.places.iter().filter(|q| q.kind == p.kind && q.id <= p.id).count() - 1;
++            assert_eq!(nth_of_kind(&w.places, i), by_id, "{} ({:?})", p.name, p.kind);
++        }
++    }
++}
++
++#[test]
++fn the_commuters_later_trade_is_the_later_shift_the_jobs_list_gives_the_same_place() {
++    for w in worlds() {
++        for j in jobs(&w.places).iter().filter(|j| j.kind != PlaceKind::Square) {
++            assert_eq!(later_trade(&w.places, w.place(j.place)), j.later, "{:?} at place {}", j.kind, j.place.index());
++        }
++    }
++}
++
++#[test]
++fn the_first_and_the_next_workshop_take_the_pairs_in_turn_and_a_second_square_adds_no_job() {
++    let w = crate::generate(&params(1));
++    let place_of = |kind: PlaceKind| w.places.iter().find(|p| p.kind == kind).expect("a place of the kind").clone();
++    let mut places = vec![place_of(PlaceKind::Square), place_of(PlaceKind::Workshop)];
++    let mut second_workshop = place_of(PlaceKind::Workshop);
++    second_workshop.id = PlaceId(places.len() as u32);
++    places.push(second_workshop);
++    let mut second_square = place_of(PlaceKind::Square);
++    second_square.id = PlaceId(places.len() as u32);
++    places.push(second_square);
++    for (i, p) in places.iter_mut().enumerate() {
++        p.id = PlaceId(i as u32);
++    }
++    let list = jobs(&places);
++    let of = |kind: PlaceKind| list.iter().filter(|j| j.kind == kind).map(|j| (j.first, j.later)).collect::<Vec<_>>();
++    assert_eq!(of(PlaceKind::Square), vec![("stallkeeper", "stallkeeper")], "one stall, the lone square's");
++    assert_eq!(of(PlaceKind::Workshop), vec![("smith", "smith"), ("carpenter", "carpenter")]);
++    assert_eq!((nth_of_kind(&places, 1), nth_of_kind(&places, 2)), (0, 1));
++    assert_eq!(later_trade(&places, &places[2]), "carpenter");
++}
++
++#[test]
++fn a_kind_the_pack_gives_no_pair_is_no_job_and_the_home_trades_are_never_empty() {
++    let w = crate::generate(&params(1));
++    let unpaired: Vec<Place> = w.places.iter().filter(|p| roster::workplace(p.kind, 0).is_none()).cloned().collect();
++    assert!(!unpaired.is_empty(), "the town has places of kinds without a workplace (the homes)");
++    assert!(jobs(&unpaired).is_empty());
++    assert!(!roster::home_trades().is_empty(), "a person with no workplace takes a home trade, drawn from this list");
++}

@@ -1,0 +1,21 @@
+packet	needs	agent	branch	base	module	reviewer	status	evidence
+P00	-	Sol	lingua-graph	2b3624b	repo	-	accepted	ce303c6 slot.ps1; SEALS.txt; D:\broken.txt
+P01	P00	H1	lg/p01-runner	ce303c6	scripts	H3	accepted, engine runs at the end	2f3acb5; packets/R1.md
+P02	P00	S1	-	2b3624b	read-only	Sol	accepted	inventory/P02-language.md
+P03	P00	S2	-	2b3624b	read-only	Sol	accepted	inventory/P03-town.md
+P04	P01 P02 P03	Sol	-	2b3624b	baseline	-	implementing	validation-baseline, campaign/baseline
+P12a	P00	H2	lg/p12-controls	ce303c6	docs/dialogs, check-talk.py	H3	merged, not run	inventory/P12-*.md
+P05	P04	Sol	lg/p05-contracts	187e3b1	lingua/src/plan, docs	H3	reviewed, fixed in 0420467, not compiled	committed, not built yet (slot busy); packets/R1.md
+P07	P05	S1	lg/p07-families	p05 branch	lingua/english/families.rs, languages/en/families.txt	H3	merged, not compiled	packets/P07.md
+P08	P05	S2	lg/p08-views	p05 branch	town/speech/view.rs	H3	merged, not compiled	packets/P08.md
+P04b	P00	H4	-	2b3624b	read-only	Sol	implementing	inventory/P04-operations.md
+P06	P05	H1	lg/p01-runner	2f3acb5	scripts/trace-compare.py	H3	merged into p09-live, not run	packets/P06.md
+#	baseline tests at 2b3624b: 3152 passed, 0 failed, 67 ignored (validation-baseline/20261219-104805-33748); clippy, release build and campaign not run: owner ordered code only, builds and tests at the end
+P13+P16a	P07	S1	lg/p13-reading	901debf	crates/lingua, languages/en	H3	implementing	packets/P13.md
+P11+P14	P08	S2	lg/p11-town	901debf	town/src/answers	H3	merged into p09-live, not compiled	packets/P11.md
+P21a	P08	H2	lg/p21-when	901debf	town/src/answers/when.rs	H3	merged into p09-live, not compiled	packets/P21a.md
+P09+P15	P08	Sol	lg/p09-live	901debf	speech.rs, interpret.rs, reply.rs	H3	implementing	-
+P25	P14	S2	lg/p25-methods	a4b86d7	town/src/methods	H3	implementing	packets/P25.md
+P28a	P07	H2	lg/p28-families	5f7298c	languages/en/families.txt	H3	implementing	packets/P28a.md
+P18a	P06	H1	lg/p18-states	-	app-headless, check-talk.py	H3	implementing	packets/P18a.md
+R2	P11	H3	-	-	read-only	-	reviewing	packets/R2.md

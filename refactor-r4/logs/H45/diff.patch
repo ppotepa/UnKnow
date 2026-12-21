@@ -1,0 +1,258 @@
+diff --git a/crates/app-headless/src/chatlab/command.rs b/crates/app-headless/src/chatlab/command.rs
+index 4bbdd09e..b5b97f82 100644
+--- a/crates/app-headless/src/chatlab/command.rs
++++ b/crates/app-headless/src/chatlab/command.rs
+@@ -154,7 +154,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
+             Command::To { name: name.to_string(), text: text.to_string() }
+         }
+         "whisper" => Command::Whisper(required("whisper", rest)?),
+-        "wait" => Command::Wait(scenario::wait(rest).map_err(|_| usage("wait", ""))?),
++        "wait" => Command::Wait(scenario::wait(rest).map_err(|e| usage("wait", if e.contains("too long") { "that is too long a wait" } else { "" }))?),
+         "seed" => Command::Seed(rest.parse().map_err(|_| usage("seed", "write a number"))?),
+         "town" => Command::Town(match rest {
+             "small" => true,
+diff --git a/crates/app-headless/src/chatlab/session/commands.rs b/crates/app-headless/src/chatlab/session/commands.rs
+index f102aa7e..c441904b 100644
+--- a/crates/app-headless/src/chatlab/session/commands.rs
++++ b/crates/app-headless/src/chatlab/session/commands.rs
+@@ -307,3 +307,49 @@ impl Session {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod wait_tests {
++    use super::*;
++    use crate::chatlab::session::Scene;
++    use kernel::GameTime;
++
++    fn errs(events: &[Event]) -> Vec<&String> {
++        events.iter().filter_map(|e| if let Event::Err(t) = e { Some(t) } else { None }).collect()
++    }
++
++    #[test]
++    fn a_refused_wait_is_an_err_event_and_changes_nothing() {
++        let mut s = Session::new(Scene::default()).unwrap();
++        s.apply("Hello.");
++        let (now, logged, hash) = (s.now(), s.log.len(), s.town.hash());
++        for line in ["/wait 18446744073709551615s", "/wait 18446744073709551615 s"] {
++            let events = s.apply(line);
++            let e = errs(&events);
++            if line.ends_with("5s") {
++                assert!(e.len() == 1 && e[0].contains("/wait") && e[0].contains("nothing was waited"), "{events:?}");
++            }
++            assert_eq!((s.now(), s.log.len(), s.town.hash()), (now, logged, hash), "{line}: clock, log and state as they were");
++        }
++        // A count that does not fit even as a parsed number of minutes is a usage error, and logs nothing either.
++        let events = s.apply("/wait 307445734561825861m");
++        assert!(errs(&events)[0].contains("too long"), "{events:?}");
++        assert_eq!((s.now(), s.log.len()), (now, logged));
++        // The session goes on and replays: a wait that fits is logged, and /undo takes it back.
++        let events = s.apply("/wait 5m");
++        assert!(errs(&events).is_empty(), "{events:?}");
++        assert_eq!((s.now(), s.log.len()), (now + 300, logged + 1));
++        s.apply("/undo");
++        assert_eq!(s.log.len(), logged);
++    }
++
++    #[test]
++    fn next_day_crosses_midnight_to_the_scene_time_of_day() {
++        let mut s = Session::new(Scene::default()).unwrap();
++        let day = GameTime::DAY;
++        let expect = (s.now() / day + 1) * day + s.scene.time % day;
++        let events = s.apply("/wait next day");
++        assert!(errs(&events).is_empty(), "{events:?}");
++        assert_eq!(s.now(), expect);
++    }
++}
+diff --git a/crates/app-headless/src/chatlab/session/speech.rs b/crates/app-headless/src/chatlab/session/speech.rs
+index 4f7483e0..ba12ee0d 100644
+--- a/crates/app-headless/src/chatlab/session/speech.rs
++++ b/crates/app-headless/src/chatlab/session/speech.rs
+@@ -9,7 +9,7 @@ use super::names::{clock_text, first_name};
+ use super::replay::{obligations, Counterparty, Possessions, ReplayEvidence, RowText};
+ use super::{Event, Session};
+ use crate::dialogs::play::{self, PATIENCE};
+-use crate::dialogs::scenario::Wait;
++use crate::dialogs::scenario::{self, Wait};
+ use crate::Tally;
+ 
+ impl Session {
+@@ -174,9 +174,17 @@ impl Session {
+     }
+ 
+     pub(super) fn wait(&mut self, w: Wait, out: &mut Vec<Event>) {
+-        let (until, text) = match w {
+-            Wait::Secs(s) => (self.now() + s, format!("waited {}", play::span_text(s))),
+-            Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + self.scene.time % GameTime::DAY, "waited next day".to_string()),
++        // The end is worked out once and checked; a refusal is an `Err` event before anything moves, so it is not logged.
++        let until = match scenario::wait_end(GameTime(self.now()), &w, self.scene.time) {
++            Ok(t) => t.0,
++            Err(e) => {
++                out.push(Event::Err(format!("/wait: {e}")));
++                return;
++            }
++        };
++        let text = match w {
++            Wait::Secs(s) => format!("waited {}", play::span_text(s)),
++            Wait::NextDay => "waited next day".to_string(),
+         };
+         self.flow(until, false, self.who, None, out);
+         self.town.life.take_deed_trace();
+diff --git a/crates/app-headless/src/dialogs/play.rs b/crates/app-headless/src/dialogs/play.rs
+index bcbf00de..e5f9c847 100644
+--- a/crates/app-headless/src/dialogs/play.rs
++++ b/crates/app-headless/src/dialogs/play.rs
+@@ -412,7 +412,7 @@ pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
+             Step::Aimed(Aim::Whisper, text) => lab.say_aimed(text, Tag::Plain, Volume::Whisper, who),
+             Step::Aimed(Aim::Ask(k), text) => lab.say_aimed(text, Tag::Plain, Volume::Say, by_ids[*k]),
+             Step::Aimed(Aim::Between, text) => lab.between(text),
+-            Step::Wait(w) => lab.wait(*w, sc.time),
++            Step::Wait(w) => lab.wait(*w, sc.time)?,
+         }
+     }
+     let turns = std::mem::take(&mut lab.turns);
+diff --git a/crates/app-headless/src/dialogs/play/lab.rs b/crates/app-headless/src/dialogs/play/lab.rs
+index 4e32076f..e2603ecb 100644
+--- a/crates/app-headless/src/dialogs/play/lab.rs
++++ b/crates/app-headless/src/dialogs/play/lab.rs
+@@ -281,10 +281,12 @@ impl Lab<'_> {
+         self.focus = self.who;
+     }
+ 
+-    pub(super) fn wait(&mut self, w: Wait, time_of_day: u64) {
+-        let (target, text) = match w {
+-            Wait::Secs(s) => (self.now() + s, format!("wait {}", span_text(s))),
+-            Wait::NextDay => ((self.now() / GameTime::DAY + 1) * GameTime::DAY + time_of_day, "wait next day".to_string()),
++    /// Waits; a wait with no checked end is refused before the clock or the turns are touched.
++    pub(super) fn wait(&mut self, w: Wait, time_of_day: u64) -> Result<(), String> {
++        let target = crate::dialogs::scenario::wait_end(GameTime(self.now()), &w, time_of_day).map_err(|e| format!("wait: {e}"))?.0;
++        let text = match w {
++            Wait::Secs(s) => format!("wait {}", span_text(s)),
++            Wait::NextDay => "wait next day".to_string(),
+         };
+         let (mut others, unprompted) = self.flow(target, false);
+         // What the resident said on its own during the wait (a prompt, an afterthought, a leave-taking) is part of the wait.
+@@ -293,5 +295,6 @@ impl Lab<'_> {
+         let mut t = self.new_turn(Kind::Wait, Tag::Plain, text);
+         t.others = others;
+         self.turns.push(t);
++        Ok(())
+     }
+ }
+diff --git a/crates/app-headless/src/dialogs/scenario.rs b/crates/app-headless/src/dialogs/scenario.rs
+index 168ce02b..7d2b6459 100644
+--- a/crates/app-headless/src/dialogs/scenario.rs
++++ b/crates/app-headless/src/dialogs/scenario.rs
+@@ -28,6 +28,8 @@
+ 
+ use std::str::FromStr;
+ 
++use kernel::GameTime;
++
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Sel {
+     Role(String),
+@@ -130,15 +132,42 @@ pub(crate) fn wait(rest: &str) -> Result<Wait, String> {
+     }
+     let (n, unit) = r.split_at(r.find(|c: char| !c.is_ascii_digit()).unwrap_or(r.len()));
+     let n: u64 = n.parse().map_err(|_| format!("bad wait {rest:?}; write 30m, 2h, 1d or next day"))?;
+-    match unit {
+-        "s" => Ok(Wait::Secs(n)),
+-        "m" => Ok(Wait::Secs(n * 60)),
+-        "h" => Ok(Wait::Secs(n * 3600)),
+-        "d" => Ok(Wait::Secs(n * 86_400)),
+-        _ => Err(format!("bad wait {rest:?}; write 30m, 2h, 1d or next day")),
++    let per = match unit {
++        "s" => 1,
++        "m" => 60,
++        "h" => 3600,
++        "d" => GameTime::DAY,
++        _ => return Err(format!("bad wait {rest:?}; write 30m, 2h, 1d or next day")),
++    };
++    n.checked_mul(per).map(Wait::Secs).ok_or_else(|| format!("wait {rest:?} is too long"))
++}
++
++/// Why a wait has no end.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum WaitError {
++    /// The end is past the last second a clock can hold.
++    TooLong,
++}
++
++impl std::fmt::Display for WaitError {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        match self {
++            WaitError::TooLong => f.write_str("that wait ends beyond the last second the clock can count; nothing was waited"),
++        }
+     }
+ }
+ 
++/// The game second a wait that starts at `now` ends at, with checked arithmetic. `time_of_day` is the second of
++/// the day `next day` ends at (the scenario's time); only the part of it within a day counts. One function for
++/// the parser's users, the scenario lab and ChatLab, so that the answer and the action cannot diverge.
++pub(crate) fn wait_end(now: GameTime, w: &Wait, time_of_day: u64) -> Result<GameTime, WaitError> {
++    let end = match w {
++        Wait::Secs(s) => now.0.checked_add(*s),
++        Wait::NextDay => (now.0 / GameTime::DAY).checked_add(1).and_then(|d| d.checked_mul(GameTime::DAY)).and_then(|t| t.checked_add(time_of_day % GameTime::DAY)),
++    };
++    end.map(GameTime).ok_or(WaitError::TooLong)
++}
++
+ /// Reads a suite file. `fallback` names the suite when the file has no `suite` line.
+ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
+     let mut name = fallback.to_string();
+@@ -257,6 +286,53 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn a_wait_is_read_with_checked_units() {
++        let day = GameTime::DAY;
++        assert_eq!(wait("30m"), Ok(Wait::Secs(1800)));
++        assert_eq!(wait(" Next Day "), Ok(Wait::NextDay));
++        assert_eq!(wait("18446744073709551615s"), Ok(Wait::Secs(u64::MAX)));
++        // The last count of each unit that fits, and the one after it.
++        for (unit, per) in [("m", 60), ("h", 3600), ("d", day)] {
++            let last = u64::MAX / per;
++            assert_eq!(wait(&format!("{last}{unit}")), Ok(Wait::Secs(last * per)), "{unit}");
++            let e = wait(&format!("{}{unit}", last + 1)).unwrap_err();
++            assert!(e.contains("too long"), "{unit}: {e}");
++        }
++        assert!(wait("18446744073709551616s").unwrap_err().contains("bad wait"), "not even a u64");
++        assert!(wait("5x").unwrap_err().contains("bad wait"));
++    }
++
++    #[test]
++    fn the_end_of_a_wait_is_checked_and_crosses_midnight() {
++        let day = GameTime::DAY;
++        let t = GameTime;
++        assert_eq!(wait_end(t(100), &Wait::Secs(50), 0), Ok(t(150)));
++        assert_eq!(wait_end(t(day - 10), &Wait::Secs(20), 0), Ok(t(day + 10)), "across midnight");
++        assert_eq!(wait_end(t(u64::MAX - 5), &Wait::Secs(5), 0), Ok(t(u64::MAX)), "the exact last second");
++        assert_eq!(wait_end(t(u64::MAX - 5), &Wait::Secs(6), 0), Err(WaitError::TooLong));
++        assert_eq!(wait_end(t(1), &Wait::Secs(u64::MAX), 0), Err(WaitError::TooLong), "u64::MAX seconds after the start");
++        assert_eq!(wait_end(t(0), &Wait::Secs(u64::MAX), 0), Ok(t(u64::MAX)));
++        // Next day: the next midnight plus the time of day, whatever hour it is now.
++        assert_eq!(wait_end(t(day - 10), &Wait::NextDay, 3600), Ok(t(day + 3600)));
++        assert_eq!(wait_end(t(day + 5), &Wait::NextDay, 3600), Ok(t(2 * day + 3600)));
++        assert_eq!(wait_end(t(5), &Wait::NextDay, day + 7), Ok(t(day + 7)), "only the time of day counts");
++        let last_day = u64::MAX / day;
++        assert_eq!(wait_end(t(last_day * day), &Wait::NextDay, 0), Err(WaitError::TooLong));
++        assert_eq!(wait_end(t((last_day - 1) * day + 9), &Wait::NextDay, 0), Ok(t(last_day * day)));
++        assert_eq!(wait_end(t((last_day - 1) * day), &Wait::NextDay, u64::MAX), Ok(t(u64::MAX)), "the last second of the last day");
++    }
++
++    #[test]
++    fn the_scenario_lab_refuses_a_wait_without_an_end_before_it_flows() {
++        let suite = parse_suite("x", "scenario a\nsay Hello.\nwait 18446744073709551615s\nsay Again.\n").unwrap();
++        let e = crate::dialogs::play::play(&suite.scenarios[0], "dev-talk").unwrap_err();
++        assert!(e.starts_with("wait: ") && e.contains("nothing was waited"), "{e}");
++        let ok = parse_suite("x", "scenario a\nsay Hello.\nwait 5m\n").unwrap();
++        let played = crate::dialogs::play::play(&ok.scenarios[0], "dev-talk").unwrap();
++        assert_eq!(played.turns.len(), 2, "the same scenario with a wait that fits plays whole");
++    }
++
+     #[test]
+     fn a_suite_reads_defaults_overrides_and_steps() {
+         let t = "suite s\nseed 4\nprofile dev-talk\n\nscenario greet-1\nresident id 3\ntime 09:30\ntrait warmth=90\nsay Hello.\nwait 30m\nfollow And you?\nscenario trade-1\ncategory shop\nsay How much is bread?\nwait next day\ntell I am a smith.\n";

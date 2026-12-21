@@ -1,0 +1,35 @@
+/seed 3
+/profile full
+/add smith at 3
+/time 10:00
+Hello.
+What are you selling?
+How much is one loaf of bread?
+I will take one loaf.
+Did I buy anything just now?
+How is the weather today?
+And how much was it again?
+No, I meant two loaves, not one.
+Goodbye.
+# --- event between meeting 1 and 2: the town stores run short (independent of the pair)
+/inject lower 9999
+/wait next day
+Hello again.
+Do you remember what I bought yesterday?
+Is it the same price as yesterday?
+Why is there so little in the stores?
+Never mind that. Do you have flour?
+Sell me all your flour.
+I need it for my own oven, not for you.
+Goodbye.
+# --- event between meeting 2 and 3: two days pass; the resident is hungry and in a bad mood
+/wait next day
+/hunger 80
+/mood irritability=80
+/wait next day
+Hello.
+What did I ask you about last time?
+Have you been well?
+Can you sell me some bread now?
+What happened in the town since I came last?
+Goodbye.

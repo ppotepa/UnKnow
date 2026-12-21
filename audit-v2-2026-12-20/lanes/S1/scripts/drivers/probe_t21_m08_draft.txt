@@ -1,0 +1,5 @@
+# T21 / M08 probe driver (DRAFT, dev-smoke until REF READY). Setup for the real case still missing: the player must carry meat (no probe aid gives meat; the only aid is grant axe), a resident must queue take_meat, and reach must be lost before the tick.
+ping
+state
+inventory
+look

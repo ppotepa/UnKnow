@@ -1,0 +1,20 @@
+
+d01 keeper — A stock denial is recalled. A challenge stays a challenge. The unfinished correction yields the floor. Reply to both invitations, even if briefly.
+1 Hi. -> Hello.
+2 Do you have any bread? -> Well, I don't have bread.
+3 Did i ask about bread? -> I think so, a moment ago.
+4 Why clerk? -> What do you mean about the clerk?
+5 Did you lie to me? -> No. I meant what I said.
+6 Why do you lie? -> I wasn't trying to mislead you.
+7 Every single one. -> All of it? Tell me what you think I got wrong.
+8 I mean that... -> Go on. I'm listening.
+9 Do you want to trade? -> I have nothing to sell right now.
+10 Barter? -> I have nothing to barter.
+
+d02 keeper — Neither an earlier memory check nor a third party supplies a real earlier question. The first true question is about wood.
+1 Did I ask about bread? -> No, I don't think so.
+2 Did I ask you about bread? -> No, I don't think so.
+3 Did I ask the smith about bread? -> I don't remember that.
+4 Do you have wood? -> I don't have timber.
+5 What did I ask about? -> I think you asked me about wood.
+6 And what did you say? -> I said, "I don't have timber."

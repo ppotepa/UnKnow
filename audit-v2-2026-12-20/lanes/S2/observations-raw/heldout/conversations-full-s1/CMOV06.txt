@@ -1,0 +1,8 @@
+> Would you go to the mill if the road were open?
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: none
+> The mill, from the shop.
+  reply: Do you mean a market or a mill?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Market

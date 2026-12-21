@@ -1,0 +1,53 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse John quarrels in the forest.
+  (info) John: NAME
+  (info) quarrels: V
+  (info) in: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> John quarrels in the forest.
+Rivin: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: John quarrels in the forest.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 2adf28528a6781ea
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Man(John)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Forest given | names John
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

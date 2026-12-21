@@ -1,0 +1,6 @@
+> /seed 3
+> /profile full
+> /cast cook
+> /time 10:31
+> Can you bake six loaves before noon?
+error: nobody matches "cook" in the town of seed 3

@@ -1,0 +1,147 @@
+> /seed 3
+> /profile dev-talk
+> What are you selling?
+Rivin: I don't know.
+> /why
+  read: AskWh(What), confidence 92
+  heard_text: What are you selling?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 58e1905458192f7d
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.
+> /parse What are you selling?
+  (info) What: WH NAME
+  (info) are: COP
+  (info) you: PRON
+  (info) selling: V
+  (info) ?: END
+  (info) construction: progressive-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now a:ong | n1 En addressee | n2 En asked
+> The inn was busy last night.
+Rivin: Sorry, what do you mean?
+> /why
+  read: Assert, confidence 92
+  heard_text: The inn was busy last night.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Inn given | n2 En D Yesterday | n3 En D Busy
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Inn given | n2 En D Yesterday | n3 En D Busy
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: concept
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: ecb93abfddaba137
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Inn
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 t:past | n1 En D Inn given | n2 En D Yesterday | n3 En D Busy
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?
+> /parse The inn was busy last night.
+  (info) The: DET
+  (info) inn: N
+  (info) was: COP
+  (info) busy: ADJ
+  (info) last: ADJ
+  (info) night: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Anyway, some flour.
+Rivin: Hm?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Anyway, some flour.
+  reader: legacy
+  chosen: none
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Hm?
+  input_fingerprint: c17994ddada2453d
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Inn
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Clarify None
+  stage.text: Hm?
+> /parse Anyway, some flour.
+  (info) Anyway: NAME
+  (info) some: DET
+  (info) flour: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

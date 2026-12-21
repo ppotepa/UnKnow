@@ -1,0 +1,13 @@
+dialogue view of v4-gossip on full
+
+== opinion (opinion) with Yora Harlley (farmer)
+You: Alta thinks Tom stole the bread.
+Yora: What?
+   [basis formula]
+You: Did Tom steal the bread?
+Yora: What do you mean, steal?
+
+== people-say (people) with Yora Harlley (farmer)
+You: What do people say about me?
+Yora: Nothing much.
+   [basis inferred]

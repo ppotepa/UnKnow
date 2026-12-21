@@ -1,0 +1,49 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did the miller eat the soup?
+  (info) Did: DO V NAME
+  (info) the: DET
+  (info) miller: 
+  (info) eat: V
+  (info) the: DET
+  (info) soup: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did the miller eat the soup?
+Rivin: The what?
+> /why
+  read: AskIf, confidence 74
+  heard_text: Did the miller eat the soup?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:past | n1 En D Person given | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 28, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:past | n1 En D Person given | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:past | n1 En D Person given | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: soup
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: The what?
+  input_fingerprint: 12c31daa80dddd28
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 28
+  focus: Person
+  stage.read: reader=legacy readings=1 unknown=1 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: The what?

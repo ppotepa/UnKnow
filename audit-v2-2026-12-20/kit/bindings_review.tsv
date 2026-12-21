@@ -1,0 +1,141 @@
+activity	parent	frame	verbs	defaults	legend	events	views	source	read	realize	query	plan	execute	observe	evidence
+advise	social_act	tell	advise	"{""speaker"": ""elder"", ""hearer"": ""neighbour""}"				core/80-activities.txt:752	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+apologise	social_act	tell	apologise	"{""hearer"": ""neighbour"", ""topic"": ""shame""}"				core/80-activities.txt:661	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+argue	social_act	tell	argue	"{""hearer"": ""rival"", ""place"": ""market""}"	Quarrel	Quarrel	Quarrel	core/80-activities.txt:655	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+arrest	order_act	fight	arrest	"{""attacker"": ""guard"", ""target"": ""bandit""}"				core/80-activities.txt:563	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+arrive	travel_act	travel	arrive	"{""to"": ""gate""}"	Arrive	Arrive	Arrive	core/80-activities.txt:859	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+ask	social_act	tell	ask	"{""hearer"": ""elder"", ""topic"": ""news""}"	Ask	Ask		core/80-activities.txt:631	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+attack	conflict_act	fight	attack	"{""attacker"": ""bandit""}"	Attack	Attack	Attack	core/80-activities.txt:772	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+bake	craft_act	make	bake	"{""agent"": ""baker"", ""material"": ""flour"", ""place"": ""bakery"", ""result"": ""bread""}"				core/80-activities.txt:140	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+barter	trade_act	barter	barter	"{""seller"": ""peddler"", ""place"": ""market""}"				core/80-activities.txt:433	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+beg	social_act	tell	beg [double]	"{""speaker"": ""beggar"", ""place"": ""square""}"				core/80-activities.txt:758	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+betray	social_act	wrong	betray	"{""victim"": ""friend""}"				core/80-activities.txt:735	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+bless	faith_act	pray	bless	"{""agent"": ""priest""}"				core/80-activities.txt:594	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+blow_glass	craft_act	make	blow glass (blew, blown)	"{""agent"": ""glassblower"", ""material"": ""sand"", ""instrument"": ""blowpipe"", ""place"": ""glassworks"", ""result"": ""bottle""}"				demo/glass-and-ferry.txt:25	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+borrow	trade_act	give	borrow	"{""receiver"": ""debtor"", ""theme"": ""coin""}"	Borrow	Borrow	Borrow	core/80-activities.txt:456	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+brew	craft_act	make	brew	"{""agent"": ""brewer"", ""material"": ""barley"", ""place"": ""brewery"", ""result"": ""beer""}"				core/80-activities.txt:132	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+build	craft_act	build	build (built)	"{""agent"": ""carpenter"", ""material"": ""timber"", ""instrument"": ""hammer"", ""result"": ""houses""}"	Build	Build	Build	core/80-activities.txt:86	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+burn_charcoal	craft_act	make	burn charcoal (burnt)	"{""agent"": ""charcoal_burner"", ""material"": ""firewood"", ""result"": ""charcoal""}"				core/80-activities.txt:217	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+bury	care_act	bury	bury	"{""agent"": ""gravedigger"", ""place"": ""graveyard"", ""instrument"": ""spade""}"				core/80-activities.txt:536	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+buy	trade_act	trade	buy (bought)	"{""buyer"": ""customer"", ""place"": ""market""}"	Buy	Buy	Buy	core/80-activities.txt:420	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+carry	trade_act	deliver	carry	"{""carrier"": ""labourer""}"				core/80-activities.txt:485	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+carve	craft_act	make	carve	"{""agent"": ""carpenter"", ""material"": ""wood"", ""instrument"": ""chisel"", ""result"": ""bowl""}"				core/80-activities.txt:78	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+chop_wood	wild_act	cut	chop wood [double]	"{""agent"": ""woodcutter"", ""instrument"": ""axe"", ""place"": ""forest"", ""result"": ""firewood""}"				core/80-activities.txt:378	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+confess	faith_act	pray	confess	"{""place"": ""chapel""}"				core/80-activities.txt:605	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+conflict_act.hide	conflict_act	travel	hide (hid, hidden)	"{""to"": ""cave""}"				core/80-activities.txt:803	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+court	social_act	marry	court	"{""place"": ""garden""}"				core/80-activities.txt:724	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+craft_act.cook	craft_act	make	cook	"{""agent"": ""cook"", ""instrument"": ""pot"", ""result"": ""stew""}"				core/80-activities.txt:157	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+craft_act.dye	craft_act	make	dye	"{""agent"": ""weaver"", ""material"": ""dye"", ""result"": ""cloth""}"				core/80-activities.txt:164	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+cross	travel_act	travel	cross	"{""to"": ""bridge""}"				core/80-activities.txt:854	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+cut_stone	ground_act	mine	cut stone (cut) [double]	"{""agent"": ""quarryman"", ""instrument"": ""chisel"", ""place"": ""quarry"", ""result"": ""stone""}"				core/80-activities.txt:404	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+daily_act.dress	daily_act	see_to	dress	"{""theme"": ""shirt""}"				core/80-activities.txt:907	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+dance	social_act	perform	dance	"{""place"": ""square""}"				core/80-activities.txt:701	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+defend	conflict_act	fight	defend	"{""instrument"": ""shield""}"				core/80-activities.txt:778	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+deliver	trade_act	deliver	deliver	"{""carrier"": ""messenger"", ""theme"": ""letter""}"				core/80-activities.txt:479	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+dig	ground_act	mine	dig (dug) [double]	"{""agent"": ""labourer"", ""instrument"": ""shovel""}"				core/80-activities.txt:412	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+dig_ore	ground_act	mine	dig ore (dug) [double]	"{""agent"": ""miner"", ""instrument"": ""pick"", ""place"": ""mine"", ""result"": ""iron""}"				core/80-activities.txt:396	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+dine	social_act	eat	dine	"{""theme"": ""stew"", ""place"": ""inn""}"				core/80-activities.txt:695	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+drink_ale	social_act	eat	drink ale (drank, drunk)	"{""eater"": ""drunkard"", ""theme"": ""ale"", ""place"": ""tavern""}"				core/80-activities.txt:688	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+eat	daily_act	eat	eat (ate, eaten)	"{""theme"": ""bread""}"	Eat	Eat	Eat	core/80-activities.txt:912	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+feed_animals	land_act	give	feed animals (fed)	"{""giver"": ""farmer"", ""receiver"": ""pig"", ""theme"": ""grain""}"				core/80-activities.txt:320	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+ferry_across	travel_act	deliver	ferry	"{""carrier"": ""ferryman"", ""place"": ""river""}"				demo/glass-and-ferry.txt:45	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+fetch	trade_act	deliver	fetch	"{""carrier"": ""servant"", ""theme"": ""water""}"				core/80-activities.txt:490	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+fight	conflict_act	fight	fight (fought)	"{""attacker"": ""soldier"", ""instrument"": ""sword""}"	Fight	Fight	Fight	core/80-activities.txt:766	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+flee	conflict_act	travel	flee (fled)	"{""to"": ""forest""}"	Flee	Flee		core/80-activities.txt:798	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+forage	wild_act	gather	forage	"{""instrument"": ""knife"", ""agent"": ""forager"", ""place"": ""forest"", ""result"": ""mushroom""}"				core/80-activities.txt:370	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+forge	craft_act	make	forge	"{""agent"": ""blacksmith"", ""material"": ""iron"", ""instrument"": ""anvil"", ""place"": ""smithy"", ""result"": ""sword""}"				core/80-activities.txt:60	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+forget	learn_act	learn	forget (forgot, forgotten) [double]	"{""theme"": ""name""}"				core/80-activities.txt:960	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+frighten	conflict_act	wrong	frighten	"{""victim"": ""child""}"	Frighten	Frighten		core/80-activities.txt:818	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+gather_herbs	wild_act	gather	gather herbs	"{""instrument"": ""sickle"", ""agent"": ""herbalist"", ""place"": ""meadow"", ""result"": ""yarrow""}"				core/80-activities.txt:386	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+get_lost	travel_act	travel	get lost (got) [double]	"{""to"": ""deep_forest""}"				core/80-activities.txt:875	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+give_birth	care_act	heal	give birth (gave, given)	"{""healer"": ""midwife"", ""patient"": ""mother""}"				core/80-activities.txt:530	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+go_fishing	wild_act	fish	go fishing (went, gone)	"{""agent"": ""fisher"", ""instrument"": ""fishing_rod"", ""place"": ""river""}"				core/80-activities.txt:363	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+gossip	social_act	tell	gossip	"{""topic"": ""rumour"", ""place"": ""well""}"				core/80-activities.txt:643	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+greet	social_act	tell	greet	"{""hearer"": ""neighbour"", ""place"": ""square""}"				core/80-activities.txt:618	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+haggle	trade_act	negotiation	haggle	"{""place"": ""market""}"				core/80-activities.txt:439	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+harvest	land_act	farm	harvest	"{""agent"": ""farmer"", ""instrument"": ""sickle"", ""place"": ""fields"", ""result"": ""wheat""}"	Harvest			core/80-activities.txt:269	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+heal	care_act	heal	heal	"{""healer"": ""healer"", ""instrument"": ""salve""}"				core/80-activities.txt:518	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+help	social_act	help	help	"{""agent"": ""helper"", ""receiver"": ""neighbour""}"	Aid | Help	Aid	Aid	core/80-activities.txt:745	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+herd	land_act	herd	herd	"{""agent"": ""shepherd"", ""target"": ""sheep"", ""place"": ""pasture"", ""result"": ""wool""}"				core/80-activities.txt:294	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+hire	trade_act	hire	hire	"{""employer"": ""merchant"", ""wage"": ""coin""}"				core/80-activities.txt:467	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+hunt	wild_act	hunt	hunt	"{""place"": ""forest"", ""agent"": ""hunter""}"	Hunt	Hunt		core/80-activities.txt:343	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+idle	daily_act	none	idle	{}				core/80-activities.txt:923	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+insult	conflict_act	wrong	insult	"{""victim"": ""rival""}"	Insult	Insult		core/80-activities.txt:813	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+invite	social_act	tell	invite	"{""hearer"": ""guest"", ""topic"": ""feast_day""}"				core/80-activities.txt:677	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+joke	social_act	tell	joke	"{""hearer"": ""friend"", ""place"": ""tavern""}"				core/80-activities.txt:649	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+judge_case	order_act	guard	judge cases	"{""agent"": ""judge"", ""theme"": ""town_hall""}"				core/80-activities.txt:569	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+keep_bees	land_act	herd	keep bees (kept)	"{""agent"": ""beekeeper"", ""target"": ""bee"", ""result"": ""honey""}"				core/80-activities.txt:334	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+keep_guard	order_act	guard	keep guard (kept)	"{""agent"": ""guard"", ""instrument"": ""spear"", ""theme"": ""gate""}"				core/80-activities.txt:550	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+kill	conflict_act	fight	kill	"{""instrument"": ""spear""}"	Kill	Kill		core/80-activities.txt:808	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+lay_curse	faith_act	pray	lay curses (laid)	"{""agent"": ""witch""}"				core/80-activities.txt:599	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+learn	learn_act	learn	learn	"{""learner"": ""apprentice"", ""theme"": ""craft_skill""}"	Learn	Learn		core/80-activities.txt:929	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+leave	travel_act	travel	leave (left)	"{""to"": ""road""}"	Leave	Leave	Leave	core/80-activities.txt:865	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+lend	trade_act	give	lend (lent)	"{""giver"": ""moneylender"", ""theme"": ""coin""}"	Lend	Lend	Lend	core/80-activities.txt:449	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+levy_tax	order_act	trade	levy tax	"{""buyer"": ""tax_collector""}"				core/80-activities.txt:580	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+lie	social_act	tell	lie	"{""topic"": ""falsehood""}"	Lie	Lie		core/80-activities.txt:740	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+make_barrels	craft_act	make	make barrels (made)	"{""agent"": ""cooper"", ""material"": ""timber"", ""instrument"": ""saw"", ""result"": ""barrel""}"				core/80-activities.txt:187	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+make_candles	craft_act	make	make candles (made)	"{""agent"": ""chandler"", ""material"": ""wax"", ""result"": ""candle""}"				core/80-activities.txt:203	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+make_pots	craft_act	make	make pots (made)	"{""agent"": ""potter"", ""material"": ""clay"", ""place"": ""pottery"", ""result"": ""pot""}"				core/80-activities.txt:171	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+make_shoes	craft_act	make	make shoes (made)	"{""agent"": ""cobbler"", ""material"": ""leather"", ""instrument"": ""awl"", ""result"": ""shoes""}"				core/80-activities.txt:179	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+make_wheels	craft_act	make	make wheels (made)	"{""agent"": ""wheelwright"", ""material"": ""timber"", ""instrument"": ""hammer"", ""result"": ""wheel""}"				core/80-activities.txt:195	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+marry	social_act	marry	marry	"{""officiant"": ""priest"", ""place"": ""chapel""}"				core/80-activities.txt:729	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+milk_cow	land_act	gather	milk cows	"{""agent"": ""farmer"", ""place"": ""barn"", ""target"": ""cow"", ""instrument"": ""bucket"", ""result"": ""milk""}"				core/80-activities.txt:302	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+mill_grain	craft_act	make	mill grain	"{""agent"": ""miller"", ""material"": ""wheat"", ""instrument"": ""millstone"", ""place"": ""mill"", ""result"": ""flour""}"				core/80-activities.txt:148	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+mourn	care_act	celebrate	mourn	"{""place"": ""graveyard""}"				core/80-activities.txt:543	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+owe	trade_act	give	owe	"{""theme"": ""coin""}"	Owe	Owe		core/80-activities.txt:462	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+patrol	order_act	guard	patrol [double]	"{""agent"": ""watchman"", ""instrument"": ""lantern""}"				core/80-activities.txt:557	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+pay	trade_act	give	pay (paid)	"{""theme"": ""coin""}"	Pay	Pay		core/80-activities.txt:444	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+plant_seed	land_act	farm	plant seeds	"{""instrument"": ""spade"", ""agent"": ""gardener"", ""place"": ""garden""}"				core/80-activities.txt:248	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+play	social_act	perform	play	"{""instrument"": ""flute""}"				core/80-activities.txt:712	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+plough_field	land_act	farm	plough fields	"{""agent"": ""farmer"", ""instrument"": ""plough"", ""place"": ""fields""}"				core/80-activities.txt:233	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+pray	faith_act	pray	pray	"{""agent"": ""priest"", ""place"": ""chapel"", ""theme"": ""god""}"				core/80-activities.txt:587	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+promise	social_act	tell	promise	"{""topic"": ""promise_idea""}"	Promise	Promise		core/80-activities.txt:667	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+punish	order_act	guard	punish	"{""agent"": ""reeve""}"				core/80-activities.txt:575	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+read	learn_act	learn	read (read)	"{""instrument"": ""book""}"	ReadSkill			core/80-activities.txt:941	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+reap	land_act	farm	reap	"{""agent"": ""farmer"", ""instrument"": ""scythe"", ""place"": ""fields"", ""result"": ""wheat""}"				core/80-activities.txt:278	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+remember	learn_act	learn	remember	"{""theme"": ""story""}"	Remember	Remember		core/80-activities.txt:954	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+repair	craft_act	repair	repair	"{""agent"": ""carpenter"", ""instrument"": ""hammer""}"				core/80-activities.txt:94	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+rest	daily_act	rest	rest	"{""instrument"": ""chair""}"	Rest			core/80-activities.txt:896	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+return	travel_act	travel	return	"{""to"": ""houses""}"				core/80-activities.txt:870	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+ride	travel_act	travel	ride (rode, ridden)	"{""traveller"": ""knight"", ""by"": ""horse""}"				core/80-activities.txt:835	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+rob	conflict_act	steal	rob [double]	"{""thief"": ""bandit""}"				core/80-activities.txt:793	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+run_inn	trade_act	run	run an inn (ran, run) [double]	"{""agent"": ""innkeeper"", ""place"": ""inn""}"				core/80-activities.txt:496	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+sail	travel_act	travel	sail	"{""traveller"": ""sailor"", ""by"": ""ship"", ""to"": ""sea""}"				core/80-activities.txt:841	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+sell	trade_act	trade	sell (sold)	"{""seller"": ""shopkeeper"", ""place"": ""shop""}"	Sell	Sell	Sell	core/80-activities.txt:427	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+serve_drinks	trade_act	give	serve drinks	"{""giver"": ""barmaid"", ""receiver"": ""guest"", ""theme"": ""beer""}"				core/80-activities.txt:502	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+set_trap	wild_act	hunt	set traps (set) [double]	"{""agent"": ""trapper"", ""instrument"": ""trap"", ""target"": ""rabbit"", ""result"": ""pelt""}"				core/80-activities.txt:355	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+sew	craft_act	make	sew (sewed, sewn)	"{""agent"": ""tailor"", ""material"": ""cloth"", ""instrument"": ""needle"", ""result"": ""cloak""}"				core/80-activities.txt:116	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+shear	land_act	gather	shear (sheared, shorn)	"{""place"": ""pasture"", ""agent"": ""shepherd"", ""target"": ""sheep"", ""instrument"": ""shears"", ""result"": ""wool""}"				core/80-activities.txt:311	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+sing	social_act	perform	sing (sang, sung)	"{""performer"": ""bard"", ""instrument"": ""lute""}"				core/80-activities.txt:706	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+slaughter	land_act	make	slaughter	"{""agent"": ""butcher"", ""instrument"": ""knife"", ""result"": ""meat""}"				core/80-activities.txt:327	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+sleep	daily_act	rest	sleep (slept)	"{""instrument"": ""bed"", ""place"": ""houses""}"	Sleep	Sleep	Sleep	core/80-activities.txt:882	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+smelt	craft_act	make	smelt	"{""agent"": ""blacksmith"", ""material"": ""iron"", ""instrument"": ""bellows"", ""place"": ""smithy"", ""result"": ""steel""}"				core/80-activities.txt:69	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+smuggle	trade_act	deliver	smuggle	"{""carrier"": ""smuggler"", ""theme"": ""wine"", ""place"": ""border""}"				core/80-activities.txt:509	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+sow	land_act	farm	sow (sowed, sown)	"{""instrument"": ""rake"", ""agent"": ""farmer"", ""material"": ""crop.wheat"", ""place"": ""fields""}"				core/80-activities.txt:240	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+spin	craft_act	make	spin (spun) [double]	"{""agent"": ""weaver"", ""material"": ""wool"", ""instrument"": ""spindle"", ""result"": ""thread""}"				core/80-activities.txt:108	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+steal	conflict_act	steal	steal (stole, stolen)	"{""theme"": ""purse""}"	Steal	Steal		core/80-activities.txt:788	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+talk	social_act	tell	talk	"{""topic"": ""news"", ""place"": ""tavern""}"	Talk | SpeakSkill	Talk	Talk	core/80-activities.txt:624	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+tan	craft_act	make	tan [double]	"{""agent"": ""tanner"", ""material"": ""hide"", ""place"": ""tannery"", ""result"": ""leather""}"				core/80-activities.txt:124	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+teach	learn_act	teach	teach (taught)	"{""teacher"": ""teacher""}"				core/80-activities.txt:935	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+tell	social_act	tell	tell (told)	"{""hearer"": ""friend"", ""topic"": ""news""}"	Tell	Tell		core/80-activities.txt:637	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+tell_story	social_act	tell	tell stories (told)	"{""speaker"": ""bard"", ""topic"": ""story"", ""place"": ""inn""}"				core/80-activities.txt:717	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+tend	care_act	heal	tend	"{""healer"": ""healer"", ""instrument"": ""bandage""}"				core/80-activities.txt:524	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+thank	social_act	tell	thank	"{""hearer"": ""host""}"				core/80-activities.txt:672	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+thatch	craft_act	build	thatch roofs	"{""agent"": ""thatcher"", ""material"": ""straw"", ""instrument"": ""ladder""}"				core/80-activities.txt:224	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+threaten	conflict_act	wrong	threaten	"{""victim"": ""enemy""}"				core/80-activities.txt:783	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+thresh	land_act	farm	thresh	"{""agent"": ""farmer"", ""instrument"": ""flail"", ""place"": ""barn"", ""result"": ""wheat""}"				core/80-activities.txt:286	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+track	wild_act	hunt	track	"{""agent"": ""hunter"", ""instrument"": ""hound""}"				core/80-activities.txt:349	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+travel	travel_act	travel	travel [double]	"{""traveller"": ""traveller"", ""to"": ""great_road""}"				core/80-activities.txt:848	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+trespass	conflict_act	travel	trespass	"{""to"": ""fields""}"	Trespass	Trespass		core/80-activities.txt:823	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+visit	social_act	travel	visit	"{""to"": ""houses""}"				core/80-activities.txt:683	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+wake	daily_act	rest	wake (woke, woken)	"{""instrument"": ""bed"", ""place"": ""houses""}"				core/80-activities.txt:889	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+walk	travel_act	travel	walk	"{""to"": ""road""}"				core/80-activities.txt:830	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+wash	daily_act	see_to	wash	"{""instrument"": ""bucket"", ""place"": ""riverbank""}"	Wash	Wash		core/80-activities.txt:901	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+water_plants	land_act	farm	water plants	"{""agent"": ""gardener"", ""instrument"": ""bucket"", ""place"": ""garden""}"				core/80-activities.txt:255	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+weave	craft_act	make	weave (wove, woven)	"{""agent"": ""weaver"", ""material"": ""wool"", ""instrument"": ""loom"", ""result"": ""cloth""}"				core/80-activities.txt:100	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+weave_baskets	craft_act	make	weave baskets (wove, woven)	"{""agent"": ""basketmaker"", ""material"": ""reed"", ""result"": ""basket""}"				core/80-activities.txt:210	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+wed	faith_act	marry	wed [double]	"{""officiant"": ""priest"", ""place"": ""chapel""}"				core/80-activities.txt:610	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+weed	land_act	farm	weed	"{""agent"": ""gardener"", ""instrument"": ""hoe"", ""place"": ""garden""}"				core/80-activities.txt:262	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+work	daily_act	hire	work	"{""worker"": ""labourer"", ""wage"": ""coin""}"	Labour | Work	Labour	Labour	core/80-activities.txt:917	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+work_for	trade_act	hire	work for	"{""worker"": ""servant"", ""wage"": ""coin""}"				core/80-activities.txt:473	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	
+write	learn_act	write	write (wrote, written)	"{""agent"": ""scribe"", ""instrument"": ""scroll"", ""result"": ""letter""}"				core/80-activities.txt:947	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	UNVERIFIED	

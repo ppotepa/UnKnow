@@ -1,0 +1,420 @@
+diff --git a/scripts/analyze_dialogue_campaign_review.py b/scripts/analyze_dialogue_campaign_review.py
+index ca50e7e9..9307d35b 100644
+--- a/scripts/analyze_dialogue_campaign_review.py
++++ b/scripts/analyze_dialogue_campaign_review.py
+@@ -129,9 +129,14 @@ def blind_review(comparison, before, after, views, count, seed):
+     for number, (case, step) in enumerate(sample, 1):
+         labels = ["run", "compare"]
+         rng.shuffle(labels)
++        for label, source in (("run", before), ("compare", after)):
++            gaps = [i for i in range(1, step + 1) if (case, i) not in source]
++            if gaps:
++                raise ValueError(f"blind export of {case!r} step {step}: {label} run lacks turns {gaps}, "
++                                 f"a transcript must hold every turn from 1")
+         transcripts = {
+             label: [dict(input=source[(case, i)]["input"], heard=source[(case, i)]["audible"])
+-                    for i in range(1, step + 1) if (case, i) in source]
++                    for i in range(1, step + 1)]
+             for label, source in (("run", before), ("compare", after))
+         }
+         sheet.append(dict(review=number, A=transcripts[labels[0]], B=transcripts[labels[1]]))
+@@ -279,11 +284,24 @@ def pair_problems(before, after, before_turns, after_turns):
+     problems = ["before:" + reason for reason in session_problems(before, before_turns)]
+     problems += ["after:" + reason for reason in session_problems(after, after_turns)]
+     # Adaptive scenarios may legitimately branch on the reply, so their typed inputs may differ.
+-    if before["group"] != "adaptive" and [r["input"] for r in before_turns] != [r["input"] for r in after_turns]:
+-        problems.append("input_diverged")
++    if before["group"] != "adaptive":
++        if before.get("expected_turns") != after.get("expected_turns"):
++            problems.append("expected_turns_diverged")
++        if [r["input"] for r in before_turns] != [r["input"] for r in after_turns]:
++            problems.append("input_diverged")
++    for side, turns in (("before", before_turns), ("after", after_turns)):
++        if leaked_version_label(turns):
++            problems.append(side + ":version_label_leak")
+     return problems
+ 
+ 
++def leaked_version_label(turns):
++    """True when a version, revision or build label stands in the text a reviewer would read."""
++    texts = [row.get("input") or "" for row in turns]
++    texts += [text for row in turns for _, text in row.get("audible") or []]
++    return any(VERSION_HINT.search(text) for text in texts)
++
++
+ def redact_text(text, identifiers=()):
+     """Hides version hints, debug text, player identifiers and any literal given by the coordinator."""
+     for pattern in (DEBUG_TEXT, UUID_LIKE, VERSION_HINT, HEX_HASH, PLAYER_ID):
+@@ -334,6 +352,10 @@ def session_sample(before_sessions, after_sessions, before_turns, after_turns, c
+             skipped.append(dict(case=identity[0], group=identity[1], seed=identity[2], reasons=problems))
+         else:
+             complete.append(identity)
++    for side, sessions, grouped in (("before", before, turns_before), ("after", after, turns_after)):
++        for identity in sorted(grouped.keys() - sessions.keys(), key=repr):
++            skipped.append(dict(case=identity[0], group=identity[1], seed=identity[2],
++                                reasons=[f"orphan_turns:{side}_has_turns_without_a_session"]))
+     if len(complete) < count:
+         reasons = Counter(reason for row in skipped for reason in row["reasons"])
+         raise ValueError(f"only {len(complete)} complete session pairs for {count} requested; "
+diff --git a/scripts/dialogue_evidence.py b/scripts/dialogue_evidence.py
+index 33e54df3..f8007180 100644
+--- a/scripts/dialogue_evidence.py
++++ b/scripts/dialogue_evidence.py
+@@ -6,7 +6,9 @@ dialogue_evidence.py --run DIR [--previous-manifest PATH] [--write-manifest PATH
+     identity.json, scenarios.jsonl, events.jsonl, verdicts.tsv and review.md, and
+     the directories raw/, failures/ and human/. identity.json, scenarios.jsonl and
+     verdicts.tsv are checked by dialogue_score.py; every event row must carry the
+-    join key and the event fields, once per key. Raw attempts are append-only: each
++    join key and the event fields, once per key. Across the files, events and verdicts must name
++    known scenarios, evidence must be a non-empty file under raw/, failures/ or human/, and a
++    PASS or FAIL needs an event of its scenario. Raw attempts are append-only: each
+     file named in --previous-manifest must still exist with the same SHA-256.
+     --write-manifest records the SHA-256 of every raw attempt, and only when clean.
+ 
+@@ -86,6 +88,56 @@ def check_verdicts(path):
+         raise ds.ScoreError(problems)
+ 
+ 
++def read_events_leniently(path):
++    """Event rows that parse as objects with a scenario; broken lines were already reported by check_events."""
++    events = []
++    with path.open(encoding="utf-8") as stream:
++        for line in stream:
++            try:
++                event = json.loads(line) if line.strip() else None
++            except json.JSONDecodeError:
++                continue
++            if isinstance(event, dict):
++                events.append(event)
++    return events
++
++
++def check_cross(run):
++    """The files of one run must agree: events and verdicts name known scenarios, evidence is real material of
++    this run, and a verdict is only PASS or FAIL for a scenario that has events. A scenario nobody observed is
++    UNMEASURED; it is never a negative result."""
++    try:
++        scenarios = ds.load_scenarios(run / "scenarios.jsonl")
++    except (ds.ScoreError, json.JSONDecodeError):
++        return  # already reported by the scenarios.jsonl check
++    events = read_events_leniently(run / "events.jsonl")
++    rows, _ = ds.read_verdicts(run / "verdicts.tsv")
++    problems = []
++    observed = {event.get("scenario") for event in events}
++    for number, event in enumerate(events, 1):
++        if event.get("scenario") not in scenarios:
++            problems.append(f"event {number} names unknown scenario {event.get('scenario')!r}")
++        if event.get("run") != run.name:
++            problems.append(f"event {number} belongs to run {event.get('run')!r}, not {run.name!r}")
++    base = run.resolve()
++    for row in rows:
++        where = f"verdicts line {row['line']}"
++        if row["scenario_id"] not in scenarios:
++            problems.append(f"{where}: unknown scenario {row['scenario_id']!r}")
++        elif row["status"] in ("PASS", "FAIL") and row["scenario_id"] not in observed:
++            problems.append(f"{where}: {row['status']} for scenario {row['scenario_id']!r} that has no event "
++                            f"(an unobserved scenario is UNMEASURED)")
++        target = (base / row["evidence_path"]).resolve() if row["evidence_path"] else None
++        if target is None or not target.is_relative_to(base):
++            problems.append(f"{where}: evidence {row['evidence_path']!r} is not inside the run folder")
++        elif target.relative_to(base).parts[0] not in RUN_DIRECTORIES:
++            problems.append(f"{where}: evidence {row['evidence_path']!r} is not under raw/, failures/ or human/")
++        elif not target.is_file() or target.stat().st_size == 0:
++            problems.append(f"{where}: evidence {row['evidence_path']!r} is absent or empty")
++    if problems:
++        raise ds.ScoreError(problems)
++
++
+ def raw_manifest(run):
+     """SHA-256 of every raw attempt, keyed by its path relative to the run folder."""
+     return {path.relative_to(run).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+@@ -124,6 +176,8 @@ def check_run(run, previous=None):
+     for label, check in checks:
+         if (run / label).is_file():
+             problems += collect(check, label)
++    if all((run / name).is_file() for name in ("scenarios.jsonl", "events.jsonl", "verdicts.tsv")):
++        problems += collect(lambda: check_cross(run), "cross-file")
+     manifest = raw_manifest(run) if (run / "raw").is_dir() else {}
+     if previous is not None:
+         problems += append_only_problems(previous, manifest)
+diff --git a/scripts/dialogue_score.py b/scripts/dialogue_score.py
+index 5cd3662f..2d3d6535 100644
+--- a/scripts/dialogue_score.py
++++ b/scripts/dialogue_score.py
+@@ -13,8 +13,17 @@ score --rubric PATH --verdicts PATH --out DIR
+     is refused, a frozen unit without a row counts as UNMEASURED.
+     Writes controls.tsv, axes.tsv and summary.json into DIR.
+ 
++release --rubric PATH --verdicts PATH --out DIR --identity PATH --scenarios PATH
++        --units PATH --evidence-root DIR
++    The same scoring, for a release claim: all inputs are required. Besides the
++    scoring it rejects an empty identity, a scenario that is absent, lacks its twin or
++    does not match its verdict, evidence that is missing, empty or outside the root, a
++    retry after a pass, a failed critical (mandatory) control and a summary that is
++    not accepted. It also writes release.json. Exit 0 only when the release holds.
++
+ Exit codes: 0 when the outputs were written (the verdict is `accepted` in
+-summary.json); 2 when the input is invalid, in which case nothing is written.
++summary.json); 2 when the input is invalid, in which case nothing is written;
++3 for `release` when the outputs were written but the release does not hold.
+ Standard library only. Rates are compared as integers: passes * 10 >= n * 9.
+ """
+ 
+@@ -465,7 +474,8 @@ def cmd_rubric(args):
+     return 0
+ 
+ 
+-def cmd_score(args):
++def score_run(args):
++    """Read and check every input, then score. Returns a dict of the parts; raises ScoreError on invalid input."""
+     controls = load_rubric(args.rubric)
+     rows, problems = read_verdicts(args.verdicts)
+     identity = load_identity(args.identity) if args.identity else None
+@@ -501,15 +511,31 @@ def cmd_score(args):
+         controls_by_status={status: sum(row["status"] == status for row in results) for status in STATUSES},
+         axes={axis["axis"]: axis["accepted"] for axis in axes},
+     )
+-    out = args.out
++    return dict(controls=controls, rows=rows, identity=identity, scenarios=scenarios, frozen=frozen,
++                evidence_root=evidence_root, results=results, axes=axes, summary=summary)
++
++
++def write_outputs(out, run):
+     out.mkdir(parents=True, exist_ok=True)
+-    write_tsv(out / "controls.tsv", CONTROL_COLUMNS, results)
++    write_tsv(out / "controls.tsv", CONTROL_COLUMNS, run["results"])
+     write_tsv(out / "axes.tsv", AXIS_COLUMNS,
+-              [dict(axis, accepted="yes" if axis["accepted"] else "no") for axis in axes])
+-    (out / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
++              [dict(axis, accepted="yes" if axis["accepted"] else "no") for axis in run["axes"]])
++    (out / "summary.json").write_text(json.dumps(run["summary"], indent=2, sort_keys=True) + "\n", encoding="utf-8")
++
++
++def cmd_score(args):
++    write_outputs(args.out, score_run(args))
+     return 0
+ 
+ 
++def cmd_release(args):
++    # beside this script; imported late because it imports this module. Run as a script this module is
++    # `__main__`: register it so the release module shares this ScoreError class, not a second copy.
++    sys.modules.setdefault("dialogue_score", sys.modules[__name__])
++    import dialogue_release
++    return dialogue_release.cmd_release(args)
++
++
+ def build_parser():
+     parser = argparse.ArgumentParser(description="Score the EN-R5 English dialogue acceptance rubric.")
+     commands = parser.add_subparsers(dest="command", required=True)
+@@ -524,13 +550,21 @@ def build_parser():
+     score.add_argument("--scenarios", type=Path)
+     score.add_argument("--units", type=Path, help="frozen unit list per control; missing units count as UNMEASURED")
+     score.add_argument("--evidence-root", type=Path)
++    release = commands.add_parser("release", help="score for release: identity, scenarios and frozen units are required")
++    release.add_argument("--rubric", type=Path, required=True)
++    release.add_argument("--verdicts", type=Path, required=True)
++    release.add_argument("--out", type=Path, required=True)
++    release.add_argument("--identity", type=Path, required=True)
++    release.add_argument("--scenarios", type=Path, required=True)
++    release.add_argument("--units", type=Path, required=True)
++    release.add_argument("--evidence-root", type=Path, required=True)
+     return parser
+ 
+ 
+ def main(argv=None):
+     args = build_parser().parse_args(argv)
+     try:
+-        return cmd_rubric(args) if args.command == "rubric" else cmd_score(args)
++        return {"rubric": cmd_rubric, "score": cmd_score, "release": cmd_release}[args.command](args)
+     except ScoreError as error:
+         for problem in error.problems:
+             print(f"error: {problem}", file=sys.stderr)
+diff --git a/scripts/test_dialogue_evidence.py b/scripts/test_dialogue_evidence.py
+index 4c7b8973..c6a20423 100644
+--- a/scripts/test_dialogue_evidence.py
++++ b/scripts/test_dialogue_evidence.py
+@@ -170,6 +170,85 @@ class AppendOnlyTests(Base):
+         self.assertEqual(sorted(current), ["raw/attempt-001.txt", "raw/attempt-002.txt"])
+ 
+ 
++def verdict_line(**changes):
++    row = dict(rubric="EN-R5", revision=REVISION, engine_sha="engine-test-1", control_id="O01.01", batch="B02A",
++               mandatory="YES", kind="S", scenario_id="scn-1", independent_unit="u000", arm="-", attempt="1",
++               expected="e", actual="a", status="PASS", first_failure="", evidence_path="raw/attempt-001.txt",
++               owner="o", retry_due="")
++    row.update(changes)
++    return "\t".join(row[column] for column in ds.VERDICT_COLUMNS) + "\n"
++
++
++class CrossFileTests(Base):
++    def verdicts(self, *lines):
++        write(self.run / "verdicts.tsv", "\t".join(ds.VERDICT_COLUMNS) + "\n" + "".join(lines))
++
++    def test_verdict_event_scenario_and_evidence_that_agree_are_clean(self):
++        self.verdicts(verdict_line())
++        problems, _ = self.check()
++        self.assertEqual(problems, [])
++
++    def test_event_for_a_scenario_that_is_not_listed_is_refused(self):
++        self.events([event(scenario="scn-9")])
++        problems, _ = self.check()
++        self.assertEqual(problems, ["cross-file: event 1 names unknown scenario 'scn-9'"])
++
++    def test_event_of_another_run_is_refused(self):
++        self.events([event(run="run-b")])
++        problems, _ = self.check()
++        self.assertEqual(problems, ["cross-file: event 1 belongs to run 'run-b', not 'run-a'"])
++
++    def test_verdict_for_an_unknown_scenario_is_refused(self):
++        self.verdicts(verdict_line(scenario_id="scn-9", status="UNMEASURED"))
++        problems, _ = self.check()
++        self.assertEqual(problems, ["cross-file: verdicts line 2: unknown scenario 'scn-9'"])
++
++    def test_pass_or_fail_without_an_event_is_refused_but_unmeasured_is_not(self):
++        write(self.run / "scenarios.jsonl", jsonl([scenario(), scenario(scenario_id="scn-2", independent_unit="u001")]))
++        self.verdicts(verdict_line(scenario_id="scn-2", status="FAIL", first_failure="x"),
++                      verdict_line(scenario_id="scn-2", status="UNMEASURED", independent_unit="u002"))
++        problems, _ = self.check()
++        self.assertEqual(len(problems), 1, problems)
++        self.assertIn("verdicts line 2: FAIL for scenario 'scn-2' that has no event", problems[0])
++
++    def test_evidence_that_is_missing_empty_outside_or_outside_the_run_folders_is_refused(self):
++        write(self.run / "raw" / "empty.txt", "")
++        write(self.run / "review.md", "# not evidence\n")
++        self.verdicts(verdict_line(evidence_path="raw/gone.txt"), verdict_line(evidence_path="raw/empty.txt"),
++                      verdict_line(evidence_path="review.md"), verdict_line(evidence_path="../x.txt"))
++        problems, _ = self.check()
++        self.assertEqual(len(problems), 4, problems)
++        self.assertIn("raw/gone.txt' is absent or empty", problems[0])
++        self.assertIn("raw/empty.txt' is absent or empty", problems[1])
++        self.assertIn("is not under raw/, failures/ or human/", problems[2])
++        self.assertIn("is not inside the run folder", problems[3])
++
++
++class ManifestVerificationTests(Base):
++    def test_a_deleted_raw_file_and_an_altered_one_are_both_reported_between_checks(self):
++        write(self.run / "raw" / "attempt-002.txt", "second\n")
++        _, manifest = self.check()
++        self.assertEqual(len(manifest), 2)
++        (self.run / "raw" / "attempt-001.txt").unlink()
++        write(self.run / "raw" / "attempt-002.txt", "altered\n")
++        problems, _ = self.check(previous=manifest)
++        self.assertEqual(problems, ["raw attempt raw/attempt-001.txt was removed",
++                                    "raw attempt raw/attempt-002.txt was changed"])
++
++    def test_a_manifest_failure_leaves_no_new_manifest_on_disk(self):
++        target = self.tmp / "manifest.json"
++        _, manifest = self.check()
++        previous = write(self.tmp / "previous.json", json.dumps(manifest))
++        write(self.run / "raw" / "attempt-001.txt", "altered\n")
++        stderr = io.StringIO()
++        with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
++            code = ev.main(["--run", str(self.run), "--previous-manifest", str(previous),
++                            "--write-manifest", str(target)])
++        self.assertEqual(code, 2)
++        self.assertIn("was changed", stderr.getvalue())
++        self.assertFalse(target.exists())
++
++
+ class CommandTests(Base):
+     def run_cli(self, *argv):
+         stdout, stderr = io.StringIO(), io.StringIO()
+diff --git a/scripts/test_session_sampler.py b/scripts/test_session_sampler.py
+index ffb18469..e0ed71f6 100644
+--- a/scripts/test_session_sampler.py
++++ b/scripts/test_session_sampler.py
+@@ -150,6 +150,94 @@ class SessionSampleTests(unittest.TestCase):
+         self.assertEqual(speakers, {"resident-1", "player"}, "the speaker labels must stay distinct")
+ 
+ 
++class SessionPairRefusalTests(unittest.TestCase):
++    def sample(self, runs, count=1):
++        return review.session_sample(*runs, count, 7, minimum=1)
++
++    def test_unequal_input_histories_are_refused_for_a_scripted_session(self):
++        runs = run_pair(["zz-a", "zz-b"], after_overrides={"zz-a": {"session": {"expected_turns": 3, "recorded_turns": 3},
++                                                                      "turns": turns("zz-a", count=3)}})
++        _, key, skipped = self.sample(runs)
++        self.assertEqual([row["case"] for row in key], ["zz-b"])
++        reasons = skipped[0]["reasons"]
++        self.assertIn("expected_turns_diverged", reasons)
++        self.assertIn("input_diverged", reasons)
++
++    def test_a_missing_tail_is_refused_even_when_the_session_claims_to_be_complete(self):
++        runs = run_pair(["zz-a", "zz-b"], after_overrides={"zz-a": {"turns": turns("zz-a", count=2)[:1]}})
++        _, key, skipped = self.sample(runs)
++        self.assertEqual([row["case"] for row in key], ["zz-b"])
++        self.assertIn("after:truncated", skipped[0]["reasons"])
++
++    def test_a_turn_gap_and_a_duplicate_turn_are_refused(self):
++        gap = turns("zz-a")
++        gap[1]["step"] = 3
++        dup = turns("zz-b")
++        dup[1]["step"] = 1
++        runs = run_pair(["zz-a", "zz-b", "zz-c"], before_overrides={"zz-a": {"turns": gap}, "zz-b": {"turns": dup}})
++        _, key, skipped = self.sample(runs)
++        self.assertEqual([row["case"] for row in key], ["zz-c"])
++        found = {row["case"]: row["reasons"] for row in skipped}
++        self.assertIn("before:turn_gap", found["zz-a"])
++        self.assertIn("before:duplicate_turn", found["zz-b"])
++
++    def test_a_leaked_version_label_excludes_the_pair_instead_of_being_sampled(self):
++        leaked = turns("zz-a", text="the build is v2.1.0 and revision: abc")
++        runs = run_pair(["zz-a", "zz-b"], after_overrides={"zz-a": {"turns": leaked}})
++        sheet, key, skipped = self.sample(runs)
++        self.assertEqual([row["case"] for row in key], ["zz-b"])
++        self.assertEqual(skipped[0]["reasons"], ["after:version_label_leak"])
++        self.assertNotIn("v2.1.0", json.dumps(sheet))
++
++    def test_a_leaked_label_in_the_typed_input_is_refused_too(self):
++        leaked = turns("zz-a")
++        leaked[0]["input"] = "tell me about version 2"
++        runs = run_pair(["zz-a", "zz-b"], before_overrides={"zz-a": {"turns": leaked}})
++        _, key, skipped = self.sample(runs)
++        self.assertEqual([row["case"] for row in key], ["zz-b"])
++        self.assertIn("before:version_label_leak", skipped[0]["reasons"])
++
++    def test_turns_without_a_session_and_mismatched_session_ids_are_reported(self):
++        before_s, after_s, before_t, after_t = run_pair(["zz-a", "zz-b"])
++        after_s = [dict(row, group="other") if row["case"] == "zz-a" else row for row in after_s]
++        after_t += turns("zz-ghost")
++        _, key, skipped = review.session_sample(before_s, after_s, before_t, after_t, 1, 7, minimum=1)
++        self.assertEqual([row["case"] for row in key], ["zz-b"])
++        reasons = {}
++        for row in skipped:
++            reasons.setdefault((row["case"], row["group"]), []).extend(row["reasons"])
++        self.assertIn("unpaired:before_only", reasons[("zz-a", "core")])
++        self.assertEqual(reasons[("zz-a", "other")], ["unpaired:after_only"])
++        self.assertEqual(reasons[("zz-ghost", "core")], ["orphan_turns:after_has_turns_without_a_session"])
++
++    def test_two_sessions_with_one_identity_are_refused(self):
++        before_s, after_s, before_t, after_t = run_pair(["zz-a"])
++        with self.assertRaisesRegex(ValueError, "duplicate session"):
++            review.session_sample(before_s + before_s, after_s, before_t, after_t, 1, 7, minimum=1)
++
++    def test_the_blinded_sheet_never_names_a_run_and_review_numbers_are_unique(self):
++        runs = run_pair([f"zz-{n:02d}" for n in range(10)])
++        sheet, key, _ = self.sample(runs, count=10)
++        text = json.dumps(sheet)
++        for word in ("before", "after"):
++            self.assertNotIn(word, text)
++        self.assertEqual(len({pair["review"] for pair in sheet}), 10)
++        self.assertEqual([pair["review"] for pair in sheet], [row["review"] for row in key])
++        self.assertEqual(len({(row["case"], row["group"], row["seed"]) for row in key}), 10)
++
++
++class BlindReviewPrefixTests(unittest.TestCase):
++    def test_a_prefix_sample_with_a_missing_earlier_turn_is_refused(self):
++        def turn(case, step):
++            return dict(case=case, step=step, input=f"line {step}", audible=[["Mara", "ok"]],
++                        decision={})
++        before = {("zz-a", 1): turn("zz-a", 1), ("zz-a", 3): turn("zz-a", 3)}
++        after = {("zz-a", 1): turn("zz-a", 1), ("zz-a", 2): turn("zz-a", 2), ("zz-a", 3): turn("zz-a", 3)}
++        comparison = [dict(case="zz-a", step=3, status="paired")]
++        with self.assertRaisesRegex(ValueError, "lacks turns \\[2\\]"):
++            review.blind_review(comparison, before, after, {}, 1, 1)
++
++
+ class SessionSampleCommandTests(unittest.TestCase):
+     def test_command_writes_sheet_and_separate_key_then_refuses_overwrite(self):
+         before_s, after_s, before_t, after_t = run_pair(["zz-a", "zz-b"])

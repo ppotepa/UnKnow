@@ -1,0 +1,121 @@
+control	required	card	kind	status	tests	note
+O01.01	YES	-	I	UNMEASURED	-	no report names a test for this control
+O01.02	YES	-	I	UNMEASURED	-	no report names a test for this control
+O01.03	YES	-	I	UNMEASURED	-	no report names a test for this control
+O01.04	no	-	I	UNMEASURED	-	no report names a test for this control
+O01.05	no	-	I	UNMEASURED	-	no report names a test for this control
+O01.06	no	-	I	UNMEASURED	-	no report names a test for this control
+O01.07	no	-	B	UNMEASURED	-	no report names a test for this control
+O01.08	no	-	I	UNMEASURED	-	no report names a test for this control
+O01.09	no	-	B	UNMEASURED	-	no report names a test for this control
+O01.10	YES	-	I	UNMEASURED	-	no report names a test for this control
+O02.01	YES	S1.2	S	PATCHED_PENDING_VALIDATION	contract_tests (O02.01 audit)	existing test, inspected by S1.2 (F093)
+O02.02	YES	S1.2	I	UNMEASURED	-	existing + new rows claimed; no test named
+O02.03	no	S1.2	I	UNMEASURED	-	existing + new rows claimed; no test named
+O02.04	no	S5.3 F276-F278	S	PATCHED_PENDING_VALIDATION	registration once; fixture tests discoverable; baseline hash + single mutations	S5.3 says served
+O02.05	no	S5.3 F276-F278	S	PATCHED_PENDING_VALIDATION	registration once; fixture tests discoverable; baseline hash + single mutations	S5.3 says served
+O02.06	no	S5.3 F288	S	PATCHED_PENDING_VALIDATION	allowlist = written files; tests/filter; profile order vs index	S5.3 says served
+O02.07	YES	F183, F186	I	PATCHED_PENDING_VALIDATION	scores_order tie draw then id; disabled rule in any slot among tied rules changes no id, prefix or winner	S2.2
+O02.08	no	-	S	UNMEASURED	-	no report mentions it
+O02.09	no	-	S	UNMEASURED	-	no report names a test for this control
+O02.10	YES	F296	S	PATCHED_PENDING_VALIDATION	12-file 599/600/601 x LF/CRLF x final newline matrix in commit/index/worktree	S5.4
+O03.01	YES	F053, F054	B	BLOCKED	compose_tests.rs:397-447 (existing)	human judges needed (B08B); existing tests pin roles only
+O03.02	YES	-	I	UNMEASURED	-	no report names a test for this control
+O03.03	no	-	B	UNMEASURED	-	no report names a test for this control
+O03.04	no	-	B	UNMEASURED	-	no report names a test for this control
+O03.05	no	F200, F201	B	UNMEASURED	-	S2.3/S2.5: not exercised; F-C: outstanding() unwired, stays unserved
+O03.06	no	-	B	BLOCKED	-	human blind matching needed (B08B)
+O03.07	no	F171	B	BLOCKED	test over 7 feelings (voice kept, fillers dropped)	human judges needed (B08B); mechanical part only
+O03.08	no	-	B	UNMEASURED	-	no report names a test for this control
+O03.09	no	F240	B	PATCHED_PENDING_VALIDATION	no second sale after Pardon / I don't follow	S2.6
+O03.10	YES	F117	I	PATCHED_PENDING_VALIDATION	say/open_tests.rs (old code lossless==true)	S1.5
+O04.01	no	S1.6 tests	B	PATCHED_PENDING_VALIDATION	touched by S1.6 tests (F096-F102, F125); S1.11 lists O04.01 as unverified	S1.6 claim; S1.11 contrary
+O04.02	no	F096	B	PATCHED_PENDING_VALIDATION	noungroup_tests: two_heads_of_one_kind (identical kinds, red vs plain)	S1.6
+O04.03	no	F095	B	PATCHED_PENDING_VALIDATION	morph/tests.rs variant spellings (gotten, lain, learnt, proven, were, am)	S1.5
+O04.04	no	F054	B	PATCHED_PENDING_VALIDATION	compose_tests.rs pins role/negation/time/mass (existing)	S1.5 says existing tests pin it
+O04.05	no	F100, F126	B	PATCHED_PENDING_VALIDATION	order_tests dependent clause with auxiliary; verbgroup_tests embedded wh	S1.6
+O04.06	YES	F100, F125	I	PATCHED_PENDING_VALIDATION	order_tests whether ... did not sell; verbgroup_tests plural operator	S1.6
+O04.07	no	-	B	UNMEASURED	-	no report names a test for this control
+O04.08	no	F049	B	PATCHED_PENDING_VALIDATION	attach_tests minimal pair for Mira / two coins	S1.3
+O04.09	no	-	B	UNMEASURED	-	no report mentions it
+O04.10	no	S1.6, S1.11	B	UNMEASURED	-	reading side waits (D310 blocked); S1.11 unverified
+O05.01	YES	F006, F008, F009	I	PATCHED_PENDING_VALIDATION	slow::the_shipping_profile_changes_one_decision_against_silence_and_bread_and_every_control; oracle task-delta combos; row.rs payment_stage absent-receipt tests	S4.1
+O05.02	YES	F006, F008, F009	B	PATCHED_PENDING_VALIDATION	slow::the_shipping_profile_changes_one_decision_against_silence_and_bread_and_every_control; oracle task-delta combos	S4.1
+O05.03	no	S4.3	B	UNMEASURED	-	covered by existing tests (not named), no new test
+O05.04	no	F173	I	PATCHED_PENDING_VALIDATION	living/transfer_tests.rs stack split, per-stack Moved entries, reserve	S4.4
+O05.05	YES	F172, F253	I	PATCHED_PENDING_VALIDATION	ledger/retry_tests.rs refused pay writes nothing, retry = one Pay; treasury/retry_tests.rs debt waits for done	S4.4
+O05.06	YES	F006, F008, F009	I	PATCHED_PENDING_VALIDATION	as O05.01; S2.3/S2.4 say O05.06 not exercised by their tests	S4.1 claim; S2.3/S2.4 contrary
+O05.07	no	S4.3 settlement test	B	PATCHED_PENDING_VALIDATION	chain/tests/settlement.rs (1 test, name not given)	S4.3: touched
+O05.08	no	-	B	UNMEASURED	-	no report names a test for this control
+O05.09	YES	F006, F008, F009	P	PATCHED_PENDING_VALIDATION	as O05.01	S4.1 claim
+O05.10	no	S4.3 settlement test	B	PATCHED_PENDING_VALIDATION	chain/tests/settlement.rs (1 test, name not given)	S4.3: touched
+O06.01	YES	S3.1 chain	I	PATCHED_PENDING_VALIDATION	a_secret_told_to_one_person_is_held_by_nobody_else...	S3.1 new test
+O06.02	YES	S3.1 chain	I	PATCHED_PENDING_VALIDATION	a_retelling_keeps_its_immediate_teller_and_its_root_and_counts_the_root_once	S3.1 new test
+O06.03	no	-	B	UNMEASURED	-	S3.1: not deepened
+O06.04	no	-	B	UNMEASURED	-	S3.3: not touched
+O06.05	no	-	B	UNMEASURED	-	S3.3: not touched
+O06.06	no	S3.1 chain	I	PATCHED_PENDING_VALIDATION	inconsistent_reports_keep_separate_evidence_in_either_order	S3.1 new test
+O06.07	YES	S3.1 chain	I	PATCHED_PENDING_VALIDATION	a_witness_who_disagrees_refutes_the_root_for_one_listener_and_a_correction_reaches_only_the_one...	S3.1 new test
+O06.08	no	F175, F225	B	PATCHED_PENDING_VALIDATION	layout_tests a_promise_settled_twice...; memory.rs how_a_promise_ended_is_kept_by_the_one_promised_alone...	S3.3 says O06.08 served
+O06.09	no	S3.1 chain	I	PATCHED_PENDING_VALIDATION	two_listeners_who_both_had_it_from_one_root_are_one_witness_to_a_third	S3.1 new test
+O06.10	YES	F017	I	PATCHED_PENDING_VALIDATION	damage.rs: each field damaged refused by its check; intact save resumes	S4.2 claim; S3.3 says O06.10 not covered
+O07.01	YES	F068-F075	B	PATCHED_PENDING_VALIDATION	converse, ptr::eq, bound_of, hand-written ORACLE with held-out lemmas (purchase, bake)	S1.7 says served
+O07.02	no	F068-F075	S	PATCHED_PENDING_VALIDATION	as O07.01 (converse list, held-out lemmas)	S1.7 says served
+O07.03	no	F256, F301-F304	S	PATCHED_PENDING_VALIDATION	stable_ids.rs key uniqueness; hints_meanings.rs both parts counted	S4.4
+O07.04	no	F301-F304	S	PATCHED_PENDING_VALIDATION	hints_meanings.rs both parts counted, disjoint, exact ids, disabled-pack control	S4.4
+O07.05	no	F125, F126	B	PATCHED_PENDING_VALIDATION	verbgroup_tests plural operator; embedded wh with irregular give/buy	S1.6
+O07.06	no	F126	B	PATCHED_PENDING_VALIDATION	verbgroup_tests embedded wh with irregular give/buy and do-support	S1.6
+O07.07	YES	-	S	UNMEASURED	-	no report names a test for this control
+O07.08	no	F021	I	PATCHED_PENDING_VALIDATION	the_tie_kept_at_the_cap_of_alternatives_is_reproducible_distinct...; a_cut_enumeration_names_only_derivations_the_whole_one_has...	S1.1
+O07.09	no	F075, F073, F074 (partial)	S	PATCHED_PENDING_VALIDATION	role type, duplicate key (row+file) tests; inverse binding HYPOTHESIS, not tested	S5.3 says partial; S1.7 cards
+O07.10	no	F021, F023, F084	I	PATCHED_PENDING_VALIDATION	zero budget per counter; u64::MAX no wrap; every_cause_of_a_cut_search_has_its_own_neutral_stop	S1.1
+O08.01	YES	F047	B	BLOCKED	names.rs test: "I am Anna." vs "I am tired."	human writers needed (B08B)
+O08.02	YES	-	B	UNMEASURED	-	no report names a test for this control
+O08.03	no	-	B	UNMEASURED	-	no report names a test for this control
+O08.04	no	-	B	UNMEASURED	-	no report names a test for this control
+O08.05	no	-	B	UNMEASURED	-	no report names a test for this control
+O08.06	no	-	B	UNMEASURED	-	no report names a test for this control
+O08.07	no	F043	B	PATCHED_PENDING_VALIDATION	about_me test: identity/condition/profession apart, order kept	S1.3
+O08.08	YES	-	B	UNMEASURED	-	no report names a test for this control
+O08.09	YES	S1.2, F221	I	PATCHED_PENDING_VALIDATION	a_clipped_actionable_order...; a_refused_long_order_with_an_actionable_start_is_no_order_at_all	S1.2 and S2.4
+O08.10	YES	F090, S1.2, F221	I	PATCHED_PENDING_VALIDATION	an_actionable_start_with_a_tail_that_takes_it_back_is_no_deed_at_twenty_three...; twenty_five_words_are_refused_whole_at_every_public_entry...	S1.1, S1.2, S2.4
+O09.01	no	F077	B	PATCHED_PENDING_VALIDATION	formula/request_tests.rs	S1.3
+O09.02	no	-	B	UNMEASURED	-	no report names a test for this control
+O09.03	no	-	B	UNMEASURED	-	no report names a test for this control
+O09.04	no	-	B	UNMEASURED	-	no report names a test for this control
+O09.05	YES	-	I	UNMEASURED	-	no report names a test for this control
+O09.06	YES	-	B	UNMEASURED	-	S2.3/S2.4: not exercised
+O09.07	YES	F240	B	PATCHED_PENDING_VALIDATION	no second sale after Pardon / I don't follow	S2.6 names O09.07; S2.4 says not exercised
+O09.08	no	S2.2	B	UNMEASURED	-	S2.2: no test (needs listener-belief variation)
+O09.09	no	F187, F189	B	PATCHED_PENDING_VALIDATION	hunger, silence credit bound, task load, cooldown at -1/exact/+1; same request twice a day without news then blocked	S2.2
+O09.10	YES	F243	I	PATCHED_PENDING_VALIDATION	stock gone after quote moves nothing	S2.6
+O10.01	YES	-	B	UNMEASURED	-	no report names a test for this control
+O10.02	YES	existing	I	PATCHED_PENDING_VALIDATION	existing whisper test (speech/tests, not named)	S3.3 says existing
+O10.03	YES	F190	I	PATCHED_PENDING_VALIDATION	overhear/loss_tests.rs: lost negation not read as stock, lost amount not guessed	S3.3; S2.4 says not exercised
+O10.04	no	-	B	UNMEASURED	-	no report names a test for this control
+O10.05	no	-	I	UNMEASURED	-	S4.4: not touched
+O10.06	no	S2.5 inv.3	B	PATCHED_PENDING_VALIDATION	offer_lapsed unit test in turn_talk.rs; resumed_lines	S2.5
+O10.07	no	-	B	UNMEASURED	-	no report names a test for this control
+O10.08	YES	F191	I	PATCHED_PENDING_VALIDATION	one_who_joins_after_a_residents_claim_keeps_nothing_of_it...	S3.3
+O10.09	no	S2.5 inv.3	B	PATCHED_PENDING_VALIDATION	offer_lapsed unit test in turn_talk.rs	S2.5
+O10.10	no	F189	I	PATCHED_PENDING_VALIDATION	same request twice a day without news then blocked	S2.2
+O11.01	no	-	P	UNMEASURED	-	no report names a test for this control
+O11.02	YES	-	P	UNMEASURED	-	no report names a test for this control
+O11.03	YES	-	P	UNMEASURED	-	no report names a test for this control
+O11.04	no	-	P	UNMEASURED	-	no report names a test for this control
+O11.05	YES	-	P	UNMEASURED	-	no report names a test for this control
+O11.06	no	-	P	UNMEASURED	-	no report names a test for this control
+O11.07	no	-	P	UNMEASURED	-	no report names a test for this control
+O11.08	no	-	P	UNMEASURED	-	no report names a test for this control
+O11.09	YES	F245	P	PATCHED_PENDING_VALIDATION	6 persons, 2 populations: lost-word twin == isolated twin	S3.4
+O11.10	no	F016	P	UNMEASURED	look() covers choices (no provenance test)	S4.2: partial, provenance gap, not claimed as served
+O12.01	YES	-	P	UNMEASURED	-	no report names a test for this control
+O12.02	YES	-	P	UNMEASURED	-	no report names a test for this control
+O12.03	YES	F245	P	PATCHED_PENDING_VALIDATION	6 persons; A->B->C then C's own use	S3.4
+O12.04	YES	-	P	UNMEASURED	-	no report names a test for this control
+O12.05	no	-	P	UNMEASURED	-	no report names a test for this control
+O12.06	no	-	P	UNMEASURED	-	no report names a test for this control
+O12.07	no	F245	P	PATCHED_PENDING_VALIDATION	2 populations; displacement and recovery	S3.4
+O12.08	YES	F245	P	PATCHED_PENDING_VALIDATION	one bridge; A->B->C then C's own use	S3.4
+O12.09	no	-	P	UNMEASURED	-	no report names a test for this control
+O12.10	YES	F245	P	PATCHED_PENDING_VALIDATION	6 persons, 2 populations	S3.4

@@ -1,0 +1,60 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I have some flour. If the miller purchases it for five coins, what would you do?
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) some: DET
+  (info) flour: N N
+  (info) .: END
+  (info) If: NAME
+  (info) the: DET
+  (info) miller: 
+  (info) purchases: V
+  (info) it: PRON
+  (info) for: PREP
+  (info) five: NUM
+  (info) coins: N
+  (info) what: WH
+  (info) would: MOD
+  (info) you: PRON
+  (info) do: DO V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have some flour. If the miller purchases it for five coins, what would you do?
+Rivin: What is a miller?
+> /why
+  read: Assert, confidence 92
+  heard_text: I have some flour. If the miller purchases it for five coins, what would you do?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  choice: direct, Ordinary, graph -, anchor None, attention 18, gap Some(Trouble { kind: Unexpected { span: (19, 21), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: purchases
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a miller?
+  input_fingerprint: c1a471d0a767cc14
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 18
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=1 class_only=1 unsupported=true
+  stage.construction: none
+  stage.text: What is a miller?

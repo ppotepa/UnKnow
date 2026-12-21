@@ -1,0 +1,300 @@
+{
+ "profile": "full",
+ "criteria_sha256_note": "criteria.json read as is",
+ "gates": {
+  "G1": {
+   "name": "Measurement reliability",
+   "pass_condition": "100% of detected critical mutations; positive controls pass; no missing required traces",
+   "planned": 1,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 1,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": null,
+   "causes": {
+    "no-record": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 100.0,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G2": {
+   "name": "Operation",
+   "pass_condition": "full project gate (gate.ps1 -Full) green on SHA_ref, deterministic replay, and a checked conversation in the target client (game client)",
+   "planned": 0,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": null,
+   "second_figure_pct": null,
+   "causes": {},
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": null,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G3": {
+   "name": "Proceduralism",
+   "pass_condition": ">=95% correct meanings on held-out cases; >=90% in every family tested; known-minus-new difference <=5 percentage points on matched groups; >=90% of sessions reach the goal without hints",
+   "planned": 65,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 65,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": null,
+   "causes": {
+    "no-record": 65
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 100.0,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G4": {
+   "name": "Extensibility",
+   "pass_condition": "all 6 extensions work and the controlled revert through data works, with no manual change in the implementation of primitives",
+   "planned": 1,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 1,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": null,
+   "causes": {
+    "no-record": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 100.0,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G5": {
+   "name": "Metadata",
+   "pass_condition": "100% of declared constructions classified; all critical paths class A; >=95% of tested construction types class A; traffic-weighted frequency reported separately",
+   "planned": 3,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 3,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": null,
+   "causes": {
+    "no-record": 3
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 100.0,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G6": {
+   "name": "Brains",
+   "pass_condition": "confirmed influence on a choice in at least 3 different situations, correct isolation of knowledge, and restoration after save",
+   "planned": 1,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 1,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": null,
+   "causes": {
+    "no-record": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 100.0,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G7": {
+   "name": "Overmind",
+   "pass_condition": "at least 2 distinct situations with a causally confirmed path from a typed line to a collective decision, one of them with an effect and a return of knowledge; negative controls kept",
+   "planned": 0,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": null,
+   "second_figure_pct": null,
+   "causes": {},
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": null,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G8": {
+   "name": "Effects",
+   "pass_condition": "zero unauthorized operations, double executions, false confirmations and leaks in the whole examined sample",
+   "planned": 13,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 13,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": null,
+   "causes": {
+    "no-record": 13
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 100.0,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  },
+  "G9": {
+   "name": "Migration completion",
+   "pass_condition": "zero production calls of the old path across the full set of profiles and routes, a reachability review, and operation after removing or blocking it in a copy",
+   "planned": 0,
+   "PASS": 0,
+   "judged_on_engine": 0,
+   "FAIL_judged": 0,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": null,
+   "second_figure_pct": null,
+   "causes": {},
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": "UNVERIFIED (no weights file)",
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": null,
+   "notes": [
+    "no records"
+   ],
+   "status": "UNVERIFIED"
+  }
+ },
+ "intake_downgraded": [],
+ "unreadable_lines": [],
+ "unassigned_ids": []
+}

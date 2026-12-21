@@ -1,0 +1,250 @@
+> /cast farmer
+> What do you need?
+Yora: I don't need anything right now.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What do you need?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: construction, Personal(Need(None), None), graph ask-personal-need, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: ask-personal-need
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I don't need anything right now.
+  input_fingerprint: 6c21009f9905e7fb
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-personal-need
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Personal(Need(None), None)
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: I don't need anything right now.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse What do you need?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) need: V
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  (info) turn: ask-personal-need Personal(Need(None)) agent=2..3
+> Do you need wood?
+Yora: I do not need timber.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you need wood?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  choice: construction, Personal(Need(Some(Wood)), None), graph ask-needed-goods, anchor None, attention 23, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  choice_schema: 1
+  turn_graph: ask-needed-goods
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  worded_text: I do not need timber.
+  input_fingerprint: 4fa6f1bbb1004903
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 23
+  focus: Need
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-needed-goods
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  stage.intention: none
+  stage.dialogue: Personal(Need(Some(Wood)), None)
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: I do not need timber.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  limit: none
+> /parse Do you need wood?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) need: V
+  (info) wood: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+  (info) turn: ask-needed-goods Personal(Need(Some(Wood))) agent=1..2 goods=3..4 item=3..4
+> I'll bring you wood tomorrow.
+Yora: Thanks.
+> /why
+  read: Promise, confidence 92
+  heard_text: I'll bring you wood tomorrow.
+  reader: legacy
+  chosen: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+  choice: direct, Ordinary, graph -, anchor None, attention 26, gap None, prior question Some(14363501922357636788), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Thanks.
+  input_fingerprint: a6386f647a5bfb03
+  deeds: applied promise due_day=61 mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+  open_question: none
+  delivered_parts: 66:0 mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: promise +1
+  thread: open
+  listening: 26
+  focus: Wood
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Thank None
+  stage.text: Thanks.
+  chosen_moves: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 recipient:n3 time:n4 t:fut | n1 En speaker | n2 En D Wood | n3 En addressee | n4 En D Tomorrow
+  limit: none
+> /parse I'll bring you wood tomorrow.
+  (info) I: PRON
+  (info) will: MOD
+  (info) bring: V
+  (info) you: PRON
+  (info) wood: N N
+  (info) tomorrow: TIME N N ADV
+  (info) .: END
+  (info) construction: modal-statement
+  (info) verdict: correct
+  (info) message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En addressee | n3 En D Wood | n4 En D Tomorrow
+> Have I given you any wood yet?
+Yora: No, I don't think so.
+Yora: I am busy right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Have I given you any wood yet?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+  choice: past event, Ordinary, graph memory-give, anchor None, attention 28, gap None, prior question Some(14363501922357636788), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+  choice_schema: 1
+  turn_graph: memory-give
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: No, I don't think so.
+  input_fingerprint: a7a1096a5ce87e61
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: closed
+  listening: -
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: memory-give
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=recalled
+  stage.plan: Refuse None
+  stage.text: No.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Wood | n3 En addressee
+  limit: none
+> /parse Have I given you any wood yet?
+  (info) Have: HAVE V
+  (info) I: PRON
+  (info) given: V
+  (info) you: PRON
+  (info) any: DET
+  (info) wood: N N
+  (info) yet: 
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: memory-give Memory { event: Give, item: Some(Wood) } event=0..3 agent=1..2 recipient=3..4 goods=5..6 item=5..6
+> Goodbye.
+Yora: Goodbye.
+> /why
+  read: Farewell, confidence 80
+  heard_text: Goodbye.
+  reader: turn
+  chosen: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph farewell, anchor None, attention 25, gap None, prior question None, base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: farewell
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: unobserved
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Goodbye.
+  input_fingerprint: 6221959d31d641fc
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: closed
+  listening: -
+  focus: -
+  chosen_moves: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Goodbye.
+  (info) Goodbye: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: farewell Courtesy(Farewell) closing=0..1

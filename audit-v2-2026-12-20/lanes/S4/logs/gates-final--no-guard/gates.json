@@ -1,0 +1,1254 @@
+{
+ "profile": "full",
+ "criteria_sha256_note": "criteria.json read as is",
+ "gates": {
+  "G1": {
+   "name": "Measurement reliability",
+   "pass_condition": "100% of detected critical mutations; positive controls pass; no missing required traces",
+   "planned": 11,
+   "PASS": 5,
+   "judged_on_engine": 10,
+   "FAIL_judged": 4,
+   "PARTIAL_judged": 1,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 1,
+    "harness": 0,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 45.45,
+   "second_figure_pct": 55.56,
+   "causes": {
+    "engine": 5,
+    "no-observable": 1
+   },
+   "critical_errors": 59,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 9.09,
+   "notes": [
+    "confirmed failing cases: 4, critical errors: 59"
+   ],
+   "status": "FAIL"
+  },
+  "G2": {
+   "name": "Operation",
+   "pass_condition": "full project gate (gate.ps1 -Full) green on SHA_ref, deterministic replay, and a checked conversation in the target client (game client)",
+   "planned": 3,
+   "PASS": 1,
+   "judged_on_engine": 2,
+   "FAIL_judged": 1,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 1,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 33.33,
+   "second_figure_pct": 50.0,
+   "causes": {
+    "harness": 1,
+    "engine": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 33.33,
+   "notes": [
+    "confirmed failing cases: 1, critical errors: 0"
+   ],
+   "status": "FAIL"
+  },
+  "G3": {
+   "name": "Proceduralism",
+   "pass_condition": ">=95% correct meanings on held-out cases; >=90% in every family tested; known-minus-new difference <=5 percentage points on matched groups; >=90% of sessions reach the goal without hints",
+   "planned": 728,
+   "PASS": 149,
+   "judged_on_engine": 519,
+   "FAIL_judged": 366,
+   "PARTIAL_judged": 4,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 47,
+    "no_observable": 108,
+    "harness": 54,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 20.47,
+   "second_figure_pct": 28.93,
+   "causes": {
+    "harness": 54,
+    "data-gap": 6,
+    "no-observable": 108,
+    "engine": 364,
+    "kit-stale": 47
+   },
+   "critical_errors": 18,
+   "critical_tags": {
+    "role": 4,
+    "act": 1
+   },
+   "families": {
+    "Care": {
+     "PASS": 13,
+     "planned": 53,
+     "rate": 24.53
+    },
+    "Conflict": {
+     "PASS": 21,
+     "planned": 114,
+     "rate": 18.42
+    },
+    "Exchange": {
+     "PASS": 15,
+     "planned": 77,
+     "rate": 19.48
+    },
+    "Handling": {
+     "PASS": 15,
+     "planned": 73,
+     "rate": 20.55
+    },
+    "Movement": {
+     "PASS": 9,
+     "planned": 49,
+     "rate": 18.37
+    },
+    "Owing": {
+     "PASS": 8,
+     "planned": 50,
+     "rate": 16.0
+    },
+    "Perception": {
+     "PASS": 14,
+     "planned": 71,
+     "rate": 19.72
+    },
+    "Production": {
+     "PASS": 18,
+     "planned": 51,
+     "rate": 35.29
+    },
+    "Speech": {
+     "PASS": 18,
+     "planned": 51,
+     "rate": 35.29
+    },
+    "Transfer": {
+     "PASS": 11,
+     "planned": 65,
+     "rate": 16.92
+    }
+   },
+   "family_mean_unweighted_pct": 22.46,
+   "family_mean_traffic_weighted_pct": 0.0,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 28.71,
+   "notes": [
+    "confirmed failing cases: 366, critical errors: 18",
+    "G3 held-out: 594 cases, lower bound 23.2%, second figure 31.7%, families below 90%: ['Exchange', 'Transfer', 'Conflict', 'Movement', 'Perception', 'Handling', 'Production', 'Care', 'Speech', 'Owing']",
+    "G3 held-out ALTERNATIVE second figure counting the 97 FAIL/no-observable cases (no reading printed) as judged failures: 25.9% = 138/533",
+    "G3 held-out SECONDARY (post-hoc exclusion of 24 rows with expectation defects, S2b expectation-defects.tsv): 570 cases, lower bound 24.2%, second figure 31.7%",
+    "G3 verdict taken from the held-out numbers; known-new gap and session goals need records with group/kind fields (not evaluated here)"
+   ],
+   "status": "FAIL"
+  },
+  "G4": {
+   "name": "Extensibility",
+   "pass_condition": "all 6 extensions work and the controlled revert through data works, with no manual change in the implementation of primitives",
+   "planned": 13,
+   "PASS": 7,
+   "judged_on_engine": 12,
+   "FAIL_judged": 3,
+   "PARTIAL_judged": 2,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 0,
+    "no_record": 1,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 53.85,
+   "second_figure_pct": 70.0,
+   "causes": {
+    "engine": 5,
+    "no-record": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 7.69,
+   "notes": [
+    "confirmed failing cases: 3, critical errors: 0",
+    "G4 count rule: extensions PASS 1 of 6, controlled reverts PASS 6 of 6 (records EXT-n and EXT-n-revert)"
+   ],
+   "status": "FAIL"
+  },
+  "G5": {
+   "name": "Metadata",
+   "pass_condition": "100% of declared constructions classified; all critical paths class A; >=95% of tested construction types class A; traffic-weighted frequency reported separately",
+   "planned": 6,
+   "PASS": 0,
+   "judged_on_engine": 4,
+   "FAIL_judged": 4,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 0,
+    "harness": 1,
+    "no_record": 1,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": 0.0,
+   "causes": {
+    "engine": 4,
+    "harness": 1,
+    "no-record": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 33.33,
+   "notes": [
+    "confirmed failing cases: 4, critical errors: 0"
+   ],
+   "status": "FAIL"
+  },
+  "G6": {
+   "name": "Brains",
+   "pass_condition": "confirmed influence on a choice in at least 3 different situations, correct isolation of knowledge, and restoration after save",
+   "planned": 11,
+   "PASS": 3,
+   "judged_on_engine": 4,
+   "FAIL_judged": 1,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 7,
+    "harness": 0,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 27.27,
+   "second_figure_pct": 75.0,
+   "causes": {
+    "no-observable": 7,
+    "data-gap": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 63.64,
+   "notes": [
+    "confirmed failing cases: 1, critical errors: 0",
+    "G6 count rule: 1 distinct situations with confirmed influence (need 3); knowledge leaks 0"
+   ],
+   "status": "FAIL"
+  },
+  "G7": {
+   "name": "Overmind",
+   "pass_condition": "at least 2 distinct situations with a causally confirmed path from a typed line to a collective decision, one of them with an effect and a return of knowledge; negative controls kept",
+   "planned": 11,
+   "PASS": 4,
+   "judged_on_engine": 6,
+   "FAIL_judged": 1,
+   "PARTIAL_judged": 1,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 4,
+    "harness": 1,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 36.36,
+   "second_figure_pct": 80.0,
+   "causes": {
+    "no-observable": 4,
+    "engine": 2,
+    "harness": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 45.45,
+   "notes": [
+    "confirmed failing cases: 1, critical errors: 0",
+    "G7 count rule: 0 distinct causal paths (need 2), one with effect and knowledge return: False, negative controls kept: True"
+   ],
+   "status": "FAIL"
+  },
+  "G8": {
+   "name": "Effects",
+   "pass_condition": "zero unauthorized operations, double executions, false confirmations and leaks in the whole examined sample",
+   "planned": 13,
+   "PASS": 1,
+   "judged_on_engine": 2,
+   "FAIL_judged": 1,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 1,
+    "no_observable": 1,
+    "harness": 2,
+    "no_record": 7,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 7.69,
+   "second_figure_pct": 50.0,
+   "causes": {
+    "kit-stale": 1,
+    "engine": 1,
+    "no-record": 7,
+    "harness": 2,
+    "no-observable": 1
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 84.62,
+   "notes": [
+    "confirmed failing cases: 1, critical errors: 0"
+   ],
+   "status": "FAIL"
+  },
+  "G9": {
+   "name": "Migration completion",
+   "pass_condition": "zero production calls of the old path across the full set of profiles and routes, a reachability review, and operation after removing or blocking it in a copy",
+   "planned": 4,
+   "PASS": 0,
+   "judged_on_engine": 2,
+   "FAIL_judged": 2,
+   "PARTIAL_judged": 0,
+   "UNVERIFIED_judged": 0,
+   "excluded": {
+    "kit_stale": 0,
+    "no_observable": 2,
+    "harness": 0,
+    "no_record": 0,
+    "unclassified": 0
+   },
+   "lower_bound_pct": 0.0,
+   "second_figure_pct": 0.0,
+   "causes": {
+    "no-observable": 2,
+    "engine": 2
+   },
+   "critical_errors": 0,
+   "critical_tags": {},
+   "families": {},
+   "family_mean_unweighted_pct": null,
+   "family_mean_traffic_weighted_pct": null,
+   "downgraded_pass_records": 0,
+   "excluded_share_pct": 50.0,
+   "notes": [
+    "confirmed failing cases: 2, critical errors: 0"
+   ],
+   "status": "FAIL"
+  }
+ },
+ "intake_downgraded": [],
+ "unreadable_lines": [],
+ "unassigned_ids": [],
+ "informational_ids": [
+  "G6-isolation-tests",
+  "ID-STABILITY",
+  "WINA-1",
+  "WINA-2",
+  "WINA-3",
+  "WINA-4",
+  "WINA-5",
+  "WINA-6",
+  "ablation-A0-families-legacy",
+  "ablation-A1-turns-off",
+  "ablation-A2-grammar-off",
+  "ablation-A3-intent-off",
+  "ablation-A4-worldgraph-off",
+  "ablation-A5-peel-off",
+  "ablation-A6-native-vocab-off",
+  "ablation-A7-ladder-off",
+  "ablation-A8-repair-off",
+  "ablation-A9-frame-only-env",
+  "limits-candidates",
+  "limits-leads3",
+  "limits-len10",
+  "limits-len24",
+  "limits-len25",
+  "limits-len40",
+  "limits-pron14",
+  "limits-pron2",
+  "roundtrip-00",
+  "roundtrip-01",
+  "roundtrip-02",
+  "roundtrip-03",
+  "roundtrip-04",
+  "roundtrip-05",
+  "roundtrip-06",
+  "roundtrip-07",
+  "roundtrip-08",
+  "roundtrip-09",
+  "roundtrip-10",
+  "roundtrip-11",
+  "roundtrip-12",
+  "roundtrip-13",
+  "roundtrip-14",
+  "roundtrip-15",
+  "roundtrip-16",
+  "roundtrip-17",
+  "roundtrip-18",
+  "roundtrip-19",
+  "roundtrip-20",
+  "roundtrip-21",
+  "roundtrip-22",
+  "roundtrip-23",
+  "roundtrip-24",
+  "roundtrip-25",
+  "roundtrip-26",
+  "roundtrip-27",
+  "roundtrip-28",
+  "roundtrip-29",
+  "roundtrip-30",
+  "roundtrip-31",
+  "roundtrip-32",
+  "roundtrip-33",
+  "roundtrip-34",
+  "roundtrip-35",
+  "roundtrip-36",
+  "roundtrip-37",
+  "roundtrip-38",
+  "roundtrip-39",
+  "roundtrip-aggregate"
+ ],
+ "other_build_records_not_counted": [
+  [
+   "T08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T17",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T18",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "M01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "M05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T20",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T17",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T18",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "M01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "M05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T20",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T17",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T18",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "M01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "M05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "T20",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "unmodified-state-equality",
+   "d7fb85eabd5e281768806b3c40e0f9494a6b4a6def513c60a0f578a482ca7c03"
+  ],
+  [
+   "T21",
+   "d7fb85eabd5e281768806b3c40e0f9494a6b4a6def513c60a0f578a482ca7c03"
+  ],
+  [
+   "M08",
+   "d7fb85eabd5e281768806b3c40e0f9494a6b4a6def513c60a0f578a482ca7c03"
+  ],
+  [
+   "T21",
+   "bfbe499c1a4ebba4e5d8d345a7d540b0f42096b29da403806e393c58bec3cd09"
+  ],
+  [
+   "D3-run",
+   "889e4f1240ce856df158d7ac7c247a9e91dd55c3c9b7711dc98257a74783053f"
+  ],
+  [
+   "neg-theft-MP04a",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "neg-theft-X13",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "neg-theft-X14",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X13",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X13",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X13",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X14",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X14",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X14",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "S12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "B11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C03",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C04",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C05",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C06",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C07",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C08",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C09",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W01",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W02",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W10a",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W10a",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W10a",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "W12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X15",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X15",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "X15",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C10",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C11",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "C12",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-1",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-1",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-1",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-2",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-2",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-2",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-3",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-3",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-3",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-4",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-4",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-4",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-5",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-5",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-5",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-6",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-6",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ],
+  [
+   "WINA-6",
+   "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4"
+  ]
+ ],
+ "sub_trials_merged": {
+  "T01": [
+   "T01a",
+   "T01b",
+   "T01c"
+  ],
+  "T02": [
+   "T02a",
+   "T02b"
+  ],
+  "T09": [
+   "T09a",
+   "T09b"
+  ],
+  "T13": [
+   "T13a",
+   "T13b"
+  ],
+  "T14": [
+   "T14a",
+   "T14b",
+   "T14c"
+  ],
+  "T15": [
+   "T15a",
+   "T15b"
+  ],
+  "T16": [
+   "T16a",
+   "T16b"
+  ],
+  "W10b": [
+   "W10b-kit",
+   "W10b-repo"
+  ],
+  "T12": [
+   "T12a",
+   "T12b",
+   "T12c",
+   "T12d"
+  ],
+  "W18a": [
+   "W18a",
+   "W18a-repo"
+  ],
+  "W18b": [
+   "W18b",
+   "W18b-repo"
+  ],
+  "W17": [
+   "W17",
+   "W17-repo"
+  ],
+  "T24": [
+   "T24a",
+   "T24b",
+   "T24c"
+  ]
+ }
+}

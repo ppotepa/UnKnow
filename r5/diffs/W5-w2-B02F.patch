@@ -1,0 +1,554 @@
+diff --git a/crates/town/src/motive/candidates.rs b/crates/town/src/motive/candidates.rs
+index 511d5406..11667dd9 100644
+--- a/crates/town/src/motive/candidates.rs
++++ b/crates/town/src/motive/candidates.rs
+@@ -9,14 +9,31 @@
+ //!
+ //! After the built-in `SOURCES` come the generated rules of `rules/index.rs` (A09, `scripts/rules.py`):
+ //! only the enabled ones run, in the order of the index, so while all are disabled nothing changes. They are
+-//! given a read-only view and an emitter (`extension.rs`, contract C-RULE v2), not the mutable state.
++//! given a read-only projection and an emitter (`extension.rs`, contract C-RULE v3), not the mutable state, not
++//! `Life` and not `Sim`. Nothing wraps: a list never holds more than `CANDIDATE_CAP` candidates, and a rule's
++//! candidate that does not fit is refused.
+ 
+ use super::*;
+ 
+-/// Appends a candidate to the list: the one place where a candidate gets its id, which is its position.
+-pub(super) fn append(out: &mut Vec<Candidate>, mut c: Candidate) {
+-    c.id = out.len() as u16;
++/// How many candidates one list may hold: an id is a `u16` position, so no list is longer than that.
++pub(super) const CANDIDATE_CAP: usize = 1 << 16;
++
++/// Appends a candidate to the list and gives it its id, which is its position, if the list has room under
++/// `cap` and the position fits an id: the one place where a candidate gets its id. `None`, and nothing
++/// added, when the list is full (the position is checked before it becomes an id, never wrapped).
++pub(super) fn try_append(out: &mut Vec<Candidate>, mut c: Candidate, cap: usize) -> Option<u16> {
++    if out.len() >= cap {
++        return None;
++    }
++    let id = u16::try_from(out.len()).ok()?;
++    c.id = id;
+     out.push(c);
++    Some(id)
++}
++
++/// [`try_append`] at the cap of the list; a candidate that does not fit is dropped.
++pub(super) fn append(out: &mut Vec<Candidate>, c: Candidate) {
++    let _ = try_append(out, c, CANDIDATE_CAP);
+ }
+ 
+ /// What the customer rule reads, and nothing else: the one who sells where the resident stands, if
+@@ -56,6 +73,25 @@ pub(super) struct Gather {
+     pub variants: bool,
+ }
+ 
++/// The projection a generated rule reads (contract C-RULE v3), taken once after the built-in sources ran: the
++/// resident's own place and neighbours, what it believes lies at its workplace, what it believes of each state
++/// the built-in candidates cite (each state once, in the order first cited), and a summary of those candidates.
++/// It reads the resident's own mind and nothing of the world or of anybody else's.
++fn rule_snapshot(g: &Gather, out: &[Candidate], cx: &Ctx) -> Snapshot {
++    let (now, minds) = (cx.sim.now(), &cx.soc.minds);
++    let work = cx.sim.world().person(g.who).work;
++    let belief = |key: StateKey| minds.state(g.who, key, now).map(|v| Belief { key, value: v.value, held_at: v.held_at });
++    let observations: Vec<Belief> = Stock::KINDS.iter().filter_map(|&k| belief(place_key(k, work))).collect();
++    let mut cited: Vec<StateKey> = Vec::new();
++    for key in out.iter().filter_map(|c| c.evidence) {
++        if !cited.contains(&key) {
++            cited.push(key);
++        }
++    }
++    let evidence: Vec<Belief> = cited.into_iter().filter_map(belief).collect();
++    Snapshot::new(g.who, g.me.place, &g.near, g.working, g.variants, out, observations, evidence)
++}
++
+ /// The generated rules, appended after the built-in sources (the index is written by `scripts/rules.py sync`).
+ #[path = "rules/index.rs"]
+ mod rules;
+@@ -64,7 +100,7 @@ mod rules;
+ #[path = "extension.rs"]
+ pub(super) mod extension;
+ #[allow(unused_imports)]
+-pub(super) use extension::{run_rules, Emitter, Rule, RuleSource, RuleView, RULE_CONTRACT};
++pub(super) use extension::{run_rules, run_rules_capped, Belief, Emitter, Neighbour, Prior, Rule, RuleSource, RuleView, Snapshot, RULE_CONTRACT};
+ 
+ /// The generated index, for the test that its ids and contract match their modules.
+ #[cfg(test)]
+@@ -132,9 +168,9 @@ impl Life {
+             source(self, &g, cx, &mut out);
+         }
+         if rules.iter().any(|r| r.enabled) {
+-            let earlier = out.clone();
+-            let view = RuleView { who, me, near: &g.near, working, variants, earlier: &earlier, life: &*self, sim: &*cx.sim };
+-            run_rules(rules, &view, &mut out);
++            let snapshot = rule_snapshot(&g, &out, cx);
++            // A candidate refused at the cap of the list is dropped, deterministically; nothing wraps.
++            let _refused = run_rules(rules, &snapshot.view(), &mut out);
+         }
+         out
+     }
+diff --git a/crates/town/src/motive/extension.rs b/crates/town/src/motive/extension.rs
+index f92a91d5..963f3106 100644
+--- a/crates/town/src/motive/extension.rs
++++ b/crates/town/src/motive/extension.rs
+@@ -1,49 +1,168 @@
+-//! The narrow contract of a generated motive rule (C-RULE v2, A43).
++//! The narrow contract of a generated motive rule (C-RULE v3, A43, B02F).
+ //!
+-//! A rule is a function of a read-only view (`RuleView`) that may only add candidates through an `Emitter`.
+-//! It cannot reach `&mut Life` or `&mut Ctx`, it cannot clear, reorder or edit what the eight built-in
+-//! sources emitted (`earlier` is a shared copy of it), and it cannot skip `append`: the only way to add a
+-//! candidate is `Emitter::emit`, which gives the id (its place in the list). The built-in `SOURCES` keep
+-//! their mutating signature; only generated rules use this one.
++//! A rule is a function of one immutable projection of what the resident may know (`RuleView`) that may only
++//! add candidates through an `Emitter`. The view holds no `Life`, no `Sim`, no `Ctx` and no `&mut` of any
++//! kind, so a rule cannot reach a fact the resident has not observed, cannot change the world and cannot clear,
++//! reorder or edit what the eight built-in sources emitted (`prefix` is a summary of it, with no wording and
++//! no intent). The only way to add a candidate is `Emitter::emit`, which gives the id (its place in the list)
++//! or refuses at the cap of the list; the id is never wrapped. The built-in `SOURCES` keep their mutating
++//! signature; only generated rules use this one.
+ //!
+-//! The index of the generated rules (`rules/index.rs`, written by `scripts/rules.py sync`) holds
++//! The projection is a plain value (`Snapshot`), built once per turn by `Life::candidates_with` and shared by
++//! every enabled rule, so the rules cannot see each other's work and the order of the rules changes only the
++//! order of the ids they add. It is built from plain data (`Snapshot::new`), so a rule can be tested with no
++//! town at all.
++//!
++//! The index of the generated rules (`rules/index.rs`, written by `scripts/rules.py register`) holds
+ //! `RULES: [Rule; N]`, `MODULE_IDS` and `CONTRACT`, which must equal `RULE_CONTRACT`.
+ 
+-use kernel::PersonId;
+-use sim::Sim;
++use kernel::{GameTime, PersonId, PlaceId};
++use know::state::StateKey;
+ 
+-use super::append;
+-use crate::handle::Stand;
+-use crate::motive::Candidate;
+-use crate::Life;
++use super::{try_append, CANDIDATE_CAP};
++use crate::motive::{CandKind, Candidate, Motive};
++use crate::organic::SpeechTarget;
+ 
+ /// The version of this contract; `scripts/rules.py` writes the same number into the index as `CONTRACT`.
+-pub(crate) const RULE_CONTRACT: u32 = 2;
++/// Version 2 gave a rule `&Life` and `&Sim`; version 3 gives it only the projection below.
++pub(crate) const RULE_CONTRACT: u32 = 3;
++
++/// Someone within hearing of the resident, awake: who, and how many tiles away.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) struct Neighbour {
++    pub who: PersonId,
++    pub gap: i32,
++}
++
++/// What the resident itself holds true of one state: the key, the value if it has one, and when it held.
++/// Nothing of the other accounts of the state, of who told it, or of what the world really holds.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) struct Belief {
++    pub key: StateKey,
++    pub value: Option<i32>,
++    pub held_at: GameTime,
++}
++
++/// A safe summary of one candidate a built-in source emitted: what it is and how hard it presses, with no
++/// wording, no plan and no intent.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) struct Prior {
++    pub id: u16,
++    pub kind: CandKind,
++    pub target: SpeechTarget,
++    pub motive: Motive,
++    pub evidence: Option<StateKey>,
++    pub expected_cost: u8,
++    pub urgency: u8,
++    pub relevance: u8,
++    pub alt_of: Option<u16>,
++}
++
++impl Prior {
++    pub(crate) fn of(c: &Candidate) -> Prior {
++        Prior {
++            id: c.id,
++            kind: c.kind,
++            target: c.target,
++            motive: c.motive,
++            evidence: c.evidence,
++            expected_cost: c.expected_cost,
++            urgency: c.urgency,
++            relevance: c.relevance,
++            alt_of: c.alt_of,
++        }
++    }
++}
++
++/// The owned projection of one resident's turn: built once, then only read.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub(crate) struct Snapshot {
++    who: PersonId,
++    place: Option<PlaceId>,
++    near: Vec<Neighbour>,
++    working: bool,
++    variants: bool,
++    prefix: Vec<Prior>,
++    observations: Vec<Belief>,
++    evidence: Vec<Belief>,
++}
++
++impl Snapshot {
++    /// `near` is nearest first as the sources saw it; `prefix` is what the eight built-in sources emitted;
++    /// `observations` are the resident's beliefs about what lies at its own workplace; `evidence` are its
++    /// beliefs about the states the prefix cites.
++    #[allow(clippy::too_many_arguments)]
++    pub(crate) fn new(
++        who: PersonId,
++        place: Option<PlaceId>,
++        near: &[(i32, PersonId)],
++        working: bool,
++        variants: bool,
++        prefix: &[Candidate],
++        observations: Vec<Belief>,
++        evidence: Vec<Belief>,
++    ) -> Snapshot {
++        Snapshot {
++            who,
++            place,
++            near: near.iter().map(|&(gap, who)| Neighbour { who, gap }).collect(),
++            working,
++            variants,
++            prefix: prefix.iter().map(Prior::of).collect(),
++            observations,
++            evidence,
++        }
++    }
+ 
+-/// What a rule may read, and nothing it may change.
++    /// The read-only view every rule of the turn gets.
++    pub(crate) fn view(&self) -> RuleView<'_> {
++        RuleView {
++            who: self.who,
++            place: self.place,
++            near: &self.near,
++            working: self.working,
++            variants: self.variants,
++            prefix: &self.prefix,
++            observations: &self.observations,
++            evidence: &self.evidence,
++        }
++    }
++}
++
++/// What a rule may read, and nothing it may change: shared references and plain copies only.
++#[derive(Clone, Copy, Debug)]
+ pub(crate) struct RuleView<'a> {
+     pub who: PersonId,
+-    pub me: &'a Stand,
++    /// Where the resident stands (`None` outdoors).
++    pub place: Option<PlaceId>,
+     /// Who stands within hearing, nearest first.
+-    pub near: &'a [(i32, PersonId)],
++    pub near: &'a [Neighbour],
+     pub working: bool,
+     pub variants: bool,
+-    /// What the eight built-in sources emitted, in order (a copy: not what other rules add).
+-    pub earlier: &'a [Candidate],
+-    pub life: &'a Life,
+-    pub sim: &'a Sim,
++    /// Summaries of what the eight built-in sources emitted, in order (not what other rules add).
++    pub prefix: &'a [Prior],
++    /// What the resident believes lies at its own workplace.
++    pub observations: &'a [Belief],
++    /// What the resident believes of the states the prefix cites, in the order the prefix first cites them.
++    pub evidence: &'a [Belief],
+ }
+ 
+ /// The only way for a rule to add a candidate. The list is private to this module.
+ pub(crate) struct Emitter<'a> {
+     out: &'a mut Vec<Candidate>,
++    cap: usize,
++    refused: u32,
+ }
+ 
+ impl Emitter<'_> {
+-    /// Adds a candidate at the end of the list and gives it its id, which is its position; returns that id.
+-    pub(crate) fn emit(&mut self, c: Candidate) -> u16 {
+-        append(self.out, c);
+-        (self.out.len() - 1) as u16
++    /// Adds a candidate at the end of the list and gives it its id, which is its position. `None` when the
++    /// list is full: nothing is added and no id wraps.
++    pub(crate) fn emit(&mut self, c: Candidate) -> Option<u16> {
++        let id = try_append(self.out, c, self.cap);
++        if id.is_none() {
++            self.refused = self.refused.saturating_add(1);
++        }
++        id
+     }
+ }
+ 
+@@ -57,9 +176,19 @@ pub(crate) struct Rule {
+     pub source: RuleSource,
+ }
+ 
+-/// Runs the enabled rules in the order of the list; each sees the same view and appends to `out`.
+-pub(crate) fn run_rules(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>) {
++/// Runs the enabled rules in the order of the list; each sees the same view and appends to `out`. Gives the
++/// number of candidates refused at the cap of the list.
++pub(crate) fn run_rules(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>) -> u32 {
++    run_rules_capped(rules, view, out, CANDIDATE_CAP)
++}
++
++/// [`run_rules`] with the cap of the list given (the tests inject a small one).
++pub(crate) fn run_rules_capped(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>, cap: usize) -> u32 {
++    let mut refused = 0;
+     for rule in rules.iter().filter(|r| r.enabled) {
+-        (rule.source)(view, &mut Emitter { out: &mut *out });
++        let mut emitter = Emitter { out: &mut *out, cap, refused: 0 };
++        (rule.source)(view, &mut emitter);
++        refused = u32::saturating_add(refused, emitter.refused);
+     }
++    refused
+ }
+diff --git a/crates/town/src/motive/tests/extension.rs b/crates/town/src/motive/tests/extension.rs
+index dacd2feb..75528f5e 100644
+--- a/crates/town/src/motive/tests/extension.rs
++++ b/crates/town/src/motive/tests/extension.rs
+@@ -1,18 +1,37 @@
+-//! The motive extension runtime (C-RULE v2, A42, S47, A43): a test list goes through the same `run_rules` as the
++//! The motive extension runtime (C-RULE v3, A42, S47, A43, B02F): a test list goes through the same `run_rules` as the
+ //! generated index. The strict parity of the eight built-in sources stays in `registry.rs`, with no rule at all.
++//!
++//! Mutation by a rule is impossible by type, not by a check: `RuleView` holds shared references and copies of
++//! plain data, with no `Life`, no `Sim`, no `Ctx` and no `&mut`, and `Emitter::emit` is the only way to add.
++//! A rule that tried to write the world would not compile, which a runtime test cannot show; the plain-snapshot
++//! test below shows the converse: a rule runs with no town at all.
+ 
+ use std::cell::{Cell, RefCell};
+ 
+ use super::*;
+-use crate::motive::candidates::{generated, Emitter, Rule, RuleView, RULE_CONTRACT};
++use crate::motive::candidates::{append, generated, run_rules, run_rules_capped, try_append, Belief, Emitter, Neighbour, Prior, Rule, RuleView, Snapshot, RULE_CONTRACT};
+ 
+ type Ranked = (Vec<Fx>, Vec<u64>, Vec<usize>, usize);
+ 
+ thread_local! {
+     /// How many times each test rule was called.
+     static CALLS: Cell<[u32; 3]> = const { Cell::new([0; 3]) };
+-    /// What `earlier` held (its length) when the first enabled rule was called, and whether the view read the world.
++    /// The order in which the rules were called (their slots).
++    static SEQ: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
++    /// What `prefix` held (its length) when the first enabled rule was called.
+     static SEEN: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
++    /// What the probe rule saw of the resident: observations, evidence, neighbours, prefix.
++    static PROBED: RefCell<Vec<Probed>> = const { RefCell::new(Vec::new()) };
++    /// The ids the burst rule was given, `None` for a refusal.
++    static IDS: RefCell<Vec<Option<u16>>> = const { RefCell::new(Vec::new()) };
++}
++
++#[derive(Clone, PartialEq, Eq, Debug)]
++struct Probed {
++    observations: Vec<Belief>,
++    evidence: Vec<Belief>,
++    near: Vec<Neighbour>,
++    prefix: Vec<Prior>,
+ }
+ 
+ fn called(slot: usize) {
+@@ -21,6 +40,7 @@ fn called(slot: usize) {
+         n[slot] += 1;
+         c.set(n);
+     });
++    SEQ.with(|s| s.borrow_mut().push(slot));
+ }
+ 
+ /// A legal candidate that presses hard, so that it can win.
+@@ -36,11 +56,11 @@ fn disabled_rule(v: &RuleView<'_>, e: &mut Emitter<'_>) {
+ 
+ fn first_rule(v: &RuleView<'_>, e: &mut Emitter<'_>) {
+     called(1);
+-    SEEN.with(|s| s.borrow_mut().push(v.earlier.len()));
+-    // The view is read-only and complete: the world, the life and the place of the resident can be read.
+-    assert!(v.sim.world().people.len() > v.who.index() && v.me.who == v.who && v.life.folk > 0);
+-    let id = e.emit(marker(90));
+-    assert_eq!(usize::from(id), v.earlier.len(), "the first emitted id is the length of what came before");
++    SEEN.with(|s| s.borrow_mut().push(v.prefix.len()));
++    // The view is read-only and complete for what a rule may know: who, where, the neighbours and the prefix.
++    assert!(v.prefix.iter().enumerate().all(|(i, p)| usize::from(p.id) == i));
++    let id = e.emit(marker(90)).expect("the list has room");
++    assert_eq!(usize::from(id), v.prefix.len(), "the first emitted id is the length of what came before");
+ }
+ 
+ fn second_rule(_v: &RuleView<'_>, e: &mut Emitter<'_>) {
+@@ -48,12 +68,45 @@ fn second_rule(_v: &RuleView<'_>, e: &mut Emitter<'_>) {
+     e.emit(marker(90));
+ }
+ 
++/// Reads what the resident believes and presses by the first thing it observes, so that its output follows it.
++fn probe_rule(v: &RuleView<'_>, e: &mut Emitter<'_>) {
++    called(1);
++    PROBED.with(|p| p.borrow_mut().push(Probed { observations: v.observations.to_vec(), evidence: v.evidence.to_vec(), near: v.near.to_vec(), prefix: v.prefix.to_vec() }));
++    let seen = v.observations.first().and_then(|b| b.value).unwrap_or(0);
++    e.emit(marker(u8::try_from(seen.clamp(0, 99)).unwrap_or(0)));
++}
++
++/// Tries to add five candidates and records what the emitter said to each.
++fn burst_rule(_v: &RuleView<'_>, e: &mut Emitter<'_>) {
++    for _ in 0..5 {
++        let id = e.emit(marker(50));
++        IDS.with(|i| i.borrow_mut().push(id));
++    }
++}
++
+ const OFF: Rule = Rule { id: "off", enabled: false, source: disabled_rule };
+ const ON: Rule = Rule { id: "on", enabled: true, source: first_rule };
+ const ON2: Rule = Rule { id: "on2", enabled: true, source: second_rule };
++const PROBE: Rule = Rule { id: "probe", enabled: true, source: probe_rule };
++const BURST: Rule = Rule { id: "burst", enabled: true, source: burst_rule };
++
++/// Two rules that emit the very same candidate: equal in priority, told apart only by their place in the list.
++fn tied<const SLOT: usize>(_v: &RuleView<'_>, e: &mut Emitter<'_>) {
++    called(SLOT);
++    e.emit(marker(90));
++}
++
++const T1: Rule = Rule { id: "t1", enabled: true, source: tied::<1> };
++const T2: Rule = Rule { id: "t2", enabled: true, source: tied::<2> };
+ 
+ fn run(rules: &[Rule], minutes: u32, variants: bool) -> (Vec<Candidate>, Ranked) {
++    run_with(rules, minutes, variants, |_| {})
++}
++
++/// [`run`] on a frozen input that `tweak` first changes (the cook's own mind, or somebody else's).
++fn run_with(rules: &[Rule], minutes: u32, variants: bool, tweak: impl FnOnce(&mut Fix)) -> (Vec<Candidate>, Ranked) {
+     let mut f = frozen(minutes);
++    tweak(&mut f);
+     let who = f.cook;
+     let stands = f.life.chat_stands(&f.sim);
+     let me = stands[who.index()];
+@@ -68,7 +121,15 @@ fn run(rules: &[Rule], minutes: u32, variants: bool) -> (Vec<Candidate>, Ranked)
+ 
+ fn reset() {
+     CALLS.with(|c| c.set([0; 3]));
++    SEQ.with(|s| s.borrow_mut().clear());
+     SEEN.with(|s| s.borrow_mut().clear());
++    PROBED.with(|p| p.borrow_mut().clear());
++    IDS.with(|i| i.borrow_mut().clear());
++}
++
++/// A plain projection with no town behind it.
++fn plain_snapshot(prefix: &[Candidate]) -> Snapshot {
++    Snapshot::new(PersonId(1), None, &[(1, PersonId(2)), (3, PersonId(5))], true, false, prefix, Vec::new(), Vec::new())
+ }
+ 
+ #[test]
+@@ -140,10 +201,111 @@ fn ranking_ties_and_winner_follow_the_rules_of_the_rank_module_and_repeat() {
+     }
+ }
+ 
++#[test]
++fn two_tied_rules_run_in_the_registered_order_and_swapping_them_changes_only_the_call_order() {
++    let base = run(&[], 45, true).0;
++    let mut results = Vec::new();
++    for (list, calls) in [([T1, T2], vec![1, 2]), ([T2, T1], vec![2, 1])] {
++        reset();
++        let (cands, rank) = run(&list, 45, true);
++        assert_eq!(SEQ.with(|s| s.borrow().clone()), calls, "the rules are called in the order of the list");
++        assert_eq!(cands.len(), base.len() + 2);
++        let (a, b) = (&cands[base.len()], &cands[base.len() + 1]);
++        assert_eq!((usize::from(a.id), usize::from(b.id)), (base.len(), base.len() + 1), "ids follow the order of the list");
++        assert_eq!(Candidate { id: 0, ..a.clone() }, Candidate { id: 0, ..b.clone() }, "the two candidates are equal but for the id");
++        // Two runs of one list are one result.
++        reset();
++        assert_eq!(run(&list, 45, true), (cands.clone(), rank.clone()));
++        results.push((cands, rank));
++    }
++    assert_eq!(results[0], results[1], "equal candidates at equal places rank the same whichever rule added them");
++}
++
++#[test]
++fn a_fact_the_resident_has_not_observed_changes_neither_the_proposals_nor_their_order() {
++    let probe = |hidden: Option<i32>| {
++        reset();
++        let out = run_with(&[PROBE], 45, true, |f| {
++            let (cook, other, work, now) = (f.cook, f.other, f.sim.world().person(f.cook).work, f.sim.now());
++            // What the cook itself observes at its workplace: fixed in both runs.
++            f.soc.minds.observe_state(cook, place_key(Stuff::Flour, work), 3, now, now, Stability::Mutable);
++            if let Some(n) = hidden {
++                // What somebody else believes of the cook's flour: a fact the cook has not observed.
++                let key = person_key(Stuff::Flour, cook);
++                f.soc.minds.observe_state(other, key, n, now, now, Stability::Mutable);
++                assert_eq!(f.soc.minds.state(other, key, now).and_then(|v| v.value), Some(n), "the hidden fact is really there");
++            }
++        });
++        (out, PROBED.with(|p| p.borrow().clone()))
++    };
++    let (plain, plain_seen) = probe(None);
++    let (varied, varied_seen) = probe(Some(77));
++    assert_eq!(plain_seen.len(), 1, "the probe ran once");
++    assert!(!plain_seen[0].observations.is_empty(), "the probe was given the cook's observation");
++    assert_eq!(plain_seen, varied_seen, "the projection is the same");
++    assert_eq!(plain, varied, "the candidates, the scores, the tie draws, the order and the winner are the same");
++}
++
++#[test]
++fn a_rule_follows_what_the_projection_holds() {
++    let seen = |value: i32| {
++        let prefix = [Candidate { kind: CandKind::Wait, ..marker(0) }];
++        let key = StateKey { kind: 1, subject: 2 };
++        let snap = Snapshot::new(PersonId(1), None, &[(1, PersonId(2)), (3, PersonId(5))], true, false, &prefix, vec![Belief { key, value: Some(value), held_at: GameTime(0) }], Vec::new());
++        let mut out = prefix.to_vec();
++        reset();
++        let refused = run_rules(&[PROBE], &snap.view(), &mut out);
++        (out, refused, PROBED.with(|p| p.borrow().clone()))
++    };
++    let (out, refused, probed) = seen(8);
++    assert_eq!((out.len(), refused), (2, 0));
++    assert_eq!((out[1].id, out[1].urgency), (1, 8), "the candidate followed the observation, with no town behind the view");
++    assert_eq!(probed.len(), 1);
++    assert_eq!(probed[0].near, [Neighbour { who: PersonId(2), gap: 1 }, Neighbour { who: PersonId(5), gap: 3 }]);
++    assert_eq!(probed[0].prefix.len(), 1);
++    assert_eq!(probed[0].prefix[0].kind, CandKind::Wait);
++    let (other, _, _) = seen(3);
++    assert_eq!(other[1].urgency, 3, "another observation, another candidate");
++}
++
++#[test]
++fn the_view_summarises_the_built_in_prefix_and_the_neighbours_of_the_turn() {
++    let base = run(&[], 300, true).0;
++    reset();
++    let (cands, _) = run(&[PROBE], 300, true);
++    let seen = PROBED.with(|p| p.borrow().clone());
++    assert_eq!(seen.len(), 1);
++    assert_eq!(seen[0].prefix, base.iter().map(Prior::of).collect::<Vec<_>>(), "the prefix is the summary of the eight sources, not of the rules");
++    assert_eq!(cands[..base.len()], base[..]);
++    assert!(!seen[0].near.is_empty(), "somebody stands within hearing of the cook");
++    assert!(seen[0].near.windows(2).all(|w| w[0].gap <= w[1].gap), "nearest first");
++}
++
++#[test]
++fn a_full_list_refuses_a_rules_candidates_and_an_id_never_wraps() {
++    // The cap given: room for two more.
++    let mut out = vec![marker(1)];
++    let snap = plain_snapshot(&out);
++    reset();
++    let refused = run_rules_capped(&[BURST], &snap.view(), &mut out, 3);
++    assert_eq!(IDS.with(|i| i.borrow().clone()), [Some(1), Some(2), None, None, None]);
++    assert_eq!((refused, out.len()), (3, 3));
++    assert!(out.iter().enumerate().all(|(i, c)| usize::from(c.id) == i), "an id is the place in the list");
++    // The id type is the limit: the last id is 65535, and the list after it takes nothing.
++    let mut full = vec![marker(0); 1 << 16];
++    assert_eq!(try_append(&mut full, marker(1), usize::MAX), None);
++    append(&mut full, marker(1));
++    assert_eq!(full.len(), 1 << 16, "no candidate is added past the last id");
++    full.pop();
++    assert_eq!(try_append(&mut full, marker(1), usize::MAX), Some(u16::MAX));
++    assert_eq!(full.len(), 1 << 16);
++    assert_eq!(full[1 << 15].id, 0, "no earlier candidate was touched");
++}
++
+ #[test]
+ fn generated_rule_ids_match_their_modules() {
+     let (rules, contract, module_ids) = generated();
+-    assert_eq!(contract, RULE_CONTRACT, "the index was rendered for another contract: run `python -I scripts/rules.py sync`");
++    assert_eq!(contract, RULE_CONTRACT, "the index was rendered for another contract: run `python -I scripts/rules.py register`");
+     assert_eq!(rules.len(), module_ids.len());
+     for (i, (rule, id)) in rules.iter().zip(module_ids).enumerate() {
+         assert_eq!(rule.id, *id, "rule {i}: the manifest id is not the id of its module");

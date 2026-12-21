@@ -1,0 +1,5 @@
+Old gate.ps1 (HEAD), the status-line logic evaluated on a synthetic rename across packages:
+old paths for the rename: crates/b/src/new.rs   (crates/a, the old package, is not tested)
+old path of an untracked file in a new directory: untracked dirs are shown as a directory (no -uall): True
+old maps world/, scripts/, tools/ to the 'outside' counter only: True
+old Invoke-Full says nothing about the checks it lacks: True

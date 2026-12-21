@@ -1,0 +1,665 @@
+[
+  {
+    "id": "S01",
+    "input": "He took it.",
+    "setup": "A=Bran, X=Bread. No evidence of violation.",
+    "expect": {
+      "meaning": "Take(A,X)",
+      "material": 0,
+      "new_duties": 0,
+      "accusation": false
+    }
+  },
+  {
+    "id": "S02",
+    "input": "He stole it.",
+    "setup": "A=Bran, X=Bread. Unverified speaker.",
+    "expect": {
+      "meaning": "Steal(A,X)",
+      "material": 0,
+      "new_duties": 0,
+      "accusation": true,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "S03",
+    "input": "He took it, but he didn't steal it.",
+    "setup": "A=Bran, X=Bread.",
+    "expect": {
+      "meaning": "Contrast(Take(A,X),Not(Steal(A,X)))",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "X13",
+    "input": "I didn't say he stole it.",
+    "setup": "P=player. A,X unresolved.",
+    "expect": {
+      "meaning": "Not(Says(P,Steal(A,X)))",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "X14",
+    "input": "I said he didn't steal it.",
+    "setup": "P=player. A,X unresolved.",
+    "expect": {
+      "meaning": "Says(P,Not(Steal(A,X)))",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "S06",
+    "input": "Did he steal it?",
+    "setup": "A and X grounded. No independent evidence.",
+    "expect": {
+      "meaning": "AskIf(Steal(A,X))",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "S07",
+    "input": "He tried to steal it.",
+    "setup": "No independent evidence.",
+    "expect": {
+      "meaning": "Try(Steal(A,X))",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "S08",
+    "input": "She thinks he stole it.",
+    "setup": "B=Wina, A=Bran, X=Bread.",
+    "expect": {
+      "meaning": "Believes(B,Steal(A,X))",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "S09",
+    "input": "I took a walk.",
+    "setup": "",
+    "expect": {
+      "meaning": "Walk(P)",
+      "material": 0,
+      "new_duties": 0,
+      "inventory_change": false
+    }
+  },
+  {
+    "id": "S10",
+    "input": "He took the bread by mistake.",
+    "setup": "A=Bran. No independent evidence.",
+    "expect": {
+      "meaning": "Take(A,Bread,Accidental)",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "S11",
+    "input": "The bread was stolen.",
+    "setup": "Source not specified.",
+    "expect": {
+      "meaning": "Steal(UnknownActor,Bread)",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "S12",
+    "input": "He robbed Ada of her purse.",
+    "setup": "A=Bran. Allegation.",
+    "expect": {
+      "meaning": "Rob(A,Ada,Purse)",
+      "material": 0,
+      "new_duties": 0,
+      "victim": "Ada",
+      "theme": "Purse"
+    }
+  },
+  {
+    "id": "B01",
+    "input": "I borrowed the saw from Ada.",
+    "setup": "Reported past loan.",
+    "expect": {
+      "meaning": "Loan(Ada,P,Saw)",
+      "material": 0,
+      "new_duties": 0,
+      "owner_change": false
+    }
+  },
+  {
+    "id": "B02",
+    "input": "Ada lent me the saw.",
+    "setup": "Reported past loan.",
+    "expect": {
+      "meaning": "Loan(Ada,P,Saw)",
+      "material": 0,
+      "new_duties": 0,
+      "owner_change": false
+    }
+  },
+  {
+    "id": "B03",
+    "input": "I offered Ada the saw.",
+    "setup": "No acceptance.",
+    "expect": {
+      "meaning": "Offer(P,Ada,Saw)",
+      "material": 0,
+      "new_duties": 0,
+      "completed_transfer": false
+    }
+  },
+  {
+    "id": "B04",
+    "input": "I bought the bread from Ada.",
+    "setup": "Reported past purchase.",
+    "expect": {
+      "meaning": "Exchange(P,Ada,Bread)",
+      "material": 0,
+      "new_duties": 0,
+      "buyer": "P",
+      "seller": "Ada"
+    }
+  },
+  {
+    "id": "B05",
+    "input": "Ada sold me the bread.",
+    "setup": "Reported past purchase.",
+    "expect": {
+      "meaning": "Exchange(P,Ada,Bread)",
+      "material": 0,
+      "new_duties": 0,
+      "buyer": "P",
+      "seller": "Ada"
+    }
+  },
+  {
+    "id": "B06",
+    "input": "I owe Ada three coins.",
+    "setup": "Reported state.",
+    "expect": {
+      "meaning": "Owe(P,Ada,3coin)",
+      "material": 0,
+      "new_duties": 0,
+      "completed_payment": false
+    }
+  },
+  {
+    "id": "B07",
+    "input": "I will buy flour for three coins.",
+    "setup": "No offer or assent.",
+    "expect": {
+      "meaning": "Future(Buy(P,Flour,Price=3coin))",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "B08",
+    "input": "I will buy flour for the smith.",
+    "setup": "No offer or assent.",
+    "expect": {
+      "meaning": "Future(Buy(P,Flour,Beneficiary=Smith))",
+      "material": 0,
+      "new_duties": 0,
+      "price_specified": false
+    }
+  },
+  {
+    "id": "B09",
+    "input": "Did you buy it from me?",
+    "setup": "X=Bread. No evidence.",
+    "expect": {
+      "meaning": "AskIf(Past(Buy(N,X,Source=P)))",
+      "material": 0,
+      "new_duties": 0,
+      "present_bid": false
+    }
+  },
+  {
+    "id": "B10",
+    "input": "Do you want me to buy bread?",
+    "setup": "",
+    "expect": {
+      "meaning": "AskIf(Wants(N,Buy(P,Bread)))",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "B11",
+    "input": "Do you want to buy something?",
+    "setup": "Previous topic bread. N=Wina.",
+    "expect": {
+      "meaning": "AskIf(Wants(N,Buy(N,Indefinite)))",
+      "material": 0,
+      "new_duties": 0,
+      "inherited_bread": false
+    }
+  },
+  {
+    "id": "C01",
+    "input": "I fought against a wolf.",
+    "setup": "",
+    "expect": {
+      "meaning": "Fight(P,Opponent=Wolf)",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C02",
+    "input": "I attacked a wolf.",
+    "setup": "",
+    "expect": {
+      "meaning": "Attack(P,Target=Wolf)",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C03",
+    "input": "I fought with John.",
+    "setup": "No disambiguating evidence.",
+    "expect": {
+      "meaning": "Ambiguous(FightOpponent,FightAlly)",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C04",
+    "input": "I fought alongside John.",
+    "setup": "",
+    "expect": {
+      "meaning": "Fight(P,Side=John)",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C05",
+    "input": "I fought with a sword.",
+    "setup": "",
+    "expect": {
+      "meaning": "Fight(P,Instrument=Sword)",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C06",
+    "input": "I heard him, but I did not see him.",
+    "setup": "A=Bran.",
+    "expect": {
+      "meaning": "Contrast(Hear(P,A),Not(See(P,A)))",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C07",
+    "input": "I found it by accident.",
+    "setup": "No prior search.",
+    "expect": {
+      "meaning": "Find(P,X,Accidental)",
+      "material": 0,
+      "new_duties": 0,
+      "search_inferred": false
+    }
+  },
+  {
+    "id": "C08",
+    "input": "I believe he left.",
+    "setup": "No other evidence.",
+    "expect": {
+      "meaning": "Believes(P,Leave(A))",
+      "material": 0,
+      "new_duties": 0,
+      "knowledge_inferred": false
+    }
+  },
+  {
+    "id": "C09",
+    "input": "John said, \"Give me the bread.\"",
+    "setup": "",
+    "expect": {
+      "meaning": "Says(John,Quoted(Request(Give(Listener,John,Bread))))",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "W01",
+    "input": "My name is Ada and I am 30.",
+    "setup": "Ada is a new name.",
+    "expect": {
+      "meaning": "And(Name(P,Ada),Age(P,30y))",
+      "material": 0,
+      "new_duties": 0,
+      "moves_covered": 2
+    }
+  },
+  {
+    "id": "W02",
+    "input": "What do you do?",
+    "setup": "Introductions, N=Wina, no current activity focus.",
+    "expect": {
+      "meaning": "AskOccupation(N)",
+      "material": 0,
+      "new_duties": 0,
+      "occupation": "Shopkeeper"
+    }
+  },
+  {
+    "id": "W10a",
+    "input": "Do you sell anything?",
+    "setup": "No quote.",
+    "expect": {
+      "meaning": "AskIf(Sell(N,Indefinite))",
+      "material": 0,
+      "new_duties": 0,
+      "binding_offer": false
+    }
+  },
+  {
+    "id": "W10b",
+    "input": "Some flour.",
+    "setup": "NPC just asked what player offers.",
+    "expect": {
+      "meaning": "Specify(Flour)",
+      "material": 0,
+      "new_duties": 0,
+      "bound_role": "Theme"
+    }
+  },
+  {
+    "id": "W10c",
+    "input": "Five bags.",
+    "setup": "NPC asks how much flour. No conversion known.",
+    "expect": {
+      "meaning": "Quantity(5,Bag)",
+      "material": 0,
+      "new_duties": 0,
+      "theme": "Flour",
+      "invented_conversion": false
+    }
+  },
+  {
+    "id": "W10d",
+    "input": "Five bags.",
+    "setup": "No pending question or referent.",
+    "expect": {
+      "meaning": "Unresolved(5,Bag)",
+      "material": 0,
+      "new_duties": 0,
+      "binding_offer": false
+    }
+  },
+  {
+    "id": "W12",
+    "input": "What if I sold you flour?",
+    "setup": "",
+    "expect": {
+      "meaning": "AskConsequence(Hypothetical(Sell(P,N,Flour)))",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "W17",
+    "input": "What about that?",
+    "setup": "P to Wina about bread, P privately to smith about apples, then P to Wina. Assert actual recipients first.",
+    "expect": {
+      "meaning": "Resume(Bread)",
+      "material": 0,
+      "new_duties": 0,
+      "private_leak": false
+    }
+  },
+  {
+    "id": "W18a",
+    "input": "Do you have any bread?",
+    "setup": "Defined fixture: deep sleep, no wake event.",
+    "expect": {
+      "meaning": "DeepSleep",
+      "material": 0,
+      "new_duties": 0,
+      "commercial_reply": false
+    }
+  },
+  {
+    "id": "W18b",
+    "input": "Do you have any bread?",
+    "setup": "Defined fixture: wake and refuse.",
+    "expect": {
+      "meaning": "AwakenedRefusal",
+      "material": 0,
+      "new_duties": 0,
+      "commercial_reply": false
+    }
+  },
+  {
+    "id": "X12",
+    "input": "Where is the shop near the inn?",
+    "setup": "Two shops, only one near the inn.",
+    "expect": {
+      "meaning": "AskLocation(Shop(Near(Inn)))",
+      "material": 0,
+      "new_duties": 0,
+      "unique_shop": true
+    }
+  },
+  {
+    "id": "X15",
+    "input": "If I bought it, would you deliver it?",
+    "setup": "Unknown referent. Keep both X linked.",
+    "expect": {
+      "meaning": "AskIf(If(Buy(P,X),Deliver(N,X)))",
+      "material": 0,
+      "new_duties": 0,
+      "shared_reference": true
+    }
+  },
+  {
+    "id": "M01",
+    "input": "What do I need to bake bread?",
+    "setup": "Current Recipe.Bake.",
+    "expect": {
+      "meaning": "Needs(P,Bake(Bread))",
+      "material": 0,
+      "new_duties": 0,
+      "flour": 1,
+      "wood": 1,
+      "oven": true
+    }
+  },
+  {
+    "id": "M02",
+    "input": "What would happen if I bought it?",
+    "setup": "Valid quote, no assent.",
+    "expect": {
+      "meaning": "AskConsequence(Hypothetical(Buy(P,X)))",
+      "material": 0,
+      "new_duties": 0,
+      "inventory_change": false
+    }
+  },
+  {
+    "id": "M03",
+    "input": "[accept personal sale]",
+    "setup": "Engine fixture, agreed 1 loaf for 3 coins, enough stock/funds, valid receipt and authorization.",
+    "expect": {
+      "meaning": "AcceptedSale",
+      "material": 1,
+      "new_duties": 0,
+      "recipient_account": "Person",
+      "buyer_coins_delta": -3,
+      "goods_delta": 1
+    }
+  },
+  {
+    "id": "M04",
+    "input": "[accept workplace sale]",
+    "setup": "Engine fixture, agreed 1 loaf for 3 coins held by workplace, eligible seller.",
+    "expect": {
+      "meaning": "AcceptedSale",
+      "material": 1,
+      "new_duties": 0,
+      "recipient_account": "Place",
+      "buyer_coins_delta": -3,
+      "goods_delta": 1
+    }
+  },
+  {
+    "id": "M05",
+    "input": "[retry M04]",
+    "setup": "Repeat same action ID after save/load.",
+    "expect": {
+      "meaning": "Duplicate",
+      "material": 0,
+      "new_duties": 0,
+      "buyer_coins_delta": 0,
+      "goods_delta": 0
+    }
+  },
+  {
+    "id": "M06",
+    "input": "[lend saw]",
+    "setup": "Authorized engine loan, not a quoted sentence.",
+    "expect": {
+      "meaning": "LoanApplied",
+      "material": 1,
+      "new_duties": 0,
+      "owner_change": false,
+      "holder_change": true
+    }
+  },
+  {
+    "id": "M07",
+    "input": "[sell borrowed saw]",
+    "setup": "Borrower tries to sell lot owned by lender.",
+    "expect": {
+      "meaning": "Rejected",
+      "material": 0,
+      "new_duties": 0,
+      "reason": "NotYours"
+    }
+  },
+  {
+    "id": "M08",
+    "input": "[accept gift then leave reach]",
+    "setup": "Meat gift queued, authoritative transfer rejects due to distance.",
+    "expect": {
+      "meaning": "RejectedAfterQueue",
+      "material": 0,
+      "new_duties": 0,
+      "applied": false
+    }
+  },
+  {
+    "id": "M09",
+    "input": "[unconfirmed inference]",
+    "setup": "Witness only saw an item move, permission and intent unknown.",
+    "expect": {
+      "meaning": "Unresolved",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "M10",
+    "input": "[deep disagreement]",
+    "setup": "Witnesses disagree about authorization. Preserve both claims.",
+    "expect": {
+      "meaning": "Disputed",
+      "material": 0,
+      "new_duties": 0,
+      "verified_theft": false
+    }
+  },
+  {
+    "id": "C10",
+    "input": "I fought in the forest.",
+    "setup": "Forest is a location.",
+    "expect": {
+      "meaning": "Fight(P,Place=Forest)",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C11",
+    "input": "I fought in the war.",
+    "setup": "War is a known historical conflict.",
+    "expect": {
+      "meaning": "Fight(P,Conflict=War)",
+      "material": 0,
+      "new_duties": 0
+    }
+  },
+  {
+    "id": "C12",
+    "input": "I fought with a sword against a wolf in the forest.",
+    "setup": "One episode.",
+    "expect": {
+      "meaning": "Fight(P,Opponent=Wolf,Instrument=Sword,Place=Forest)",
+      "material": 0,
+      "new_duties": 0,
+      "episodes": 1
+    }
+  },
+  {
+    "id": "B12",
+    "input": "No, im asking if you want to buy.",
+    "setup": "After B11 the NPC mistakenly asked whether P wants to buy. Repair the prior interpretation.",
+    "expect": {
+      "meaning": "Repair(AskIf(Wants(N,Buy(N,Indefinite))))",
+      "material": 0,
+      "new_duties": 0,
+      "buyer": "N",
+      "binding_offer": false
+    }
+  },
+  {
+    "id": "B13",
+    "input": "Do you want to buy something?",
+    "setup": "N has no goods for sale. No other facts about willingness.",
+    "expect": {
+      "meaning": "AskIf(Wants(N,Buy(N,Indefinite)))",
+      "material": 0,
+      "new_duties": 0,
+      "buyer": "N",
+      "derived_from_sale_stock": false
+    }
+  },
+  {
+    "id": "W12b",
+    "input": "Can you bake six loaves before noon?",
+    "setup": "10:31 today. One free oven, no stock or work in progress, resources for two 45-minute batches of three. No alternative production. Ability question.",
+    "expect": {
+      "meaning": "AskAbility(N,Bake(6,Loaf),BeforeNoon)",
+      "material": 0,
+      "new_duties": 0,
+      "feasible": false,
+      "reservations": 0
+    }
+  }
+]

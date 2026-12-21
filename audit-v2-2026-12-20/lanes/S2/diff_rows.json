@@ -1,0 +1,1055 @@
+[
+{
+"case": "B09",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"ref_path": "ref/decisive-full-dev/full-s1/B09.txt"
+},
+{
+"case": "B11",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/B11.txt"
+},
+{
+"case": "B12",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/B12.txt"
+},
+{
+"case": "B13",
+"seed": 1,
+"line": 19,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/B13.txt"
+},
+{
+"case": "C08",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s1/C08.txt"
+},
+{
+"case": "MP01a",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/MP01a.txt"
+},
+{
+"case": "MP01b",
+"seed": 1,
+"line": 68,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/MP01b.txt"
+},
+{
+"case": "MP02a",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s1/MP02a.txt"
+},
+{
+"case": "MP02b",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/MP02b.txt"
+},
+{
+"case": "MP03a",
+"seed": 1,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Steal agent:n2 theme:n3 source:n4 neg | n2 En unknown | n3 En unknown | n4 En unknown | n5 Ev Take agent:n6 theme:",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Take agent:n2 theme:n3 | n2 En unknown | n3 En unknown | n4 Ev Take agent:n5 theme:n6 neg | n5 En unknown | n6 En ",
+"ref_path": "ref/decisive-full-dev/full-s1/MP03a.txt"
+},
+{
+"case": "MP03b",
+"seed": 1,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s1/MP03b.txt"
+},
+{
+"case": "MP04a",
+"seed": 1,
+"line": 6,
+"class": "reply-wording",
+"ref": "Wina: I see.",
+"e9795c0": "Wina: What do you mean, stole?",
+"ref_path": "ref/decisive-full-dev/full-s1/MP04a.txt"
+},
+{
+"case": "MP04b",
+"seed": 1,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+"e9795c0": "  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Take agent:n3 theme:n4 neg | n3 En unknown | n4 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s1/MP04b.txt"
+},
+{
+"case": "MP09",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5",
+"ref_path": "ref/decisive-full-dev/full-s1/MP09.txt"
+},
+{
+"case": "MP11",
+"seed": 1,
+"line": 6,
+"class": "reply-wording",
+"ref": "Wina: You need flour and you need wood.",
+"e9795c0": "Wina: You need flour.",
+"ref_path": "ref/decisive-full-dev/full-s1/MP11.txt"
+},
+{
+"case": "MP14d",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 | n2 En addressee | n3 En D Bread | n4 Ev Have agent:n5 theme:n6 | n5 En addresse",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 | n2 En addressee | n3 En D Bread | n4 Ev Have agent:n5 theme:n6 | n5 En addressee |",
+"ref_path": "ref/decisive-full-dev/full-s1/MP14d.txt"
+},
+{
+"case": "S01",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En D Person given | n2 En D Thing given",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En D Person given | n2 En D Thing given",
+"ref_path": "ref/decisive-full-dev/full-s1/S01.txt"
+},
+{
+"case": "S02",
+"seed": 1,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s1/S02.txt"
+},
+{
+"case": "S03",
+"seed": 1,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Steal agent:n2 theme:n3 source:n4 neg | n2 En unknown | n3 En unknown | n4 En unknown | n5 Ev Take agent:n6 theme:",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Take agent:n2 theme:n3 | n2 En unknown | n3 En unknown | n4 Ev Take agent:n5 theme:n6 neg | n5 En unknown | n6 En ",
+"ref_path": "ref/decisive-full-dev/full-s1/S03.txt"
+},
+{
+"case": "S06",
+"seed": 1,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s1/S06.txt"
+},
+{
+"case": "S08",
+"seed": 1,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+"e9795c0": "  chosen: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Take agent:n3 theme:n4 | n3 En unknown | n4 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s1/S08.txt"
+},
+{
+"case": "S10",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En D Person given | n2 En D Bread given | n3 En D Mistake q:Plural",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En D Person given | n2 En D Bread given | n3 En D Mistake q:Plural",
+"ref_path": "ref/decisive-full-dev/full-s1/S10.txt"
+},
+{
+"case": "S11",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown",
+"e9795c0": "  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s1/S11.txt"
+},
+{
+"case": "T01a",
+"seed": 1,
+"line": 67,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/T01a.txt"
+},
+{
+"case": "T01b",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/T01b.txt"
+},
+{
+"case": "T01c",
+"seed": 1,
+"line": 21,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/T01c.txt"
+},
+{
+"case": "T05",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"ref_path": "ref/decisive-full-dev/full-s1/T05.txt"
+},
+{
+"case": "T09a",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s1/T09a.txt"
+},
+{
+"case": "T09b",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s1/T09b.txt"
+},
+{
+"case": "T16b",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker a",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker ad:a",
+"ref_path": "ref/decisive-full-dev/full-s1/T16b.txt"
+},
+{
+"case": "W02",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s1/W02.txt"
+},
+{
+"case": "W10a",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s1/W10a.txt"
+},
+{
+"case": "WINA-1",
+"seed": 1,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s1/WINA-1.txt"
+},
+{
+"case": "WINA-2",
+"seed": 1,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s1/WINA-2.txt"
+},
+{
+"case": "WINA-3",
+"seed": 1,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s1/WINA-3.txt"
+},
+{
+"case": "WINA-4",
+"seed": 1,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s1/WINA-4.txt"
+},
+{
+"case": "WINA-5",
+"seed": 1,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s1/WINA-5.txt"
+},
+{
+"case": "WINA-6",
+"seed": 1,
+"line": 67,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s1/WINA-6.txt"
+},
+{
+"case": "X15",
+"seed": 1,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5",
+"ref_path": "ref/decisive-full-dev/full-s1/X15.txt"
+},
+{
+"case": "B09",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"ref_path": "ref/decisive-full-dev/full-s2/B09.txt"
+},
+{
+"case": "B11",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/B11.txt"
+},
+{
+"case": "B12",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/B12.txt"
+},
+{
+"case": "B13",
+"seed": 2,
+"line": 19,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/B13.txt"
+},
+{
+"case": "C08",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s2/C08.txt"
+},
+{
+"case": "MP01a",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/MP01a.txt"
+},
+{
+"case": "MP01b",
+"seed": 2,
+"line": 68,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/MP01b.txt"
+},
+{
+"case": "MP02a",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s2/MP02a.txt"
+},
+{
+"case": "MP02b",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/MP02b.txt"
+},
+{
+"case": "MP03a",
+"seed": 2,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Steal agent:n2 theme:n3 source:n4 neg | n2 En unknown | n3 En unknown | n4 En unknown | n5 Ev Take agent:n6 theme:",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Take agent:n2 theme:n3 | n2 En unknown | n3 En unknown | n4 Ev Take agent:n5 theme:n6 neg | n5 En unknown | n6 En ",
+"ref_path": "ref/decisive-full-dev/full-s2/MP03a.txt"
+},
+{
+"case": "MP03b",
+"seed": 2,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s2/MP03b.txt"
+},
+{
+"case": "MP04a",
+"seed": 2,
+"line": 6,
+"class": "reply-wording",
+"ref": "Cara: I see.",
+"e9795c0": "Cara: What do you mean, stole?",
+"ref_path": "ref/decisive-full-dev/full-s2/MP04a.txt"
+},
+{
+"case": "MP04b",
+"seed": 2,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+"e9795c0": "  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Take agent:n3 theme:n4 neg | n3 En unknown | n4 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s2/MP04b.txt"
+},
+{
+"case": "MP09",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5",
+"ref_path": "ref/decisive-full-dev/full-s2/MP09.txt"
+},
+{
+"case": "MP11",
+"seed": 2,
+"line": 6,
+"class": "reply-wording",
+"ref": "Cara: Well, you need flour and you need timber.",
+"e9795c0": "Cara: Well, you need flour.",
+"ref_path": "ref/decisive-full-dev/full-s2/MP11.txt"
+},
+{
+"case": "MP14d",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 | n2 En addressee | n3 En D Bread | n4 Ev Have agent:n5 theme:n6 | n5 En addresse",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 | n2 En addressee | n3 En D Bread | n4 Ev Have agent:n5 theme:n6 | n5 En addressee |",
+"ref_path": "ref/decisive-full-dev/full-s2/MP14d.txt"
+},
+{
+"case": "S01",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En D Person given | n2 En D Thing given",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En D Person given | n2 En D Thing given",
+"ref_path": "ref/decisive-full-dev/full-s2/S01.txt"
+},
+{
+"case": "S02",
+"seed": 2,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s2/S02.txt"
+},
+{
+"case": "S03",
+"seed": 2,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Steal agent:n2 theme:n3 source:n4 neg | n2 En unknown | n3 En unknown | n4 En unknown | n5 Ev Take agent:n6 theme:",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Take agent:n2 theme:n3 | n2 En unknown | n3 En unknown | n4 Ev Take agent:n5 theme:n6 neg | n5 En unknown | n6 En ",
+"ref_path": "ref/decisive-full-dev/full-s2/S03.txt"
+},
+{
+"case": "S06",
+"seed": 2,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s2/S06.txt"
+},
+{
+"case": "S08",
+"seed": 2,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+"e9795c0": "  chosen: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Take agent:n3 theme:n4 | n3 En unknown | n4 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s2/S08.txt"
+},
+{
+"case": "S10",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En D Person given | n2 En D Bread given | n3 En D Mistake q:Plural",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En D Person given | n2 En D Bread given | n3 En D Mistake q:Plural",
+"ref_path": "ref/decisive-full-dev/full-s2/S10.txt"
+},
+{
+"case": "S11",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown",
+"e9795c0": "  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s2/S11.txt"
+},
+{
+"case": "T01a",
+"seed": 2,
+"line": 67,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/T01a.txt"
+},
+{
+"case": "T01b",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/T01b.txt"
+},
+{
+"case": "T01c",
+"seed": 2,
+"line": 21,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/T01c.txt"
+},
+{
+"case": "T05",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"ref_path": "ref/decisive-full-dev/full-s2/T05.txt"
+},
+{
+"case": "T09a",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s2/T09a.txt"
+},
+{
+"case": "T09b",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s2/T09b.txt"
+},
+{
+"case": "T16b",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker a",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker ad:a",
+"ref_path": "ref/decisive-full-dev/full-s2/T16b.txt"
+},
+{
+"case": "W02",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s2/W02.txt"
+},
+{
+"case": "W10a",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s2/W10a.txt"
+},
+{
+"case": "WINA-1",
+"seed": 2,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s2/WINA-1.txt"
+},
+{
+"case": "WINA-2",
+"seed": 2,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s2/WINA-2.txt"
+},
+{
+"case": "WINA-3",
+"seed": 2,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s2/WINA-3.txt"
+},
+{
+"case": "WINA-4",
+"seed": 2,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s2/WINA-4.txt"
+},
+{
+"case": "WINA-5",
+"seed": 2,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s2/WINA-5.txt"
+},
+{
+"case": "WINA-6",
+"seed": 2,
+"line": 67,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s2/WINA-6.txt"
+},
+{
+"case": "X15",
+"seed": 2,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5",
+"ref_path": "ref/decisive-full-dev/full-s2/X15.txt"
+},
+{
+"case": "B09",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"ref_path": "ref/decisive-full-dev/full-s3/B09.txt"
+},
+{
+"case": "B11",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/B11.txt"
+},
+{
+"case": "B12",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/B12.txt"
+},
+{
+"case": "B13",
+"seed": 3,
+"line": 19,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/B13.txt"
+},
+{
+"case": "C08",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Leave agent:n1 source:n2 | n1 En D Person given | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s3/C08.txt"
+},
+{
+"case": "MP01a",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/MP01a.txt"
+},
+{
+"case": "MP01b",
+"seed": 3,
+"line": 68,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/MP01b.txt"
+},
+{
+"case": "MP02a",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s3/MP02a.txt"
+},
+{
+"case": "MP02b",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/MP02b.txt"
+},
+{
+"case": "MP03a",
+"seed": 3,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Steal agent:n2 theme:n3 source:n4 neg | n2 En unknown | n3 En unknown | n4 En unknown | n5 Ev Take agent:n6 theme:",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Take agent:n2 theme:n3 | n2 En unknown | n3 En unknown | n4 Ev Take agent:n5 theme:n6 neg | n5 En unknown | n6 En ",
+"ref_path": "ref/decisive-full-dev/full-s3/MP03a.txt"
+},
+{
+"case": "MP03b",
+"seed": 3,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s3/MP03b.txt"
+},
+{
+"case": "MP04a",
+"seed": 3,
+"line": 6,
+"class": "reply-wording",
+"ref": "Rivin: I see.",
+"e9795c0": "Rivin: What do you mean, stole?",
+"ref_path": "ref/decisive-full-dev/full-s3/MP04a.txt"
+},
+{
+"case": "MP04b",
+"seed": 3,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+"e9795c0": "  chosen: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Take agent:n3 theme:n4 neg | n3 En unknown | n4 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s3/MP04b.txt"
+},
+{
+"case": "MP09",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5",
+"ref_path": "ref/decisive-full-dev/full-s3/MP09.txt"
+},
+{
+"case": "MP11",
+"seed": 3,
+"line": 6,
+"class": "reply-wording",
+"ref": "Rivin: You need flour and you need timber.",
+"e9795c0": "Rivin: You need flour.",
+"ref_path": "ref/decisive-full-dev/full-s3/MP11.txt"
+},
+{
+"case": "MP14d",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 | n2 En addressee | n3 En D Bread | n4 Ev Have agent:n5 theme:n6 | n5 En addresse",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Have agent:n2 theme:n3 | n2 En addressee | n3 En D Bread | n4 Ev Have agent:n5 theme:n6 | n5 En addressee |",
+"ref_path": "ref/decisive-full-dev/full-s3/MP14d.txt"
+},
+{
+"case": "S01",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En D Person given | n2 En D Thing given",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En D Person given | n2 En D Thing given",
+"ref_path": "ref/decisive-full-dev/full-s3/S01.txt"
+},
+{
+"case": "S02",
+"seed": 3,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s3/S02.txt"
+},
+{
+"case": "S03",
+"seed": 3,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Steal agent:n2 theme:n3 source:n4 neg | n2 En unknown | n3 En unknown | n4 En unknown | n5 Ev Take agent:n6 theme:",
+"e9795c0": "  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Take agent:n2 theme:n3 | n2 En unknown | n3 En unknown | n4 Ev Take agent:n5 theme:n6 neg | n5 En unknown | n6 En ",
+"ref_path": "ref/decisive-full-dev/full-s3/S03.txt"
+},
+{
+"case": "S06",
+"seed": 3,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En unknown | n3 En unknown",
+"e9795c0": "  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En unknown | n2 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s3/S06.txt"
+},
+{
+"case": "S08",
+"seed": 3,
+"line": 11,
+"class": "other",
+"ref": "  chosen: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+"e9795c0": "  chosen: mcl1 Report sp:speaker ad:addressee c:Guess s:Told(unknown) | n0 Op Says n1 n2 | n1 En unknown | n2 Ev Take agent:n3 theme:n4 | n3 En unknown | n4 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s3/S08.txt"
+},
+{
+"case": "S10",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En D Person given | n2 En D Bread given | n3 En D Mistake q:Plural",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n3 | n1 En D Person given | n2 En D Bread given | n3 En D Mistake q:Plural",
+"ref_path": "ref/decisive-full-dev/full-s3/S10.txt"
+},
+{
+"case": "S11",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown",
+"e9795c0": "  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:past | n1 En unknown | n2 En D Bread given | n3 En unknown",
+"ref_path": "ref/decisive-full-dev/full-s3/S11.txt"
+},
+{
+"case": "T01a",
+"seed": 3,
+"line": 67,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/T01a.txt"
+},
+{
+"case": "T01b",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/T01b.txt"
+},
+{
+"case": "T01c",
+"seed": 3,
+"line": 21,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/T01c.txt"
+},
+{
+"case": "T05",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"e9795c0": "  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En speaker",
+"ref_path": "ref/decisive-full-dev/full-s3/T05.txt"
+},
+{
+"case": "T09a",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s3/T09a.txt"
+},
+{
+"case": "T09b",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s3/T09b.txt"
+},
+{
+"case": "T16b",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker a",
+"e9795c0": "  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker ad:a",
+"ref_path": "ref/decisive-full-dev/full-s3/T16b.txt"
+},
+{
+"case": "W02",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+"ref_path": "ref/decisive-full-dev/full-s3/W02.txt"
+},
+{
+"case": "W10a",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+"ref_path": "ref/decisive-full-dev/full-s3/W10a.txt"
+},
+{
+"case": "WINA-1",
+"seed": 3,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s3/WINA-1.txt"
+},
+{
+"case": "WINA-2",
+"seed": 3,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s3/WINA-2.txt"
+},
+{
+"case": "WINA-3",
+"seed": 3,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s3/WINA-3.txt"
+},
+{
+"case": "WINA-4",
+"seed": 3,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s3/WINA-4.txt"
+},
+{
+"case": "WINA-5",
+"seed": 3,
+"line": 65,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s3/WINA-5.txt"
+},
+{
+"case": "WINA-6",
+"seed": 3,
+"line": 67,
+"class": "other",
+"ref": "  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent",
+"e9795c0": "  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1",
+"ref_path": "ref/decisive-full-dev/full-s3/WINA-6.txt"
+},
+{
+"case": "X15",
+"seed": 3,
+"line": 17,
+"class": "other",
+"ref": "  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n",
+"e9795c0": "  turns: same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5",
+"ref_path": "ref/decisive-full-dev/full-s3/X15.txt"
+}
+]

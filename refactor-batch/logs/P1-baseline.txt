@@ -1,0 +1,8 @@
+{"attempted": 0, "completed": 0, "counts": {}, "errors": 0, "pending": 1, "repeat_comparison": {}, "requested": 1}
+1/1 sessions attempted
+.....s..................
+----------------------------------------------------------------------
+Ran 107 tests in 8.143s
+
+OK (skipped=1)
+{"attempted": 1, "completed": 1, "counts": {"refused_input": 8, "turns": 8}, "errors": 0, "pending": 0, "repeat_comparison": {}, "requested": 1}

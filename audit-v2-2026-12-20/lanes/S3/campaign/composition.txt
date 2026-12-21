@@ -1,0 +1,16 @@
+sessions 1000 {'core': 500, 'language': 150, 'noise': 75, 'long': 100, 'group': 100, 'adaptive': 50, 'repeat': 25}
+player turns total 9251 min 8 max 20 mean 9.25
+literal 1000x25 = 25000 ; ratio 0.37
+core 500 turns 4030 8 10
+language 150 turns 1209 8 10
+noise 75 turns 609 8 10
+long 100 turns 2000 20 20
+group 100 turns 800 8 8
+adaptive 50 turns 400 8 8
+repeat 25 turns 203 8 10
+distinct seeds [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+distinct base scenarios (role,goal,lines) 325
+distinct goals 70 roles {'keeper': 344, 'host': 340, 'smith': 149, 'farmer': 167}
+unique originals core 50
+adaptive branch lines 50
+sha256 e01fb1b8f12662e3abc6b3832287bef850293e55eec079d200e386535a217f65

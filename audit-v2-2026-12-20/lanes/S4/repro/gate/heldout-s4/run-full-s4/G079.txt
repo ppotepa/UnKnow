@@ -1,0 +1,60 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse If the miller attacks a wolf in the inn, would anyone notice?
+  (info) If: NAME
+  (info) the: DET
+  (info) miller: 
+  (info) attacks: V
+  (info) a: DET
+  (info) wolf: N
+  (info) in: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) would: MOD
+  (info) anyone: PRON
+  (info) notice: V N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> If the miller attacks a wolf in the inn, would anyone notice?
+Sana: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: If the miller attacks a wolf in the inn, would anyone notice?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unexpected { span: (3, 6), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 23a3acbcd80beebf
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 31
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=0 class_only=1 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

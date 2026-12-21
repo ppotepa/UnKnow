@@ -1,0 +1,251 @@
+diff -ruN F:/ukfix/base3/crates/lingua/src/mcl/codes.rs F:/ukfix/X3/crates/lingua/src/mcl/codes.rs
+--- F:/ukfix/base3/crates/lingua/src/mcl/codes.rs	2026-12-20 12:51:27.000000000 +0100
++++ F:/ukfix/X3/crates/lingua/src/mcl/codes.rs	2026-12-20 12:55:32.698870500 +0100
+@@ -1,17 +1,20 @@
+ //! The codes of the game's kinds, animals, items and feelings as MCL descriptions, and where each
+ //! concept's patient and thing ride (docs/lingua.md 13.9, step 4L1h3; what was `frame_conv`).
+ //!
+-//! The codes that the legend has a concept for are that concept (the 16 trades, 4 animals, 10
++//! The codes that the legend has a concept for are that concept (the 17 trades, 4 animals, 10
+ //! items, 16 feelings); a code beyond the table rides as the count of a description (a kind beyond
+-//! the 16 trades is a person with that count, a beast beyond the 4 is a boar, an item a thing, a
++//! the 17 trades is a person with that count, a beast beyond the 4 is a boar, an item a thing, a
+ //! feeling a joy), and an unidentified animal is a boar with the count 0.
+ 
+ use super::ladder::cn;
+ use super::*;
+ 
++/// The legend names of `worldgraph::TRADES`, capitalised, in its order (code 0 first). A `&'static`
++/// list cannot be capitalised in a const, and `rungs.rs` reads `names` as legend names, so the list
++/// is written out; the test `the_trade_legend_names_are_the_pack_trades_capitalised` holds it to the pack.
+ pub(super) const TRADES: CodeTable = CodeTable { fallback: "Person", names: &[
+     "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
+-    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
++    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker", "Baker",
+ ] };
+ pub(super) const ANIMALS: CodeTable = CodeTable { fallback: "Boar", names: &["Boar", "Squirrel", "Deer", "Wolf"] };
+ pub(super) const ITEMS: CodeTable = CodeTable { fallback: "Thing", names: &["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"] };
+@@ -120,5 +123,35 @@
+         assert_eq!(ANIMALS.names[1], "Squirrel");
+         assert_eq!(ANIMALS.encode(1), plain("Squirrel"));
+     }
++
++    /// Each trade's legend name is the pack's trade word with its first letter capitalised.
++    #[test]
++    fn the_trade_legend_names_are_the_pack_trades_capitalised() {
++        assert_eq!(TRADES.names.len(), worldgraph::TRADES.len());
++        for (i, trade) in worldgraph::TRADES.iter().enumerate() {
++            let mut letters = trade.chars();
++            let want = match letters.next() {
++                Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
++                None => String::new(),
++            };
++            assert_eq!(TRADES.names[i], want, "trade {i}");
++            assert!(legend::concept(&want).is_some(), "no legend line for {want}");
++        }
++    }
++
++    /// The first sixteen trade codes keep the legend names they had before the pack set the list.
++    #[test]
++    fn the_first_sixteen_trade_codes_are_the_old_ones() {
++        let old: [&str; 16] = [
++            "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
++            "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
++        ];
++        assert_eq!(&TRADES.names[..16], &old[..]);
++        assert_eq!(TRADES.names[16], "Baker");
++        assert_eq!(TRADES.encode(16), plain("Baker"));
++        assert_eq!(TRADES.decode(&plain("Baker")), Some(16));
++        // A count of 16 is no longer a person beyond the table: the baker has that code now.
++        assert_eq!(TRADES.decode(&counted("Person", 16)), None);
++    }
+ }
+ 
+diff -ruN F:/ukfix/base3/crates/overmind/src/spell.rs F:/ukfix/X3/crates/overmind/src/spell.rs
+--- F:/ukfix/base3/crates/overmind/src/spell.rs	2026-12-20 12:51:27.000000000 +0100
++++ F:/ukfix/X3/crates/overmind/src/spell.rs	2026-12-20 12:55:49.758501300 +0100
+@@ -2,9 +2,11 @@
+ //!
+ //! `Op::spell`, the chronicle's operation lines and the run's record spell a claim as
+ //! `kill(agent:you patient:boar place:at(p4) time:d60)`; the text came from the frame, and is
+-//! now read off the message, so that the frame can go. The codes that `Names` takes (the sixteen
+-//! trades, four animals, ten items, sixteen feelings, in the order the game numbers them) are the
++//! now read off the message, so that the frame can go. The codes that `Names` takes (the trades of
++//! the pack, four animals, ten items, sixteen feelings, in the order the game numbers them) are the
+ //! legend's concepts by name; a code beyond a table rides as the count of a description.
++//! The trades are `world::social::trades()`, lower case; the legend names them capitalised, so a
++//! trade is matched without regard to case.
+ //! `overmind/tests/spell_diff.rs` holds the text equal to the old spelling over every frame of the
+ //! set that a message holds exactly.
+ 
+@@ -13,10 +15,6 @@
+ use lingua::mcl::{Act, Certainty, Concept, Ent, Message, Node, NodeId, Op as MOp, Role};
+ use world::Namer;
+ 
+-const TRADES: [&str; 16] = [
+-    "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
+-    "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
+-];
+ const ANIMALS: [&str; 4] = ["Boar", "Squirrel", "Deer", "Wolf"];
+ const ITEMS: [&str; 10] = ["Bread", "Knife", "Spear", "Bow", "Jerkin", "Coat", "Draught", "Tonic", "Meat", "Hide"];
+ const FEELINGS: [&str; 16] = [
+@@ -62,7 +60,8 @@
+     })
+ }
+ 
+-/// The table position of a plain description, or the count a code beyond the table rides in.
++/// The table position of a plain description, or the count a code beyond the table rides in. A
++/// table word matches the legend name whatever its case (`host` is the legend's `Host`).
+ fn code(e: &Ent, table: &[&str], fallback: &str) -> Option<u8> {
+     let Ent::Desc { concept, count, qualities, of: None, .. } = e else { return None };
+     if !qualities.is_empty() {
+@@ -70,7 +69,7 @@
+     }
+     let name = legend::name_of(*concept);
+     match count {
+-        None => table.iter().position(|n| *n == name).map(|i| i as u8),
++        None => table.iter().position(|n| n.eq_ignore_ascii_case(name)).map(|i| i as u8),
+         Some(k) if name == fallback && usize::from(*k) >= table.len() => u8::try_from(*k).ok(),
+         _ => None,
+     }
+@@ -92,7 +91,7 @@
+         _ if plain(e, "Town") => "town".into(),
+         _ if plain(e, "Thing") => "unspecified".into(),
+         _ => {
+-            if let Some(k) = code(e, &TRADES, "Person") {
++            if let Some(k) = code(e, world::social::trades(), "Person") {
+                 format!("a-{}", token(&n.kind(k)))
+             } else {
+                 token(&n.beast(code(e, &ANIMALS, "Boar")?))
+@@ -246,7 +245,8 @@
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::ANIMALS;
++    use super::{code, ANIMALS};
++    use lingua::mcl::{legend, Ent};
+     use world::social::beast;
+ 
+     #[test]
+@@ -254,4 +254,46 @@
+         assert_eq!(ANIMALS[usize::from(beast::BOAR)], "Boar");
+         assert_eq!(ANIMALS[usize::from(beast::SQUIRREL)], "Squirrel");
+     }
++
++    /// The legend name of a trade word: its first letter capitalised.
++    fn capitalised(word: &str) -> String {
++        let mut letters = word.chars();
++        match letters.next() {
++            Some(c) => c.to_ascii_uppercase().to_string() + letters.as_str(),
++            None => String::new(),
++        }
++    }
++
++    /// A plain description of a legend concept.
++    fn plain_of(name: &str) -> Ent {
++        Ent::Desc { concept: legend::concept(name).expect("a legend line"), count: None, qualities: Vec::new(), of: None, given: false }
++    }
++
++    #[test]
++    fn every_world_trade_is_a_legend_line_and_has_its_code() {
++        let trades = world::social::trades();
++        assert_eq!(trades.len(), 17);
++        for (k, trade) in trades.iter().enumerate() {
++            assert_eq!(code(&plain_of(&capitalised(trade)), trades, "Person"), Some(k as u8), "{trade}");
++        }
++    }
++
++    #[test]
++    fn the_first_sixteen_trade_codes_are_the_old_legend_names() {
++        let old = [
++            "Newcomer", "Host", "Cook", "Keeper", "Clerk", "Warden", "Acolyte", "Smith", "Carpenter", "Farmer",
++            "Stallkeeper", "Weaver", "Potter", "Tailor", "Cooper", "Basketmaker",
++        ];
++        for (k, name) in old.iter().enumerate() {
++            assert_eq!(code(&plain_of(name), world::social::trades(), "Person"), Some(k as u8), "{name}");
++        }
++        assert_eq!(code(&plain_of("Baker"), world::social::trades(), "Person"), Some(16));
++    }
++
++    #[test]
++    fn a_trade_beyond_the_list_rides_as_a_count_of_a_person() {
++        let beyond = Ent::Desc { concept: legend::concept("Person").expect("a legend line"), count: Some(17), qualities: Vec::new(), of: None, given: false };
++        assert_eq!(code(&beyond, world::social::trades(), "Person"), Some(17));
++        assert_eq!(code(&plain_of("Person"), world::social::trades(), "Person"), None);
++    }
+ }
+diff -ruN F:/ukfix/base3/crates/world/src/social.rs F:/ukfix/X3/crates/world/src/social.rs
+--- F:/ukfix/base3/crates/world/src/social.rs	2026-12-20 12:51:27.000000000 +0100
++++ F:/ukfix/X3/crates/world/src/social.rs	2026-12-20 12:55:15.565367600 +0100
+@@ -40,21 +40,25 @@
+     }
+ }
+ 
+-/// The trades of a town, by kind code as `Who::Kind` holds them. Code 0 is a
+-/// newcomer, who has no trade here yet.
+-pub const TRADES: [&str; 16] = [
+-    "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
+-    "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
+-];
++/// The trades of a town, by kind code as `Who::Kind` holds them: the `trade` lines of the pack, in
++/// file order (`worldgraph::TRADES`). Code 0 is a newcomer, who has no trade here yet; code 16 is
++/// the baker.
++pub fn trades() -> &'static [&'static str] {
++    worldgraph::TRADES
++}
++
++/// The same list as `trades()`, under its old name. Callers that only index or count it keep compiling.
++pub const TRADES: &[&str] = worldgraph::TRADES;
+ 
+ /// The kind code of a trade; 0 for none or one not known.
+ pub fn kind_code(trade: &str) -> u8 {
+-    TRADES.iter().position(|t| *t == trade).unwrap_or(0) as u8
++    trades().iter().position(|t| *t == trade).unwrap_or(0) as u8
+ }
+ 
+-/// The word for a kind code.
++/// The word for a kind code; the newcomer for one not known.
+ pub fn kind_word(k: u8) -> &'static str {
+-    TRADES.get(k as usize).copied().unwrap_or(TRADES[0])
++    let all = trades();
++    all.get(k as usize).copied().unwrap_or(all[0])
+ }
+ 
+ /// A feeling one person has toward another. Its code is what `Thing::Feeling` holds.
+@@ -411,6 +415,36 @@
+         assert_eq!(kind_code("juggler"), 0);
+     }
+ 
++    #[test]
++    fn the_first_sixteen_trade_codes_are_the_old_ones() {
++        let old: [&str; 16] = [
++            "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
++            "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
++        ];
++        assert_eq!(&trades()[..16], &old[..]);
++        assert_eq!(trades()[16], "baker");
++        assert_eq!(trades().len(), 17);
++        for (k, want) in old.iter().enumerate() {
++            assert_eq!(kind_code(want), k as u8, "{want}");
++            assert_eq!(kind_word(k as u8), *want);
++        }
++        assert_eq!(kind_code("baker"), 16);
++        assert_eq!(kind_word(16), "baker");
++    }
++
++    #[test]
++    fn the_trade_list_is_the_pack_list_and_unknown_codes_fall_back() {
++        assert_eq!(trades(), worldgraph::TRADES);
++        assert_eq!(TRADES, trades());
++        for &t in trades() {
++            assert_eq!(kind_word(kind_code(t)), t);
++        }
++        assert_eq!(kind_code("juggler"), 0);
++        assert_eq!(kind_code(""), 0);
++        assert_eq!(kind_word(200), "newcomer");
++        assert_eq!(kind_word(17), "newcomer");
++    }
++
+     fn val_ref(r: Who) -> Val {
+         match r {
+             Who::Person(p) => edit::person(p.0),

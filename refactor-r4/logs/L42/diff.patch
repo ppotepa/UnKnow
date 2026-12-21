@@ -1,0 +1,127 @@
+diff --git a/crates/lingua/src/english/attach_tests.rs b/crates/lingua/src/english/attach_tests.rs
+index de54228c..678c7310 100644
+--- a/crates/lingua/src/english/attach_tests.rs
++++ b/crates/lingua/src/english/attach_tests.rs
+@@ -90,6 +90,57 @@ fn count_role(m: &Message, role: Role) -> usize {
+     }
+ }
+ 
++/// The nodes of every `Buy` event of a message, wherever it stands (also under an operator).
++fn buy_events(m: &Message) -> Vec<usize> {
++    let buy = crate::mcl::legend::concept("Buy");
++    m.nodes.iter().enumerate().filter(|(_, n)| matches!(n, Node::Ev { concept, .. } if Some(*concept) == buy)).map(|(i, _)| i).collect()
++}
++
++/// The nodes that fill `role` of the event at `ev`, one for each time the role is held.
++fn role_nodes(m: &Message, ev: usize, role: Role) -> Vec<&Node> {
++    match &m.nodes[ev] {
++        Node::Ev { roles, .. } => roles.iter().filter(|(r, _)| *r == role).map(|(_, id)| &m.nodes[usize::from(id.0)]).collect(),
++        _ => Vec::new(),
++    }
++}
++
++/// The number a node says: a counted amount of coins, or a description counted.
++fn number_of(n: &Node) -> Option<u32> {
++    match n {
++        Node::Nu { n, .. } => Some(*n),
++        Node::En(Ent::Desc { count: Some(c), .. }) => Some(u32::from(*c)),
++        _ => None,
++    }
++}
++
++fn is_bread(n: &Node) -> bool {
++    matches!(n, Node::En(Ent::Desc { concept, .. }) if crate::mcl::legend::name_of(*concept) == "Bread")
++}
++
++/// What a message holds of a priced buy: at least one `Buy`, and in each exactly one `Amount` (of the value, or of no
++/// number at all when the line gave none: no price is invented) and one `Theme`, the bread; the message is valid.
++fn check_priced_buy(m: &Message, value: Option<u32>, what: &str) {
++    m.validate().unwrap_or_else(|e| panic!("{what}: invalid message {e:?}: {m:?}"));
++    let buys = buy_events(m);
++    assert!(!buys.is_empty(), "{what}: no Buy event in {m:?}");
++    for ev in buys {
++        let amounts = role_nodes(m, ev, Role::Amount);
++        assert_eq!(amounts.len(), 1, "{what}: exactly one Amount in {m:?}");
++        match value {
++            Some(v) => assert_eq!(number_of(amounts[0]), Some(v), "{what}: the Amount is the number said: {m:?}"),
++            None => assert!(number_of(amounts[0]).is_none(), "{what}: `money` with no number invents no price: {m:?}"),
++        }
++        let themes = role_nodes(m, ev, Role::Theme);
++        assert!(themes.len() == 1 && is_bread(themes[0]), "{what}: the Theme is the bread: {m:?}");
++    }
++}
++
++/// The meanings of every move of every turn of the graph reading of a line.
++fn graph_meanings(line: &str) -> Vec<Message> {
++    let (read, _) = super::turns::read_turn(line, &LanguageContext::everything());
++    read.turns.iter().flat_map(|t| t.moves.iter().map(|m| m.meaning.clone())).collect()
++}
++
+ /// The first reading of a line with what the conversion lost, read by the English reader on the table set.
+ fn read_first(line: &str) -> (Message, bool) {
+     let analysis = Engine.analyze(line, &LanguageContext::everything());
+@@ -169,18 +220,56 @@ fn a_role_the_view_cannot_carry_is_not_relabelled_and_the_clause_is_not_read() {
+ #[test]
+ fn the_turn_graph_holds_the_amount_once_as_the_older_reading_does() {
+     let _table = TestTable::set(Families::parse(&format!("{WIDE}attach Buy on money price\n")).expect("the text is read"));
+-    let (read, analysis) = super::turns::read_turn("I will buy bread on money.", &LanguageContext::everything());
+-    assert!(!read.turns.is_empty(), "{read:?}");
+-    let older = analysis.readings.first().map(|r| super::adapt::reading_to_mcl(r).0).expect("the older reading");
+-    assert_eq!(count_role(&older, Role::Amount), 1, "{older:?}");
+-    for turn in &read.turns {
+-        for mv in &turn.moves {
+-            assert!(count_role(&mv.meaning, Role::Amount) <= 1, "a role is held once: {mv:?}");
+-            assert!(!has_role(&mv.meaning, Role::Place), "the phrase is not made a place: {mv:?}");
++    // Two lines, two paths each: the older analysis (`reading_to_mcl`) and the turn graph (`read_turn`, `attach`).
++    for (line, value) in [("I will buy bread on 3 coins.", Some(3)), ("I will buy bread on money.", None)] {
++        let (older, lost) = read_first(line);
++        assert!(!lost, "{line}: {older:?}");
++        check_priced_buy(&older, value, &format!("{line} (older reading)"));
++        let meanings = graph_meanings(line);
++        assert!(!meanings.is_empty(), "{line}: the graph read no move, so nothing below would be checked");
++        for m in &meanings {
++            check_priced_buy(m, value, &format!("{line} (graph)"));
++            assert!(!has_role(m, Role::Place), "{line}: the phrase is not made a place: {m:?}");
+         }
+     }
+ }
+ 
++#[test]
++fn a_conflict_keeps_the_first_amount_in_the_graph_and_loses_the_second() {
++    let _table = TestTable::set(Families::parse(&format!("{WIDE}attach Buy on money price\n")).expect("the text is read"));
++    let line = "I will buy bread on 3 coins on money.";
++    let (older, lost) = read_first(line);
++    assert!(lost, "{line}: the second phrase is lost: {older:?}");
++    check_priced_buy(&older, Some(3), "conflict (older reading)");
++    // Whatever the graph reads of it holds one amount, the first, and is no place.
++    for m in graph_meanings(line) {
++        check_priced_buy(&m, Some(3), "conflict (graph)");
++        assert!(!has_role(&m, Role::Place), "{m:?}");
++    }
++}
++
++#[test]
++fn without_the_rule_the_graph_and_the_older_reading_hold_the_same_amounts() {
++    // The control: the shipped table has no `attach Buy on money price`; the graph must not add what the older reading lacks.
++    for line in ["I will buy bread on money.", "I will buy bread on 3 coins.", "I will buy bread."] {
++        let (older, _) = read_first(line);
++        let older_amounts: usize = buy_events(&older).into_iter().map(|ev| role_nodes(&older, ev, Role::Amount).len()).sum();
++        for m in graph_meanings(line) {
++            let amounts: usize = buy_events(&m).into_iter().map(|ev| role_nodes(&m, ev, Role::Amount).len()).sum();
++            assert_eq!(amounts, older_amounts, "{line}: {m:?}");
++        }
++    }
++    // A message with no price takes none through `attach`, with or without the table's rule.
++    let plain = message_of("I will buy bread.");
++    for variant in super::attach::attach(&plain, "I will buy bread.", 0).variants {
++        assert!(buy_events(&variant).into_iter().all(|ev| role_nodes(&variant, ev, Role::Amount).is_empty()), "{variant:?}");
++    }
++    let _table = TestTable::set(Families::parse(&format!("{WIDE}attach Buy on money price\n")).expect("the text is read"));
++    for variant in super::attach::attach(&plain, "I will buy bread.", 0).variants {
++        assert!(buy_events(&variant).into_iter().all(|ev| role_nodes(&variant, ev, Role::Amount).is_empty()), "no price is invented: {variant:?}");
++    }
++}
++
+ #[test]
+ fn the_shipped_table_still_gives_the_same_roles_after_a_test_table_is_dropped() {
+     {

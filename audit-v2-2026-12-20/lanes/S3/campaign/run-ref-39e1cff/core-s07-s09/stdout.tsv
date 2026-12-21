@@ -1,0 +1,633 @@
+hello	1
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Ulra Harl id 20 trade host age 61
+info	temperament: openness 46 discipline 24 sociability 79 warmth 33 neuroticism 34 (percent)
+info	character: curiosity 57, patience 86, risk 25, honesty 26, empathy 9, ambition 82, loyalty 44, suspicion 63, independence 38, gossip 54, need for control 20
+info	mood: anxiety 19 irritability 20 suspicion 20 (percent)
+info	home: Harl house (Home); work: The Copper Plow (Tavern)
+info	needs: hunger 10 (0 fed, 100 starving)
+info	carries: nothing; coins 40
+info	relations: 13 people known: Noric Lorner (stallkeeper) familiarity 34 liking -3 trust -8; Orric Fenn (farmer) familiarity 26 liking 22 trust 31; Ris Haskham (farmer) familiarity 34 liking 14 trust 27; Ulta Nesk (warden) familiarity 22 liking 0 trust 14; Ris Venner (smith) familiarity 18 liking -52 trust -49; Leric Kellley (cooper) familiarity 40 liking -27 trust -6; Wilin Kellley (farmer) familiarity 34 liking 8 trust 35; Rina Vennham (farmer) familiarity 34 liking 3 trust 17
+info	beliefs: 156 held, first 8: Frame { verb: Attack, agent: Person(PersonId(19)), patient: Person(PersonId(9)), thing: None, place: At(PlaceId(22)), time: Day(35), mode: Fact } at 60%; Frame { verb: Steal, agent: Person(PersonId(17)), patient: Person(PersonId(27)), thing: Coins(4), place: At(PlaceId(6)), time: Day(24), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(14)), patient: Person(PersonId(26)), thing: Item(5), place: At(PlaceId(3)), time: Day(44), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(22)), patient: Person(PersonId(20)), thing: Item(9), place: At(PlaceId(5)), time: Day(42), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(23)), patient: Person(PersonId(20)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 62%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 62%; Frame { verb: Dwell, agent: Person(PersonId(18)), patient: Unknown, thing: None, place: At(PlaceId(15)), time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Copper Plow (Tavern), Lornham Goods (Store), Shrine of Ishon (Shrine), Cord Forge (Workshop), Marler Joinery (Workshop), Sarnham house (Home), Lorner house (Home), Fenn house (Home), Haskham house (Home), Nesk house (Home), Venner house (Home), Haskley house (Home), Pask house (Home), Kellley house (Home), Harl house (Home), Vennham house (Home), Woldham house (Home), Rusk house (Home), Kell house (Home), Wold Farm (Farm), Garr Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	81b9ebd2033e1a88
+why	town_hash	7e699873f8327f5d
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Ulra	The Copper Plow is right here.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	59
+status	focus	Inn
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is there an inn nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	choice	construction, Route { destination: Inn, query: Near }, graph near-place, anchor None, attention 59, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	choice_schema	1
+why	turn_graph	near-place
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	The Copper Plow is right here.
+why	input_fingerprint	63696b390c74fa5a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	71:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	59
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	near-place
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Near }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The Copper Plow is right here.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	59
+status	focus	Inn
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	an: DET
+info	inn: N
+info	nearby: ADV
+info	?: END
+info	construction: is-there
+info	verdict: correct
+info	message: none
+info	turn: near-place Route { query: Near, destination: Some(Inn) } destination=2..4 place=3..4 distance=4..5
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	59
+status	focus	Inn
+done
+say	Ulra	You can sleep at The Copper Plow.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	48
+status	focus	Place(The Copper Plow)
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where can I sleep?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Inn, query: Near, id: Some(2) }, attention 48, gap None, prior question Some(7303063654433586780), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Copper Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Copper Plow
+why	worded_text	You can sleep at The Copper Plow.
+why	input_fingerprint	904c3a8e7ce8e356
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Copper Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Place(The Copper Plow)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Copper Plow.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	48
+status	focus	Place(The Copper Plow)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	sleep: V
+info	?: END
+info	construction: modal-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	48
+status	focus	Place(The Copper Plow)
+done
+say	Ulra	You can sleep at The Copper Plow tonight.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	42
+status	focus	Place(The Copper Plow)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	A bed tonight?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	choice	construction, Ordinary, graph room, anchor None, attention 42, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	choice_schema	1
+why	turn_graph	room
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Copper Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Copper Plow
+why	worded_text	You can sleep at The Copper Plow tonight.
+why	input_fingerprint	9c1ccbd02a3d3c7e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Copper Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Place(The Copper Plow)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	room
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Copper Plow tonight.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	42
+status	focus	Place(The Copper Plow)
+done
+info	A: DET
+info	bed: N V
+info	tonight: TIME
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: room SleepTonight facility=1..2 time=2..3
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	42
+status	focus	Place(The Copper Plow)
+done
+say	Ulra	You can eat at The Copper Plow.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	43
+status	focus	Place(The Copper Plow)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where can I eat?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	choice	construction, Ordinary, graph meal-place, anchor None, attention 43, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	meal-place
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Copper Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Copper Plow
+why	worded_text	You can eat at The Copper Plow.
+why	input_fingerprint	c1559697cafdfa5a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Copper Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	Place(The Copper Plow)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat at The Copper Plow.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	43
+status	focus	Place(The Copper Plow)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	eat: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: meal-place Meal(None) place=0..1 visitor=1..3
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	43
+status	focus	Place(The Copper Plow)
+done
+say	Ulra	You can eat a meal at The Copper Plow.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	47
+status	focus	Meal
+done
+why	read	AskIf, confidence 80
+why	heard_text	Food at the inn?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	choice	construction, Ordinary, graph meal-at, anchor None, attention 47, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	choice_schema	1
+why	turn_graph	meal-at
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Copper Plow
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Copper Plow
+why	worded_text	You can eat a meal at The Copper Plow.
+why	input_fingerprint	2ae9bcebe296f492
+why	deeds	none
+why	open_question	none
+why	delivered_parts	79:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Copper Plow
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-at
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat a meal at The Copper Plow.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	47
+status	focus	Meal
+done
+info	Food: N N
+info	at: PREP
+info	the: DET
+info	inn: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: meal-at Meal(Some(Inn)) theme=0..1 site=2..4 place=3..4
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	47
+status	focus	Meal
+done
+say	Ulra	You are very welcome.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	36
+status	focus	Meal
+done
+why	read	Thank, confidence 92
+why	heard_text	Thanks for your time.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor None, attention 36, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	5936d7dc60a77345
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	36
+status	focus	Meal
+done
+info	Thanks: V N
+info	for: PREP
+info	your: POSS
+info	time: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=1..4
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	open
+status	listening	36
+status	focus	Meal
+done
+say	Ulra	I don't have beds.
+say	Ulra	I should get back to work.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(HowMuch), confidence 92
+why	heard_text	How much would a bed cost?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	worded_text	I don't have beds.
+why	input_fingerprint	ccc0de86f7c906ea
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have beds.
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	How: WH NAME
+info	much: QUANT
+info	would: MOD
+info	a: DET
+info	bed: N V
+info	cost: V V V
+info	?: END
+info	construction: how-many-do
+info	verdict: correct
+info	message: none
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 56
+why	heard_text	Is food available at the same place?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	families	unobserved
+why	earlier	none
+why	unknown	available, same
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	2fb56dee6e6fefd1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	food: N N
+info	available: 
+info	at: PREP
+info	the: DET
+info	same: ADJ
+info	place: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220019
+why	world_hash	81b9ebd2033e1a88
+why	town_hash	efb2ce53453b56c1
+status	seed	9
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ulra Harl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

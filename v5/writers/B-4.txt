@@ -1,0 +1,246 @@
+insult	to say hurtful, nasty words to someone to shame them
+frighten	to make someone scared with a sudden noise or a threat
+trespass	to walk onto land that is not yours, where you are not allowed
+walk	to go on foot, one step after another
+ride	to sit on a horse and let it carry you along
+sail	to go over the water in a boat with the wind in the cloth
+travel	to go a long way from your home to other places
+cross	to go from one side of a river or road to the other
+arrive	to come to the place you were going to after a journey
+leave	to go away from a place where you were
+return	to come back to the place you started from
+get_lost	to not know where you are and not find the way
+sleep	to lie down at night with your eyes closed and rest
+wake	to open your eyes in the morning and stop dreaming
+rest	to sit or lie down and stop what you were doing for a while
+wash	to clean your hands and face with water and soap
+daily_act.dress	to put your clothes on in the morning
+eat	to put food in your mouth and chew and swallow
+work	to do a job with your hands for the whole day
+idle	to do nothing at all, just sit around with no purpose
+learn	to find out something new and keep it in your head
+teach	to show someone how to do a thing so they can do it too
+read	to look at the marks on a page and understand what they say
+write	to put words on paper with ink and a quill
+remember	to keep something from long ago in your mind and bring it back
+forget	to lose from your mind something you used to know
+birth	when a mother brings a new baby into the world
+death	when a person stops breathing for good and does not come back
+wedding	the day a man and a woman are joined in church, with a feast
+funeral	the day when people come to bury someone, in black, with prayers
+betrothal	when two people promise to marry later and a ring is given
+coming_of_age	when a young person stops being a child and counts as grown
+market_day	the day when stalls fill the square and everyone comes to buy and sell
+feast_day	the day of a saint when nobody works and there is a feast
+harvest_festival	the party after the grain is in, with food, dancing and thanks
+midwinter	the longest dark night of the year, with fires and a feast
+spring_fair	the big gathering in warm months with trading, games and celebration
+midsummer_night	the short bright night of the year when people light fires and dance
+storm	when the wind howls, dark clouds come, with lightning and thunder and heavy rain
+flood	when the river rises over its banks and covers the fields
+drought	when no rain comes for a long time and the ground cracks
+frost	when the night is so cold that the ground turns white and hard
+snowfall	when white soft flakes fall and cover the ground
+fire	when flames rise and burn a house or a field
+earthquake	when the ground shakes and walls fall down
+comet	the bright star with a long tail that crosses the night sky
+eclipse	when the moon or sun goes dark in the middle of the day
+rain	when water falls from the clouds and you get wet
+famine	when there is no food and people go hungry for months
+sickness	when many people are ill and weak in bed
+plague	when a terrible illness goes from house to house and many die
+poor_harvest	when the fields give little grain and the barns stay half empty
+cattle_sickness	when the cows in the barn get ill and die
+shortage	when there is not enough of something that everybody needs
+theft	when somebody takes what is not theirs and sneaks away with it
+brawl	when many men fight with fists in the inn and break the tables
+beast_attack	when a wild animal comes down and hurts the people or the sheep
+raid	when armed men come suddenly to take cattle and burn houses
+robbery	when a man is stopped on the road and has his purse taken
+disappearance	when someone is not found anywhere and nobody knows where they went
+murder	when someone is killed on purpose by another person
+arson	when someone sets a house on fire on purpose
+war	when two kingdoms send armies and fight each other for a long time
+battle	one day of fighting when two armies meet in a field
+peace_treaty	when two sides stop fighting and sign a paper to keep calm
+coronation	when a new king gets the crown put on his head
+royal_death	when the king in the castle dies and the whole land mourns
+royal_wedding	when the king's son or daughter is married in great splendour
+tax_levy	when the lord's men come to take part of everyone's money
+conscription	when young men are taken from their homes to fight for the king
+rebellion	when the people rise up and fight against their king or lord
+stranger_arrives	when a person nobody has seen before comes into the village
+merchant_comes	when a man with a cart full of goods arrives to sell
+soldiers_pass	when armed men march through the village on the road
+pilgrims_pass	when a group of people on a holy journey walk through
+job_posted	when a paper on the post says that somebody needs help
+job_taken	when someone says yes, I will do the work that was asked
+job_done	when the work that was asked is finished
+reward_paid	when the coins promised are handed over after the work
+promise_broken	when someone says they will do a thing and then does not
+dragon_sighting	when somebody sees the big fire beast flying over the hills
+ghost_seen	when someone sees a pale dead person walking in the night
+fairy_theft	when the little winged folk take a child or a thing away
+cursed_well	when the water in the village has gone bad and brings harm
+miracle	when something that cannot be explained happens, by the grace of God
+prophecy	words about the future said by a wise person, that will come true
+hungry	the way you feel when your belly is empty and you want food
+thirsty	the way you feel when your mouth is dry and you want water
+tired	the way you feel when your eyes close and your legs are heavy
+sick	the way you feel when your body hurts and you need a healer
+wounded	when you have been cut and you bleed from a blow
+healthy	the way you feel when your body is strong and nothing hurts
+pregnant	when a woman is waiting for a baby to come
+drunk	the way you feel after too much ale, when you stumble and slur
+old	when someone has lived many years and has grey hair
+young	when someone has lived only a few years, not yet grown up
+strong	when you can lift heavy things and push hard
+weak	when you cannot lift or run and feel your arms shaking
+dead	when the heart does not beat any more and the person will never wake
+alive	when the heart still beats and the person breathes and moves
+safe	when no danger can reach you and you can sleep without fear
+lost	when you do not know the way and nobody knows where you are
+happy	the way you feel when something good happens and you smile
+sad	the way you feel when you cry and everything seems dark
+angry	the way you feel when your face goes red and you shout
+afraid	the way you feel when you shake and think something bad may come
+lonely	the way you feel when nobody is near to talk to you
+proud	the way you feel when you have done well and stand up tall
+ashamed	the way you feel when you have done something bad and want to hide
+jealous	the way you feel when someone has what you want and you hate it
+bored	the way you feel when nothing happens and nothing is of interest
+curious	the way you feel when you want to know what is behind the door
+worried	the way you feel when you cannot sleep and think what may go wrong
+grieving	the way you feel when someone close to you has gone for ever
+relieved	the way you feel when the bad thing you feared did not happen
+hopeful	the way you feel when you think things will get better
+grateful	the way you feel toward someone who helped you when you needed it
+suspicious	the way you feel when you think that someone is lying to you
+surprised	the way you feel when something happens that you did not expect
+frustrated	the way you feel when you try and try and it does not work
+guilty	the way you feel when you have done wrong and know it
+interested	the way you feel when something catches your eye and you want to look
+fond	the way you feel toward someone you like and are gentle with
+scornful	the way you look at someone you think is much below you
+rich	having plenty of coins and gold, a big house and many servants
+poor	having almost no coins and not enough food or clothes
+in_debt	when you owe coins to somebody and cannot pay yet
+married	when a man and a woman are joined and live in the same house
+widowed	when your husband or wife has died and you are alone
+single	when you have no husband or wife and live by yourself
+outcast	when everyone has thrown you out and nobody will speak to you
+respected	when people look up to you and listen when you speak
+trusted	when people believe your word and give you their keys
+suspected	when people think you have done wrong, but nobody knows for sure
+missing	when somebody is not where they should be and nobody knows why
+jailed	when you are locked up behind bars and cannot go out
+busy	when you have too many things to do and no time to sit
+broken	when a thing is in pieces and does not work any more
+new	when a thing was just made and has never been used
+worn	when a thing is old and thin from use, with holes
+sharp	when the edge cuts well, it is easy to slice with
+blunt	when the edge does not cut because it has been used too much
+full	when you cannot put more in because it is up to the top
+empty	when there is nothing inside, just air
+fresh	when food was picked or made today and tastes as it should
+rotten	when food is old and soft and smells bad, with flies
+cooked	when food was heated over the fire and is ready to eat
+raw	when food has not been heated and is still soft and red inside
+open	when the door is not closed and you can go through
+shut	when the door is closed and you cannot go through
+clean	when a thing has no dirt on it, washed and shining
+dirty	when a thing is covered in mud and soot
+stale	when bread is old and hard because it was baked days ago
+peace	when there is no war and people can sleep and farm
+war_time	when armies are about and everyone is afraid and the men are gone
+plenty	when there is more than enough food and drink for everyone
+cold	when your hands go numb and your breath makes white smoke
+hot	when the sun burns you and you sweat
+wet	when water is all over you and everything drips
+dry	when there is no water at all and the ground is hard and dusty
+cloudy	when grey cover hides the sun and it might rain
+foggy	when thick white cloud sits on the ground and you cannot see far
+rainy	when water falls from the sky all day long
+snowy	when white flakes lie on the ground and on the roofs
+price	how many coins you must hand over to get a thing
+value	how much a thing is worth to the person who wants it
+debt	what you owe to somebody and have to give back
+wage	the coins you get at the end of the week for your work
+reward	the thing you get after you have done what was asked
+tax	the part of your coins or grain that the lord takes each year
+law	what is allowed and what is forbidden, set by the king and judges
+right	what you may do because nobody can stop you from it
+duty	what you must do because it is your place, even if you would not
+promise_idea	the words you give that you will do a thing, and must keep
+honour	when people respect you because you always do what is good and true
+shame	the bad feeling that people know you did wrong and look at you
+trust	when you believe that someone will not cheat you or hurt you
+luck	when good things come to you without your doing anything
+fate	what will happen in your life, that is written before you were born
+fortune	what comes to you in life, whether you become rich or poor
+curse	the bad words said over someone that bring harm to them
+blessing	the good words said over someone that bring good to them
+god	the great one in heaven who made everything and is prayed to
+saint	a holy dead person who is remembered and prayed to in the church
+devil	the evil one with horns who lives below and tempts people
+heaven	the place above the clouds where good people go after they die
+hell	the place of fire below where bad people go after they die
+soul	the part of a person that never dies and leaves the body
+magic	the strange power that changes the world in ways that cannot be explained
+spell	the words you say that make magic happen
+omen	the sign that tells you what will happen, like a bird crossing the road
+dream	the pictures you see in your head when you sleep at night
+secret	what you know but must not tell to anybody
+rumour	what people say about somebody that may not be true, from mouth to mouth
+story	what you tell at the fire, with a beginning and an end
+legend	the old tale of a great hero from long ago that people remember
+truth	what really is so and not made up
+falsehood	what is not so, what you say to fool people
+name	the word that people call you by and that belongs to you
+craft_skill	what a worker knows how to do well with his hands
+news	what you hear that has just happened somewhere else
+freedom	when nobody tells you what to do and you can go where you like
+weather	what the sky does each day, sun or rain or wind
+danger	when something may hurt you or kill you if you are not careful
+mistake	when you do a thing wrong without meaning to
+job	the work that you do for pay each day
+belonging	the feeling that you are one of the people of a place
+charm	what makes people like you without you doing anything, a sweet way about you
+guile	being clever and sly to trick people into doing what you want
+grit	not giving up even when it is hard and painful
+lore	the old knowledge that wise people have kept and teach from father to son
+north	the way you face when the sun is on your right at midday
+south	the direction where the sun is high at midday, away from the cold winds
+east	the direction where the sun comes up in the morning
+west	the direction where the sun goes down in the evening
+dawn	the first light in the sky just before the sun comes up
+morning	the early part of the day after the sun has come up
+noon	the middle of the day when the sun is highest
+afternoon	the part of the day after noon, before the sun goes down
+evening	the part of the day when the sun goes down and people eat
+dusk	the short time when the sun is gone and the sky is dim
+night	the dark time when everyone sleeps and the stars come out
+midnight	the middle of the dark time, when it is the deepest night
+moment	a very short bit of time, the blink of an eye
+day	the time from one sunrise to the next
+week	seven days one after another
+month	about four weeks, from one new moon to the next
+year	the time of all four seasons, from one midwinter to the next
+monday	the first working day of the week, after the day of rest
+tuesday	the second working day of the week, after the first one
+wednesday	the middle day of the working week
+thursday	the fourth working day of the week, before the last working days
+friday	the last working day of the week, when fish is eaten
+saturday	the day when work ends early, before the day of rest
+sunday	the day of rest, when everybody goes to church
+spring	the time of the year when the snow melts and the buds come out
+summer	the hot time of the year with long days and golden fields
+autumn	the time of the year when the leaves fall and the harvest comes in
+winter	the cold time of the year when snow falls and nights are long
+today	this very day that we are in now
+yesterday	the day that came just before this one
+tomorrow	the day that comes after this one
+last_week	the seven days that came just before this one
+next_week	the seven days that come after this one
+long_ago	a very, very long time before now, so that nobody alive remembers it
+grandfathers_time	the time when your father's father was young, so long before your days

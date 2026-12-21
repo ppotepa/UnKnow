@@ -1,0 +1,102 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch turns off
+> I fought against a wolf.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I fought against a wolf.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: e02c7ad52afba726
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Wolf
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse I fought against a wolf.
+  (info) I: PRON
+  (info) fought: V V
+  (info) against: 
+  (info) a: DET
+  (info) wolf: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> I attacked a wolf.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I attacked a wolf.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  choice: direct, Ordinary, graph -, anchor None, attention 53, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 709de07f11c933a1
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 53
+  focus: Wolf
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.
+> /parse I attacked a wolf.
+  (info) I: PRON
+  (info) attacked: V V
+  (info) a: DET
+  (info) wolf: N
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Wolf

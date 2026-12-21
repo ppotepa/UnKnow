@@ -1,0 +1,113 @@
+{
+ "id": "W10a",
+ "kit": "W10a",
+ "profile": "full",
+ "seed": 3,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s3\\W10a.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.59,
+ "script": "W10a.chat",
+ "transcript": "W10a.txt",
+ "transcript_sha256": "ca0e598a4bdf25c68beb9087e4d06fbb9b594eeb3c0367101b5ce00811fda52a",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Do you sell anything?",
+   "replies": [
+    {
+     "who": "Rivin",
+     "text": "I don't know."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Do you sell anything?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 43, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "worded_text": "I don't know.",
+    "input_fingerprint": "b2f111ef9a9347a9",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "43",
+    "focus": "Thing",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=world by=arm",
+    "stage.plan": "Assert None",
+    "stage.text": "I don't know."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+   "turn_graph": "none",
+   "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Do: DO V",
+     "you: PRON",
+     "sell: V",
+     "anything: PRON",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "do-question",
+     "verdict": "correct",
+     "message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown"
+    },
+    "turn_lines": [],
+    "info": [
+     "Do: DO V",
+     "you: PRON",
+     "sell: V",
+     "anything: PRON",
+     "?: END",
+     "construction: do-question",
+     "verdict: correct",
+     "message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown"
+    ]
+   }
+  }
+ ]
+}

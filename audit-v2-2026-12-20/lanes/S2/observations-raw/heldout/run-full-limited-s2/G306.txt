@@ -1,0 +1,61 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse I have some flour. Did John lend it at the mill?
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) some: DET
+  (info) flour: N N
+  (info) .: END
+  (info) Did: DO V NAME
+  (info) John: NAME
+  (info) lend: V
+  (info) it: PRON
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have some flour. Did John lend it at the mill?
+Cara: Could you tell me how much flour is? Well, I don't know.
+> /why
+  read: Assert, confidence 92
+  heard_text: I have some flour. Did John lend it at the mill?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap Some(Trouble { kind: Unexpected { span: (19, 22), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En name:0 | n2 En D Thing given | n3 En unknown | n4 En D Mill given | names John
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: stored
+  reply: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Flour | n2 En asked
+  decision_meaning: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Flour | n2 En asked
+  worded_text: Could you tell me how much flour is? Well, I don't know.
+  input_fingerprint: 6db1aff0b71507ba
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Flour | n2 En asked | 76:1 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Flour
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: AskWh(HowMuch) Some(Cost)
+  stage.text: Could you tell me how much flour is? Well, I don't know.

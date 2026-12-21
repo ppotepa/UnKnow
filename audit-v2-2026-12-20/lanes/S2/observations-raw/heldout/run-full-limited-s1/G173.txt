@@ -1,0 +1,59 @@
+> /seed 1
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse I have the ladder. If John takes it from the miller, would anyone notice?
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) the: DET
+  (info) ladder: 
+  (info) .: END
+  (info) If: NAME
+  (info) John: NAME
+  (info) takes: V
+  (info) it: PRON
+  (info) from: PREP
+  (info) the: DET
+  (info) miller: 
+  (info) would: MOD
+  (info) anyone: PRON
+  (info) notice: V N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have the ladder. If John takes it from the miller, would anyone notice?
+Wina: What is a ladder?
+> /why
+  read: Assert, confidence 74
+  heard_text: I have the ladder. If John takes it from the miller, would anyone notice?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (19, 21), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 source:n3 | n1 En name:0 | n2 En D Thing given | n3 En D Person given | names John
+  families: not-asked
+  earlier: none
+  unknown: ladder
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a ladder?
+  input_fingerprint: df57ab42bbaf6465
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=1 class_only=1 unsupported=true
+  stage.construction: none
+  stage.text: What is a ladder?

@@ -1,0 +1,26 @@
+{
+ "label": "M5-say-vs-whisper",
+ "control_identical": true,
+ "n_common_blocks": 6,
+ "n_diff_blocks": 0,
+ "cmds_only_a": [
+  "The baker is stealing flour."
+ ],
+ "cmds_only_b": [
+  "/whisper The baker is stealing flour."
+ ],
+ "only_b_output": {
+  "/whisper The baker is stealing flour.": "Rivin: I see."
+ },
+ "only_a_output": {
+  "The baker is stealing flour.": "Rivin: I see."
+ },
+ "errors_a": [
+  "error: nobody is named \"smith\""
+ ],
+ "errors_b": [
+  "error: nobody is named \"smith\""
+ ],
+ "first_diff": null,
+ "diffs": []
+}

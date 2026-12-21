@@ -1,0 +1,1 @@
+lingua-bench: 1.261 s

@@ -1,0 +1,112 @@
+{
+ "id": "T14c",
+ "kit": "T14",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch repair off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A8-repair-off\\out\\ref\\A8-repair-off\\full-s1\\T14c.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.96,
+ "script": "T14c.chat",
+ "transcript": "T14c.txt",
+ "transcript_sha256": "f0e210cd3f356374965de2117adac493b1341246d403433e462147020f76c776",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I fought with a sword.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "What do you mean?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "I fought with a sword.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En speaker",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 29, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En speaker",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: ",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "unread",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "What do you mean?",
+    "input_fingerprint": "294c2edb595994f7",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "29",
+    "focus": "Tool",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=1 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "What do you mean?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 t:past | n1 En speaker",
+   "turn_graph": "none",
+   "turns": "gap: ",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "fought: V V",
+     "with: PREP",
+     "a: DET",
+     "sword: ",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "fought: V V",
+     "with: PREP",
+     "a: DET",
+     "sword: ",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

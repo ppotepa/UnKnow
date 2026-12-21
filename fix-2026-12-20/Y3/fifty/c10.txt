@@ -1,0 +1,256 @@
+> /cast farmer
+> Do you buy grain?
+Yora: No, I'm not buying grain right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you buy grain?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+  choice: construction, Ordinary, graph ask-buyer, anchor None, attention 58, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  choice_schema: 1
+  turn_graph: ask-buyer
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  worded_text: No, I'm not buying grain right now.
+  input_fingerprint: 025679dfae0b9d2a
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 58
+  focus: Grain
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-buyer
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Buy)
+  stage.text: No, I'm not buying grain right now.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  limit: none
+> /parse Do you buy grain?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) buy: V
+  (info) grain: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  (info) turn: ask-buyer Goods { action: Bid, item: Some(Grain), count: None } buyer=0..2 goods=3..4 item=3..4
+> I have wheat to sell.
+Yora: Thanks, but I'm not looking to buy wheat.
+> /why
+  read: Offer, confidence 80
+  heard_text: I have wheat to sell.
+  reader: legacy
+  chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Wheat given | n3 En addressee
+  choice: construction, Ordinary, graph player-sells, anchor Buyer { item: Grain, qty: None, interested: false }, attention 55, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  choice_schema: 1
+  turn_graph: player-sells
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  worded_text: Thanks, but I'm not looking to buy wheat.
+  input_fingerprint: 2efd5ac11e3a17e1
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: Wheat
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: player-sells
+  stage.message: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Wheat given | n3 En addressee
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Buy)
+  stage.text: Thanks, but I'm not looking to buy wheat.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Flour
+  limit: none
+> /parse I have wheat to sell.
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) wheat: N N
+  (info) to: PREP
+  (info) sell: V
+  (info) .: END
+  (info) construction: to-infinitive-statement
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: player-sells Goods { action: OfferSale, item: Some(Wheat), count: None } seller=0..1 item=2..3
+> Would you buy it?
+Yora: No, I'm not buying wheat right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Would you buy it?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Wheat given | n3 En speaker
+  choice: construction, Ordinary, graph ask-buyer-pronoun, anchor Buyer { item: Wheat, qty: None, interested: false }, attention 56, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+  choice_schema: 1
+  turn_graph: ask-buyer-pronoun
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  worded_text: No, I'm not buying wheat right now.
+  input_fingerprint: e045c2fe4312cf58
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 56
+  focus: Wheat
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-buyer-pronoun
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Wheat given | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Buy)
+  stage.text: No, I'm not buying wheat right now.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Wheat given
+  limit: none
+> /parse Would you buy it?
+  (info) Would: MOD NAME
+  (info) you: PRON
+  (info) buy: V
+  (info) it: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-buyer-pronoun Goods { action: Bid, item: None, count: None } buyer=0..2 pronoun=3..4
+> How much would you pay?
+Yora: I can't offer you anything for wheat.
+> /why
+  read: AskWh(HowMuch), confidence 80
+  heard_text: How much would you pay?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Wheat given | n3 En speaker | n4 En asked
+  choice: construction, Ordinary, graph buyers-price, anchor Buyer { item: Wheat, qty: None, interested: false }, attention 54, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En addressee | n2 En unknown | n3 En asked
+  choice_schema: 1
+  turn_graph: buyers-price
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En addressee | n2 En unknown | n3 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wheat
+  worded_text: I can't offer you anything for wheat.
+  input_fingerprint: 9229909f2884e56b
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 54
+  focus: Wheat
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: buyers-price
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 amount:n4 | n1 En addressee | n2 En D Wheat given | n3 En speaker | n4 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Buy)
+  stage.text: I can't offer you anything for wheat.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En addressee | n2 En unknown | n3 En asked
+  limit: none
+> /parse How much would you pay?
+  (info) How: WH NAME
+  (info) much: QUANT
+  (info) would: MOD
+  (info) you: PRON
+  (info) pay: V
+  (info) ?: END
+  (info) construction: how-many-do
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: buyers-price Goods { action: BidAmount, item: None, count: None } buyer=3..4
+> No deal.
+Yora: All right.
+> /why
+  read: Refuse, confidence 80
+  heard_text: No deal.
+  reader: legacy
+  chosen: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Payment(Withdraw), graph withdraw, anchor Buyer { item: Wheat, qty: None, interested: false }, attention 33, gap None, prior question None, base mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: withdraw
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: All right.
+  input_fingerprint: ecbbb40dbedf2a17
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Do
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: withdraw
+  stage.message: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Payment(Withdraw)
+  stage.source: basis=world by=arm
+  stage.plan: Accept None
+  stage.text: All right.
+  chosen_moves: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse No deal.
+  (info) No: DET YES NAME
+  (info) deal: V
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: withdraw Payment(Withdraw) refusal=0..2

@@ -1,0 +1,55 @@
+> /cast keeper
+> Excuse me, which way to the inn?
+Wina: Head west from here to the inn.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: Excuse me, which way to the inn?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  choice: opened-question, final construction, Route { destination: Inn, query: Bearing }, graph ask-way, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  choice_schema: 1
+  turn_graph: ask-way
+  composition: opened-question
+  child_spans: 11..31
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: Head west from here to the inn.
+  input_fingerprint: 728d68ab32342f59
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Inn
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-way
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Inn, query: Bearing }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Head west from here to the inn.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  limit: none
+> /parse Excuse me, which way to the inn?
+  (info) Excuse: NAME
+  (info) me: PRON
+  (info) which: WH
+  (info) way: N
+  (info) to: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: opened-question 11..31 "which way to the inn"

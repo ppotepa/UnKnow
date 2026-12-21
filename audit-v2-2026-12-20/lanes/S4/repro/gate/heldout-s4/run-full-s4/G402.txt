@@ -1,0 +1,58 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Yesterday, Ada did not attack a wolf in the forest.
+  (info) Yesterday: TIME N N ADV
+  (info) Ada: NAME
+  (info) did: DO V
+  (info) not: NOT
+  (info) attack: V
+  (info) a: DET
+  (info) wolf: N
+  (info) in: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Yesterday, Ada did not attack a wolf in the forest.
+Sana: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Yesterday, Ada did not attack a wolf in the forest.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past neg | n1 En name:0 | n2 En unknown | n3 En D Forest given | n4 En D Yesterday | names Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 54, gap Some(Trouble { kind: Unexpected { span: (19, 22), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past neg | n1 En name:0 | n2 En unknown | n3 En D Forest given | n4 En D Yesterday | names Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: lost
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: d3bcf22ca9513b7e
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 54
+  focus: Attack
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past neg | n1 En name:0 | n2 En unknown | n3 En D Forest given | n4 En D Yesterday | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

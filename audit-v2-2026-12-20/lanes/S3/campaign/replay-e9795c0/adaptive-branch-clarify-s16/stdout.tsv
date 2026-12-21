@@ -1,0 +1,629 @@
+hello	1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Tona Cordley id 0 trade farmer age 28
+info	temperament: openness 59 discipline 28 sociability 44 warmth 51 neuroticism 43 (percent)
+info	character: curiosity 70, patience 35, risk 32, honesty 23, empathy 40, ambition 54, loyalty 66, suspicion 50, independence 64, gossip 56, need for control 49
+info	mood: anxiety 22 irritability 17 suspicion 19 (percent)
+info	home: Cordley house (Home); work: Lornham Farm (Farm)
+info	needs: hunger 13 (0 fed, 100 starving)
+info	carries: spade x1; coins 36
+info	relations: 13 people known: Ella Cordley (farmer) familiarity 100 liking -21 trust 15; Illa Jorler (smith) familiarity 52 liking 12 trust 39; Beric Jorler (potter) familiarity 34 liking -34 trust -31; Yola Yarrley (clerk) familiarity 30 liking 15 trust 21; Gadre Yarrley (farmer) familiarity 100 liking 33 trust 35; Heric Yarrley (farmer) familiarity 100 liking -27 trust -25; Hed Jorlham (farmer) familiarity 89 liking 8 trust 45; Pavin Lorn (cook) familiarity 28 liking 6 trust 26
+info	beliefs: 146 held, first 8: Frame { verb: Insult, agent: Person(PersonId(21)), patient: Person(PersonId(26)), thing: None, place: At(PlaceId(26)), time: Day(16), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(26)), thing: Coins(4), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(0)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 71%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 62%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 60%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Barrel (Tavern), Quillham Goods (Store), Shrine of Isha (Shrine), Corder Forge (Workshop), Rusker Joinery (Workshop), Cordley house (Home), Jorler house (Home), Yarrley house (Home), Jorlham house (Home), Fenn house (Home), Cord house (Home), Pask house (Home), Harlley house (Home), Lorn house (Home), Nesker house (Home), Yarrham house (Home), Kellley house (Home), Jorlley house (Home), Brant house (Home), Vennley house (Home), Sarn house (Home), Kellham house (Home), Kell house (Home), Lorn Farm (Farm), Lornham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	7d91c47bc75d6ace
+why	town_hash	a7751956629e0bf1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Tona	Greetings.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	50
+status	focus	-
+done
+why	read	Greet, confidence 80
+why	heard_text	Hello.
+why	reader	turn
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph greet, anchor None, attention 50, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	greet
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Greetings.
+why	input_fingerprint	dcd5e65b4ee42f55
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	greet
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Greetings.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	50
+status	focus	-
+done
+info	Hello: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: greeting Courtesy(Greet) opening=0..1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	50
+status	focus	-
+done
+say	Tona	Did you mean my profession?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	-
+done
+why	read	Clarify, confidence 80
+why	heard_text	What is your proffession?
+why	reader	legacy
+why	chosen	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	predicted word, CheckWord(Profession), graph -, anchor None, attention 48, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: What is a proffession?
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Did you mean my profession?
+why	input_fingerprint	bcf24f20d2f2a5b2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	CheckWord(Profession)
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Did you mean my profession?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	-
+done
+info	What: WH NAME
+info	is: COP
+info	your: POSS
+info	proffession: 
+info	?: END
+info	construction: none
+info	verdict: broken: What is a proffession?
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	-
+done
+say	Tona	I am a farmer.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Farmer
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Profession?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph ask-profession, anchor Correction(Profession), attention 48, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	ask-profession
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+why	worded_text	I am a farmer.
+why	input_fingerprint	b7f59b9ba519d59e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Farmer
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-profession
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a farmer.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Farmer
+done
+info	Profession: NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-profession Alias(Detail(Profession)) topic=0..1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Farmer
+done
+say	Tona	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	38
+status	focus	Farmer
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What sort of work is that?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 38, gap Some(Trouble { kind: Unexpected { span: (18, 20), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(8698038952898173053), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	sort
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	0bc00f01b8ff4b0c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Farmer
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	38
+status	focus	Farmer
+done
+info	What: WH NAME
+info	sort: 
+info	of: PREP
+info	work: N N V
+info	is: COP
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	38
+status	focus	Farmer
+done
+say	Tona	I don't know.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	39
+status	focus	Yesterday
+done
+why	read	AskIf, confidence 92
+why	heard_text	Did you do that yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	choice	direct, Ordinary, graph -, anchor Words, attention 39, gap None, prior question Some(8698038952898173053), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know.
+why	input_fingerprint	f6af83894d65be12
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Yesterday
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Yesterday given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	39
+status	focus	Yesterday
+done
+info	Did: DO V NAME
+info	you: PRON
+info	do: DO V
+info	that: PRON DET
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	39
+status	focus	Yesterday
+done
+say	Tona	Hm, I don't know.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	36
+status	focus	Yesterday
+done
+why	read	AskWh(Where), confidence 57
+why	heard_text	Where?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph ask-location, anchor None, attention 36, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	ask-location
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	Hm, I don't know.
+why	input_fingerprint	e9e655d8bee66951
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Yesterday
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-location
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	Hm, I don't know.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	36
+status	focus	Yesterday
+done
+info	Where: WH NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-location Where location=0..1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	36
+status	focus	Yesterday
+done
+say	Tona	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	35
+status	focus	Yesterday
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I ask what your job is?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 35, gap Some(Trouble { kind: Unexpected { span: (10, 14), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	be124a80e452adf9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	90:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Yesterday
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	35
+status	focus	Yesterday
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	what: WH
+info	your: POSS
+info	job: N
+info	is: COP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	35
+status	focus	Yesterday
+done
+say	Tona	You are very welcome.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	31
+status	focus	Yesterday
+done
+why	read	Thank, confidence 80
+why	heard_text	Thank you.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor Words, attention 31, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	722cfda97e277aa0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	92:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	31
+why	focus	Yesterday
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	31
+status	focus	Yesterday
+done
+info	Thank: V
+info	you: PRON
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..2
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	31
+status	focus	Yesterday
+done
+why	tick	5220019
+why	world_hash	7d91c47bc75d6ace
+why	town_hash	be4f7781b497d552
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	31
+status	focus	Yesterday
+done

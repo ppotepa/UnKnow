@@ -1,0 +1,64 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I have some flour. If John lends it at the mill, would you tell me?
+  (info) I: PRON
+  (info) have: HAVE V
+  (info) some: DET
+  (info) flour: N N
+  (info) .: END
+  (info) If: NAME
+  (info) John: NAME
+  (info) lends: V
+  (info) it: PRON
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) would: MOD
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I have some flour. If John lends it at the mill, would you tell me?
+Rivin: Sorry, what do you mean?
+> /why
+  read: Assert, confidence 92
+  heard_text: I have some flour. If John lends it at the mill, would you tell me?
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap Some(Trouble { kind: Unexpected { span: (19, 21), expected: [] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 place:n4 | n1 En name:0 | n2 En D Thing given | n3 En unknown | n4 En D Mill given | names John // mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Nx 0+0
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 2b8e2c0dc42267f7
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Flour
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

@@ -1,0 +1,119 @@
+{
+ "label": "M4-need",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "d1b9bb640ae89d9f09cfe10b5056b6299247affb932fb44fb1aa5d9f277b9eaf",
+ "b_script_sha256": "4f34512cafa73acf4852844f0299e5581f1666f5d17c90c843f78e3f6aa2bca6",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  1.0,
+  0.9
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/hunger 90"
+ ],
+ "aligned": false,
+ "n_blocks_a": 8,
+ "n_diff_blocks": 3,
+ "first_diff": {
+  "i": 4,
+  "cmd": "/hunger 10",
+  "fields": [],
+  "lines_a": [
+   "  (info) hunger set"
+  ],
+  "lines_b": [
+   "Wina: I don't have bread."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 4,
+   "cmd": "/hunger 10",
+   "fields": [],
+   "lines_a": [
+    "  (info) hunger set"
+   ],
+   "lines_b": [
+    "Wina: I don't have bread."
+   ]
+  },
+  {
+   "i": 5,
+   "cmd": "Do you have bread?",
+   "fields": [],
+   "lines_a": [
+    "Wina: I don't have bread."
+   ],
+   "lines_b": [
+    "Wina: I don't know."
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "What happened?",
+   "fields": [
+    "change",
+    "child_spans",
+    "choice",
+    "choice_schema",
+    "chosen",
+    "composition",
+    "counterpart",
+    "decision_meaning",
+    "deeds",
+    "delivered_parts",
+    "earlier",
+    "families",
+    "focus",
+    "heard_text",
+    "input_fingerprint",
+    "kept",
+    "listening",
+    "obligations",
+    "open_question",
+    "read",
+    "reader",
+    "reply",
+    "stage.construction",
+    "stage.dialogue",
+    "stage.intention",
+    "stage.message",
+    "stage.plan",
+    "stage.read",
+    "stage.source",
+    "stage.text",
+    "thread",
+    "turn_graph",
+    "turns",
+    "unknown",
+    "verdict",
+    "worded_text"
+   ],
+   "a": {
+    "change": null,
+    "child_spans": null,
+    "choice": null,
+    "choice_schema": null,
+    "chosen": null,
+    "composition": null,
+    "counterpart": null,
+    "decision_meaning": null
+   },
+   "b": {
+    "change": "none",
+    "child_spans": "none",
+    "choice": "direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 40, gap None, prior question Some(3491626517726989269), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "choice_schema": "1",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked",
+    "composition": "none",
+    "counterpart": "none",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown"
+   }
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

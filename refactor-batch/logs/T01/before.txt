@@ -1,0 +1,40 @@
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_every_separator_variant_makes_the_check_or_an_error (__main__.FixtureTooling.test_every_separator_variant_makes_the_check_or_an_error) (bad='# chosen\tx xyz')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 460, in test_every_separator_variant_makes_the_check_or_an_error
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_lint_attrs_reads_the_same_separators_as_the_parser (__main__.FixtureTooling.test_lint_attrs_reads_the_same_separators_as_the_parser) (separator='\t')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 471, in test_lint_attrs_reads_the_same_separators_as_the_parser
+    self.assertEqual(checker["lint_attrs"](text), dict(directives=1, no_polarity=1, no_tense=1, without_event=0))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'directives': 0, 'no_polarity': 0, 'no_tense': 0, 'without_event': 0} != {'directives': 1, 'no_polarity': 1, 'no_tense': 1, 'without_event': 0}
+- {'directives': 0, 'no_polarity': 0, 'no_tense': 0, 'without_event': 0}
+?                ^                 ^              ^
+
++ {'directives': 1, 'no_polarity': 1, 'no_tense': 1, 'without_event': 0}
+?                ^                 ^              ^
+
+
+======================================================================
+FAIL: test_lint_attrs_reads_the_same_separators_as_the_parser (__main__.FixtureTooling.test_lint_attrs_reads_the_same_separators_as_the_parser) (bad='# mcl\t1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 474, in test_lint_attrs_reads_the_same_separators_as_the_parser
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 40 tests in 0.268s
+
+FAILED (failures=7)

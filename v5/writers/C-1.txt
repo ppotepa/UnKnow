@@ -1,0 +1,247 @@
+miner	person who digs underground for ore and coal
+mouse	tiny grey rodent that nibbles grain and fears cats
+walk	to move forward on foot, one step after another
+heal	to make a sick or hurt person well again
+granite	very hard speckled grey rock used for building and millstones
+wed	to join a bride and groom in marriage
+healer	one who tends the ill and mixes remedies
+quarry	open pit where stone is cut from the ground
+poor_harvest	year when the fields gave little grain and people went hungry
+drunkard	man who is often seen staggering from too much ale
+job_taken	someone else has already filled the work you wanted
+cross	to go over a river or road to the other side
+roof	top covering of a house that keeps out rain
+lie	to say something false on purpose to fool someone
+magic	strange power to cast spells and bend the world
+rain	water falling from clouds in drops
+beef	meat from a cow
+proud	feeling too good about yourself and looking down on others
+secret	something hidden that only a few people know
+bake	to cook dough in an oven until it is firm
+feast_day	holiday set aside each year for celebration and rest
+hell	fiery place of punishment for the wicked after death
+barter	to swap goods for other goods without using money
+sea_serpent	huge snake-like monster said to lurk in deep waves
+pasture	grassy field where cattle and sheep graze
+marble	smooth polished white stone used for statues and floors
+wool	soft curly fleece cut from sheep and spun into yarn
+angry	feeling hot with rage at someone who wronged you
+judge	official who hears a dispute and decides who is guilty
+bread	baked loaf made from flour, water and yeast
+keep_bees	to look after hives and collect honey
+herbs	green leaves used to flavour food or make remedies
+berries	small sweet fruits picked from bushes in summer
+spring	season after winter when flowers and green shoots appear
+afternoon	part of the day after noon but before evening
+day	period of light and dark that lasts twenty-four hours
+oats	grain used for porridge and feeding horses
+trout	spotted freshwater fish found in cold fast streams
+foxglove	tall wild flower with bell blossoms whose leaves are deadly
+lost	not knowing where you are or how to get back
+basketmaker	craftsperson who weaves reeds into baskets
+silver_coin	small white metal piece of money worth less than gold
+mill_grain	to grind kernels between stones into flour
+cake	sweet baked treat made with eggs, sugar and flour
+greet	to say hello when you meet someone
+prince	son of a king who may one day rule
+lute	stringed instrument with a round body, played by minstrels
+mourn	to feel and show deep sorrow for someone who died
+flint	hard stone that gives sparks when struck against steel
+ford	shallow place where a river can be walked across
+get_lost	to wander and no longer know the way
+wayside_shrine	small holy place beside a path where travellers pray
+jailed	locked up in a cell as punishment
+happy	feeling glad and cheerful, with a smile
+law	rule made by the ruler that everyone must obey
+talk	to speak with another person and exchange words
+set_trap	to hide a device that catches animals when they step in
+cask	round wooden barrel for storing ale or wine
+evening	last part of the day, as the sun goes down
+tallow	hard fat from sheep or cattle, melted for candles
+rainy	having lots of showers, with wet weather all day
+week	seven days together
+crop.cabbage	round leafy green vegetable with a tight head
+omen	sign that warns of good or bad things to come
+war_axe	heavy blade on a long handle used in battle
+pony	small sturdy horse that children often ride
+run_inn	to own a house that gives travellers beds and ale
+weed	to pull unwanted plants out from among the crops
+merchant_comes	trader with a cart has reached the village
+fisher	person who catches fish with a net or rod
+necromancer	wizard who speaks with the dead and raises corpses
+leave	to go away from a place
+knight	armoured rider sworn to serve a lord
+morning	early part of the day after sunrise
+fire	flames burning and spreading, maybe burning a house down
+wedding	ceremony where two people are married, with guests and feast
+priest	holy man who leads prayers and services in church
+bridle	leather straps on a horse's head used to steer it
+tree.willow	tree with long thin drooping branches growing by water
+host	person who welcomes guests into his home
+apprentice	young person learning a craft from a master
+heather	purple flowering shrub covering wild moorland
+visit	to go and spend time at someone's house
+plague	deadly disease spreading fast through a whole town
+young	not old, with many years ahead
+porridge	hot thick breakfast of boiled oats and milk
+coronation	ceremony in which a new king receives the crown
+silver	shiny white precious metal used for jewellery and coins
+oak	strong hard timber from a large acorn tree
+fate	power that is said to fix what will happen to us
+tax_collector	official who comes to demand money for the lord
+job_posted	someone has put up a notice offering work
+plant_seed	to put small grains in the ground so crops grow
+willow	pale flexible timber used for baskets and fences
+tree.oak	large tree with acorns and deeply lobed leaves
+ring	gold circle worn on a finger
+hoe	garden tool with a flat blade for breaking soil
+healthy	free of illness and feeling well
+ladle	deep spoon with a long handle for serving soup
+crab	sideways-walking sea animal with two pincers
+foggy	thick mist covering everything so you cannot see far
+drought	long dry spell with no rain so the crops wither
+bag	sack-like container for carrying things
+earthquake	sudden shaking of the ground that cracks walls
+cauldron	big iron pot hung over a fire for stew
+clean	not dirty, washed and free of mud
+sparrow	small brown songbird common around houses
+boots	sturdy footwear that covers the foot and ankle
+wheelwright	craftsman who makes and mends cartwheels
+rumour	story passed from mouth to mouth with no proof
+calf	young cow that is not yet grown
+stranger_arrives	someone nobody knows has come into the village
+pottery	workshop where clay vessels are shaped and fired
+broken	no longer whole and cannot be used
+clearing	open space in a wood where no trees grow
+fairy_theft	small magical folk steal something or someone away
+potter	craftsman who shapes and fires clay vessels
+swallow	small bird with a forked tail that flies away for winter
+lamb	young sheep
+miller	person who grinds grain into flour at the mill
+wildcat	wild feline of the woods, smaller than a lynx
+gloves	hand coverings worn against cold
+attack	to rush at someone to harm or fight them
+wraith	pale ghost that drifts and chills the living
+sister	girl who has the same parents as you
+pear	sweet fruit with a rounded base that narrows toward the stem
+shirt	garment for the upper body with sleeves and buttons
+town_hall	big building where the elders of the town meet
+nun	woman who has given her life to prayer in a convent
+bellows	tool that blows air into a fire to make it hotter
+alive	still living and breathing
+shepherd	person who looks after flocks on the hills
+tonic	liquid drink taken to make you feel stronger
+letter	written message sent from one person to another
+relic	holy remains of a saint kept in a church
+perch	striped freshwater fish with spiny fins
+giant	enormous human-like monster who towers over houses
+cousin	child of your uncle or aunt
+orphan	child whose mother and father are both dead
+sickness	state of being ill with a fever or cough
+donkey	grey beast of burden with long ears that brays
+conscription	forced calling of men to serve in the army
+insult	to say rude hurtful words to someone's face
+great_forest	vast ancient woodland that spreads across the land
+square	open space in the middle of town where people gather
+clay	soft wet earth that hardens when fired into pots
+glass	clear brittle material made from melted sand used for windows
+wagon	four-wheeled cart pulled by oxen or horses
+learn	to gain new knowledge or skill by study
+tusk	long curved tooth of an elephant or boar
+yew	dark tough wood once used for making longbows
+farmer	person who ploughs fields and grows food
+bacon	salted smoked slices of pig, often fried for breakfast
+strong	having great power in the muscles
+hedgehog	small spiny animal that rolls into a ball
+nettle	green weed with leaves that sting when touched
+oil	greasy liquid pressed from olives, burnt in lamps
+poultice	warm wet mash of herbs bound over a wound
+snare	loop of cord that catches small animals by the leg
+drunk	staggering and silly after too much ale
+halberd	long pole topped with an axe blade and spike
+herd	to drive animals together from place to place
+phoenix	fiery bird that burns up and rises again from ashes
+club	short thick stick used to strike people
+bronze	reddish metal made by mixing copper with tin
+wild_hunt	ghostly band of riders racing through the night sky
+kill	to cause someone to die
+riverbank	grassy edge of land along the water
+wash	to clean something with water and soap
+onion	round vegetable with layers that makes you cry when cut
+egg	oval food laid by hens, with white and yolk
+arrow	slim shaft with a point and feathers, shot from a bow
+sea	great body of salt water that ships cross
+crossbow	mechanical bow fixed on a stock that fires bolts
+deep_forest	thick part of the woods where little light comes in
+tongs	pair of long metal grips for holding hot iron
+bee	small striped insect that makes honey
+sling	leather strap used to hurl stones
+road	long strip of ground for travelling between towns
+flail	tool of two wooden sticks used to beat grain
+dig	to make a hole in the earth with a spade
+lover	person who is romantically devoted to another
+cloudy	covered with grey clouds, with no sun showing
+deliver	to bring goods to a customer
+crate	wooden box for packing and carrying goods
+cradle	small rocking bed for a baby
+sail	to travel across water in a boat with a mast
+raft	flat boat made of logs tied together
+shelf	flat board fixed to a wall for holding things
+forget	to fail to keep something in your mind
+borrow	to take something for a while and give it back
+tomorrow	the day after today
+dead	no longer alive
+idle	to do nothing useful, lazing about
+gossip	to chat about other people's private affairs
+grandchild	child of your son or daughter
+peas	small green round seeds growing in pods
+stone.flint	hard grey stone that sparks against steel
+brawl	rough noisy fight among many people in a tavern
+sword	long steel blade held by knights
+sick	not well, lying in bed with a fever
+neighbour_village	nearby settlement a short walk from our own
+cloak	long loose outer garment worn over the shoulders in cold weather
+remember	to keep in mind something from the past
+spindle	stick used to twist fibre into thread
+craft_act.cook	to prepare food by heating it
+hawk	large bird of prey that swoops on small animals
+moth	night insect with dusty wings drawn to candles
+sorcerer	man who uses dark magic and casts spells
+steward	servant who manages a lord's estate and household
+crop.oats	cereal growing in fields that is made into porridge
+whale	huge sea mammal that spouts water
+smuggle	to carry goods secretly past the guards
+pork	meat from a pig
+hammer	heavy tool with a metal head used to strike nails
+meat.goose	flesh of a big white bird with a long neck
+unicorn	white horse-like creature with one spiral horn
+book	bound pages of writing kept in a library
+mint	fresh green leaves with a cool taste, grown for tea
+bandage	strip of cloth wrapped around a wound
+peace	time without war, when everyone lives quietly
+needle	thin pointed steel tool for sewing with thread
+interested	wanting to know more about something and paying attention
+promise_idea	solemn word given that you will really do something
+court	to try to win the love of someone
+trust	firm belief that someone will not betray you
+snowfall	flakes of white frozen water falling from the sky
+cathedral	huge church where a bishop has his seat
+weaver	person who makes cloth on a loom
+thursday	day after Wednesday
+noon	middle of the day when the sun is highest
+milk_cow	to draw white liquid from a female bovine
+last_week	the seven days before this one
+ram	male sheep with curled horns
+barmaid	woman who serves drinks in a tavern
+elf	slender magical forest being with pointed ears
+chamomile	small white flower dried and brewed as a calming tea
+mole	small blind animal that digs tunnels in the ground
+snake	long legless reptile that hisses and slithers
+shut	not open, with the door fastened
+wounded	hurt with a cut or injury
+daily_act.dress	to put clothes on your body
+pike	long toothy freshwater fish that hunts other fish
+border	line where one land stops and another starts
+night	dark time when the moon rises and people sleep
+yesterday	the day before today
+outlaw	person living outside the law, hiding in the woods

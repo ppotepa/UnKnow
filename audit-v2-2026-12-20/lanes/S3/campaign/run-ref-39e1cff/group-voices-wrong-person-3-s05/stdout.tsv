@@ -1,0 +1,659 @@
+hello	1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Jona Ruskham id 2 trade farmer age 39
+info	temperament: openness 54 discipline 84 sociability 40 warmth 37 neuroticism 24 (percent)
+info	character: curiosity 71, patience 28, risk 66, honesty 66, empathy 36, ambition 46, loyalty 56, suspicion 51, independence 58, gossip 50, need for control 32
+info	mood: anxiety 34 irritability 18 suspicion 28 (percent)
+info	home: Ruskham house (Home); work: Venn Farm (Farm)
+info	needs: hunger 25 (0 fed, 100 starving)
+info	carries: spade x1; coins 40
+info	relations: 12 people known: Jona Marler (smith) familiarity 14 liking 25 trust 34; Bevin Ruskham (farmer) familiarity 100 liking 2 trust 29; Orra Marl (host) familiarity 36 liking 9 trust 26; Garic Marl (farmer) familiarity 46 liking 26 trust 36; Rin Woldley (farmer) familiarity 19 liking -7 trust 7; Tora Jorl (farmer) familiarity 46 liking 12 trust 31; Mas Garrham (farmer) familiarity 40 liking 19 trust 27; Ild Keller (farmer) familiarity 49 liking -35 trust -28
+info	beliefs: 163 held, first 8: Frame { verb: Steal, agent: Person(PersonId(10)), patient: Person(PersonId(11)), thing: Coins(6), place: At(PlaceId(26)), time: Day(40), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(14)), thing: Item(9), place: At(PlaceId(24)), time: Day(52), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(11)), patient: Person(PersonId(2)), thing: Item(9), place: At(PlaceId(24)), time: Day(48), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(7)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(14)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(11)), patient: Person(PersonId(2)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 62%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Plow (Tavern), Neskley Goods (Store), Shrine of Oruur (Shrine), Brant Forge (Workshop), Fennham Joinery (Workshop), Tarn house (Home), Marler house (Home), Ruskham house (Home), Garr house (Home), Garrer house (Home), Marl house (Home), Woldley house (Home), Jorl house (Home), Garrham house (Home), Keller house (Home), Fenn house (Home), Vennham house (Home), Wold house (Home), Brantley house (Home), Rusk house (Home), Nesk house (Home), Cordley Farm (Farm), Venn Farm (Farm), Wolder Farm (Farm), Lornley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+info	standing by: Led Tarn (smith)
+info	standing by: Pavin Wold (keeper)
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	406de82be22b1d15
+why	town_hash	38793e02c829fd12
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Jona	My name is Jona Ruskham.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph another-name, anchor None, attention 46, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	another-name
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	broken: My name what?
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Jona Ruskham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Jona Ruskham
+why	worded_text	My name is Jona Ruskham.
+why	input_fingerprint	30bb832b55656564
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Jona Ruskham
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Man(Jona Ruskham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	another-name
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	My name is Jona Ruskham.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+info	Your: POSS NAME
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: My name what?
+info	message: none
+info	turn: another-name Alias(Detail(Name)) topic=1..2
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+say	Led	I am a smith.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+why	read	AskWh(What), confidence 90
+why	heard_text	What do you do?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 46, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	worded_text	I am a smith.
+why	input_fingerprint	846b6fddfce9a692
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Smith
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a smith.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+say	Pavin	... you said?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+why	read	AskIf, confidence 52
+why	heard_text	... name?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Name q:Plural
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Name q:Plural
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: My name what?
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Name, you said?
+why	input_fingerprint	8e38628468e46de9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Name
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Name, you said?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+info	Your: POSS NAME
+info	name: N V
+info	?: END
+info	construction: none
+info	verdict: broken: My name what?
+info	message: none
+info	turn: another-name Alias(Detail(Name)) topic=1..2
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	46
+status	focus	Man(Jona Ruskham)
+done
+say	Jona	I see.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	49
+status	focus	Man(Jona Ruskham)
+done
+why	read	Assert, confidence 60
+why	heard_text	What did you say your name was?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	choice	direct, Ordinary, graph -, anchor None, attention 49, gap Some(Trouble { kind: Unexpected { span: (27, 30), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(14822056657434405550), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	ecc897e1e8d5b15e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	49
+why	focus	Man(Jona Ruskham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:honour
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	49
+status	focus	Man(Jona Ruskham)
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	your: POSS
+info	name: N V
+info	was: COP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	49
+status	focus	Man(Jona Ruskham)
+done
+say	Paric	Well?
+say	Paric	Never mind.
+say	Pavin	...
+say	Led	Well?
+say	Led	Never mind.
+say	Bevin	Well?
+say	Bevin	Never mind.
+say	Jona	Well?
+say	Jona	Never mind.
+say	Tota	Well?
+say	Tota	Never mind.
+say	Jona	Sleep, you said?
+say	Led	Well?
+say	Led	Never mind.
+say	Orra	I don't have wood.
+say	Pavin	... you ...
+say	Orra	Back already?
+say	Bevin	I don't have wood.
+info	waited next day; now d2 10:00
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Jona	Yes, yesterday morning.
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did we talk yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday
+why	choice	direct, Ordinary, graph -, anchor None, attention 55, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Yes, yesterday morning.
+why	input_fingerprint	a8d3996b93b4e3f6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	55
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 time:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Yesterday
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Accept None
+why	stage.text	Yes of course.
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+info	Did: DO V NAME
+info	we: PRON
+info	talk: V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 time:n2 t:past | n1 En speaker | n2 En D Yesterday
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+say	Led	I see.
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	Did you hear what was said yesterday?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	choice	direct, Ordinary, graph -, anchor None, attention 55, gap Some(Trouble { kind: Unexpected { span: (13, 17), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	5147c872893bc849
+why	deeds	none
+why	open_question	none
+why	delivered_parts	236:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	55
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	hear: V
+info	what: WH
+info	was: COP
+info	said: V V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+say	Pavin	... ... said?
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	... I ... to ... yesterday?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: concept
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Yesterday, you said?
+why	input_fingerprint	e4a913b7632873a9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Yesterday, you said?
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	speak: V
+info	to: PREP
+info	you: PRON
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	55
+status	focus	-
+done
+say	Jona	Sorry, what do you mean?
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What was your own answer to me?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 43, gap Some(Trouble { kind: Unexpected { span: (14, 17), expected: ["ADJ", "N"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	answer
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	f455c3aee4842709
+why	deeds	none
+why	open_question	none
+why	delivered_parts	240:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	43
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	-
+done
+info	What: WH NAME
+info	was: COP
+info	your: POSS
+info	own: V
+info	answer: V N
+info	to: PREP
+info	me: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	-
+done
+why	tick	5306411
+why	world_hash	e4d29e098aa0b7a7
+why	town_hash	553e7f036885d91c
+status	seed	5
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Jona Ruskham, farmer
+status	thread	open
+status	listening	43
+status	focus	-
+done

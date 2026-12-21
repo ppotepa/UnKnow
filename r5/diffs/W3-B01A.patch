@@ -1,0 +1,1441 @@
+diff --git a/crates/app-headless/src/dialogs/g7_tests.rs b/crates/app-headless/src/dialogs/g7_tests.rs
+index 860f073a..a1660286 100644
+--- a/crates/app-headless/src/dialogs/g7_tests.rs
++++ b/crates/app-headless/src/dialogs/g7_tests.rs
+@@ -1,148 +1,302 @@
+-//! The G7 trial through real talk and the leader's morning (card S44). A line is typed to the person who would hold the
+-//! leader's office, in a town built as `uknown-headless --profile dev-talk` builds it, goes through `route` and its
+-//! delivery, the reader and the hearing, and the next 06:00 runs the town's morning and the leader's. Nothing in the
+-//! scene is set by hand: no claim is inserted, no measure moved, no threshold changed. Each case prints what happened
+-//! at each stage, so that the first stage where two cases differ can be read off the output (`--nocapture`).
++//! The G7 trial through real talk and the leader's morning (cards S44 and B01A of the R5 batch). A line is typed to the
++//! person who would hold the leader's office, in a town built as a profile builds it, goes through `route` and its
++//! delivery, the reader and the hearing, and the next 06:00 runs the town's morning and the leader's. Nothing in the scene is
++//! set by hand: no claim is inserted, no measure moved, no threshold changed.
+ //!
+-//! Written without a run: none of these has been run yet.
++//! Each arm prints its observations as `G7ROW` lines (contract C1; `--nocapture`), so that the first stage where two arms
++//! differ, and the first stage an arm lost its line, can be read off the output. The oracle works on typed observations
++//! (`trial`), compares memory by claim before and after (`delta`) and is itself tested on observations built by hand
++//! (`oracle`). Every positive claim here has a control that would fail it: no test counts zero as a pass.
++//!
++//! Arms: seeds 1 and 2, 09:00, the same visitor, a directed `Say`, the same small world. Lines: "I have no bread.",
++//! "I have bread." and silence. Written without a run: none of these has been run yet.
++
++mod delta;
++mod oracle;
++mod row;
++mod trial;
+ 
+ use crate::leader_run::Kind;
+-use crate::{Tally, Town};
+-use kernel::PersonId;
+-use town::speech::{Utter, Volume};
+-use town::Ctx;
+-
+-const NO_BREAD: &str = "I have no bread.";
+-const BREAD: &str = "I have bread.";
+-
+-/// What happened at each stage of one case. Some fields are only printed (`{case:#?}`).
+-#[derive(Debug, Default)]
+-#[allow(dead_code)]
+-struct Case {
+-    seed: u64,
+-    line: String,
+-    leader: String,
+-    /// The person who would hold the office, and who the line is said to.
+-    clerk: u32,
+-    utterance: u64,
+-    reach: String,
+-    heard: String,
+-    /// Readings the reader made of the words as heard, and whether the clerk's trace was recorded.
+-    readings: usize,
+-    traced: bool,
+-    held_before: usize,
+-    held_after: usize,
+-    /// The newly held claims: evidence, confidence in percent, the claim as written.
+-    new_held: Vec<String>,
+-    /// The leader's morning: Food reports logged, the tasks it made, notes on the board, the share that was hungry.
+-    reports: Vec<String>,
+-    tasks: usize,
+-    board: usize,
+-    hungry_share: usize,
++use oracle::{admission, delivered, learned_stock, pair, summary, Loss, Pair};
++use trial::{Line, Obs, Office, Spec, Stock, Where};
++
++const SEEDS: [u64; 2] = [1, 2];
++
++/// Runs an arm and prints its rows.
++fn arm(spec: Spec) -> Obs {
++    let obs = trial::run(&spec);
++    row::emit(&obs);
++    obs
+ }
+ 
+-/// The person who would hold the office in this town, by the chain's own rule (the same for either leader).
+-fn clerk_of(town: &Town) -> PersonId {
+-    town::chain::Chain::new(&town.soc, Kind::Calm.character()).expect("a town with a leader").lead.leader.who
++/// The same observation with the clerk's part changed, to ask whether the oracle can fail.
++fn with_clerk(o: &Obs, change: impl FnOnce(&mut trial::Listener)) -> Obs {
++    let mut copy = o.clone();
++    let at = copy.listeners.iter().position(|l| l.who == copy.clerk).expect("the clerk is observed");
++    change(&mut copy.listeners[at]);
++    copy
+ }
+ 
+-/// Seconds from now to `hour:minute` of the day `day` days after today; a time already past today moves to the
+-/// next day (the town may start later than day 0, 00:00).
+-fn seconds_to(town: &Town, day: u64, hour: u64, minute: u64) -> u32 {
+-    let now = town.sim.now().0;
+-    let mut at = (now / 86_400 + day) * 86_400 + hour * 3_600 + minute * 60;
+-    if at < now {
+-        at += 86_400;
++/// The telling held by the clerk, or a message that names the stage the line was lost at.
++fn held_or_lost(o: &Obs) -> Result<(), String> {
++    admission(o.clerk(), o.visitor, Stock::Lacks).map(|_| ()).map_err(|loss| format!("seed {} {}: lost at {loss:?}, first absent stage {:?}", o.spec.seed, o.spec.arm(), row::first_loss(o)))
++}
++
++/// Every arm is built as the card says: the profile's town, the office as asked, the visitor beside the clerk or not.
++fn assert_built(o: &Obs, office: Option<&str>) {
++    assert_eq!(o.leader, office, "the effective leader of {}", o.spec.arm());
++    assert_eq!(o.speech, town::organic::SpeechMode::Organic, "dev-talk speaks organically");
++    assert_eq!(o.people as usize, o.listeners.len());
++    assert!(o.listeners.iter().any(|l| l.who == o.clerk), "the clerk is a resident");
++    assert_ne!(o.visitor, o.clerk, "the visitor is not a resident");
++}
++
++/// The positive arm: a direct line to the office holder, beside them, is delivered, read as a claim of a stock, kept by the
++/// hearing and held by the clerk as told by the visitor. Fails at the first stage that is lost, by name, and the oracle
++/// fails on the same observation with the delivery dropped, the stored claim dropped or the memory change dropped.
++#[test]
++fn direct_line_is_actually_admitted() {
++    for seed in SEEDS {
++        let o = arm(Spec::new(seed, Line::NoBread));
++        assert_built(&o, Some("calm"));
++        assert_eq!((o.recipient, o.distance), (o.clerk, 0), "the visitor stands at the clerk's own tile");
++        if let Err(lost) = held_or_lost(&o) {
++            panic!("{lost}");
++        }
++        // The oracle can fail: each stage dropped on its own is a loss at that stage.
++        let no_delivery = with_clerk(&o, |l| l.delivery = None);
++        assert_eq!(admission(no_delivery.clerk(), o.visitor, Stock::Lacks).err(), Some(Loss::Route));
++        let no_claim = with_clerk(&o, |l| l.kept = None);
++        assert_eq!(admission(no_claim.clerk(), o.visitor, Stock::Lacks).err(), Some(Loss::Interpretation));
++        let no_memory = with_clerk(&o, |l| l.line_delta = Default::default());
++        assert_eq!(admission(no_memory.clerk(), o.visitor, Stock::Lacks).err(), Some(Loss::Admission));
++        // The line that says there is bread is a claim of the other kind: it does not pass for the shortage.
++        let bread = arm(Spec::new(seed, Line::Bread));
++        assert_eq!(bread.hash_before, o.hash_before, "the arms start from one state");
++        assert!(admission(bread.clerk(), bread.visitor, Stock::Lacks).is_err(), "bread is not a shortage");
+     }
+-    u32::try_from(at - now).expect("less than a day or two ahead")
+ }
+ 
+-/// Builds the town, moves to 09:00, says `line` to the clerk from `away` tiles, and runs on to 06:05 of the next day.
+-fn scene(seed: u64, line: &str, leader: Option<Kind>, away: i32) -> Case {
+-    let mut town = crate::dialogs::build_town("dev-talk", seed, true, None).expect("the town");
+-    if let Some(kind) = leader {
+-        town.enable_leader(kind, None);
++/// The same direct line under the switches the card names, the small town of each: what the hearing does with "no bread" is
++/// printed for each (`G7ROW`, stage `claim`), and a profile in which the telling is lost names the stage. At least one of them
++/// must admit it, else the diagnostic profile cannot show a leader anything and the loss is read off the rows.
++#[test]
++fn the_line_is_read_under_each_profile_switch_and_the_stage_of_each_loss_is_named() {
++    let mut lost = Vec::new();
++    let mut admitted = 0;
++    for profile in [trial::DIAGNOSTIC, "dev-talk+wide-memory"] {
++        let o = arm(Spec::new(1, Line::NoBread).profile(profile, true));
++        match held_or_lost(&o) {
++            Ok(()) => admitted += 1,
++            Err(why) => lost.push((profile, why)),
++        }
+     }
+-    let clerk = clerk_of(&town);
+-    let visitor = PersonId(town.sim.world().people.len() as u32);
+-    let mut tally = Tally::default();
+-    let to_nine = seconds_to(&town, 0, 9, 0);
+-    town.advance(to_nine, &mut tally).expect("advance");
+-    let mut stand = crate::dialogs::play::stand_of(&town, clerk, visitor);
+-    stand.tile.x += away;
+-    town.life.set_visitors(vec![stand], 50);
+-    town.life.set_lab(true);
+-    let held_before = town.soc.minds.held_of(clerk).len();
+-    let id = town.life.next_line_id();
+-    let u = Utter { id, speaker: visitor, from: stand, text: line.to_string(), volume: Volume::Say, to: Some(clerk) };
+-    let deliveries = {
+-        let mut cx = Ctx { sim: &mut town.sim, soc: &mut town.soc, board: &mut town.board };
+-        town.life.say(u, &mut cx)
+-    };
+-    let mine = deliveries.iter().find(|d| d.listener == clerk);
+-    let reach = mine.map_or("-".to_string(), |d| format!("{:?}", d.reach));
+-    let heard = mine.map_or(String::new(), |d| d.heard.clone());
+-    let trace = town.life.take_lab().into_iter().find(|r| r.listener == clerk && r.line == id);
+-    // Let the clerk answer, a second at a time, as the lab does.
+-    for _ in 0..30 {
+-        town.advance(1, &mut tally).expect("advance");
+-        let mut cx = Ctx { sim: &mut town.sim, soc: &mut town.soc, board: &mut town.board };
+-        town.life.tick(&mut cx);
+-        let _ = town.life.take_speech();
++    println!("G7PROFILES\tadmitted={admitted}\tlost={lost:?}");
++    assert!(admitted >= 1, "no profile admits a direct telling: {lost:?}");
++}
++
++/// A line said out of the clerk's hearing, from the clerk's own place or to another person in another place, is not
++/// delivered to the clerk and changes nothing the visitor told: no claim of the speaker's telling arrives at the clerk.
++/// The near arm of the same seed is the control that would have shown it.
++#[test]
++fn distant_line_cannot_update_the_clerk() {
++    for seed in SEEDS {
++        let near = arm(Spec::new(seed, Line::NoBread));
++        if let Err(lost) = held_or_lost(&near) {
++            panic!("the control is vacuous: {lost}");
++        }
++        for at in [Where::Away(30), Where::Elsewhere] {
++            let far = arm(Spec::new(seed, Line::NoBread).at(at));
++            assert_eq!(far.clerk, near.clerk, "the same prospective clerk");
++            assert!(far.distance > 6 || !far.same_place, "the speaker really stands beyond a `Say`: {} tiles, same place {}", far.distance, far.same_place);
++            let clerk = far.clerk();
++            assert!(!delivered(clerk), "the clerk was delivered the line from {}: {:?}", far.spec.arm(), clerk.delivery);
++            assert!(clerk.kept.is_none() && clerk.read.is_none(), "nothing was read or kept for the clerk: {clerk:?}");
++            let by_visitor = |l: &trial::Listener| [&l.line_delta, &l.day_delta].iter().any(|d| d.arrived().any(|h| h.teller == Some(far.visitor)));
++            assert!(!by_visitor(clerk), "a claim told by the visitor arrived at the clerk who was out of hearing");
++            if learned_stock(clerk, Stock::Lacks) {
++                println!("G7NOTE\t{seed}\t{}\tthe clerk learned a shortage by the eve from someone other than the visitor (a relay to read)", far.spec.arm());
++            }
++        }
+     }
+-    town.life.take_lab();
+-    let held = town.soc.minds.held_of(clerk);
+-    let new_held = held.iter().skip(held_before).map(|h| format!("{:?}, {}%, {}", h.evidence, u32::from(h.confidence.0) * 100 / 65_535, h.claim.spell_view())).collect();
+-    let held_after = held.len();
+-    // The next morning at 06:00 runs the town's morning, and the leader's when there is one.
+-    let to_morning = seconds_to(&town, 1, 6, 5);
+-    town.advance(to_morning, &mut tally).expect("advance");
+-    let log = town.leader.as_ref().map(|run| run.chain.log.clone()).unwrap_or_default();
+-    let reports = log.iter().filter(|(_, e)| matches!(e, town::chain::Event::Reported(overmind::picture::Measure::Food, _))).map(|e| format!("{e:?}")).collect();
+-    let tasks = town.leader.as_ref().map_or(0, |run| run.chain.lead.leader.tasks().len());
+-    let people = town.sim.world().people.len();
+-    let hungry = town.life.living().map_or(0, |l| l.last_report.hungry.len());
+-    let case = Case {
+-        seed, line: line.to_string(), leader: leader.map_or("off", Kind::name).to_string(), clerk: clerk.0, utterance: id, reach, heard,
+-        readings: trace.as_ref().map_or(0, |r| r.analysis.readings.len()), traced: trace.is_some(), held_before, held_after, new_held,
+-        reports, tasks, board: town.board.notes.len(), hungry_share: hungry * 100 / people.max(1),
+-    };
+-    println!("{case:#?}");
+-    case
+ }
+ 
+-/// Both lines, leader off and calm, for the seeds 1 and 2, in hearing: the stages are recorded and the controls hold.
++/// With the office off the same prospective clerk may learn the fact (their memory is the same as with the office on) and no
++/// office action exists: no leader, no report, no task, no delivery, and no note the telling added to the board.
+ #[test]
+-fn the_lines_through_real_talk_and_the_leaders_morning_differ_first_where_the_claim_is_held() {
+-    for seed in [1u64, 2] {
+-        for leader in [None, Some(Kind::Calm)] {
+-            let lack = scene(seed, NO_BREAD, leader, 0);
+-            let have = scene(seed, BREAD, leader, 0);
+-            assert_eq!(lack.clerk, have.clerk, "the same person is the clerk for both lines");
+-            assert_eq!(lack.reach.is_empty(), false);
+-            if lack.reach == "Responding" || lack.reach == "Attentive" || lack.traced {
+-                // The leader off makes no report whatever was told: the office does not exist.
+-                if leader.is_none() {
+-                    assert!(lack.reports.is_empty() && have.reports.is_empty(), "no leader, no report: {lack:?}");
+-                } else if lack.new_held.iter().any(|h| h.starts_with("Told")) && lack.hungry_share < 20 {
+-                    // No hunger measure masks the line: what was told of a lack of bread is reported, and a bread that is there is not.
+-                    assert!(!lack.reports.is_empty(), "a told shortage reaches the leader's Food report: {lack:?}");
+-                    assert!(have.reports.len() < lack.reports.len(), "the line that says there is bread does not: {have:?}");
++fn office_off_keeps_only_personal_knowledge() {
++    for seed in SEEDS {
++        let on = arm(Spec::new(seed, Line::NoBread));
++        let off = arm(Spec::new(seed, Line::NoBread).office(Office::Off));
++        let off_quiet = arm(Spec::new(seed, Line::Silence).office(Office::Off));
++        assert_built(&on, Some("calm"));
++        assert_built(&off, None);
++        assert_built(&off_quiet, None);
++        assert_eq!(on.clerk, off.clerk, "the same prospective clerk");
++        assert_eq!(off.hash_before, off_quiet.hash_before, "the office-off arms start from one state");
++        // The control that makes the rest mean something: the clerk learned it, with the office on.
++        if let Err(lost) = held_or_lost(&on) {
++            panic!("the control is vacuous: {lost}");
++        }
++        // Personal knowledge does not depend on the office: what the clerk gained in the window is the same.
++        assert_eq!(off.clerk().line_delta.added, on.clerk().line_delta.added, "the clerk's gain depends on the office");
++        assert_eq!(off.clerk().line_delta.revised, on.clerk().line_delta.revised);
++        assert!(held_or_lost(&off).is_ok(), "the clerk may learn the fact with the office off");
++        // No office action exists.
++        assert!(!off.morning.office && off.morning.food_reports.is_empty() && off.morning.tasks.is_empty());
++        assert!(off.later.done.is_empty() && off.later.wages.is_empty());
++        assert!(on.morning.office, "the control has an office to act");
++        assert_eq!(off.board_notes, off_quiet.board_notes, "the telling put a note on the board with no office");
++    }
++}
++
++/// A pair is masked when a measure of the town selects the day's Food report in an arm: the telling is counted, kept out of
++/// the isolated effect, and the two arms agree on what was measured (they start from one state). Pure classification is
++/// tested in `oracle`; here the real pairs are classified and none goes uncounted.
++#[test]
++fn independent_food_report_masks_the_telling() {
++    let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
++    for seed in SEEDS {
++        let told = arm(Spec::new(seed, Line::NoBread));
++        let quiet = arm(Spec::new(seed, Line::Silence));
++        assert_eq!(told.hash_before, quiet.hash_before, "the arms start from one state");
++        assert_eq!(told.morning.day, quiet.morning.day, "the same calendar");
++        assert!(told.morning.office && quiet.morning.office, "the office ran in both arms");
++        // A measured selection is the same in both arms, and what it is made of is the same.
++        assert_eq!(told.morning.cause == trial::Cause::Measured, quiet.morning.cause == trial::Cause::Measured, "a measured cause selects the report in both arms or in neither: {} / {}", told.morning.hungry_share, quiet.morning.hungry_share);
++        match pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks)) {
++            Pair::Masked => masked += 1,
++            Pair::Eligible { .. } => eligible += 1,
++            Pair::Lost(loss) => lost.push((seed, loss, row::first_loss(&told))),
++        }
++    }
++    println!("G7PAIRS\tmasked={masked}\teligible={eligible}\tlost={lost:?}");
++    assert_eq!(masked + eligible + lost.len(), SEEDS.len(), "every pair is counted");
++    assert!(masked + eligible >= 1, "no pair reached the morning with the telling held: {lost:?}");
++}
++
++/// Same initial state and calendar, a different cause selected and a different Food decision in the eligible pair: the
++/// telling alone made the leader's task. Fails when no pair is eligible (all masked or lost), naming what each lost.
++#[test]
++fn one_report_changes_one_decision() {
++    let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
++    for seed in SEEDS {
++        let told = arm(Spec::new(seed, Line::NoBread));
++        for control in [Line::Silence, Line::Bread] {
++            let quiet = arm(Spec::new(seed, control));
++            assert_eq!((told.hash_before, told.clerk, told.morning.day), (quiet.hash_before, quiet.clerk, quiet.morning.day), "same state, clerk and calendar");
++            match pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks)) {
++                Pair::Eligible { differs } => {
++                    eligible += 1;
++                    assert!(differs, "seed {seed} against {control:?}: eligible but no different decision: told {:?} {:?} tasks {:?}, control {:?} {:?} tasks {:?}",
++                        told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
++                    assert_eq!((told.morning.food_reports.len(), told.morning.tasks.len()), (1, 1), "one report, one decision: {:?}", told.morning);
++                    assert!(quiet.morning.food_reports.is_empty() && quiet.morning.tasks.is_empty(), "the control made no Food report or task: {:?}", quiet.morning);
+                 }
++                Pair::Masked => masked += 1,
++                Pair::Lost(loss) => lost.push((seed, control.name(), loss, row::first_loss(&told))),
+             }
+         }
+     }
++    println!("G7PAIRS\tmasked={masked}\teligible={eligible}\tlost={lost:?}");
++    assert!(eligible >= 1, "no eligible pair: {masked} masked, lost {lost:?}");
+ }
+ 
+-/// Out of hearing the line is never delivered: nothing is held, nothing is reported, and the day goes on as with no line.
++/// A funded run is followed for six mornings: each task is delivered once (no task has two `Done`), the goods the errands
++/// moved are in the ledger as moves between places, and a hand is paid no more wages than it delivered tasks. The same arm
++/// run again gives the same deliveries, wages and debts (stable across replay).
+ #[test]
+-fn a_line_said_out_of_hearing_is_not_delivered_and_changes_nothing() {
+-    for seed in [1u64, 2] {
+-        let far = scene(seed, NO_BREAD, Some(Kind::Calm), 30);
+-        assert!(far.reach == "OutOfRange" || far.reach == "-", "not delivered: {far:?}");
+-        assert!(far.heard.is_empty(), "no word reached the clerk: {far:?}");
+-        assert!(far.new_held.is_empty(), "nothing was taken in: {far:?}");
+-        let near = scene(seed, NO_BREAD, Some(Kind::Calm), 0);
+-        assert!(far.reports.len() <= near.reports.len(), "the line out of hearing reports no more than the same line heard");
++fn delivered_once_even_when_wage_waits() {
++    for seed in SEEDS {
++        let spec = Spec::new(seed, Line::NoBread).mornings(6);
++        let a = arm(spec.clone());
++        let b = trial::run(&spec);
++        assert_eq!(a.later, b.later, "seed {seed}: the deliveries, wages and debts differ on replay");
++        assert_eq!(a.morning.tasks, b.morning.tasks, "seed {seed}: the target morning's tasks differ on replay");
++        assert!(!a.morning.tasks.is_empty(), "seed {seed}: no Food task on the target morning; the first absent stage is {:?}", row::first_loss(&a));
++        let done = &a.later.done;
++        assert!(!done.is_empty(), "seed {seed}: a task was made but nothing was delivered in six mornings: {:?} {:?}", a.morning.tasks, row::first_loss(&a));
++        let mut tasks: Vec<u32> = done.iter().map(|d| d.0).collect();
++        tasks.sort_unstable();
++        tasks.dedup();
++        assert_eq!(tasks.len(), done.len(), "a task was delivered twice: {done:?}");
++        let moved: u32 = a.later.moved.iter().map(|q| u32::from(*q)).sum();
++        assert!(a.later.carried > 0 && moved >= a.later.carried, "the goods the errands carried ({}) are not all in the ledger as moves ({moved})", a.later.carried);
++        for &(task, hand, day) in done {
++            let by_hand = done.iter().filter(|d| d.1 == hand).count();
++            let paid = a.later.wages.iter().filter(|w| w.0 == hand).count();
++            let owed = a.later.owed.iter().any(|o| o.0 == task);
++            assert!(paid <= by_hand, "hand {hand} was paid {paid} wages for {by_hand} deliveries (task {task}, day {day})");
++            println!("G7WAGE\t{seed}\ttask={task}\thand={hand}\tday={day}\tpaid={paid}\towed={owed}");
++        }
++    }
++}
++
++/// The next day the clerk, who took part, holds the stage that is known (the telling) and can be asked about it; one who took
++/// no part holds nothing from the visitor, and the question (which supplies no assertion) puts no telling in either memory.
++/// What each says is printed; the answer about the task's progress needs the neutral reader of B01D and is not asserted.
++#[test]
++fn next_day_answer_obeys_participation() {
++    for seed in SEEDS {
++        let o = arm(Spec::new(seed, Line::NoBread).ask("What did I tell you?"));
++        if let Err(lost) = held_or_lost(&o) {
++            panic!("the actor took no part: {lost}");
++        }
++        let told_by_eve = o.clerk().day_delta.arrived().any(|h| h.teller == Some(o.visitor) && trial::stock_of(h.claim.message()) == Some(Stock::Lacks));
++        assert!(told_by_eve, "the clerk no longer holds the telling the next morning: {:?}", o.clerk().day_delta);
++        assert_eq!(o.answers.len(), 2, "the question was put to the clerk and to one who took no part: {:?}", o.answers.iter().map(|a| a.who).collect::<Vec<_>>());
++        for a in &o.answers {
++            assert!(a.delivery.as_ref().is_some_and(|d| d.reach != town::speech::Reach::OutOfRange), "the question did not reach {:?}", a.who);
++        }
++        let outsider = &o.answers[1];
++        assert_ne!(outsider.who, o.clerk);
++        // A question supplies no assertion: nothing told by the visitor arrives from it, at the actor or at one outside.
++        for a in &o.answers {
++            assert!(!a.delta.arrived().any(|h| h.evidence == world::Evidence::Told && h.teller == Some(o.visitor)), "the question put a telling in the memory of {:?}: {:?}", a.who, a.delta);
++        }
++        assert!(!o.of(outsider.who).day_delta.arrived().any(|h| h.teller == Some(o.visitor)), "the outsider holds a telling of the visitor");
++    }
++}
++
++/// The shipping profile at normal size, seed 1: the neurotic leader the profile itself builds, the office disabled in its
++/// control before time advances, and memory, organic switches and speech asserted in every arm. The telling must reach the
++/// clerk (a pair lost at a stage is a failure that names it); a masked pair is printed as masked, not as a pass of the effect.
++#[test]
++fn the_shipping_profile_reads_the_same_pair_with_its_own_leader_and_without_an_office() {
++    let full = |line: Line, office: Office| Spec::new(1, line).profile("full", false).office(office);
++    let told = arm(full(Line::NoBread, Office::AsBuilt));
++    let quiet = arm(full(Line::Silence, Office::AsBuilt));
++    let off = arm(full(Line::NoBread, Office::Off));
++    assert_built(&told, Some("neurotic"));
++    assert_built(&quiet, Some("neurotic"));
++    assert_built(&off, None);
++    for o in [&told, &quiet, &off] {
++        assert!(o.memory && o.organic.wide_memory, "the shipping profile has memory and the wide organic switches: {:?}", o.organic);
++        assert_eq!(o.organic, told.organic, "one profile, one set of switches");
++    }
++    assert_eq!((told.hash_before, told.clerk), (quiet.hash_before, quiet.clerk));
++    assert_eq!(told.clerk, off.clerk, "the same prospective clerk with and without the office");
++    let class = pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks));
++    println!("G7PAIRS\tprofile=full\tclass={class:?}");
++    assert!(!matches!(class, Pair::Lost(_)), "the telling did not become a held claim at the clerk of the shipping profile: {class:?}, first absent stage {:?}", row::first_loss(&told));
++    assert!(!off.morning.office && off.morning.tasks.is_empty(), "the control has no office action");
++}
++
++/// The two lines for the office off and calm, as the first trial had them: with no office there is never a report, and the line
++/// that says there is bread never makes more reports than the line that says there is none.
++#[test]
++fn the_lines_through_real_talk_and_the_leaders_morning_differ_first_where_the_claim_is_held() {
++    for seed in SEEDS {
++        for office in [Office::Off, Office::Is(Kind::Calm)] {
++            let lack = arm(Spec::new(seed, Line::NoBread).office(office));
++            let have = arm(Spec::new(seed, Line::Bread).office(office));
++            assert_eq!(lack.clerk, have.clerk, "the same person is the clerk for both lines");
++            assert!(delivered(lack.clerk()), "the line reached the clerk: {:?}", row::first_loss(&lack));
++            if office == Office::Off {
++                assert!(lack.morning.food_reports.is_empty() && have.morning.food_reports.is_empty(), "no office, no report");
++            } else {
++                assert!(have.morning.food_reports.len() <= lack.morning.food_reports.len(), "bread is not reported more than its lack");
++            }
++        }
+     }
+ }
+diff --git a/crates/app-headless/src/dialogs/g7_tests/delta.rs b/crates/app-headless/src/dialogs/g7_tests/delta.rs
+new file mode 100644
+index 00000000..eb9c1557
+--- /dev/null
++++ b/crates/app-headless/src/dialogs/g7_tests/delta.rs
+@@ -0,0 +1,95 @@
++//! What one listener's memory gained, revised and lost between two moments, matched by claim and not by position.
++//!
++//! The first G7 oracle compared `held.iter().skip(held_before)`: it read a position as a change, and so missed a claim that
++//! was revised in place or taken back, and counted a claim that sorted into the middle as old. Here the two lists are
++//! matched on the claim itself (`Claim` equality is that of its canonical message), and what is left over on either side
++//! is an addition or a removal. Pure; the town is not touched.
++
++use know::Held;
++
++/// What changed between two lists of the same holder: matched by `same`, the others added or removed.
++#[derive(Clone, Debug)]
++pub(super) struct Delta<T> {
++    pub added: Vec<T>,
++    pub removed: Vec<T>,
++    /// The same thing in both lists, changed: before and after.
++    pub revised: Vec<(T, T)>,
++}
++
++impl<T> Default for Delta<T> {
++    fn default() -> Self {
++        Delta { added: Vec::new(), removed: Vec::new(), revised: Vec::new() }
++    }
++}
++
++impl<T> Delta<T> {
++    pub(super) fn is_empty(&self) -> bool {
++        self.added.is_empty() && self.removed.is_empty() && self.revised.is_empty()
++    }
++
++    /// The things as they stand after the change: those added and those revised.
++    pub(super) fn arrived(&self) -> impl Iterator<Item = &T> {
++        self.added.iter().chain(self.revised.iter().map(|(_, after)| after))
++    }
++}
++
++/// Matches `after` against `before` one to one (the first unmatched `before` that is `same` as the item), so a duplicate on
++/// one side is a duplicate on the other or an addition.
++pub(super) fn diff_by<T: Clone + PartialEq>(before: &[T], after: &[T], same: impl Fn(&T, &T) -> bool) -> Delta<T> {
++    let mut unmatched: Vec<Option<&T>> = before.iter().map(Some).collect();
++    let mut delta = Delta::default();
++    for item in after {
++        match unmatched.iter().position(|slot| slot.is_some_and(|old| same(old, item))) {
++            Some(at) => {
++                let old = unmatched[at].take().expect("the slot was matched");
++                if old != item {
++                    delta.revised.push((old.clone(), item.clone()));
++                }
++            }
++            None => delta.added.push(item.clone()),
++        }
++    }
++    delta.removed = unmatched.into_iter().flatten().cloned().collect();
++    delta
++}
++
++/// What a listener's held claims gained, revised and lost: the same claim is the same claim, whoever told it.
++pub(super) fn diff(before: &[Held], after: &[Held]) -> Delta<Held> {
++    diff_by(before, after, |old, new| old.claim == new.claim)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn by_key(a: &(u8, u8), b: &(u8, u8)) -> bool {
++        a.0 == b.0
++    }
++
++    #[test]
++    fn a_claim_that_sorts_into_the_middle_is_an_addition_not_old() {
++        // The old oracle skipped the first `before.len()` entries of `after`: here the new one is in the middle.
++        let d = diff_by(&[(1, 0), (3, 0)], &[(1, 0), (2, 0), (3, 0)], by_key);
++        assert_eq!(d.added, vec![(2, 0)]);
++        assert!(d.removed.is_empty() && d.revised.is_empty());
++    }
++
++    #[test]
++    fn a_revision_in_place_is_a_revision_and_a_withdrawal_is_a_removal() {
++        let d = diff_by(&[(1, 5), (2, 5)], &[(1, 9)], by_key);
++        assert_eq!(d.revised, vec![((1, 5), (1, 9))]);
++        assert_eq!(d.removed, vec![(2, 5)]);
++        assert!(d.added.is_empty());
++        // A position-based count says nothing happened to a list that lost one and gained one.
++        let swapped = diff_by(&[(1, 0)], &[(2, 0)], by_key);
++        assert_eq!((swapped.added.len(), swapped.removed.len()), (1, 1));
++    }
++
++    #[test]
++    fn nothing_changed_is_empty_and_an_unchanged_duplicate_is_not_an_addition() {
++        assert!(diff_by(&[(1, 0), (1, 0)], &[(1, 0), (1, 0)], by_key).is_empty());
++        let d = diff_by(&[(1, 0)], &[(1, 0), (1, 0)], by_key);
++        assert_eq!(d.added, vec![(1, 0)]);
++        assert_eq!(d.arrived().count(), 1);
++    }
++}
+diff --git a/crates/app-headless/src/dialogs/g7_tests/oracle.rs b/crates/app-headless/src/dialogs/g7_tests/oracle.rs
+new file mode 100644
+index 00000000..cf6fbd4c
+--- /dev/null
++++ b/crates/app-headless/src/dialogs/g7_tests/oracle.rs
+@@ -0,0 +1,177 @@
++//! The oracle of the G7 trial, over typed observations only.
++//!
++//! The first oracle let a missing delivery pass (`"-"` is not empty), looked for a "Told" among whatever the listener held
++//! later and guessed hunger from a count. Here a stage that is absent is a loss with the stage's name, and a claim counts only
++//! when it arrived in the listener's memory (added or revised, matched by claim) as told by the speaker and says what the line
++//! said of a stock. Every function is pure and is tested on observations built by hand, so that an oracle that cannot fail is
++//! caught before the town is asked.
++
++use super::trial::{Cause, KeptObs, Listener, Obs, Stock};
++use kernel::PersonId;
++use know::Held;
++use town::speech::Reach;
++use world::Evidence;
++
++/// The first stage at which a line did not become a held claim, as the card classifies it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Loss {
++    /// The line never reached the listener, or reached them and was not taken up (out of range, ignored, none said).
++    Route,
++    /// The hearing refused the line, with the reason it gave.
++    Refused(&'static str),
++    /// The line was delivered and nothing, or something else, was read as a claim of a stock.
++    Interpretation,
++    /// A claim was read and kept by the hearing but the listener's memory did not gain it.
++    Admission,
++}
++
++impl Loss {
++    /// The reason a row gives for a missing stage.
++    pub(super) fn reason(self) -> String {
++        match self {
++            Loss::Route => "not_delivered".to_string(),
++            Loss::Refused(why) => format!("refused:{why}"),
++            Loss::Interpretation => "no_claim".to_string(),
++            Loss::Admission => "not_admitted".to_string(),
++        }
++    }
++}
++
++/// Whether the line was heard at all by the listener: delivered with some of its words and not set aside.
++pub(super) fn delivered(l: &Listener) -> bool {
++    l.delivery.as_ref().is_some_and(|d| matches!(d.reach, Reach::Heard | Reach::Understood | Reach::Attentive | Reach::Responding) && !d.heard.is_empty())
++}
++
++/// What arrived in the listener's memory at the end of the answer window as told by `teller` and saying `want` of a stock.
++pub(super) fn told_change<'a>(l: &'a Listener, teller: PersonId, want: Stock) -> Option<&'a Held> {
++    l.line_delta.arrived().find(|h| h.evidence == Evidence::Told && h.teller == Some(teller) && super::trial::stock_of(h.claim.message()) == Some(want))
++}
++
++/// The positive oracle: the listener took the line in as a held claim of `want`, told by `teller`; else the first stage lost.
++pub(super) fn admission<'a>(l: &'a Listener, teller: PersonId, want: Stock) -> Result<&'a Held, Loss> {
++    if !delivered(l) {
++        return Err(Loss::Route);
++    }
++    match &l.kept {
++        Some(KeptObs::Refused(why)) => return Err(Loss::Refused(*why)),
++        Some(KeptObs::Stored { stock, .. }) if *stock == Some(want) => {}
++        Some(KeptObs::Stored { .. }) | None => return Err(Loss::Interpretation),
++    }
++    told_change(l, teller, want).ok_or(Loss::Admission)
++}
++
++/// Whether anything of the stock `want` reached the listener's memory by the eve of the morning, told or relayed, from the
++/// speaker or from anyone (what a distant control must not show for the clerk).
++pub(super) fn learned_stock(l: &Listener, want: Stock) -> bool {
++    [&l.line_delta, &l.day_delta].iter().flat_map(|d| d.arrived()).any(|h| matches!(h.evidence, Evidence::Told | Evidence::Hearsay) && super::trial::stock_of(h.claim.message()) == Some(want))
++}
++
++/// How a pair of arms counts: a lost telling, a measured cause that masks it, or an eligible pair.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Pair {
++    /// The telling did not become a held claim at the clerk (so the pair says nothing of the leader).
++    Lost(Loss),
++    /// A measure of the town selected the Food report in at least one arm: counted, and kept out of the isolated effect.
++    Masked,
++    /// Same state, same calendar, the telling held and nothing measured: `differs` when the cause and the Food decision differ.
++    Eligible { differs: bool },
++}
++
++/// What one arm shows of the telling and the morning, small enough to build by hand in a test.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) struct Summary {
++    /// Whether the clerk took the line in as a held claim of `want`, or the first stage lost.
++    pub admitted: Result<(), Loss>,
++    pub cause: Cause,
++    /// Food tasks made on the target morning.
++    pub tasks: usize,
++}
++
++/// The arm as the pairing reads it: the clerk's admission of a `want` told by the visitor, the cause and the tasks.
++pub(super) fn summary(o: &Obs, want: Stock) -> Summary {
++    Summary { admitted: admission(o.clerk(), o.visitor, want).map(|_| ()), cause: o.morning.cause, tasks: o.morning.tasks.len() }
++}
++
++/// Classifies the arm that tells against its control, by what each arm did on the target morning.
++pub(super) fn pair(told: Summary, control: Summary) -> Pair {
++    if let Err(loss) = told.admitted {
++        return Pair::Lost(loss);
++    }
++    if told.cause == Cause::Measured || control.cause == Cause::Measured {
++        return Pair::Masked;
++    }
++    let decided = told.cause == Cause::Told && told.tasks > 0;
++    let quiet = control.cause == Cause::NoReport && control.tasks == 0;
++    Pair::Eligible { differs: decided && quiet }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::dialogs::g7_tests::delta::Delta;
++    use town::speech::Delivery;
++
++    fn heard(reach: Reach, words: &str) -> Delivery {
++        Delivery { listener: PersonId(1), reach, understood: true, heard: words.to_string() }
++    }
++
++    fn listener(delivery: Option<Delivery>, kept: Option<KeptObs>) -> Listener {
++        Listener { who: PersonId(1), delivery, read: None, kept, line_delta: Delta::default(), day_delta: Delta::default() }
++    }
++
++    fn stored(stock: Option<Stock>) -> KeptObs {
++        KeptObs::Stored { stock, evidence: Evidence::Told, percent: 80, teller: Some(PersonId(9)) }
++    }
++
++    #[test]
++    fn a_missing_delivery_does_not_pass_the_positive_oracle() {
++        // The old test read the reach as a string and "-" passed `!reach.is_empty()`.
++        let l = listener(None, Some(stored(Some(Stock::Lacks))));
++        assert_eq!(admission(&l, PersonId(9), Stock::Lacks).err(), Some(Loss::Route));
++        let out = listener(Some(heard(Reach::OutOfRange, "")), None);
++        assert_eq!(admission(&out, PersonId(9), Stock::Lacks).err(), Some(Loss::Route));
++        let ignored = listener(Some(heard(Reach::Ignored, "I have no bread.")), None);
++        assert_eq!(admission(&ignored, PersonId(9), Stock::Lacks).err(), Some(Loss::Route));
++    }
++
++    #[test]
++    fn a_delivered_line_with_no_stored_claim_or_the_wrong_one_is_a_loss_at_its_own_stage() {
++        let said = Some(heard(Reach::Attentive, "I have no bread."));
++        assert_eq!(admission(&listener(said.clone(), None), PersonId(9), Stock::Lacks).err(), Some(Loss::Interpretation));
++        assert_eq!(admission(&listener(said.clone(), Some(stored(None))), PersonId(9), Stock::Lacks).err(), Some(Loss::Interpretation));
++        assert_eq!(admission(&listener(said.clone(), Some(stored(Some(Stock::Has)))), PersonId(9), Stock::Lacks).err(), Some(Loss::Interpretation));
++        assert_eq!(admission(&listener(said.clone(), Some(KeptObs::Refused("no stock"))), PersonId(9), Stock::Lacks).err(), Some(Loss::Refused("no stock")));
++        // Kept by the hearing but not in the memory: the held delta is empty.
++        assert_eq!(admission(&listener(said, Some(stored(Some(Stock::Lacks)))), PersonId(9), Stock::Lacks).err(), Some(Loss::Admission));
++    }
++
++    fn arm(admitted: Result<(), Loss>, cause: Cause, tasks: usize) -> Summary {
++        Summary { admitted, cause, tasks }
++    }
++
++    #[test]
++    fn a_pair_whose_telling_was_lost_is_never_eligible_whatever_the_morning_shows() {
++        let told = arm(Err(Loss::Route), Cause::Told, 1);
++        let quiet = arm(Ok(()), Cause::NoReport, 0);
++        assert_eq!(pair(told, quiet), Pair::Lost(Loss::Route));
++        assert_eq!(Loss::Refused("x").reason(), "refused:x");
++    }
++
++    #[test]
++    fn a_measured_cause_in_both_arms_masks_the_telling_and_leaves_the_isolated_effect() {
++        // The same measure selects the report in both arms: the telling is counted but is not the effect.
++        let both = pair(arm(Ok(()), Cause::Measured, 1), arm(Ok(()), Cause::Measured, 1));
++        assert_eq!(both, Pair::Masked);
++        // One arm measured and the other not is still masked: the isolated effect is not read from it.
++        assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Measured, 1)), Pair::Masked);
++        assert!(!matches!(both, Pair::Eligible { .. }));
++    }
++
++    #[test]
++    fn a_held_telling_against_a_quiet_control_is_an_eligible_pair_that_differs() {
++        assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: true });
++        // A report in both arms, or a telling that made no task, is eligible but shows no different decision.
++        assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Told, 1)), Pair::Eligible { differs: false });
++        assert_eq!(pair(arm(Ok(()), Cause::Told, 0), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: false });
++    }
++}
+diff --git a/crates/app-headless/src/dialogs/g7_tests/row.rs b/crates/app-headless/src/dialogs/g7_tests/row.rs
+new file mode 100644
+index 00000000..3d36ec8d
+--- /dev/null
++++ b/crates/app-headless/src/dialogs/g7_tests/row.rs
+@@ -0,0 +1,168 @@
++//! The G7 observation rows (contract C1): one tab-separated line per observation, prefixed `G7ROW`, printed for
++//! `--nocapture`; the lead collects them. A row is built from the typed `Obs`, never from the words of a reply.
++//!
++//! Fields: `seed profile arm tick line listener stage value reason`. A stage that is absent has the value `-` and a reason
++//! (`not_run`, `not_delivered`, `out_of_range`, `refused:<why>`, `no_claim`, `no_report`, `masked`, `not_reached`, ...).
++//! `G7ARM` lines (not part of C1) carry what an arm was built as: the effective leader, the organic switches, the memory, the
++//! speech mode and the real distance and place of the speaker.
++
++use super::oracle::{delivered, learned_stock};
++use super::trial::{Cause, KeptObs, Listener, Obs, Stock};
++use know::Held;
++use town::speech::Reach;
++
++/// The stages of C1, in the order a line travels.
++pub(super) const STAGES: [&str; 10] = ["delivery", "heard", "reading", "claim", "held_delta", "cause", "task", "move", "payment", "answer"];
++
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(super) struct Row {
++    pub who: u32,
++    pub stage: &'static str,
++    pub value: String,
++    pub reason: String,
++}
++
++fn present(value: impl Into<String>) -> (String, String) {
++    (value.into(), "ok".to_string())
++}
++
++fn absent(reason: impl Into<String>) -> (String, String) {
++    ("-".to_string(), reason.into())
++}
++
++fn held_text(h: &Held) -> String {
++    let stock = super::trial::stock_of(h.claim.message());
++    format!("{stock:?}/{:?}/{}%/teller={}/acquired={}", h.evidence, u32::from(h.confidence.0) * 100 / 65_535, h.teller.map_or(-1, |t| i64::from(t.0)), h.acquired.0)
++}
++
++fn why_not_delivered(o: &Obs, l: &Listener) -> &'static str {
++    match (&o.spec.line.text(), &l.delivery) {
++        (None, _) => "not_run",
++        (_, None) => "not_delivered",
++        (_, Some(d)) if d.reach == Reach::OutOfRange => "out_of_range",
++        _ => "not_heard",
++    }
++}
++
++/// The five stages every addressed or bystanding listener has, up to what their memory gained.
++fn listener_stages(o: &Obs, l: &Listener) -> Vec<(&'static str, (String, String))> {
++    let delivery = match &l.delivery {
++        _ if o.spec.line.text().is_none() => absent("not_run"),
++        Some(d) if d.reach != Reach::OutOfRange => present(format!("{:?}", d.reach)),
++        _ => absent(why_not_delivered(o, l)),
++    };
++    let heard = match &l.delivery {
++        Some(d) if !d.heard.is_empty() => present(d.heard.replace(['\t', '\n'], " ")),
++        _ => absent(why_not_delivered(o, l)),
++    };
++    let reading = match l.read {
++        Some(r) => present(format!("{}:{:?}", r.readings, r.act)),
++        None => absent(if delivered(l) { "not_read" } else { why_not_delivered(o, l) }),
++    };
++    let claim = match &l.kept {
++        Some(KeptObs::Stored { stock, evidence, percent, teller }) => present(format!("{stock:?}/{evidence:?}/{percent}%/teller={}", teller.map_or(-1, |t| i64::from(t.0)))),
++        Some(KeptObs::Refused(why)) => absent(format!("refused:{why}")),
++        None if delivered(l) => absent("no_claim"),
++        None => absent(why_not_delivered(o, l)),
++    };
++    let held = if o.spec.line.text().is_none() {
++        absent("not_run")
++    } else if l.line_delta.is_empty() {
++        absent("no_claim")
++    } else {
++        let d = &l.line_delta;
++        present(format!("+{} ~{} -{} first={}", d.added.len(), d.revised.len(), d.removed.len(), d.arrived().next().map_or("-".to_string(), held_text)))
++    };
++    vec![("delivery", delivery), ("heard", heard), ("reading", reading), ("claim", claim), ("held_delta", held)]
++}
++
++/// The stages after the clerk's memory: the leader's morning, its task, the move, the wage and the answer.
++fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
++    let m = &o.morning;
++    let clerk = o.clerk();
++    let cause = match m.cause {
++        _ if !m.office => absent("not_run"),
++        Cause::NoReport => absent("no_report"),
++        Cause::Measured => (format!("Measured/share={}/reports={:?}", m.hungry_share, m.food_reports), (if learned_stock(clerk, Stock::Lacks) { "masked" } else { "ok" }).to_string()),
++        Cause::Told => present(format!("Told/reports={:?}", m.food_reports)),
++    };
++    let task = if !m.office {
++        absent("not_run")
++    } else if m.tasks.is_empty() {
++        absent(if m.food_reports.is_empty() { "no_report" } else { "no_task" })
++    } else {
++        present(m.tasks.iter().map(|t| format!("{}:{}:{}", t.id, t.deed, t.budget)).collect::<Vec<_>>().join(","))
++    };
++    let later = &o.later;
++    let moved = if !m.office {
++        absent("not_run")
++    } else if later.done.is_empty() && later.moved.is_empty() {
++        absent(if o.spec.mornings > 1 { "no_move" } else { "not_reached" })
++    } else {
++        present(format!("done={:?}/moved={:?}/carried={}", later.done, later.moved, later.carried))
++    };
++    let payment = if !m.office {
++        absent("not_run")
++    } else if !later.wages.is_empty() {
++        present(format!("{:?}", later.wages))
++    } else if !later.owed.is_empty() {
++        absent("waits")
++    } else {
++        absent(if o.spec.mornings > 1 { "no_wage" } else { "not_reached" })
++    };
++    let answer = match o.answers.iter().find(|a| a.who == o.clerk) {
++        Some(a) => match a.replies.first() {
++            Some(r) => present(format!("{}:{:?}/{:?}/content={}", a.replies.len(), r.act, r.certainty, r.has_content)),
++            None => absent("no_reply"),
++        },
++        None => absent("not_run"),
++    };
++    vec![("cause", cause), ("task", task), ("move", moved), ("payment", payment), ("answer", answer)]
++}
++
++/// Every row of an arm: the clerk's ten stages, the addressed person's first five, and the memory change of anyone else whose
++/// memory changed (a relay or a witness).
++pub(super) fn rows(o: &Obs) -> Vec<Row> {
++    let mut out = Vec::new();
++    let mut push = |who: u32, stages: Vec<(&'static str, (String, String))>| {
++        out.extend(stages.into_iter().map(|(stage, (value, reason))| Row { who, stage, value, reason }));
++    };
++    let mut clerk = listener_stages(o, o.clerk());
++    clerk.extend(office_stages(o));
++    push(o.clerk.0, clerk);
++    if o.recipient != o.clerk {
++        push(o.recipient.0, listener_stages(o, o.of(o.recipient)));
++    }
++    for l in o.listeners.iter().filter(|l| l.who != o.clerk && l.who != o.recipient && !(l.line_delta.is_empty() && l.day_delta.is_empty())) {
++        let stages = listener_stages(o, l).into_iter().filter(|(stage, _)| *stage == "held_delta").collect();
++        push(l.who.0, stages);
++    }
++    out
++}
++
++/// The first stage of the clerk's rows that is absent, with its reason: where this arm's line was lost.
++pub(super) fn first_loss(o: &Obs) -> Option<(&'static str, String)> {
++    let all = rows(o);
++    STAGES.iter().find_map(|stage| all.iter().find(|r| r.who == o.clerk.0 && r.stage == *stage && r.value == "-").map(|r| (r.stage, r.reason.clone())))
++}
++
++/// The line of C1 for one row.
++pub(super) fn tsv(o: &Obs, r: &Row) -> String {
++    let line = o.spec.line.text().unwrap_or("<silence>");
++    format!("G7ROW\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", o.spec.seed, o.spec.profile, o.spec.arm(), o.tick, line, r.who, r.stage, r.value, r.reason)
++}
++
++/// Prints the arm's build and its rows.
++pub(super) fn emit(o: &Obs) {
++    println!(
++        "G7ARM\t{}\t{}\t{}\tleader={:?}\tspeech={:?}\tmemory={}\torganic={:?}\tclerk={}\trecipient={}\tdistance={}\tsame_place={}\tpeople={}",
++        o.spec.seed, o.spec.profile, o.spec.arm(), o.leader, o.speech, o.memory, o.organic, o.clerk.0, o.recipient.0, o.distance, o.same_place, o.people
++    );
++    for r in rows(o) {
++        println!("{}", tsv(o, &r));
++    }
++    for a in &o.answers {
++        println!("G7ANS\t{}\t{}\t{}\t{}\treplies={:?}\tdelta_empty={}", o.spec.seed, o.spec.profile, o.spec.arm(), a.who.0, a.replies, a.delta.is_empty());
++    }
++    println!("G7LOSS\t{}\t{}\t{}\t{:?}", o.spec.seed, o.spec.profile, o.spec.arm(), first_loss(o));
++}
+diff --git a/crates/app-headless/src/dialogs/g7_tests/trial.rs b/crates/app-headless/src/dialogs/g7_tests/trial.rs
+new file mode 100644
+index 00000000..98c9b1bf
+--- /dev/null
++++ b/crates/app-headless/src/dialogs/g7_tests/trial.rs
+@@ -0,0 +1,546 @@
++//! One arm of the G7 experiment, built, run and read through typed fields only (card B01A).
++//!
++//! A line is typed to the person who would hold the leader's office, in a town built the way a profile builds it; the line
++//! goes through `route`, the reader and the hearing; the next 06:00 runs the town's morning and the leader's. Nothing in the
++//! scene is set by hand: no claim is inserted, no measure moved, no threshold changed. The arm differs from its control only
++//! in what `Spec` says (the line, the office, where the speaker stands and to whom).
++//!
++//! What is kept: for every person, the held claims before the line, after the answer window and before the target morning,
++//! matched by claim (`delta`); for the addressed and the others, the delivery, the reading and what the hearing kept or
++//! refused (`Kept`); for the morning, the leader's Food reports of that day, the cause that outranks the telling, and the
++//! tasks made that day; for the days after, the deliveries and wages. No reader here looks at wording.
++
++use super::delta::{diff, Delta};
++use crate::leader_run::Kind;
++use crate::{Tally, Town};
++use kernel::PersonId;
++use know::Held;
++use lingua::english::{Act, Certainty};
++use lingua::mcl::{Ent, Message, Node, Role};
++use overmind::picture::Measure;
++use town::chain::Event;
++use town::ledger::{Account, Entry};
++use town::speech::{Delivery, Kept, Reach, Utter, Volume};
++use town::treasury::WHY_WAGE;
++use town::Ctx;
++use world::things::Owner;
++use world::Evidence;
++
++/// The line typed at 09:00, or none.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(super) enum Line {
++    NoBread,
++    Bread,
++    Silence,
++}
++
++impl Line {
++    pub(super) fn text(self) -> Option<&'static str> {
++        match self {
++            Line::NoBread => Some("I have no bread."),
++            Line::Bread => Some("I have bread."),
++            Line::Silence => None,
++        }
++    }
++
++    pub(super) fn name(self) -> &'static str {
++        match self {
++            Line::NoBread => "no-bread",
++            Line::Bread => "bread",
++            Line::Silence => "silence",
++        }
++    }
++}
++
++/// Who holds the office on the day: as the profile built the town, none, or the kind named.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(super) enum Office {
++    AsBuilt,
++    Off,
++    Is(Kind),
++}
++
++/// Where the speaker stands and to whom the line is said.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(super) enum Where {
++    /// Beside the clerk, the line said to the clerk.
++    Beside,
++    /// The clerk's place, this many tiles along from the clerk's tile, the line still said to the clerk.
++    Away(i32),
++    /// Beside the resident farthest from the clerk (another place first), the line said to that resident.
++    Elsewhere,
++}
++
++/// One arm. Everything not named here is the same in every arm: world size, 09:00, the visitor, a directed `Say`.
++#[derive(Clone, Debug)]
++pub(super) struct Spec {
++    pub seed: u64,
++    pub profile: &'static str,
++    pub small: bool,
++    pub office: Office,
++    pub line: Line,
++    pub at: Where,
++    /// Mornings to run after the line (1 reads the first, 06:05 of the next day).
++    pub mornings: u32,
++    /// A question put after the last morning to the clerk and to one who took no part.
++    pub question: Option<&'static str>,
++}
++
++/// The profile the diagnostic arms are built with: the small `dev-talk` town, as `uknown-headless --profile dev-talk` builds it.
++pub(super) const DIAGNOSTIC: &str = "dev-talk";
++
++impl Spec {
++    /// The small diagnostic: the calm leader's office at the clerk, beside the clerk, one morning.
++    pub(super) fn new(seed: u64, line: Line) -> Spec {
++        Spec { seed, profile: DIAGNOSTIC, small: true, office: Office::Is(Kind::Calm), line, at: Where::Beside, mornings: 1, question: None }
++    }
++
++    pub(super) fn office(self, office: Office) -> Spec {
++        Spec { office, ..self }
++    }
++
++    pub(super) fn at(self, at: Where) -> Spec {
++        Spec { at, ..self }
++    }
++
++    pub(super) fn mornings(self, mornings: u32) -> Spec {
++        Spec { mornings, ..self }
++    }
++
++    pub(super) fn profile(self, profile: &'static str, small: bool) -> Spec {
++        Spec { profile, small, ..self }
++    }
++
++    pub(super) fn ask(self, question: &'static str) -> Spec {
++        Spec { question: Some(question), ..self }
++    }
++
++    /// The arm's name in a row: the line, the office, the place.
++    pub(super) fn arm(&self) -> String {
++        let office = match self.office {
++            Office::AsBuilt => "office-as-built".to_string(),
++            Office::Off => "office-off".to_string(),
++            Office::Is(kind) => format!("office-{}", kind.name()),
++        };
++        let at = match self.at {
++            Where::Beside => "beside".to_string(),
++            Where::Away(tiles) => format!("away-{tiles}"),
++            Where::Elsewhere => "elsewhere".to_string(),
++        };
++        format!("{}/{office}/{at}", self.line.name())
++    }
++}
++
++/// What a held claim says of a stock of something: that there is none, or that there is some.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(super) enum Stock {
++    Lacks,
++    Has,
++}
++
++/// What a message says of a stock, read from its nodes: a `Have` of a thing, negated or counted zero, or not. None for any
++/// message that is not a `Have` of a thing (the same reading the leader's chain makes, `chain/shortage.rs`).
++pub(super) fn stock_of(m: &Message) -> Option<Stock> {
++    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
++    if *concept != lingua::english::Concept::Have.mcl() {
++        return None;
++    }
++    let node_of = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
++    let count = match node_of(Role::Theme)? {
++        Node::En(Ent::Desc { count, .. }) => *count,
++        Node::En(Ent::Kind(_)) => None,
++        _ => return None,
++    };
++    let zero = roles.iter().any(|(r, id)| *r == Role::Amount && matches!(m.nodes.get(usize::from(id.0)), Some(Node::Nu { n: 0, coins: false })));
++    Some(if attrs.negative || count == Some(0) || zero { Stock::Lacks } else { Stock::Has })
++}
++
++/// What the hearing did with the line for one listener: kept a claim, or refused it with the reason it gave.
++#[derive(Clone, Debug, PartialEq)]
++pub(super) enum KeptObs {
++    Stored { stock: Option<Stock>, evidence: Evidence, percent: u32, teller: Option<PersonId> },
++    Refused(&'static str),
++}
++
++fn kept_obs(kept: Kept) -> KeptObs {
++    match kept {
++        Kept::Stored(heard) => KeptObs::Stored {
++            stock: stock_of(heard.held.claim.message()),
++            evidence: heard.held.evidence,
++            percent: u32::from(heard.held.confidence.0) * 100 / 65_535,
++            teller: heard.held.teller,
++        },
++        Kept::Refused(reason) => KeptObs::Refused(reason),
++    }
++}
++
++/// What the reader made of the words as heard: how many readings, and the act of the first.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(super) struct Read {
++    pub readings: usize,
++    pub act: Option<Act>,
++}
++
++/// Everything seen of one person for one line.
++#[derive(Clone, Debug)]
++#[allow(dead_code)] // some fields are read only through `Debug` in the printed rows
++pub(super) struct Listener {
++    pub who: PersonId,
++    /// None when the line did not name them among those it was routed to (or no line was said).
++    pub delivery: Option<Delivery>,
++    pub read: Option<Read>,
++    /// None when the hearing took nothing in.
++    pub kept: Option<KeptObs>,
++    /// Before the line to the end of the answer window.
++    pub line_delta: Delta<Held>,
++    /// Before the line to just before the target morning.
++    pub day_delta: Delta<Held>,
++}
++
++/// What selected the day's Food report: nothing was reported, a measure of the town outranked the telling, or the telling.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
++pub(super) enum Cause {
++    #[default]
++    NoReport,
++    Measured,
++    Told,
++}
++
++/// A task of the leader as the books show it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++#[allow(dead_code)] // some fields are read only through `Debug` in the printed rows
++pub(super) struct TaskObs {
++    pub id: u32,
++    pub deed: String,
++    pub budget: u32,
++    pub made_on: u32,
++}
++
++/// The target morning, as the leader's chain logged it that day.
++#[derive(Clone, Debug, Default)]
++#[allow(dead_code)] // some fields are read only through `Debug` in the printed rows
++pub(super) struct Morning {
++    pub day: u32,
++    /// Whether a leader ran at all.
++    pub office: bool,
++    pub food_reports: Vec<u32>,
++    pub cause: Cause,
++    /// Food tasks made on that day (not earlier ones).
++    pub tasks: Vec<TaskObs>,
++    pub hungry_share: u32,
++}
++
++/// What happened after the target morning, up to the horizon.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++#[allow(dead_code)] // some fields are read only through `Debug` in the printed rows
++pub(super) struct Later {
++    /// (task, hand, day) of each `Done`.
++    pub done: Vec<(u32, u32, u32)>,
++    /// The quantity of each move between places since the line.
++    pub moved: Vec<u16>,
++    /// (hand, coins) of each wage paid since the line.
++    pub wages: Vec<(u32, u32)>,
++    /// (task, hand, wage) still owed at the end.
++    pub owed: Vec<(u32, u32, u32)>,
++    pub carried: u32,
++    pub last_day: u32,
++}
++
++/// A reply spoken in an answer window.
++#[derive(Clone, Debug, PartialEq)]
++#[allow(dead_code)] // some fields are read only through `Debug` in the printed rows
++pub(super) struct Reply {
++    pub who: PersonId,
++    pub act: Act,
++    pub certainty: Certainty,
++    pub has_content: bool,
++    pub heard_by: Vec<PersonId>,
++}
++
++/// What one person answered to the question put after the horizon.
++#[derive(Clone, Debug)]
++#[allow(dead_code)] // some fields are read only through `Debug` in the printed rows
++pub(super) struct Answer {
++    pub who: PersonId,
++    pub delivery: Option<Delivery>,
++    pub replies: Vec<Reply>,
++    /// What the asker's question did to the answerer's memory (a question supplies no assertion).
++    pub delta: Delta<Held>,
++}
++
++/// One arm, run.
++#[derive(Clone, Debug)]
++#[allow(dead_code)] // some fields are read only through `Debug` in the printed rows
++pub(super) struct Obs {
++    pub spec: Spec,
++    /// The game second of the line.
++    pub tick: u64,
++    pub line_id: u64,
++    pub clerk: PersonId,
++    pub recipient: PersonId,
++    pub visitor: PersonId,
++    /// The kind of leader that ran (`calm`), as the town has it at the morning; None when the office is off.
++    pub leader: Option<&'static str>,
++    pub organic: town::features::Organic,
++    pub speech: town::organic::SpeechMode,
++    pub memory: bool,
++    /// The speaker's tile distance from the clerk and whether they share a place.
++    pub distance: i32,
++    pub same_place: bool,
++    /// The hash of the whole town just before the line: equal in two arms that differ only after it.
++    pub hash_before: u64,
++    pub people: u32,
++    pub listeners: Vec<Listener>,
++    pub board_notes: usize,
++    pub morning: Morning,
++    pub later: Later,
++    /// The clerk's and one outsider's answers to the question, when one was put.
++    pub answers: Vec<Answer>,
++}
++
++impl Obs {
++    pub(super) fn of(&self, who: PersonId) -> &Listener {
++        self.listeners.iter().find(|l| l.who == who).expect("every resident is observed")
++    }
++
++    pub(super) fn clerk(&self) -> &Listener {
++        self.of(self.clerk)
++    }
++}
++
++/// The person who would hold the office in this town, by the chain's own rule (the same for either leader).
++fn clerk_of(town: &Town) -> PersonId {
++    town::chain::Chain::new(&town.soc, Kind::Calm.character()).expect("a town with a leader").lead.leader.who
++}
++
++/// Seconds from now to `hour:minute` of the game day `day` (counted from the world's first); an hour already past is not
++/// moved to another day, so a caller never lands a day late unseen.
++fn seconds_until(town: &Town, day: u64, hour: u64, minute: u64) -> u32 {
++    let at = day * 86_400 + hour * 3_600 + minute * 60;
++    u32::try_from(at.saturating_sub(town.sim.now().0)).expect("less than a few days ahead")
++}
++
++/// A person's stand as the town has it now, the visitor's `who`.
++fn stand_at(town: &Town, who: PersonId, visitor: PersonId) -> town::handle::Stand {
++    crate::dialogs::play::stand_of(town, who, visitor)
++}
++
++/// The resident farthest from `clerk`: in another place first, then by tiles, then the lower id.
++fn farthest_from(town: &Town, clerk: PersonId) -> PersonId {
++    let at = stand_at(town, clerk, PersonId(u32::MAX));
++    (0..town.sim.world().people.len() as u32)
++        .map(PersonId)
++        .filter(|&p| p != clerk)
++        .max_by_key(|&p| {
++            let s = stand_at(town, p, PersonId(u32::MAX));
++            (s.place != at.place, (s.tile.x - at.tile.x).abs().max((s.tile.y - at.tile.y).abs()), std::cmp::Reverse(p.0))
++        })
++        .expect("a town with two people")
++}
++
++fn held_of_all(town: &Town, people: u32) -> Vec<Vec<Held>> {
++    (0..people).map(|i| town.soc.minds.all_held(PersonId(i))).collect()
++}
++
++/// Whether the town itself shows a want of food that the leader reads before any telling: the hungry share of those who may
++/// report (not the leader, residents only) at 20 percent or more, or one of them idle for want of a food good. The same
++/// reading `Chain::reports` makes of `last_report`; kept here until the chain shows its selected cause (B01C).
++fn measured_food(town: &Town, leader: PersonId) -> (bool, u32) {
++    let Some(living) = town.life.living() else { return (false, 0) };
++    let report = &living.last_report;
++    let reportable = |who: PersonId| who != leader && living.is_resident(who);
++    let (mut people, mut hungry) = (0usize, 0usize);
++    for p in town.sim.world().people.iter().filter(|p| reportable(p.id)) {
++        people += 1;
++        hungry += usize::from(report.hungry.contains(&p.id));
++    }
++    let share = (hungry * 100 / people.max(1)) as u32;
++    let idle = report.idle_for_lack.iter().any(|&(who, kind)| reportable(who) && town::chain::measure_of(kind) == Measure::Food);
++    (share >= 20 || idle, share)
++}
++
++fn morning_of(town: &Town, log_from: usize) -> Morning {
++    let day = town.sim.now().day() as u32;
++    let Some(run) = town.leader.as_ref() else { return Morning { day, ..Morning::default() } };
++    let food_reports: Vec<u32> = run.chain.log.get(log_from..).unwrap_or(&[]).iter()
++        .filter_map(|(d, e)| match e {
++            Event::Reported(Measure::Food, v) if *d == day => Some(*v),
++            _ => None,
++        })
++        .collect();
++    let (measured, hungry_share) = measured_food(town, run.chain.lead.leader.who);
++    let cause = if food_reports.is_empty() {
++        Cause::NoReport
++    } else if measured {
++        Cause::Measured
++    } else {
++        Cause::Told
++    };
++    let tasks = run.chain.lead.leader.tasks().iter()
++        .filter(|t| t.cause.measure == Measure::Food && t.made_on == day)
++        .map(|t| TaskObs { id: t.id, deed: format!("{:?}", t.deed), budget: t.budget, made_on: t.made_on })
++        .collect();
++    Morning { day, office: true, food_reports, cause, tasks, hungry_share }
++}
++
++fn later_of(town: &Town, log_from: usize, ledger_from: usize) -> Later {
++    let mut later = Later { last_day: town.sim.now().day() as u32, ..Later::default() };
++    if let Some(run) = town.leader.as_ref() {
++        for (day, event) in run.chain.log.get(log_from..).unwrap_or(&[]) {
++            if let Event::Done { task, who } = event {
++                later.done.push((*task, who.0, *day));
++            }
++        }
++        later.owed = run.chain.treasury.owed.iter().map(|o| (o.0, o.1 .0, o.2)).collect();
++        later.carried = run.chain.carried;
++    }
++    if let Some(living) = town.life.living() {
++        for entry in living.ledger.entries().get(ledger_from..).unwrap_or(&[]) {
++            match entry {
++                Entry::Moved { qty, from: Owner::Place(_), to: Owner::Place(_), .. } => later.moved.push(*qty),
++                Entry::Pay { to: Account::Person(hand), coins, why, .. } if *why == WHY_WAGE => later.wages.push((hand.0, *coins)),
++                _ => {}
++            }
++        }
++    }
++    later
++}
++
++/// Lets the town run a second at a time for `seconds`, as the lab does, and returns what was spoken and who heard it.
++fn window(town: &mut Town, seconds: u32, tally: &mut Tally) -> Vec<Reply> {
++    let mut replies = Vec::new();
++    for _ in 0..seconds {
++        town.advance(1, tally).expect("advance");
++        let mut cx = Ctx { sim: &mut town.sim, soc: &mut town.soc, board: &mut town.board };
++        town.life.tick(&mut cx);
++        for (spoken, heard) in town.life.take_speech() {
++            replies.push(Reply {
++                who: spoken.utter.speaker,
++                act: spoken.plan.utt.act,
++                certainty: spoken.plan.certainty,
++                has_content: spoken.plan.utt.content.is_some(),
++                heard_by: heard.iter().filter(|d| d.reach != Reach::OutOfRange).map(|d| d.listener).collect(),
++            });
++        }
++    }
++    replies
++}
++
++/// Puts the visitor beside `who` and says `text` to them; returns the delivery to them and the replies in the next 30 seconds.
++fn put_to(town: &mut Town, who: PersonId, visitor: PersonId, text: &str, tally: &mut Tally) -> Answer {
++    let stand = stand_at(town, who, visitor);
++    let before = town.soc.minds.all_held(who);
++    town.life.set_visitors(vec![stand], 50);
++    let id = town.life.next_line_id();
++    let u = Utter { id, speaker: visitor, from: stand, text: text.to_string(), volume: Volume::Say, to: Some(who) };
++    let deliveries = {
++        let mut cx = Ctx { sim: &mut town.sim, soc: &mut town.soc, board: &mut town.board };
++        town.life.say(u, &mut cx)
++    };
++    let delivery = deliveries.into_iter().find(|d| d.listener == who);
++    let replies = window(town, 30, tally);
++    let delta = diff(&before, &town.soc.minds.all_held(who));
++    Answer { who, delivery, replies, delta }
++}
++
++/// Runs one arm. The town is built as `profile` builds it, the office set as the arm says, and the line said at 09:00 of the
++/// first day the town is at or before it.
++pub(super) fn run(spec: &Spec) -> Obs {
++    let mut town = crate::dialogs::build_town(spec.profile, spec.seed, spec.small, None).expect("the town");
++    match spec.office {
++        Office::AsBuilt => {}
++        Office::Off => town.leader = None,
++        Office::Is(kind) => town.enable_leader(kind, None),
++    }
++    let clerk = clerk_of(&town);
++    assert!(town.leader.as_ref().is_none_or(|run| run.chain.lead.leader.who == clerk), "the office is held by the prospective clerk");
++    let people = town.sim.world().people.len() as u32;
++    let visitor = PersonId(people);
++    let mut tally = Tally::default();
++    let first = town.sim.now().day();
++    let nine = if town.sim.now().0 <= first * 86_400 + 9 * 3_600 { first } else { first + 1 };
++    let to_nine = seconds_until(&town, nine, 9, 0);
++    town.advance(to_nine, &mut tally).expect("advance");
++
++    let clerk_at = stand_at(&town, clerk, visitor);
++    let (recipient, mut stand) = match spec.at {
++        Where::Elsewhere => {
++            let who = farthest_from(&town, clerk);
++            (who, stand_at(&town, who, visitor))
++        }
++        Where::Beside | Where::Away(_) => (clerk, clerk_at),
++    };
++    if let Where::Away(tiles) = spec.at {
++        stand.tile.x += tiles;
++    }
++    let distance = (stand.tile.x - clerk_at.tile.x).abs().max((stand.tile.y - clerk_at.tile.y).abs());
++    town.life.set_visitors(vec![stand], 50);
++    town.life.set_lab(true);
++
++    let before = held_of_all(&town, people);
++    let hash_before = town.hash();
++    let log_from = town.leader.as_ref().map_or(0, |run| run.chain.log.len());
++    let ledger_from = town.life.living().map_or(0, |l| l.ledger.entries().len());
++    let tick = town.sim.now().0;
++    // The line number is spent in every arm, so that the arms draw alike.
++    let line_id = town.life.next_line_id();
++    let mut deliveries = Vec::new();
++    if let Some(text) = spec.line.text() {
++        let u = Utter { id: line_id, speaker: visitor, from: stand, text: text.to_string(), volume: Volume::Say, to: Some(recipient) };
++        let mut cx = Ctx { sim: &mut town.sim, soc: &mut town.soc, board: &mut town.board };
++        deliveries = town.life.say(u, &mut cx);
++    }
++    let kept: Vec<Option<KeptObs>> = (0..people).map(|i| town.life.chat().kept_of(PersonId(i)).map(kept_obs)).collect();
++    let reads = town.life.take_lab();
++    window(&mut town, 30, &mut tally);
++    town.life.take_lab();
++    let after_line = held_of_all(&town, people);
++
++    // The eve of the target morning, then the morning itself.
++    let to_eve = seconds_until(&town, nine + 1, 5, 59);
++    town.advance(to_eve, &mut tally).expect("advance");
++    let eve = held_of_all(&town, people);
++    let to_morning = seconds_until(&town, nine + 1, 6, 5);
++    town.advance(to_morning, &mut tally).expect("advance");
++    let morning = morning_of(&town, log_from);
++    let board_notes = town.board.notes.len();
++    for k in 2..=u64::from(spec.mornings) {
++        let to_next = seconds_until(&town, nine + k, 6, 5);
++        town.advance(to_next, &mut tally).expect("advance");
++    }
++    let later = later_of(&town, log_from, ledger_from);
++
++    let listeners = (0..people)
++        .map(|i| {
++            let who = PersonId(i);
++            let k = i as usize;
++            Listener {
++                who,
++                delivery: deliveries.iter().find(|d| d.listener == who).cloned(),
++                read: reads.iter().find(|r| r.listener == who && r.line == line_id).map(|r| Read { readings: r.analysis.readings.len(), act: r.analysis.readings.first().map(|x| x.utt.act) }),
++                kept: kept[k].clone(),
++                line_delta: diff(&before[k], &after_line[k]),
++                day_delta: diff(&before[k], &eve[k]),
++            }
++        })
++        .collect();
++
++    let mut obs = Obs {
++        spec: spec.clone(), tick, line_id, clerk, recipient, visitor,
++        leader: town.leader.as_ref().map(|run| run.kind.name()),
++        organic: town.life.organic(), speech: town.life.speech_mode(), memory: town.soc.minds.lore_on(),
++        distance, same_place: stand.place == clerk_at.place, hash_before, people, listeners, board_notes, morning, later, answers: Vec::new(),
++    };
++    if let Some(question) = spec.question {
++        // The outsider took no part: the first resident, not the clerk, who by the morning holds nothing the visitor told and no
++        // claim of a shortage from anyone.
++        let took_part = |l: &Listener| [&l.line_delta, &l.day_delta].iter().any(|d| d.arrived().any(|h| h.teller == Some(visitor) || stock_of(h.claim.message()) == Some(Stock::Lacks)));
++        let outsider = (0..people).map(PersonId).find(|&p| p != clerk && !took_part(obs.of(p)));
++        town.life.set_lab(false);
++        for who in [Some(clerk), outsider].into_iter().flatten() {
++            let answer = put_to(&mut town, who, visitor, question, &mut tally);
++            obs.answers.push(answer);
++        }
++    }
++    obs
++}

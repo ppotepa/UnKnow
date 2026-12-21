@@ -1,0 +1,6 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /why
+error: nothing said yet

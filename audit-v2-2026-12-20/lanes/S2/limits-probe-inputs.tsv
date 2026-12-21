@@ -1,0 +1,20 @@
+limit	n	text	note
+MAX_WORDS=24	23	I see the bread and the flour I see the bread and the flour I see the bread and the flour I see.	words 23
+MAX_WORDS=24	24	I see the bread and the flour I see the bread and the flour I see the bread and the flour I see the.	words 24
+MAX_WORDS=24	25	I see the bread and the flour I see the bread and the flour I see the bread and the flour I see the bread.	words 25
+MAX_WORDS=24	30	I see the bread and the flour I see the bread and the flour I see the bread and the flour I see the bread and the flour I see.	words 30
+MAX_MOVES=8	7	I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread.	clauses 7
+MAX_MOVES=8	8	I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread.	clauses 8
+MAX_MOVES=8	9	I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread, and I see the bread.	clauses 9
+MAX_TURNS=16	15	Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi.	sentences 15
+MAX_TURNS=16	16	Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi.	sentences 16
+MAX_TURNS=16	17	Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi. Hi.	sentences 17
+MAX_LEADS=2	2	No, but I see the bread. No, but I see the bread.	leads 2
+MAX_LEADS=2	3	No, but I see the bread. No, but I see the bread. No, but I see the bread.	leads 3
+KEEP=12	0	Ada came in.  She sold bread.	filler 0
+KEEP=12	11	Ada came in. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. She sold bread.	filler 11
+KEEP=12	12	Ada came in. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. She sold bread.	filler 12
+KEEP=12	13	Ada came in. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. Tom has flour. She sold bread.	filler 13
+MAX_VARIANTS=4	3	I fought with the saw with the saw with the saw.	pp 3
+MAX_VARIANTS=4	4	I fought with the saw with the saw with the saw with the saw.	pp 4
+MAX_VARIANTS=4	5	I fought with the saw with the saw with the saw with the saw with the saw.	pp 5

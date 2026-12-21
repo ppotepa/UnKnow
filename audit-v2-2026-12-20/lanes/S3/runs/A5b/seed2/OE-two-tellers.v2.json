@@ -1,0 +1,69 @@
+{
+ "label": "OE-two-tellers",
+ "control_identical": true,
+ "n_common_blocks": 13,
+ "n_diff_blocks": 2,
+ "cmds_only_a": [],
+ "cmds_only_b": [
+  "/knows \"The keeper usually sells bread.\" from farmer"
+ ],
+ "only_b_output": {
+  "/knows \"The keeper usually sells bread.\" from farmer": "  (info) kept: refused: name"
+ },
+ "only_a_output": {},
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 9,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Hera: Never mind.",
+   "Falin: The inn, you said?",
+   "Tolin: Sleep, you said?",
+   "Hera: Greetings."
+  ],
+  "lines_b": [
+   "Hera: Never ...",
+   "Hera: Never ...",
+   "Cara: Good, you said?",
+   "Hera: Rusk, ... said?"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 9,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Hera: Never mind.",
+    "Falin: The inn, you said?",
+    "Tolin: Sleep, you said?",
+    "Hera: Greetings."
+   ],
+   "lines_b": [
+    "Hera: Never ...",
+    "Hera: Never ...",
+    "Cara: Good, you said?",
+    "Hera: Rusk, ... said?"
+   ]
+  },
+  {
+   "i": 11,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Hera: Well?",
+    "Hera: Never ...",
+    "Hera: Well?",
+    "Hera: Never mind.",
+    "Hera: Welcome back, Cara Jorl.",
+    "Cara: Nice to see you again, Yod Drayham."
+   ],
+   "lines_b": [
+    "Cara: Good to see you again, Hera Rusk.",
+    "Yod: Hey."
+   ]
+  }
+ ]
+}

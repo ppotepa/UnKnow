@@ -1,0 +1,55 @@
+diff -ruN -x target F:/ukaudit/pristine/crates/town/src/ledger.rs F:/ukaudit/S1/crates/town/src/ledger.rs
+--- F:/ukaudit/pristine/crates/town/src/ledger.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S1/crates/town/src/ledger.rs	2026-12-20 11:18:24.520363900 +0100
+@@ -37,6 +37,8 @@
+     Bake,
+     /// 1 Grain + 1 Wood + 30 min -> 2 Stew.
+     Stew,
++    /// ext5 measurement only: 1 Flour + 1 Wood + 45 min -> 3 Loaf, as Bake, without the oven.
++    Rolls,
+ }
+ 
+ /// The fixed numbers of a recipe.
+@@ -51,7 +53,7 @@
+ }
+ 
+ impl Recipe {
+-    pub const ALL: [Recipe; 4] = [Recipe::Saw, Recipe::Mill, Recipe::Bake, Recipe::Stew];
++    pub const ALL: [Recipe; 5] = [Recipe::Saw, Recipe::Mill, Recipe::Bake, Recipe::Stew, Recipe::Rolls];
+ 
+     pub fn info(self) -> RecipeInfo {
+         match self {
+@@ -83,6 +85,13 @@
+                 minutes: 30,
+                 wear: 0,
+             },
++            Recipe::Rolls => RecipeInfo {
++                inputs: &[(Kind::Flour, 1), (Kind::Wood, 1)],
++                tool: None,
++                outputs: &[(Kind::Loaf, 3)],
++                minutes: 45,
++                wear: 0,
++            },
+         }
+     }
+ 
+@@ -1087,6 +1096,19 @@
+     }
+ 
+     #[test]
++    fn a_rolls_recipe_executes() {
++        let world = town();
++        let mut things = Things::new();
++        let mut l = Ledger::new();
++        l.open(Account::Person(P1), 10);
++        l.import(&mut things, Kind::Grain, 2, At::Held(P1), Owner::Person(P1)).unwrap();
++        l.make(&world, &mut things, Recipe::Mill, P1, ROOM, false).unwrap();
++        l.import(&mut things, Kind::Wood, 1, At::Held(P1), Owner::Person(P1)).unwrap();
++        let rolls = l.make(&world, &mut things, Recipe::Rolls, P1, ROOM, false).unwrap();
++        assert_eq!(things.get(rolls[0]).map(|t| t.qty), Some(3));
++    }
++
++    #[test]
+     fn round_trip_and_digest() {
+         let world = town();
+         let mut things = Things::new();

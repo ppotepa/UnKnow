@@ -1,0 +1,56 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I come so that I can eat bread.
+  (info) I: PRON
+  (info) come: V V
+  (info) so: ADV
+  (info) that: PRON DET
+  (info) I: PRON
+  (info) can: MOD
+  (info) eat: V
+  (info) bread: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> I come so that I can eat bread.
+Wina: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I come so that I can eat bread.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En speaker | n3 En unknown | n4 Ev Eat agent:n5 theme:n6 | n5 En speaker | n6 En D Bread
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (17, 20), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En speaker | n3 En unknown | n4 Ev Eat agent:n5 theme:n6 | n5 En speaker | n6 En D Bread
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En speaker | n3 En unknown | n4 Ev Eat agent:n5 theme:n6 | n5 En speaker | n6 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: condition
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 706bcaaf22015363
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op SoThat n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En speaker | n3 En unknown | n4 Ev Eat agent:n5 theme:n6 | n5 En speaker | n6 En D Bread
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

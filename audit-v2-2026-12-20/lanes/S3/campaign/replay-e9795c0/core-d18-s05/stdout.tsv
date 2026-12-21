@@ -1,0 +1,618 @@
+hello	1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Pavin Wold id 23 trade keeper age 38
+info	temperament: openness 11 discipline 65 sociability 38 warmth 25 neuroticism 46 (percent)
+info	character: curiosity 49, patience 59, risk 52, honesty 51, empathy 64, ambition 90, loyalty 29, suspicion 50, independence 46, gossip 77, need for control 28
+info	mood: anxiety 33 irritability 20 suspicion 30 (percent)
+info	home: Wold house (Home); work: Neskley Goods (Store)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: nothing; coins 38
+info	relations: 14 people known: Jona Ruskham (farmer) familiarity 91 liking 58 trust 46; Bevin Ruskham (farmer) familiarity 25 liking 6 trust 23; Mamon Garr (farmer) familiarity 26 liking -9 trust -4; Elna Garrer (farmer) familiarity 18 liking 7 trust 14; Orra Marl (host) familiarity 36 liking 18 trust 30; Tora Jorl (farmer) familiarity 81 liking 28 trust 6; Ild Keller (farmer) familiarity 36 liking -43 trust -26; Kad Keller (clerk) familiarity 100 liking 60 trust 62
+info	beliefs: 165 held, first 8: Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(23)), thing: None, place: At(PlaceId(26)), time: Day(36), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(25)), patient: Person(PersonId(23)), thing: None, place: At(PlaceId(20)), time: Day(46), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(4)), patient: Person(PersonId(8)), thing: Item(8), place: At(PlaceId(23)), time: Day(20), mode: Fact } at 79%; Frame { verb: Rescue, agent: Person(PersonId(23)), patient: Person(PersonId(21)), thing: None, place: At(PlaceId(3)), time: Day(33), mode: Fact } at 100%; Frame { verb: BreakPromise, agent: Person(PersonId(3)), patient: Person(PersonId(24)), thing: None, place: At(PlaceId(26)), time: Day(31), mode: Fact } at 79%; Frame { verb: Owe, agent: Person(PersonId(21)), patient: Person(PersonId(23)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 62%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Plow (Tavern), Neskley Goods (Store), Shrine of Oruur (Shrine), Brant Forge (Workshop), Fennham Joinery (Workshop), Tarn house (Home), Marler house (Home), Ruskham house (Home), Garr house (Home), Garrer house (Home), Marl house (Home), Woldley house (Home), Jorl house (Home), Garrham house (Home), Keller house (Home), Fenn house (Home), Vennham house (Home), Wold house (Home), Brantley house (Home), Rusk house (Home), Nesk house (Home), Cordley Farm (Farm), Venn Farm (Farm), Wolder Farm (Farm), Lornley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	406de82be22b1d15
+why	town_hash	78f681a61103b422
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Pavin	Hello.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+why	read	Greet, confidence 80
+why	heard_text	Good morning.
+why	reader	turn
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph greet, anchor None, attention 34, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	greet
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Hello.
+why	input_fingerprint	0761ae63d670d5d0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	greet
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Hello.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+info	Good: ADJ
+info	morning: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: greeting Courtesy(Greet) opening=0..2
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+say	Pavin	The what?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	37
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Where is the
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap Some(Trouble { kind: Open { slot: Noun, said: ["Where", "is", "the"], verb: None, need: None }, certain: true }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: The what?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	The what?
+why	input_fingerprint	5727d8191521acca
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	The what?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	37
+status	focus	-
+done
+info	Where: WH NAME
+info	is: COP
+info	the: DET
+info	construction: none
+info	verdict: broken: The what?
+info	message: none
+info	open slots: ADJ N NUM SITESTART locate-place.destination=Destination
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	37
+status	focus	-
+done
+say	Pavin	I am a shopkeeper.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	36
+status	focus	Keeper
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Profession?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph ask-profession, anchor Words, attention 36, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	ask-profession
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	worded_text	I am a shopkeeper.
+why	input_fingerprint	b012d705b9e65df1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Keeper
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-profession
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a shopkeeper.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	36
+status	focus	Keeper
+done
+info	Profession: NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-profession Alias(Detail(Profession)) topic=0..1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	36
+status	focus	Keeper
+done
+say	Pavin	My name is Pavin Wold.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Pavin Wold)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What is your name?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph personal-detail, anchor None, attention 30, gap None, prior question Some(15961561929953128106), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	personal-detail
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Pavin Wold
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Pavin Wold
+why	worded_text	My name is Pavin Wold.
+why	input_fingerprint	dea422321edb7337
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Pavin Wold
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	30
+why	focus	Man(Pavin Wold)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	personal-detail
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	My name is Pavin Wold.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Pavin Wold)
+done
+info	What: WH NAME
+info	is: COP
+info	your: POSS
+info	name: N V
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee
+info	turn: personal-detail Detail(Name) detail=3..4
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Pavin Wold)
+done
+say	Pavin	I am 38 years old.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	27
+status	focus	Year
+done
+why	read	AskWh(HowMany), confidence 90
+why	heard_text	How old are you?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question Some(5655528671953304724), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x38
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x38
+why	worded_text	I am 38 years old.
+why	input_fingerprint	7c7fb7c457b9ac9b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x38
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	27
+why	focus	Year
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I am 38 years old.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	27
+status	focus	Year
+done
+info	How: WH NAME
+info	old: ADJ
+info	are: COP
+info	you: PRON
+info	?: END
+info	construction: how-old
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	27
+status	focus	Year
+done
+say	Pavin	Bye.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Bye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 24, gap None, prior question Some(16271511306875891832), base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Bye.
+why	input_fingerprint	ac3a75bc9072e1c1
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Bye.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Bye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Pavin	You again.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+why	read	Greet, confidence 92
+why	heard_text	Hello again.
+why	reader	legacy
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 34, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You again.
+why	input_fingerprint	b289ddc4a027110f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Hello.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+info	Hello: NAME
+info	again: ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+say	Pavin	I work at Neskley Goods.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Neskley Goods)
+done
+why	read	AskWh(Where), confidence 90
+why	heard_text	Where do you work?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	families	caring=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Neskley Goods
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Neskley Goods
+why	worded_text	I work at Neskley Goods.
+why	input_fingerprint	29d6ff708aa7446f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	90:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Neskley Goods
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Place(Neskley Goods)
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I work at Neskley Goods.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Neskley Goods)
+done
+info	Where: WH NAME
+info	do: DO V
+info	you: PRON
+info	work: N N V
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En asked
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Neskley Goods)
+done
+why	tick	5220012
+why	world_hash	406de82be22b1d15
+why	town_hash	97865ff08d356935
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Neskley Goods)
+done

@@ -1,0 +1,2010 @@
+[
+ {
+  "base": "x04a",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG1",
+  "label": "flip neg on Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 neg | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG6",
+  "label": "tense on Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 t:past | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x04a",
+  "id": "MG5",
+  "label": "drop role agent of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG5",
+  "label": "drop role theme of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 | n3 En D Flour",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG3",
+  "label": "swap agent/theme of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n1 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG8",
+  "label": "concept Buy->Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Sell agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG12",
+  "label": "operator Wants->Knows",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Knows n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG4",
+  "label": "addressee->speaker at n1",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG15",
+  "label": "entity Flour->Bread",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Bread",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG7",
+  "label": "act AskIf->Assert",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG7",
+  "label": "act AskIf->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG7",
+  "label": "act AskIf->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:Rumour | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x04a",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En addressee | n1 Ev Buy agent:n1 theme:n3 | n2 En D Flour",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04a",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n1 En addressee | n0 Op Wants n1 n2 | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": false,
+  "spec_constrains": false
+ },
+ {
+  "base": "x04a",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04a",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy theme:n3 agent:n1 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04a",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n3 En D Flour | n2 Ev Buy agent:n1 theme:n3 | n1 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04a",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04a",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Flour | n4 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04b",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG1",
+  "label": "flip neg on Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 neg | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG6",
+  "label": "tense on Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 t:past | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x04b",
+  "id": "MG5",
+  "label": "drop role agent of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG5",
+  "label": "drop role theme of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 | n3 En D Thing",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG3",
+  "label": "swap agent/theme of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n1 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG8",
+  "label": "concept Buy->Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Sell agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG12",
+  "label": "operator Wants->Knows",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Knows n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG4",
+  "label": "addressee->speaker at n1",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG15",
+  "label": "entity Thing->Bread",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Bread",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG7",
+  "label": "act AskIf->Assert",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG7",
+  "label": "act AskIf->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG7",
+  "label": "act AskIf->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:Rumour | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x04b",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En addressee | n1 Ev Buy agent:n1 theme:n3 | n2 En D Thing",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x04b",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n1 En addressee | n0 Op Wants n1 n2 | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": false,
+  "spec_constrains": false
+ },
+ {
+  "base": "x04b",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04b",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy theme:n3 agent:n1 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04b",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n3 En D Thing | n2 Ev Buy agent:n1 theme:n3 | n1 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04b",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x04b",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n1 theme:n3 | n3 En D Thing | n4 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10a",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG1",
+  "label": "flip neg on Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG6",
+  "label": "tense on Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10a",
+  "id": "MG5",
+  "label": "drop role agent of Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG5",
+  "label": "drop role theme of Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 | n1 En addressee | n2 En D Thing",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG3",
+  "label": "swap agent/theme of Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n2 theme:n1 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG8",
+  "label": "concept Sell->Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG4",
+  "label": "addressee->speaker at n1",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG15",
+  "label": "entity Thing->Bread",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10a",
+  "id": "MG7",
+  "label": "act AskIf->Assert",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG7",
+  "label": "act AskIf->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG7",
+  "label": "act AskIf->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:Rumour | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10a",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En addressee | n1 En D Thing",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10a",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n1 En addressee | n0 Ev Sell agent:n1 theme:n2 | n2 En D Thing",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10a",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10a",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell theme:n2 agent:n1 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10a",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n2 En D Thing | n1 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10a",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10a",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing | n3 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10b",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10b",
+  "id": "MG1",
+  "label": "flip neg on Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG6",
+  "label": "tense on Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG5",
+  "label": "drop role agent of Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG5",
+  "label": "drop role theme of Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 | n1 En addressee | n2 En D Flour",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG3",
+  "label": "swap agent/theme of Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n2 theme:n1 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG8",
+  "label": "concept Sell->Buy",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG4",
+  "label": "addressee->speaker at n1",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG15",
+  "label": "entity Flour->Bread",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10b",
+  "id": "MG7",
+  "label": "act Assert->AskIf",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG7",
+  "label": "act Assert->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG7",
+  "label": "act Assert->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:Rumour | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En addressee | n1 En D Flour",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10b",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n1 En addressee | n0 Ev Sell agent:n1 theme:n2 | n2 En D Flour",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10b",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10b",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell theme:n2 agent:n1 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10b",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n2 En D Flour | n1 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10b",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10b",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour | n3 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10c",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10c",
+  "id": "MG1",
+  "label": "flip neg on Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 neg | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG6",
+  "label": "tense on Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG5",
+  "label": "drop role agent of Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG5",
+  "label": "drop role theme of Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG3",
+  "label": "swap agent/theme of Sell",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n2 theme:n1 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG8",
+  "label": "concept Sell->Buy",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG4",
+  "label": "addressee->speaker at n1",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En speaker | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG15",
+  "label": "entity Bag->Loaf",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Loaf x5",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10c",
+  "id": "MG9",
+  "label": "count x5->x4",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x4",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10c",
+  "id": "MG7",
+  "label": "act Assert->AskIf",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG7",
+  "label": "act Assert->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG7",
+  "label": "act Assert->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:Rumour | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En addressee | n1 En D Bag x5",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "w10c",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n1 En addressee | n0 Ev Sell agent:n1 theme:n2 | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "w10c",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10c",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell theme:n2 agent:n1 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10c",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n2 En D Bag x5 | n1 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10c",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "w10c",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bag x5 | n3 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x12",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x12",
+  "id": "MG1",
+  "label": "flip neg on Near",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 neg | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG6",
+  "label": "tense on Near",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 t:past | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x12",
+  "id": "MG5",
+  "label": "drop role theme of Near",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG5",
+  "label": "drop role place of Near",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG3",
+  "label": "swap theme/place of Near",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n2 place:n1 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG8",
+  "label": "concept Near->Find",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find theme:n1 place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG15",
+  "label": "entity Shop->Inn",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Inn | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG15",
+  "label": "entity Inn->Shop",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Shop",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG7",
+  "label": "act AskWh->Assert",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG7",
+  "label": "act AskWh->AskIf",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG7",
+  "label": "act AskWh->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:Rumour | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x12",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En D Shop | n1 En D Inn",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x12",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n1 En D Shop | n0 Ev Near theme:n1 place:n2 | n2 En D Inn",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x12",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x12",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near place:n2 theme:n1 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x12",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n2 En D Inn | n1 En D Shop",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x12",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Inn",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x12",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Near theme:n1 place:n2 | n1 En D Shop | n2 En D Inn | n3 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x13",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x13",
+  "id": "MG1",
+  "label": "flip neg on Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG6",
+  "label": "tense on Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x13",
+  "id": "MG5",
+  "label": "drop role agent of Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG5",
+  "label": "drop role topic of Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG3",
+  "label": "swap agent/topic of Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n2 topic:n1 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG8",
+  "label": "concept Say->Ask",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG1",
+  "label": "flip neg on Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG6",
+  "label": "tense on Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 t:past | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x13",
+  "id": "MG5",
+  "label": "drop role agent of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG5",
+  "label": "drop role theme of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG5",
+  "label": "drop role source of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG3",
+  "label": "swap agent/theme of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n4 theme:n3 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG3",
+  "label": "swap agent/source of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n5 theme:n4 source:n3 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG3",
+  "label": "swap theme/source of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n5 source:n4 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG8",
+  "label": "concept Steal->Take",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Take agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG4",
+  "label": "speaker->addressee at n1",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En addressee | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG7",
+  "label": "act Assert->AskIf",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG7",
+  "label": "act Assert->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG7",
+  "label": "act Assert->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:Rumour | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x13",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En speaker | n1 Ev Steal agent:n3 theme:n4 source:n5 | n2 En unknown | n3 En unknown | n4 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x13",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n1 En speaker | n0 Ev Say agent:n1 topic:n2 neg | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": false,
+  "spec_constrains": false
+ },
+ {
+  "base": "x13",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x13",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say topic:n2 agent:n1 neg | n1 En speaker | n2 Ev Steal source:n5 theme:n4 agent:n3 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x13",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n5 En unknown | n4 En unknown | n3 En unknown | n2 Ev Steal agent:n3 theme:n4 source:n5 | n1 En speaker",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x13",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x13",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown | n6 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x14",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x14",
+  "id": "MG1",
+  "label": "flip neg on Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 neg | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG6",
+  "label": "tense on Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 t:past | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x14",
+  "id": "MG5",
+  "label": "drop role agent of Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG5",
+  "label": "drop role topic of Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG3",
+  "label": "swap agent/topic of Say",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n2 topic:n1 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG8",
+  "label": "concept Say->Ask",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG1",
+  "label": "flip neg on Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG6",
+  "label": "tense on Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 t:past neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x14",
+  "id": "MG5",
+  "label": "drop role agent of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG5",
+  "label": "drop role theme of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG5",
+  "label": "drop role source of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG3",
+  "label": "swap agent/theme of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n4 theme:n3 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG3",
+  "label": "swap agent/source of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n5 theme:n4 source:n3 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG3",
+  "label": "swap theme/source of Steal",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n5 source:n4 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG8",
+  "label": "concept Steal->Take",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Take agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG4",
+  "label": "speaker->addressee at n1",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG7",
+  "label": "act Assert->AskIf",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG7",
+  "label": "act Assert->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG7",
+  "label": "act Assert->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:Rumour | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x14",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En speaker | n1 Ev Steal agent:n3 theme:n4 source:n5 neg | n2 En unknown | n3 En unknown | n4 En unknown",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x14",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n1 En speaker | n0 Ev Say agent:n1 topic:n2 | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": false,
+  "spec_constrains": false
+ },
+ {
+  "base": "x14",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x14",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say topic:n2 agent:n1 | n1 En speaker | n2 Ev Steal source:n5 theme:n4 agent:n3 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x14",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n5 En unknown | n4 En unknown | n3 En unknown | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n1 En speaker",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x14",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x14",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En unknown | n4 En unknown | n5 En unknown | n6 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x15",
+  "id": "BASE",
+  "label": "baseline",
+  "reader_valid": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x15",
+  "id": "MG1",
+  "label": "flip neg on Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 neg | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG6",
+  "label": "tense on Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 t:past | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x15",
+  "id": "MG5",
+  "label": "drop role agent of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG5",
+  "label": "drop role theme of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG3",
+  "label": "swap agent/theme of Buy",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n4 theme:n3 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG8",
+  "label": "concept Buy->Sell",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Sell agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG1",
+  "label": "flip neg on Give",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 neg | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG6",
+  "label": "tense on Give",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 t:past | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x15",
+  "id": "MG5",
+  "label": "drop role agent of Give",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG5",
+  "label": "drop role theme of Give",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG3",
+  "label": "swap agent/theme of Give",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n4 theme:n5 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG8",
+  "label": "concept Give->Take",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Take agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG12",
+  "label": "operator If.open->And",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG4",
+  "label": "speaker->addressee at n3",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En addressee | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG15",
+  "label": "entity Bread->Grain",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Grain | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x15",
+  "id": "MG4",
+  "label": "addressee->speaker at n5",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En speaker",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG7",
+  "label": "act AskIf->Assert",
+  "text": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG7",
+  "label": "act AskIf->AskWh",
+  "text": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG7",
+  "label": "act AskIf->Promise",
+  "text": "mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG10",
+  "label": "source None->Rumour",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:Rumour | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": true,
+  "spec_constrains": false
+ },
+ {
+  "base": "x15",
+  "id": "MG11",
+  "label": "break shared referent",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n6 | n3 En speaker | n4 En D Bread | n5 En addressee | n6 En D Bread",
+  "reader_valid": true,
+  "canon_changed": true,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG13",
+  "label": "delete root node (renumbered)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n3 theme:n4 | n1 Ev Give agent:n5 theme:n4 | n2 En speaker | n3 En D Bread | n4 En addressee",
+  "reader_valid": false,
+  "canon_changed": null,
+  "oracle_accepts": false,
+  "spec_constrains": true
+ },
+ {
+  "base": "x15",
+  "id": "MG14",
+  "label": "n0 and n1 swapped as written (numbers kept; first record is now n1)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n1 Ev Buy agent:n3 theme:n4 | n0 Op If.open n1 n2 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_changed": false,
+  "oracle_accepts": false,
+  "spec_constrains": false
+ },
+ {
+  "base": "x15",
+  "id": "MP1",
+  "label": "renumber nodes 1..N consistently (root stays n0), written in new order",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x15",
+  "id": "MP2",
+  "label": "reverse the order of roles of every event",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy theme:n4 agent:n3 | n2 Ev Give theme:n4 agent:n5 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x15",
+  "id": "MP3",
+  "label": "write nodes n1.. in reverse order after n0",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n5 En addressee | n4 En D Bread | n3 En speaker | n2 Ev Give agent:n5 theme:n4 | n1 Ev Buy agent:n3 theme:n4",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x15",
+  "id": "MP4",
+  "label": "reverse And/Or arguments",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee",
+  "reader_valid": true,
+  "canon_same": true,
+  "oracle_accepts": true
+ },
+ {
+  "base": "x15",
+  "id": "MP5",
+  "label": "extra unreferenced entity node (engine: invalid, unreachable)",
+  "text": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op If.open n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Give agent:n5 theme:n4 | n3 En speaker | n4 En D Bread | n5 En addressee | n6 En unknown",
+  "reader_valid": false,
+  "canon_same": null,
+  "oracle_accepts": true
+ }
+]

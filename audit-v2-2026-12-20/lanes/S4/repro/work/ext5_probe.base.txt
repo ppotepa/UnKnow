@@ -1,0 +1,73 @@
+> /seed 1
+> /to Wina What do I need to bake rolls?
+Wina: You need flour and you need wood.
+> /why
+  read: AskWh(What), confidence 74
+  heard_text: What do I need to bake rolls?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (18, 22), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: bake rolls
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood
+  worded_text: You need flour and you need wood.
+  input_fingerprint: 1eaf994e4101180e
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: You need flour and you need wood.
+> /to Wina What do I need to mill grain?
+Wina: You need grain.
+> /why
+  read: Exclaim, confidence 0
+  heard_text: What do I need to mill grain?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  worded_text: You need grain.
+  input_fingerprint: b37acc47e4497fad
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Grain
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: Grain
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.text: You need grain.
+> /digest
+  tick: 5220006
+  world_hash: c4ec30862ba436f0
+  town_hash: ed2d385f9e0c74d5

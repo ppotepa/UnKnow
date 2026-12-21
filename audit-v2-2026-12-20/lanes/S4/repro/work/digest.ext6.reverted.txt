@@ -1,0 +1,4 @@
+> /digest
+  tick: 5220000
+  world_hash: c4ec30862ba436f0
+  town_hash: abfae08a6b5b6ee0

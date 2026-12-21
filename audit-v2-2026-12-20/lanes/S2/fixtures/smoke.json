@@ -1,0 +1,11 @@
+{
+  "schema": "s2-cases/1", "lane": "S2",
+  "note": "dev-smoke only: three non-decisive lines to test the driver; not in the criteria, not a measurement",
+  "defaults": {"seed": 1, "time": "10:00", "role": "keeper", "profile": "full", "pre": []},
+  "cases": [
+    {"id": "SMK-hi", "kit": "", "steps": ["Hi."]},
+    {"id": "SMK-name", "kit": "", "steps": ["What is your name?"]},
+    {"id": "SMK-morning", "kit": "", "steps": ["Good morning."]}
+  ],
+  "wina": [], "wina_steps": []
+}

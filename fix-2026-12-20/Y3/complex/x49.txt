@@ -1,0 +1,59 @@
+> /cast smith
+> Hello, who are you and do you work at the forge?
+Alta: Good morning. I am a smith. My name is Alta Garr. Yes, I work at Jorl Forge.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Hello, who are you and do you work at the forge?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  choice: coordinated-questions, earlier mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked, final construction, Work(At(Forge), None), graph work-at, anchor None, attention 46, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  choice_schema: 1
+  turn_graph: work-at
+  composition: coordinated-questions
+  child_spans: 7..18,23..47
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  families: owing=declined
+  earlier: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Forge
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Forge
+  worded_text: Good morning. I am a smith. My name is Alta Garr. Yes, I work at Jorl Forge.
+  input_fingerprint: 1c25412c76538494
+  deeds: none
+  open_question: none
+  delivered_parts: 62:3 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown | 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith | 62:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Alta Garr
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: Man(Alta Garr)
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: work-at
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  stage.intention: none
+  stage.dialogue: Work(At(Forge), None)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: I am a smith. My name is Alta Garr. Yes, I work at Jorl Forge.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked || mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  limit: unsupported
+> /parse Hello, who are you and do you work at the forge?
+  (info) Hello: NAME
+  (info) who: WH
+  (info) are: COP
+  (info) you: PRON
+  (info) and: 
+  (info) do: DO V
+  (info) you: PRON
+  (info) work: N N V
+  (info) at: PREP
+  (info) the: DET
+  (info) forge: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: coordinated-questions 7..18 "who are you" / 23..47 "do you work at the forge"

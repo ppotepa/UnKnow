@@ -1,0 +1,42 @@
+{
+ "label": "OD-false-message",
+ "control_identical": true,
+ "n_common_blocks": 11,
+ "n_diff_blocks": 1,
+ "cmds_only_a": [],
+ "cmds_only_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "only_b_output": {
+  "There is no bread in the town. Tell the leader.": "Rivin: What is a leader?"
+ },
+ "only_a_output": {},
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 5,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Vamon: Well?",
+   "Belin: I don't have wood."
+  ],
+  "lines_b": [
+   "Belin: I don't have timber."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Vamon: Well?",
+    "Belin: I don't have wood."
+   ],
+   "lines_b": [
+    "Belin: I don't have timber."
+   ]
+  }
+ ]
+}

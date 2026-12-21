@@ -1,0 +1,155 @@
+diff --git a/crates/world/src/roster.rs b/crates/world/src/roster.rs
+index 2c79d08e..143e37e8 100644
+--- a/crates/world/src/roster.rs
++++ b/crates/world/src/roster.rs
+@@ -2,7 +2,8 @@
+ //! lines of `world/packs/core/game.txt`, read through the tables that `worldgraph` generates.
+ use crate::PlaceKind;
+ 
+-/// The name that a `workplace` line gives to a place kind; `None` for a kind that has no line.
++/// The name that a `workplace` line gives to a place kind. Home and Well have names but no workplace line is
++/// allowed for them (`worldgraph::tables::NON_WORK_PLACES`, which the data validator also reads).
+ fn kind_name(kind: PlaceKind) -> Option<&'static str> {
+     match kind {
+         PlaceKind::Square => Some("Square"),
+@@ -11,7 +12,8 @@ fn kind_name(kind: PlaceKind) -> Option<&'static str> {
+         PlaceKind::Shrine => Some("Shrine"),
+         PlaceKind::Workshop => Some("Workshop"),
+         PlaceKind::Farm => Some("Farm"),
+-        PlaceKind::Home | PlaceKind::Well => None,
++        PlaceKind::Home => Some("Home"),
++        PlaceKind::Well => Some("Well"),
+     }
+ }
+ 
+@@ -20,6 +22,9 @@ fn kind_name(kind: PlaceKind) -> Option<&'static str> {
+ /// no workplace.
+ pub fn workplace(kind: PlaceKind, nth: usize) -> Option<(&'static str, &'static str)> {
+     let name = kind_name(kind)?;
++    if worldgraph::tables::NON_WORK_PLACES.contains(&name) {
++        return None;
++    }
+     let &(_, pairs) = worldgraph::WORKPLACES.iter().find(|entry| entry.0 == name)?;
+     if pairs.is_empty() {
+         return None;
+@@ -54,6 +59,18 @@ mod tests {
+         assert_eq!(workplace(PlaceKind::Well, 0), None);
+     }
+ 
++    #[test]
++    fn the_places_nobody_works_at_are_the_ones_the_validator_refuses() {
++        for kind in [PlaceKind::Home, PlaceKind::Well] {
++            assert!(worldgraph::tables::NON_WORK_PLACES.contains(&kind_name(kind).unwrap()));
++            assert_eq!(workplace(kind, 0), None);
++        }
++        for kind in [PlaceKind::Square, PlaceKind::Tavern, PlaceKind::Store, PlaceKind::Shrine, PlaceKind::Workshop, PlaceKind::Farm] {
++            assert!(!worldgraph::tables::NON_WORK_PLACES.contains(&kind_name(kind).unwrap()));
++            assert!(workplace(kind, 0).is_some());
++        }
++    }
++
+     #[test]
+     fn home_trades_are_the_five_in_the_old_order() {
+         assert_eq!(home_trades(), &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
+diff --git a/crates/worldgraph/src/source/game.rs b/crates/worldgraph/src/source/game.rs
+index 910ec937..8eb15c58 100644
+--- a/crates/worldgraph/src/source/game.rs
++++ b/crates/worldgraph/src/source/game.rs
+@@ -71,6 +71,7 @@ impl Source {
+         let kinds: Vec<String> = self.game.iter().filter(|g| g.list == "thing").map(|g| g.name.to_lowercase()).collect();
+         let kind_names: Vec<&str> = kinds.iter().map(String::as_str).collect();
+         let (mut homes, mut cooks, mut n_recipes) = (0usize, 0usize, 0usize);
++        let mut tried: Vec<&str> = Vec::new();
+         // a trade is saved and told as one byte, so a game has at most 256 of them (codes 0 to 255)
+         if let Some(g) = self.game.iter().filter(|g| g.list == "trade").nth(MAX_TRADES) {
+             errs.push(self.problem(g.at, format!("a game has at most {MAX_TRADES} trades: the code of a trade is one byte")));
+@@ -82,6 +83,9 @@ impl Source {
+             };
+             match g.list.as_str() {
+                 "workplace" => {
++                    if crate::tables::NON_WORK_PLACES.contains(&g.name.as_str()) {
++                        errs.push(self.problem(g.at, format!("nobody works at a {}: `{}` has no `workplace` line; the roster never gives it one", g.name.to_lowercase(), g.name)));
++                    }
+                     if !places.contains(&g.name.as_str()) {
+                         errs.push(self.problem(g.at, not_known("place kind", &g.name, &places)));
+                     }
+@@ -129,6 +133,10 @@ impl Source {
+                     if !recipes.contains(&to) {
+                         errs.push(self.problem(g.at, format!("`{to}` has no `recipe` line, so a cook cannot make it")));
+                     }
++                    if tried.contains(&to) {
++                        errs.push(self.problem(g.at, format!("a cook tries the activity `{to}` twice: each activity stands once in the cook lines")));
++                    }
++                    tried.push(to);
+                 }
+                 _ => {}
+             }
+diff --git a/crates/worldgraph/src/tables.rs b/crates/worldgraph/src/tables.rs
+index ca0ed7f8..5af37f10 100644
+--- a/crates/worldgraph/src/tables.rs
++++ b/crates/worldgraph/src/tables.rs
+@@ -12,6 +12,12 @@ use crate::source::{GameName, Source, MAX_TRADES};
+ /// The recipes the code names by their numbers (`ledger::Recipe::Saw` to `Stew`): 0 to 3.
+ const CORE_RECIPES: usize = 4;
+ 
++/// The place kinds nobody works at: a home is lived in and a well is drawn from, so `world::roster` gives them no
++/// workplace whatever a `workplace` line says. The validator (`source/game.rs`), the generator below and the
++/// roster all read this one list, so a line that would be ignored is refused instead.
++#[allow(dead_code)]
++pub const NON_WORK_PLACES: &[&str] = &["Home", "Well"];
++
+ /// A `trade` line: the name the code keeps and the concept it targets.
+ struct Trade<'a> {
+     name: &'a str,
+@@ -147,6 +153,9 @@ fn workplaces<'a>(src: &'a Source, trades: &[Trade]) -> Vec<(&'a str, Vec<(&'a s
+         if kind.is_empty() || !kind.bytes().all(|c| c.is_ascii_alphanumeric()) || out.iter().any(|w| w.0 == kind) {
+             fail(src, g, "the place kind is a name of letters and digits, given once");
+         }
++        if NON_WORK_PLACES.contains(&kind) {
++            fail(src, g, "nobody works at a home or a well: they have no `workplace` line");
++        }
+         let mut pairs = vec![];
+         for pair in target(src, g).split(',') {
+             let Some((first, later)) = pair.split_once('/') else {
+diff --git a/crates/worldgraph/tests/diagnostics.rs b/crates/worldgraph/tests/diagnostics.rs
+index afaf43d9..9a596a16 100644
+--- a/crates/worldgraph/tests/diagnostics.rs
++++ b/crates/worldgraph/tests/diagnostics.rs
+@@ -122,3 +122,37 @@ fn notes_do_not_reject_and_the_notes_are_the_same_as_the_ones_the_reading_keeps_
+     let source = Source::read(&files, None).expect("a shared word does not refuse the files");
+     assert!(source.notes().iter().any(|p| p.text.contains("already names")));
+ }
++
++/// The problems about trade names (W42) of a small game file, with the legend lines and trade lines `lines`.
++fn trade_names(lines: &str) -> Vec<Problem> {
++    const FILE: &str = "packs/t/game.txt";
++    let concepts = "thing\n  reality: sim\n\nperson\n  is: thing\n\nbaker\n  is: person\n\nsmith\n  is: person\n\nboar\n  is: thing\n";
++    let files = [("schema.txt", "list thing trade legend\n"), ("packs/t/frames.txt", ""), ("packs/t/concepts/a.txt", concepts), (FILE, lines)];
++    match Source::read(&files, None) {
++        Ok(_) => vec![],
++        Err(all) => all.into_iter().filter(|p| p.file == FILE && (p.text.contains("apart from its case") || p.text.contains("another concept"))).collect(),
++    }
++}
++
++#[test]
++fn a_trade_word_that_repeats_another_apart_from_its_case_is_refused_at_its_line() {
++    let found = trade_names("trade smith = smith\ntrade Smith = baker\n");
++    assert_eq!(found.len(), 1, "{found:?}");
++    assert_eq!(found[0].line, 2);
++    assert!(found[0].text.contains("`trade Smith`") && found[0].text.contains("`trade smith`"), "{}", found[0].text);
++}
++
++#[test]
++fn a_trade_word_that_is_the_legend_name_of_another_target_is_refused() {
++    let found = trade_names("legend Boar = boar\ntrade boar = baker\n");
++    assert_eq!(found.len(), 1, "{found:?}");
++    assert_eq!(found[0].line, 2);
++    assert!(found[0].text.contains("`legend Boar`") && found[0].text.contains("line 1"), "{}", found[0].text);
++}
++
++#[test]
++fn a_legend_name_of_the_same_target_and_a_word_with_no_legend_line_are_legal() {
++    // `baker` is its own legend name; `bun` is an alias of the same concept with no legend line.
++    assert_eq!(trade_names("legend Baker = baker\ntrade baker = baker\ntrade bun = baker\n"), vec![]);
++    assert_eq!(trade_names("trade smith = smith\ntrade baker = baker\n"), vec![]);
++}

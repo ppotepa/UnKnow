@@ -1,0 +1,158 @@
+> /seed 1
+> /profile full
+> /add smith at 3
+> /time 09:30
+> Can I get a bed here tonight?
+Wina: I don't have beds.
+> How much would it cost?
+Wina: Which item do you mean?
+> I'm just asking.
+Wina: I see.
+> When did you open today?
+Wina: I don't know.
+> Did anyone stay here last night?
+Wina: I don't know.
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Wis: Hey, Wina Drayley!
+Wina: Hello.
+Wis: Hello, Kana Brantham!
+Sara: Hey, Wis Dray!
+  (info) waited next day; now d2 09:30
+> Tell me about your day yesterday.
+Wina: Sorry, what do you mean?
+> Were you working in the evening?
+Wina: I don't know.
+> What happened after that?
+Wina: Sorry, what do you mean?
+> You usually work here, right?
+Wina: I work at Sarner Goods.
+> But were you here yesterday?
+Wina: I don't know.
+> Were you here all day?
+Wina: Sorry, what do you mean?
+> When are you sure you were here?
+Wina: Which part?
+> Can I ask about something else first?
+Wina: What do you mean, first?
+> Where is the well?
+Wina: The well is east of here.
+> Back to your story.
+Wina: What?
+> Do you remember what happened later?
+Wina: I do not know.
+Wina: I am busy right now.
+> Did you stay in the same place?
+  (info) no reply
+> What makes you say that?
+  (info) no reply
+> And the first thing you told me about?
+  (info) no reply
+> Is there anything else you remember?
+  (info) no reply
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Kana: Welcome back, Wina Drayley.
+Wina: Drayley, you said?
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d3 09:30
+> What are you going to do today?
+Wina: Sorry, what do you mean?
+> What do you need to do that?
+Wina: Well, I don't know.
+> Will you need your hammer?
+Wina: Ask the smith.
+> Can I borrow it later?
+Wina: Which one?
+> Do you know if I have a hammer?
+Wina: Well, I don't have hammers.
+> /wait next day
+Wina: Anyway, which one?
+Wina: Well?
+Wina: Never mind.
+Yodre: Hello.
+Alta: Well?
+Alta: Never mind.
+Wis: Nice to see you again, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Good to see you again, Kana Brantham.
+  (info) waited next day; now d4 09:30
+> Did you do what you planned yesterday?
+Wina: Sorry, what do you mean?
+> Where did you go yesterday?
+Wina: Well, I don't know.
+> What was the first thing you did?
+Wina: Sorry, what do you mean?
+> Was yesterday much like today?
+Wina: Which word?
+> Did your work take all morning?
+Wina: What do you mean by that?
+> What do you remember about the afternoon?
+Wina: I don't know.
+> And after that?
+Wina: Sorry, what do you mean?
+> Can I ask about something else first?
+Wina: What do you mean, first?
+> Where is the well?
+Wina: You asked me that the other day. The well is east of here.
+> Back to your story.
+Wina: What?
+> Do you remember what happened later?
+Wina: You asked me that the other day. I do not know.
+Wina: I am busy right now.
+> Did you stay in the same place?
+  (info) no reply
+> What makes you say that?
+  (info) no reply
+> And the first thing you told me about?
+  (info) no reply
+> Is there anything else you remember?
+  (info) no reply
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Sara: Nice to see you again, Wis Dray.
+Alta: Well?
+Alta: Never mind.
+Sara: Hello.
+Wis: Hi.
+Wina: There, you said?
+Fana: Hey.
+  (info) waited next day; now d5 09:30
+> Do you need anything today?
+Wina: I don't know.
+> Would wood help?
+Wina: I don't know.
+> I'll bring you wood tomorrow.
+Wina: Many thanks.
+> What did I say I'd bring?
+Wina: Sorry, what do you mean?
+> Have I given you any yet?
+Wina: What do you mean, yet?
+> /wait next day
+Sara: Nice to see you again, Wis Dray.
+Alta: Well?
+Alta: Never mind.
+Wis: Welcome back, Wina Drayley.
+Wina: Hello.
+Wis: Welcome back, Kana Brantham.
+Wis: Hello.
+  (info) waited next day; now d6 09:30
+> What were you doing yesterday?
+Wina: Well, I went to Sarner Goods yesterday. Well, I talked to Alta Garr yesterday. Well, I talked to you about wood yesterday.
+> Did you need any help then?
+Wina: I don't know.
+> Did the wood arrive?
+Wina: I don't know.
+> What happened before I spoke to you?
+Wina: Sorry, what do you mean?
+> Did you work that morning?
+Wina: I work at Sarner Goods.

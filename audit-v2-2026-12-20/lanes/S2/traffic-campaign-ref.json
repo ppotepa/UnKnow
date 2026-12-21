@@ -1,0 +1,171 @@
+{
+ "run": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/campaign/run-ref-39e1cff",
+ "manifest_lines": 9386,
+ "recorded_player_turns": 9251,
+ "sessions": {
+  "in_manifest": 1000,
+  "with_frames": 1000,
+  "missing_frames": 0,
+  "bad_json": 0
+ },
+ "reply_class": {
+  "I see.": [
+   353,
+   0.0382
+  ],
+  "answered": [
+   5027,
+   0.5434
+  ],
+  "asked back": [
+   2086,
+   0.2255
+  ],
+  "refusal": [
+   717,
+   0.0775
+  ],
+  "silence": [
+   1068,
+   0.1154
+  ]
+ },
+ "reader_label": {
+  "composition": [
+   21,
+   0.0023
+  ],
+  "legacy": [
+   7848,
+   0.8483
+  ],
+  "turn": [
+   762,
+   0.0824
+  ],
+  "unobserved": [
+   620,
+   0.067
+  ]
+ },
+ "legacy_share_all_turns": [
+  7848,
+  9251,
+  0.8483
+ ],
+ "unobserved_or_unavailable": [
+  620,
+  9251,
+  0.067
+ ],
+ "groups": {
+  "adaptive": {
+   "turns": 400,
+   "legacy": 316,
+   "legacy_share": 0.79,
+   "unobserved": 0,
+   "classes": {
+    "answered": 220,
+    "asked back": 129,
+    "silence": 3,
+    "refusal": 19,
+    "I see.": 29
+   }
+  },
+  "core": {
+   "turns": 4030,
+   "legacy": 3630,
+   "legacy_share": 0.9007,
+   "unobserved": 0,
+   "classes": {
+    "answered": 2730,
+    "asked back": 695,
+    "refusal": 354,
+    "silence": 155,
+    "I see.": 96
+   }
+  },
+  "group": {
+   "turns": 800,
+   "legacy": 700,
+   "legacy_share": 0.875,
+   "unobserved": 60,
+   "classes": {
+    "answered": 277,
+    "asked back": 317,
+    "I see.": 85,
+    "refusal": 60,
+    "silence": 61
+   }
+  },
+  "language": {
+   "turns": 1209,
+   "legacy": 1122,
+   "legacy_share": 0.928,
+   "unobserved": 0,
+   "classes": {
+    "answered": 752,
+    "asked back": 286,
+    "refusal": 91,
+    "silence": 33,
+    "I see.": 47
+   }
+  },
+  "long": {
+   "turns": 2000,
+   "legacy": 1364,
+   "legacy_share": 0.682,
+   "unobserved": 560,
+   "classes": {
+    "answered": 520,
+    "refusal": 105,
+    "asked back": 512,
+    "silence": 783,
+    "I see.": 80
+   }
+  },
+  "noise": {
+   "turns": 609,
+   "legacy": 538,
+   "legacy_share": 0.8834,
+   "unobserved": 0,
+   "classes": {
+    "answered": 395,
+    "asked back": 111,
+    "refusal": 66,
+    "silence": 25,
+    "I see.": 12
+   }
+  },
+  "repeat": {
+   "turns": 203,
+   "legacy": 178,
+   "legacy_share": 0.8768,
+   "unobserved": 0,
+   "classes": {
+    "answered": 133,
+    "asked back": 36,
+    "refusal": 22,
+    "silence": 8,
+    "I see.": 4
+   }
+  }
+ },
+ "conflict_keyword_lines_in_manifest": [
+  0,
+  9386
+ ],
+ "weights_file": {
+  "Care": 0.023369,
+  "Exchange": 0.165383,
+  "Handling": 0.11171,
+  "Movement": 0.048536,
+  "Owing": 0.089625,
+  "Perception": 0.083975,
+  "Production": 0.102209,
+  "Speech": 0.334617,
+  "Transfer": 0.040575
+ },
+ "weights_unclassified_share": 0.5851,
+ "weights_source": "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\report\\traffic-weights.json"
+}

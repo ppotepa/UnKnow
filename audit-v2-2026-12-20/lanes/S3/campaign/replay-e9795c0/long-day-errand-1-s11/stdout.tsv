@@ -1,0 +1,1380 @@
+hello	1
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Lena Sarn id 3 trade farmer age 67
+info	temperament: openness 21 discipline 30 sociability 65 warmth 21 neuroticism 62 (percent)
+info	character: curiosity 32, patience 51, risk 47, honesty 41, empathy 37, ambition 33, loyalty 73, suspicion 10, independence 39, gossip 22, need for control 20
+info	mood: anxiety 25 irritability 23 suspicion 31 (percent)
+info	home: Sarn house (Home); work: Marl Farm (Farm)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: spade x1; coins 35
+info	relations: 17 people known: Yod Wolder (keeper) familiarity 20 liking 17 trust 26; Mad Sarn (stallkeeper) familiarity 100 liking 82 trust 91; Jodre Jorlley (farmer) familiarity 85 liking 14 trust -23; Kas Cord (farmer) familiarity 95 liking 35 trust 34; Ils Lornham (farmer) familiarity 65 liking -17 trust -21; Ridre Lornham (cook) familiarity 37 liking -37 trust -28; Kadre Tarner (farmer) familiarity 99 liking 56 trust 90; Nola Paskley (farmer) familiarity 78 liking -32 trust -36
+info	beliefs: 196 held, first 8: Frame { verb: Attack, agent: Person(PersonId(3)), patient: Person(PersonId(18)), thing: None, place: At(PlaceId(24)), time: Day(50), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(7)), patient: Person(PersonId(20)), thing: None, place: At(PlaceId(5)), time: Day(45), mode: Fact } at 79%; Frame { verb: Attack, agent: Person(PersonId(26)), patient: Person(PersonId(8)), thing: None, place: At(PlaceId(2)), time: Day(39), mode: Fact } at 60%; Frame { verb: Steal, agent: Person(PersonId(3)), patient: Person(PersonId(0)), thing: Coins(3), place: At(PlaceId(24)), time: Day(26), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(3)), thing: Item(9), place: At(PlaceId(0)), time: Day(42), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(14)), patient: Person(PersonId(3)), thing: Item(8), place: At(PlaceId(24)), time: Day(48), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(19)), patient: Person(PersonId(3)), thing: Item(8), place: At(PlaceId(2)), time: Day(50), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(25)), patient: Person(PersonId(3)), thing: Item(5), place: At(PlaceId(24)), time: Day(6), mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Ember Hound (Tavern), Tarnley Goods (Store), Shrine of Ishon (Shrine), Tarn Forge (Workshop), Marl Joinery (Workshop), Wolder house (Home), Sarn house (Home), Garr house (Home), Jorlley house (Home), Cord house (Home), Lornham house (Home), Drayer house (Home), Tarner house (Home), Yarrer house (Home), Paskley house (Home), Pasker house (Home), Rusk house (Home), Rusker house (Home), Vennley house (Home), Quiller house (Home), Wold house (Home), Quillham Farm (Farm), Marl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5208000
+why	world_hash	d3b05b4624fade26
+why	town_hash	b1d51fa00db9bd67
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Lena	Go away, I'm sleeping.
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go away, I'm sleeping.
+why	input_fingerprint	762922c911e6bf6d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Do: DO V
+info	you: PRON
+info	need: V
+info	anything: PRON
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 time:n3 | n1 En addressee | n2 En unknown | n3 En D Today
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	38704d5ae385057e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Would: MOD NAME
+info	wood: N N
+info	help: N N V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	471cb2285bf1675d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	I: PRON
+info	will: MOD
+info	bring: V
+info	you: PRON
+info	wood: N N
+info	tomorrow: TIME N N ADV
+info	.: END
+info	construction: modal-statement
+info	verdict: correct
+info	message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En addressee | n3 En D Wood | n4 En D Tomorrow
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	f076594f4b0ad5ee
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	I: PRON
+info	say: V
+info	I: PRON
+info	would: MOD
+info	bring: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: What do you mean, yet?
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	a25a068dd7861158
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Have: HAVE V
+info	I: PRON
+info	given: V
+info	you: PRON
+info	any: DET
+info	yet: 
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, yet?
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d1 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Lena	Well?
+say	Lena	Never mind.
+say	Mad	Well?
+say	Mad	Never mind.
+info	waited next day; now d2 06:40
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Lena	Go away, I'm sleeping.
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go away, I'm sleeping.
+why	input_fingerprint	02df8af35bc83283
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	were: COP
+info	you: PRON
+info	doing: V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: progressive-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past a:ong | n1 En addressee | n2 En asked | n3 En D Yesterday
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	0a67505dcea32a07
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	need: V
+info	any: DET
+info	help: N N V
+info	then: ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Safe
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	aa5ec295f2293779
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	the: DET
+info	wood: N N
+info	arrive: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	54e5089f1f61aa49
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	promise: V
+info	anything: PRON
+info	else: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	95ecfd6fa2a223f0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	yesterday: TIME N N ADV
+info	or: 
+info	earlier: N ADJ
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	44883ed5c15be00b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	need: V
+info	it: PRON
+info	for: PREP
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 purpose:n3 t:past | n1 En addressee | n2 En unknown | n3 En asked
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	2310b4dfa826eee0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Do: DO V
+info	you: PRON
+info	need: V
+info	the: DET
+info	same: ADJ
+info	thing: N
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	61bdd475c349720f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Before: PREP ADV NAME
+info	we: PRON
+info	go: V
+info	on: PREP
+info	how: WH
+info	are: COP
+info	you: PRON
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	a9d4abf77e2ce5ba
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Now: TIME ADV
+info	back: ADV N
+info	to: PREP
+info	yesterday: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	16e8fd7fce0ac9a1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	else: ADV
+info	was: COP
+info	there: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	81a25c367bc97ea1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	4064f45fe37e80aa
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Can: MOD NAME
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	exactly: 
+info	where: WH
+info	it: PRON
+info	happened: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	469b98f3c858d294
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	before: PREP ADV
+info	or: 
+info	after: PREP
+info	we: PRON
+info	met: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	9423763fef7bcb70
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	happened: V V
+info	next: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: story-what-next Story(Next) 
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	28c4a9dd9df70c08
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	anything: PRON
+info	you: PRON
+info	are: COP
+info	unsure: 
+info	of: PREP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5294445
+why	world_hash	aad43f324658a842
+why	town_hash	f2fa4ce2b5dbddf4
+status	seed	11
+status	profile	full
+status	clock	d2 06:40
+status	place	any
+status	cast	Lena Sarn, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done

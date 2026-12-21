@@ -1,0 +1,247 @@
+boar	a heavy wild pig with tusks that roots through the forest floor and charges when cornered
+deer	a graceful brown forest animal with long thin legs that runs away at the slightest sound
+stag	a grown male deer with large branching antlers that fights other males in autumn
+hare	a fast brown field animal with very long ears and strong back legs that bolts in zigzags
+rabbit	a small furry animal with long ears that lives in a burrow and breeds quickly
+fox	a clever orange wild animal with a bushy tail that sneaks into yards to steal hens
+badger	a stocky grey night animal with a striped black and white face that digs deep tunnels
+squirrel	a small quick animal with a bushy tail that climbs trees and hides acorns and nuts
+wolf	a grey wild dog that hunts in packs, howls at night and attacks sheep
+bear	a huge furry forest animal that stands on two legs, sleeps all winter and loves honey
+wildcat	a fierce wild animal like a house pet but bigger, striped, and living in the woods
+otter	a sleek brown animal with webbed feet that swims in rivers and catches fish
+beaver	a river animal with a flat tail that gnaws down trees to build dams
+hedgehog	a small round animal covered in sharp spines that curls into a ball when scared
+horse	a large strong animal with a mane that people ride and that pulls carts and ploughs
+pony	a small stocky horse that children ride and that carries light loads
+donkey	a grey animal with long ears and a loud bray that patiently carries heavy sacks
+ox	a big strong castrated bull with horns that pulls the plough and heavy wagons
+cow	a large farm animal with horns that gives milk and chews grass all day
+bull	a large angry male of the herd with horns and a thick neck that fathers calves
+calf	a young farm animal that still drinks its mother's milk and wobbles on thin legs
+sheep	a woolly farm animal that grazes in flocks and is kept for wool and meat
+lamb	a very young woolly animal that bleats softly and skips beside its mother in spring
+ram	a male woolly animal with big curled horns that charges and butts heads
+goat	a horned farm animal with a beard that climbs rocks, eats anything and gives milk
+pig	a pink round farm animal that grunts, wallows in mud and is fattened for bacon
+piglet	a very small young farm animal that squeals, pink and plump, running behind its mother sow
+chicken	a farm bird kept in the yard for its eggs and its meat
+hen	a female farm bird that clucks, scratches in the dirt and lays eggs
+rooster	a proud male farm bird with a red comb that crows loudly at dawn
+goose	a large white farm bird with a long neck that hisses at strangers and honks
+duck	a waterbird with a flat beak and webbed feet that paddles on ponds and quacks
+dog	a loyal four-legged animal that barks, guards the house and follows its master around
+hound	a big strong dog with a keen nose used to track and chase game
+cat	a small furry house animal that purrs, catches mice and sleeps by the fire
+kitten	a very young small house animal that plays with string and mews in a high voice
+crow	a black bird that caws loudly, gathers in fields and picks at seeds and scraps
+raven	a very big glossy black bird with a deep croak, linked to omens and battlefields
+magpie	a black and white bird with a long tail that likes to steal shiny things
+owl	a night bird with big round eyes and a soft hoot that silently hunts mice
+hawk	a sharp-eyed bird with hooked claws that circles high and dives on small prey
+falcon	a fast swooping bird of prey that nobles train to catch other birds on command
+eagle	a huge bird of prey with broad wings that soars over mountains and carries off lambs
+sparrow	a tiny brown bird that hops around houses and pecks crumbs in the street
+pigeon	a plump grey bird that coos on roofs and can carry letters home
+swallow	a small fast bird with a forked tail that returns in spring and nests under eaves
+heron	a tall grey bird with long legs and a long neck that stands still in shallow water
+stork	a tall white bird with long red legs that builds big nests on chimneys
+trout	a speckled freshwater fish that lives in cold clear streams and is caught with a line
+pike	a long fish with sharp teeth that lurks in reeds and snaps at smaller fish
+carp	a heavy golden fish that lives in still ponds and is often served at feasts
+perch	a striped freshwater fish with spiky fins and a greenish back
+eel	a long slippery fish shaped like a snake that wriggles through mud and rivers
+salmon	a big pink-fleshed fish that swims up rivers to lay eggs and leaps over falls
+bee	a small striped flying insect that makes honey and stings if disturbed
+wasp	a thin yellow and black flying insect that stings and buzzes around ripe fruit and picnics
+fly	a tiny buzzing insect that lands on food and bothers people and animals
+moth	a soft winged insect that flutters around candles at night and eats cloth
+butterfly	a flying insect with big colourful wings that drifts from flower to flower in summer
+spider	a small creature with eight legs that spins webs to catch flying insects
+ant	a tiny insect that lives in huge colonies and carries crumbs in long lines
+beetle	a small hard-shelled insect with six legs that crawls on the ground or in rotten logs
+worm	a soft pink creature without legs that wriggles through the soil and is used on hooks
+snail	a slow soft creature carrying a spiral shell on its back that leaves a slimy trail
+rat	a grey gnawing animal with a long bare tail that raids grain stores and spreads sickness
+mouse	a tiny grey animal with round ears that nibbles crumbs and squeaks in the walls
+mole	a small blind animal with velvet fur and big digging paws that makes hills in lawns
+snake	a long legless animal that slithers on the ground, hisses and may bite
+adder	a venomous grey snake with a zigzag pattern that sunbathes on heaths
+toad	a squat warty animal that crawls on damp ground and croaks in the evening
+frog	a small green jumping animal that croaks near ponds and lays eggs in jelly
+whale	an enormous animal that lives in the deep waters, blows spray and sings underwater
+seal	a round grey animal with whiskers that lounges on rocky shores and swims for fish
+crab	a hard-shelled animal with two pincers that scuttles sideways on the beach
+shark	a huge fish with a triangle fin and rows of teeth that frightens swimmers
+dragon	a giant winged lizard that breathes fire, guards treasure and burns villages
+wyvern	a smaller flying dragon with only two legs and a poisonous tail on its end
+griffin	a creature with the body of a lion and the head and wings of an eagle
+troll	a huge ugly creature that lives under bridges, hits hard and turns to stone in sunlight
+giant	a person of enormous height, many times taller than a man, who shakes the ground when walking
+ogre	a huge dim-witted man-eating brute with a club that lurks in caves and swamps
+werewolf	a man who changes into a savage beast at full moon and howls
+ghost	the pale shape of someone dead that wanders through old houses and moans at night
+wraith	a cold, faint shadow of a dead person that drains the warmth from the living
+fairy	a tiny winged person of the woods who flutters about and grants wishes or plays tricks
+elf	a tall slender person with pointed ears who lives in the forest and shoots well
+dwarf	a short stocky bearded person who lives in mountains, digs for ore and forges metal
+goblin	a small mean green creature with pointy ears that lurks in caves and steals
+unicorn	a white horse with a single spiral horn on its forehead, pure and shy
+basilisk	a snake king whose gaze turns people to stone and whose breath is poison
+sea_serpent	a huge scaly water monster with a long neck that rises from the ocean to wreck ships
+kraken	a giant many-armed monster that lives deep in the ocean and drags ships down
+mermaid	a woman who has a fish tail instead of legs and sings to sailors from the rocks
+phoenix	a fiery bird that burns up and is born again from its own ashes
+wild_hunt	a ghostly crowd of riders with hounds who thunder across the night sky chasing souls
+blacksmith	someone who heats iron in a fire and pounds it into horseshoes, nails and blades
+carpenter	someone who shapes beams and planks to build roofs, doors, tables and chairs
+mason	someone who cuts and lays stones to put up walls, chimneys and bridges
+potter	someone who shapes wet clay on a spinning wheel and bakes it into jugs and bowls
+weaver	someone who turns wool or flax into cloth on a frame
+tailor	someone who measures people and sews coats, tunics and trousers for them
+cobbler	someone who mends worn boots and shoes with leather and a small hammer
+tanner	someone who soaks animal skins in pits to turn them into soft strong leather
+cooper	someone who bends staves into barrels and tubs for beer and wine
+wheelwright	someone who builds and repairs the round parts that cartwheels turn on
+thatcher	someone who covers roofs with bundles of straw or reeds to keep the rain out
+chandler	someone who pours melted fat and wax into moulds to produce candles
+basketmaker	someone who weaves willow rods into carrying baskets, hampers and traps
+baker	someone who mixes dough, shapes loaves and puts them in the oven before dawn
+miller	someone who grinds grain into flour between big stones turned by water or wind
+butcher	someone who slaughters animals and sells joints, sausages and cuts of meat
+brewer	someone who boils grain and hops in huge vats to produce ale
+cook	someone who prepares meals in a kitchen over the fire, stirring pots and roasting joints
+innkeeper	someone who owns the house where travellers sleep and drink and who serves them food
+barmaid	a young woman who carries mugs and plates to the drinkers in a tavern
+farmer	someone who ploughs the fields, sows seed and brings in the harvest
+shepherd	someone who walks with flocks of woolly animals on the hills and guards them from wolves
+swineherd	someone who takes pigs into the forest to feed on acorns and brings them home
+beekeeper	someone who looks after hives and collects honey and wax
+gardener	someone who tends beds of flowers, vegetables and hedges, planting and weeding
+hunter	someone who goes into the forest with a bow to track and kill game
+trapper	someone who sets snares and cages to catch furry animals for their pelts
+fisher	someone who sits by water with a line or net to catch what swims
+woodcutter	someone who goes into the forest with an axe to fell trees and split logs
+charcoal_burner	someone who stacks logs under earth and lets them smoulder into black fuel
+forager	someone who walks the forest and meadows gathering berries, mushrooms, nuts and herbs
+miner	someone who goes down tunnels under the earth to dig out ore and coal
+quarryman	someone who breaks big blocks of stone from an open pit in the hillside
+merchant	someone who buys goods in bulk and carries them far away to sell for more
+peddler	someone who walks from door to door with a pack of small wares to sell
+shopkeeper	someone who owns a small building full of goods and sells them to neighbours across a counter
+moneylender	someone who gives coins now and demands more back later with interest
+clerk	someone who sits at a desk writing lists, accounts and letters for his employer
+stallkeeper	someone who sells goods from a table in the market square on busy days
+healer	someone who tends the sick and wounded, setting bones and binding cuts
+herbalist	someone who knows leaves and roots and mixes them into teas and salves for illness
+midwife	a woman who helps mothers bring newborn babies into the world
+gravedigger	someone who prepares the earth for the dead and fills in the hole after the funeral
+guard	someone who stands at the gate with a spear and stops trouble or unwanted visitors
+watchman	someone who walks the streets at night with a lantern and calls out the hours
+reeve	someone who oversees the villagers' work on the lord's land and settles daily disputes
+elder	an old respected member of the community whose advice people seek
+judge	someone who listens to both sides in a quarrel and decides who is right and the punishment
+mayor	the leading person of a town who speaks for the people and presides over its meetings
+priest	someone who leads prayers in the church, hears confessions and blesses weddings and burials
+monk	a man who lives apart from the world in a stone house, praying and working in silence
+nun	a woman who lives in a convent, prays all day and has promised never to marry
+acolyte	a young helper in church who carries candles and assists the priest
+scribe	someone who writes and copies documents and books by hand with a quill and ink
+teacher	someone who shows children letters and numbers and corrects their mistakes
+bard	someone who travels from hall to hall, singing songs and telling stories with a lute
+servant	someone who works in another person's house, cooking, cleaning and fetching for them
+labourer	someone who does hard physical work for daily pay, carrying, digging and hauling
+beggar	someone who sits by the road with an open hand and asks passers-by for coins
+child	a small young person who plays in the street and has not yet grown up
+orphan	a young person whose mother and father have both died and has no home
+widow	a woman whose husband has died and who still wears black
+drunkard	someone who has had too much ale, stumbles and slurs his words
+traveller	someone who is journeying from place to place and is only passing through
+pilgrim	someone who walks a long road to a holy place to pray there
+soldier	someone who fights for a king or lord, wearing armour and carrying a sword
+mercenary	a fighter who sells his sword to whoever will pay him best
+sailor	someone who works on a ship, hauling ropes and climbing masts on the waves
+messenger	someone who carries news or letters quickly from one place to another on foot or horseback
+tax_collector	someone who goes door to door demanding coins that the lord says are owed
+bandit	someone who hides on the road and robs travellers with force
+outlaw	someone driven out by the law who must live hidden in the forest
+smuggler	someone who secretly carries forbidden goods across a border or coast to avoid duties
+hermit	someone who lives alone far from everyone in a hut or cave to pray
+king	the man who rules the whole land, wears a crown and sits on a throne
+queen	the woman who rules beside the ruler, or by herself, and wears a crown
+prince	the young son of a ruler who will one day take the throne
+princess	the young daughter of a ruler who lives in the castle
+lord	a rich man of high birth who owns land and a manor and rules over peasants
+lady	a woman of high birth who wears fine dresses and lives in a manor or castle
+knight	a mounted warrior in armour who has sworn to serve a lord and fights with lance and sword
+squire	a young man who carries a knight's shield and learns to fight under him
+steward	someone who runs a great house or estate for its owner, managing its stores and servants
+bishop	a high churchman in a tall hat who oversees many priests and churches
+captain	someone who leads a company of soldiers or the crew of a ship
+general	the highest commander who leads the whole army in a war
+witch	an old woman who brews potions and casts curses, said to fly on a broomstick
+wizard	a man in a long robe and pointed hat who casts mighty spells with a staff
+seer	someone who looks into the future and tells what will happen
+sorcerer	someone who uses dark magic and spells to bend the world to their will
+necromancer	someone who raises the dead and speaks with spirits using forbidden magic
+mother	a woman who has borne a child and cares for it
+father	a man who has fathered a child and raises it
+son	a boy or grown man seen as the male child of his parents
+daughter	a girl or grown woman seen as the female child of her parents
+brother	a boy or man who has the same parents as you
+sister	a girl or woman who has the same parents as you
+grandfather	the old man who is the father of your mother or father
+grandmother	the old woman who is the mother of your mother or father
+grandchild	the son or daughter of your son or daughter
+uncle	the brother of your mother or father, or the husband of your aunt
+aunt	the sister of your mother or father, or the wife of your uncle
+cousin	the son or daughter of your uncle or aunt
+nephew	the son of your brother or sister
+niece	the daughter of your brother or sister
+husband	the man a woman is married to
+wife	the woman a man is married to
+widower	a man whose wife has died and who has not married again
+in_law	a relative you gain by marriage, such as the parents or siblings of your spouse
+ancestor	a person from long ago from whom your family is descended
+friend	someone you like and trust, spend time with and help when needed
+enemy	someone who wants to harm you and fights against you
+rival	someone who competes with you for the same prize or the same person
+neighbour	someone who lives in the house next to yours
+stranger	someone you have never met and know nothing about
+guest	someone invited to your house who eats at your table and stays awhile
+host	the person who invites others into their house and looks after them
+master	a person who owns a craft and has apprentices and workers under them
+apprentice	a young person who lives with a craftsman and learns the trade from him
+employer	the person who pays others for work and tells them what to do
+worker	someone who does a job and gets paid for it by another
+customer	someone who buys goods or pays for a service from a seller
+debtor	someone who owes coins to another and must pay them back
+creditor	someone who is owed coins by another and waits for them to be paid back
+lover	someone who is passionately in love with another and meets them in secret
+betrothed	someone who has promised to marry another and wears their ring before the wedding
+newcomer	someone who has only just moved into the village and does not yet know anyone
+helper	someone who lends a hand with a task and makes it easier
+hammer	a heavy iron head on a handle that you swing to hit nails or metal
+anvil	a very heavy block of iron on which red-hot metal is pounded into shape
+tongs	two long iron arms joined at one end, used to grip hot metal in the fire
+bellows	a leather bag with a pipe that is squeezed to blow air onto a fire
+axe	a tool with a sharp wide blade on a long handle used to chop trees
+hatchet	a small light axe with a short handle, used for splitting kindling
+saw	a flat blade with sharp teeth that you push back and forth to cut planks
+chisel	a flat steel edge with a handle that is tapped to carve wood or stone
+drill	a tool with a sharp twisting point that bores round holes into planks
+pick	a tool with a long pointed iron head on a handle for breaking rock or hard ground
+shovel	a tool with a broad scoop on a handle used to lift loose earth or snow
+spade	a flat-bladed tool with a handle, pushed into the ground to dig the garden
+hoe	a long handle with a flat blade at the end, used to loosen soil and chop weeds
+rake	a long handle with a row of teeth at the end used to gather leaves and hay
+scythe	a tool with a long curved blade on a bent pole used to mow tall grass and grain
+sickle	a small curved blade with a short handle used to cut grain stalks by hand
+plough	a large heavy blade pulled by oxen that cuts furrows into the field before sowing
+flail	two wooden sticks joined by a short chain, swung to beat grain out of its husks
+knife	a small sharp blade with a handle used for cutting food, string and carving wood
+needle	a thin pointed piece of steel with a hole at one end for pulling thread through cloth
+thread	a long thin strand of twisted fibre pulled through cloth to join pieces together
+spindle	a thin wooden stick that spins and twists wool or flax into yarn
+loom	a big wooden frame on which many strands are woven crosswise into cloth
+shears	a pair of hinged blades that you squeeze together to cut wool or hedges

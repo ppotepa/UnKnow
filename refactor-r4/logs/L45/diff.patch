@@ -1,0 +1,32 @@
+diff --git a/crates/lingua/src/mcl/tests_gist.rs b/crates/lingua/src/mcl/tests_gist.rs
+index 6a2b5346..aff83a58 100644
+--- a/crates/lingua/src/mcl/tests_gist.rs
++++ b/crates/lingua/src/mcl/tests_gist.rs
+@@ -122,3 +122,14 @@ fn the_baker_code_goes_through_the_description_and_the_gist() {
+     let counted_sixteen = Val::Node(Node::En(super::codes::counted("Person", 16)));
+     assert_ne!(Gist::of(&kill(counted_sixteen, edit::beast(0), edit::place(5), edit::day(6))).map(|g| g.agent), Ok(Who::Kind(baker)));
+ }
++
++/// L45: the legend's own description of the baker tells its trade code, which is the position of `baker` in the
++/// game's trade list (16 in the core), as the other trades' rows do.
++#[test]
++fn the_legend_describes_the_baker_with_its_real_trade_code() {
++    let baker = legend::get(legend::concept("Baker").unwrap()).unwrap();
++    assert!(baker.joins.contains("TRADES baker"), "{}", baker.joins);
++    assert!(!baker.joins.contains("no trade code"), "{}", baker.joins);
++    assert_eq!(worldgraph::TRADES.iter().position(|t| *t == "baker"), Some(16));
++    assert_eq!(super::codes::TRADES.names.get(16).copied(), Some("Baker"));
++}
+diff --git a/docs/mcl-legend.tsv b/docs/mcl-legend.tsv
+index 18542647..7c31a95f 100644
+--- a/docs/mcl-legend.tsv
++++ b/docs/mcl-legend.tsv
+@@ -85,7 +85,7 @@ Potter	trade	-	TRADES potter
+ Tailor	trade	-	TRADES tailor
+ Cooper	trade	-	TRADES cooper
+ Basketmaker	trade	-	TRADES basketmaker
+-Baker	trade	-	english Baker (no trade code yet)
++Baker	trade	-	TRADES baker; english Baker
+ Bread	thing	[amount holder place]	english Bread; things Loaf; items Bread
+ Meal	thing	[amount holder place]	english Meal; things Stew
+ Food	thing	[amount holder place]	english Food; items class Food

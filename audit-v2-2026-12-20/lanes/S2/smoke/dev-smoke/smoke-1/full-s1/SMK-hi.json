@@ -1,0 +1,70 @@
+{
+ "id": "SMK-hi",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "889e4f1240ce856df158d7ac7c247a9e91dd55c3c9b7711dc98257a74783053f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\dbg\\debug\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\smoke\\dev-smoke\\smoke-1\\full-s1\\SMK-hi.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 11.79,
+ "script": "SMK-hi.chat",
+ "transcript": "SMK-hi.txt",
+ "transcript_sha256": "843d789a19ff69aada88079012f764938ff6e190ab91bd8525fa8acafb4975f0",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Hi.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Hello."
+    }
+   ],
+   "say_info": [],
+   "why": {},
+   "why_duplicate_keys": [],
+   "reader": null,
+   "chosen": null,
+   "turn_graph": null,
+   "turns": null,
+   "families": null,
+   "deeds": null,
+   "change": null,
+   "counterpart": null,
+   "obligations": null,
+   "unknown": null,
+   "parse": {
+    "words": [],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [
+     "greeting Courtesy(Greet) opening=0..1"
+    ],
+    "info": [
+     "Hi: NAME",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none",
+     "turn: greeting Courtesy(Greet) opening=0..1"
+    ]
+   }
+  }
+ ]
+}

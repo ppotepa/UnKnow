@@ -1,0 +1,111 @@
+P35a report: what a resident can tell of common work, tasks and orders
+Branch lg/p35-works, worktree E:\Git\uknown-lingua-wt\p35, cut from lg/p09-live (5816003).
+Commits: 4e2f041 (answers/works.rs, mod.rs line), a73bf85 (answers/tasks.rs, mod.rs line).
+Code only. No build, no check, no test run, no new test, no golden or pin touched.
+
+1. Files
+- crates/town/src/answers/works.rs (new, 136 lines): How, Mine, Job, Progress, Needs, known, progress, needs, first_unmade, holds.
+- crates/town/src/answers/tasks.rs (new, 201 lines): Task, Record, record, accepted, known, recipient, OrderKind, Order, orders, Paid, paid.
+- crates/town/src/answers/mod.rs: two lines, `pub(crate) mod works;` and `pub(crate) mod tasks;`.
+- Both files start with `#![allow(dead_code)]` and a comment that P35 wires them.
+
+2. Engine line per function, and how the resident learns of it
+works::known (works.rs, reads Projects::list project.rs:474, Project fields project.rs:142-154)
+  - Lists a project only if the resident pledged to it (Pledge.who, project.rs:132, pledges at :149) or proposed it (Project.proposer, :145).
+  - Learns of its own pledge: context.rs:430-436 files the pledge for the pledger. Learns of its own proposal: it is the proposer (propose project.rs:544-581).
+  - Nobody else learns of a project: no board section holds a road (board.rs Section), no news notice names one, and work emits events only (work project.rs:593 on).
+works::Mine
+  - Pledged: pledge with kept_days 0 (project.rs:137). Works: kept_days above 0. Neither: no pledge.
+works::progress (state from project.rs:83)
+  - Proposed, Gathering: Begun. Working: GoingOn. Stalled: StandingStill. Done: Done. Abandoned: None (no word; not a stage).
+  - Only the engine's Done says done; one section made is never the whole road.
+works::needs (project.rs:480-493 requires_tool; holds mirrors find_tool project.rs:444-446)
+  - hands: state Gathering or Stalled(NoWorkers). tool: Axe or Spade that the next unmade tile needs, when the resident is pledged and holds no working one.
+  - Materials: none in the engine (food and tool wear only). Only for a resident with mine != Neither.
+works::first_unmade (plan project.rs:147, done :148, terrain map via living.terrain.map().get)
+
+tasks::known (chain.rs; leader tasks overmind leader.rs:211; Task fields leader.rs:79-94; decrees treasury.rs:40, 120)
+  - Lists a task if the resident made it, was given it by a Hire (leader.rs:184) or Order (leader.rs:186) decree, or took it or delivered or failed it.
+  - Given: the decree reaches the receiver as an MCL order message (chain.rs:331-349, orders.rs:60).
+  - Taken: volunteered (chain.rs:231, Event::Volunteered) or accepted an offer (Accept, or Bargain with the counter met, chain.rs:357, :376).
+  - Not Taken: Postpone, Refuse, Bargain unmet, Impossible (chain.rs:333-335; Impossible logs Failed chain.rs:388).
+  - Done: Event::Done for this resident (chain.rs:324). Failed: Event::Failed for this resident.
+  - state for a non-author who was given but did not take it: Open (what it last knew).
+  - wage: author gets the budget (leader.rs:86); a hire gets its wage (leader.rs:184); an order or a volunteer gets None.
+  - deadline: author only (leader.rs:87). The order message carries no day (orders.rs:60-72).
+  - A task only on the board is not listed: its note has claim None (leader.rs:63) and readers learn only claims (board.rs:706 in readers, lib.rs:691).
+tasks::record and accepted (Record fields; Event fields chain.rs:49-60)
+  - Bargain sets a pending counter for its asker; the Counter event right after (chain.rs:375-376) is matched to that asker only.
+tasks::orders (treasury.rs:120 decrees; Decree::Order leader.rs:186; message chain.rs:331-349)
+  - Only Order decrees reach a resident. Tax (leader.rs:180) is taken from purses with no message (treasury.rs:85-96). Rule and Warn notes carry no claim (treasury.rs:138, :143), so no reader learns them. OrderKind Tax, Rule, Warn are therefore never produced.
+  - `by` is the leader now in office (a decree under an earlier leader is named by the present one).
+tasks::paid (treasury.rs:101 pays WHY_WAGE; owed entry dropped at :104; memory::trade memory.rs:263 covers sales and loans only)
+  - Always Paid::NoRecord. No record reaches the hand. Assigned, done and paid are three facts; only the first two reach a resident.
+
+3. What the engine does that no resident can know
+- The leader's picture and the believed value and confidence behind each task (Cause, leader.rs:61-69; picture.rs:97-126).
+- Task budget, deadline and the if_done and if_not effects, for everyone but the author (leader.rs:85-94). The board note shows them (leader.rs:59-70), but no claim reaches a reader.
+- Volunteers: the engine offers open tasks to willing people and takes the best one with willingness 60 or more (chain.rs:264-278). Nobody tells the volunteer of an offer; the volunteer learns only that it took the task.
+- Hire accepted does not set Taken: Accept does nothing (chain.rs:359). The task stays Open, and the volunteer loop (chain.rs:264-278) may give it to someone else, while the wage stays owed to the hired person (take skips owed tasks, chain.rs:232). Read from code, not run.
+- Lapse (CauseGone, Deadline; leader.rs:268, :272) and Fail on a taken task (leader.rs:275) remove the note or end the errand (chain.rs:301-302) with no word to the hand.
+- Project internals: the proposer's detour and the route total (project.rs:114), every other pledge and its lean (weigh_pledge project.rs:221, Lean :32-54), strain and hunger (project.rs:56-61), the day a pledge expires (DEADLINE project.rs:55), the tool lent and returned (Lent, Returned events project.rs:169-171).
+- Wages paid: the ledger Pay carries no task id (treasury.rs:101).
+
+4. Questions these values could answer (plain English, 15)
+1. Am I helping build a road, and how many days of work do I still owe on it?
+2. Did I propose this road myself?
+3. Has the road I work on begun, is it going on, or is it standing still?
+4. Is the road finished?
+5. Does this road still need more people to work on it?
+6. Which tool am I missing for the next stretch of road?
+7. Have I already put in any work on this road?
+8. Which jobs have I been given, in order of their numbers?
+9. Did I take the leader's job, or did I say no to it?
+10. What wage was I offered for the hire?
+11. Who gave me this job, and was it an order or a hire?
+12. By what day must I bring the food? (only the author knows: the answer is "not known" for a hand)
+13. Did I deliver what the job asked for?
+14. Did I make the job impossible for me?
+15. Did the leader pay me for this job? (always "no record")
+
+5. Test cases (for the coordinator, at the end; none run)
+T1 works::known: pledge with kept_days 0 -> one Job, mine Pledged, known TakesPart. Resident with no pledge and not proposer -> empty list.
+T2 works::known: proposer without pledge -> Job mine Neither, known Made; needs returns None.
+T3 works::known: pledge with kept_days 2 -> mine Works.
+T4 works::known: two projects with ids 3 and 1 -> list sorted 1, 3.
+T5 works::progress: Proposed, Gathering -> Begun; Working -> GoingOn; Stalled(Hungry) -> StandingStill; Done -> Done; Abandoned(_) -> None.
+T6 works::needs: Gathering, pledged -> hands true. Working -> hands false. Stalled(NoWorkers) -> hands true.
+T7 works::needs: pledged, next tile needs Axe, no axe held -> tool Some(Axe); axe held with condition 50 -> None; axe condition 0 -> Some(Axe).
+T8 tasks::known: author of a task -> known Made, wage Some(budget) when budget > 0, deadline Some(deadline), state as the leader's books.
+T9 tasks::known: Hire wage 6 for me, my answer Accept -> state Taken(me), known TakesPart, wage Some(6).
+T10 tasks::known: Hire wage 6, answer Postpone -> state Open, known Heard(leader), wage Some(6).
+T11 tasks::known: Hire, answer Refuse -> state Open. Hire, Bargain with Counter met true -> Taken(me). Bargain with Counter met false -> Open.
+T12 tasks::known: Hire, answer Impossible with Failed logged -> state Failed.
+T13 tasks::known: volunteer logged, leader state Taken(me) -> known TakesPart, wage None. Then Done logged for me -> state Done.
+T14 tasks::known: a task with no decree for me, not made by me, not taken -> not listed (board-only task).
+T15 tasks::orders: Order decree for me -> one Order with kind Task(id), by leader, known Heard(leader). Order for someone else -> none. Tax, Rule, Warn decrees -> none.
+T16 tasks::paid: any task, any resident -> NoRecord, including after a wage is paid.
+
+6. Deviations from the packet
+- Ground carries no leader, treasury or chain state, so tasks::known, orders and paid take `chain: &Chain` (smallest change: add `chain: Option<&Chain>` to Ground, speech.rs:134-143, or pass the chain at the call). Their `g` parameter is dropped for the same reason; known for projects keeps (me, g, now).
+- Job.place is `spot: Option<Pos>`: a road has no PlaceId (Kind::Road holds positions, project.rs:77-79).
+- How has `TakesPart`, `Made` (added: the proposer or the author knows its own act), `Heard(PersonId)` (the teller, not a source word), `OnTheBoard` and `Saw` (declared but never produced; the doc comments in works.rs say why).
+- Progress returns Option; Abandoned gives no word.
+- Task state reuses overmind TaskState (leader.rs:51). Lapsed is never produced for a resident: no record reaches a hand.
+- Needs.tool uses Projects::requires_tool (pub(crate), project.rs:480) and mirrors find_tool, because classify and find_tool are private. Smallest change: make find_tool pub(crate) (project.rs:444).
+- orders keeps every order told, not only the ones still in force: the leader's books are not visible to a resident.
+- Paid is a stub by necessity. Smallest change: record the task on each WHY_WAGE pay (treasury.rs:101) and file a memory note for the hand.
+- OrderKind Tax, Rule, Warn are declared but never produced. Smallest change: give the leader's Rule and Warn notes a claim (treasury.rs:138, :143), so readers learn them, and add a notice for the tax.
+
+7. Compile uncertainties (not compiled)
+- `[Tool::Axe, Tool::Spade].into_iter()` by value needs edition 2021 (check the town crate edition).
+- `Ground` is used as `&Ground` with an elided lifetime (as movement.rs does).
+- `Option::then_some` needs Rust 1.62 or later.
+- In tasks::record the match guards bind `w` and `t` with names that differ from the outer `who` and `task`; this is intended, but check the borrow of `bargaining` (plain Option<PersonId>, Copy).
+- `known` (works) and `known` (tasks) are both named `known`, and the local `known` inside works::known shadows the function name inside its loop only.
+- Unused imports would only warn, unless the town crate denies warnings.
+
+8. Not checked
+- Compilation, runtime behaviour, the test suite, and the claim that the hired person is sometimes not the one who does the errand (read from chain.rs:264-278, not run).
+- Whether app-game (tasks.rs:79, the player's take) changes how a task known to the player reaches other residents.
+- Whether the hand's knowledge in practice matches the Event log: the engine may hold events that no resident reads.

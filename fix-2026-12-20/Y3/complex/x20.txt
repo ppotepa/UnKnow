@@ -1,0 +1,56 @@
+> /cast farmer
+> Can you tell me who lives with you?
+Yora: I live with Bedre Harlley and Fas Harlley.
+> /why
+  read: AskWh(Who), confidence 80
+  heard_text: Can you tell me who lives with you?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+  choice: indirect-question, final construction, Kin(Housemates, Family), graph housemates, anchor None, attention 37, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+  choice_schema: 1
+  turn_graph: housemates
+  composition: indirect-question
+  child_spans: 16..34
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Live agent:n2 place:n3 | n2 En name:0 | n3 En D Home of:n4 given | n4 En speaker | n5 Ev Live agent:n6 place:n7 | n6 En name:1 | n7 En D Home of:n8 given | n8 En speaker | names Bedre Harlley,Fas Harlley
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n5 | n1 Ev Live agent:n2 place:n3 | n2 En name:0 | n3 En D Home of:n4 given | n4 En speaker | n5 Ev Live agent:n6 place:n7 | n6 En name:1 | n7 En D Home of:n8 given | n8 En speaker | names Bedre Harlley,Fas Harlley
+  worded_text: I live with Bedre Harlley and Fas Harlley.
+  input_fingerprint: 3189bffc0089aebe
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 37
+  focus: Home
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: housemates
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+  stage.intention: none
+  stage.dialogue: Kin(Housemates, Family)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Live)
+  stage.text: I live with Bedre Harlley and Fas Harlley.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En asked | n2 En D Home of:n3 given | n3 En addressee
+  limit: none
+> /parse Can you tell me who lives with you?
+  (info) Can: MOD NAME
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) who: WH
+  (info) lives: V N
+  (info) with: PREP
+  (info) you: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 16..34 "who lives with you"

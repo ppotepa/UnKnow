@@ -1,0 +1,63 @@
+> /seed 1
+> /parse What do I need to purchase flour?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) I: PRON
+  (info) need: V
+  (info) to: PREP
+  (info) purchase: V
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> /parse What do I need to buy flour?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) I: PRON
+  (info) need: V
+  (info) to: PREP
+  (info) buy: V
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> /to Wina What do I need to purchase flour?
+Wina: You need a coin.
+> /why
+  read: AskWh(What), confidence 74
+  heard_text: What do I need to purchase flour?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Flour
+  choice: direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (18, 26), expected: ["ADJ", "DET", "END", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Flour
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Flour
+  families: not-asked
+  earlier: none
+  unknown: purchase
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Coin
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Coin
+  worded_text: You need a coin.
+  input_fingerprint: cbc567e4681b51f9
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Coin
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Coin
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: You need a coin.
+> /digest
+  tick: 5220003
+  world_hash: c4ec30862ba436f0
+  town_hash: cbb96d28cb1ba871

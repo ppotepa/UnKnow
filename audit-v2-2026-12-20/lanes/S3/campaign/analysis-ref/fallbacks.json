@@ -1,0 +1,143 @@
+{
+  "run": {
+    "Care": {
+      "answers": {
+        "not-asked": 64
+      },
+      "gaps": {
+        "differs": 26,
+        "gap": 13,
+        "unobserved": 25
+      },
+      "reader": {
+        "legacy": 64
+      },
+      "turns": 64
+    },
+    "Exchange": {
+      "answers": {
+        "exchange=answered": 51,
+        "not-asked": 521
+      },
+      "gaps": {
+        "differs": 79,
+        "gap": 131,
+        "same": 106,
+        "unobserved": 256
+      },
+      "reader": {
+        "legacy": 572
+      },
+      "turns": 572
+    },
+    "Handling": {
+      "answers": {
+        "not-asked": 322,
+        "unobserved": 8
+      },
+      "gaps": {
+        "differs": 147,
+        "gap": 67,
+        "same": 62,
+        "unobserved": 54
+      },
+      "reader": {
+        "legacy": 330
+      },
+      "turns": 330
+    },
+    "Movement": {
+      "answers": {
+        "going=answered": 11,
+        "going=declined": 30,
+        "not-asked": 71
+      },
+      "gaps": {
+        "differs": 10,
+        "gap": 15,
+        "same": 10,
+        "unobserved": 77
+      },
+      "reader": {
+        "legacy": 112
+      },
+      "turns": 112
+    },
+    "Perception": {
+      "answers": {
+        "going=declined": 3,
+        "not-asked": 508,
+        "social=declined": 5,
+        "unobserved": 131
+      },
+      "gaps": {
+        "differs": 10,
+        "gap": 170,
+        "same": 462,
+        "unobserved": 5
+      },
+      "reader": {
+        "legacy": 647
+      },
+      "turns": 647
+    },
+    "Production": {
+      "answers": {
+        "caring=declined": 96,
+        "common=declined": 53,
+        "not-asked": 99,
+        "unobserved": 9
+      },
+      "gaps": {
+        "differs": 44,
+        "gap": 19,
+        "same": 77,
+        "unobserved": 117
+      },
+      "reader": {
+        "legacy": 207,
+        "turn": 50
+      },
+      "turns": 257
+    },
+    "Transfer": {
+      "answers": {
+        "not-asked": 265
+      },
+      "gaps": {
+        "differs": 130,
+        "gap": 63,
+        "same": 51,
+        "unobserved": 21
+      },
+      "reader": {
+        "legacy": 265
+      },
+      "turns": 265
+    },
+    "none": {
+      "answers": {
+        "caring=declined": 21,
+        "common=declined": 26,
+        "going=declined": 63,
+        "not-asked": 5665,
+        "owing=declined": 159,
+        "unobserved": 1078
+      },
+      "gaps": {
+        "differs": 1015,
+        "gap": 3116,
+        "same": 1108,
+        "unknown": 620,
+        "unobserved": 1145
+      },
+      "reader": {
+        "composition": 21,
+        "legacy": 5651,
+        "turn": 712,
+        "unobserved": 620
+      },
+      "turns": 7004
+    }
+  }
+}

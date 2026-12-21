@@ -1,0 +1,8 @@
+> Did you eat it?
+  reply: Which one?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:past | n1 En addressee | n2 En unknown
+> The stew, at the inn.
+  reply: I see.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:ale

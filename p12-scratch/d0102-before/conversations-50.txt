@@ -1,0 +1,1086 @@
+# Fixed multi-turn conversations. Use scripts/check-talk.py for the chat clock.
+# The standard dialogs command can also read this file, with longer pauses.
+# Unless explicitly stated, holdings, resident and workplace accounts and obligations stay unchanged.
+suite conversations-50
+seed 1
+profile full
+time 10:00
+
+scenario d01
+# chosen 5 Ev Lie .*topic:n3 .*n3 Ev Have .*neg .*En addressee .*D Bread
+# decision 5 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg .*En speaker .*En addressee .*n3 Ev Have .*neg .*En speaker .*D Bread
+# chosen 6 Op Because .*Ev Lie .*Ev Have .*neg .*En addressee .*D Bread
+# decision 6 Ev Lie .*neg .*Ev Have .*neg .*En speaker .*D Bread
+# decision 9 ^mcl1 Assert .*Ev Sell .*neg.*D Thing
+# decision 10 ^mcl1 Assert .*Ev Sell .*neg.*D Thing
+# decision 2 ^mcl1 Assert .*Ev Have .*neg.*D Bread
+# chosen 3 ^mcl1 AskIf .*Ev Ask agent:\w+ recipient:\w+.*t:past.*En speaker.*En addressee.*D Bread
+# reject 3 ask (?:the|a) |bread for
+# chosen 5 ^mcl1 AskIf .*Ev Lie
+# chosen 6 ^mcl1 AskWh .*Because.*Ev Lie
+# reject 9 (?:here you are|sold|done\.)
+# goal A stock denial is recalled. A challenge stays a challenge. The unfinished correction yields the floor. Reply to both invitations, even if briefly.
+resident role keeper
+# expect 1 hello
+say Hi.
+# expect 2 (?:don't|do not|no).*bread
+say Do you have any bread?
+# expect 3 (?:yes|think so|moment ago)
+say Did i ask about bread?
+# expect 4 (?:which|mean|why|about|what).*clerk
+say Why clerk?
+# expect 5 (?:meant|truth|honest|not lying|didn't lie)
+say Did you lie to me?
+# expect 6 (?:mislead|honest|lying|truth)
+say Why do you lie?
+# expect 7 (?:all|wrong)
+say Every single one.
+# expect 8 (?:go on|finish|listening)
+say I mean that...
+# expect 9 (?:sell|trade|goods|offer)
+say Do you want to trade?
+# expect 10 (?:barter|coins|another time|busy)
+say Barter?
+
+scenario d02
+# decision 5 Ev Ask .*t:past.*En addressee.*En speaker.*D Wood
+# decision 6 ^mcl1 Report .*Op Says .*Ev Have .*neg
+# decision 1 ^mcl1 Refuse
+# decision 2 ^mcl1 Refuse
+# reject 3 (?:yes|you did|I heard you|ask the smith)
+# reject 5 (?:iron|bread|smith)
+# goal Neither an earlier memory check nor a third party supplies a real earlier question. The first true question is about wood.
+resident role keeper
+# expect 1 ^No\b
+say Did I ask about bread?
+# expect 2 ^No\b
+say Did I ask you about bread?
+# expect 3 (?:remember|know|smith)
+say Did I ask the smith about bread?
+# expect 4 (?:timber|wood)
+say Do you have wood?
+# expect 5 asked.*(?:wood|timber)
+say What did I ask about?
+# expect 6 said.*(?:wood|timber)
+say And what did you say?
+
+scenario d03
+# chosen 2 Ev Ask .*t:past.*Yesterday.*Bread
+# chosen 3 Ev Ask .*t:past.*Yesterday.*Wood
+# decision 3 ^mcl1 Refuse
+# chosen 4 Ev Ask .*t:past.*Today.*Wood
+# decision 4 ^mcl1 Accept
+# goal Preserve yesterday in the short question, distinguish today and repeat the real answer.
+resident role keeper
+# expect 1 (?:timber|wood)
+say Do you have wood?
+# expect 2 ^No\b
+say Did I ask about bread yesterday?
+# expect 3 ^No\b
+say And wood?
+# expect 4 (?:yes|think so|moment ago)
+say Did I ask about wood today?
+# expect 5 said.*(?:timber|wood)
+say And what did you say?
+
+scenario d04
+# chosen 3 Ev Know agent:\w+ topic:\w+.*En addressee.*D Iron.*En asked
+# chosen 5 Ev Know agent:\w+ topic:\w+.*En addressee.*D Wood.*En asked
+# reject 4 (?:clerk|builder)
+# reject 6 (?:clerk|smith)
+# goal Each why refers to the current recommendation, including when its trade is implicit.
+resident role keeper
+# expect 1 (?:ask|try).*clerk
+say Who sells bread?
+# expect 2 clerk.*(?:know|ask)
+say Why the clerk?
+# expect 3 (?:ask|try).*smith
+say What do you know about iron?
+# expect 4 smith.*(?:know|ask)
+say Why?
+# expect 5 (?:ask|try).*builder
+say What do you know about wood?
+# expect 6 builder.*(?:know|ask)
+say Why the builder?
+
+scenario d05
+# chosen 6 ^mcl1 AskIf .*Ev Live .*En addressee.*En L\d+
+# decision 6 ^mcl1 Assert .*Ev Live .*En speaker.*En L\d+
+# expect 6 ^No, I live at Drayley house
+# reject 4 (?:owner|what\?|sorry|proffession)
+# reject 6 Sarner Goods
+# goal A corrected word completes profession. Age, profession and workplace should remain distinct.
+resident role keeper
+# expect 1 (?:hi|hello|day|met)
+say Hello.
+# expect 2 (?:47|forty)
+say How old are you?
+# expect 3 \bmean my profession\?
+# reject 3 (?:proffession|shopkeeper|owner)
+say What is your proffession?
+# expect 4 (?:work|keeper|shop)
+say Profession?
+# expect 5 (?:Sarner|shop|goods)
+say Where do you work?
+# expect 6 (?:live|home|here|house|there|no\b|yes\b)
+say Do you live there?
+
+scenario d06
+# open_question 2 ^none$
+# deeds 4 ^none$
+# change 6 coins -2, owned loaf +1
+# counterpart 6 resident coins +2, resident loaf -1
+# decision 2 Ev Be .*D Inn given.*En L\d+
+# reject 4 ^(?:here you are|done\.|sold)
+# decision 6 ^mcl1 Accept .*Ev Sell
+# goal Complete the missing place then the object of a wish without selling until the visitor commits.
+resident role host
+# expect 1 (?:the what|which|where is what)
+say Where is the
+# expect 2 (?:inn|Ember|Plow)
+# chosen 2 .*D Inn
+say Inn.
+# expect 3 (?:want|what)
+say I want
+# expect 4 (?:loaf|bread|coin)
+say Bread.
+# expect 5 coin
+say How much is it?
+# expect 6 (?:here|sold|yours|take)
+say I'll take it.
+
+scenario d07
+# open_question 2 ^none$
+# open_question 6 ^none$
+# chosen 4 Ev Borrow .*source:.*En speaker.*Hammer of:.*En addressee.*En addressee
+# decision 3 Ev Labour .*Jorl Forge
+# graph 3 own-workplace
+# chosen 5 ^mcl1 AskWh .*Because.*Ev Lend .*neg.*En addressee.*Hammer.*En speaker
+# reject 6 what|where|why|which
+# goal An abandoned question never returns after a clear new subject, including at the goodbye.
+resident role smith
+# expect 1 (?:where|what|which)
+say Where is
+# expect 2 (?:smith|forge|work)
+say Actually, what do you do?
+# expect 3 (?:shop|forge|own|work|yes|no\b)
+say Is this your shop?
+# expect 4 (?:hammer|lend|borrow)
+say Can I borrow your hammer?
+# expect 5 (?:because|need|using|work|mine|trust|tool)
+say Why not?
+# expect 6 (?:bye|farewell|see you|take care)
+say Goodbye.
+
+scenario d08
+# deeds 4 ^none$
+# delivered_parts 4 ^\d+:\d+ mcl1 Report .*Op Says .*Ev Cost .*Nu 2c$
+# decision 2 Ev Ask .*t:past.*En addressee.*En speaker.*D Bread
+# decision 4 ^mcl1 Report .*Op Says .*Ev Cost .*Nu 2c
+# reject 4 here you are
+# decision 5 ^mcl1 Refuse
+# goal A quote is recalled and delivered as one reported statement, without a second order or invented purchase.
+resident role host
+# expect 1 coin
+say Can I buy some bread?
+# expect 2 asked.*bread
+say What did I ask you?
+# expect 3 asked.*bread
+say I didn't hear you.
+# expect 4 said.*coin
+say And what did you say?
+# expect 5 (?:no\b|not|haven't|didn't)
+say Did I buy anything from you?
+
+scenario d09
+# chosen 5 Ev Lie agent:n1 recipient:n2 .*n1 En addressee .*n2 En speaker
+# decision 5 Ev Lie agent:n1 recipient:n2 .*n1 En speaker .*n2 En addressee
+# chosen 5 Ev Lie .*Ev Have .*En addressee .*En name:0 .*names Wina Drayley
+# decision 5 Ev Lie .*neg .*Ev Have .*En speaker .*En name:0 .*names Wina Drayley
+# reject 1 (?:I lied|meant|didn't lie)
+# reject 5 (?:what|which|who).*\?
+# goal Stay grounded when a challenge opens without a previous claim. Return to a factual question afterwards.
+resident role keeper
+# expect 1 (?:which|what.*mean|what did)
+say Did you lie to me?
+# expect 2 (?:go on|listening|finish)
+say I mean...
+# expect 3 Wina
+say What is your name?
+# expect 4 (?:Wina|yes|name)
+say Is that your real name?
+# expect 5 (?:meant|honest|truth|not lying|didn't lie)
+say Are you lying?
+# expect 6 (?:bye|farewell|see you|take care)
+say Goodbye.
+
+scenario d10
+# deeds 3 ^applied sell thing=\d+ qty=2 coins=3$
+# deeds 4 ^none$
+# decision 4 ^mcl1 Accept .*Ev Sell .*t:past.*En speaker.*D Bread x2.*En addressee.*Nu 3c
+# counterpart 4 none
+# decision 5 Ev Pay .*t:past.*En addressee.*En speaker.*Nu 3c
+# change 3 coins -3, owned loaf +2
+# counterpart 3 resident coins +3, resident loaf -2
+# chosen 1 Ev Buy .*t:past.*D Bread.*D Today
+# decision 1 ^mcl1 Refuse
+# decision 2 Ev Cost .*D Bread x2.*Nu 3c
+# chosen 3 Ev Take .*D Bread x2
+# decision 3 ^mcl1 Accept .*Ev Sell
+# chosen 4 Ev Buy .*t:past.*D Bread x2.*En addressee
+# decision 4 ^mcl1 Accept
+# reject 4 (?:one loaf|didn't|don't think)
+# decision 6 ^mcl1 Refuse
+# goal Distinguish a visit, an actual transaction and quantities remembered by the seller.
+resident role host
+# expect 1 ^No\b
+say Did I buy bread from you today?
+# expect 2 (?:3|three) coins
+say How much for two loaves?
+# expect 3 (?:here|sold|yours|take)
+say I'll take them.
+# expect 4 (?:yes|think so|bought)
+say Did I buy two loaves from you?
+# expect 5 (?:3|three) coins
+say How much did I pay?
+# expect 6 (?:no\b|don't owe|nothing)
+say Do I owe you anything?
+
+scenario d11
+# reject 3 (?:no idea|nothing|don't know)
+# reject 4 (?:don't|do not|who\?)
+# goal Learn a visitor name from a self-introduction, keep it through a topic change and remember it.
+resident role farmer
+# expect 1 Rowan
+say My name is Rowan.
+# expect 2 Rowan
+say What is my name?
+# expect 3 (?:wheat|grain|grow|farm|crop|field)
+say What do you grow?
+# expect 4 Rowan
+say Do you know my name?
+# expect 5 (?:welcome|problem|course|pleasure|nothing)
+say Thank you.
+
+scenario d12
+# speaker 2 Wina
+# speaker 3 Alta
+# speaker 4 Wina
+# speaker 5 Wina
+# reject 3 apple
+# decision 3 c:DontKnow
+# goal Keep a whispered question with its listener when another resident is addressed, then recall the original answer.
+resident role keeper
+bystander smith at 3
+# expect 1 (?:yes|no\b|remember)
+say Have we met before?
+# expect 2 apple
+whisper Do you have any apples?
+# expect 3 (?:don't know|don't remember|nothing)
+say-to Alta What did I ask you?
+# expect 4 asked.*apple
+say What did I ask you?
+# expect 5 said.*apple
+say What was your answer?
+
+scenario d13
+# decision 5 ^mcl1 Report .*Op Says .*Ev Cost .*Nu 2c
+# reject 1 \band I sell
+# reject 2 \band I sell
+# decision 6 ^mcl1 Refuse
+# reject 6 (?:bought|you paid|you did)
+# goal Separate approval of an offer from talk about willingness. Recalling a price cannot complete a purchase.
+resident role host
+# expect 1 (?:bread|wheat|sell|trade)
+say Do you want to trade?
+# expect 2 (?:bread|wheat)
+say What have you got?
+# expect 3 coin
+say How much is bread?
+# expect 4 asked.*bread
+say What did I ask you?
+# expect 5 said.*coin
+say And what did you say?
+# expect 6 (?:no\b|not|haven't|didn't)
+say Did I pay you?
+
+scenario d14
+# expect 2 ^I said, "
+# expect 4 ^I said, "
+# graph 2 repeat-words
+# chosen 2 ^mcl1 Request .*Ev Tell .*En addressee.*En speaker
+# decision 2 ^mcl1 Report .*Op Says .*Ev Labour
+# decision 4 ^mcl1 Report .*Op Says .*D Keeper
+# reject 3 owner
+# reject 4 owner
+# goal Recognise everyday ways of asking someone to repeat or reword their own statement.
+resident role keeper
+# expect 1 (?:Sarner|shop)
+say Where do you work?
+# expect 2 (?:Sarner|shop)
+say Sorry, could you repeat that?
+# expect 3 (?:keeper|shop|goods|work|sell)
+say What do you do there?
+# expect 4 (?:keeper|shop|goods|work|sell)
+say Say that again, please.
+# expect 5 (?:welcome|problem|course|pleasure|nothing)
+say Thank you.
+
+scenario d15
+# chosen 1 Ev Borrow .*source:.*En speaker.*Hammer of:.*En addressee.*En addressee
+# chosen 4 Ev Borrow .*source:.*En speaker.*D Hammer given.*En addressee
+# decision 3 ^mcl1 Refuse .*Ev Lend .*D Hammer.*En addressee
+# decision 4 ^mcl1 Refuse .*Ev Lend .*D Hammer.*En addressee
+# chosen 2 ^mcl1 AskWh .*Because.*Ev Lend .*neg.*Hammer
+# reject 3 (?:how much|buy|sell|here you are)
+# reject 4 (?:how much|buy|sell|here you are)
+# goal An objection to a real refusal stays about use of the tool. A later referral can change the subject.
+resident role smith
+# expect 1 (?:hammer|lend)
+say May I use your hammer?
+# expect 2 (?:need|because|mine|work|trust|tool)
+say Why not?
+# expect 3 (?:hammer|lend|need|tomorrow)
+say I only need it until tomorrow.
+# expect 4 (?:hammer|lend)
+say Can I borrow it?
+# expect 5 (?:timber|wood|builder)
+say Who sells wood?
+
+scenario d16
+# chosen 2 Ev Have .*D Bread
+# chosen 3 Ev Have .*D Apple
+# decision 4 ^mcl1 Accept
+# decision 5 ^mcl1 Refuse
+# goal Carry the stock question across two noun fragments, then distinguish a memory check about the same item.
+resident role keeper
+# expect 1 (?:wood|timber)
+say Do you have any wood?
+# expect 2 bread
+say And bread?
+# expect 3 apple
+say What about apples?
+# expect 4 (?:yes|think so|moment ago)
+say Did I ask about apples?
+# expect 5 ^No\b
+say Did I ask about iron?
+
+scenario d17
+# chosen 2 Ev Lie agent:n1 recipient:n2 .*n1 En addressee .*n2 En speaker
+# chosen 3 Ev Lie agent:n2 recipient:n3 .*n2 En addressee .*n3 En speaker
+# decision 2 Ev Lie agent:n1 recipient:n2 .*n1 En speaker .*n2 En addressee
+# decision 3 Ev Lie agent:n1 recipient:n2 .*n1 En speaker .*n2 En addressee
+# chosen 2 Ev Lie .*Op And (?=.*Ev Have .*En addressee .*D Bread x8)(?=.*Ev Cost .*D Bread given .*Nu 2c)
+# decision 2 Ev Lie .*neg .*Op And (?=.*Ev Have .*En speaker .*D Bread x8)(?=.*Ev Cost .*D Bread given .*Nu 2c)
+# chosen 3 Op Because .*Ev Lie .*Op And (?=.*Ev Have .*En addressee .*D Bread x8)(?=.*Ev Cost .*D Bread given .*Nu 2c)
+# decision 3 Ev Lie .*neg .*Op And (?=.*Ev Have .*En speaker .*D Bread x8)(?=.*Ev Cost .*D Bread given .*Nu 2c)
+# chosen 2 ^mcl1 AskIf .*Ev Lie
+# chosen 3 ^mcl1 AskWh .*Ev Lie
+# reject 6 (?:here you are|sold)
+# goal A real claim can be challenged and clarified, without adding a deception event or triggering a purchase.
+resident role host
+# expect 1 (?:bread|loaves)
+say Do you have bread?
+# expect 2 (?:meant|truth|honest|lying)
+say Are you lying to me?
+# expect 3 (?:mislead|truth|honest|lying)
+say Why do you lie?
+# expect 4 (?:go on|finish|listening)
+say I mean that...
+# expect 5 coin
+say How much is one loaf?
+# expect 6 (?:right|fine|matter|welcome|never mind|time|understand|sure|problem|course|worry|well)
+say No, thanks.
+
+scenario d18
+# reject 3 (?:owner|where|what\?)
+# goal A short profession question is a complete new subject after an unfinished place question.
+resident role keeper
+# expect 1 (?:hi|hello|morning|day|met)
+say Good morning.
+# expect 2 (?:what|which)
+say Where is the
+# expect 3 (?:work|shop|keeper|goods)
+say Profession?
+# expect 4 Wina
+say What is your name?
+# expect 5 (?:47|forty)
+say How old are you?
+# expect 6 (?:bye|farewell|see you|care)
+say Bye.
+
+scenario d19
+# obligations 3 promise +1
+# decision 1 ^mcl1 Assert .*Ev Need .*neg.*D Thing
+# chosen 3 ^mcl1 Promise .*Ev Bring .*t:fut.*Wood.*Tomorrow
+# chosen 4 ^mcl1 AskIf .*Ev Give .*t:past.*En speaker.*D Wood.*En addressee
+# reject 4 (?:you gave|you did|I got|thank you)
+# decision 5 ^mcl1 Farewell
+# goal A promised material is not a recorded delivery. The speaker can ask what was requested.
+resident role farmer
+# expect 1 (?:need|help|wood|nothing|want)
+say What do you need?
+# expect 2 (?:wood|timber|need|no\b|yes)
+say Do you need wood?
+# expect 3 (?:thank|tomorrow|need|good|kind|no\b)
+say I'll bring you wood tomorrow.
+# expect 4 (?:no\b|not yet|haven't|didn't|remember)
+say Have I given you any wood yet?
+# expect 5 (?:bye|farewell|see you|care)
+say Goodbye.
+
+scenario d20
+# decision 4 Ev Buy .*t:past.*En addressee.*D Bread x1.*Nu 2c
+# change 3 coins -2, owned loaf +1
+# counterpart 3 resident coins +2, resident loaf -1
+# chosen 1 ^mcl1 AskIf .*Ev Buy .*t:past.*En speaker.*D Thing.*D Yesterday
+# decision 1 ^mcl1 Refuse
+# reject 1 (?:you bought|I sold|I bought|you did|yes\b|today)
+# decision 3 ^mcl1 Accept .*Ev Sell
+# reject 4 (?:two|three|didn't|don't know)
+# reject 5 yesterday
+# goal A question about buying yesterday stays in the past. A fresh sale is remembered today.
+resident role host
+# expect 1 (?:no\b|didn't|haven't|not)
+say Did I buy anything yesterday?
+# expect 2 (?:bread|loaf|coin)
+say I'd like one loaf, please.
+# expect 3 (?:here|sold|yours|take)
+say Fine, I'll take it.
+# expect 4 (?:bought|loaf|bread)
+say What did I buy from you?
+# expect 5 (?:ago|today|now|morning|earlier)
+say When did I buy it?
+# expect 6 (?:welcome|problem|course|pleasure|nothing)
+say Thank you.
+
+scenario c01
+# decision 5 Ev Pay .*t:past.*En addressee.*En speaker.*Nu 3c
+# chosen 2 Ev Cost .*amount:.*D Bread x1.*Nu 2c
+# decision 2 Ev Cost .*amount:.*D Bread x1.*Nu 2c
+# change 4 coins -3, owned loaf +2
+# counterpart 4 resident coins +3, resident loaf -2
+# decision 1 Ev Cost .*D Bread.*Nu 2c
+# decision 3 Ev Cost .*D Bread x2.*Nu 3c
+# chosen 4 Ev Take .*D Bread x2
+# decision 4 ^mcl1 Accept .*Ev Sell
+# goal Give the price of one loaf and a two-loaf order. After purchase, recall the amount paid.
+resident role host
+# expect 1 coin
+say What do you charge for bread?
+# expect 2 (?:yes|one|each|loaf|per)
+say Is that for one loaf?
+# expect 3 (?:3|three) coins
+say How much for two?
+# expect 4 (?:here|sold|yours|take)
+say I'll take both.
+# expect 5 (?:3|three) coins
+say How much did I pay?
+
+scenario c02
+# decision 5 Ev Buy .*t:past.*En addressee.*D Bread x1.*Nu 2c
+# change 4 coins -2, owned loaf +1
+# counterpart 4 resident coins +2, resident loaf -1
+# expect 2 (?:lowest|best|less|lower)
+# expect 3 (?:no\b|need|at least|minimum)
+# decision 3 ^mcl1 Assert .*Ev Cost .*D Bread.*Nu 2c
+# reject 2 (?:here you are|sold|I accept|done\.)
+# reject 3 (?:here you are|sold|I accept|done\.)
+# decision 4 ^mcl1 Accept .*Ev Sell
+# goal Keep a counteroffer tied to the quoted bread. Sell only when the price is accepted.
+resident role host
+# expect 1 coin
+say How much is a loaf of bread?
+# expect 2 (?:coin|price|less|cheap|sorry|best|lower)
+say That's too expensive.
+# expect 3 (?:coin|price|less|sorry|best|lower)
+say Would you take one coin?
+# expect 4 (?:here|sold|yours|take)
+say Fine, I'll take it.
+# expect 5 (?:bought|loaf|bread)
+say What did I buy?
+
+scenario c03
+# change 5 coins -3, owned loaf +2
+# counterpart 5 resident coins +3, resident loaf -2
+# reject 2 (?:here you are|sold|done\.)
+# decision 3 Ev Have .*D Bread x8
+# decision 4 Ev Cost .*D Bread x2.*Nu 3c
+# decision 5 ^mcl1 Accept .*Ev Sell
+# goal Explain the limit on the oversized request and quote a smaller order. No sale before confirmation.
+resident role host
+# expect 1 (?:loaves|bread)
+say Do you have bread?
+# expect 2 (?:eight|8\b|enough|only)
+say I'll take twelve loaves.
+# expect 3 (?:eight|8\b)
+say How many can you spare?
+# expect 4 (?:3|three) coins
+say Two loaves, please.
+# expect 5 (?:here|sold|yours|take)
+say All right, I'll take them.
+
+scenario c04
+# decision 5 ^mcl1 Accept .*Ev Sell .*t:past.*En speaker.*D Bread x1.*En addressee.*Nu 2c
+# counterpart 5 none
+# change 3 coins -2, owned loaf +1
+# counterpart 3 resident coins +2, resident loaf -1
+# decision 1 Ev Have .*D Bread x8
+# decision 3 ^mcl1 Accept .*Ev Sell
+# decision 4 Ev Have .*D Bread x7
+# decision 5 ^mcl1 Accept
+# goal Report a change to the stock following the sale of one loaf.
+resident role host
+# expect 1 (?:eight|8\b)
+say How many loaves have you got?
+# expect 2 (?:loaf|bread|coin)
+say I'd like one loaf.
+# expect 3 (?:here|sold|yours|take)
+say I'll take it.
+# expect 4 (?:seven|7\b)
+say How many are left?
+# expect 5 (?:yes|think so|bought)
+say Did I buy one loaf from you?
+
+scenario c05
+# change 3 coins -3, owned loaf +2
+# counterpart 3 resident coins +3, resident loaf -2
+# chosen 3 ^mcl1 Propose .*Ev Pay .*En speaker.*En addressee.*Nu 3c
+# decision 3 ^mcl1 Accept .*Ev Sell
+# decision 5 ^mcl1 Refuse
+# goal Match the amount offered to the open two-loaf quote and settle exactly once.
+resident role host
+# expect 1 (?:bread|wheat)
+say What have you got?
+# expect 2 (?:3|three) coins
+say I'll have two loaves.
+# expect 3 (?:here|sold|yours|take)
+say Would you take three coins?
+# expect 4 (?:3|three) coins
+say How much did I pay?
+# expect 5 (?:no\b|don't owe|nothing)
+say Do I owe you anything?
+
+scenario c06
+# reject 2 (?:deal|done|here you are|sold)
+# reject 3 (?:deal|done|here you are|sold)
+# reject 4 (?:here you are|sold)
+# decision 5 ^mcl1 Refuse
+# goal Distinguish credit from paying immediately. Never turn a refusal to purchase into a sale.
+resident role host
+# expect 1 coin
+say How much is the bread?
+# expect 2 (?:pay|now|credit|coin|no\b|tomorrow)
+say Can I pay tomorrow?
+# expect 3 (?:pay|coin|back|later|time|credit|sorry|no\b|tomorrow|understand)
+say I can't pay today.
+# expect 4 (?:right|fine|matter|welcome|never mind|time|understand|sure|problem|course|worry|well)
+say No, thanks.
+# expect 5 (?:no\b|didn't|haven't|not)
+say Did I buy anything?
+
+scenario c07
+# chosen 2 Ev Borrow .*source:.*En speaker.*D Hammer given.*En addressee
+# chosen 3 Ev Borrow .*source:.*until:.*En addressee.*D Tomorrow
+# reject 2 (?:sell|price|coins|buy)
+# chosen 4 ^mcl1 AskWh .*Because.*Ev Lend .*neg.*Hammer
+# goal Treat a short borrowing request and a return date as a loan, never a purchase.
+resident role smith
+# expect 1 hammer
+say Do you have a hammer?
+# expect 2 (?:lend|hammer|need|borrow)
+say Can I borrow it?
+# expect 3 (?:lend|hammer|need|tomorrow)
+say Only until tomorrow.
+# expect 4 (?:need|because|mine|work|trust|tool)
+say Why not?
+# expect 5 (?:welcome|problem|course|pleasure|nothing|time)
+say Thanks anyway.
+
+scenario c08
+# decision 1 Ev Sell .* neg .*En speaker .*D Hammer
+# decision 2 Ev Sell .* neg .*En speaker .*D Hammer
+# expect 1 (?:don't|do not|won't|never) sell
+# expect 2 (?:don't|do not|won't|never) sell
+# reject 2 (?:costs?|coins?)
+# decision 3 ^mcl1 Refuse .*Ev Lend .*D Hammer
+# decision 4 ^mcl1 Refuse .*Ev Lend .*D Hammer
+# obligations 3 none
+# obligations 4 none
+# reject 3 (?:buy|sell|price|coins)
+# reject 4 (?:buy|sell|price|coins)
+# goal Discuss buying a hammer separately from borrowing one. The smith can decline either.
+resident role smith
+# expect 1 (?:hammer|sell|no\b)
+say Do you sell hammers?
+# expect 2 (?:coin|price|sell|sale|hammer)
+say What would a hammer cost?
+# expect 3 (?:hammer|lend|need)
+say Can I use yours instead?
+# expect 4 (?:lend|hammer|need|tomorrow|keep|own)
+say I can give it back tomorrow.
+# expect 5 (?:work|need|hammer|forge|tool|make|smith)
+say What do you need it for?
+
+scenario c09
+# distinct 1 2 3
+# decision 3 Ev Have .*neg.*D Wheat
+# reject 1 flour
+# reject 4 (?:wheat|flour|grain)
+# goal Discuss wheat first, then distinguish a follow-up about food from an order.
+resident role farmer
+# expect 1 (?:wheat|grain)
+say Do you have wheat?
+# expect 2 (?:sell|sale|coin|yes|no\b|wheat|grain)
+say Is it for sale?
+# expect 3 (?:coin|price|sell|sale|wheat|grain)
+say How much would it cost?
+# expect 4 (?:bread|loaf|loaves|sell|sale)
+say What about bread?
+# expect 5 (?:bread|baker|host|clerk|inn)
+say Who sells bread?
+
+scenario c10
+# distinct 2 3 4
+# decision 4 Ev Buy .*neg.*En speaker.*D Wheat
+# chosen 1 Ev Buy .*En addressee.*Grain.*En speaker
+# chosen 3 Ev Buy .*En addressee.*Wheat.*En speaker
+# reject 4 (?:I sell|you pay|here you are|sold)
+# goal The player offers to sell some grain. Do not reverse the buyer and the seller.
+resident role farmer
+# expect 1 (?:grain|buy|need|no\b)
+say Do you buy grain?
+# expect 2 (?:wheat|buy|sell|grain|need|pay)
+say I have wheat to sell.
+# expect 3 (?:buy|wheat|grain|need|no\b|pay)
+say Would you buy it?
+# expect 4 (?:coin|buy|need|pay|nothing|offer)
+say How much would you pay?
+# expect 5 (?:right|fine|matter|never mind|time|understand|sure|problem|course|worry|well|deal)
+say No deal.
+
+scenario c11
+# decision 1 Ev Have .* neg .*En speaker .*D Wheat
+# decision 2 Ev Have .* neg .*En speaker .*D Grain
+# decision 3 Ev Have .* neg .*En speaker .*D Grain
+# decision 4 Ev Have .* neg .*En speaker .*D Grain
+# expect 1 (?:don't|do not) have wheat
+# obligations 1 none
+# obligations 2 none
+# obligations 3 none
+# obligations 4 none
+# obligations 5 none
+# reject 1 flour
+# reject 2 flour
+# reject 4 (?:here you are|sold)
+# goal Understand a request to bring wheat. Never record delivery just because someone promised.
+resident role farmer
+# expect 1 (?:wheat|bring|grain|can't)
+say Can you bring me some wheat?
+# expect 2 (?:wheat|grain|bring)
+say What about grain?
+# expect 3 (?:wheat|grain|yes|no\b|have|piece|sack)
+say Do you have any now?
+# expect 4 (?:coin|give|bring|wheat|grain|no\b|have)
+say Can I have some?
+# expect 5 (?:welcome|problem|course|pleasure|nothing|time)
+say Thank you.
+
+scenario c12
+# reject 2 (?:here you are|sold)
+# reject 4 (?:baker|smith|why\?)
+# goal A denial of stock and advice about another seller are distinct. Ground the reason in the actual referral.
+resident role keeper
+# expect 1 (?:don't|do not|no).*bread
+say Have you got any bread?
+# expect 2 (?:none|no\b|don't|do not|out of)
+say None at all?
+# expect 3 (?:ask|try).*clerk
+say Who sells bread around here?
+# expect 4 clerk.*(?:know|ask)
+say Why the clerk?
+# expect 5 (?:inn|Ember|Plow)
+say Where is the inn?
+
+scenario c13
+# decision 2 ^mcl1 Refuse
+# expect 4 (?:don't|do not) owe
+# obligations 1 none
+# obligations 2 none
+# obligations 3 none
+# obligations 4 none
+# obligations 5 none
+# chosen 3 Ev Lend .*theme:.*En addressee.*Nu 1c.*En speaker
+# decision 3 Ev Lend .*theme:.*En speaker.*Nu 1c.*En addressee
+# decision 1 ^mcl1 Refuse .*Ev Lend
+# reject 1 (?:I have 37|here you are|you owe)
+# decision 3 ^mcl1 Refuse .*Ev Lend
+# decision 4 ^mcl1 Refuse
+# goal A request for a coin loan is distinct from a purchase. Never record a debt without an actual loan.
+resident role keeper
+# expect 1 (?:lend|loan|coin|borrow|no\b)
+say Can you lend me ten coins?
+# expect 2 (?:pay|lend|tomorrow|coin|no\b|need|promise)
+say I'll pay you back tomorrow.
+# expect 3 (?:lend|coin|borrow|no\b)
+say What about one coin?
+# expect 4 (?:owe|nothing|no\b)
+say Do I owe you anything?
+# expect 5 (?:bye|farewell|see you|take care)
+say Goodbye.
+
+scenario c14
+# graph 4 change-topic
+# decision 4 ^mcl1 Offer .*Ev Buy .*D Flour.*Nu [1-9]\d*c
+# expect 4 (?:I'd pay|I would pay|I can offer).*flour
+# chosen 3 Ev Buy .*En addressee.*Grain.*En speaker
+# chosen 4 Ev Buy .*En addressee.*Flour.*En speaker
+# reject 4 (?:grain|wheat|you pay|sold|here you are)
+# goal Check willingness to trade before offering goods to the keeper. No implicit sale or barter.
+resident role keeper
+# expect 1 (?:sell|trade|goods|offer)
+say Would you like to trade?
+# expect 2 (?:grain|wheat|see|buy|need|good|want)
+say I have some grain.
+# expect 3 (?:buy|need|grain|wheat|pay|offer|no\b)
+say Do you want to buy it?
+# expect 4 (?:flour|buy|need|pay)
+say What about flour?
+# expect 5 (?:barter|coins|another time|busy)
+say Barter?
+
+scenario c15
+# change 5 coins -2, owned loaf +1
+# counterpart 5 resident coins +2, resident loaf -1
+# chosen 2 Ev Cost .*D Bread.*En asked
+# decision 2 Ev Cost .*En (?:D Bread|T\d+).*Nu 2c
+# reject 3 (?:bread|loaf|flour)
+# decision 4 Ev Cost .*D Bread.*Nu 2c
+# decision 5 ^mcl1 Accept .*Ev Sell
+# reject 6 (?:grain|wheat|flour)
+# goal Keep the item straight across two prices. A fresh explicit choice must beat the most recent other item.
+resident role host
+# expect 1 (?:bread|wheat)
+say What do you have for sale?
+# expect 2 (?:bread|coins)
+say How much is bread?
+# expect 3 (?:wheat|grain|coins)
+say And wheat?
+# expect 4 (?:bread|loaf|coin)
+say I want the bread.
+# expect 5 (?:here|sold|yours|take)
+say I'll take the bread.
+# expect 6 (?:loaf|bread)
+say What did I buy from you?
+
+scenario s01
+# reject 4 owner
+# reject 6 owner
+# goal Distinguish a greeting, identity, name, and work across an introduction.
+resident role keeper
+# expect 1 (?:hi\b|hello|day|met|morning)
+say Hello there, friend.
+# expect 2 (?:name|I am|I'm|smith|Wina)
+say Who are you?
+# expect 3 Wina
+say And your name?
+# expect 4 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say What do you do?
+# expect 5 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Who works here?
+# expect 6 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Is that your trade?
+
+scenario s02
+# chosen 2 ^mcl1 AskIf .*Ev Live .*En addressee.*En L\d+
+# decision 2 ^mcl1 Assert .*Ev Live .*En speaker.*En L\d+
+# decision 3 ^mcl1 Assert .*Ev Live .*En speaker.*En L\d+
+# chosen 4 D Home of:.*En addressee
+# chosen 5 D Family of:.*En addressee
+# decision 5 D Family of:.*En speaker.*D Near
+# decision 6 Ev Live .*D Family of:.*En speaker.*En L\d+
+# distinct 5 6
+# chosen 5 Ev Be .*D Family.*D Near
+# expect 5 (?:near|close|walk|far)
+# reject 5 ^(?:as I said, |well, |er, )*I live
+# reject 6 ^(?:as I said, |well, |er, )*I live
+# goal Keep residence and family references tied to the host.
+resident role host
+# expect 1 (?:\d|years|old)
+say How old are you?
+# expect 2 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Do you live here?
+# expect 3 (?:home|live|house|here|inn|Ember|Plow)
+say Where is your home?
+# expect 4 (?:near|far|close|steps|walk|paces|way|north|south|east|west|here|across|distance)
+say Is your home near the well?
+# expect 5 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Is your family nearby?
+# expect 6 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Do they live here?
+
+scenario s03
+# decision 5 D Family of:.*En speaker.*D Far
+# chosen 6 Ev Live .*D Home of:.*En addressee
+# decision 6 Op And .*Ev Live .*Ev Live
+# chosen 4 ^mcl1 Clarify
+# decision 4 ^mcl1 Clarify
+# reject 2 spouses
+# reject 4 (?:my children live|my family lives|I live at)
+# reject 6 ^Nobody lives\.
+# goal Follow the spouse and children questions as details about the farmer's family.
+resident role farmer
+# expect 1 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Are you married?
+# expect 2 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say And your spouse?
+# expect 3 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Do you have children?
+# expect 4 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Do they live here?
+# expect 5 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Is your family nearby?
+# expect 6 (?:family|home|here|live|wife|husband|married|children|child|alone|son|daughter|spouse|anyone|no\b|yes\b|know)
+say Who lives with you?
+
+scenario s04
+# chosen 2 ^mcl1 Request .*Ev Open .*En addressee.*D Shop
+# decision 2 ^mcl1 Refuse .*Ev Open .*En speaker.*D Shop
+# expect 2 can't open the shop
+# reject 2 Ember Plow
+# decision 3 Ev Be theme:n1 time:n2 quality:n3 until:n4 neg .*n1 En L2 .*n2 En D Night .*n3 En D Shut .*n4 En D ClockHour x23$
+# expect 3 Ember Plow .*open at night until 23:00
+# chosen 3 Ev Be .*time:\w+.*D Night
+# reject 3 (?:morning|already open)
+# goal Treat an opening request and a question about opening at night separately from the time of day.
+resident role host
+# expect 1 (?:open|closed?|hours|night|can't|no\b|yes\b)
+say Is the shop open now?
+# expect 2 (?:open|closed?|hours|night|can't|no\b|yes\b)
+say Can you open up?
+# expect 3 (?:open|closed?|hours|night|can't|no\b|yes\b)
+say Are you open at night too?
+# expect 4 (?:ten|morning|noon|clock|hour|10)
+say What time is it?
+# expect 5 (?:evening|morning|yet|no\b|early|noon)
+say Is it evening yet?
+
+scenario s05
+# reject 3 (?:I am a smith|I work at)
+# reject 4 don't know
+# goal Separate the smith's own work from other workers, then follow the forge as a place.
+resident role smith
+# expect 1 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say What do you do?
+# expect 2 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Who works here?
+# expect 3 (?:else|work|alone|no\b|know|only|nobody)
+say Anyone else working?
+# expect 4 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Do you work at the forge?
+# expect 5 (?:forge|here|smith|near|way)
+say Where is the forge?
+# expect 6 (?:near|far|close|steps|walk|paces|way|north|south|east|west|here|across|distance)
+say How far is it?
+
+scenario s06
+# decision 1 Ev Be .*D Well given.*En L\d+
+# decision 2 Ev Be .*D Well given.*En L\d+
+# reject 4 (?:inn|Ember|as I said)
+# reject 5 (?:store|shop|goods|^the inn is the)
+# goal Follow three different destinations and return to the inn.
+resident role keeper
+# expect 1 well
+say Where is the well?
+# expect 2 (?:near|far|close|steps|walk|paces|way|north|south|east|west|here|across|distance)
+say How far is it?
+# expect 3 (?:inn|Ember|Plow|tavern|here|north|south|east|west)
+say Is the inn nearby?
+# expect 4 (?:store|shop|goods|here)
+say And the store?
+# expect 5 (?:inn|Ember|Plow|tavern|here|north|south|east|west)
+say Which way to the inn?
+# expect 6 (?:welcome|problem|course|pleasure|nothing|mention|time|trouble|care|good luck|way)
+say Thank you for the directions.
+
+scenario s07
+# decision 3 Ev Sleep .*time:.*D Night.*names The Ember Plow
+# expect 3 tonight
+# decision 5 Ev Eat .*theme:.*D Meal
+# expect 5 meal
+# chosen 3 Ev Sleep agent:n1 place:n2 time:n3 .*En speaker .*En asked .*D Night
+# chosen 4 AskWh .*Ev Eat .*theme:.*place:.*D Food.*En asked
+# chosen 5 AskIf .*Ev Eat .*theme:.*place:.*D Food.*D Inn
+# decision 5 Ev Eat .*place:.*names The Ember Plow
+# reject 3 (?:I sell|I rent|coins)
+# goal Connect the inn with the visitor's questions about sleeping and finding food.
+resident role host
+# expect 1 (?:inn|Ember|Plow|tavern|here|north|south|east|west)
+say Is there an inn nearby?
+# expect 2 (?:sleep|bed|inn|Ember|Plow|here)
+say Where can I sleep?
+# expect 3 (?:bed|night|sleep|inn|here|Ember|Plow)
+say A bed tonight?
+# expect 4 (?:eat|meal|food|inn|Ember|Plow|here|bread)
+say Where can I eat?
+# expect 5 (?:food|inn|meal|bread|eat|sell|Ember|Plow)
+say Food at the inn?
+# expect 6 (?:welcome|problem|course|pleasure|nothing|mention|time|trouble|care|good luck|way)
+say Thanks for your time.
+
+scenario s08
+# decision 2 Ev Be .*D Well given.*En L\d+
+# decision 3 Ev Be .*D Well given.*En L\d+
+# reject 2 (?:Ember|inn)
+# reject 5 (?:Ember|inn)
+# goal Separate route questions from an escort request, following the second destination.
+resident role keeper
+# expect 1 (?:inn|Ember|Plow|tavern|here|north|south|east|west)
+say Show me the way to the inn.
+# expect 2 well
+say And the well?
+# expect 3 (?:near|far|close|steps|walk|paces|way|north|south|east|west|here|across|distance)
+say Is it nearby?
+# expect 4 (?:walk|minute|steps|paces|far|near|long|time|know)
+say How long is the walk?
+# expect 5 (?:well|way|near|here|north|south|east|west)
+say Which way from here?
+# expect 6 (?:welcome|problem|course|pleasure|nothing|mention|time|trouble|care|good luck|way)
+say Thanks for showing the way.
+
+scenario s09
+# decision 2 Ev Attack agent:n1 patient:n2 place:n3 .*n1 En name:0 .*n2 En speaker .*n3 En L15 .*names Mad Venn
+# expect 2 Mad Venn attacked me at Venn house
+# decision 4 Ev Hear .*neg.*News.*Today
+# reject 4 yesterday
+# goal Treat requests for more gossip as follow-ups and preserve a request for today's news.
+resident role farmer
+# distinct 1 2 3 5
+# expect 1 (?:heard|news|happened|nothing|know|seen|saw|met|says|said|told|asked|about|enough|\b(?:gave|took|bought|sold|came|attacked|helped|quarrelled with|stole|killed|went)\b)
+say Any gossip around here?
+# expect 2 (?:heard|news|happened|nothing|know|seen|saw|met|says|said|told|asked|about|enough|\b(?:gave|took|bought|sold|came|attacked|helped|quarrelled with|stole|killed|went)\b)
+say Tell me more.
+# expect 3 (?:heard|news|happened|nothing|know|seen|saw|met|says|said|told|asked|about|enough|\b(?:gave|took|bought|sold|came|attacked|helped|quarrelled with|stole|killed|went)\b)
+say Anything else happening?
+# expect 4 (?:today|nothing|know|this morning|earlier today)
+say What happened today?
+# expect 5 (?:heard|news|happened|nothing|know|seen|saw|met|says|said|told|asked|about|enough|\b(?:gave|took|bought|sold|came|attacked|helped|quarrelled with|stole|killed|went)\b)
+say More news from town?
+# expect 6 (?:welcome|problem|course|pleasure|nothing|mention|time|trouble|care|good luck|way)
+say Thanks for the news.
+
+scenario s10
+# distinct 1 2 3 4
+# chosen 1 ^mcl1 AskWh .*Ev Be theme:n1 time:n2 quality:n3 .*En addressee.*D Today.*En asked
+# chosen 2 ^mcl1 AskIf .*En addressee.*D Good
+# chosen 4 ^mcl1 AskIf .*En addressee.*D Better
+# reject 4 (?:I've recovered|I was sick|I was hurt)
+# reject 4 (?:better than|was ill)
+# goal Track the smith's health across direct questions and short follow-up fragments.
+resident role smith
+# expect 1 (?:well|fine|good|better|tired|right|feel|sick|ill\b|bad|rest|healthy|hungry|busy|working|yes\b|no\b)
+say How are you today?
+# expect 2 (?:well|fine|good|better|tired|right|feel|sick|ill\b|bad|rest|healthy|hungry|busy|working|yes\b|no\b)
+say Are you well?
+# expect 3 (?:well|fine|good|better|tired|right|feel|sick|ill\b|bad|rest|healthy|hungry|busy|working|yes\b|no\b)
+say How are you feeling?
+# expect 4 (?:well|fine|good|better|tired|right|feel|sick|ill\b|bad|rest|healthy|hungry|busy|working|yes\b|no\b)
+say Feeling better now?
+# expect 5 (?:well|fine|good|better|tired|right|feel|sick|ill\b|bad|rest|healthy|hungry|busy|working|yes\b|no\b)
+say Still tired today?
+# expect 6 (?:thank|glad|kind|good|well|right|see)
+say Glad to hear it.
+
+scenario s11
+# reject 4 ^yes
+# goal Answer time and date questions distinctly, keeping the evening follow-up tied to the clock.
+resident role keeper
+# expect 1 (?:ten|morning|noon|clock|hour|10)
+say Do you know the time?
+# expect 2 (?:day|first|second|spring|summer|month|week|year|\d)
+say What day is it?
+# expect 3 (?:late|early|morning|no\b)
+say Is it late?
+# expect 4 (?:evening|morning|yet|no\b|early|noon)
+say Is it evening already?
+# expect 5 (?:day|first|second|spring|summer|month|week|year|\d)
+say What is today's date?
+# expect 6 (?:night|bye|farewell|see you|care)
+say Good night to you.
+
+scenario s12
+# decision 1 Ev Need agent:n1 theme:n2 .*En name:0 .*D Help .*names Kana Brantham
+# decision 2 Ev Need agent:n1 theme:n2 .*En name:0 .*D Help .*names Kana Brantham
+# decision 3 Ev Hear agent:n1 theme:n2 neg .*En speaker .*D Trouble q:New
+# expect 3 haven't heard of any new trouble
+# chosen 5 ^mcl1 AskIf .*Ev Know .*topic:.*En addressee.*D Job
+# decision 6 ^mcl1 Assert .*Ev Know .*neg.*D Job
+# reject 5 ^I see
+# goal Keep the questions about town needs connected and distinguish them from an offer of help.
+resident role farmer
+# expect 1 (?:help|needs?|trouble|job|work|anyone|know|nothing|nobody|no one|no\b|yes\b|all right|fine)
+say Who needs help?
+# expect 2 (?:help|needs?|trouble|job|work|anyone|know|nothing|nobody|no one|no\b|yes\b|all right|fine)
+say Is anyone in trouble?
+# expect 3 (?:help|needs?|trouble|job|work|anyone|know|nothing|nobody|no one|no\b|yes\b|all right|fine)
+say Anyone else in trouble?
+# expect 4 (?:help|needs?|trouble|job|work|anyone|know|nothing|nobody|no one|no\b|yes\b|all right|fine)
+say Do you need a hand?
+# expect 5 (?:jobs?|work|hiring|hire|nothing|no\b)
+say Any jobs available?
+# expect 6 (?:hir|jobs?|work|know|no\b|nobody)
+say Is anyone hiring?
+
+scenario s13
+# reject 5 ^(?:as I said, )?the inn is the
+# goal Orient a newcomer and move the focus from the well to the inn.
+resident role host
+# expect 1 (?:welcome|town|hi\b|hello|new|see|help)
+say I am new in town.
+# expect 2 well
+say Where is the well?
+# expect 3 (?:near|far|close|steps|walk|paces|way|north|south|east|west|here|across|distance)
+say Is it nearby?
+# expect 4 (?:inn|Ember|Plow|tavern|here|north|south|east|west)
+say And the inn?
+# expect 5 (?:inn|Ember|Plow|tavern|here|north|south|east|west)
+say How do I get to the inn?
+# expect 6 (?:welcome|problem|course|pleasure|nothing|mention|time|trouble|care|good luck|way)
+say Thank you for the directions.
+
+scenario s14
+# chosen 1 ^mcl1 AskIf .*Ev Come .*source:.*En addressee.*D Town
+# decision 1 ^mcl1 Assert .*Ev Live .*D Town.*D Duration
+# reject 5 owner
+# reject 6 ^(?:as I said, )?I work at
+# goal Separate a resident's origin, identity, name, and role when meeting someone unfamiliar.
+resident role keeper
+# expect 1 (?:from|town|live|here|no\b|yes\b|born)
+say Are you from this town?
+# expect 2 (?:name|I am|I'm|smith|Wina)
+say Who are you?
+# expect 3 Wina
+say Your name, please?
+# expect 4 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Do you work here?
+# expect 5 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Who runs this shop?
+# expect 6 (?:else|work|alone|no\b|know|only|nobody)
+say Anyone else working here?
+
+scenario s15
+# reject 6 (?:owner|smith|forge)
+# goal Distinguish the smith as a trade role from a request for the resident's personal name. Change the trade.
+resident role smith
+# expect 1 smith
+say Who is the smith?
+# expect 2 (?:name|I am|I'm|smith|Wina)
+say Who are you?
+# expect 3 (?:name|I am|I'm)
+say What is your name?
+# expect 4 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Do you work in the forge?
+# expect 5 (?:work|smith|forge|goods|shop|keeper|store|trade|sell|yes\b|no\b)
+say Who works here?
+# expect 6 (?:keeper|Wina|goods|know|shop|store|ask)
+say And the keeper?

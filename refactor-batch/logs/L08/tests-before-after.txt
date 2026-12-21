@@ -1,0 +1,1 @@
+Mode: CODE ONLY (nothing compiled or run). Test functions in grammar/src/tests.rs at HEAD: 26; after, tests/{search,compiler,expectations}.rs: 26. Names compared: identical (tests-before.names / tests-after.names). status: untested

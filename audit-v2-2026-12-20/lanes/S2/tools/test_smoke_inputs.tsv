@@ -1,0 +1,6 @@
+id	family	operation	variant	group	sentence	expected_meaning	allowed_alternatives	expected_roles
+K01	test	question	test	smoke	What do you do?	AskWh(Ev Do(agent=N, theme=Asked))	none	{"act": "AskWh", "event": "Do", "polarity": "pos", "roles": {"agent": "you", "theme": "What"}, "scope": "plain", "shared_referents": [], "tense": "now"}
+K02	test	question	test	smoke	What do you sell?	AskWh(Ev Sell(agent=N))	none	{"act": "AskWh", "event": "Sell", "polarity": "pos", "roles": {"agent": "you", "theme": "What"}, "scope": "plain", "shared_referents": [], "tense": "now"}
+K03	test	question	test	smoke	What do you sell?	AskWh(Ev Sell(agent=N))	none	{"act": "AskWh", "event": "Sell", "polarity": "pos", "roles": {"agent": "you", "theme": "What"}, "scope": "plain", "shared_referents": [], "tense": "now"}
+K04	test	question	test	smoke	What do you sell?	AskWh(Ev Sell(agent=N))	none	{"act": "AskWh", "event": "Sell", "polarity": "pos", "roles": {"agent": "you", "theme": "What"}, "scope": "plain", "shared_referents": [], "tense": "now"}
+K05	test	question	test	smoke	Do you have any bread?	AskIf(Ev Have(agent=N, theme=Bread))	none	{"act": "AskIf", "event": "Have", "polarity": "pos", "roles": {"agent": "you", "theme": "any bread"}, "scope": "plain", "shared_referents": [], "tense": "now"}

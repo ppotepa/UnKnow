@@ -1,0 +1,54 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Does Bran leave from the forest?
+  (info) Does: DO V NAME
+  (info) Bran: NAME
+  (info) leave: V
+  (info) from: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En name:0 | n2 En D Forest given | names Bran
+> Does Bran leave from the forest?
+Rivin: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Does Bran leave from the forest?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En name:0 | n2 En D Forest given | names Bran
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En name:0 | n2 En D Forest given | names Bran
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En name:0 | n2 En D Forest given | names Bran
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: d233c20ab38c19bb
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Man(Bran)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Leave agent:n1 source:n2 | n1 En name:0 | n2 En D Forest given | names Bran
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

@@ -1,0 +1,50 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch repair off
+> He robbed Ada of her purse.
+Wina: Do you mean a theft or a robbery?
+> /why
+  read: Assert, confidence 60
+  heard_text: He robbed Ada of her purse.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:theft
+  choice: direct, Ordinary, graph -, anchor None, attention 55, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:theft
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:theft
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Do you mean a theft or a robbery?
+  input_fingerprint: 1fd0de32914eab50
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Do you mean a theft or a robbery?
+> /parse He robbed Ada of her purse.
+  (info) He: PRON
+  (info) robbed: V V
+  (info) Ada: NAME
+  (info) of: PREP
+  (info) her: PRON POSS
+  (info) purse: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

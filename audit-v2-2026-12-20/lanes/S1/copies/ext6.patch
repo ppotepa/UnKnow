@@ -1,0 +1,12 @@
+diff -ruN -x target -x '*.log' pristine/world/packs/core/concepts/80-activities.txt S1/world/packs/core/concepts/80-activities.txt
+--- pristine/world/packs/core/concepts/80-activities.txt	2026-12-20 09:31:55.000000000 +0100
++++ S1/world/packs/core/concepts/80-activities.txt	2026-12-20 10:25:14.453492300 +0100
+@@ -141,7 +141,7 @@
+   is: craft_act
+   frame: make
+     agent: baker
+-    material: flour
++    material: wheat
+     place: bakery
+     result: bread
+ 

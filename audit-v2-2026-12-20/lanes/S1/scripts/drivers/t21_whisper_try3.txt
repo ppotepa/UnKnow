@@ -1,0 +1,9 @@
+grant meat
+whisper grey-haired "Would you like the meat? I offer it to you."
+wait reply secs=10
+whisper grey-haired "I give you this meat."
+wait reply secs=10
+whisper grey-haired "Here, have some meat."
+wait reply secs=10
+whisper grey-haired "I offer you the meat."
+wait reply secs=10

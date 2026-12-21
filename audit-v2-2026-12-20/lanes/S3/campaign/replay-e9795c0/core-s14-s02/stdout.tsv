@@ -1,0 +1,634 @@
+hello	1
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Cara Jorl id 3 trade keeper age 67
+info	temperament: openness 85 discipline 74 sociability 75 warmth 43 neuroticism 31 (percent)
+info	character: curiosity 51, patience 61, risk 96, honesty 29, empathy 49, ambition 25, loyalty 55, suspicion 62, independence 63, gossip 55, need for control 81
+info	mood: anxiety 29 irritability 17 suspicion 34 (percent)
+info	home: Jorl house (Home); work: Jorl Goods (Store)
+info	needs: hunger 19 (0 fed, 100 starving)
+info	carries: nothing; coins 21
+info	relations: 17 people known: Yodre Rusk (warden) familiarity 38 liking 19 trust 22; Hera Rusk (farmer) familiarity 38 liking 2 trust 13; Mamon Rusk (farmer) familiarity 38 liking 10 trust 17; Pamon Jorl (host) familiarity 100 liking 100 trust 100; Tolin Harler (carpenter) familiarity 32 liking -41 trust -45; San Dray (smith) familiarity 14 liking 0 trust 18; Sana Dray (carpenter) familiarity 38 liking 22 trust 23; Paric Venner (smith) familiarity 38 liking 11 trust 14
+info	beliefs: 247 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(20)), thing: None, place: At(PlaceId(24)), time: Day(43), mode: Fact } at 60%; Frame { verb: Attack, agent: Person(PersonId(7)), patient: Person(PersonId(24)), thing: None, place: At(PlaceId(6)), time: Day(56), mode: Fact } at 67%; Frame { verb: Attack, agent: Person(PersonId(24)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(6)), time: Day(42), mode: Fact } at 60%; Frame { verb: Steal, agent: Person(PersonId(19)), patient: Person(PersonId(13)), thing: Coins(8), place: At(PlaceId(25)), time: Day(34), mode: Fact } at 85%; Frame { verb: Give, agent: Person(PersonId(3)), patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(3)), time: Day(28), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(10)), patient: Person(PersonId(3)), thing: Item(5), place: At(PlaceId(5)), time: Day(29), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(3)), thing: Item(8), place: At(PlaceId(24)), time: Day(43), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(25)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(5)), time: Day(26), mode: Fact } at 60%
+info	places in town: Market Square (Square), The Well (Well), The Ember Barrel (Tavern), Jorl Goods (Store), Shrine of Vaela (Shrine), Harler Forge (Workshop), Kellham Joinery (Workshop), Rusk house (Home), Jorl house (Home), Harler house (Home), Dray house (Home), Venner house (Home), Marlham house (Home), Ruskham house (Home), Marl house (Home), Pask house (Home), Drayham house (Home), Kellham house (Home), Nesk house (Home), Lornham house (Home), Hask house (Home), Tarn house (Home), Sarnley house (Home), Sarn Farm (Farm), Venner Farm (Farm), Jorlley Farm (Farm), Sarn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	0bee34af79ca4588
+why	town_hash	5662d8fa7f867685
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Cara	Well, I have lived in the village for 36 years.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	39
+status	focus	Duration
+done
+why	read	AskIf, confidence 80
+why	heard_text	Are you from this town?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 | n1 En addressee | n2 En D Town | n3 En unknown
+why	choice	construction, Ordinary, graph origin-town, anchor None, attention 39, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En addressee | n2 En D Town given
+why	choice_schema	1
+why	turn_graph	origin-town
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En addressee | n2 En D Town given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now a:done | n1 En speaker | n2 En D Town given | n3 En D Duration | n4 Nu 36
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now a:done | n1 En speaker | n2 En D Town given | n3 En D Duration | n4 Nu 36
+why	worded_text	Well, I have lived in the village for 36 years.
+why	input_fingerprint	983a371a8aa564c9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 time:n3 amount:n4 t:now a:done | n1 En speaker | n2 En D Town given | n3 En D Duration | n4 Nu 36
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Duration
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	origin-town
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 | n1 En addressee | n2 En D Town | n3 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Live)
+why	stage.text	Well, I have lived in the village for 36 years.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	39
+status	focus	Duration
+done
+info	Are: COP NAME
+info	you: PRON
+info	from: PREP
+info	this: PRON DET
+info	town: N
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Town given
+info	turn: origin-town Origin 
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	39
+status	focus	Duration
+done
+say	Cara	I am a shopkeeper. My name is Cara Jorl.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	37
+status	focus	Man(Cara Jorl)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who are you?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap None, prior question Some(16129304504849011676), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper
+why	worded_text	I am a shopkeeper. My name is Cara Jorl.
+why	input_fingerprint	9f371af33b88d2f5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper | 78:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Cara Jorl
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Man(Cara Jorl)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a shopkeeper. My name is Cara Jorl.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	37
+status	focus	Man(Cara Jorl)
+done
+info	Who: WH NAME
+info	are: COP
+info	you: PRON
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En addressee
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	37
+status	focus	Man(Cara Jorl)
+done
+say	Cara	My name is Cara Jorl.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	35
+status	focus	Man(Cara Jorl)
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Your name, please?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 35, gap None, prior question Some(12780001289537445793), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	owing=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Cara Jorl
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Cara Jorl
+why	worded_text	My name is Cara Jorl.
+why	input_fingerprint	9f1236c6752e845d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Cara Jorl
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Man(Cara Jorl)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Name)
+why	stage.text	My name is Cara Jorl.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	35
+status	focus	Man(Cara Jorl)
+done
+info	Your: POSS NAME
+info	name: N V
+info	please: PLEASE V
+info	?: END
+info	construction: please-fragment
+info	verdict: correct
+info	message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Name of:n3 given | n3 En addressee
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	35
+status	focus	Man(Cara Jorl)
+done
+say	Cara	I work at Jorl Goods.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Jorl Goods)
+done
+why	read	AskIf, confidence 92
+why	heard_text	Do you work here?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En L3
+why	choice	direct, Ordinary, graph -, anchor None, attention 32, gap None, prior question Some(12780001289537445793), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En L3
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En L3
+why	families	caring=declined
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Goods
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Goods
+why	worded_text	I work at Jorl Goods.
+why	input_fingerprint	7f58fa81ea342e70
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Goods
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Place(Jorl Goods)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En L3
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I work at Jorl Goods.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Jorl Goods)
+done
+info	Do: DO V
+info	you: PRON
+info	work: N N V
+info	here: THERE ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En unknown
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	32
+status	focus	Place(Jorl Goods)
+done
+say	Cara	I'm the shopkeeper at Jorl Goods.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	36
+status	focus	Shop
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Who runs this shop?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given
+why	choice	construction, Work(Manager(Shop), None), graph manage-workplace, anchor Address(Work), attention 36, gap None, prior question Some(13347835453525661461), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L3
+why	choice_schema	1
+why	turn_graph	manage-workplace
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L3
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Keeper given | n3 En name:0 | names Jorl Goods
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Keeper given | n3 En name:0 | names Jorl Goods
+why	worded_text	I'm the shopkeeper at Jorl Goods.
+why	input_fingerprint	c32aaceb24632f93
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Shop
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	manage-workplace
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given
+why	stage.intention	none
+why	stage.dialogue	Work(Manager(Shop), None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I'm the shopkeeper at Jorl Goods.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	36
+status	focus	Shop
+done
+info	Who: WH NAME
+info	runs: V
+info	this: PRON DET
+info	shop: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: manage-workplace Work(Manager(Shop)) person=0..1 role=1..2 place=3..4
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	36
+status	focus	Shop
+done
+say	Cara	Yod Drayham is working here too.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	33
+status	focus	Place
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Anyone else working here?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Place given
+why	choice	construction, Work(Others, None), graph more-workers, anchor Work(Manager(Shop), None), attention 33, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	choice_schema	1
+why	turn_graph	more-workers
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 a:ong | n1 En name:0 | names Yod Drayham
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 a:ong | n1 En name:0 | names Yod Drayham
+why	worded_text	Yod Drayham is working here too.
+why	input_fingerprint	77ea2e49a0c4f724
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Place
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	more-workers
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Place given
+why	stage.intention	none
+why	stage.dialogue	Work(Others, None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	Yod Drayham is working here too.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	33
+status	focus	Place
+done
+info	Anyone: PRON NAME
+info	else: ADV
+info	working: V
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: more-workers Work(Others) other=0..2 state=2..3 place=3..4
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	open
+status	listening	33
+status	focus	Place
+done
+say	Cara	Sorry, what do you mean?
+say	Cara	I should get back to work.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Where did you live before this?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 30, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	5c82493f84398e37
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	live: V
+info	before: PREP ADV
+info	this: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Were you naming the person who works here, or the owner?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unexpected { span: (27, 30), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	naming, owner
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	7cda6134df854d70
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	naming: V
+info	the: DET
+info	person: N
+info	who: WH
+info	works: V
+info	here: THERE ADV
+info	or: 
+info	the: DET
+info	owner: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220013
+why	world_hash	0bee34af79ca4588
+why	town_hash	ceeada4b61cdb5b4
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Cara Jorl, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

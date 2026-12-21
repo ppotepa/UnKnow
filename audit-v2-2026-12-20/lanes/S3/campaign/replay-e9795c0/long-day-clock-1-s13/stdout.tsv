@@ -1,0 +1,1373 @@
+hello	1
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Jola Yarr id 2 trade host age 43
+info	temperament: openness 28 discipline 48 sociability 95 warmth 43 neuroticism 35 (percent)
+info	character: curiosity 74, patience 70, risk 8, honesty 61, empathy 39, ambition 41, loyalty 54, suspicion 54, independence 29, gossip 21, need for control 69
+info	mood: anxiety 18 irritability 31 suspicion 18 (percent)
+info	home: Yarr house (Home); work: The Pale Lantern (Tavern)
+info	needs: hunger 26 (0 fed, 100 starving)
+info	carries: nothing; coins 15
+info	relations: 15 people known: Padre Fennham (farmer) familiarity 54 liking -1 trust 16; Dan Fennham (farmer) familiarity 26 liking 28 trust 36; Win Yarr (farmer) familiarity 96 liking 21 trust 55; Data Garrer (carpenter) familiarity 18 liking -5 trust -24; Tona Garrer (cook) familiarity 100 liking 33 trust 56; Vas Yarrley (warden) familiarity 26 liking 6 trust 28; Ulvin Yarrley (acolyte) familiarity 52 liking 32 trust 44; Daric Dray (farmer) familiarity 50 liking 15 trust 15
+info	beliefs: 176 held, first 8: Frame { verb: Steal, agent: Person(PersonId(19)), patient: Person(PersonId(11)), thing: Coins(10), place: At(PlaceId(5)), time: Day(35), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(23)), patient: Person(PersonId(2)), thing: Item(5), place: At(PlaceId(3)), time: Day(43), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(12)), patient: Person(PersonId(2)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(16)), patient: Person(PersonId(2)), thing: Coins(4), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 71%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(6)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(9)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 71%
+info	places in town: Market Square (Square), The Well (Well), The Pale Lantern (Tavern), Tarner Goods (Store), Shrine of Thais (Shrine), Harler Forge (Workshop), Brant Joinery (Workshop), Fennham house (Home), Yarr house (Home), Garrer house (Home), Yarrley house (Home), Marler house (Home), Dray house (Home), Jorl house (Home), Pask house (Home), Sarn house (Home), Quill house (Home), Keller house (Home), Quillham house (Home), Ruskham house (Home), Cordham Farm (Farm), Rusk Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270100
+why	world_hash	864df49644ed6500
+why	town_hash	d0a0f274302aa94e
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Jola	Go away, I'm sleeping.
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go away, I'm sleeping.
+why	input_fingerprint	4b98154e1e1e4d8d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	it: PRON
+info	late: ADV ADJ
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	a79dba22cebb77c1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: what-noun-is-it
+info	verdict: correct
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	ad2874fc805659f0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	work: N N V
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	2ce72490cc0e3908
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	me: PRON
+info	this: PRON DET
+info	evening: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Evening x1 given
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	6d1ea625df42f97f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	you: PRON
+info	the: DET
+info	time: N
+info	just: ADV
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	waited 12m; now d2 00:07
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	c43da3058bc5505a
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	a8d3996b93b4e3f6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	we: PRON
+info	talk: V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 time:n2 t:past | n1 En speaker | n2 En D Yesterday
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	908280fd5c228446
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	we: PRON
+info	talk: V
+info	about: PREP
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En speaker | n2 En asked
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	fb9ac701bef63a97
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	go: V
+info	home: N
+info	after: PREP
+info	work: N N V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	b44fd3f9f3122e43
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	is: COP
+info	your: POSS
+info	home: N
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n3 | n1 En D Home of:n2 given | n2 En addressee | n3 En asked
+info	turn: where-home Residence(Where) location=0..1 place=2..4
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	9820616dc0880fe1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	get: V
+info	there: THERE ADV
+info	before: PREP ADV
+info	midnight: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	dbecea6f10b2ba8d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	still: ADV
+info	there: THERE ADV
+info	this: PRON DET
+info	morning: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	eece6045278ce5f5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Before: PREP ADV NAME
+info	we: PRON
+info	go: V
+info	on: PREP
+info	how: WH
+info	are: COP
+info	you: PRON
+info	today: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	c075f6d1ac8c8c59
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Now: TIME ADV
+info	back: ADV N
+info	to: PREP
+info	yesterday: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	684ad442d420f111
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	else: ADV
+info	was: COP
+info	there: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	bf72258b0948f73b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	eb25439ab19960d3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Can: MOD NAME
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	exactly: 
+info	where: WH
+info	it: PRON
+info	happened: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	5e254ac3688fbadd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	before: PREP ADV
+info	or: 
+info	after: PREP
+info	we: PRON
+info	met: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	545c6567fb9ef976
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	happened: V V
+info	next: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: story-what-next Story(Next) 
+status	seed	13
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	13
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	8bada8953913fb4d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	13
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	anything: PRON
+info	you: PRON
+info	are: COP
+info	unsure: 
+info	of: PREP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	13
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270880
+why	world_hash	864df49644ed6500
+why	town_hash	ac2d826ea2f68a9b
+status	seed	13
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Jola Yarr, host
+status	thread	none
+status	listening	-
+status	focus	-
+done

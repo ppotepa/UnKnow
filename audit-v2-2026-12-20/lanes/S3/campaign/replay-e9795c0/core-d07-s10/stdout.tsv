@@ -1,0 +1,625 @@
+hello	1
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: San Harlham id 7 trade smith age 43
+info	temperament: openness 39 discipline 69 sociability 43 warmth 46 neuroticism 52 (percent)
+info	character: curiosity 42, patience 17, risk 67, honesty 58, empathy 56, ambition 78, loyalty 32, suspicion 66, independence 17, gossip 87, need for control 30
+info	mood: anxiety 20 irritability 19 suspicion 20 (percent)
+info	home: Harlham house (Home); work: Quill Forge (Workshop)
+info	needs: hunger 11 (0 fed, 100 starving)
+info	carries: hammer x1; coins 37
+info	relations: 11 people known: Win Brantley (farmer) familiarity 10 liking 20 trust 20; Rid Jorlham (farmer) familiarity 38 liking 21 trust 39; Ord Harlham (farmer) familiarity 100 liking 40 trust 54; Ledre Harlham (smith) familiarity 78 liking 39 trust 67; Nodre Rusk (smith) familiarity 95 liking 32 trust 63; Jomon Venn (host) familiarity 54 liking 1 trust 16; Cavin Tarnley (warden) familiarity 46 liking 10 trust 37; Bes Venner (farmer) familiarity 16 liking 7 trust 8
+info	beliefs: 149 held, first 8: Frame { verb: Attack, agent: Person(PersonId(5)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(21)), time: Day(44), mode: Fact } at 60%; Frame { verb: Steal, agent: Person(PersonId(20)), patient: Person(PersonId(17)), thing: Coins(7), place: At(PlaceId(3)), time: Day(38), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(7)), thing: Item(5), place: At(PlaceId(19)), time: Day(44), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(7)), patient: Person(PersonId(8)), thing: Item(8), place: At(PlaceId(5)), time: Day(51), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(8)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(9)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(18)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(11)), patient: Person(PersonId(7)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Hound (Tavern), Nesk Goods (Store), Shrine of Ishis (Shrine), Quill Forge (Workshop), Lornley Joinery (Workshop), Brantley house (Home), Brant house (Home), Jorlham house (Home), Harlham house (Home), Rusk house (Home), Venn house (Home), Drayham house (Home), Tarnley house (Home), Venner house (Home), Yarrer house (Home), Kell house (Home), Haskham house (Home), Woldley Farm (Farm), Brant Farm (Farm), Dray Farm (Farm), Lorn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	f8a7403539864af0
+why	town_hash	4b110ffa35b6b8f4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	San	Where is what?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	37
+status	focus	-
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where is
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap Some(Trouble { kind: Open { slot: Subject, said: ["Where", "is"], verb: None, need: None }, certain: true }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: Where is what?
+why	kept	refused: act
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Where is what?
+why	input_fingerprint	e96d77aef3e6518e
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Where is what?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	37
+status	focus	-
+done
+info	Where: WH NAME
+info	is: COP
+info	construction: none
+info	verdict: broken: Where is what?
+info	message: none
+info	open slots: ADJ ADV DET N NAME NOT NUM POSS PREP PRON SITESTART THERE locate-place.destination=Destination where-home.place=Home
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	37
+status	focus	-
+done
+say	San	I am a smith.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	40
+status	focus	Smith
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Actually, what do you do?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice	construction, Ordinary, graph change-profession, anchor Words, attention 40, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	change-profession
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	worded_text	I am a smith.
+why	input_fingerprint	7c5824cdbfdc1ad3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	Smith
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	change-profession
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	I am a smith.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	40
+status	focus	Smith
+done
+info	Actually: NAME
+info	what: WH
+info	do: DO V
+info	you: PRON
+info	do: DO V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: change-profession Alias(Detail(Profession)) link=0..1 worker=3..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	40
+status	focus	Smith
+done
+say	San	I work at Quill Forge. I don't know who owns the shop.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	35
+status	focus	Shop
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is this your shop?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+why	choice	construction, Work(Own(Shop), None), graph own-workplace, anchor None, attention 35, gap None, prior question Some(4971030324744519192), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Shop of:n3 given | n3 En addressee
+why	choice_schema	1
+why	turn_graph	own-workplace
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Shop of:n3 given | n3 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Quill Forge
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Quill Forge
+why	worded_text	I work at Quill Forge. I don't know who owns the shop.
+why	input_fingerprint	caf9f48b916f43cb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Shop
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	own-workplace
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Own agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+why	stage.intention	none
+why	stage.dialogue	Work(Own(Shop), None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(WorkV)
+why	stage.text	I work at Quill Forge. I don't know who owns the shop.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	35
+status	focus	Shop
+done
+info	Is: COP NAME
+info	this: PRON DET
+info	your: POSS
+info	shop: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: own-workplace Work(Own(Shop)) here=1..2 owner=2..3 place=3..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	35
+status	focus	Shop
+done
+say	San	I won't lend you the hammer.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	48
+status	focus	Lend
+done
+why	read	Request, confidence 80
+why	heard_text	Can I borrow your hammer?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+why	choice	construction, Ordinary, graph ask-loan, anchor Work(Own(Shop), None), attention 48, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En unknown
+why	choice_schema	1
+why	turn_graph	ask-loan
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	worded_text	I won't lend you the hammer.
+why	input_fingerprint	fb155778f01e4297
+why	deeds	none
+why	open_question	none
+why	delivered_parts	79:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Lend agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Hammer given | n3 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Lend
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-loan
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n4 | n1 En speaker | n2 En D Hammer of:n3 given | n3 En addressee | n4 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Lend)
+why	stage.text	I won't lend you the hammer.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	48
+status	focus	Lend
+done
+info	Can: MOD NAME
+info	I: PRON
+info	borrow: V
+info	your: POSS
+info	hammer: N V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-loan Goods { action: Borrow { yours: true }, item: Some(Hammer), count: None } borrower=0..2 action=2..3 goods=3..5 owner=3..4 item=4..5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	48
+status	focus	Lend
+done
+say	San	I don't trust you enough to lend it to you.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	54
+status	focus	Hammer
+done
+why	read	AskWh(Why), confidence 80
+why	heard_text	Why not?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Lend agent:n2 theme:n3 recipient:n4 neg | n2 En addressee | n3 En D Hammer given | n4 En speaker | n5 Ev Happen topic:n6 | n6 En asked
+why	choice	construction, RefusalReason(Trust), graph ask-grounds, anchor Loan { item: Hammer, ground: Trust }, attention 54, gap None, prior question Some(12059795716513669068), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+why	choice_schema	1
+why	turn_graph	ask-grounds
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	I don't trust you enough to lend it to you.
+why	input_fingerprint	7f3dd3017cb715fa
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	54
+why	focus	Hammer
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-grounds
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Lend agent:n2 theme:n3 recipient:n4 neg | n2 En addressee | n3 En D Hammer given | n4 En speaker | n5 Ev Happen topic:n6 | n6 En asked
+why	stage.intention	none
+why	stage.dialogue	RefusalReason(Trust)
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't trust you enough to lend it to you.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	54
+status	focus	Hammer
+done
+info	Why: WH NAME
+info	not: NOT
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: ask-grounds Why negative=1..2
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	54
+status	focus	Hammer
+done
+say	San	Farewell.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Goodbye.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 36, gap None, prior question None, base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Farewell.
+why	input_fingerprint	f8e554dfc932b0b3
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Farewell.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Goodbye: NAME
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..1
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	San	Hello again.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	37
+status	focus	-
+done
+why	read	Greet, confidence 92
+why	heard_text	Hello again.
+why	reader	legacy
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Hello again.
+why	input_fingerprint	ff8e0ea86882f1c8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Good morning.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	37
+status	focus	-
+done
+info	Hello: NAME
+info	again: ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	37
+status	focus	-
+done
+say	San	Do you want the hammer?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	57
+status	focus	Hammer
+done
+why	read	AskIf, confidence 92
+why	heard_text	Do you need the hammer now?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Hammer given
+why	choice	direct, Ordinary, graph -, anchor None, attention 57, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Hammer given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Hammer given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer given
+why	decision_meaning	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer given
+why	worded_text	Do you want the hammer?
+why	input_fingerprint	af9924556ae84b9d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	87:0 mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Hammer given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	57
+why	focus	Hammer
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Hammer given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	AskIf Some(Want)
+why	stage.text	Do you want the hammer?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	57
+status	focus	Hammer
+done
+info	Do: DO V
+info	you: PRON
+info	need: V
+info	the: DET
+info	hammer: N V
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	57
+status	focus	Hammer
+done
+why	tick	5220016
+why	world_hash	f8a7403539864af0
+why	town_hash	2dd9912f2c67ea1e
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	San Harlham, smith
+status	thread	open
+status	listening	57
+status	focus	Hammer
+done

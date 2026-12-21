@@ -1,0 +1,11 @@
+diff -ru F:/ukaudit/pristine/languages/en/families.txt F:/ukaudit/S2/languages/en/families.txt
+--- F:/ukaudit/pristine/languages/en/families.txt	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S2/languages/en/families.txt	2026-12-20 10:26:59.338307000 +0100
+@@ -69,6 +69,7 @@
+ sense argue view Quarrel
+ sense attack view Attack
+ sense fight view Fight
++sense fight view Quarrel
+ 
+ attach Quarrel with person opponent
+ attach Quarrel against person opponent

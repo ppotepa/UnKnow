@@ -1,0 +1,58 @@
+diff -ruN F:/ukfix/base3/crates/town/src/answers/frames_q.rs F:/ukfix/X7/crates/town/src/answers/frames_q.rs
+--- F:/ukfix/base3/crates/town/src/answers/frames_q.rs	2026-12-20 12:51:27.000000000 +0100
++++ F:/ukfix/X7/crates/town/src/answers/frames_q.rs	2026-12-20 12:54:12.493890700 +0100
+@@ -202,11 +202,18 @@
+     Some(m)
+ }
+ 
+-/// The recipe whose output is the result of the activity: "bake" makes bread, the loaf that `Recipe::Bake` outputs.
++/// The recipe of an activity, by the activity's id: the node id "bake" is `Recipe::Bake`, "mill_grain" is `Recipe::Mill`
++/// (`Recipe::of_activity`). When no recipe has that id, the output decides as before (`recipe_by_output`), so an activity
++/// that makes a recipe's output under another id, such as "bake rolls", keeps the recipe it always had.
+ fn recipe_of(g: &Graph, act: GraphNode) -> Option<Recipe> {
++    Recipe::of_activity(&g.node(act).id).or_else(|| recipe_by_output(g, act))
++}
++
++/// The recipe whose output is the result of the activity: "bake" makes bread, the loaf that `Recipe::Bake` outputs.
++fn recipe_by_output(g: &Graph, act: GraphNode) -> Option<Recipe> {
+     let result = g.fixed(act, "result")?;
+     let c = g.names_of("legend", result).find_map(legend::concept)?;
+-    Recipe::ALL.into_iter().find(|r| r.info().outputs.iter().any(|&(k, _)| concept_of(k).map(|x| x.mcl()) == Some(c)))
++    Recipe::all().find(|r| r.info().outputs.iter().any(|&(k, _)| concept_of(k).map(|x| x.mcl()) == Some(c)))
+ }
+ 
+ /// A kind of thing as the frame says it: its legend concept, with the quantity when it is more than one.
+@@ -528,6 +535,21 @@
+     }
+ 
+     #[test]
++    fn bake_and_mill_grain_resolve_to_their_recipes_by_activity_id() {
++        let g = graph();
++        assert_eq!(recipe_of(g, g.look("bake").expect("the bake activity")), Some(Recipe::Bake));
++        assert_eq!(recipe_of(g, g.look("mill_grain").expect("the mill_grain activity")), Some(Recipe::Mill));
++    }
++
++    #[test]
++    fn an_activity_without_a_recipe_id_is_matched_by_its_output() {
++        // "bake" is found by its id; the output match is the fallback for ids no recipe has, checked here on the bread activity
++        assert_eq!(Recipe::of_activity("no_such_activity"), None);
++        assert_eq!(recipe_by_output(graph(), bread_act()), Some(Recipe::Bake));
++        assert_eq!(recipe_of(graph(), bread_act()), Some(Recipe::Bake));
++    }
++
++    #[test]
+     fn bake_names_flour_and_wood_and_not_the_oven() {
+         let m = recipe_message(Recipe::Bake, &[]).expect("a message");
+         assert!(m.validate().is_ok());
+diff -ruN F:/ukfix/base3/crates/town/src/answers/making.rs F:/ukfix/X7/crates/town/src/answers/making.rs
+--- F:/ukfix/base3/crates/town/src/answers/making.rs	2026-12-20 12:51:27.000000000 +0100
++++ F:/ukfix/X7/crates/town/src/answers/making.rs	2026-12-20 12:54:05.873513100 +0100
+@@ -87,7 +87,7 @@
+     // The cook: the tavern whose cook (or host, or any worker there) is this resident, as `Living::cook` finds it.
+     let tavern = world.places.iter().filter(|p| p.kind == PlaceKind::Tavern).map(|p| p.id).find(|&t| living::cook_of(world, &job, t) == Some(me));
+     if let Some(t) = tavern {
+-        let done = l.last_report.made.iter().rev().find(|(p, r)| *p == me && matches!(r, Recipe::Bake | Recipe::Stew | Recipe::Mill)).map(|&(_, r)| r);
++        let done = l.last_report.made.iter().rev().find(|(p, r)| *p == me && [Recipe::Bake, Recipe::Stew, Recipe::Mill].contains(r)).map(|&(_, r)| r);
+         if let (true, Some(r)) = (todays, done) {
+             return Some(Work { task: Some(Task::Recipe(r)), state: State::Doing, standing: Standing::Held });
+         }

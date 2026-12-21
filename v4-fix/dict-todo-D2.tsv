@@ -1,0 +1,51 @@
+20-people.txt	blacksmith	works_at: smithy 90
+20-people.txt	blacksmith	makes: (extend the existing line) axe 80, bolt 60, crossbow 30, knife 80, hammer 60, spade 50, saw 50, key 60, lamp 40, spear 50, anvil 30
+20-people.txt	blacksmith	sells: iron 50
+20-people.txt	carpenter	works_at: workshop 90
+20-people.txt	carpenter	makes: plank 80, table 80, shelf 70, counter 60, chest 70, bed 70, bench 70, crate 60, door 80, cart 40, roof 30, bow 30
+20-people.txt	carpenter	sells: wood 70, saw 30
+20-people.txt	cooper	works_at: workshop 90
+20-people.txt	cooper	makes: barrel 90, chest 40, crate 60
+20-people.txt	potter	works_at: workshop 90
+20-people.txt	potter	makes: bowl 80, cup 70
+20-people.txt	potter	sells: clay 30
+20-people.txt	weaver	works_at: workshop 90
+20-people.txt	weaver	makes: cloth 80, rope 40
+20-people.txt	tailor	works_at: workshop 90
+20-people.txt	tailor	makes: (extend the existing line) clothing, jerkin 40, bag 50, purse 50
+20-people.txt	basketmaker	works_at: workshop 90
+20-people.txt	basketmaker	makes: basket 90
+20-people.txt	cook	sells: meat 30
+20-people.txt	baker	sells: flour 50
+20-people.txt	innkeeper	sells: (extend the existing line) beer, bed 80, stew 70, bread 60, meat 50, egg 40, milk 40, fish_food 40, draught 40
+20-people.txt	shopkeeper	sells: stores 70, candle 60, lamp 40, notebook 50, book 40, letter 30, paper 50, cloth 40, rope 40, salt 40, basket 40, bag 40, purse 40, draught 40, tonic 50
+20-people.txt	clerk	sells: paper 60, candle 30
+20-people.txt	clerk	makes: letter 60, notebook 40, book 40
+20-people.txt	stallkeeper	sells: (extend the existing line) produce 70, grain 40, fish_food 50, salt 40
+20-people.txt	farmer	sells: produce 60, grain 50, seed 50, egg 50
+20-people.txt	acolyte	sells: tonic 40
+30-items.txt	axe	made_of: (extend the existing line) iron 60, wood 40
+30-items.txt	saw	made_of: iron 80, wood 40
+30-items.txt	hammer	made_of: (extend the existing line) iron 70, wood 40
+30-items.txt	spade	made_of: wood 70, iron 60
+30-items.txt	knife	made_of: iron 80
+30-items.txt	spear	made_of: (extend the existing line) wood 60, iron 50
+30-items.txt	jerkin	made_of: (extend the existing line) leather, cloth 40, iron 0
+30-items.txt	lamp	made_of: (extend the existing line) clay 80, iron 40
+30-items.txt	bowl	made_of: (extend the existing line) wood 60, clay 40
+30-items.txt	cup	made_of: wood 50, clay 50
+30-items.txt	bed	made_of: wood 90, cloth 50
+30-items.txt	roof	made_of: (extend the existing line) straw 60, slate 40, plank 30
+30-items.txt	roof	found_at: town 40
+30-items.txt	purse	made_of: (extend the existing line) leather 80, cloth 40
+30-items.txt	letter	made_of: paper 90
+30-items.txt	notice	made_of: paper 90
+30-items.txt	book	made_of: paper 80
+30-items.txt	notebook	is: book   (replace `is: writing`; a notebook is a kind of book; it keeps its own size, price and use, and gets paper from book)
+30-items.txt	draught	made_of: water 60
+30-items.txt	draught	found_at: inn 40
+30-items.txt	tonic	made_of: water 60
+30-items.txt	tonic	found_at: shop 60
+30-items.txt	hearth	found_at: houses 80
+40-materials.txt	plank	comes_from: timber 80
+50-food.txt	dish	found_at: inn 60

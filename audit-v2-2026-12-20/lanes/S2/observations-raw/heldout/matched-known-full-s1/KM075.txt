@@ -1,0 +1,56 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Let's build a road to the farm.
+  (info) Let: V V V
+  (info) us: PRON
+  (info) build: V
+  (info) a: DET
+  (info) road: N
+  (info) to: PREP
+  (info) the: DET
+  (info) farm: N V
+  (info) .: END
+  (info) construction: lets
+  (info) verdict: correct
+  (info) message: none
+> Let's build a road to the farm.
+Wina: I need a road because I go to the farm.
+> /why
+  read: Propose, confidence 92
+  heard_text: Let's build a road to the farm.
+  reader: legacy
+  chosen: mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Road | n3 En D Farm given
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Road | n3 En D Farm given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Road | n4 Ev Go agent:n5 goal:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Farm given
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Road | n4 Ev Go agent:n5 goal:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Farm given
+  worded_text: I need a road because I go to the farm.
+  input_fingerprint: 3ca85d042ac19a26
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En speaker | n3 En D Road | n4 Ev Go agent:n5 goal:n6 place:n7 | n5 En speaker | n6 En unknown | n7 En D Farm given
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Road
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Propose sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 place:n3 | n1 En unknown | n2 En D Road | n3 En D Farm given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: I need a road because I go to the farm.

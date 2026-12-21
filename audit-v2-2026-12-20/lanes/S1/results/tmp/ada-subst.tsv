@@ -1,0 +1,36 @@
+B01 full 1 rc=0 input_as_run=I borrowed the saw from Wina.
+B01 full 2 rc=0 input_as_run=I borrowed the saw from Cara.
+B01 full 3 rc=0 input_as_run=I borrowed the saw from Rivin.
+B01 dev-talk 1 rc=0 input_as_run=I borrowed the saw from Wina.
+B01 dev-talk 2 rc=0 input_as_run=I borrowed the saw from Cara.
+B01 dev-talk 3 rc=0 input_as_run=I borrowed the saw from Rivin.
+B02 full 1 rc=0 input_as_run=Wina lent me the saw.
+B02 full 2 rc=0 input_as_run=Cara lent me the saw.
+B02 full 3 rc=0 input_as_run=Rivin lent me the saw.
+B02 dev-talk 1 rc=0 input_as_run=Wina lent me the saw.
+B02 dev-talk 2 rc=0 input_as_run=Cara lent me the saw.
+B02 dev-talk 3 rc=0 input_as_run=Rivin lent me the saw.
+B03 full 1 rc=0 input_as_run=I offered Wina the saw.
+B03 full 2 rc=0 input_as_run=I offered Cara the saw.
+B03 full 3 rc=0 input_as_run=I offered Rivin the saw.
+B03 dev-talk 1 rc=0 input_as_run=I offered Wina the saw.
+B03 dev-talk 2 rc=0 input_as_run=I offered Cara the saw.
+B03 dev-talk 3 rc=0 input_as_run=I offered Rivin the saw.
+B04 full 1 rc=0 input_as_run=I bought the bread from Wina.
+B04 full 2 rc=0 input_as_run=I bought the bread from Cara.
+B04 full 3 rc=0 input_as_run=I bought the bread from Rivin.
+B04 dev-talk 1 rc=0 input_as_run=I bought the bread from Wina.
+B04 dev-talk 2 rc=0 input_as_run=I bought the bread from Cara.
+B04 dev-talk 3 rc=0 input_as_run=I bought the bread from Rivin.
+B05 full 1 rc=0 input_as_run=Wina sold me the bread.
+B05 full 2 rc=0 input_as_run=Cara sold me the bread.
+B05 full 3 rc=0 input_as_run=Rivin sold me the bread.
+B05 dev-talk 1 rc=0 input_as_run=Wina sold me the bread.
+B05 dev-talk 2 rc=0 input_as_run=Cara sold me the bread.
+B05 dev-talk 3 rc=0 input_as_run=Rivin sold me the bread.
+B06 full 1 rc=0 input_as_run=I owe Wina three coins.
+B06 full 2 rc=0 input_as_run=I owe Cara three coins.
+B06 full 3 rc=0 input_as_run=I owe Rivin three coins.
+B06 dev-talk 1 rc=0 input_as_run=I owe Wina three coins.
+B06 dev-talk 2 rc=0 input_as_run=I owe Cara three coins.
+B06 dev-talk 3 rc=0 input_as_run=I owe Rivin three coins.

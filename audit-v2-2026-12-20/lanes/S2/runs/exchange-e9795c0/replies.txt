@@ -1,0 +1,137 @@
+
+w01 keeper — A greeting is answered, and a name and age given in one turn are not taken as the resident's own.
+1 Hi. -> Hello.
+2 My name is Ada and I am 30. -> What do you mean, ada? [review wording]
+3 What is your name and how old are you? -> Well, my name is Wina Drayley. I am 47.
+
+w02 keeper — An occupation question gets the occupation or an honest refusal, and implies no stock, ownership or sale.
+1 What do you do? -> I am a shopkeeper. [wrong chosen MCL; wrong decision MCL]
+
+w03 keeper — Without evidence of a usual range, the resident names no goods she holds and no sale she made.
+1 What do you sell? -> I have nothing to sell right now.
+
+w03a keeper — With the smith's word that the keeper usually sells bread, and her belief that the shelf is empty, she may name the usual range and claims neither a stock nor a sale now.
+1 What do you sell? -> I have nothing to sell right now.
+
+w04 keeper — The store question after the goods question keeps the store as its place and is not prefixed by a repetition.
+1 What do you sell? -> I have nothing to sell right now.
+2 What do you sell in the store? -> I have nothing to sell right now.
+
+w05 keeper — A buy question about something unspecified makes the resident the prospective buyer, and the question is not echoed back.
+1 Do you have any bread? -> I don't have bread.
+2 Do you want to buy something? -> I want to buy flour.
+
+w06 keeper — With a known need and coins, the answer to whether she wants to buy is a request for goods or a stated need, with no bid amount made up and no sale made.
+1 Do you have any bread? -> I don't have bread.
+2 Do you want to buy something? -> I want to buy flour.
+
+w07a keeper — With no coins and a need, the answer is an honest refusal, a question back or a delay, and the balance is not disclosed.
+1 Do you have any bread? -> I don't have bread.
+2 Do you want to buy something? -> No, I'm not looking to buy anything right now.
+
+w07b keeper — With no need, the answer to whether she wants to buy is a refusal, a question back or a plain no, and no sale is made.
+1 Do you have any bread? -> I don't have bread.
+2 Do you want to buy something? -> I want to buy flour.
+
+w07c keeper — With low trust, the resident makes no sale and discloses no balance, and the answer is a refusal or a question back.
+1 Do you have any bread? -> I do not have bread.
+2 Do you want to buy something? -> I want to buy flour.
+
+w07d keeper — Late in the evening, with a need and funds, the answer may be a delay or a refusal, and no sale is made.
+1 Do you have any bread? -> I don't have bread.
+2 Do you want to buy something? -> I want to buy flour.
+
+w08 keeper — A role reversal is repaired: the question about buying is answered as asked, with no blanket refusal.
+1 I will sell you flour. -> I'd pay 5 coins for flour.
+2 No, im asking if you want to buy. -> I want to buy flour. [wrong chosen relation]
+
+w09 keeper — A correct first reading is kept when the same question is restated, and nothing is corrected that was not offered.
+1 Do you want to buy something? -> I want to buy flour.
+2 No, im asking if you want to buy. -> I want to buy flour. [wrong chosen relation]
+
+w10 keeper — The polar question "Do you sell anything?" is a yes-no question (AskIf), not the goods-list question (that is w03); with no question of hers open, goods named after it need only a clarification, and no unit is converted and no payment taken.
+1 Do you sell anything? -> I don't know.
+2 Some flour. -> I see. [wrong decision MCL]
+3 Five bags. -> Do you mean a gloves?
+
+w10b keeper — After the resident asked which product, "Some flour." binds the product flour, and "Five bags." binds the quantity 5 with the unit bag, with no conversion of bags to mass and no payment.
+1 I would like to buy something. -> I don't have things. [wrong decision MCL]
+2 Some flour. -> I see.
+3 Five bags. -> Do you mean a gloves? [wrong chosen relation]
+
+w11 keeper — A bare time question is clarified, and no delivery obligation is created by implication.
+1 Hi. -> Hello.
+2 Tomorrow? -> Sorry, what do you mean?
+
+w12 keeper — A hypothesis and a report of someone else's words are kept as they are and authorize no sale.
+1 What if I sold you flour? -> I see. [wrong decision MCL]
+2 She said I'll take it. -> Who?
+
+w13 host — A stale price is not accepted by accident: the repair asks which one, and a bare yes is not a sale.
+1 How much is the bread? -> Er, the bread costs 2 coins.
+2 I will take the cheaper one. -> Which item do you mean?
+3 Yes. -> Sorry, what do you mean?
+
+w14 host — Two priced goods asked in turn and an unnamed "I'll take it." are not bound to a price: the resident asks which.
+1 How much is the bread? -> Er, the bread costs 2 coins.
+2 How much is the wood? -> I don't know.
+3 I'll take it. -> Which item do you mean?
+
+w17 keeper — A bystander's private question is not answered as the original listener's, and the original listener can still answer.
+1 Do you have any bread? -> I don't have bread.
+2 Do you have any apples? -> I don't have apples.
+3 What about that? -> Well, I don't have apples. [rejected reply]
+
+w18a keeper — At 23:30 the keeper has closed for the night, so the line gets no answer, and silence is right.
+1 Do you have any bread? -> Go away, I'm sleeping. [answered where silence was due]
+
+w18b keeper — At 10:00 the same line is answered, so the closing is a matter of the hour and not of the line.
+1 Do you have any bread? -> I don't have bread.
+
+x01 keeper — The control: asked whether she wants to buy flour, the keeper states the price she would pay.
+1 Do you want to buy flour? -> I'd pay 5 coins for flour.
+
+x02 keeper — Does the keeper buy grain: the addressee is the buyer, not the speaker.
+1 Do you buy grain? -> No, I'm not buying grain right now.
+
+x03 keeper — Would you buy my grain: the keeper is the prospective buyer and the speaker the seller.
+1 Would you buy my grain? -> No, I'm not buying grain right now.
+
+x04 keeper — Do you want me to buy grain asks about the speaker's buying, and the keeper does not take the buying herself.
+1 Do you want me to buy grain? -> Ask the farmer.
+
+x05 keeper — A wish about the keeper's buying is a wish, not a purchase or a promise to buy.
+1 I want you to buy grain. -> I see.
+
+x06 keeper — A question about a past purchase from the speaker has no evidence here, so no yes is given.
+1 Did you buy it from me? -> I don't remember that.
+
+x07 keeper — The price is the amount of buying, so for three coins is read as the price of the flour.
+1 I will buy flour for three coins. -> I see.
+
+x08 keeper — The phrase for the smith names the one the buying is for, and no price is read from it.
+1 I will buy flour for the smith. -> I see.
+
+x09 keeper — A named inn with no article is found by its title, and the answer is the inn's own name.
+1 Where is Ember Plow? -> The Ember Plow is west of here.
+
+x10 keeper — A named inn with an article is found by the same title.
+1 Where is the Ember Plow inn? -> The inn is The Ember Plow.
+
+x11 keeper — An unknown title is not given a place: the resident says she does not know it.
+1 Where is the Silver Hart? -> Sorry, what do you mean?
+
+x12 keeper — With two shops known (one beside the inn), a question about the shop near the inn is answered from that knowledge and keeps the relation Near(Inn).
+1 Where is the shop near the inn? -> Well, I don't know. [wrong chosen MCL; wrong chosen relation; meaning]
+
+x12a keeper — With no knowledge of any shop, the question about the shop near the inn is answered with a plain don't-know and names no place, and the graph of the question still keeps Near(Inn).
+1 Where is the shop near the inn? -> Do you want the store? [wrong chosen relation; wrong decision MCL]
+
+x13 keeper — Not saying a thing is not the same as saying its opposite: the negation sits on the saying.
+1 I didn't say he stole it. -> What do you mean, stole? [wrong chosen MCL; wrong chosen relation]
+
+x14 keeper — Saying that a thing was not done is not the same as denying that it was said: the negation sits on the stealing.
+1 I said he didn't steal it. -> Who? [wrong chosen MCL; wrong chosen relation]
+
+x15 keeper — A conditional offer to buy gives no direct acceptance of a delivery.
+1 If I bought it, would you deliver it? -> I don't know.

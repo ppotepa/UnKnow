@@ -1,0 +1,141 @@
+diff -ru -x target /f/ukaudit/pristine/crates/app-headless/src/chatlab/command.rs /f/ukaudit/S3/crates/app-headless/src/chatlab/command.rs
+--- /f/ukaudit/pristine/crates/app-headless/src/chatlab/command.rs	2026-12-20 09:31:55.000000000 +0100
++++ /f/ukaudit/S3/crates/app-headless/src/chatlab/command.rs	2026-12-20 10:18:30.996949800 +0100
+@@ -37,6 +37,8 @@
+     Believe { good: Kind, amount: u16, name: Option<String> },
+     Stock { good: Kind, amount: u16 },
+     Knows { text: String, from: Option<String> },
++    /// AUDIT S3 copy only: `/inject report|stores|trust ...`.
++    Inject(Vec<String>),
+     Who,
+     People,
+     Why,
+@@ -45,6 +47,8 @@
+     Focus,
+     Status,
+     Digest,
++    /// AUDIT S3 copy only: read-only view of the leader chain.
++    ChainWatch,
+     Help,
+     Settings,
+     Choices(String),
+@@ -86,7 +90,8 @@
+             | Command::Coins { .. }
+             | Command::Believe { .. }
+             | Command::Stock { .. }
+-            | Command::Knows { .. } => Class::Live,
++            | Command::Knows { .. }
++            | Command::Inject(_) => Class::Live,
+             Command::Seed(_)
+             | Command::Town(_)
+             | Command::Profile(_)
+@@ -106,6 +111,7 @@
+             | Command::Mem(_)
+             | Command::Focus
+             | Command::Digest
++            | Command::ChainWatch
+             | Command::Status
+             | Command::Help
+             | Command::Settings
+@@ -228,6 +234,8 @@
+         "people" => bare("people", rest, Command::People)?,
+         "why" => bare("why", rest, Command::Why)?,
+         "digest" => bare("digest", rest, Command::Digest)?,
++        "chainwatch" => bare("chainwatch", rest, Command::ChainWatch)?,
++        "inject" => Command::Inject(rest.split_whitespace().map(String::from).collect()),
+         "memory" => bare("memory", rest, Command::Memory)?,
+         "mem" => Command::Mem(if rest.is_empty() { None } else { Some(one_word("mem", rest)?) }),
+         "memdir" => Command::MemDir(required("memdir", rest)?),
+diff -ru -x target /f/ukaudit/pristine/crates/app-headless/src/chatlab/inspect.rs /f/ukaudit/S3/crates/app-headless/src/chatlab/inspect.rs
+--- /f/ukaudit/pristine/crates/app-headless/src/chatlab/inspect.rs	2026-12-20 09:31:55.000000000 +0100
++++ /f/ukaudit/S3/crates/app-headless/src/chatlab/inspect.rs	2026-12-20 10:18:30.997948300 +0100
+@@ -27,6 +27,28 @@
+             Command::Memory => self.memory_lines(out),
+             Command::Mem(who) => self.mem_lines(who.as_deref(), out),
+             Command::Focus => self.focus_lines(out),
++            Command::ChainWatch => match self.town.leader.as_ref() {
++                None => out.push(Event::Info("chainwatch: no leader chain".into())),
++                Some(run) => {
++                    let day = self.town.sim.now().day() as u32;
++                    out.push(Event::Info(format!("chainwatch day {day} stores {}", self.town.sim.stores())));
++                    let b = run.chain.lead.leader.picture().believed(day);
++                    for m in overmind::picture::Measure::ALL {
++                        out.push(Event::Info(format!("believed {} {:?}", m.word(), b.get(m))));
++                    }
++                    out.push(Event::Info(format!("picture reports {}", run.chain.lead.leader.picture().len())));
++                    for t in run.chain.lead.leader.tasks() {
++                        out.push(Event::Info(format!("task {t:?}")));
++                    }
++                    for e in &run.chain.errands {
++                        out.push(Event::Info(format!("errand {e:?}")));
++                    }
++                    for (d, e) in run.chain.log.iter().rev().take(30).rev() {
++                        out.push(Event::Info(format!("log day {d} {e:?}")));
++                    }
++                    out.push(Event::Info(format!("last {}", run.last.as_deref().unwrap_or("-"))));
++                }
++            },
+             Command::Status => out.extend(self.status().into_iter().map(|e| match e {
+                 Event::Status { key, value } => Event::Info(format!("{key}: {value}")),
+                 other => other,
+diff -ru -x target /f/ukaudit/pristine/crates/app-headless/src/chatlab/session.rs /f/ukaudit/S3/crates/app-headless/src/chatlab/session.rs
+--- /f/ukaudit/pristine/crates/app-headless/src/chatlab/session.rs	2026-12-20 09:31:55.000000000 +0100
++++ /f/ukaudit/S3/crates/app-headless/src/chatlab/session.rs	2026-12-20 10:18:30.997948300 +0100
+@@ -616,10 +616,57 @@
+             Command::Believe { good, amount, name } => self.believe(*good, *amount, name.as_deref(), out),
+             Command::Stock { good, amount } => self.stock(*good, *amount, out),
+             Command::Knows { text, from } => self.knows(text, from.as_deref(), out),
++            Command::Inject(w) => self.inject(w, out),
+             _ => out.push(Event::Err(format!("not a live line: {}", line.trim()))),
+         }
+     }
+ 
++    /// AUDIT S3 copy only. `/inject report MEASURE VALUE [DAYS_AGO]` (Told, to the leader's picture),
++    /// `/inject stores N` (the common stores), `/inject trust FROM TO N` (adds to trust).
++    fn inject(&mut self, w: &[String], out: &mut Vec<Event>) {
++        let words: Vec<&str> = w.iter().map(String::as_str).collect();
++        match words.as_slice() {
++            ["report", m, v, rest @ ..] => {
++                let Some(measure) = overmind::picture::Measure::ALL.into_iter().find(|x| x.word() == *m) else {
++                    out.push(Event::Err("measure: food economy trust safety wellbeing".into()));
++                    return;
++                };
++                let (Ok(v), ago) = (v.parse::<u8>(), rest.first().and_then(|a| a.parse::<u32>().ok()).unwrap_or(0)) else {
++                    out.push(Event::Err("value 0 to 100".into()));
++                    return;
++                };
++                let day = (self.town.sim.now().day() as u32).saturating_sub(ago);
++                match self.town.leader.as_mut() {
++                    Some(run) => {
++                        run.chain.lead.report(overmind::picture::Report { measure, value: v, evidence: world::Evidence::Told, day });
++                        out.push(Event::Info(format!("injected report {m}={v} day {day}")));
++                    }
++                    None => out.push(Event::Err("no leader chain (use /leader calm|neurotic)".into())),
++                }
++            }
++            ["stores", n] => match n.parse::<u16>() {
++                Ok(n) => {
++                    self.town.sim.add_stores(n);
++                    out.push(Event::Info(format!("stores now {}", self.town.sim.stores())));
++                }
++                Err(_) => out.push(Event::Err("stores N".into())),
++            },
++            ["trust", a, b, n] => {
++                let world = self.town.sim.world();
++                let seed = self.scene.seed;
++                let find = |s: &str| selector(world, s, seed).and_then(|sel| person_of(world, &sel).ok_or_else(|| format!("nobody matches {s:?}")));
++                match (find(a), find(b), n.parse::<i16>()) {
++                    (Ok(a), Ok(b), Ok(n)) => {
++                        self.town.soc.minds.adjust(a, b, 0, 0, n);
++                        out.push(Event::Info("trust adjusted".into()));
++                    }
++                    _ => out.push(Event::Err("trust FROM TO N".into())),
++                }
++            }
++            _ => out.push(Event::Err("inject report M V [AGO] | stores N | trust A B N".into())),
++        }
++    }
++
+     /// `/knows "TEXT" [from SEL]`: the teller (the visitor when left out) says TEXT to the person spoken with,
+     /// who keeps it or refuses it by the ordinary hearing.
+     fn knows(&mut self, text: &str, from: Option<&str>, out: &mut Vec<Event>) {

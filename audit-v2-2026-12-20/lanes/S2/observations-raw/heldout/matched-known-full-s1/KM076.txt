@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Where can I find work?
+  (info) Where: WH NAME
+  (info) can: MOD
+  (info) I: PRON
+  (info) find: V
+  (info) work: N N V
+  (info) ?: END
+  (info) construction: modal-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n3 t:now m:can | n1 En speaker | n2 En D Work | n3 En asked
+  (info) turn: find-work Notice(Jobs) location=0..1 worker=1..3 job=4..5
+> Where can I find work?
+Wina: I don't know of any jobs right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Where can I find work?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+  choice: construction, Notice(Jobs), graph find-work, anchor None, attention 44, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  choice_schema: 1
+  turn_graph: find-work
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+  worded_text: I don't know of any jobs right now.
+  input_fingerprint: 5935ae2e5afc09a6
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Job
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: find-work
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+  stage.intention: none
+  stage.dialogue: Notice(Jobs)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Know)
+  stage.text: I don't know of any jobs right now.

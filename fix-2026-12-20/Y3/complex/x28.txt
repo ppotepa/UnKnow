@@ -1,0 +1,57 @@
+> /cast farmer
+> Could you tell me whether anyone is in trouble?
+Yora: Kana Brantham needs help.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Could you tell me whether anyone is in trouble?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  choice: indirect-question, final construction, Ordinary, graph need-help, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  choice_schema: 1
+  turn_graph: need-help
+  composition: indirect-question
+  child_spans: 18..46
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  worded_text: Kana Brantham needs help.
+  input_fingerprint: 646fa9c41b4546f7
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Man(Kana Brantham)
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: need-help
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: Kana Brantham needs help.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  limit: none
+> /parse Could you tell me whether anyone is in trouble?
+  (info) Could: MOD NAME
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) whether: 
+  (info) anyone: PRON
+  (info) is: COP
+  (info) in: PREP
+  (info) trouble: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 18..46 "whether anyone is in trouble"

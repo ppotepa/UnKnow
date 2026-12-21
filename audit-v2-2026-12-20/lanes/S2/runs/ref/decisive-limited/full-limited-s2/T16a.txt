@@ -1,0 +1,54 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch native-vocab off
+> John said "give me bread".
+Cara: Well, I don't have bread.
+> /why
+  read: Request, confidence 92
+  heard_text: John said "give me bread".
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Give agent:n3 theme:n4 recipient:n5 | n3 En addressee | n4 En D Bread | n5 En speaker | names John
+  choice: direct, Ordinary, graph -, anchor None, attention 58, gap Some(Trouble { kind: Unexpected { span: (11, 15), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Request sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Give agent:n3 theme:n4 recipient:n5 | n3 En addressee | n4 En D Bread | n5 En speaker | names John
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 | n1 En addressee | n2 En D Bread | n3 En speaker
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  worded_text: Well, I don't have bread.
+  input_fingerprint: b19988efe8ba5d8c
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 58
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Give agent:n3 theme:n4 recipient:n5 | n3 En addressee | n4 En D Bread | n5 En speaker | names John
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: Well, I don't have bread.
+> /parse John said "give me bread".
+  (info) John: NAME
+  (info) said: V V
+  (info) give: V
+  (info) me: PRON
+  (info) bread: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

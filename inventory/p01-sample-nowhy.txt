@@ -1,0 +1,5 @@
+{"digest": "initial", "tick": "5220003", "world_hash": "c4ec30862ba436f0", "town_hash": "04a6a650e07b1bcc"}
+{"turn": 1, "input": "Hi.", "audible": [{"speaker": "Wina", "text": "Hello."}], "errors": [], "why": null}
+{"turn": 2, "input": "What do you sell?", "audible": [{"speaker": "Wina", "text": "I have nothing to sell right now."}], "errors": [], "why": null}
+{"turn": 3, "input": "Do you want to buy something?", "audible": [{"speaker": "Wina", "text": "Do you want to buy?"}], "errors": [], "why": null}
+{"digest": "final", "tick": "5220009", "world_hash": "c4ec30862ba436f0", "town_hash": "928a72e8ebdaccc2"}

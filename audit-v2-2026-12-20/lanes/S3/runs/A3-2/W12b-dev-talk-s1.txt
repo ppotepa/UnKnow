@@ -1,0 +1,6 @@
+> /seed 1
+> /profile dev-talk
+> /cast baker
+> /time 10:31
+> Can you bake six loaves before noon?
+error: nobody matches "baker" in the town of seed 1

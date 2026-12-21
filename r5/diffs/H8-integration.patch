@@ -1,0 +1,322 @@
+diff --git a/crates/lingua/src/english/composition.rs b/crates/lingua/src/english/composition.rs
+index e948cd1b..8512e7e0 100644
+--- a/crates/lingua/src/english/composition.rs
++++ b/crates/lingua/src/english/composition.rs
+@@ -244,9 +244,10 @@ fn parses_with(composition: &Composition, text: &str) -> Vec<Turn> {
+     // if a lexical verb also has a cheaper auxiliary reading ("do").
+     let g = &composition.grammar;
+     let tokens = tokens(composition, &words);
+-    let alternatives = g.parse_alternatives(&tokens);
++    // Under the search budget: a cut search is noted, and its parses are the ones the budgeted search still gives.
++    let alternatives = graph::alternatives_noted(g, &words, &tokens);
+     let mut parses = alternatives.parses;
+-    if alternatives.incomplete && parses.is_empty() { parses = g.parse(&tokens).parses; }
++    if alternatives.incomplete && parses.is_empty() { parses = graph::parse_noted(g, &words, &tokens).outcome.parses; }
+     let embedded = |parse: &Parse| g.constructions()[parse.construction].means == "embedded";
+     parses.sort_by_key(|parse| (!embedded(parse), parse.penalty));
+     let mut turns = Vec::new();
+@@ -456,7 +457,7 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
+         return Predictions::default();
+     }
+     let g = &composition.grammar;
+-    let outer = g.parse(&tokens(composition, &words));
++    let outer = graph::parse_noted(g, &words, &tokens(composition, &words)).outcome;
+     let direct = outer.parses.iter().find(|p| g.constructions()[p.construction].means == "direct");
+     let mut result = Predictions::default();
+     if words.last().is_some_and(|w| w.text.is_empty()) {
+diff --git a/crates/lingua/src/english/dialogue.rs b/crates/lingua/src/english/dialogue.rs
+index d7ea5ba2..c5232560 100644
+--- a/crates/lingua/src/english/dialogue.rs
++++ b/crates/lingua/src/english/dialogue.rs
+@@ -280,12 +280,13 @@ pub fn candidates(text: &str) -> Vec<Candidate> {
+ 
+ pub(super) fn candidates_of(words: &[Word], unfinished: bool) -> Vec<Candidate> {
+     let g = grammar();
+-    candidates_from_parses(g, words, g.parse(&graph::tokens(g, words)).parses, unfinished)
++    let parses = graph::parse_noted(g, words, &graph::tokens(g, words)).outcome.parses;
++    candidates_from_parses(g, words, parses, unfinished)
+ }
+ 
+ pub(super) fn child_candidates(words: &[Word]) -> Option<Vec<Candidate>> {
+     let g = grammar();
+-    let alternatives = g.parse_alternatives(&graph::tokens(g, words));
++    let alternatives = graph::alternatives_noted(g, words, &graph::tokens(g, words));
+     (!alternatives.incomplete).then(|| candidates_from_parses(g, words, alternatives.parses, false))
+ }
+ 
+@@ -323,7 +324,10 @@ pub fn suggest(text: &str, span: (usize, usize)) -> Option<Detail> {
+     if w.span != span || !graph::classes::has(end, "END") || words.len() > graph::MAX_WORDS + 1
+         || !single_turn(text, &words) { return None; }
+     let g = grammar();
+-    let chart = g.parse(&graph::tokens(g, prefix));
++    // A search cut short by the budget gives no suggestion.
++    let found = graph::parse_noted(g, prefix, &graph::tokens(g, prefix));
++    if found.cause.is_some() { return None; }
++    let chart = found.outcome;
+     if chart.furthest != prefix.len() || !chart.open.iter().any(|o| o.label.as_deref() == Some("detail")) {
+         return None;
+     }
+@@ -356,7 +360,10 @@ pub fn expect(prefix: &str) -> Vec<String> {
+         return Vec::new();
+     }
+     let g = grammar();
+-    let chart = g.parse(&graph::tokens(g, &words));
++    // A search cut short by the budget gives no open paths.
++    let found = graph::parse_noted(g, &words, &graph::tokens(g, &words));
++    if found.cause.is_some() { return Vec::new(); }
++    let chart = found.outcome;
+     if chart.furthest != words.len() { return Vec::new(); }
+     let mut slots: Vec<_> = chart.open.iter().map(|o| {
+         let name = &g.constructions()[o.construction].name;
+diff --git a/crates/lingua/src/english/graph/complete.rs b/crates/lingua/src/english/graph/complete.rs
+index 1bcc1a16..3dabbbd4 100644
+--- a/crates/lingua/src/english/graph/complete.rs
++++ b/crates/lingua/src/english/graph/complete.rs
+@@ -1,6 +1,6 @@
+ //! Completes a construction after the listener has asked about one missing part.
+ 
+-use super::{classify, content_words, has, meaning, tokens, with_grammar, Analysis, LanguageContext, Word, MAX_WORDS};
++use super::{classify, content_words, has, meaning, parse_noted, tokens, with_grammar, Analysis, LanguageContext, Word, MAX_WORDS};
+ use super::verdict::{Kind, Slot, Trouble};
+ use crate::english::{read, Act};
+ 
+@@ -116,18 +116,31 @@ fn fits(original: &str, prefix: &[Word], slot: Slot, repaired: &str, cx: &Langua
+         return None;
+     }
+     with_grammar(|g| {
+-        let open = g.parse(&tokens(g, prefix));
+-        if open.furthest != boundary {
++        // A search cut short by a budget gives no repair: none of the three charts is read to its end.
++        let open = parse_noted(g, prefix, &tokens(g, prefix));
++        if open.cause.is_some() || open.outcome.furthest != boundary {
+             return None;
+         }
+-        let bare = (slot == Slot::Complement).then(|| {
+-            let words = classify(original);
+-            g.parse(&tokens(g, &words)).parses.into_iter().filter_map(|p| {
+-                matches!(meaning::of(g, &p, &words, original, cx), Err(meaning::Fail::Needs { obj: true, bare, .. }) if bare != meaning::Bare::No)
+-                    .then_some(p.construction)
+-            }).collect::<Vec<_>>()
+-        });
+-        let whole = g.parse(&tokens(g, &words));
++        let open = open.outcome;
++        let bare = match slot {
++            Slot::Complement => {
++                let bare_words = classify(original);
++                let found = parse_noted(g, &bare_words, &tokens(g, &bare_words));
++                if found.cause.is_some() {
++                    return None;
++                }
++                Some(found.outcome.parses.into_iter().filter_map(|p| {
++                    matches!(meaning::of(g, &p, &bare_words, original, cx), Err(meaning::Fail::Needs { obj: true, bare, .. }) if bare != meaning::Bare::No)
++                        .then_some(p.construction)
++                }).collect::<Vec<_>>())
++            }
++            _ => None,
++        };
++        let whole = parse_noted(g, &words, &tokens(g, &words));
++        if whole.cause.is_some() {
++            return None;
++        }
++        let whole = whole.outcome;
+         whole.parses.iter().find(|p| {
+             let tree = &p.tree;
+             if tree.nodes.iter().any(|n| n.leaf.as_ref().is_some_and(|l| l.unknown)) {
+diff --git a/crates/lingua/src/english/graph/mod.rs b/crates/lingua/src/english/graph/mod.rs
+index 7443d1c3..4d8f34df 100644
+--- a/crates/lingua/src/english/graph/mod.rs
++++ b/crates/lingua/src/english/graph/mod.rs
+@@ -171,6 +171,33 @@ fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> ParseAlternative
+     found
+ }
+ 
++/// The words of a line as written, without the end of the line: the line a note gives when the caller holds words
++/// and no text.
++fn words_line(words: &[Word]) -> String {
++    said_of(words).join(" ")
++}
++
++/// The first-only parse of a line's tokens under this thread's budget, for a caller that holds words and their tokens
++/// (the composition and dialogue readers). A search that was cut is noted, and its outcome has no parses, as
++/// `Grammar::parse` gives it: the caller reads `cause` when it must give no answer of its own.
++pub(in crate::english) fn parse_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> Searched {
++    let found = g.parse_searched(tokens, &budget());
++    if let Some(cause) = found.cause {
++        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
++    }
++    found
++}
++
++/// Every minimum-cost derivation of a line's tokens under this thread's budget; a search that was cut is noted, and
++/// `incomplete` says so to the caller, as `Grammar::parse_alternatives` does.
++pub(in crate::english) fn alternatives_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ParseAlternatives {
++    let found = g.parse_alternatives_within(tokens, &budget());
++    if let Some(cause) = found.cause {
++        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
++    }
++    found
++}
++
+ /// The bytes of the words a parse covers (the whole text when its tree does not say).
+ fn span_of(p: &Parse, words: &[Word], text: &str) -> (usize, usize) {
+     let root = p.tree.nodes.first();
+@@ -274,18 +301,10 @@ fn note_ties(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winn
+     }
+ }
+ 
+-/// The port's standing on a whole line: it read it when a turn has the shape of a turn; it refused it when it answered
+-/// with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it answered nothing
+-/// at all. The same rule as `ListenerReading::standing`, on the turns alone, so that a caller that holds only the turns
+-/// (the town's choice of a reading) need not keep its own copy of it.
++/// The port's standing on a whole line. The rule is [`TurnReadings::standing`] in `plan`; this name stays for the
++/// callers that read it from the chart reader, and does not keep a copy of it.
+ pub fn standing(reading: &TurnReadings) -> Standing {
+-    if reading.turns.iter().any(|turn| turn.validate().is_ok()) {
+-        Standing::Read
+-    } else if !reading.turns.is_empty() || !reading.gaps.is_empty() || reading.truncated {
+-        Standing::Refused
+-    } else {
+-        Standing::PassedOn
+-    }
++    reading.standing()
+ }
+ 
+ /// The work of the chart on a line, first-only and then with its alternatives, under this thread's budget: what the
+diff --git a/crates/lingua/src/english/graph/search.rs b/crates/lingua/src/english/graph/search.rs
+index 6aaac8fd..d0920d31 100644
+--- a/crates/lingua/src/english/graph/search.rs
++++ b/crates/lingua/src/english/graph/search.rs
+@@ -7,6 +7,7 @@ use grammar::{Exhausted, SearchBudget, SearchWork};
+ 
+ use crate::english::Reading;
+ use crate::mcl::{legend, Ent, Message, Node, NodeId};
++use crate::plan::SearchStop;
+ 
+ thread_local! {
+     /// The budgets this thread searches with (tests inject smaller ones through [`with_budget`]).
+@@ -28,6 +29,23 @@ pub enum Note {
+     Tie(Tie),
+ }
+ 
++/// The neutral cause of a cut search: every grammar cause has its `SearchStop`, one to one, so a gap says why it stopped
++/// without a grammar type leaving this module.
++impl From<Exhausted> for SearchStop {
++    fn from(cause: Exhausted) -> Self {
++        match cause {
++            Exhausted::Insertions => SearchStop::Insertions,
++            Exhausted::EdgeVisits => SearchStop::EdgeVisits,
++            Exhausted::Derivations => SearchStop::Derivations,
++            Exhausted::PeakItems => SearchStop::PeakItems,
++            Exhausted::Visits => SearchStop::Visits,
++            Exhausted::Depth => SearchStop::Depth,
++            Exhausted::Cycle => SearchStop::Cycle,
++            Exhausted::Alternatives => SearchStop::Alternatives,
++        }
++    }
++}
++
+ /// Readings of one line that the chart gives at the same best cost, merged only where their messages are equal.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Tie {
+diff --git a/crates/lingua/src/english/turns.rs b/crates/lingua/src/english/turns.rs
+index be698811..787c86ad 100644
+--- a/crates/lingua/src/english/turns.rs
++++ b/crates/lingua/src/english/turns.rs
+@@ -310,7 +310,7 @@ fn a_second_request_that_is_not_read_is_named_and_the_first_is_kept() {
+     } else {
+         let covers = |range: &Range<usize>| range.start <= who && range.end > who;
+         assert!(
+-            read.gaps.iter().any(|g| matches!(g, Gap::Unknown(r) | Gap::Unsupported(r) | Gap::Conversion(r) | Gap::AmbiguousReading(r) | Gap::SearchLimit(r) if covers(r))),
++            read.gaps.iter().any(|g| matches!(g, Gap::Unknown(r) | Gap::Unsupported(r) | Gap::Conversion(r) | Gap::AmbiguousReading(r) | Gap::SearchLimit(r, _) if covers(r))),
+             "the second request is neither a move nor a gap: {read:?}"
+         );
+     }
+diff --git a/crates/lingua/src/plan/mod.rs b/crates/lingua/src/plan/mod.rs
+index eb1ac073..5b6b222e 100644
+--- a/crates/lingua/src/plan/mod.rs
++++ b/crates/lingua/src/plan/mod.rs
+@@ -30,6 +30,21 @@ pub struct Candidate {
+     pub confidence: u8,
+ }
+ 
++/// Why a search of a line stopped before it finished. A budget ran out of work (insertions, edge visits, derivations or
++/// peak items); a cap stopped the enumeration (visits, depth, cycle, or the number of alternatives). Neutral: the
++/// grammar's own names stay in `english::graph`, which maps them here.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum SearchStop {
++    Insertions,
++    EdgeVisits,
++    Derivations,
++    PeakItems,
++    Visits,
++    Depth,
++    Cycle,
++    Alternatives,
++}
++
+ /// A limitation in a reading, with offsets into the original input.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Gap {
+@@ -37,7 +52,8 @@ pub enum Gap {
+     ClassOnly(std::ops::Range<usize>),
+     Unsupported(std::ops::Range<usize>),
+     Conversion(std::ops::Range<usize>),
+-    SearchLimit(std::ops::Range<usize>),
++    /// A search stopped at its limit (`SearchStop`) over this span: nothing it found is taken as the whole answer.
++    SearchLimit(std::ops::Range<usize>, SearchStop),
+     Missing(Role),
+     AmbiguousReference,
+     AmbiguousReading(std::ops::Range<usize>),
+diff --git a/crates/lingua/src/plan/turn.rs b/crates/lingua/src/plan/turn.rs
+index 7685551b..b77b9180 100644
+--- a/crates/lingua/src/plan/turn.rs
++++ b/crates/lingua/src/plan/turn.rs
+@@ -7,7 +7,7 @@
+ /// Version of the listener graph contract, independent of the save format.
+ pub const CONTRACT_VERSION: u16 = 2;
+ 
+-use super::{Gap, Readings};
++use super::{Gap, Readings, Standing};
+ use crate::mcl::{Act, Ent, Message, Node, NodeId, Op, Role};
+ use std::ops::Range;
+ 
+@@ -248,6 +248,20 @@ impl TurnReadings {
+         Self { declined: true, ..Self::default() }
+     }
+ 
++    /// The port's standing on the whole line. It read the line when a turn has the shape of a turn; it refused it when
++    /// it answered with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it
++    /// answered nothing at all. Nothing revives a refusal. The one copy of this rule: `ListenerReading::standing`,
++    /// `english::graph::standing` and the town's choice of a reading all read it from here.
++    pub fn standing(&self) -> Standing {
++        if self.turns.iter().any(|turn| turn.validate().is_ok()) {
++            Standing::Read
++        } else if !self.turns.is_empty() || !self.gaps.is_empty() || self.truncated {
++            Standing::Refused
++        } else {
++            Standing::PassedOn
++        }
++    }
++
+     /// Plain readings as turns of one move each, for an adapter without a reader of turns.
+     pub fn of(readings: Readings) -> Self {
+         let declined = readings.candidates.is_empty() && readings.gaps.is_empty();
+diff --git a/crates/town/src/speech/interpret/select.rs b/crates/town/src/speech/interpret/select.rs
+index 2d30fba4..a0192e26 100644
+--- a/crates/town/src/speech/interpret/select.rs
++++ b/crates/town/src/speech/interpret/select.rs
+@@ -17,11 +17,9 @@ impl Chat {
+             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
+                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
+         }
+-        // The port's standing on the whole line, as `compat::refused` reads it (`ListenerReading::standing`): no turn
+-        // validates, and the line had turns, a gap or a search cut short. `base` keeps only repair hints on a refusal,
+-        // so the refusal is read from the turns, not from `base`.
+-        let refused = !graph.turns.iter().any(|turn| turn.validate().is_ok())
+-            && (!graph.turns.is_empty() || !graph.gaps.is_empty() || graph.truncated);
++        // The port's standing on the whole line, from the one rule `TurnReadings::standing` (plan/turn.rs). `base` keeps
++        // only repair hints on a refusal, so the refusal is read from the turns, not from `base`.
++        let refused = graph.standing() == lingua::plan::Standing::Refused;
+         let mut base = Some(base);
+         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
+             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None }, refused)

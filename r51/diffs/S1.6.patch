@@ -1,0 +1,272 @@
+diff --git a/crates/lingua/src/english/noungroup_tests.rs b/crates/lingua/src/english/noungroup_tests.rs
+index ebd50fec..a7773cd2 100644
+--- a/crates/lingua/src/english/noungroup_tests.rs
++++ b/crates/lingua/src/english/noungroup_tests.rs
+@@ -203,3 +203,31 @@ fn two_heads_joined_by_and_are_said_in_order_each_with_its_own_words() {
+     // A group with no second head says no "and".
+     assert!(!noun_words(&name("Mira")).contains(&"and".to_string()));
+ }
++
++// ---- R5.1 S1.6: both heads kept, each with its own words (decision 310, writing side) ----
++
++fn with_and(first: NounGroup, second: NounGroup) -> NounGroup {
++    NounGroup { and: Some(Box::new(second)), ..first }
++}
++
++#[test]
++fn two_heads_of_one_kind_are_both_written_each_with_its_own_article_adjective_and_quantity() {
++    // The same kind twice: neither head is merged into the other, and the article follows each head's own next word.
++    let twice = with_and(noun(Det::A, "axe", Number::Singular), noun(Det::A, "axe", Number::Singular));
++    assert_eq!(noun_words(&twice), ["an", "axe", "and", "an", "axe"]);
++    // A red one and another of the same kind: the adjective belongs to its head only.
++    let mut red = noun(Det::A, "axe", Number::Singular);
++    red.adjectives = vec!["red"];
++    let mixed = with_and(red.clone(), noun(Det::A, "axe", Number::Singular));
++    assert_eq!(noun_words(&mixed), ["a", "red", "axe", "and", "an", "axe"]);
++    let reversed = with_and(noun(Det::A, "axe", Number::Singular), red);
++    assert_eq!(noun_words(&reversed), ["an", "axe", "and", "a", "red", "axe"]);
++    // Quantities are counted per head: two loaves and one loaf.
++    let counts = with_and(counted(Det::None, "loaf", 2), counted(Det::None, "loaf", 1));
++    assert_eq!(noun_words(&counts), ["two", "loaves", "and", "one", "loaf"]);
++    // A pronoun and a name keep their own words: "I and Mira" (the order of the heads is the plan's, not rewritten here).
++    let speaker = with_and(pron(Person::First, Number::Singular), name("Mira"));
++    assert_eq!(noun_words(&speaker), ["I", "and", "Mira"]);
++    let words = noun_words(&twice);
++    assert_eq!(words.iter().filter(|w| *w == "axe").count(), 2, "both heads are present");
++}
+diff --git a/crates/lingua/src/english/number_tests.rs b/crates/lingua/src/english/number_tests.rs
+index 831eb446..de27efc8 100644
+--- a/crates/lingua/src/english/number_tests.rs
++++ b/crates/lingua/src/english/number_tests.rs
+@@ -173,3 +173,24 @@ fn often_and_how_often() {
+     let when = read(&cx, "When do I come here?");
+     assert!(!when.spell().contains("a:hab"), "{}", when.spell());
+ }
++
++// ---- R5.1 S1.6: a count is a count, and one the message cannot hold is no count (O04.02) ----
++
++#[test]
++fn a_count_that_fits_is_kept_and_one_that_overflows_is_never_narrowed_into_another_count() {
++    let cx = LanguageContext::everything();
++    // Controls: the number is the count of the thing, and a number of another thing is another count.
++    for (line, want) in [("I need 300 loaves.", "Bread x300"), ("I need two loaves.", "Bread x2"), ("I need 65535 loaves.", "Bread x65535")] {
++        let m = read(&cx, line);
++        assert!(m.spell().contains(want), "{line}: {}", m.spell());
++    }
++    // 65536 and 70000 are past the count of a message (16 bits): wrapping them would say 0 and 4464 loaves.
++    for line in ["I need 65536 loaves.", "I need 70000 loaves.", "I need 99999999999 loaves."] {
++        for r in &Engine.analyze(line, &cx).readings {
++            let spelled = reading_to_mcl(r).0.spell();
++            for wrapped in ["Bread x0", "Bread x4464"] {
++                assert!(!spelled.contains(wrapped), "{line} was narrowed: {spelled}");
++            }
++        }
++    }
++}
+diff --git a/crates/lingua/src/english/order_tests.rs b/crates/lingua/src/english/order_tests.rs
+index 35cc1e26..0d0bb643 100644
+--- a/crates/lingua/src/english/order_tests.rs
++++ b/crates/lingua/src/english/order_tests.rs
+@@ -479,3 +479,68 @@ fn a_compound_subject_is_shared_by_the_clause_joined_after_it() {
+     let words = shared_subject_words(&not_sell, &person, &number).expect("ordered");
+     assert_eq!(words.join(" "), "do not sell it");
+ }
++
++// ---- R5.1 S1.6: person precedence, embedded order and agreement after coordination (O04.01, O04.05, O04.10) ----
++
++#[test]
++fn the_earlier_person_wins_in_either_order_and_the_number_is_plural_whatever_the_heads() {
++    let agree = |subject: Arg| subject_agreement(&clause(ClauseType::Statement, verb("bake"), vec![(Function::Subject, subject)], vec![])).expect("a subject");
++    // First before second before third, whichever head is written first.
++    assert_eq!(agree(and(i(), you())), (Person::First, Number::Plural));
++    assert_eq!(agree(and(you(), i())), (Person::First, Number::Plural));
++    assert_eq!(agree(and(she(), you())), (Person::Second, Number::Plural));
++    assert_eq!(agree(and(you(), she())), (Person::Second, Number::Plural));
++    assert_eq!(agree(and(she(), he())), (Person::Third, Number::Plural));
++    // Two mass nouns, each singular alone, are plural together: "bread and water are".
++    assert_eq!(agree(noun(Det::None, "bread")), (Person::Third, Number::Singular));
++    assert_eq!(agree(and(noun(Det::None, "bread"), noun(Det::None, "water"))), (Person::Third, Number::Plural));
++    // The same head twice is still two heads: the pair is plural and both are written.
++    let twice = and(noun(Det::A, "axe"), noun(Det::A, "axe"));
++    assert_eq!(agree(twice.clone()), (Person::Third, Number::Plural));
++    let said = say(&clause(ClauseType::Statement, verb("be"), vec![(Function::Subject, twice), (Function::Prep(Prep::At), noun(Det::The, "mill"))], vec![]));
++    assert_eq!(said, "an axe and an axe are at the mill");
++    // I plus a third person is one coordinated subject; two separate subject arguments are no subject at all.
++    let we = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, and(i(), named("Mira"))), (Function::Object, noun(Det::None, "bread"))], vec![]);
++    assert_eq!(say(&we), "I and Mira sell bread");
++    let double = clause(ClauseType::Statement, verb("sell"), vec![(Function::Subject, i()), (Function::Subject, named("Mira")), (Function::Object, noun(Det::None, "bread"))], vec![]);
++    assert_eq!(clause_words(&double), Err("two subjects"));
++}
++
++#[test]
++fn an_embedded_question_keeps_the_plural_agreement_of_a_compound_subject_and_the_order_of_the_direct_one() {
++    let at_the_mill = |kind: ClauseType, subject: Arg| clause(kind, verb("be"), vec![(Function::Subject, subject), (Function::Complement, asked())], vec![]);
++    let polite = |inner: Clause| clause(ClauseType::YesNo, verb("know"), vec![(Function::Subject, you()), (Function::Object, Arg::Clause(Box::new(inner), Embed::Wh(Role::Place)))], vec![]);
++    let pair = || and(named("Mira"), named("Tom"));
++    // Direct: the auxiliary is plural and goes before both heads. Embedded: the verb follows both heads.
++    assert_eq!(say(&at_the_mill(ClauseType::Wh(Role::Place), pair())), "where are Mira and Tom");
++    assert_eq!(say(&polite(at_the_mill(ClauseType::Wh(Role::Place), pair()))), "do you know where Mira and Tom are");
++    // The earlier person of the pair decides the embedded verb as well: "where Mira and I were".
++    let was = clause(ClauseType::Wh(Role::Place), past("be"), vec![(Function::Subject, and(named("Mira"), i())), (Function::Complement, asked())], vec![]);
++    assert_eq!(say(&polite(was)), "do you know where Mira and I were");
++    // One head alone stays singular in the same frame, so the plural above comes from the coordination.
++    assert_eq!(say(&polite(at_the_mill(ClauseType::Wh(Role::Place), named("Mira")))), "do you know where Mira is");
++}
++
++#[test]
++fn a_dependent_clause_agrees_with_its_own_subject_and_the_matrix_with_its_own() {
++    // "Mira knows that Tom and I do not sell it": two possible antecedents for "do", the matrix verb is not one of them.
++    let inner = |subject: Arg| clause(ClauseType::Statement, VerbGroup { negative: true, ..verb("sell") }, vec![(Function::Subject, subject), (Function::Object, it())], vec![]);
++    let matrix = |subject: Arg, inner: Clause| clause(ClauseType::Statement, verb("know"), vec![(Function::Subject, subject), (Function::Object, Arg::Clause(Box::new(inner), Embed::That))], vec![]);
++    let plural = matrix(named("Mira"), inner(and(named("Tom"), i())));
++    assert_eq!(say(&plural), "Mira knows that Tom and I do not sell it");
++    assert_eq!(subject_agreement(&plural), Some((Person::Third, Number::Singular)));
++    let single = matrix(named("Mira"), inner(named("Tom")));
++    assert_eq!(say(&single), "Mira knows that Tom does not sell it");
++    // A plural matrix with a singular dependent subject: each verb takes its own.
++    let swapped = matrix(and(named("Mira"), named("Tom")), inner(named("Ilka")));
++    assert_eq!(say(&swapped), "Mira and Tom know that Ilka does not sell it");
++    assert_eq!(subject_agreement(&swapped), Some((Person::Third, Number::Plural)));
++    // The same in a "whether" clause with the past auxiliary.
++    let asked_whether = clause(
++        ClauseType::Statement,
++        past("ask"),
++        vec![(Function::Subject, i()), (Function::Object, Arg::Clause(Box::new(clause(ClauseType::YesNo, VerbGroup { negative: true, ..past("sell") }, vec![(Function::Subject, and(named("Mira"), named("Tom"))), (Function::Object, it())], vec![])), Embed::Whether))],
++        vec![],
++    );
++    assert_eq!(say(&asked_whether), "I asked whether Mira and Tom did not sell it");
++}
+diff --git a/crates/lingua/src/english/plan.rs b/crates/lingua/src/english/plan.rs
+index 97125bc7..6bde6d50 100644
+--- a/crates/lingua/src/english/plan.rs
++++ b/crates/lingua/src/english/plan.rs
+@@ -216,7 +216,7 @@ const MAX_CLAUSE_DEPTH: usize = 6;
+ impl Clause {
+     /// Checks the structural rules only: one subject at most (a subject made of two heads joined by
+     /// "and" is one subject, the second head being the first one's `and`; two separate subject
+-    /// arguments are still refused); at most three adjectives in a noun
++    /// arguments are still refused, and so is a subject that is an adjective or a clock hour); at most three adjectives in a noun
+     /// group; a wh clause has a place for its question word; nesting at most six clauses deep; a
+     /// number is never put straight on a mass noun (it needs a unit, "two bags of flour"); and a
+     /// day word of an adjunct does not contradict the tense ("yesterday" with a future, "tomorrow"
+@@ -233,6 +233,10 @@ fn check_clause(c: &Clause) -> Result<(), &'static str> {
+     if c.args.iter().filter(|(f, _)| *f == Function::Subject).count() > 1 {
+         return Err("two subjects");
+     }
++    // A subject is a noun group or a clause: refused here, before generation, as the order would refuse it later.
++    if c.args.iter().any(|(f, a)| *f == Function::Subject && matches!(a, Arg::Adj(_) | Arg::ClockHour { .. })) {
++        return Err("an adjective or a clock hour is not a subject");
++    }
+     if matches!(c.kind, ClauseType::Wh(_)) && c.args.is_empty() && c.adjuncts.is_empty() {
+         return Err("a wh clause has no place for its question word");
+     }
+diff --git a/crates/lingua/src/english/plan_tests.rs b/crates/lingua/src/english/plan_tests.rs
+index 31a23032..87d5a85c 100644
+--- a/crates/lingua/src/english/plan_tests.rs
++++ b/crates/lingua/src/english/plan_tests.rs
+@@ -214,3 +214,41 @@ fn a_clause_in_the_second_head_counts_toward_the_depth() {
+     }
+     assert_eq!(too_deep.check(), Err("clauses nest deeper than six"));
+ }
++
++// ---- R5.1 S1.6: invalid double subjects against valid coordinated subjects (decision 310, writing side) ----
++
++#[test]
++fn an_adjective_or_a_clock_hour_is_refused_as_a_subject_before_generation() {
++    let with_subject = |subject: Arg| {
++        let mut c = bare(ClauseType::Statement, "sleep");
++        c.args = vec![(Function::Subject, subject)];
++        c
++    };
++    assert_eq!(with_subject(Arg::Adj("good")).check(), Err("an adjective or a clock hour is not a subject"));
++    assert_eq!(with_subject(Arg::ClockHour { hour: 6, until: false }).check(), Err("an adjective or a clock hour is not a subject"));
++    // The valid control: a noun group in the same place checks.
++    assert_eq!(with_subject(np(Det::None, "smith")).check(), Ok(()));
++    // Order refuses the same plan with a reason of its own, so the two agree that it is unsupported.
++    assert!(super::order::clause_words(&with_subject(Arg::Adj("good"))).is_err());
++}
++
++#[test]
++fn the_double_subject_is_refused_in_a_joined_clause_too_and_the_coordinated_one_is_not() {
++    let sleeper = |args: Vec<(Function, Arg)>| {
++        let mut c = bare(ClauseType::Statement, "sleep");
++        c.args = args;
++        c
++    };
++    let smith = || np(Det::None, "smith");
++    let baker = || np(Det::None, "baker");
++    let double = sleeper(vec![(Function::Subject, smith()), (Function::Subject, baker())]);
++    let coordinated = sleeper(vec![(Function::Subject, joined(smith(), baker()))]);
++    // A double subject in a clause joined after a good one is found, not passed over.
++    let mut outer = sleeper(vec![(Function::Subject, pronoun(Person::First, Case::Subject))]);
++    outer.joined = vec![(super::plan::Join::And, double)];
++    assert_eq!(outer.check(), Err("two subjects"));
++    // The coordinated subject in the same place is two clauses' worth of people in one subject: valid.
++    outer.joined = vec![(super::plan::Join::And, coordinated)];
++    assert_eq!(outer.check(), Ok(()));
++    assert!(matches!(&outer.joined[0].1.args[0].1, Arg::Noun(n) if n.and.is_some()), "the coordinated head is in the plan");
++}
+diff --git a/crates/lingua/src/english/verbgroup_tests.rs b/crates/lingua/src/english/verbgroup_tests.rs
+index ddd36e14..040e7066 100644
+--- a/crates/lingua/src/english/verbgroup_tests.rs
++++ b/crates/lingua/src/english/verbgroup_tests.rs
+@@ -379,3 +379,59 @@ fn a_negation_does_not_make_an_impossible_group_possible() {
+         assert_eq!(verb_words(&v, Person::Third, Number::Singular, &st).err(), Some(why), "{v:?}");
+     }
+ }
++
++// ---- R5.1 S1.6: agreement of a plural subject of any person across auxiliaries, and embedded questions (O04.01, O04.05, O04.06) ----
++
++#[test]
++fn a_plural_subject_of_every_person_takes_the_plural_operator_in_every_group() {
++    // A compound subject is plural for the verb whatever its person: "you and I", "Mira and I", "Mira and Tom".
++    for person in [Person::First, Person::Second, Person::Third] {
++        let words = |v: &VerbGroup, kind: &ClauseType| verb_words(v, person.clone(), Number::Plural, kind).expect("allowed").words.join(" ");
++        let st = ClauseType::Statement;
++        assert_eq!(words(&group("be"), &st), "are", "{person:?}");
++        assert_eq!(words(&VerbGroup { tense: Tense::Past, ..group("be") }, &st), "were", "{person:?}");
++        assert_eq!(words(&VerbGroup { perfect: true, ..group("buy") }, &st), "have bought", "{person:?}");
++        assert_eq!(words(&VerbGroup { perfect: true, tense: Tense::Past, ..group("buy") }, &st), "had bought", "{person:?}");
++        assert_eq!(words(&VerbGroup { progressive: true, ..group("buy") }, &st), "are buying", "{person:?}");
++        assert_eq!(words(&VerbGroup { progressive: true, tense: Tense::Past, ..group("buy") }, &st), "were buying", "{person:?}");
++        assert_eq!(words(&VerbGroup { passive: true, tense: Tense::Past, ..group("sell") }, &st), "were sold", "{person:?}");
++        assert_eq!(words(&VerbGroup { negative: true, ..group("sell") }, &st), "do not sell", "{person:?}");
++        assert_eq!(words(&VerbGroup { negative: true, tense: Tense::Past, ..group("sell") }, &st), "did not sell", "{person:?}");
++        assert_eq!(words(&group("sell"), &ClauseType::YesNo), "do sell", "{person:?}");
++        // A modal and a future take no agreement at all.
++        assert_eq!(words(&VerbGroup { modal: Some(Modal::Should), ..group("sell") }, &st), "should sell", "{person:?}");
++        assert_eq!(words(&VerbGroup { tense: Tense::Future, negative: true, ..group("sell") }, &st), "will not sell", "{person:?}");
++    }
++}
++
++#[test]
++fn an_embedded_question_with_an_irregular_verb_keeps_the_inflection_and_the_do_support_of_a_statement() {
++    use super::order::clause_words;
++    use super::plan::{AdjunctKind, Arg, Clause, Det, Function, NounGroup, NounHead};
++    use crate::mcl::Role;
++    let np = |head: NounHead| Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head, number: Number::Singular, quantity: None, of: None, relative: None, and: None });
++    let asked = || np(NounHead::Noun("?"));
++    let mira = || np(NounHead::Name("Mira".to_string()));
++    let bread = || np(NounHead::Noun("bread"));
++    let past = |lemma: &'static str, negative: bool| VerbGroup { tense: Tense::Past, negative, ..group(lemma) };
++    let know_that = |inner: Clause, role: Role| Clause {
++        kind: ClauseType::YesNo,
++        verb: group("know"),
++        args: vec![(Function::Subject, np(NounHead::Pronoun(super::plan::Pronoun { person: Person::Second, number: Number::Singular, case: super::plan::Case::Subject, sex: None }))), (Function::Object, Arg::Clause(Box::new(inner), super::plan::Embed::Wh(role)))],
++        adjuncts: Vec::new(),
++        joined: Vec::new(),
++    };
++    let said = |c: &Clause| clause_words(c).expect("ordered").join(" ");
++    // The subject is asked: no auxiliary, the irregular past of the verb itself ("who gave"), and after "not" the base form.
++    for (negative, want) in [(false, "do you know who gave bread"), (true, "do you know who did not give bread")] {
++        let inner = Clause { kind: ClauseType::Wh(Role::Agent), verb: past("give", negative), args: vec![(Function::Subject, asked()), (Function::Object, bread())], adjuncts: Vec::new(), joined: Vec::new() };
++        assert_eq!(said(&know_that(inner, Role::Agent)), want);
++    }
++    // The place is asked: statement order, the subject before the verb, the irregular past or the do-support with a base form.
++    for (negative, want) in [(false, "do you know where Mira bought bread"), (true, "do you know where Mira did not buy bread")] {
++        let inner = Clause { kind: ClauseType::Wh(Role::Place), verb: past("buy", negative), args: vec![(Function::Subject, mira()), (Function::Object, bread())], adjuncts: vec![(AdjunctKind::Place, asked())], joined: Vec::new() };
++        let words = said(&know_that(inner, Role::Place));
++        assert_eq!(words, want);
++        assert!(!words.contains("bought") || !negative, "no inflected form after do-support: {words}");
++    }
++}

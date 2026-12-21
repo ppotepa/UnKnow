@@ -1,0 +1,90 @@
+diff --git a/crates/lingua/src/english/dialogue/tests.rs b/crates/lingua/src/english/dialogue/tests.rs
+index 0e98cf13..be791a1a 100644
+--- a/crates/lingua/src/english/dialogue/tests.rs
++++ b/crates/lingua/src/english/dialogue/tests.rs
+@@ -132,3 +132,44 @@ fn leaves_unrelated_and_more_specific_turns_to_the_general_reader() {
+         assert_eq!(construction(text), None, "{text}");
+     }
+ }
++
++#[test]
++fn a_keeper_of_a_named_site_is_the_owner_whatever_the_verb() {
++    for text in ["Who runs the inn?", "Who keeps the inn?", "Who owns the inn?", "Who keeps this inn?", "Who runs the mill?"] {
++        let site = if text.contains("mill") { Concept::Mill } else { Concept::Inn };
++        assert_eq!(construction(text), Some(Form::Work(Work::Owner(site))), "{text}");
++    }
++    assert_eq!(construction("Who runs the inn?"), construction("Who keeps the inn?"));
++}
++
++#[test]
++fn a_keeper_of_it_is_the_site_owner_as_owning_it_is() {
++    for text in ["Who runs it?", "Who keeps it?", "Who owns it?"] {
++        assert_eq!(construction(text), Some(Form::SiteOwner), "{text}");
++    }
++}
++
++#[test]
++fn run_with_this_stays_the_manager_question() {
++    assert_eq!(construction("Who runs this shop?"), Some(Form::Work(Work::Manager(Concept::Shop))));
++}
++
++#[test]
++fn she_runs_fast_is_not_a_keeper_question() {
++    for text in ["She runs fast.", "Who runs fast?", "Runs the inn?"] {
++        assert!(!matches!(construction(text), Some(Form::Work(_) | Form::SiteOwner)), "{text}");
++    }
++}
++
++#[test]
++fn where_is_the_mill_and_who_runs_it_keep_both_requests_in_the_order_said() {
++    let line = "Where is the mill and who runs it?";
++    let (read, _) = crate::english::turns::read_turn(line, &crate::english::LanguageContext::everything());
++    let turn = read.turns.first().unwrap_or_else(|| panic!("a turn: {read:?}"));
++    assert_eq!(turn.moves.len(), 2, "{turn:?}");
++    assert!(turn.moves.iter().all(|mv| mv.scope == crate::plan::turn::Scope::Direct && !mv.can_act()), "{turn:?}");
++    let (first, second) = (&turn.moves[0].source, &turn.moves[1].source);
++    assert!(first.end <= second.start && second.end <= line.len(), "{first:?} {second:?}");
++    assert!(line[first.clone()].starts_with("Where"), "{:?}", &line[first.clone()]);
++    assert!(line[second.clone()].contains("who runs"), "{:?}", &line[second.clone()]);
++}
+diff --git a/crates/lingua/src/english/turns/quotes.rs b/crates/lingua/src/english/turns/quotes.rs
+index dd7a8f39..e22697a2 100644
+--- a/crates/lingua/src/english/turns/quotes.rs
++++ b/crates/lingua/src/english/turns/quotes.rs
+@@ -148,7 +148,7 @@ pub(super) fn shift_gap(gap: &Gap, by: isize) -> Gap {
+         Gap::ClassOnly(r) => Gap::ClassOnly(shift(r, by)),
+         Gap::Unsupported(r) => Gap::Unsupported(shift(r, by)),
+         Gap::Conversion(r) => Gap::Conversion(shift(r, by)),
+-        Gap::SearchLimit(r) => Gap::SearchLimit(shift(r, by)),
++        Gap::SearchLimit(r, stop) => Gap::SearchLimit(shift(r, by), *stop),
+         Gap::AmbiguousReading(r) => Gap::AmbiguousReading(shift(r, by)),
+         other => other.clone(),
+     }
+diff --git a/languages/en/turns-2.txt b/languages/en/turns-2.txt
+index 734d9fb1..55059ab3 100644
+--- a/languages/en/turns-2.txt
++++ b/languages/en/turns-2.txt
+@@ -134,7 +134,7 @@ construction owner-of
+   seq "are" "you":person "the" "owner":relation OwnedSite:site? END
+   means own-place
+   example Are you the owner of this inn?
+-rule Owns := "owns" | "is" "the" "owner" "of"
++rule Owns := "owns" | "is" "the" "owner" "of" | "keeps"
+ construction owner-of-what
+   seq "who":person Owns:relation WhereTo:site END
+   means owner
+@@ -149,6 +149,14 @@ construction manage-workplace
+   example Who runs this store?
+   example Who manages this inn?
+ rule Manages := "runs" | "manages"
++# "run" in the sense of keeping a site (a mill, an inn) is the owner-operator: read as the owner, not the manager.
++# "this" is left to manage-workplace, so "Who runs this shop?" keeps its manager meaning.
++rule KeptSite := "it":pronoun | Article N:place
++construction run-site
++  seq "who":person "runs" KeptSite:site END
++  means owner
++  example Who runs the inn?
++  example Who runs it?
+ rule Manager := "boss" | "manager"
+ construction manager-here
+   seq "who":person "is" "the" Manager:role "here"? END

@@ -1,0 +1,180 @@
+diff --git a/crates/town/src/scheduler.rs b/crates/town/src/scheduler.rs
+index e193c8d..4fb4341 100644
+--- a/crates/town/src/scheduler.rs
++++ b/crates/town/src/scheduler.rs
+@@ -184,6 +184,34 @@ impl Scheduler {
+         self.active.iter().filter(|p| p.state == State::Scheduled && p.due <= now).min_by_key(|p| p.id).cloned()
+     }
+ 
++    /// Feeds the waiting lines into a state hash: each one's id, speaker, candidate, listener, times, state and
++    /// replans, in queue order (the order they were proposed). Nothing is fed while the queue is empty, so a
++    /// town with no pending line hashes as before. The log and the id counter are traces, not state.
++    pub(crate) fn hash_active(&self, h: &mut kernel::Hash64) {
++        if self.active.is_empty() {
++            return;
++        }
++        h.u8(0x5C).u64(self.active.len() as u64);
++        for p in &self.active {
++            h.u32(p.id).u32(p.speaker.0).u16(p.cand.id).u8(p.cand.kind as u8);
++            match p.cand.target {
++                SpeechTarget::Open => h.u8(0),
++                SpeechTarget::Person(w) => h.u8(1).u32(w.0),
++                SpeechTarget::Group(g) => h.u8(2).u32(g),
++                SpeechTarget::SelfTalk => h.u8(3),
++            };
++            let (tag, why) = match p.state {
++                State::Proposed => (0, 0),
++                State::Scheduled => (1, 0),
++                State::Revalidated => (2, 0),
++                State::Emitted => (3, 0),
++                State::Cancelled(r) => (4, r as u8),
++                State::Replanned => (5, 0),
++            };
++            h.u64(p.proposed_at.0).u64(p.due.0).u8(tag).u8(why).u8(p.replans);
++        }
++    }
++
+     /// The trace of every step, oldest first (bounded).
+     pub fn log(&self) -> &[Event] {
+         &self.log
+@@ -199,10 +227,11 @@ impl Scheduler {
+         Some(self.active.remove(at))
+     }
+ 
+-    /// Looks again at a scheduled line against the facts of the moment. Cancelled and replanned
++    /// Looks again at a scheduled line against the facts of the moment. Only a `Scheduled` line whose time has come
++    /// (`due <= now`) can be looked at; any other id or state answers `None` and changes nothing. Cancelled and replanned
+     /// lines leave the queue; a revalidated one stays until `finish` says whether it went out.
+     pub fn revalidate(&mut self, id: u32, f: &Facts, now: GameTime) -> Option<Verdict> {
+-        let at = self.active.iter().position(|p| p.id == id && p.state == State::Scheduled)?;
++        let at = self.active.iter().position(|p| p.id == id && p.state == State::Scheduled && p.due <= now)?;
+         let p = &self.active[at];
+         // Either end has gone: the listener may be given the line once more, to another.
+         if !f.present || !f.near {
+@@ -247,8 +276,12 @@ impl Scheduler {
+         Verdict::Cancelled(r)
+     }
+ 
+-    /// The line that was revalidated went out (`true`), or could not be made (`false`: blocked).
++    /// The line that was revalidated went out (`true`), or could not be made (`false`: blocked). Only a
++    /// `Revalidated` line can be finished; a second `finish`, an unknown id or a line not yet revalidated does nothing.
+     pub fn finish(&mut self, id: u32, emitted: bool, now: GameTime) {
++        if !self.active.iter().any(|p| p.id == id && p.state == State::Revalidated) {
++            return;
++        }
+         let Some(p) = self.take(id) else { return };
+         self.note(&p, if emitted { State::Emitted } else { State::Cancelled(Reason::Blocked) }, now);
+     }
+@@ -346,9 +379,14 @@ mod tests {
+         for i in 0..400u32 {
+             let id = s.propose(PersonId(2 + i % 3), cand(CandKind::Greet, 9), T0, 0);
+             if let Some(id) = id {
++                assert_eq!(s.revalidate(id, &Facts::unchanged(), T0), Some(Verdict::Emit));
+                 s.finish(id, true, T0);
+             }
+         }
+         assert!(s.log().len() <= LOG_MAX);
+     }
+ }
++
++#[cfg(test)]
++#[path = "scheduler_tests.rs"]
++mod contract_tests;
+diff --git a/crates/town/src/scheduler_tests.rs b/crates/town/src/scheduler_tests.rs
+new file mode 100644
+index 0000000..6c4c2eb
+--- /dev/null
++++ b/crates/town/src/scheduler_tests.rs
+@@ -0,0 +1,92 @@
++// Card S06: the legal order of a pending line is Scheduled, due <= now, revalidate, finish. Illegal steps do nothing.
++use super::*;
++use crate::admit::Intent;
++use crate::motive::Motive;
++
++fn cand(kind: CandKind, to: u32) -> Candidate {
++    Candidate { id: 1, kind, target: SpeechTarget::Person(PersonId(to)), motive: Motive::Hunger, evidence: None, expected_cost: 5, urgency: 60, relevance: 80, plan: None, intent: Intent::Sincere, alt_of: None }
++}
++
++const T0: GameTime = GameTime(1000);
++
++#[test]
++fn a_line_is_not_revalidated_before_its_term_but_is_on_the_boundary() {
++    let mut s = Scheduler::default();
++    let id = s.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 60).unwrap();
++    let before = s.log().len();
++    assert_eq!(s.revalidate(id, &Facts::unchanged(), T0.plus(59)), None, "one second early");
++    assert_eq!(s.revalidate(id, &Facts::unchanged(), T0), None, "when proposed");
++    assert_eq!(s.log().len(), before, "an early look leaves no trace");
++    assert_eq!(s.active()[0].state, State::Scheduled);
++    assert_eq!(s.revalidate(id, &Facts::unchanged(), T0.plus(60)), Some(Verdict::Emit), "due == now is the boundary and is allowed");
++}
++
++#[test]
++fn an_early_look_does_not_cancel_a_line_that_would_be_cancelled_later() {
++    let mut s = Scheduler::default();
++    let id = s.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 60).unwrap();
++    let gone = Facts { present: false, ..Facts::unchanged() };
++    assert_eq!(s.revalidate(id, &gone, T0.plus(10)), None);
++    assert!(s.waiting_for(PersonId(1)), "still waiting");
++}
++
++#[test]
++fn finish_needs_a_revalidated_line_and_works_once() {
++    let mut s = Scheduler::default();
++    let id = s.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 0).unwrap();
++    // Not revalidated yet: finish does nothing, the line stays scheduled.
++    s.finish(id, true, T0);
++    assert_eq!(s.active().len(), 1);
++    assert_eq!(s.history(id), vec![State::Proposed, State::Scheduled]);
++    assert_eq!(s.revalidate(id, &Facts::unchanged(), T0), Some(Verdict::Emit));
++    s.finish(id, true, T0);
++    // A second finish, even with the other answer, changes nothing.
++    s.finish(id, false, T0);
++    assert_eq!(s.history(id), vec![State::Proposed, State::Scheduled, State::Revalidated, State::Emitted]);
++    assert_eq!(s.totals(), (1, 0, 0));
++}
++
++#[test]
++fn a_line_that_could_not_be_made_ends_blocked() {
++    let mut s = Scheduler::default();
++    let id = s.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 0).unwrap();
++    assert_eq!(s.revalidate(id, &Facts::unchanged(), T0), Some(Verdict::Emit));
++    s.finish(id, false, T0);
++    assert_eq!(s.history(id).last(), Some(&State::Cancelled(Reason::Blocked)));
++}
++
++#[test]
++fn a_wrong_id_touches_no_line() {
++    let mut s = Scheduler::default();
++    let id = s.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 0).unwrap();
++    let log = s.log().len();
++    assert_eq!(s.revalidate(id + 7, &Facts::unchanged(), T0), None);
++    s.finish(id + 7, true, T0);
++    assert_eq!(s.log().len(), log);
++    assert_eq!(s.active().len(), 1);
++    // A revalidated line cannot be revalidated again.
++    assert_eq!(s.revalidate(id, &Facts::unchanged(), T0), Some(Verdict::Emit));
++    assert_eq!(s.revalidate(id, &Facts::unchanged(), T0), None);
++}
++
++#[test]
++fn the_hash_of_the_queue_sees_term_and_order_and_nothing_when_empty() {
++    let h = |s: &Scheduler| {
++        let mut h = kernel::Hash64::new();
++        s.hash_active(&mut h);
++        h.finish()
++    };
++    let empty = kernel::Hash64::new().finish();
++    assert_eq!(h(&Scheduler::default()), empty, "an empty queue feeds nothing");
++    let (mut a, mut b) = (Scheduler::default(), Scheduler::default());
++    a.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 60).unwrap();
++    b.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 600).unwrap();
++    assert_ne!(h(&a), empty);
++    assert_ne!(h(&a), h(&b), "the term");
++    let (mut x, mut y) = (Scheduler::default(), Scheduler::default());
++    x.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 60).unwrap();
++    x.propose(PersonId(2), cand(CandKind::Answer, 9), T0, 60).unwrap();
++    y.propose(PersonId(2), cand(CandKind::Answer, 9), T0, 60).unwrap();
++    y.propose(PersonId(1), cand(CandKind::Answer, 9), T0, 60).unwrap();
++    assert_ne!(h(&x), h(&y), "the order");
++}

@@ -1,0 +1,38 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /time +1 02:30
+> Hello.
+Wina: Go away, I'm sleeping.
+> What happened?
+  (info) no reply
+> /why
+  read: none
+  heard_text: unobserved
+  reader: unobserved
+  chosen: none
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: none
+  families: unobserved
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: not taken in
+  reply: none
+  decision_meaning: unobserved
+  worded_text: unobserved
+  input_fingerprint: a0323be3ceabec3b
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: none
+  listening: -
+  focus: -

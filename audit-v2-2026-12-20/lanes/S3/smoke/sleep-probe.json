@@ -1,0 +1,11 @@
+{
+ "label": "sleep-probe",
+ "kind": "dev-smoke",
+ "engine_sha256": "88d1de3cbb3fd6acec818ccab8cb39db6ba2ea4d463bdf19b01b4ec52e19f54a",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/sleep-probe.chat",
+ "script_sha256": "35d6d9a5a2a7e7fe22ba8da04f7d5e4e75c4d7f6c65fbcbcbff4459d49d14728",
+ "exit": 0,
+ "wall_s": 4.27,
+ "stdout_sha256": "ca18ebb5907033e8ca91ad620868737b2b0f1b25c31745f7a6ee2339bf3d769a",
+ "digest_lines": []
+}

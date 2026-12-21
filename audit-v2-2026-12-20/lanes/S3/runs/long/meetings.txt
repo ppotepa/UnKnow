@@ -1,0 +1,85 @@
+> /seed 1
+> /profile full
+> /add smith at 3
+> /time 10:00
+> Hello.
+Wina: Hello.
+> What are you selling?
+Wina: I have nothing to sell right now.
+> How much is one loaf of bread?
+Wina: I can't quote a price. I have no bread.
+> I will take one loaf.
+Wina: I don't have bread.
+> Did I buy anything just now?
+Wina: Sorry, what do you mean?
+> How is the weather today?
+Wina: Say it another way?
+> And how much was it again?
+Wina: I can't quote a price. I have no bread.
+> No, I meant two loaves, not one.
+Wina: What?
+> Goodbye.
+Wina: Bye.
+> /inject lower 9999
+  (info) stores now 0
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Hed: Sleep, you said?
+Alta: Well?
+Alta: Never mind.
+Wis: Hello, Wina Drayley!
+Wina: Hello.
+Wis: Hello, Kana Brantham!
+Sara: Hello, Wis Dray!
+  (info) waited next day; now d2 10:00
+> Hello again.
+Wina: Welcome back.
+> Do you remember what I bought yesterday?
+Wina: I don't remember.
+> Is it the same price as yesterday?
+Wina: Sorry, what do you mean?
+> Why is there so little in the stores?
+Wina: I lost you there.
+> Never mind that. Do you have flour?
+Wina: Say it another way?
+> Sell me all your flour.
+Wina: I see.
+> I need it for my own oven, not for you.
+Wina: Do you mean hunger?
+> Goodbye.
+Wina: Goodbye.
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Kana: Welcome back, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d3 10:00
+> /hunger 80
+  (info) hunger set
+> /mood irritability=80
+  (info) mood set
+> /wait next day
+Wis: I don't have bread.
+Wina: Never mind.
+Yodre: Hello.
+Wiric: I don't have bread.
+Alta: Well?
+Alta: Never mind.
+Wis: Welcome back, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Good to see you again, Kana Brantham.
+  (info) waited next day; now d4 10:00
+> Hello.
+Wina: Welcome back.
+> What did I ask you about last time?
+Wina: I don't remember that.
+> Have you been well?
+Wina: I don't know.
+> Can you sell me some bread now?
+Wina: I don't have bread.
+> What happened in the town since I came last?
+Wina: Sorry, what do you mean?
+> Goodbye.
+Wina: Goodbye.

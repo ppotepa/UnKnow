@@ -1,0 +1,702 @@
+diff --git a/scripts/analyze-dialogue-campaign.py b/scripts/analyze-dialogue-campaign.py
+index f7b6d4e3..e0442019 100644
+--- a/scripts/analyze-dialogue-campaign.py
++++ b/scripts/analyze-dialogue-campaign.py
+@@ -24,7 +24,7 @@ def _sibling(name):
+ _sibling("analyze_dialogue_campaign_review")
+ from analyze_dialogue_campaign_review import (  # noqa: E402
+     BLIND_RUBRIC, STAGES, blind_review, dump_clusters, dump_json, dump_jsonl, dump_tsv, earliest_differences,
+-    event_views, fallback_counts, review_priority, turn_families,
++    event_views, fallback_counts, review_priority, sealed_case_ids, turn_families,
+ )
+ 
+ CHECK_SEED_ONE = re.compile(r"core-([a-z][0-9]{2})-s01")
+@@ -375,7 +375,7 @@ def main():
+     manifest_hash = hash_file(args.manifest)
+     manifest = read_json(args.manifest)
+     cases = manifest["cases"]
+-    if manifest.get("sealed") or any(case.get("sealed") for case in cases):
++    if manifest.get("sealed") or sealed_case_ids(cases):
+         parser.error("sealed cases are excluded from campaign review")
+     views = event_views(args.reference_root / "languages/en/families.txt")
+     identities = unique(cases, lambda c: c["id"], "manifest")
+diff --git a/scripts/analyze_dialogue_campaign_review.py b/scripts/analyze_dialogue_campaign_review.py
+index 772785b8..ca50e7e9 100644
+--- a/scripts/analyze_dialogue_campaign_review.py
++++ b/scripts/analyze_dialogue_campaign_review.py
+@@ -8,6 +8,13 @@ from pathlib import Path
+ import random
+ import re
+ 
++SEALED_SEEDS = frozenset(range(21, 26))  # masterplan 9.1
++
++
++def sealed_case_ids(cases):
++    """The cases the analyzer refuses: a sealed flag, or a seed of the sealed set 21-25."""
++    return [case["id"] for case in cases if case.get("sealed") or case.get("seed") in SEALED_SEEDS]
++
+ 
+ def event_views(path):
+     families = {}
+diff --git a/scripts/dialogue_score.py b/scripts/dialogue_score.py
+index 4bc85c85..5cd3662f 100644
+--- a/scripts/dialogue_score.py
++++ b/scripts/dialogue_score.py
+@@ -6,10 +6,12 @@ rubric --handoff PATH [--out PATH]
+     Prints (or writes) the rubric as JSON.
+ 
+ score --rubric PATH --verdicts PATH --out DIR
+-      [--identity PATH] [--scenarios PATH] [--evidence-root DIR]
++      [--identity PATH] [--scenarios PATH] [--units PATH] [--evidence-root DIR]
+     Score verdict rows (18 tab-separated columns). Each (control, independent
+     unit) counts once, by its first attempt; later attempts are kept but not
+-    counted. Writes controls.tsv, axes.tsv and summary.json into DIR.
++    counted. --units gives the frozen unit list per control: a unit outside it
++    is refused, a frozen unit without a row counts as UNMEASURED.
++    Writes controls.tsv, axes.tsv and summary.json into DIR.
+ 
+ Exit codes: 0 when the outputs were written (the verdict is `accepted` in
+ summary.json); 2 when the input is invalid, in which case nothing is written.
+@@ -35,7 +37,7 @@ REQUIRED_VALUES = ("YES", "no")
+ STATUSES = ("PASS", "FAIL", "BLOCKED", "UNMEASURED")
+ MIN_UNITS = 100
+ RATE_NUMERATOR, RATE_DENOMINATOR = 9, 10
+-SEALED_SEEDS = frozenset(range(21, 26))
++SEALED_SEEDS = frozenset(range(21, 26))  # masterplan 9.1; refused everywhere, no flag bypasses it
+ WILSON_Z = 1.96
+ VERDICT_COLUMNS = (
+     "rubric", "revision", "engine_sha", "control_id", "batch", "mandatory", "kind",
+@@ -52,6 +54,11 @@ CONTROL_COLUMNS = (
+ )
+ AXIS_COLUMNS = ("axis", "pass", "mandatory_not_pass", "blocked", "unmeasured", "accepted")
+ IDENTITY_FIELDS = ("revision", "engine_sha")
++SCENARIO_FIELDS = (
++    "scenario_id", "family", "independent_unit", "partition", "seed", "profile", "world_id", "start_tick",
++    "role_bindings", "exposures", "expected_slots", "prohibited_effects", "eligible_before", "stop_tick",
++    "control_ids", "arm", "twin_id",
++)
+ CONTROL_ID = re.compile(r"O(\d{2})\.(\d{2})")
+ BATCH_ID = re.compile(r"B\d{2}[A-Z]")
+ TABLE_ROW = re.compile(r"\|\s*O\d{2}\.\d{2}\s*\|")
+@@ -187,9 +194,26 @@ def load_identity(path):
+     seeds = identity.get("seeds")
+     if seeds is not None and not (isinstance(seeds, list) and all(type(s) is int for s in seeds)):
+         raise ScoreError([f"{path}: identity seeds must be a list of integers"])
++    sealed = sorted(SEALED_SEEDS.intersection(seeds or []))
++    if sealed:
++        raise ScoreError([f"{path}: identity seeds {sealed} are in the sealed set 21-25 and are excluded"])
+     return identity
+ 
+ 
++def load_units(path):
++    """The frozen unit names of each control, written before any outcome was read: {control: [unit, ...]}."""
++    document = json.loads(Path(path).read_text(encoding="utf-8"))
++    shape_ok = isinstance(document, dict) and all(
++        isinstance(units, list) and all(isinstance(unit, str) and unit for unit in units) for units in document.values())
++    if not shape_ok:
++        raise ScoreError([f"{path}: units must be a JSON object from control ID to a list of unit names"])
++    problems = [f"{path}: control {control} lists a unit twice"
++                for control, units in document.items() if len(set(units)) != len(units)]
++    if problems:
++        raise ScoreError(problems)
++    return document
++
++
+ def load_scenarios(path):
+     scenarios, problems = {}, []
+     with Path(path).open(encoding="utf-8") as stream:
+@@ -197,8 +221,14 @@ def load_scenarios(path):
+             if not line.strip():
+                 continue
+             item = json.loads(line)
++            if not isinstance(item, dict):
++                problems.append(f"line {number}: scenario is not a JSON object")
++                continue
+             scenario_id, seed = item.get("scenario_id"), item.get("seed")
+-            if not scenario_id:
++            missing = [field for field in SCENARIO_FIELDS if item.get(field) is None]
++            if missing:
++                problems.append(f"line {number}: scenario lacks {', '.join(missing)}")
++            elif not scenario_id:
+                 problems.append(f"line {number}: scenario_id is empty")
+             elif scenario_id in scenarios:
+                 problems.append(f"line {number}: duplicate scenario {scenario_id!r}")
+@@ -228,6 +258,7 @@ def check_rows(rows, controls, identity, scenarios, evidence_root):
+     problems = []
+     keys = Counter()
+     evidence = defaultdict(set)
++    attempts = defaultdict(set)
+     seeds = None if identity is None else identity.get("seeds")
+     for row in rows:
+         where = f"line {row['line']}"
+@@ -261,6 +292,8 @@ def check_rows(rows, controls, identity, scenarios, evidence_root):
+                     problems.append(f"{where}: seed {seed} is not in the run identity {seeds}")
+         keys[(row["control_id"], row["independent_unit"], row["arm"], row["attempt"])] += 1
+         evidence[(row["control_id"], row["evidence_path"])].add((row["independent_unit"], row["arm"], row["attempt"]))
++        if row["attempt"].isdigit():
++            attempts[(row["control_id"], row["independent_unit"], row["arm"])].add(int(row["attempt"]))
+     for (control, unit, arm, attempt), count in sorted(keys.items()):
+         if count > 1:
+             problems.append(f"duplicate verdict: control {control}, unit {unit!r}, arm {arm!r}, "
+@@ -268,9 +301,32 @@ def check_rows(rows, controls, identity, scenarios, evidence_root):
+     for (control, path), claims in sorted(evidence.items()):
+         if path and len(claims) > 1:
+             problems.append(f"duplicate evidence {path!r}: {len(claims)} units of {control} cite it")
++    for (control, unit, arm), found in sorted(attempts.items()):
++        if sorted(found) != list(range(1, len(found) + 1)):
++            problems.append(f"attempts of control {control}, unit {unit!r}, arm {arm!r} are {sorted(found)}: "
++                            f"a count must run 1..N with no gap")
+     return problems + drift_problems(rows, identity)
+ 
+ 
++def unit_problems(rows, frozen, controls):
++    """Every verdict must name a unit frozen for its control; a unit added after the freeze is refused."""
++    problems = [f"frozen units name unknown control {control!r}" for control in sorted(set(frozen) - set(controls))]
++    problems += [f"line {row['line']}: unit {row['independent_unit']!r} of {row['control_id']} is not in the frozen "
++                 f"unit list (retrospective inclusion)" for row in rows
++                 if row["independent_unit"] not in frozen.get(row["control_id"], [])]
++    return problems
++
++
++def add_unscored_units(statuses, rows, frozen):
++    """A frozen unit with no verdict row is UNMEASURED: it stays in the denominator, it is never dropped."""
++    scored = defaultdict(set)
++    for row in rows:
++        scored[row["control_id"]].add(row["independent_unit"])
++    for control, units in frozen.items():
++        statuses[control].extend("UNMEASURED" for unit in units if unit not in scored[control])
++    return statuses
++
++
+ # ---------------------------------------------------------------- scoring
+ 
+ def pair_status(statuses):
+@@ -414,13 +470,18 @@ def cmd_score(args):
+     rows, problems = read_verdicts(args.verdicts)
+     identity = load_identity(args.identity) if args.identity else None
+     scenarios = load_scenarios(args.scenarios) if args.scenarios else None
++    frozen = load_units(args.units) if args.units else None
+     evidence_root = args.evidence_root or Path(args.verdicts).parent
+     problems += check_rows(rows, controls, identity, scenarios, evidence_root)
++    if frozen is not None:
++        problems += unit_problems(rows, frozen, controls)
+     if problems:
+         raise ScoreError(problems)
+     statuses, superseded, problems = unit_outcomes(rows, controls)
+     if problems:
+         raise ScoreError(problems)
++    if frozen is not None:
++        statuses = add_unscored_units(statuses, rows, frozen)
+     results = score_controls(controls, statuses)
+     axes = score_axes(results)
+     accepted = len(axes) == len(AXES) and all(axis["accepted"] for axis in axes)
+@@ -436,6 +497,7 @@ def cmd_score(args):
+         attempts_superseded=superseded,
+         identity_checked=identity is not None,
+         scenarios_checked=scenarios is not None,
++        units_frozen=frozen is not None,
+         controls_by_status={status: sum(row["status"] == status for row in results) for status in STATUSES},
+         axes={axis["axis"]: axis["accepted"] for axis in axes},
+     )
+@@ -460,6 +522,7 @@ def build_parser():
+     score.add_argument("--out", type=Path, required=True)
+     score.add_argument("--identity", type=Path)
+     score.add_argument("--scenarios", type=Path)
++    score.add_argument("--units", type=Path, help="frozen unit list per control; missing units count as UNMEASURED")
+     score.add_argument("--evidence-root", type=Path)
+     return parser
+ 
+diff --git a/scripts/fixtures/dialogue_score/scenarios_ok.jsonl b/scripts/fixtures/dialogue_score/scenarios_ok.jsonl
+index 0dcee456..6954186a 100644
+--- a/scripts/fixtures/dialogue_score/scenarios_ok.jsonl
++++ b/scripts/fixtures/dialogue_score/scenarios_ok.jsonl
+@@ -1,2 +1,2 @@
+-{"scenario_id": "scn-1", "seed": 1, "family": "exchange"}
+-{"scenario_id": "scn-2", "seed": 2, "family": "transfer"}
++{"scenario_id": "scn-1", "family": "exchange", "independent_unit": "u000", "partition": "development", "seed": 1, "profile": "core", "world_id": "world-a", "start_tick": 0, "role_bindings": {"giver": "mara"}, "exposures": [], "expected_slots": ["price"], "prohibited_effects": ["sale"], "eligible_before": 100, "stop_tick": 200, "control_ids": ["O01.01"], "arm": "-", "twin_id": "-"}
++{"scenario_id": "scn-2", "family": "transfer", "independent_unit": "u001", "partition": "development", "seed": 2, "profile": "core", "world_id": "world-a", "start_tick": 0, "role_bindings": {"giver": "tomas"}, "exposures": [], "expected_slots": ["parcel"], "prohibited_effects": ["theft"], "eligible_before": 100, "stop_tick": 200, "control_ids": ["O01.02"], "arm": "-", "twin_id": "-"}
+diff --git a/scripts/fixtures/dialogue_score/scenarios_sealed.jsonl b/scripts/fixtures/dialogue_score/scenarios_sealed.jsonl
+index fc701a23..1ca16a77 100644
+--- a/scripts/fixtures/dialogue_score/scenarios_sealed.jsonl
++++ b/scripts/fixtures/dialogue_score/scenarios_sealed.jsonl
+@@ -1 +1 @@
+-{"scenario_id": "scn-1", "seed": 21, "family": "exchange"}
++{"scenario_id": "scn-1", "family": "exchange", "independent_unit": "u000", "partition": "sealed", "seed": 21, "profile": "core", "world_id": "world-a", "start_tick": 0, "role_bindings": {"giver": "mara"}, "exposures": [], "expected_slots": ["price"], "prohibited_effects": ["sale"], "eligible_before": 100, "stop_tick": 200, "control_ids": ["O01.01"], "arm": "-", "twin_id": "-"}
+diff --git a/scripts/fixtures/dialogue_score/scenarios_wrong_seed.jsonl b/scripts/fixtures/dialogue_score/scenarios_wrong_seed.jsonl
+index 4339e80f..e3221750 100644
+--- a/scripts/fixtures/dialogue_score/scenarios_wrong_seed.jsonl
++++ b/scripts/fixtures/dialogue_score/scenarios_wrong_seed.jsonl
+@@ -1 +1 @@
+-{"scenario_id": "scn-1", "seed": 7, "family": "exchange"}
++{"scenario_id": "scn-1", "family": "exchange", "independent_unit": "u000", "partition": "development", "seed": 7, "profile": "core", "world_id": "world-a", "start_tick": 0, "role_bindings": {"giver": "mara"}, "exposures": [], "expected_slots": ["price"], "prohibited_effects": ["sale"], "eligible_before": 100, "stop_tick": 200, "control_ids": ["O01.01"], "arm": "-", "twin_id": "-"}
+diff --git a/scripts/test_dialogue_score.py b/scripts/test_dialogue_score.py
+index 88d8ee00..1b0716cf 100644
+--- a/scripts/test_dialogue_score.py
++++ b/scripts/test_dialogue_score.py
+@@ -465,5 +465,62 @@ class ScoreTests(Fixture):
+         self.assertTrue(summary_of(out)["accepted"])
+ 
+ 
++class GuardTests(Fixture):
++    """Checks added with the B08A evidence measures: scenario schema, sealed identity, attempt gaps, frozen units."""
++
++    def write_units(self, document):
++        return write_text(self.run_dir / "units.json", json.dumps(document))
++
++    def test_scenario_without_its_exposures_field_is_rejected(self):
++        self.add("O01.02", "u000", "PASS", scenario="scn-1")
++        item = json.loads(SCENARIOS_OK.read_text(encoding="utf-8").splitlines()[0])
++        del item["exposures"]
++        path = write_text(self.run_dir / "scenarios.jsonl", json.dumps(item) + "\n")
++        code, _, stderr = self.score("--scenarios", str(path))
++        self.assertEqual(code, 2)
++        self.assertIn("scenario lacks exposures", stderr)
++
++    def test_identity_that_lists_a_sealed_seed_is_rejected(self):
++        self.add("O01.02", "u000", "PASS", scenario="scn-1")
++        identity = write_text(self.run_dir / "identity.json", json.dumps(
++            {"rubric": "EN-R5", "revision": REVISION, "engine_sha": ENGINE, "seeds": [1, 22]}))
++        code, _, stderr = self.score("--identity", str(identity))
++        self.assertEqual(code, 2)
++        self.assertIn("sealed set 21-25", stderr)
++
++    def test_attempt_two_without_attempt_one_is_an_impossible_count(self):
++        self.add("O01.02", "u000", "PASS", attempt=2)
++        code, _, stderr = self.score()
++        self.assertEqual(code, 2)
++        self.assertIn("with no gap", stderr)
++
++    def test_a_unit_added_after_the_freeze_is_refused(self):
++        self.add("O01.02", "u000", "PASS")
++        self.add("O01.02", "u001", "PASS")
++        code, _, stderr = self.score("--units", str(self.write_units({"O01.02": ["u000"]})))
++        self.assertEqual(code, 2)
++        self.assertIn("retrospective inclusion", stderr)
++        self.assertIn("'u001'", stderr)
++
++    def test_a_frozen_unit_without_a_row_stays_in_the_denominator_as_unmeasured(self):
++        self.add("O01.02", "u000", "PASS")
++        code, out, stderr = self.score("--units", str(self.write_units({"O01.02": ["u000", "u001"]})))
++        self.assertEqual(code, 0, stderr)
++        row = controls_of(out)["O01.02"]
++        self.assertEqual((row["units"], row["pass"], row["unmeasured"]), ("2", "1", "1"))
++        self.assertEqual(row["status"], "UNMEASURED")
++        self.assertTrue(summary_of(out)["units_frozen"])
++
++    def test_a_frozen_list_naming_an_unknown_control_is_rejected(self):
++        code, _, stderr = self.score("--units", str(self.write_units({"O99.01": ["u000"]})))
++        self.assertEqual(code, 2)
++        self.assertIn("unknown control 'O99.01'", stderr)
++
++    def test_a_frozen_list_with_a_repeated_unit_is_rejected(self):
++        code, _, stderr = self.score("--units", str(self.write_units({"O01.02": ["u000", "u000"]})))
++        self.assertEqual(code, 2)
++        self.assertIn("lists a unit twice", stderr)
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/scripts/test_session_sampler.py b/scripts/test_session_sampler.py
+index 0c079f74..ffb18469 100644
+--- a/scripts/test_session_sampler.py
++++ b/scripts/test_session_sampler.py
+@@ -192,5 +192,19 @@ class SessionSampleCommandTests(unittest.TestCase):
+                                                str(Path(tmp) / "o.json"), "--key", str(Path(tmp) / "k.json")])
+ 
+ 
++class SealedSeedGuardTests(unittest.TestCase):
++    def test_cases_with_a_seed_of_the_sealed_set_are_named_for_refusal(self):
++        cases = [dict(id="core-a-s01", seed=1), dict(id="core-b-s21", seed=21), dict(id="core-c-s25", seed=25),
++                 dict(id="core-d-s26", seed=26)]
++        self.assertEqual(review.sealed_case_ids(cases), ["core-b-s21", "core-c-s25"])
++
++    def test_a_sealed_flag_refuses_a_case_whatever_its_seed(self):
++        self.assertEqual(review.sealed_case_ids([dict(id="x-s03", seed=3, sealed=True)]), ["x-s03"])
++
++    def test_the_campaign_seeds_are_all_outside_the_sealed_set(self):
++        campaign_seeds = list(range(1, 16)) + list(range(16, 21))
++        self.assertEqual(review.sealed_case_ids([dict(id=f"c{seed}", seed=seed) for seed in campaign_seeds]), [])
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/scripts/dialogue_evidence.py b/scripts/dialogue_evidence.py
+new file mode 100644
+index 00000000..33e54df3
+--- /dev/null
++++ b/scripts/dialogue_evidence.py
+@@ -0,0 +1,165 @@
++#!/usr/bin/env python3
++"""Check the external evidence folder of one EN-R5 run (B08A, evidence part).
++
++dialogue_evidence.py --run DIR [--previous-manifest PATH] [--write-manifest PATH]
++    DIR is <evidence root>/<revision>/<run-id>. Checks that the run holds
++    identity.json, scenarios.jsonl, events.jsonl, verdicts.tsv and review.md, and
++    the directories raw/, failures/ and human/. identity.json, scenarios.jsonl and
++    verdicts.tsv are checked by dialogue_score.py; every event row must carry the
++    join key and the event fields, once per key. Raw attempts are append-only: each
++    file named in --previous-manifest must still exist with the same SHA-256.
++    --write-manifest records the SHA-256 of every raw attempt, and only when clean.
++
++Exit codes: 0 when clean (one JSON line on stdout); 2 with the problems on stderr.
++Standard library only.
++"""
++
++import argparse
++import hashlib
++import json
++import sys
++from pathlib import Path
++
++SCRIPTS = Path(__file__).resolve().parent
++if str(SCRIPTS) not in sys.path:
++    sys.path.insert(0, str(SCRIPTS))
++import dialogue_score as ds  # noqa: E402
++
++RUN_FILES = ("identity.json", "scenarios.jsonl", "events.jsonl", "verdicts.tsv", "review.md")
++RUN_DIRECTORIES = ("raw", "failures", "human")
++EVENT_KEY = ("run", "scenario", "tick", "utterance_ordinal", "speaker", "listener", "move", "attempt")
++EVENT_FIELDS = EVENT_KEY + (
++    "delivered_text", "missing_reason", "recognized_span", "ambiguity", "graph", "basis", "memory_delta",
++    "selected_rule", "rejected_reasons", "plan", "wording", "receipt", "effect_id", "delta", "digest",
++)
++# null is a real value for these: nothing was delivered, no receipt was issued, no effect was made
++EVENT_NULLABLE = ("delivered_text", "missing_reason", "receipt", "effect_id")
++
++
++def layout_problems(run):
++    problems = [f"missing file {name}" for name in RUN_FILES if not (run / name).is_file()]
++    problems += [f"missing directory {name}/" for name in RUN_DIRECTORIES if not (run / name).is_dir()]
++    return problems
++
++
++def check_identity(run):
++    identity = ds.load_identity(run / "identity.json")
++    revision = identity.get("revision")
++    if revision is not None and revision != run.parent.name:
++        raise ds.ScoreError([f"identity revision {revision!r} is not the folder {run.parent.name!r}"])
++
++
++def check_events(path):
++    """Every event row has the join key and the event fields; a row says what was delivered or why not."""
++    problems, seen = [], set()
++    with path.open(encoding="utf-8") as stream:
++        for number, line in enumerate(stream, 1):
++            if not line.strip():
++                continue
++            try:
++                event = json.loads(line)
++            except json.JSONDecodeError as error:
++                problems.append(f"line {number}: not JSON ({error.msg})")
++                continue
++            if not isinstance(event, dict):
++                problems.append(f"line {number}: event is not a JSON object")
++                continue
++            absent = [field for field in EVENT_FIELDS if field not in event]
++            nulls = [field for field in EVENT_FIELDS
++                     if field not in absent and event[field] is None and field not in EVENT_NULLABLE]
++            if absent or nulls:
++                problems.append(f"line {number}: event has no value for {', '.join(absent + nulls)}")
++                continue
++            if event["delivered_text"] is None and not event["missing_reason"]:
++                problems.append(f"line {number}: neither delivered_text nor missing_reason is given")
++            key = json.dumps([event[field] for field in EVENT_KEY], sort_keys=True)  # key fields are never null
++            if key in seen:
++                problems.append(f"line {number}: duplicate event key {key}")
++            seen.add(key)
++    if problems:
++        raise ds.ScoreError(problems)
++
++
++def check_verdicts(path):
++    _, problems = ds.read_verdicts(path)
++    if problems:
++        raise ds.ScoreError(problems)
++
++
++def raw_manifest(run):
++    """SHA-256 of every raw attempt, keyed by its path relative to the run folder."""
++    return {path.relative_to(run).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
++            for path in sorted((run / "raw").rglob("*")) if path.is_file()}
++
++
++def append_only_problems(previous, current):
++    problems = []
++    for name, digest in sorted(previous.items()):
++        if name not in current:
++            problems.append(f"raw attempt {name} was removed")
++        elif current[name] != digest:
++            problems.append(f"raw attempt {name} was changed")
++    return problems
++
++
++def collect(check, label):
++    try:
++        check()
++    except ds.ScoreError as error:
++        return [f"{label}: {problem}" for problem in error.problems]
++    except (OSError, ValueError) as error:
++        return [f"{label}: {error}"]
++    return []
++
++
++def check_run(run, previous=None):
++    """Return (problems, manifest of the raw attempts). Every part is checked, even after a failure."""
++    problems = layout_problems(run)
++    checks = (
++        ("identity.json", lambda: check_identity(run)),
++        ("scenarios.jsonl", lambda: ds.load_scenarios(run / "scenarios.jsonl")),
++        ("events.jsonl", lambda: check_events(run / "events.jsonl")),
++        ("verdicts.tsv", lambda: check_verdicts(run / "verdicts.tsv")),
++    )
++    for label, check in checks:
++        if (run / label).is_file():
++            problems += collect(check, label)
++    manifest = raw_manifest(run) if (run / "raw").is_dir() else {}
++    if previous is not None:
++        problems += append_only_problems(previous, manifest)
++    return problems, manifest
++
++
++def build_parser():
++    parser = argparse.ArgumentParser(description="Check the evidence folder of one EN-R5 run.")
++    parser.add_argument("--run", type=Path, required=True)
++    parser.add_argument("--previous-manifest", type=Path, help="raw-attempt manifest of an earlier check")
++    parser.add_argument("--write-manifest", type=Path, help="write the raw-attempt manifest when the run is clean")
++    return parser
++
++
++def main(argv=None):
++    args = build_parser().parse_args(argv)
++    try:
++        previous = None
++        if args.previous_manifest:
++            previous = json.loads(args.previous_manifest.read_text(encoding="utf-8"))
++            if not isinstance(previous, dict):
++                raise ValueError(f"{args.previous_manifest}: manifest is not a JSON object")
++        problems, manifest = check_run(args.run, previous)
++    except (OSError, ValueError) as error:
++        print(f"error: {error}", file=sys.stderr)
++        return 2
++    if problems:
++        for problem in problems:
++            print(f"error: {problem}", file=sys.stderr)
++        return 2
++    if args.write_manifest:
++        args.write_manifest.parent.mkdir(parents=True, exist_ok=True)
++        args.write_manifest.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
++    print(json.dumps({"ok": True, "raw_attempts": len(manifest)}, sort_keys=True))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/test_dialogue_evidence.py b/scripts/test_dialogue_evidence.py
+new file mode 100644
+index 00000000..4c7b8973
+--- /dev/null
++++ b/scripts/test_dialogue_evidence.py
+@@ -0,0 +1,203 @@
++"""Tests for scripts/dialogue_evidence.py (B08A, evidence part).
++
++Run from anywhere with: python -I -B <path>/test_dialogue_evidence.py
++Each test builds one run folder <tmp>/rev-test-1/run-a. Nothing outside the temporary folder is touched.
++"""
++
++import contextlib
++import io
++import json
++import shutil
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++SCRIPTS = Path(__file__).resolve().parent
++if str(SCRIPTS) not in sys.path:
++    sys.path.insert(0, str(SCRIPTS))
++import dialogue_evidence as ev  # noqa: E402
++import dialogue_score as ds  # noqa: E402
++
++REVISION = "rev-test-1"
++
++
++def scenario(**changes):
++    row = dict(scenario_id="scn-1", family="exchange", independent_unit="u000", partition="development", seed=1,
++               profile="core", world_id="world-a", start_tick=0, role_bindings={"giver": "mara"}, exposures=[],
++               expected_slots=["price"], prohibited_effects=["sale"], eligible_before=100, stop_tick=200,
++               control_ids=["O01.01"], arm="-", twin_id="-")
++    row.update(changes)
++    return row
++
++
++def event(**changes):
++    row = dict(run="run-a", scenario="scn-1", tick=10, utterance_ordinal=1, speaker="mara", listener="tomas",
++               move="ask", attempt=1, delivered_text="Where is the parcel?", missing_reason=None,
++               recognized_span=[0, 5], ambiguity=[], graph="g1", basis="reading", memory_delta=[],
++               selected_rule="r1", rejected_reasons=[], plan="answer", wording="It is in the hall.", receipt=None,
++               effect_id=None, delta=0, digest="sha256:abc")
++    row.update(changes)
++    return row
++
++
++def write(path, text):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(text, encoding="utf-8")
++    return path
++
++
++def jsonl(rows):
++    return "".join(json.dumps(row) + "\n" for row in rows)
++
++
++class Base(unittest.TestCase):
++    def setUp(self):
++        self.tmp = Path(tempfile.mkdtemp(prefix="evidence-"))
++        self.run = self.tmp / REVISION / "run-a"
++        write(self.run / "identity.json", json.dumps(
++            {"rubric": "EN-R5", "revision": REVISION, "engine_sha": "engine-test-1", "seeds": [1, 2]}))
++        write(self.run / "scenarios.jsonl", jsonl([scenario()]))
++        write(self.run / "events.jsonl", jsonl([event()]))
++        write(self.run / "verdicts.tsv", "\t".join(ds.VERDICT_COLUMNS) + "\n")
++        write(self.run / "review.md", "# Review\n")
++        (self.run / "failures").mkdir()
++        (self.run / "human").mkdir()
++        write(self.run / "raw" / "attempt-001.txt", "first raw\n")
++
++    def tearDown(self):
++        shutil.rmtree(self.tmp, ignore_errors=True)
++
++    def check(self, previous=None):
++        return ev.check_run(self.run, previous)
++
++    def events(self, rows):
++        write(self.run / "events.jsonl", jsonl(rows))
++
++
++class RunTests(Base):
++    def test_complete_run_folder_has_no_problems_and_lists_its_raw_attempt(self):
++        problems, manifest = self.check()
++        self.assertEqual(problems, [])
++        self.assertEqual(list(manifest), ["raw/attempt-001.txt"])
++
++    def test_missing_review_is_reported_by_name(self):
++        (self.run / "review.md").unlink()
++        problems, _ = self.check()
++        self.assertEqual(problems, ["missing file review.md"])
++
++    def test_missing_human_folder_is_reported_by_name(self):
++        (self.run / "human").rmdir()
++        problems, _ = self.check()
++        self.assertEqual(problems, ["missing directory human/"])
++
++    def test_identity_for_another_revision_is_refused_by_its_folder(self):
++        write(self.run / "identity.json", json.dumps(
++            {"rubric": "EN-R5", "revision": "rev-other", "engine_sha": "engine-test-1", "seeds": [1]}))
++        problems, _ = self.check()
++        self.assertTrue(any("identity revision 'rev-other' is not the folder 'rev-test-1'" in p for p in problems),
++                        problems)
++
++    def test_scenario_without_its_slot_list_is_refused_with_its_line(self):
++        row = scenario()
++        del row["expected_slots"]
++        write(self.run / "scenarios.jsonl", jsonl([row]))
++        problems, _ = self.check()
++        self.assertTrue(any(p == "scenarios.jsonl: line 1: scenario lacks expected_slots" for p in problems), problems)
++
++    def test_verdict_file_with_a_wrong_header_is_refused(self):
++        write(self.run / "verdicts.tsv", "rubric\tcontrol_id\n")
++        problems, _ = self.check()
++        self.assertTrue(any("header must be the verdict columns" in p for p in problems), problems)
++
++
++class EventTests(Base):
++    def test_event_without_its_recognized_span_is_refused(self):
++        row = event()
++        del row["recognized_span"]
++        self.events([row])
++        problems, _ = self.check()
++        self.assertEqual(problems, ["events.jsonl: line 1: event has no value for recognized_span"])
++
++    def test_event_with_a_null_speaker_is_refused_because_speaker_is_part_of_the_join_key(self):
++        self.events([event(speaker=None)])
++        problems, _ = self.check()
++        self.assertEqual(problems, ["events.jsonl: line 1: event has no value for speaker"])
++
++    def test_event_with_neither_delivered_text_nor_a_missing_reason_is_refused(self):
++        self.events([event(delivered_text=None, missing_reason=None)])
++        problems, _ = self.check()
++        self.assertEqual(problems, ["events.jsonl: line 1: neither delivered_text nor missing_reason is given"])
++
++    def test_event_that_says_why_nothing_was_delivered_is_accepted(self):
++        row = event(delivered_text=None, missing_reason="the listener was asleep")
++        self.assertIsNone(row["delivered_text"])
++        self.events([row])
++        problems, _ = self.check()
++        self.assertEqual(problems, [])
++
++    def test_two_events_with_one_join_key_are_refused(self):
++        self.events([event(), event(wording="another reply")])
++        problems, _ = self.check()
++        self.assertEqual(len(problems), 1, problems)
++        self.assertIn("duplicate event key", problems[0])
++
++    def test_event_line_that_is_not_json_is_refused_with_its_line_number(self):
++        write(self.run / "events.jsonl", jsonl([event()]) + "{not json\n")
++        problems, _ = self.check()
++        self.assertEqual(len(problems), 1, problems)
++        self.assertIn("line 2: not JSON", problems[0])
++
++
++class AppendOnlyTests(Base):
++    def test_raw_attempt_changed_after_the_manifest_is_refused(self):
++        _, manifest = self.check()
++        write(self.run / "raw" / "attempt-001.txt", "edited\n")
++        problems, _ = self.check(previous=manifest)
++        self.assertEqual(problems, ["raw attempt raw/attempt-001.txt was changed"])
++
++    def test_removed_raw_attempt_is_refused(self):
++        _, manifest = self.check()
++        (self.run / "raw" / "attempt-001.txt").unlink()
++        problems, _ = self.check(previous=manifest)
++        self.assertEqual(problems, ["raw attempt raw/attempt-001.txt was removed"])
++
++    def test_new_raw_attempt_is_accepted_while_the_old_ones_are_unchanged(self):
++        _, manifest = self.check()
++        write(self.run / "raw" / "attempt-002.txt", "second\n")
++        problems, current = self.check(previous=manifest)
++        self.assertEqual(problems, [])
++        self.assertEqual(sorted(current), ["raw/attempt-001.txt", "raw/attempt-002.txt"])
++
++
++class CommandTests(Base):
++    def run_cli(self, *argv):
++        stdout, stderr = io.StringIO(), io.StringIO()
++        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
++            code = ev.main(list(argv))
++        return code, stdout.getvalue(), stderr.getvalue()
++
++    def test_clean_run_exits_zero_and_writes_the_manifest(self):
++        target = self.tmp / "manifest.json"
++        code, out, err = self.run_cli("--run", str(self.run), "--write-manifest", str(target))
++        self.assertEqual(code, 0, err)
++        self.assertEqual(json.loads(out)["raw_attempts"], 1)
++        self.assertIn("raw/attempt-001.txt", json.loads(target.read_text(encoding="utf-8")))
++
++    def test_dirty_run_exits_two_and_writes_no_manifest(self):
++        (self.run / "review.md").unlink()
++        target = self.tmp / "manifest.json"
++        code, _, err = self.run_cli("--run", str(self.run), "--write-manifest", str(target))
++        self.assertEqual(code, 2)
++        self.assertIn("missing file review.md", err)
++        self.assertFalse(target.exists())
++
++    def test_previous_manifest_that_is_not_an_object_is_refused(self):
++        previous = write(self.tmp / "previous.json", "[1, 2]\n")
++        code, _, err = self.run_cli("--run", str(self.run), "--previous-manifest", str(previous))
++        self.assertEqual(code, 2)
++        self.assertIn("manifest is not a JSON object", err)
++
++
++if __name__ == "__main__":
++    unittest.main()

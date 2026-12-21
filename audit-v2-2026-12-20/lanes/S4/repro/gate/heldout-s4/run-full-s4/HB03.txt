@@ -1,0 +1,59 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I did not pay Tom for the milk with the coins.
+  (info) I: PRON
+  (info) did: DO V
+  (info) not: NOT
+  (info) pay: V
+  (info) Tom: NAME
+  (info) for: PREP
+  (info) the: DET
+  (info) milk: N N
+  (info) with: PREP
+  (info) the: DET
+  (info) coins: N
+  (info) .: END
+  (info) construction: do-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 purpose:n3 amount:n4 t:past neg | n1 En speaker | n2 En D Coin given | n3 En D Milk given | n4 En name:0 | names Tom
+> I did not pay Tom for the milk with the coins.
+Sana: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I did not pay Tom for the milk with the coins.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 neg | n1 En speaker | n2 En name:0 | names Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 neg | n1 En speaker | n2 En name:0 | names Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: lost
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: f57e431820a368a9
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Pay
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 neg | n1 En speaker | n2 En name:0 | names Tom
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

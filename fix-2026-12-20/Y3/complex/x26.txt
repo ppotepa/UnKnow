@@ -1,0 +1,56 @@
+> /cast host
+> Could you tell me whether you live here?
+Bedre: No, I live at Harlley house.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Could you tell me whether you live here?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+  choice: indirect-question, final construction, Residence(Some(2)), graph ask-about-home, anchor None, attention 47, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+  choice_schema: 1
+  turn_graph: ask-about-home
+  composition: indirect-question
+  child_spans: 18..39
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L7
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L7
+  worded_text: No, I live at Harlley house.
+  input_fingerprint: c3b3646f3ceb2bfb
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: Place
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-about-home
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+  stage.intention: none
+  stage.dialogue: Residence(Some(2))
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Live)
+  stage.text: No, I live at Harlley house.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En L2
+  limit: none
+> /parse Could you tell me whether you live here?
+  (info) Could: MOD NAME
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) whether: 
+  (info) you: PRON
+  (info) live: V
+  (info) here: THERE ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 18..39 "whether you live here"

@@ -1,0 +1,246 @@
+bishop	senior churchman who leads many priests and wears a mitre
+amulet	small charm worn on the neck to ward off harm
+loom	wooden frame on which threads are woven into cloth
+shortage	not enough food or goods to go around
+judge_case	to hear a dispute in court and give a verdict
+wheat	grain ground into the flour for most bread
+bakery	shop where loaves and rolls come hot from the oven
+cider	fermented drink pressed from apples
+jerky	strips of dried salted meat for long journeys
+chandler	craftsman who makes candles and sells them
+turnip	round white and purple root boiled and eaten
+beggar	poor man who sits asking for alms
+basket	woven container with a handle for carrying fruit
+butter	yellow spread churned from cream
+levy_tax	to order that the people must hand over money to the lord
+pear_tree	tree that bears soft sweet fruit with a narrow neck
+crop.wheat	golden stalks of tall grain waving in the field
+mine	underground tunnels where men dig for ore
+neighbour	person who lives in the next house
+river	long stream of water flowing to the sea
+lake	large still body of fresh water surrounded by land
+employer	person who pays you wages to work for him
+palace	grand home of a king with many halls
+newcomer	person who has just moved into the village
+ox	big strong castrated bull used to pull ploughs
+mason	craftsman who builds walls from cut stone
+stores	food kept in the cellar for winter
+make_candles	to dip wicks in hot wax again and again
+cut_stone	to shape blocks from the rock with a chisel
+widowed	having lost a spouse by death
+stew	thick meaty soup simmered a long time with vegetables
+old_battlefield	field where soldiers fought and fell long ago
+cursed_well	spring of water that brings misfortune to those who drink
+chair	seat with a back and four legs for one person
+scythe	long curved blade on a pole for mowing grass
+guest	person who is received in your home as a visitor
+wild_plant.berries	small wild fruit that grows on brambles
+death_cap	pale poisonous toadstool that kills if eaten
+sailor	man who works the ropes and sails on a ship
+elm	tall tree whose leaves are rough, once struck by disease
+coast	land along the edge where the sea meets the shore
+hunter	person who tracks and kills game for a living
+room	space inside a house enclosed by four walls
+tree.pine	evergreen with needles and cones, used for masts
+weave_baskets	to weave reeds or willow into baskets
+crop.rye	hardy dark grain that grows in poor soil
+reward_paid	you have received the promised coins for finished work
+jealous	angry because someone else has what you want
+make_shoes	to build footwear from leather and thread
+grateful	feeling thankful for a kind deed
+sow	to scatter seeds over the ploughed soil
+swineherd	one who herds the pigs through the oak woods
+uncle	brother of your father or mother
+bandit	robber who waits on the road to ambush travellers
+beans	small seeds in pods that are boiled or stewed
+iron	common strong grey metal, forged into tools
+bolt	short thick arrow fired from a crossbow
+snowy	covered in white flakes, with deep drifts on the ground
+wild_garlic	pungent wild herb with broad leaves growing in woods
+stag	fully grown male deer with big antlers
+boar_meat	flesh of a wild tusked pig
+honour	good name and respect earned by acting rightly
+danger	situation where you could be hurt or killed
+granary	building where grain is stored after harvest
+smithy	workshop with a furnace where iron is hammered
+in_law	relative by marriage, like a spouse's parents
+shoes	coverings for your feet, worn outdoors
+lay_curse	to call down misfortune on an enemy with spoken words
+eagle	huge bird of prey with broad wings that soars over mountains
+trespass	to walk onto land you have no right to enter
+captain	officer who commands a company or a ship
+pearl	round white gem formed inside an oyster
+kingdom	land ruled by a king, with towns and villages
+war	long fighting between nations, with armies and sieges
+comet	bright star with a glowing tail that crosses the night sky
+relieved	feeling calm after a worry has passed
+necklace	string of beads or jewels worn around the neck
+cattle_sickness	disease that sweeps through the herds and kills cows
+friend	person you like and trust and enjoy spending time with
+marry	to take someone as your wife or husband
+owe	to be bound to repay money you have been given
+help	to do something that makes another's task easier
+ball	round toy that children throw and kick
+notice_board	board in the square where jobs and announcements are pinned
+jam	sweet spread of crushed fruit boiled with sugar
+miracle	wonder that cannot be explained by nature
+mutton	meat from a grown sheep
+shark	large sea fish with sharp teeth and a fin above the water
+lime	white powder from burnt stone, used for mortar and whitewash
+thatch	to cover cottages with straw or reeds
+farmstead	small farm with house, barns and fields on its own
+wine	fermented drink pressed from grapes
+rat	grey rodent that carries disease and lives in sewers
+great_road	main highway that links the capital with distant cities
+fiddle	small stringed instrument played with a bow at dances
+sacred_grove	holy stand of trees where ancient rites are held
+work	to do tasks that earn your living
+safe	free from harm or danger
+betrothal	promise made between two families that a couple will marry
+shame	painful feeling after you do something dishonourable
+trusted	believed to be honest, so others rely on you
+monk	man who lives in a cloister and prays and copies books
+storm	violent weather with thunder, wind and heavy rain
+rooster	male farm bird that crows at dawn
+dye	colouring liquid that stains cloth red or blue
+guard	person who watches a gate and keeps intruders out
+north	direction opposite south
+sunken_city	lost city lying under the waves, with bells ringing below
+gem	cut and polished precious stone
+carve	to cut wood into a figure with a knife
+soul	spirit inside a person that lives on after death
+capital	main city where the ruler lives and governs
+defend	to protect a place or person from an attack
+track	to follow footprints of an animal
+rope	thick twisted cord used for pulling and tying
+general	commander of a whole army
+sage	grey-green herb used to season meat and stuffing
+drum	instrument struck with sticks to keep a beat
+pond	small still water in a field where ducks swim
+master	skilled craftsman who trains apprentices
+skull	bony head of a dead creature, hollow with eye sockets
+fortune	great wealth or what chance brings
+spoon	small bowl on a handle for eating soup
+dice	small cubes marked with dots, thrown in games
+tired	feeling you need to sleep after heavy work
+ghost_seen	a pale shape of the dead was spotted in the night
+princess	daughter of a king
+pigeon	grey city bird that coos and can carry messages
+mermaid	sea woman with a fish tail who sings to sailors
+next_week	the seven days following this one
+baker	person who bakes loaves in a bakery
+leather	tanned skin of an animal used for belts and boots
+hot	having a high temperature, burning in the sun
+chain	row of linked metal rings used to bind or pull
+autumn	season when leaves turn brown and fruit is gathered
+mead	golden drink fermented from honey
+pay	to hand over money for something
+horse	large animal ridden by knights, with a mane
+leather_armour	body protection made of hard boiled hides
+jerkin	short sleeveless jacket worn over a shirt
+rob	to take things by force from someone
+elder	oldest and wisest respected member of the village council
+port	town on the coast where ships load and unload
+hide	skin of an animal before it is tanned
+goose	large white farm bird that honks and hisses
+sand	tiny grains of crushed rock covering beaches
+plate	flat dish on which food is served
+garlic	pungent bulb with cloves that wards off vampires
+beetle	hard-winged crawling insect with six legs
+widower	man whose wife has died
+linen	fabric woven from flax, cool in summer
+wasp	striped yellow and black insect that stings and makes a paper nest
+sing	to make music with your voice
+frog	green hopping creature that croaks and lays eggs in ponds
+university	place of higher learning where scholars study
+gather_herbs	to wander in the fields picking healing plants
+piglet	young pig
+burn_charcoal	to stack and slowly burn wood into black fuel
+magpie	black and white bird that steals shiny things
+suspicious	feeling that something is not right and someone is lying
+missing	not to be found, and nobody knows where
+full	holding all it can, with no room left
+promise	to say you will surely do something
+wyvern	winged dragon with two legs and a stinging tail
+ghost	spirit of a dead person that haunts a house
+well	deep hole in the ground from which water is drawn
+mercenary	soldier who fights for whoever pays him
+wolf	grey wild dog that howls at the moon and hunts in packs
+royal_death	passing of a king or queen from this world
+cheese	solid food made from curdled milk, with a rind
+draught	measured dose of medicine in a cup
+serve_drinks	to bring ale and wine to people at tables
+monastery	place where holy men live together and pray
+mill	building with a wheel on a stream that grinds grain
+ashamed	feeling guilty and wanting to hide your face
+go_fishing	to go to the water with a rod and bait
+shrine	small holy place with a statue where people leave offerings
+reward	gift given to someone for a good deed done
+counter	long table in a shop where goods are sold
+hemlock	deadly tall plant with white flowers, said to have killed a philosopher
+sunday	first day of the week when people go to church
+helmet	metal hat worn by soldiers to guard the head
+fairy	tiny winged magical being that lives in flowers
+cherry	small round red stone fruit that grows in pairs
+werewolf	man who turns into a beast at full moon
+fields	open areas outside the town where crops grow
+hearth	stone floor of a fireplace where flames burn at home
+venison	meat from a deer
+rock	solid lump of stone sitting on the ground
+nephew	son of your brother or sister
+butcher	person who cuts up animals and sells meat
+thank	to tell someone you are grateful
+forest	large area covered with many trees
+peat	brown cut turf burned as fuel in bogs
+fox	red wild animal with bushy tail that raids henhouses
+curious	eager to learn and find out more
+respected	admired by others because of your good standing
+sheep	woolly farm animal that bleats and grazes in flocks
+argue	to disagree with someone and speak angrily
+carpenter	craftsman who builds roofs and furniture from wood
+leek	long green and white onion-like vegetable used in soup
+plenty	time when there is more than enough food for all
+sleep	to lie with your eyes closed through the night
+theft	crime of stealing something from another person
+saw	tool with a toothed blade for cutting boards
+ale	dark bitter brown drink brewed from malt
+dawn	first light of day, as the sun comes up
+trapper	person who sets snares for fur animals
+grandfathers_time	the time long before my father was born
+holy_symbol	object marking a faith, such as a cross or star
+curse	words wishing evil upon a person
+blanket	woollen bed cover that keeps you warm
+read	to look at writing and understand the words
+weak	lacking strength, with little power in the arms
+cream	thick white fat that rises on top of milk
+rake	long-handled tool with teeth for gathering leaves and hay
+gauntlet	armoured glove worn by knights
+lead	soft heavy grey metal used for pipes and bullets
+frustrated	feeling annoyed because things will not go as you want
+pilgrims_pass	holy travellers come through the village on their way
+brother	boy seen from his sister's side
+today	this very day
+boat	small vessel that floats on a lake with oars
+cook	person who prepares meals in a kitchen
+fairy_ring	circle of mushrooms where fairies are said to dance
+gate	opening in a wall or fence that swings shut
+apple_tree	tree that bears red fruit in autumn
+milk	white drink from a cow
+summer	warmest season, with long days
+mushroom	spongy fungus with a cap and stem picked in damp woods
+doll	toy shaped like a small child
+stranger	person you have never met before
+witch	woman who brews potions and rides a broom
+debt	money you must repay to someone
+weave	to cross threads on a loom to make cloth
+pray	to speak to a god in silence or aloud
+soldier	armed man who serves an army
+chapel	small church with an altar, smaller than a cathedral
+bench	long seat for several people, without a back
+thyme	small herb with tiny leaves used in cooking
+ivy	climbing green plant that clings to walls
+betray	to break someone's trust and turn against him
+fortress	strong stone stronghold built to withstand a siege
+sharp	having a fine edge that cuts well
+notice	paper posted on a wall to inform people
+hunting_lodge	small house in the woods for the lord's hunting trips

@@ -1,0 +1,10 @@
+# T21/M08 negative: same line, then the player walks away before the next tick (reach lost after queue).
+grant meat
+inventory
+say Do you want the meat?
+wait reply secs=20
+walk e tiles=40
+walk w tiles=40
+wait minutes=2
+inventory
+journal

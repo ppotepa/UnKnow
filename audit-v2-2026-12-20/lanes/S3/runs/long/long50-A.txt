@@ -1,0 +1,149 @@
+> /seed 1
+> /profile full
+> /add smith at 3
+> /time 09:30
+> Good morning.
+Wina: Hello.
+> Did you sell any bread this morning?
+Wina: No, I don't think so.
+> Have you any bread for sale now?
+Wina: What do you mean, sale?
+> What do you charge for one loaf?
+Wina: What do you mean, charge?
+> I'll take one loaf.
+Wina: I don't have bread.
+> Did I buy anything just now?
+Wina: Sorry, what do you mean?
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Alta: Well?
+Alta: Never mind.
+Wis: Hello, Wina Drayley!
+Wina: Hello.
+Wis: Hello, Kana Brantham!
+Sara: Hello, Wis Dray!
+  (info) waited next day; now d2 09:30
+> What did you do yesterday?
+Wina: I went to Sarner Goods yesterday. I talked to Wis Dray yesterday. I talked to you about bread yesterday.
+> Did you sell me a loaf yesterday?
+Wina: No, I don't think so.
+> What happened before you sold it?
+Wina: Sorry, what do you mean?
+> Was I there at the time?
+Wina: I don't know.
+> Do you remember how much I paid?
+Wina: I don't remember.
+> Did anyone else buy anything?
+Wina: Sorry, what do you mean?
+> Before we go on, how are you today?
+Wina: Which part?
+> Now back to yesterday.
+Wina: I see.
+> Who else was there?
+Wina: Sorry, what do you mean?
+> Were you there yourself?
+Wina: I see.
+> Can you tell me exactly where it happened?
+Wina: Ask the clerk.
+Wina: I am busy right now.
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+Wina: Another time, perhaps.
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Kana: Welcome back, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d3 09:30
+> Do you need anything today?
+Wina: I don't know.
+> Would wood help?
+Wina: I don't know.
+> I'll bring you wood tomorrow.
+Wina: Many thanks.
+> What did I say I'd bring?
+Wina: Sorry, what do you mean?
+> Have I given you any yet?
+Wina: What do you mean, yet?
+> /wait next day
+Yodre: Hello.
+Alta: Well?
+Alta: Never mind.
+Wis: Nice to see you again, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Good to see you again, Kana Brantham.
+  (info) waited next day; now d4 09:30
+> What were you doing yesterday?
+Wina: I went to Sarner Goods yesterday. I talked to Alta Garr yesterday. I talked to you about wood yesterday.
+> Did you need any help then?
+Wina: I don't know.
+> Did the wood arrive?
+Wina: I don't know.
+> Did I promise anything else?
+Wina: I don't know.
+> Was that yesterday or earlier today?
+Wina: Sorry, what do you mean?
+> What did you need it for?
+Wina: I don't know.
+> Do you need the same thing today?
+Wina: What?
+> Before we go on, how are you today?
+Wina: Say it another way?
+> Now back to yesterday.
+Wina: I see.
+> Who else was there?
+Wina: What?
+> Were you there yourself?
+Wina: I see.
+Wina: I am busy right now.
+> Can you tell me exactly where it happened?
+  (info) no reply
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+Wina: Another time, perhaps.
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Sara: Nice to see you again, Wis Dray.
+Alta: Well?
+Alta: Never mind.
+Sara: Hello.
+Wis: Hi.
+Wina: Drayley, you said?
+Fana: Hello.
+  (info) waited next day; now d5 09:30
+> Can I get a bed here tonight?
+Wina: I don't have beds.
+> How much would it cost?
+Wina: Which item do you mean?
+> I'm just asking.
+Wina: I see.
+> When did you open today?
+Wina: Well, I don't know.
+> Did anyone stay here last night?
+Wina: I don't know.
+> /wait next day
+Sara: Nice to see you again, Wis Dray.
+Alta: Well?
+Alta: Never mind.
+Wis: Welcome back, Wina Drayley.
+Wina: Hello.
+Wis: Hello.
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d6 09:30
+> Tell me about your day yesterday.
+Wina: Sorry, what do you mean?
+> Were you working in the evening?
+Wina: I don't know.
+> What happened after that?
+Wina: Sorry, what do you mean?
+> Did you see me yesterday?
+Wina: Yes, yesterday morning.
+> Did I actually stay here?
+Wina: I don't know.

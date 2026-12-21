@@ -1,0 +1,1836 @@
+diff --git a/crates/town/src/speech/interpret.rs b/crates/town/src/speech/interpret.rs
+index d0766a3..16df22f 100644
+--- a/crates/town/src/speech/interpret.rs
++++ b/crates/town/src/speech/interpret.rs
+@@ -3,6 +3,18 @@ use super::*;
+ use lingua::english::{dialogue::{self, Form, Goods, Kin, Notice, Payment, Personal, Route}, moves, read, reference};
+ use reply::{Dialogue, Family, Known};
+ 
++mod exchange;
++mod further;
++mod goods;
++mod history;
++mod one;
++mod place;
++mod select;
++mod topic;
++
++#[cfg(test)]
++use select::{same_answer_issue, same_questions, select_questions};
++
+ /// A location that the completed reply licenses a follow-up to ask about.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(super) enum LocationTopic {
+@@ -375,46 +387,6 @@ pub(super) fn message(a: &Analysis) -> Option<lingua::mcl::Message> {
+     a.readings.first().map(|r| lingua::english::speech::heard(r).0)
+ }
+ 
+-fn same_answer_issue(a: &Choice, b: &Choice) -> bool {
+-    let meaning = |choice: &Choice| {
+-        let reading = choice.analysis.readings.first()?;
+-        let (meaning, lost) = lingua::english::speech::heard(reading);
+-        (lost.0.is_empty() && matches!(meaning.act, lingua::mcl::Act::AskIf | lingua::mcl::Act::AskWh))
+-            .then(|| meaning.canonical())
+-    };
+-    a.reading.dialogue == b.reading.dialogue && meaning(a).is_some_and(|first| Some(first) == meaning(b))
+-}
+-
+-fn question_meaning(analysis: &Analysis) -> Option<(lingua::mcl::Message, Option<lingua::english::Utterance>)> {
+-    let reading = analysis.readings.first()?;
+-    let (meaning, lost) = lingua::english::speech::heard(reading);
+-    Some((meaning.canonical(), (!lost.0.is_empty()).then(|| reading.utt.clone())))
+-}
+-
+-fn same_questions(a: &Choice, b: &Choice) -> bool {
+-    let meaning = |choice: &Choice| {
+-        let earlier = choice.reading.before.question.as_deref().map(|(analysis, dialogue)| {
+-            (question_meaning(analysis), *dialogue)
+-        });
+-        (question_meaning(&choice.analysis), choice.reading.dialogue, earlier,
+-            choice.reading.before.extra_questions.iter().map(|(analysis, dialogue)| (question_meaning(analysis), *dialogue)).collect::<Vec<_>>(),
+-            choice.reading.before.greet, choice.reading.before.information_only)
+-    };
+-    meaning(a) == meaning(b)
+-}
+-
+-fn select_questions(mut choices: Vec<Choice>) -> Option<Choice> {
+-    // Comparable alternatives require a clear lead after the grammar has ranked them.
+-    const ATTENTION_MARGIN: u8 = 8;
+-    let level = |choice: &Choice| choice.reading.before.attention;
+-    choices.sort_by_key(|choice| std::cmp::Reverse(level(choice)));
+-    let mut choices = choices.into_iter();
+-    let first = choices.next()?;
+-    let tied = choices.take_while(|choice| level(&first) - level(choice) < ATTENTION_MARGIN)
+-        .any(|choice| !same_questions(&first, &choice));
+-    (!tied).then_some(first)
+-}
+-
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -555,90 +527,6 @@ fn substitute(c: &Conv, item: Concept) -> Option<Analysis> {
+     moves::follow_question(Context::complete_message(message, &topic, true)?, *pred, item)
+ }
+ 
+-/// Bind only what the construction left open. A mention can support a question,
+-/// but taking goods requires a unique, delivered price between these people.
+-struct ExchangeView<'a> {
+-    current: Option<&'a Conv>,
+-    cx: &'a LanguageContext,
+-    listener: PersonId,
+-    speaker: PersonId,
+-    g: &'a Ground<'a>,
+-}
+-
+-impl ExchangeView<'_> {
+-    fn offer(&self) -> Option<(Quote, Concept)> {
+-        let c = self.current?;
+-        let q = c.quote?;
+-        let Anchor::Price { stack, qty, coins, .. } = c.anchor else { return None };
+-        if q.me != self.listener || q.asker != self.speaker || q.thing.0 != stack
+-            || u32::from(q.qty) != qty || q.coins != coins || !c.open.contains(&q) {
+-            return None;
+-        }
+-        let kind = self.g.living?.things.get(q.thing)?.kind;
+-        Some((q, reply::concept_of(kind)?))
+-    }
+-
+-    fn subject(&self) -> Option<Concept> {
+-        if matches!(self.current?.anchor, Anchor::Place { .. } | Anchor::Work(..) | Anchor::Address(_) | Anchor::Family(_) | Anchor::AbsentKin(_)
+-            | Anchor::Referral(_) | Anchor::Correction(_) | Anchor::News | Anchor::NoWares | Anchor::Offering) { return None; }
+-        if let Some((_, item)) = self.offer() { return Some(item); }
+-        if let Anchor::NoStock { item, .. } | Anchor::Buyer { item, .. } = self.current?.anchor { return Some(item); }
+-        // A refusal is itself a mention. Its object, or that of the
+-        // immediately preceding question, can still be in focus.
+-        let first = self.cx.mentions.iter().find(|m| !matches!(m.kind, reference::Kind::Refusal | reference::Kind::Price))?;
+-        (first.kind == reference::Kind::Thing && reply::kind_of(first.concept).is_some()).then_some(first.concept)
+-    }
+-
+-    fn focused(&self) -> Option<(Quote, Concept)> {
+-        let pair = self.offer()?;
+-        (self.current?.open.len() == 1).then_some(pair)
+-    }
+-
+-    fn named(&self, item: Concept, count: Option<u32>) -> (Analysis, Dialogue) {
+-        let kind = reply::kind_of(item);
+-        let stack = |q: &Quote| q.me == self.listener && q.asker == self.speaker && kind.is_some()
+-            && self.g.living.and_then(|l| l.things.get(q.thing)).map(|t| t.kind) == kind;
+-        let mut matching = self.current.into_iter().flat_map(|c| &c.open).copied().filter(stack);
+-        let offer = matching.next();
+-        if matching.next().is_some() { return (moves::fragment(), Dialogue::WhichItem); }
+-        let action = Goods::Take { pair: false };
+-        let a = moves::goods(action, item, count, offer.map(|q| q.thing.0));
+-        (a, offer.map_or(Dialogue::Unquoted, Dialogue::Select))
+-    }
+-
+-    fn bind(&self, action: Goods, item: Option<Concept>, count: Option<u32>) -> Option<(Analysis, Dialogue)> {
+-        let anchor = self.current.map_or(Anchor::None, |c| c.anchor);
+-        let ordinary = |item| Some((moves::goods(action, item, count, None), Dialogue::Ordinary));
+-        match action {
+-            Goods::Take { pair } => {
+-                let (q, item) = self.focused()?;
+-                if q.qty < 2 || (pair && q.qty != 2) { return None; }
+-                let a = moves::goods(action, item, Some(u32::from(q.qty)), Some(q.thing.0));
+-                Some((a, Dialogue::Take(q)))
+-            }
+-            Goods::CheckQuantity => {
+-                let (offer, offered) = self.offer()?;
+-                if Some(offered) != item { return None; }
+-                let requested = count?;
+-                Some((moves::check_lot(offered, requested, offer.coins), Dialogue::QuoteSize { offer, requested }))
+-            }
+-            Goods::ReviseSum if matches!(anchor, Anchor::Loan { item: Concept::Coin, .. }) => ordinary(Concept::Coin),
+-            Goods::ReviseSum if matches!(anchor, Anchor::Price { .. }) =>
+-                Some((moves::counter(count?), Dialogue::Take(self.focused()?.0))),
+-            Goods::ReviseSum => None,
+-            Goods::ShortLoan => {
+-                let Anchor::Loan { item, .. } = anchor else { return None };
+-                (item != Concept::Coin).then(|| ordinary(item)).flatten()
+-            }
+-            Goods::BidAmount => {
+-                let Anchor::Buyer { item, .. } = anchor else { return None };
+-                ordinary(item)
+-            }
+-            _ => ordinary(item.or_else(|| self.subject())?),
+-        }
+-    }
+-}
+-
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ enum Source {
+     Direct,
+@@ -706,688 +594,4 @@ impl Chat {
+         }
+         choice
+     }
+-
+-    fn select_turn(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings, base: Analysis,
+-        question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime) -> Choice {
+-        if question.is_none() {
+-            if let Some(choice) = purchase_inquiry(graph, text, profile) { return choice; }
+-        }
+-        if let Some(analysis) = lingua::english::speech::truth_question(graph, text) {
+-            let dialogue = if readable(&analysis, profile) && analysis.readings.iter().any(|r| r.utt.act == Act::AskIf) {
+-                Dialogue::Truth
+-            } else {
+-                Dialogue::Unclear
+-            };
+-            return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
+-                before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
+-        }
+-        let mut base = Some(base);
+-        let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
+-            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
+-        };
+-        if let Some(projected) = lingua::english::speech::direct_question(
+-            &*self.language, text, &lingua::mcl::Context::default(),
+-        ) {
+-            return single(text, question, None, Some(projected.analysis), projected.form.as_ref());
+-        }
+-        let turns = lingua::english::composition::parses(text);
+-        let Some(best) = turns.first() else {
+-            return single(text, question, None, None, None);
+-        };
+-        let unclear = || Choice {
+-            analysis: moves::fragment(),
+-            reading: Reading { dialogue: Dialogue::Unclear, reader: Some("composition"), ..Reading::default() },
+-            trace: self.lab.is_some().then(|| format!("unresolved {}", best.name())),
+-        };
+-        let preferred = || turns.iter().take_while(|turn| turn.rank() == best.rank());
+-        if preferred().any(lingua::english::composition::Turn::is_incomplete) { return unclear(); }
+-        let eligible = preferred()
+-            .filter_map(|turn| self.bind_questions(turn, listener, profile, g, |q, site| {
+-                let local_question = match (q.form.as_ref(), site.and_then(Anchor::site)) {
+-                    (Some((_, Form::SiteHours(when))), Some(place)) =>
+-                        Some(moves::work(dialogue::Work::Hours { place: Some(place), when: *when })),
+-                    (Some((_, Form::Route { query, destination: None })), Some(place))
+-                        if *query != Route::Continue => Some(moves::route(*query, place)),
+-                    _ => None,
+-                };
+-                let completion = q.completion(text)?;
+-                let surface = if local_question.is_some() { text.get(q.span.0..q.span.1)? } else { q.surface(text)? };
+-                let mut choice = single(surface, None, site, local_question.or_else(|| q.analysis()), q.form.as_ref());
+-                choice.reading.completed = Some(completion.to_owned());
+-                Some(choice)
+-            })).collect();
+-        select_questions(eligible).unwrap_or_else(unclear)
+-    }
+-
+-    fn bind_questions(
+-        &self,
+-        turn: &lingua::english::composition::Turn,
+-        listener: PersonId,
+-        profile: Profile,
+-        g: &Ground,
+-        mut bind: impl FnMut(&lingua::english::composition::Question, Option<Anchor>) -> Option<Choice>,
+-    ) -> Option<Choice> {
+-        if let Some(name) = &turn.listener {
+-            if !g.name(listener).is_some_and(|s| s.eq_ignore_ascii_case(name)
+-                || s.split_whitespace().next().is_some_and(|n| n.eq_ignore_ascii_case(name))) {
+-                return None;
+-            }
+-        }
+-        let mut choices = Vec::new();
+-        let mut site = None;
+-        for q in &turn.questions {
+-            let part = bind(q, site)?;
+-            let a = &part.analysis;
+-            // An informational wrapper cannot promote an embedded offer,
+-            // declaration or acceptance to an independent instruction.
+-            if !readable(a, profile) || !a.unknown.is_empty() || !a.class_only.is_empty()
+-                || !a.missing.is_empty() || a.ambiguous_ref || a.unsupported.is_some() || a.seq.tie().is_some()
+-                || part.reading.gap.is_some() || part.reading.dialogue == Dialogue::Unclear
+-                || !matches!(a.sentences.as_slice(), [r] if r.confidence >= 50 &&
+-                    matches!(r.utt.act, Act::AskWh(_) | Act::AskIf | Act::Request)) {
+-                return None;
+-            }
+-            site = match part.reading.dialogue {
+-                Dialogue::Route { destination, query } => Some(Anchor::Place { destination, query, id: None }),
+-                Dialogue::Site { id, kind, query } => Some(Anchor::Place { destination: kind, query, id: Some(id) }),
+-                Dialogue::Work(work, id) if work.site().is_some() => Some(Anchor::Work(work, id)),
+-                _ => None,
+-            };
+-            choices.push(part);
+-        }
+-        let mut last = choices.pop()?;
+-        last.reading.before.attention = last.reading.level.unwrap_or(0);
+-        for first in &choices {
+-            last.reading.independent &= first.reading.independent;
+-            last.reading.before.attention = last.reading.before.attention.min(first.reading.level.unwrap_or(0));
+-        }
+-        choices.retain(|first| !same_answer_issue(first, &last));
+-        choices.dedup_by(|a, b| same_answer_issue(a, b));
+-        let mut earlier = choices.into_iter();
+-        let first = earlier.next();
+-        if let Some(trace) = &mut last.trace {
+-            last.reading.before.composition = Some(turn.name().to_owned());
+-            last.reading.before.spans = turn.questions.iter().map(|question| question.span).collect();
+-            let first = first.as_ref().and_then(|c| message(&c.analysis))
+-                .map_or_else(String::new, |m| format!(", earlier {}", m.spell()));
+-            *trace = format!("{}{first}, final {trace}", turn.name());
+-        }
+-        last.reading.before.greet = turn.greeting;
+-        last.reading.reader = Some("composition");
+-        last.reading.before.denies = turn.denies;
+-        last.reading.before.information_only = turn.questions.len() > 1 || turn.is_embedded();
+-        if let Some(first) = first {
+-            last.reading.before.question = Some(Box::new((first.analysis, first.reading.dialogue)));
+-        }
+-        last.reading.before.extra_questions = earlier.map(|c| (c.analysis, c.reading.dialogue)).collect();
+-        Some(last)
+-    }
+-
+-    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
+-        question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime, local_site: Option<Anchor>,
+-        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>) -> Choice {
+-        let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
+-        let preceding = current.map_or(Anchor::None, |c| c.anchor);
+-        let story = current.and_then(|c| c.story.as_ref());
+-        // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
+-        let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
+-        let native = projected.is_some();
+-        // A question of the families of events is read only where the older reader finds no clear meaning.
+-        let (base, reader) = if let Some(projected) = projected {
+-            (projected, "turn")
+-        } else {
+-            let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
+-            let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
+-                && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
+-            if let Some(family) = (!clear).then(|| lingua::english::speech::family_question(text)).flatten() {
+-                (family, "family")
+-            } else {
+-                (older, "legacy")
+-            }
+-        };
+-        let proposed = self.lab.is_some().then(|| message(&base).map_or_else(|| "-".into(), |m| m.spell()));
+-        let attention = |a: &Analysis| self.player_listening(listener, u, a, addressed, readable(a, profile), g, now);
+-        let mut reading = Reading::default();
+-        let mut source = Source::Direct;
+-        let mut analysis = base;
+-        let exchange = ExchangeView { current, cx, listener, speaker: u.speaker, g };
+-
+-        // A past speech event calls for participants even when an older
+-        // parser gave high confidence to a present request on the same noun.
+-        let recall = |a: &Analysis| message(a).as_ref().is_some_and(|m|
+-            crate::answers::recall::asks(g.sim.world(), listener, u.speaker, m));
+-        let personal = !native && dialogue::personal_ask(text);
+-        let paths = if native || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
+-        let parsed = projected_form.is_some() || !paths.is_empty();
+-        let candidate = dialogue::choose(paths);
+-        let graph_name = proposed.as_ref().and_then(|_| {
+-            projected_form.map(|(name, _)| name.clone()).or_else(|| candidate.as_ref().map(|c| c.name().to_owned()))
+-        });
+-        let form = projected_form.map(|(_, form)| form.clone()).or_else(|| candidate.map(|c| c.form));
+-        let dependent = form.as_ref().is_some_and(Form::needs_context);
+-        let can_fill_slot = !parsed || matches!(form, Some(Form::Nominal(_) | Form::Where));
+-        if parsed && form.is_none() {
+-            source = Source::Competing;
+-            analysis = moves::fragment();
+-            reading.dialogue = Dialogue::Unclear;
+-        } else if let Some(Form::Memory { event, item }) = form {
+-            let chosen = (event == Concept::Ask).then(|| read::implicit_recall(text, cx)).flatten().unwrap_or(analysis);
+-            if message(&chosen).is_some_and(|m| moves::matches_past(&m, event, item)) && recall(&chosen) {
+-                source = Source::PastEvent;
+-                analysis = chosen;
+-            } else {
+-                source = Source::UnresolvedPastEvent;
+-                analysis = moves::fragment();
+-                reading.dialogue = Dialogue::UnresolvedRecall;
+-            }
+-        } else if let Some(candidate) = personal.then(|| read::implicit_recall(text, cx)).flatten().filter(&recall) {
+-            source = Source::PastAskForAddressee;
+-            analysis = candidate;
+-        } else if let (Some(Form::Topic(item)), Some(c)) = (&form, current.filter(|c| c.follow_topic.is_some())) {
+-            // Both the direct inventory reading and a continuation can be
+-            // grammatical. A fresh memory check predicts a change of topic
+-            // within that question, carrying even its day and participants.
+-            if let Some(candidate) = substitute(c, *item).filter(|a| !matches!(c.follow_topic, Some((Concept::Ask, _))) || recall(a))
+-                .filter(|a| attention(a) >= TRACK_REFERENCE) {
+-                source = Source::PrecedingTopic;
+-                analysis = candidate;
+-            } else {
+-                source = Source::AmbiguousFollowUp;
+-                analysis = moves::fragment();
+-                reading.dialogue = Dialogue::WhichQuestion;
+-            }
+-        } else if let Some(form) = form {
+-            source = Source::Construction;
+-            let bind = |candidate: &Analysis| {
+-                if attention(candidate) >= TRACK_REFERENCE { preceding } else { Anchor::None }
+-            };
+-            (analysis, reading.dialogue) = match form {
+-                Form::Memory { .. } => unreachable!("checked against event reader above"),
+-                Form::Detail(d) => (moves::detail(d), Dialogue::Ordinary),
+-                Form::Alias(alias) => {
+-                    reading.completed = Some(alias.surface().into());
+-                    (moves::alias(alias), Dialogue::Ordinary)
+-                }
+-                Form::Confirmation(yes) => match preceding {
+-                    Anchor::Correction(d) if yes && attention(&analysis) >= TRACK_REFERENCE => {
+-                        reading.completed = Some(d.question().into());
+-                        (moves::detail(d), Dialogue::Ordinary)
+-                    }
+-                    Anchor::Correction(_) => (moves::fragment(), Dialogue::DropWord),
+-                    Anchor::Price { .. } if yes => match exchange.focused() {
+-                        Some((q, item)) if attention(&analysis) >= TRACK_REFERENCE =>
+-                            (moves::goods(Goods::Take { pair: false }, item, Some(q.qty.into()), Some(q.thing.0)), Dialogue::Take(q)),
+-                        _ => (moves::fragment(), Dialogue::WhichItem),
+-                    },
+-                    _ => {
+-                        source = Source::Direct;
+-                        (analysis, Dialogue::Ordinary)
+-                    }
+-                },
+-                // "Some flour." to "What are you offering?": the goods are the speaker's to sell.
+-                Form::Nominal(item) if (preceding == Anchor::Offering && goods_word(item))
+-                    || (trading == Anchor::Offering && reply::kind_of(item).is_some()) => {
+-                    let candidate = moves::goods(Goods::OfferSale, item, None, None);
+-                    if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
+-                    else { (moves::fragment(), Dialogue::WhichItem) }
+-                }
+-                Form::Roles { agent_is_listener } => {
+-                    let question = current.and_then(|c| c.asked.as_ref())
+-                        .and_then(|m| moves::roles_repaired(m, agent_is_listener))
+-                        .filter(|a| attention(a) >= TRACK_REFERENCE);
+-                    match question {
+-                        Some(question) => {
+-                            source = Source::PrecedingTopic;
+-                            (question, Dialogue::Ordinary)
+-                        }
+-                        None => (moves::fragment(), Dialogue::WhichQuestion),
+-                    }
+-                }
+-                Form::Nominal(_) => {
+-                    source = Source::Direct;
+-                    (analysis, Dialogue::Ordinary)
+-                }
+-                Form::Courtesy(act) => (moves::courtesy(act), Dialogue::Ordinary),
+-                Form::Meal(place) => (moves::meal(place), Dialogue::Ordinary),
+-                Form::SleepTonight => (moves::sleep_tonight(), Dialogue::Ordinary),
+-                Form::Acquaintance { name, when } => {
+-                    let dated = when != lingua::english::Time::Earlier;
+-                    let question = moves::acquaintance(name, when);
+-                    let action = if dated && (!self.organic.memory || !recall(&question)) {
+-                        Dialogue::UnresolvedRecall
+-                    } else { Dialogue::Ordinary };
+-                    (question, action)
+-                }
+-                // Somebody the listener has not met is answered as "Do you know ...?" is.
+-                Form::Closeness { name } => {
+-                    let met = crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(&name).filter(|&p| p != listener);
+-                    (moves::closeness(name), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Close(p))))
+-                }
+-                Form::Waiting { name: None } => (moves::waiting(None), Dialogue::Family(Family::Waiting(None))),
+-                Form::Waiting { name: Some(name) } => {
+-                    let met = crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(&name).filter(|&p| p != listener);
+-                    (moves::waiting(Some(name)), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Waiting(Some(p)))))
+-                }
+-                Form::Withdraw => (moves::withdrawal(), Dialogue::Withdraw),
+-                // Such a question means nothing without a thing the listener has just told.
+-                Form::Held(question) if story.is_some_and(|s| s.nearest(now))
+-                    || current.and_then(|c| c.claim.as_ref()).is_some_and(|c| c.shared(listener, u.speaker) && c.proposition.is_some()) => {
+-                    use dialogue::Held;
+-                    let known = match &question {
+-                        Held::HowKnow => Some(Known::HowKnow),
+-                        Held::WhoSays => Some(Known::WhoSays),
+-                        Held::WhoElse => Some(Known::WhoElse),
+-                        Held::SameSay { name } => crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(name)
+-                            .filter(|&p| p != listener).map(Known::SameSay),
+-                    };
+-                    (moves::held(&question), known.map_or(Dialogue::Ordinary, |k| Dialogue::Family(Family::Known(k))))
+-                }
+-                Form::Held(_) => {
+-                    source = Source::Direct;
+-                    (analysis, Dialogue::Ordinary)
+-                }
+-                Form::DisputeMatter { event, listener: own, name } => {
+-                    let met = name.as_deref().map(|n| crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(n));
+-                    let dialogue = match met {
+-                        Some(None) => Dialogue::Ordinary,
+-                        Some(whom) => Dialogue::Family(Family::Matter { event, whom }),
+-                        None => Dialogue::Family(Family::Matter { event, whom: own.then_some(listener) }),
+-                    };
+-                    (moves::dispute(event, own, name), dialogue)
+-                }
+-                Form::WhyLeft => (moves::why_left(), Dialogue::Family(Family::WhyLeft)),
+-                Form::Way { mine, goods, possible: _ } => (moves::way(mine, goods), Dialogue::Family(Family::Way { mine, goods })),
+-                Form::Wares => (moves::wares(), Dialogue::Ordinary),
+-                Form::ReportAnswer => (moves::previous_words(), Dialogue::Ordinary),
+-                Form::Repeat => (moves::repeat(), Dialogue::Ordinary),
+-                Form::Knowledge(item) => (moves::knowledge(item), Dialogue::Ordinary),
+-                Form::Condition { query, today } => (moves::condition(query, today), Dialogue::Condition(query)),
+-                Form::TakeNamed { item, count } => exchange.named(item, count),
+-                Form::TakeSelected => {
+-                    // A comparison must identify a particular object. It cannot
+-                    // fall through to the most recently priced one.
+-                    let id = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| match c.thing {
+-                        Arg::Thing { referent: Some(id), .. } if c.pred == Concept::Take && !c.neg => Some(id),
+-                        _ => None,
+-                    });
+-                    match current.and_then(|c| c.open.iter().find(|q| Some(q.thing.0) == id)) {
+-                        Some(q) if !analysis.ambiguous_ref && attention(&analysis) >= TRACK_REFERENCE =>
+-                            (analysis, Dialogue::Select(*q)),
+-                        _ => (moves::fragment(), Dialogue::WhichItem),
+-                    }
+-                }
+-                Form::GiveCoins(_) if current.is_none_or(|c| c.open.is_empty()) => {
+-                    source = Source::Direct;
+-                    (analysis, Dialogue::Ordinary)
+-                }
+-                Form::CheckPrice(proposed) => match exchange.focused() {
+-                    Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE =>
+-                        (moves::check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),
+-                    _ => (moves::fragment(), Dialogue::WhichItem),
+-                },
+-                Form::HighPrice | Form::TakeSingle | Form::GiveCoins(_) | Form::Counter(_) | Form::TakeCount(_) => {
+-                    match exchange.focused() {
+-                        Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE => match form {
+-                            Form::HighPrice => (moves::high_price(item), Dialogue::Ordinary),
+-                            Form::Counter(sum) | Form::GiveCoins(sum) => (moves::counter(sum), Dialogue::Take(offer)),
+-                            Form::TakeCount(n) => (moves::goods(Goods::Take { pair: false }, item, Some(n),
+-                                Some(offer.thing.0)), Dialogue::Take(offer)),
+-                            _ => (moves::goods(Goods::Take { pair: false }, item, Some(u32::from(offer.qty)),
+-                                Some(offer.thing.0)), Dialogue::Take(offer)),
+-                        },
+-                        _ => (moves::fragment(), Dialogue::WhichItem),
+-                    }
+-                }
+-                Form::Daypart(part) => (moves::daypart(part), Dialogue::Ordinary),
+-                Form::Origin => (moves::origin(), Dialogue::Ordinary),
+-                Form::Residence(reference) => {
+-                    use dialogue::Residence;
+-                    let resident = g.sim.world().people.get(listener.index());
+-                    let place = match reference {
+-                        Residence::Where => None,
+-                        Residence::Here => g.stands.iter().find(|s| s.who == u.speaker).and_then(|s| s.place),
+-                        Residence::There => match bind(&analysis) {
+-                            Anchor::Address(Concept::Work) => resident.map(|p| p.work),
+-                            Anchor::Address(Concept::Home) => resident.map(|p| p.home),
+-                            last => last.site().and_then(|site| {
+-                                let a = crate::answers::place::Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };
+-                                crate::answers::place::route(&a, site, false).map(|p| p.id)
+-                            }),
+-                        },
+-                    }.map(|id| id.0);
+-                    if reference != Residence::Where && place.is_none() {
+-                        (moves::fragment(), Dialogue::WhichPlace)
+-                    } else { (moves::residence(place), Dialogue::Residence(place)) }
+-                }
+-                Form::Work(dialogue::Work::Open(None)) => {
+-                    let anchor = bind(&analysis);
+-                    let query = dialogue::Work::Open(anchor.site());
+-                    (moves::work(query), Dialogue::Work(query, anchor.site_id()))
+-                }
+-                Form::NamedWork { label, query } => {
+-                    let a = crate::answers::place::Ask { me: listener, asker: u.speaker, g, now, reg: Register::Plain };
+-                    let mut sites = crate::answers::place::known_places(&a).into_iter().filter(|id|
+-                        g.sim.world().places.get(id.index()).is_some_and(|p| p.name.eq_ignore_ascii_case(&label)));
+-                    let site = sites.next().filter(|_| sites.next().is_none()).map(|id| id.0);
+-                    (moves::work_about(query, Some(label)), Dialogue::Work(query, site))
+-                }
+-                Form::Work(dialogue::Work::Hours { place: None, when }) => {
+-                    let query = dialogue::Work::Hours { place: Some(Concept::Work), when };
+-                    (moves::work(query), Dialogue::Work(query, None))
+-                }
+-                Form::Work(query) => (moves::work(query), Dialogue::Work(query, None)),
+-                Form::SiteOwner => {
+-                    let anchor = local_site.unwrap_or_else(|| bind(&analysis));
+-                    if let Some(place) = anchor.site() {
+-                        let query = dialogue::Work::Owner(place);
+-                        (moves::work(query), Dialogue::Work(query, anchor.site_id()))
+-                    } else {
+-                        source = Source::Direct;
+-                        (analysis, Dialogue::Ordinary)
+-                    }
+-                }
+-                Form::SiteHours(when) => {
+-                    let anchor = local_site.unwrap_or_else(|| bind(&analysis));
+-                    match anchor.site() {
+-                        Some(place) => {
+-                            let query = dialogue::Work::Hours { place: Some(place), when };
+-                            let bound = if native && local_site.is_some() { analysis } else { moves::work(query) };
+-                            (bound, Dialogue::Work(query, anchor.site_id()))
+-                        }
+-                        None => (moves::fragment(), Dialogue::WhichPlace),
+-                    }
+-                }
+-                Form::TradeRole(trade) => (moves::who_has_trade(trade), Dialogue::Ordinary),
+-                Form::Route { query, destination } => {
+-                    let projected_local = native && local_site.is_some() && destination.is_none() && query != Route::Continue;
+-                    let anchor = local_site.unwrap_or_else(|| bind(&analysis));
+-                    let last = match anchor {
+-                        Anchor::Place { destination, query, .. } => Some((destination, Some(query))),
+-                        Anchor::Work(work, _) => work.site().map(|place| (place, None)),
+-                        _ => None,
+-                    };
+-                    let kind = if query == Route::Continue { last.and_then(|(_, q)| q) } else { Some(query) };
+-                    // "How far is it?" is about the very place last spoken of, not the nearest of its kind.
+-                    let exact = match anchor {
+-                        Anchor::Place { id, .. } if destination.is_none() => id,
+-                        _ => None,
+-                    };
+-                    match (kind, destination.or_else(|| last.map(|(place, _)| place))) {
+-                        (Some(query), Some(destination)) =>
+-                            (if projected_local { analysis } else { moves::route(query, destination) }, match exact {
+-                                Some(id) => Dialogue::Site { id, kind: destination, query },
+-                                None => Dialogue::Route { destination, query },
+-                            }),
+-                        (None, Some(destination)) if matches!(anchor, Anchor::Work(..)) => {
+-                            let Anchor::Work(work, _) = anchor else { unreachable!() };
+-                            let query = work.about(destination).expect("a workplace question with a site");
+-                            (moves::work(query), Dialogue::Work(query, None))
+-                        }
+-                        (None, _) => {
+-                            source = Source::Direct;
+-                            (analysis, Dialogue::Ordinary)
+-                        }
+-                        _ => (moves::fragment(), Dialogue::WhichPlace),
+-                    }
+-                }
+-                Form::Kin(Kin::Residence) if matches!(bind(&analysis), Anchor::AbsentKin(_)) => {
+-                    let Anchor::AbsentKin(subject) = preceding else { unreachable!() };
+-                    (moves::fragment(), Dialogue::AbsentKin(subject))
+-                }
+-                Form::Kin(q) => {
+-                    let subject = match q {
+-                        Kin::Partner | Kin::Spouse => Some(Concept::Spouse),
+-                        Kin::Children => Some(Concept::Child),
+-                        Kin::FamilyNear | Kin::Housemates => Some(Concept::Family),
+-                        Kin::Residence => match bind(&analysis) {
+-                            Anchor::Family(subject) => Some(subject),
+-                            _ => None,
+-                        },
+-                    };
+-                    match subject {
+-                        Some(group) => (moves::kin(q, group), Dialogue::Kin(q, group)),
+-                        None => (moves::fragment(), Dialogue::WhichPeople),
+-                    }
+-                }
+-                Form::Notice(topic) => (moves::notice(topic), Dialogue::Notice(topic)),
+-                Form::DayAccount { yesterday } => (moves::day_account(yesterday), Dialogue::Ordinary),
+-                Form::Continue if preceding == Anchor::News => (moves::notice(Notice::More), Dialogue::Notice(Notice::More)),
+-                Form::Continue | Form::Story(dialogue::Story::Next) if story.is_some_and(|s| s.alive(now)) => {
+-                    source = Source::PrecedingTopic;
+-                    (moves::notice(Notice::More), Dialogue::DayMore(story.map_or(0, |s| s.day)))
+-                }
+-                Form::Story(question @ (dialogue::Story::First | dialogue::Story::Last)) if story.is_some_and(|s| s.alive(now)) =>
+-                    (moves::story(question), Dialogue::Story(question)),
+-                Form::Story(dialogue::Story::Again) if story.is_some_and(|s| s.alive(now)) => {
+-                    source = Source::PrecedingTopic;
+-                    (moves::story(dialogue::Story::Again), Dialogue::DayAccount(story.map(|s| s.day)))
+-                }
+-                Form::Story(dialogue::Story::Stop) if story.is_some_and(|s| s.alive(now)) =>
+-                    (moves::story(dialogue::Story::Stop), Dialogue::Story(dialogue::Story::Stop)),
+-                // A reference to a story can use only a part this visitor heard.
+-                Form::Story(dialogue::Story::About(thing)) => {
+-                    let topic = crate::memory::Topic::Thing(lingua::mcl::legend::name_of(thing.mcl()));
+-                    let found = story.filter(|s| s.alive(now)).map_or_else(Vec::new, |s| self.memory.of(listener).into_iter()
+-                        .filter(|m| s.told.contains(&m.fp) && crate::memory::topic_of(&m.msg) == Some(topic))
+-                        .map(|m| m.fp).take(2).collect());
+-                    match found.as_slice() {
+-                        [fp] => (moves::story(dialogue::Story::About(thing)), Dialogue::StoryOf(*fp)),
+-                        [] => {
+-                            source = Source::Direct;
+-                            (analysis, Dialogue::Ordinary)
+-                        }
+-                        _ => (moves::fragment(), Dialogue::Unclear),
+-                    }
+-                }
+-                Form::Story(question) if story.is_some_and(|s| s.nearest(now)) => (moves::story(question), Dialogue::Story(question)),
+-                Form::Why if preceding == Anchor::None && story.is_some_and(|s| s.nearest(now)) =>
+-                    (moves::story(dialogue::Story::Why), Dialogue::Story(dialogue::Story::Why)),
+-                // With no story these are questions like any other.
+-                Form::Continue | Form::Story(_) => {
+-                    source = Source::Direct;
+-                    (analysis, Dialogue::Ordinary)
+-                }
+-                Form::Personal(topic) => {
+-                    let item = if topic == Personal::Purpose && attention(&analysis) >= TRACK_REFERENCE {
+-                        exchange.subject()
+-                    } else { None };
+-                    let candidate = if topic == Personal::Purpose && item.is_some() { analysis } else { moves::personal(topic) };
+-                    (candidate, Dialogue::Personal(topic, item))
+-                }
+-                Form::Goods { action, item, count } => {
+-                    let bound = exchange.bind(action, item, count).filter(|(a, _)|
+-                        (item.is_some() && action != Goods::CheckQuantity) || attention(a) >= TRACK_REFERENCE);
+-                    match bound {
+-                        Some(pair) => pair,
+-                        None if action == Goods::ReviseSum || action == Goods::ShortLoan => {
+-                            source = Source::Direct;
+-                            (analysis, Dialogue::Ordinary)
+-                        }
+-                        None => (moves::fragment(), Dialogue::WhichItem),
+-                    }
+-                }
+-                Form::Payment(Payment::Repay) if !matches!(preceding, Anchor::Loan { item: Concept::Coin, .. }) =>
+-                    (analysis, Dialogue::Ordinary),
+-                Form::Payment(action) => (moves::payment(action), Dialogue::Payment(action)),
+-                Form::LotBid { qty, coins } => match trading {
+-                    Anchor::Buyer { item, .. } if matches!(item, Concept::Grain | Concept::Wheat | Concept::Flour) => {
+-                        let candidate = moves::lot_bid(item, qty, coins);
+-                        if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
+-                        else { (moves::fragment(), Dialogue::WhichItem) }
+-                    }
+-                    _ => (moves::fragment(), Dialogue::WhichItem),
+-                },
+-                Form::BringLot => match trading {
+-                    Anchor::Buyer { item, qty: Some(n), interested } if n > 1 => {
+-                        let candidate = moves::can_deliver(Some((item, n)), None);
+-                        if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::DeliveryOffer { item, interested }) }
+-                        else { (moves::fragment(), Dialogue::WhichItem) }
+-                    }
+-                    _ => (moves::fragment(), Dialogue::WhichItem),
+-                },
+-                Form::CanPayLater(coins) => (moves::can_deliver(None, Some(coins)), Dialogue::Payment(Payment::Credit)),
+-                Form::Decline { item, today } => (moves::decline(item, today), Dialogue::DeclineItem(item)),
+-                Form::Topic(item) if matches!(preceding, Anchor::Buyer { .. } | Anchor::Offering) => {
+-                    let candidate = moves::goods(Goods::Bid, item, None, None);
+-                    if attention(&candidate) >= TRACK_REFERENCE {
+-                        (candidate, Dialogue::Ordinary)
+-                    } else { (moves::fragment(), Dialogue::WhichItem) }
+-                }
+-                Form::LocalSeller { ware, completion } => {
+-                    let seller = moves::local_seller(&ware, &completion, cx);
+-                    reading.completed = Some(completion);
+-                    (seller, Dialogue::Ordinary)
+-                }
+-                Form::Where => {
+-                    let topic = current.and_then(|c| c.location_topic(listener, u.speaker));
+-                    let work = moves::work_location();
+-                    let world = g.sim.world();
+-                    match topic {
+-                        Some(LocationTopic::OwnWork(place)) if addressed && attention(&work) >= TRACK_REFERENCE &&
+-                            world.people.get(listener.index()).is_some_and(|p| p.work == place) &&
+-                            !matches!(world.place(place).kind, world::PlaceKind::Home | world::PlaceKind::Farm) => {
+-                            source = Source::PrecedingTopic;
+-                            (work, Dialogue::Ordinary)
+-                        }
+-                        _ => {
+-                            source = Source::Direct;
+-                            (analysis, Dialogue::Ordinary)
+-                        }
+-                    }
+-                }
+-                Form::Why if matches!(preceding, Anchor::Loan { .. }) => {
+-                    if let Anchor::Loan { item, ground } = bind(&analysis) {
+-                        (moves::why_loan(item), Dialogue::RefusalReason(ground))
+-                    } else { (moves::fragment(), Dialogue::Unclear) }
+-                }
+-                Form::Why if matches!(preceding, Anchor::Referral(_)) => {
+-                    if let Anchor::Referral(trade) = bind(&analysis) {
+-                        (moves::referral(trade), Dialogue::Referral { trade, matched: true })
+-                    } else {
+-                        (moves::fragment(), Dialogue::Unclear)
+-                    }
+-                }
+-                Form::Why => match bind(&analysis) {
+-                    Anchor::NoStock { item, lied: false } => (moves::why_stock(Some(item)), Dialogue::StockReason(item)),
+-                    Anchor::NoWares => (moves::why_stock(None), Dialogue::WaresReason),
+-                    // With `basis` the reason of the last refusal is remembered (answers/recall.rs), and "Why what?" is
+-                    // said when there was none.
+-                    _ if self.organic.basis && self.organic.memory => {
+-                        source = Source::Direct;
+-                        (analysis, Dialogue::Ordinary)
+-                    }
+-                    _ => (moves::fragment(), Dialogue::WhichReason),
+-                },
+-                Form::Topic(_) => {
+-                    source = Source::Direct;
+-                    (analysis, Dialogue::Ordinary)
+-                }
+-                Form::Trade { barter } => (moves::invitation(), Dialogue::Invite { barter }),
+-                Form::Challenge { why, past, aspect } => {
+-                    let candidate = moves::challenge(why, past, aspect);
+-                    let claim = current.and_then(|c| c.claim.as_ref())
+-                        .filter(|claim| claim.shared(listener, u.speaker) && attention(&candidate) >= TRACK_REFERENCE);
+-                    let question = match claim.and_then(|c| c.proposition.as_deref()) {
+-                        Some(topic) => moves::challenge_about(why, past, aspect, Some(topic)),
+-                        None => candidate,
+-                    };
+-                    let topic = claim.and_then(|c| c.proposition.as_ref()).map(|m| m.fingerprint());
+-                    (question, Dialogue::Challenge { why, lied: claim.map(|c| c.lied), topic })
+-                }
+-                Form::WhyTrade(trade) => {
+-                    let candidate = moves::referral(trade);
+-                    let matched = bind(&candidate) == Anchor::Referral(trade);
+-                    (candidate, Dialogue::Referral { trade, matched })
+-                }
+-                Form::All => {
+-                    // This fragment has no set of its own. Bind it only while
+-                    // attending to the previous objection or request for words.
+-                    let fragment = moves::fragment();
+-                    let claims = match bind(&fragment) {
+-                        Anchor::Dispute => Some(true),
+-                        Anchor::Words => Some(false),
+-                        _ => None,
+-                    };
+-                    (fragment, Dialogue::All { claims })
+-                }
+-                Form::Rephrase => (moves::fragment(), Dialogue::Rephrase),
+-            };
+-        } else if personal && !recall(&analysis) {
+-            // A named third person, unresolved topic or unsupported time is
+-            // never a default licence to ask the current listener about stock.
+-            source = Source::UnresolvedSpeechEvent;
+-            analysis = moves::fragment();
+-            reading.dialogue = Dialogue::UnresolvedRecall;
+-        }
+-        if !native && source == Source::Direct && can_fill_slot {
+-            if let Some((line, joined)) = question.and_then(|q| graph::complete(&q.original, &q.trouble, text, cx)) {
+-                source = Source::OpenSlot;
+-                analysis = joined;
+-                if let Some(Form::Route { query, destination: Some(destination) }) = dialogue::construction(&line) {
+-                    analysis = moves::route(query, destination);
+-                    reading.dialogue = Dialogue::Route { destination, query };
+-                }
+-                reading.completed = Some(line);
+-            }
+-        }
+-        // What the line left open on purpose is settled here as open: nothing said before may fill it,
+-        // and it is no gap to ask about.
+-        if reading.dialogue == Dialogue::Ordinary {
+-            let unread = !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
+-            let bound = match analysis.sentences.as_slice() {
+-                [_] if message(&analysis).and_then(|m| crate::answers::buying::asked(&m, unread))
+-                    == Some(crate::answers::buying::Offered::Unsaid) => Some(Dialogue::AskedToBuy),
+-                [r] if !unread => r.utt.content.as_ref().and_then(|c| {
+-                    use crate::answers::place::{sought, Ask, Sought};
+-                    let a = Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };
+-                    sought(&a, r.utt.act, c).map(|found| match found {
+-                        Sought::Place { id, kind, query } => Dialogue::Site { id: id.0, kind, query },
+-                        Sought::Unsettled => Dialogue::WhichPlace,
+-                    })
+-                }),
+-                _ => None,
+-            };
+-            if let Some(bound) = bound {
+-                analysis.missing.clear();
+-                reading.dialogue = bound;
+-            }
+-        }
+-        let meaning = message(&analysis);
+-        if reading.dialogue == Dialogue::Ordinary {
+-            if let Some(day) = meaning.as_ref().and_then(crate::answers::day::request) {
+-                reading.dialogue = Dialogue::DayAccount(day.resolve(now));
+-            }
+-        }
+-        if (!self.organic.memory && personal) || meaning.as_ref().is_some_and(|m| {
+-            crate::answers::recall::past_deal(m) && (!self.organic.memory ||
+-                !crate::answers::recall::asks(g.sim.world(), listener, u.speaker, m))
+-        }) {
+-            reading.dialogue = Dialogue::UnresolvedRecall;
+-        }
+-        if !native && source == Source::Direct && reading.dialogue == Dialogue::Ordinary && reading.completed.is_none() && !recall(&analysis) {
+-            reading.gap = graph::trouble(text, &analysis);
+-            if let Some(Trouble { kind: Gap::Unknown { span, .. }, .. }) = &reading.gap {
+-                if let Some(detail) = dialogue::suggest(text, *span) {
+-                    source = Source::PredictedWord;
+-                    reading.gap = None;
+-                    reading.dialogue = Dialogue::CheckWord(detail);
+-                    analysis = moves::fragment();
+-                }
+-            }
+-        }
+-        let level = attention(&analysis);
+-        reading.independent = !dependent && reading.gap.is_none() && level >= TRACK_REFERENCE &&
+-            matches!(analysis.sentences.as_slice(), [r] if matches!(r.utt.act, Act::AskWh(_) | Act::AskIf)
+-                && r.utt.content.is_some());
+-        reading.level = Some(level);
+-        let trace = proposed.map(|old| {
+-            let last = current.and_then(|c| c.exchange.as_ref()).map(|e| e.question);
+-            let graph = graph_name.as_deref().unwrap_or("-");
+-            let source = source.label();
+-            format!("{source}, {:?}, graph {graph}, anchor {preceding:?}, attention {level}, gap {:?}, prior question {last:?}, base {old}", reading.dialogue, reading.gap)
+-        });
+-        reading.graph = graph_name;
+-        reading.reader = Some(reader);
+-        Choice { analysis, reading, trace }
+-    }
+ }
+diff --git a/crates/town/src/speech/interpret/exchange.rs b/crates/town/src/speech/interpret/exchange.rs
+new file mode 100644
+index 0000000..5dfd173
+--- /dev/null
++++ b/crates/town/src/speech/interpret/exchange.rs
+@@ -0,0 +1,88 @@
++//! The goods binding of a turn: what a short line about goods may take from the open offers. Split out of the reader (card D08).
++
++use super::*;
++
++/// Bind only what the construction left open. A mention can support a question,
++/// but taking goods requires a unique, delivered price between these people.
++#[derive(Clone, Copy)]
++pub(super) struct ExchangeView<'a> {
++    pub(super) current: Option<&'a Conv>,
++    pub(super) cx: &'a LanguageContext,
++    pub(super) listener: PersonId,
++    pub(super) speaker: PersonId,
++    pub(super) g: &'a Ground<'a>,
++}
++
++impl ExchangeView<'_> {
++    fn offer(&self) -> Option<(Quote, Concept)> {
++        let c = self.current?;
++        let q = c.quote?;
++        let Anchor::Price { stack, qty, coins, .. } = c.anchor else { return None };
++        if q.me != self.listener || q.asker != self.speaker || q.thing.0 != stack
++            || u32::from(q.qty) != qty || q.coins != coins || !c.open.contains(&q) {
++            return None;
++        }
++        let kind = self.g.living?.things.get(q.thing)?.kind;
++        Some((q, reply::concept_of(kind)?))
++    }
++
++    pub(super) fn subject(&self) -> Option<Concept> {
++        if matches!(self.current?.anchor, Anchor::Place { .. } | Anchor::Work(..) | Anchor::Address(_) | Anchor::Family(_) | Anchor::AbsentKin(_)
++            | Anchor::Referral(_) | Anchor::Correction(_) | Anchor::News | Anchor::NoWares | Anchor::Offering) { return None; }
++        if let Some((_, item)) = self.offer() { return Some(item); }
++        if let Anchor::NoStock { item, .. } | Anchor::Buyer { item, .. } = self.current?.anchor { return Some(item); }
++        // A refusal is itself a mention. Its object, or that of the
++        // immediately preceding question, can still be in focus.
++        let first = self.cx.mentions.iter().find(|m| !matches!(m.kind, reference::Kind::Refusal | reference::Kind::Price))?;
++        (first.kind == reference::Kind::Thing && reply::kind_of(first.concept).is_some()).then_some(first.concept)
++    }
++
++    pub(super) fn focused(&self) -> Option<(Quote, Concept)> {
++        let pair = self.offer()?;
++        (self.current?.open.len() == 1).then_some(pair)
++    }
++
++    pub(super) fn named(&self, item: Concept, count: Option<u32>) -> (Analysis, Dialogue) {
++        let kind = reply::kind_of(item);
++        let stack = |q: &Quote| q.me == self.listener && q.asker == self.speaker && kind.is_some()
++            && self.g.living.and_then(|l| l.things.get(q.thing)).map(|t| t.kind) == kind;
++        let mut matching = self.current.into_iter().flat_map(|c| &c.open).copied().filter(stack);
++        let offer = matching.next();
++        if matching.next().is_some() { return (moves::fragment(), Dialogue::WhichItem); }
++        let action = Goods::Take { pair: false };
++        let a = moves::goods(action, item, count, offer.map(|q| q.thing.0));
++        (a, offer.map_or(Dialogue::Unquoted, Dialogue::Select))
++    }
++
++    pub(super) fn bind(&self, action: Goods, item: Option<Concept>, count: Option<u32>) -> Option<(Analysis, Dialogue)> {
++        let anchor = self.current.map_or(Anchor::None, |c| c.anchor);
++        let ordinary = |item| Some((moves::goods(action, item, count, None), Dialogue::Ordinary));
++        match action {
++            Goods::Take { pair } => {
++                let (q, item) = self.focused()?;
++                if q.qty < 2 || (pair && q.qty != 2) { return None; }
++                let a = moves::goods(action, item, Some(u32::from(q.qty)), Some(q.thing.0));
++                Some((a, Dialogue::Take(q)))
++            }
++            Goods::CheckQuantity => {
++                let (offer, offered) = self.offer()?;
++                if Some(offered) != item { return None; }
++                let requested = count?;
++                Some((moves::check_lot(offered, requested, offer.coins), Dialogue::QuoteSize { offer, requested }))
++            }
++            Goods::ReviseSum if matches!(anchor, Anchor::Loan { item: Concept::Coin, .. }) => ordinary(Concept::Coin),
++            Goods::ReviseSum if matches!(anchor, Anchor::Price { .. }) =>
++                Some((moves::counter(count?), Dialogue::Take(self.focused()?.0))),
++            Goods::ReviseSum => None,
++            Goods::ShortLoan => {
++                let Anchor::Loan { item, .. } = anchor else { return None };
++                (item != Concept::Coin).then(|| ordinary(item)).flatten()
++            }
++            Goods::BidAmount => {
++                let Anchor::Buyer { item, .. } = anchor else { return None };
++                ordinary(item)
++            }
++            _ => ordinary(item.or_else(|| self.subject())?),
++        }
++    }
++}
+diff --git a/crates/town/src/speech/interpret/further.rs b/crates/town/src/speech/interpret/further.rs
+new file mode 100644
+index 0000000..b33c1f6
+--- /dev/null
++++ b/crates/town/src/speech/interpret/further.rs
+@@ -0,0 +1,82 @@
++//! The remaining forms, each read alone: details, courtesies, kin, family questions, personal questions and the like. Split out of `interpret_one` by whole match arms (card D08); the arms keep their order.
++
++use super::*;
++
++impl OneTurn<'_> {
++    pub(super) fn further_form(&self, form: Form, analysis: Analysis, reading: &mut Reading) -> (Analysis, Dialogue) {
++        let OneTurn { preceding, listener, g, cx, exchange, .. } = *self;
++        let attention = |a: &Analysis| self.attention(a);
++        let bind = |a: &Analysis| self.anchored(a);
++        match form {
++            Form::Detail(d) => (moves::detail(d), Dialogue::Ordinary),
++            Form::Alias(alias) => {
++                reading.completed = Some(alias.surface().into());
++                (moves::alias(alias), Dialogue::Ordinary)
++            }
++            Form::Courtesy(act) => (moves::courtesy(act), Dialogue::Ordinary),
++            Form::Meal(place) => (moves::meal(place), Dialogue::Ordinary),
++            Form::SleepTonight => (moves::sleep_tonight(), Dialogue::Ordinary),
++            // Somebody the listener has not met is answered as "Do you know ...?" is.
++            Form::Closeness { name } => {
++                let met = crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(&name).filter(|&p| p != listener);
++                (moves::closeness(name), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Close(p))))
++            }
++            Form::Waiting { name: None } => (moves::waiting(None), Dialogue::Family(Family::Waiting(None))),
++            Form::Waiting { name: Some(name) } => {
++                let met = crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(&name).filter(|&p| p != listener);
++                (moves::waiting(Some(name)), met.map_or(Dialogue::Ordinary, |p| Dialogue::Family(Family::Waiting(Some(p)))))
++            }
++            Form::Withdraw => (moves::withdrawal(), Dialogue::Withdraw),
++            Form::DisputeMatter { event, listener: own, name } => {
++                let met = name.as_deref().map(|n| crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(n));
++                let dialogue = match met {
++                    Some(None) => Dialogue::Ordinary,
++                    Some(whom) => Dialogue::Family(Family::Matter { event, whom }),
++                    None => Dialogue::Family(Family::Matter { event, whom: own.then_some(listener) }),
++                };
++                (moves::dispute(event, own, name), dialogue)
++            }
++            Form::WhyLeft => (moves::why_left(), Dialogue::Family(Family::WhyLeft)),
++            Form::Way { mine, goods, possible: _ } => (moves::way(mine, goods), Dialogue::Family(Family::Way { mine, goods })),
++            Form::Wares => (moves::wares(), Dialogue::Ordinary),
++            Form::Knowledge(item) => (moves::knowledge(item), Dialogue::Ordinary),
++            Form::Condition { query, today } => (moves::condition(query, today), Dialogue::Condition(query)),
++            Form::Daypart(part) => (moves::daypart(part), Dialogue::Ordinary),
++            Form::Origin => (moves::origin(), Dialogue::Ordinary),
++            Form::TradeRole(trade) => (moves::who_has_trade(trade), Dialogue::Ordinary),
++            Form::Kin(Kin::Residence) if matches!(bind(&analysis), Anchor::AbsentKin(_)) => {
++                let Anchor::AbsentKin(subject) = preceding else { unreachable!() };
++                (moves::fragment(), Dialogue::AbsentKin(subject))
++            }
++            Form::Kin(q) => {
++                let subject = match q {
++                    Kin::Partner | Kin::Spouse => Some(Concept::Spouse),
++                    Kin::Children => Some(Concept::Child),
++                    Kin::FamilyNear | Kin::Housemates => Some(Concept::Family),
++                    Kin::Residence => match bind(&analysis) {
++                        Anchor::Family(subject) => Some(subject),
++                        _ => None,
++                    },
++                };
++                match subject {
++                    Some(group) => (moves::kin(q, group), Dialogue::Kin(q, group)),
++                    None => (moves::fragment(), Dialogue::WhichPeople),
++                }
++            }
++            Form::Personal(topic) => {
++                let item = if topic == Personal::Purpose && attention(&analysis) >= TRACK_REFERENCE {
++                    exchange.subject()
++                } else { None };
++                let candidate = if topic == Personal::Purpose && item.is_some() { analysis } else { moves::personal(topic) };
++                (candidate, Dialogue::Personal(topic, item))
++            }
++            Form::LocalSeller { ware, completion } => {
++                let seller = moves::local_seller(&ware, &completion, cx);
++                reading.completed = Some(completion);
++                (seller, Dialogue::Ordinary)
++            }
++            Form::Trade { barter } => (moves::invitation(), Dialogue::Invite { barter }),
++            _ => unreachable!("routed to its own family of forms"),
++        }
++    }
++}
+diff --git a/crates/town/src/speech/interpret/goods.rs b/crates/town/src/speech/interpret/goods.rs
+new file mode 100644
+index 0000000..f6da0c3
+--- /dev/null
++++ b/crates/town/src/speech/interpret/goods.rs
+@@ -0,0 +1,119 @@
++//! Forms about goods and the exchange: confirmations, nominals, taking, prices, payments, bids, topics of trade. Split out of `interpret_one` by whole match arms (card D08); the arms keep their order.
++
++use super::*;
++
++impl OneTurn<'_> {
++    pub(super) fn goods_form(&self, form: Form, analysis: Analysis, source: &mut Source, reading: &mut Reading) -> (Analysis, Dialogue) {
++        let OneTurn { current, preceding, trading, exchange, .. } = *self;
++        let attention = |a: &Analysis| self.attention(a);
++        match form {
++            Form::Confirmation(yes) => match preceding {
++                Anchor::Correction(d) if yes && attention(&analysis) >= TRACK_REFERENCE => {
++                    reading.completed = Some(d.question().into());
++                    (moves::detail(d), Dialogue::Ordinary)
++                }
++                Anchor::Correction(_) => (moves::fragment(), Dialogue::DropWord),
++                Anchor::Price { .. } if yes => match exchange.focused() {
++                    Some((q, item)) if attention(&analysis) >= TRACK_REFERENCE =>
++                        (moves::goods(Goods::Take { pair: false }, item, Some(q.qty.into()), Some(q.thing.0)), Dialogue::Take(q)),
++                    _ => (moves::fragment(), Dialogue::WhichItem),
++                },
++                _ => {
++                    *source = Source::Direct;
++                    (analysis, Dialogue::Ordinary)
++                }
++            },
++            // "Some flour." to "What are you offering?": the goods are the speaker's to sell.
++            Form::Nominal(item) if (preceding == Anchor::Offering && goods_word(item))
++                || (trading == Anchor::Offering && reply::kind_of(item).is_some()) => {
++                let candidate = moves::goods(Goods::OfferSale, item, None, None);
++                if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
++                else { (moves::fragment(), Dialogue::WhichItem) }
++            }
++            Form::Nominal(_) => {
++                *source = Source::Direct;
++                (analysis, Dialogue::Ordinary)
++            }
++            Form::TakeNamed { item, count } => exchange.named(item, count),
++            Form::TakeSelected => {
++                // A comparison must identify a particular object. It cannot
++                // fall through to the most recently priced one.
++                let id = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| match c.thing {
++                    Arg::Thing { referent: Some(id), .. } if c.pred == Concept::Take && !c.neg => Some(id),
++                    _ => None,
++                });
++                match current.and_then(|c| c.open.iter().find(|q| Some(q.thing.0) == id)) {
++                    Some(q) if !analysis.ambiguous_ref && attention(&analysis) >= TRACK_REFERENCE =>
++                        (analysis, Dialogue::Select(*q)),
++                    _ => (moves::fragment(), Dialogue::WhichItem),
++                }
++            }
++            Form::GiveCoins(_) if current.is_none_or(|c| c.open.is_empty()) => {
++                *source = Source::Direct;
++                (analysis, Dialogue::Ordinary)
++            }
++            Form::CheckPrice(proposed) => match exchange.focused() {
++                Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE =>
++                    (moves::check_lot(item, u32::from(offer.qty), proposed), Dialogue::CheckPrice { offer, proposed }),
++                _ => (moves::fragment(), Dialogue::WhichItem),
++            },
++            Form::HighPrice | Form::TakeSingle | Form::GiveCoins(_) | Form::Counter(_) | Form::TakeCount(_) => {
++                match exchange.focused() {
++                    Some((offer, item)) if attention(&analysis) >= TRACK_REFERENCE => match form {
++                        Form::HighPrice => (moves::high_price(item), Dialogue::Ordinary),
++                        Form::Counter(sum) | Form::GiveCoins(sum) => (moves::counter(sum), Dialogue::Take(offer)),
++                        Form::TakeCount(n) => (moves::goods(Goods::Take { pair: false }, item, Some(n),
++                            Some(offer.thing.0)), Dialogue::Take(offer)),
++                        _ => (moves::goods(Goods::Take { pair: false }, item, Some(u32::from(offer.qty)),
++                            Some(offer.thing.0)), Dialogue::Take(offer)),
++                    },
++                    _ => (moves::fragment(), Dialogue::WhichItem),
++                }
++            }
++            Form::Goods { action, item, count } => {
++                let bound = exchange.bind(action, item, count).filter(|(a, _)|
++                    (item.is_some() && action != Goods::CheckQuantity) || attention(a) >= TRACK_REFERENCE);
++                match bound {
++                    Some(pair) => pair,
++                    None if action == Goods::ReviseSum || action == Goods::ShortLoan => {
++                        *source = Source::Direct;
++                        (analysis, Dialogue::Ordinary)
++                    }
++                    None => (moves::fragment(), Dialogue::WhichItem),
++                }
++            }
++            Form::Payment(Payment::Repay) if !matches!(preceding, Anchor::Loan { item: Concept::Coin, .. }) =>
++                (analysis, Dialogue::Ordinary),
++            Form::Payment(action) => (moves::payment(action), Dialogue::Payment(action)),
++            Form::LotBid { qty, coins } => match trading {
++                Anchor::Buyer { item, .. } if matches!(item, Concept::Grain | Concept::Wheat | Concept::Flour) => {
++                    let candidate = moves::lot_bid(item, qty, coins);
++                    if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::Ordinary) }
++                    else { (moves::fragment(), Dialogue::WhichItem) }
++                }
++                _ => (moves::fragment(), Dialogue::WhichItem),
++            },
++            Form::BringLot => match trading {
++                Anchor::Buyer { item, qty: Some(n), interested } if n > 1 => {
++                    let candidate = moves::can_deliver(Some((item, n)), None);
++                    if attention(&candidate) >= TRACK_REFERENCE { (candidate, Dialogue::DeliveryOffer { item, interested }) }
++                    else { (moves::fragment(), Dialogue::WhichItem) }
++                }
++                _ => (moves::fragment(), Dialogue::WhichItem),
++            },
++            Form::CanPayLater(coins) => (moves::can_deliver(None, Some(coins)), Dialogue::Payment(Payment::Credit)),
++            Form::Decline { item, today } => (moves::decline(item, today), Dialogue::DeclineItem(item)),
++            Form::Topic(item) if matches!(preceding, Anchor::Buyer { .. } | Anchor::Offering) => {
++                let candidate = moves::goods(Goods::Bid, item, None, None);
++                if attention(&candidate) >= TRACK_REFERENCE {
++                    (candidate, Dialogue::Ordinary)
++                } else { (moves::fragment(), Dialogue::WhichItem) }
++            }
++            Form::Topic(_) => {
++                *source = Source::Direct;
++                (analysis, Dialogue::Ordinary)
++            }
++            _ => unreachable!("routed to its own family of forms"),
++        }
++    }
++}
+diff --git a/crates/town/src/speech/interpret/history.rs b/crates/town/src/speech/interpret/history.rs
+new file mode 100644
+index 0000000..5572fee
+--- /dev/null
++++ b/crates/town/src/speech/interpret/history.rs
+@@ -0,0 +1,76 @@
++//! Forms about what was said or told before: acquaintance, held claims, notices, the day's account, stories, repeats. Split out of `interpret_one` by whole match arms (card D08); the arms keep their order.
++
++use super::*;
++
++impl OneTurn<'_> {
++    pub(super) fn history_form(&self, form: Form, analysis: Analysis, source: &mut Source) -> (Analysis, Dialogue) {
++        let OneTurn { chat, current, preceding, story, listener, u, g, now, .. } = *self;
++        let recall = |a: &Analysis| self.recall(a);
++        match form {
++            Form::Acquaintance { name, when } => {
++                let dated = when != lingua::english::Time::Earlier;
++                let question = moves::acquaintance(name, when);
++                let action = if dated && (!chat.organic.memory || !recall(&question)) {
++                    Dialogue::UnresolvedRecall
++                } else { Dialogue::Ordinary };
++                (question, action)
++            }
++            // Such a question means nothing without a thing the listener has just told.
++            Form::Held(question) if story.is_some_and(|s| s.nearest(now))
++                || current.and_then(|c| c.claim.as_ref()).is_some_and(|c| c.shared(listener, u.speaker) && c.proposition.is_some()) => {
++                use dialogue::Held;
++                let known = match &question {
++                    Held::HowKnow => Some(Known::HowKnow),
++                    Held::WhoSays => Some(Known::WhoSays),
++                    Held::WhoElse => Some(Known::WhoElse),
++                    Held::SameSay { name } => crate::hear::met(&g.sim.world().people, &g.soc.minds, listener)(name)
++                        .filter(|&p| p != listener).map(Known::SameSay),
++                };
++                (moves::held(&question), known.map_or(Dialogue::Ordinary, |k| Dialogue::Family(Family::Known(k))))
++            }
++            Form::Held(_) => {
++                *source = Source::Direct;
++                (analysis, Dialogue::Ordinary)
++            }
++            Form::ReportAnswer => (moves::previous_words(), Dialogue::Ordinary),
++            Form::Repeat => (moves::repeat(), Dialogue::Ordinary),
++            Form::Notice(topic) => (moves::notice(topic), Dialogue::Notice(topic)),
++            Form::DayAccount { yesterday } => (moves::day_account(yesterday), Dialogue::Ordinary),
++            Form::Continue if preceding == Anchor::News => (moves::notice(Notice::More), Dialogue::Notice(Notice::More)),
++            Form::Continue | Form::Story(dialogue::Story::Next) if story.is_some_and(|s| s.alive(now)) => {
++                *source = Source::PrecedingTopic;
++                (moves::notice(Notice::More), Dialogue::DayMore(story.map_or(0, |s| s.day)))
++            }
++            Form::Story(question @ (dialogue::Story::First | dialogue::Story::Last)) if story.is_some_and(|s| s.alive(now)) =>
++                (moves::story(question), Dialogue::Story(question)),
++            Form::Story(dialogue::Story::Again) if story.is_some_and(|s| s.alive(now)) => {
++                *source = Source::PrecedingTopic;
++                (moves::story(dialogue::Story::Again), Dialogue::DayAccount(story.map(|s| s.day)))
++            }
++            Form::Story(dialogue::Story::Stop) if story.is_some_and(|s| s.alive(now)) =>
++                (moves::story(dialogue::Story::Stop), Dialogue::Story(dialogue::Story::Stop)),
++            // A reference to a story can use only a part this visitor heard.
++            Form::Story(dialogue::Story::About(thing)) => {
++                let topic = crate::memory::Topic::Thing(lingua::mcl::legend::name_of(thing.mcl()));
++                let found = story.filter(|s| s.alive(now)).map_or_else(Vec::new, |s| chat.memory.of(listener).into_iter()
++                    .filter(|m| s.told.contains(&m.fp) && crate::memory::topic_of(&m.msg) == Some(topic))
++                    .map(|m| m.fp).take(2).collect());
++                match found.as_slice() {
++                    [fp] => (moves::story(dialogue::Story::About(thing)), Dialogue::StoryOf(*fp)),
++                    [] => {
++                        *source = Source::Direct;
++                        (analysis, Dialogue::Ordinary)
++                    }
++                    _ => (moves::fragment(), Dialogue::Unclear),
++                }
++            }
++            Form::Story(question) if story.is_some_and(|s| s.nearest(now)) => (moves::story(question), Dialogue::Story(question)),
++            // With no story these are questions like any other.
++            Form::Continue | Form::Story(_) => {
++                *source = Source::Direct;
++                (analysis, Dialogue::Ordinary)
++            }
++            _ => unreachable!("routed to its own family of forms"),
++        }
++    }
++}
+diff --git a/crates/town/src/speech/interpret/one.rs b/crates/town/src/speech/interpret/one.rs
+new file mode 100644
+index 0000000..928840b
+--- /dev/null
++++ b/crates/town/src/speech/interpret/one.rs
+@@ -0,0 +1,213 @@
++//! Reading one line of a turn: the preceding exchange, the kind of line it is, and what the listener attends to. Split out of the reader (card D08).
++
++use super::*;
++
++/// What a line is read against: the conversation as it stood when the line was heard, the listener, and the ground.
++#[derive(Clone, Copy)]
++pub(super) struct OneTurn<'a> {
++    pub(super) chat: &'a Chat,
++    pub(super) listener: PersonId,
++    pub(super) u: &'a Utter,
++    pub(super) cx: &'a LanguageContext,
++    pub(super) g: &'a Ground<'a>,
++    pub(super) now: GameTime,
++    pub(super) addressed: bool,
++    pub(super) profile: Profile,
++    pub(super) current: Option<&'a Conv>,
++    pub(super) preceding: Anchor,
++    pub(super) trading: Anchor,
++    pub(super) story: Option<&'a story::Story>,
++    pub(super) native: bool,
++    pub(super) local_site: Option<Anchor>,
++    pub(super) exchange: ExchangeView<'a>,
++}
++
++impl OneTurn<'_> {
++    pub(super) fn attention(&self, a: &Analysis) -> u8 {
++        self.chat.player_listening(self.listener, self.u, a, self.addressed, readable(a, self.profile), self.g, self.now)
++    }
++
++    /// A past speech event calls for participants even when an older parser gave high confidence to a present request.
++    pub(super) fn recall(&self, a: &Analysis) -> bool {
++        message(a).as_ref().is_some_and(|m| crate::answers::recall::asks(self.g.sim.world(), self.listener, self.u.speaker, m))
++    }
++
++    /// The anchor a candidate may lean on: the preceding one while the reference is still tracked.
++    pub(super) fn anchored(&self, a: &Analysis) -> Anchor {
++        if self.attention(a) >= TRACK_REFERENCE { self.preceding } else { Anchor::None }
++    }
++}
++
++impl Chat {
++    pub(super) fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext,
++        question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime, local_site: Option<Anchor>,
++        projected: Option<Analysis>, projected_form: Option<&(String, Form)>, base: Option<Analysis>) -> Choice {
++        let current = self.conv_of(listener, u.speaker).map(|i| &self.convs[i]).filter(|c| !c.closed);
++        let preceding = current.map_or(Anchor::None, |c| c.anchor);
++        let story = current.and_then(|c| c.story.as_ref());
++        // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
++        let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
++        let native = projected.is_some();
++        // A question of the families of events is read only where the older reader finds no clear meaning.
++        let (base, reader) = if let Some(projected) = projected {
++            (projected, "turn")
++        } else {
++            let older = base.unwrap_or_else(|| Engine.analyze(text, cx));
++            let clear = older.readings.first().is_some_and(|r| r.confidence >= 50) && older.unknown.is_empty()
++                && older.class_only.is_empty() && older.missing.is_empty() && older.unsupported.is_none();
++            if let Some(family) = (!clear).then(|| lingua::english::speech::family_question(text)).flatten() {
++                (family, "family")
++            } else {
++                (older, "legacy")
++            }
++        };
++        let proposed = self.lab.is_some().then(|| message(&base).map_or_else(|| "-".into(), |m| m.spell()));
++        let exchange = ExchangeView { current, cx, listener, speaker: u.speaker, g };
++        let turn = OneTurn { chat: self, listener, u, cx, g, now, addressed, profile, current, preceding, trading, story, native, local_site, exchange };
++        let attention = |a: &Analysis| turn.attention(a);
++        let mut reading = Reading::default();
++        let mut source = Source::Direct;
++        let mut analysis = base;
++
++        // A past speech event calls for participants even when an older
++        // parser gave high confidence to a present request on the same noun.
++        let recall = |a: &Analysis| turn.recall(a);
++        let personal = !native && dialogue::personal_ask(text);
++        let paths = if native || projected_form.is_some() { Vec::new() } else { dialogue::candidates(text) };
++        let parsed = projected_form.is_some() || !paths.is_empty();
++        let candidate = dialogue::choose(paths);
++        let graph_name = proposed.as_ref().and_then(|_| {
++            projected_form.map(|(name, _)| name.clone()).or_else(|| candidate.as_ref().map(|c| c.name().to_owned()))
++        });
++        let form = projected_form.map(|(_, form)| form.clone()).or_else(|| candidate.map(|c| c.form));
++        let dependent = form.as_ref().is_some_and(Form::needs_context);
++        let can_fill_slot = !parsed || matches!(form, Some(Form::Nominal(_) | Form::Where));
++        if parsed && form.is_none() {
++            source = Source::Competing;
++            analysis = moves::fragment();
++            reading.dialogue = Dialogue::Unclear;
++        } else if let Some(Form::Memory { event, item }) = form {
++            let chosen = (event == Concept::Ask).then(|| read::implicit_recall(text, cx)).flatten().unwrap_or(analysis);
++            if message(&chosen).is_some_and(|m| moves::matches_past(&m, event, item)) && recall(&chosen) {
++                source = Source::PastEvent;
++                analysis = chosen;
++            } else {
++                source = Source::UnresolvedPastEvent;
++                analysis = moves::fragment();
++                reading.dialogue = Dialogue::UnresolvedRecall;
++            }
++        } else if let Some(candidate) = personal.then(|| read::implicit_recall(text, cx)).flatten().filter(&recall) {
++            source = Source::PastAskForAddressee;
++            analysis = candidate;
++        } else if let (Some(Form::Topic(item)), Some(c)) = (&form, current.filter(|c| c.follow_topic.is_some())) {
++            // Both the direct inventory reading and a continuation can be
++            // grammatical. A fresh memory check predicts a change of topic
++            // within that question, carrying even its day and participants.
++            if let Some(candidate) = substitute(c, *item).filter(|a| !matches!(c.follow_topic, Some((Concept::Ask, _))) || recall(a))
++                .filter(|a| attention(a) >= TRACK_REFERENCE) {
++                source = Source::PrecedingTopic;
++                analysis = candidate;
++            } else {
++                source = Source::AmbiguousFollowUp;
++                analysis = moves::fragment();
++                reading.dialogue = Dialogue::WhichQuestion;
++            }
++        } else if let Some(form) = form {
++            source = Source::Construction;
++            (analysis, reading.dialogue) = match form {
++                Form::Memory { .. } => unreachable!("checked against event reader above"),
++                form @ (Form::Confirmation(_) | Form::Nominal(_) | Form::TakeNamed { .. } | Form::TakeSelected | Form::GiveCoins(_) | Form::CheckPrice(_)
++            | Form::HighPrice | Form::TakeSingle | Form::Counter(_) | Form::TakeCount(_) | Form::Goods { .. } | Form::Payment(_)
++            | Form::LotBid { .. } | Form::BringLot | Form::CanPayLater(_) | Form::Decline { .. } | Form::Topic(_)) =>
++                turn.goods_form(form, analysis, &mut source, &mut reading),
++                form @ (Form::Residence(_) | Form::Work(_) | Form::NamedWork { .. } | Form::SiteOwner | Form::SiteHours(_) | Form::Route { .. } | Form::Where) =>
++                turn.place_form(form, analysis, &mut source),
++                form @ (Form::Acquaintance { .. } | Form::Held(_) | Form::Notice(_) | Form::DayAccount { .. } | Form::Continue | Form::Story(_)
++            | Form::ReportAnswer | Form::Repeat) =>
++                turn.history_form(form, analysis, &mut source),
++                form @ (Form::Roles { .. } | Form::Why | Form::Challenge { .. } | Form::WhyTrade(_) | Form::All | Form::Rephrase) =>
++                turn.topic_form(form, analysis, &mut source),
++                form @ (Form::Detail(_) | Form::Alias(_) | Form::Courtesy(_) | Form::Meal(_) | Form::SleepTonight | Form::Closeness { .. } | Form::Waiting { .. }
++            | Form::Withdraw | Form::DisputeMatter { .. } | Form::WhyLeft | Form::Way { .. } | Form::Wares | Form::Knowledge(_) | Form::Condition { .. }
++            | Form::Daypart(_) | Form::Origin | Form::TradeRole(_) | Form::Kin(_) | Form::Personal(_) | Form::LocalSeller { .. } | Form::Trade { .. }) =>
++                turn.further_form(form, analysis, &mut reading),
++            };
++        } else if personal && !recall(&analysis) {
++            // A named third person, unresolved topic or unsupported time is
++            // never a default licence to ask the current listener about stock.
++            source = Source::UnresolvedSpeechEvent;
++            analysis = moves::fragment();
++            reading.dialogue = Dialogue::UnresolvedRecall;
++        }
++        if !native && source == Source::Direct && can_fill_slot {
++            if let Some((line, joined)) = question.and_then(|q| graph::complete(&q.original, &q.trouble, text, cx)) {
++                source = Source::OpenSlot;
++                analysis = joined;
++                if let Some(Form::Route { query, destination: Some(destination) }) = dialogue::construction(&line) {
++                    analysis = moves::route(query, destination);
++                    reading.dialogue = Dialogue::Route { destination, query };
++                }
++                reading.completed = Some(line);
++            }
++        }
++        // What the line left open on purpose is settled here as open: nothing said before may fill it,
++        // and it is no gap to ask about.
++        if reading.dialogue == Dialogue::Ordinary {
++            let unread = !analysis.unknown.is_empty() || !analysis.class_only.is_empty();
++            let bound = match analysis.sentences.as_slice() {
++                [_] if message(&analysis).and_then(|m| crate::answers::buying::asked(&m, unread))
++                    == Some(crate::answers::buying::Offered::Unsaid) => Some(Dialogue::AskedToBuy),
++                [r] if !unread => r.utt.content.as_ref().and_then(|c| {
++                    use crate::answers::place::{sought, Ask, Sought};
++                    let a = Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };
++                    sought(&a, r.utt.act, c).map(|found| match found {
++                        Sought::Place { id, kind, query } => Dialogue::Site { id: id.0, kind, query },
++                        Sought::Unsettled => Dialogue::WhichPlace,
++                    })
++                }),
++                _ => None,
++            };
++            if let Some(bound) = bound {
++                analysis.missing.clear();
++                reading.dialogue = bound;
++            }
++        }
++        let meaning = message(&analysis);
++        if reading.dialogue == Dialogue::Ordinary {
++            if let Some(day) = meaning.as_ref().and_then(crate::answers::day::request) {
++                reading.dialogue = Dialogue::DayAccount(day.resolve(now));
++            }
++        }
++        if (!self.organic.memory && personal) || meaning.as_ref().is_some_and(|m| {
++            crate::answers::recall::past_deal(m) && (!self.organic.memory ||
++                !crate::answers::recall::asks(g.sim.world(), listener, u.speaker, m))
++        }) {
++            reading.dialogue = Dialogue::UnresolvedRecall;
++        }
++        if !native && source == Source::Direct && reading.dialogue == Dialogue::Ordinary && reading.completed.is_none() && !recall(&analysis) {
++            reading.gap = graph::trouble(text, &analysis);
++            if let Some(Trouble { kind: Gap::Unknown { span, .. }, .. }) = &reading.gap {
++                if let Some(detail) = dialogue::suggest(text, *span) {
++                    source = Source::PredictedWord;
++                    reading.gap = None;
++                    reading.dialogue = Dialogue::CheckWord(detail);
++                    analysis = moves::fragment();
++                }
++            }
++        }
++        let level = attention(&analysis);
++        reading.independent = !dependent && reading.gap.is_none() && level >= TRACK_REFERENCE &&
++            matches!(analysis.sentences.as_slice(), [r] if matches!(r.utt.act, Act::AskWh(_) | Act::AskIf)
++                && r.utt.content.is_some());
++        reading.level = Some(level);
++        let trace = proposed.map(|old| {
++            let last = current.and_then(|c| c.exchange.as_ref()).map(|e| e.question);
++            let graph = graph_name.as_deref().unwrap_or("-");
++            let source = source.label();
++            format!("{source}, {:?}, graph {graph}, anchor {preceding:?}, attention {level}, gap {:?}, prior question {last:?}, base {old}", reading.dialogue, reading.gap)
++        });
++        reading.graph = graph_name;
++        reading.reader = Some(reader);
++        Choice { analysis, reading, trace }
++    }
++}
+diff --git a/crates/town/src/speech/interpret/place.rs b/crates/town/src/speech/interpret/place.rs
+new file mode 100644
+index 0000000..1774f1b
+--- /dev/null
++++ b/crates/town/src/speech/interpret/place.rs
+@@ -0,0 +1,120 @@
++//! Forms about places: residence, work and its sites, routes and "where". Split out of `interpret_one` by whole match arms (card D08); the arms keep their order.
++
++use super::*;
++
++impl OneTurn<'_> {
++    pub(super) fn place_form(&self, form: Form, analysis: Analysis, source: &mut Source) -> (Analysis, Dialogue) {
++        let OneTurn { current, listener, u, g, now, addressed, native, local_site, .. } = *self;
++        let attention = |a: &Analysis| self.attention(a);
++        let bind = |a: &Analysis| self.anchored(a);
++        match form {
++            Form::Residence(reference) => {
++                use dialogue::Residence;
++                let resident = g.sim.world().people.get(listener.index());
++                let place = match reference {
++                    Residence::Where => None,
++                    Residence::Here => g.stands.iter().find(|s| s.who == u.speaker).and_then(|s| s.place),
++                    Residence::There => match bind(&analysis) {
++                        Anchor::Address(Concept::Work) => resident.map(|p| p.work),
++                        Anchor::Address(Concept::Home) => resident.map(|p| p.home),
++                        last => last.site().and_then(|site| {
++                            let a = crate::answers::place::Ask { me: listener, asker: u.speaker, now, reg: Register::Plain, g };
++                            crate::answers::place::route(&a, site, false).map(|p| p.id)
++                        }),
++                    },
++                }.map(|id| id.0);
++                if reference != Residence::Where && place.is_none() {
++                    (moves::fragment(), Dialogue::WhichPlace)
++                } else { (moves::residence(place), Dialogue::Residence(place)) }
++            }
++            Form::Work(dialogue::Work::Open(None)) => {
++                let anchor = bind(&analysis);
++                let query = dialogue::Work::Open(anchor.site());
++                (moves::work(query), Dialogue::Work(query, anchor.site_id()))
++            }
++            Form::NamedWork { label, query } => {
++                let a = crate::answers::place::Ask { me: listener, asker: u.speaker, g, now, reg: Register::Plain };
++                let mut sites = crate::answers::place::known_places(&a).into_iter().filter(|id|
++                    g.sim.world().places.get(id.index()).is_some_and(|p| p.name.eq_ignore_ascii_case(&label)));
++                let site = sites.next().filter(|_| sites.next().is_none()).map(|id| id.0);
++                (moves::work_about(query, Some(label)), Dialogue::Work(query, site))
++            }
++            Form::Work(dialogue::Work::Hours { place: None, when }) => {
++                let query = dialogue::Work::Hours { place: Some(Concept::Work), when };
++                (moves::work(query), Dialogue::Work(query, None))
++            }
++            Form::Work(query) => (moves::work(query), Dialogue::Work(query, None)),
++            Form::SiteOwner => {
++                let anchor = local_site.unwrap_or_else(|| bind(&analysis));
++                if let Some(place) = anchor.site() {
++                    let query = dialogue::Work::Owner(place);
++                    (moves::work(query), Dialogue::Work(query, anchor.site_id()))
++                } else {
++                    *source = Source::Direct;
++                    (analysis, Dialogue::Ordinary)
++                }
++            }
++            Form::SiteHours(when) => {
++                let anchor = local_site.unwrap_or_else(|| bind(&analysis));
++                match anchor.site() {
++                    Some(place) => {
++                        let query = dialogue::Work::Hours { place: Some(place), when };
++                        let bound = if native && local_site.is_some() { analysis } else { moves::work(query) };
++                        (bound, Dialogue::Work(query, anchor.site_id()))
++                    }
++                    None => (moves::fragment(), Dialogue::WhichPlace),
++                }
++            }
++            Form::Route { query, destination } => {
++                let projected_local = native && local_site.is_some() && destination.is_none() && query != Route::Continue;
++                let anchor = local_site.unwrap_or_else(|| bind(&analysis));
++                let last = match anchor {
++                    Anchor::Place { destination, query, .. } => Some((destination, Some(query))),
++                    Anchor::Work(work, _) => work.site().map(|place| (place, None)),
++                    _ => None,
++                };
++                let kind = if query == Route::Continue { last.and_then(|(_, q)| q) } else { Some(query) };
++                // "How far is it?" is about the very place last spoken of, not the nearest of its kind.
++                let exact = match anchor {
++                    Anchor::Place { id, .. } if destination.is_none() => id,
++                    _ => None,
++                };
++                match (kind, destination.or_else(|| last.map(|(place, _)| place))) {
++                    (Some(query), Some(destination)) =>
++                        (if projected_local { analysis } else { moves::route(query, destination) }, match exact {
++                            Some(id) => Dialogue::Site { id, kind: destination, query },
++                            None => Dialogue::Route { destination, query },
++                        }),
++                    (None, Some(destination)) if matches!(anchor, Anchor::Work(..)) => {
++                        let Anchor::Work(work, _) = anchor else { unreachable!() };
++                        let query = work.about(destination).expect("a workplace question with a site");
++                        (moves::work(query), Dialogue::Work(query, None))
++                    }
++                    (None, _) => {
++                        *source = Source::Direct;
++                        (analysis, Dialogue::Ordinary)
++                    }
++                    _ => (moves::fragment(), Dialogue::WhichPlace),
++                }
++            }
++            Form::Where => {
++                let topic = current.and_then(|c| c.location_topic(listener, u.speaker));
++                let work = moves::work_location();
++                let world = g.sim.world();
++                match topic {
++                    Some(LocationTopic::OwnWork(place)) if addressed && attention(&work) >= TRACK_REFERENCE &&
++                        world.people.get(listener.index()).is_some_and(|p| p.work == place) &&
++                        !matches!(world.place(place).kind, world::PlaceKind::Home | world::PlaceKind::Farm) => {
++                        *source = Source::PrecedingTopic;
++                        (work, Dialogue::Ordinary)
++                    }
++                    _ => {
++                        *source = Source::Direct;
++                        (analysis, Dialogue::Ordinary)
++                    }
++                }
++            }
++            _ => unreachable!("routed to its own family of forms"),
++        }
++    }
++}
+diff --git a/crates/town/src/speech/interpret/select.rs b/crates/town/src/speech/interpret/select.rs
+new file mode 100644
+index 0000000..c1fd7d5
+--- /dev/null
++++ b/crates/town/src/speech/interpret/select.rs
+@@ -0,0 +1,161 @@
++//! Choosing among the readings of a whole turn: questions are bound one by one and the clear lead wins. Split out of the reader (card D08).
++
++use super::*;
++
++impl Chat {
++    pub(super) fn select_turn(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContext, graph: &lingua::plan::TurnReadings, base: Analysis,
++        question: Option<&Clarification>, addressed: bool, profile: Profile, g: &Ground, now: GameTime) -> Choice {
++        if question.is_none() {
++            if let Some(choice) = purchase_inquiry(graph, text, profile) { return choice; }
++        }
++        if let Some(analysis) = lingua::english::speech::truth_question(graph, text) {
++            let dialogue = if readable(&analysis, profile) && analysis.readings.iter().any(|r| r.utt.act == Act::AskIf) {
++                Dialogue::Truth
++            } else {
++                Dialogue::Unclear
++            };
++            return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
++                before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
++        }
++        let mut base = Some(base);
++        let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
++            self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
++        };
++        if let Some(projected) = lingua::english::speech::direct_question(
++            &*self.language, text, &lingua::mcl::Context::default(),
++        ) {
++            return single(text, question, None, Some(projected.analysis), projected.form.as_ref());
++        }
++        let turns = lingua::english::composition::parses(text);
++        let Some(best) = turns.first() else {
++            return single(text, question, None, None, None);
++        };
++        let unclear = || Choice {
++            analysis: moves::fragment(),
++            reading: Reading { dialogue: Dialogue::Unclear, reader: Some("composition"), ..Reading::default() },
++            trace: self.lab.is_some().then(|| format!("unresolved {}", best.name())),
++        };
++        let preferred = || turns.iter().take_while(|turn| turn.rank() == best.rank());
++        if preferred().any(lingua::english::composition::Turn::is_incomplete) { return unclear(); }
++        let eligible = preferred()
++            .filter_map(|turn| self.bind_questions(turn, listener, profile, g, |q, site| {
++                let local_question = match (q.form.as_ref(), site.and_then(Anchor::site)) {
++                    (Some((_, Form::SiteHours(when))), Some(place)) =>
++                        Some(moves::work(dialogue::Work::Hours { place: Some(place), when: *when })),
++                    (Some((_, Form::Route { query, destination: None })), Some(place))
++                        if *query != Route::Continue => Some(moves::route(*query, place)),
++                    _ => None,
++                };
++                let completion = q.completion(text)?;
++                let surface = if local_question.is_some() { text.get(q.span.0..q.span.1)? } else { q.surface(text)? };
++                let mut choice = single(surface, None, site, local_question.or_else(|| q.analysis()), q.form.as_ref());
++                choice.reading.completed = Some(completion.to_owned());
++                Some(choice)
++            })).collect();
++        select_questions(eligible).unwrap_or_else(unclear)
++    }
++
++    fn bind_questions(
++        &self,
++        turn: &lingua::english::composition::Turn,
++        listener: PersonId,
++        profile: Profile,
++        g: &Ground,
++        mut bind: impl FnMut(&lingua::english::composition::Question, Option<Anchor>) -> Option<Choice>,
++    ) -> Option<Choice> {
++        if let Some(name) = &turn.listener {
++            if !g.name(listener).is_some_and(|s| s.eq_ignore_ascii_case(name)
++                || s.split_whitespace().next().is_some_and(|n| n.eq_ignore_ascii_case(name))) {
++                return None;
++            }
++        }
++        let mut choices = Vec::new();
++        let mut site = None;
++        for q in &turn.questions {
++            let part = bind(q, site)?;
++            let a = &part.analysis;
++            // An informational wrapper cannot promote an embedded offer,
++            // declaration or acceptance to an independent instruction.
++            if !readable(a, profile) || !a.unknown.is_empty() || !a.class_only.is_empty()
++                || !a.missing.is_empty() || a.ambiguous_ref || a.unsupported.is_some() || a.seq.tie().is_some()
++                || part.reading.gap.is_some() || part.reading.dialogue == Dialogue::Unclear
++                || !matches!(a.sentences.as_slice(), [r] if r.confidence >= 50 &&
++                    matches!(r.utt.act, Act::AskWh(_) | Act::AskIf | Act::Request)) {
++                return None;
++            }
++            site = match part.reading.dialogue {
++                Dialogue::Route { destination, query } => Some(Anchor::Place { destination, query, id: None }),
++                Dialogue::Site { id, kind, query } => Some(Anchor::Place { destination: kind, query, id: Some(id) }),
++                Dialogue::Work(work, id) if work.site().is_some() => Some(Anchor::Work(work, id)),
++                _ => None,
++            };
++            choices.push(part);
++        }
++        let mut last = choices.pop()?;
++        last.reading.before.attention = last.reading.level.unwrap_or(0);
++        for first in &choices {
++            last.reading.independent &= first.reading.independent;
++            last.reading.before.attention = last.reading.before.attention.min(first.reading.level.unwrap_or(0));
++        }
++        choices.retain(|first| !same_answer_issue(first, &last));
++        choices.dedup_by(|a, b| same_answer_issue(a, b));
++        let mut earlier = choices.into_iter();
++        let first = earlier.next();
++        if let Some(trace) = &mut last.trace {
++            last.reading.before.composition = Some(turn.name().to_owned());
++            last.reading.before.spans = turn.questions.iter().map(|question| question.span).collect();
++            let first = first.as_ref().and_then(|c| message(&c.analysis))
++                .map_or_else(String::new, |m| format!(", earlier {}", m.spell()));
++            *trace = format!("{}{first}, final {trace}", turn.name());
++        }
++        last.reading.before.greet = turn.greeting;
++        last.reading.reader = Some("composition");
++        last.reading.before.denies = turn.denies;
++        last.reading.before.information_only = turn.questions.len() > 1 || turn.is_embedded();
++        if let Some(first) = first {
++            last.reading.before.question = Some(Box::new((first.analysis, first.reading.dialogue)));
++        }
++        last.reading.before.extra_questions = earlier.map(|c| (c.analysis, c.reading.dialogue)).collect();
++        Some(last)
++    }
++}
++
++pub(super) fn same_answer_issue(a: &Choice, b: &Choice) -> bool {
++    let meaning = |choice: &Choice| {
++        let reading = choice.analysis.readings.first()?;
++        let (meaning, lost) = lingua::english::speech::heard(reading);
++        (lost.0.is_empty() && matches!(meaning.act, lingua::mcl::Act::AskIf | lingua::mcl::Act::AskWh))
++            .then(|| meaning.canonical())
++    };
++    a.reading.dialogue == b.reading.dialogue && meaning(a).is_some_and(|first| Some(first) == meaning(b))
++}
++
++fn question_meaning(analysis: &Analysis) -> Option<(lingua::mcl::Message, Option<lingua::english::Utterance>)> {
++    let reading = analysis.readings.first()?;
++    let (meaning, lost) = lingua::english::speech::heard(reading);
++    Some((meaning.canonical(), (!lost.0.is_empty()).then(|| reading.utt.clone())))
++}
++
++pub(super) fn same_questions(a: &Choice, b: &Choice) -> bool {
++    let meaning = |choice: &Choice| {
++        let earlier = choice.reading.before.question.as_deref().map(|(analysis, dialogue)| {
++            (question_meaning(analysis), *dialogue)
++        });
++        (question_meaning(&choice.analysis), choice.reading.dialogue, earlier,
++            choice.reading.before.extra_questions.iter().map(|(analysis, dialogue)| (question_meaning(analysis), *dialogue)).collect::<Vec<_>>(),
++            choice.reading.before.greet, choice.reading.before.information_only)
++    };
++    meaning(a) == meaning(b)
++}
++
++pub(super) fn select_questions(mut choices: Vec<Choice>) -> Option<Choice> {
++    // Comparable alternatives require a clear lead after the grammar has ranked them.
++    const ATTENTION_MARGIN: u8 = 8;
++    let level = |choice: &Choice| choice.reading.before.attention;
++    choices.sort_by_key(|choice| std::cmp::Reverse(level(choice)));
++    let mut choices = choices.into_iter();
++    let first = choices.next()?;
++    let tied = choices.take_while(|choice| level(&first) - level(choice) < ATTENTION_MARGIN)
++        .any(|choice| !same_questions(&first, &choice));
++    (!tied).then_some(first)
++}
+diff --git a/crates/town/src/speech/interpret/topic.rs b/crates/town/src/speech/interpret/topic.rs
+new file mode 100644
+index 0000000..1997fed
+--- /dev/null
++++ b/crates/town/src/speech/interpret/topic.rs
+@@ -0,0 +1,79 @@
++//! Forms that go back to the topic of the last reply: roles, why, challenges, "all" and rephrasing. Split out of `interpret_one` by whole match arms (card D08); the arms keep their order.
++
++use super::*;
++
++impl OneTurn<'_> {
++    pub(super) fn topic_form(&self, form: Form, analysis: Analysis, source: &mut Source) -> (Analysis, Dialogue) {
++        let OneTurn { chat, current, preceding, story, listener, u, now, .. } = *self;
++        let attention = |a: &Analysis| self.attention(a);
++        let bind = |a: &Analysis| self.anchored(a);
++        match form {
++            Form::Roles { agent_is_listener } => {
++                let question = current.and_then(|c| c.asked.as_ref())
++                    .and_then(|m| moves::roles_repaired(m, agent_is_listener))
++                    .filter(|a| attention(a) >= TRACK_REFERENCE);
++                match question {
++                    Some(question) => {
++                        *source = Source::PrecedingTopic;
++                        (question, Dialogue::Ordinary)
++                    }
++                    None => (moves::fragment(), Dialogue::WhichQuestion),
++                }
++            }
++            Form::Why if preceding == Anchor::None && story.is_some_and(|s| s.nearest(now)) =>
++                (moves::story(dialogue::Story::Why), Dialogue::Story(dialogue::Story::Why)),
++            Form::Why if matches!(preceding, Anchor::Loan { .. }) => {
++                if let Anchor::Loan { item, ground } = bind(&analysis) {
++                    (moves::why_loan(item), Dialogue::RefusalReason(ground))
++                } else { (moves::fragment(), Dialogue::Unclear) }
++            }
++            Form::Why if matches!(preceding, Anchor::Referral(_)) => {
++                if let Anchor::Referral(trade) = bind(&analysis) {
++                    (moves::referral(trade), Dialogue::Referral { trade, matched: true })
++                } else {
++                    (moves::fragment(), Dialogue::Unclear)
++                }
++            }
++            Form::Why => match bind(&analysis) {
++                Anchor::NoStock { item, lied: false } => (moves::why_stock(Some(item)), Dialogue::StockReason(item)),
++                Anchor::NoWares => (moves::why_stock(None), Dialogue::WaresReason),
++                // With `basis` the reason of the last refusal is remembered (answers/recall.rs), and "Why what?" is
++                // said when there was none.
++                _ if chat.organic.basis && chat.organic.memory => {
++                    *source = Source::Direct;
++                    (analysis, Dialogue::Ordinary)
++                }
++                _ => (moves::fragment(), Dialogue::WhichReason),
++            },
++            Form::Challenge { why, past, aspect } => {
++                let candidate = moves::challenge(why, past, aspect);
++                let claim = current.and_then(|c| c.claim.as_ref())
++                    .filter(|claim| claim.shared(listener, u.speaker) && attention(&candidate) >= TRACK_REFERENCE);
++                let question = match claim.and_then(|c| c.proposition.as_deref()) {
++                    Some(topic) => moves::challenge_about(why, past, aspect, Some(topic)),
++                    None => candidate,
++                };
++                let topic = claim.and_then(|c| c.proposition.as_ref()).map(|m| m.fingerprint());
++                (question, Dialogue::Challenge { why, lied: claim.map(|c| c.lied), topic })
++            }
++            Form::WhyTrade(trade) => {
++                let candidate = moves::referral(trade);
++                let matched = bind(&candidate) == Anchor::Referral(trade);
++                (candidate, Dialogue::Referral { trade, matched })
++            }
++            Form::All => {
++                // This fragment has no set of its own. Bind it only while
++                // attending to the previous objection or request for words.
++                let fragment = moves::fragment();
++                let claims = match bind(&fragment) {
++                    Anchor::Dispute => Some(true),
++                    Anchor::Words => Some(false),
++                    _ => None,
++                };
++                (fragment, Dialogue::All { claims })
++            }
++            Form::Rephrase => (moves::fragment(), Dialogue::Rephrase),
++            _ => unreachable!("routed to its own family of forms"),
++        }
++    }
++}

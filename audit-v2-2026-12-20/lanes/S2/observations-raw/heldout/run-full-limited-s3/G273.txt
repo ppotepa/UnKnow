@@ -1,0 +1,52 @@
+> /seed 3
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Does Mara pay five coins for the eggs?
+  (info) Does: DO V NAME
+  (info) Mara: NAME
+  (info) pay: V
+  (info) five: NUM
+  (info) coins: N
+  (info) for: PREP
+  (info) the: DET
+  (info) eggs: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Does Mara pay five coins for the eggs?
+Rivin: The what?
+> /why
+  read: AskIf, confidence 74
+  heard_text: Does Mara pay five coins for the eggs?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En name:0 | n2 En unknown | n3 Nu 5c | names Mara
+  choice: direct, Ordinary, graph -, anchor None, attention 18, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En name:0 | n2 En unknown | n3 Nu 5c | names Mara
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: eggs
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: The what?
+  input_fingerprint: 906f94af2528338c
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 18
+  focus: Man(Mara)
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: The what?

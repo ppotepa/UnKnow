@@ -1,0 +1,305 @@
+> /cast smith
+> What do you do?
+Alta: I am a smith.
+> /why
+  read: AskWh(What), confidence 90
+  heard_text: What do you do?
+  reader: turn
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 53, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+  worded_text: I am a smith.
+  input_fingerprint: e0df0dec2cd961f6
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Smith
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 53
+  focus: Smith
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I am a smith.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse What do you do?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) do: DO V
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+> Who works here?
+Alta: I work at Jorl Forge.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Who works here?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+  choice: direct, Ordinary, graph -, anchor None, attention 47, gap None, prior question Some(4971030324744519192), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+  families: common=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Forge
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Forge
+  worded_text: I work at Jorl Forge.
+  input_fingerprint: ad5101e7f50b118c
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Forge
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: Place(Jorl Forge)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: I work at Jorl Forge.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En L5
+  limit: none
+> /parse Who works here?
+  (info) Who: WH NAME
+  (info) works: V
+  (info) here: THERE ADV
+  (info) ?: END
+  (info) construction: subject-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En unknown
+> Anyone else working?
+Alta: I don't see anyone else working here.
+> /why
+  read: AskWh(Who), confidence 80
+  heard_text: Anyone else working?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Place given
+  choice: construction, Work(Others, None), graph more-workers, anchor Address(Work), attention 46, gap None, prior question Some(17516018315071982941), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+  choice_schema: 1
+  turn_graph: more-workers
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: I don't see anyone else working here.
+  input_fingerprint: 5762de0435cde9d3
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: Place
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: more-workers
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Place given
+  stage.intention: none
+  stage.dialogue: Work(Others, None)
+  stage.source: basis=world by=arm
+  stage.plan: Assert None
+  stage.text: I don't see anyone else working here.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_taken
+  limit: none
+> /parse Anyone else working?
+  (info) Anyone: PRON NAME
+  (info) else: ADV
+  (info) working: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: more-workers Work(Others) other=0..2 state=2..3
+> Do you work at the forge?
+Alta: Yes, I work at Jorl Forge.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you work at the forge?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  choice: construction, Work(At(Forge), None), graph work-at, anchor None, attention 40, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  choice_schema: 1
+  turn_graph: work-at
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Forge
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En speaker | n2 En name:0 | names Jorl Forge
+  worded_text: Yes, I work at Jorl Forge.
+  input_fingerprint: bd6620a87c38fb38
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Forge
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: work-at
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  stage.intention: none
+  stage.dialogue: Work(At(Forge), None)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: Yes, I work at Jorl Forge.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  limit: none
+> /parse Do you work at the forge?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) work: N N V
+  (info) at: PREP
+  (info) the: DET
+  (info) forge: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En addressee | n2 En D Forge given
+  (info) turn: work-at Work(At(Forge)) worker=1..2 workplace=4..6 place=5..6
+> Where is the forge?
+Alta: Jorl Forge is right here.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: Where is the forge?
+  reader: turn
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  choice: construction, Route { destination: Forge, query: Location }, graph locate-place, anchor Work(At(Forge), None), attention 40, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  choice_schema: 1
+  turn_graph: locate-place
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+  worded_text: Jorl Forge is right here.
+  input_fingerprint: baf91029f62a7274
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Forge
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: locate-place
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Forge, query: Location }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Jorl Forge is right here.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  limit: none
+> /parse Where is the forge?
+  (info) Where: WH NAME
+  (info) is: COP
+  (info) the: DET
+  (info) forge: N
+  (info) ?: END
+  (info) construction: wh-copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En asked
+  (info) turn: locate-place Route { query: Location, destination: Some(Forge) } destination=2..4 place=3..4
+> How far is it?
+Alta: There's no walk. You're already here.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: How far is it?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Forge given | n3 En asked
+  choice: construction, Site { id: 5, kind: Forge, query: Distance }, graph distance-to, anchor Place { destination: Forge, query: Location, id: Some(5) }, attention 38, gap None, prior question Some(6048221200198679536), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D Forge given | n3 En asked
+  choice_schema: 1
+  turn_graph: distance-to
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D Forge given | n3 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+  worded_text: There's no walk. You're already here.
+  input_fingerprint: ccaf8a5fcdf0902d
+  deeds: none
+  open_question: none
+  delivered_parts: 72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Forge given | n2 En L5 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 38
+  focus: Forge
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: distance-to
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Forge given | n3 En asked
+  stage.intention: none
+  stage.dialogue: Site { id: 5, kind: Forge, query: Distance }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: There's no walk. You're already here.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En D Forge given | n3 En asked
+  limit: none
+> /parse How far is it?
+  (info) How: WH NAME
+  (info) far: ADJ
+  (info) is: COP
+  (info) it: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: distance-to Route { query: Distance, destination: None } target=3..4 pronoun=3..4

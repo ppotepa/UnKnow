@@ -1,0 +1,22 @@
+{
+ "ablation": "A7-ladder-off",
+ "source": "town answers/place.rs:463, 494, 505 (ladder argument; caller not traced)",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 7,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 15
+ },
+ "reader_changed_cases": [],
+ "reply_changed_cases": [
+  "B10",
+  "X12",
+  "T02a",
+  "T02b",
+  "MP01a",
+  "MP01b",
+  "MP15"
+ ]
+}

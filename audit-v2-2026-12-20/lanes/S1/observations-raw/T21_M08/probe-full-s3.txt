@@ -1,0 +1,46 @@
+pong
+time day=61 clock=12:00 frame=0
+player x=22 y=24 place=Mormere inside=0 facing=s action=idle carrying=no health=well coins=40 purse=40
+focus part=world
+hover none
+terrain rev=0
+person id=0 desc="a broad middle-aged chestnut-haired stranger in purple" x=36 y=4 dist=34 activity=work action=dig expression=content
+person id=1 desc="a broad old balding stranger in purple" x=19 y=25 dist=4 activity=meal action=idle expression=content
+person id=2 desc="a young brown-haired stranger in orange" x=23 y=22 dist=3 activity=work action=hammer expression=content
+person id=4 desc="a broad old grey-haired stranger in blue" x=30 y=39 dist=23 activity=work action=dig expression=content
+person id=5 desc="a slight balding stranger in orange" x=32 y=39 dist=25 activity=work action=dig expression=content
+person id=6 desc="an old balding stranger in red" x=21 y=26 dist=3 activity=work action=hammer expression=content
+person id=7 desc="an old stranger in green" x=17 y=31 dist=12 activity=work action=dig expression=content
+person id=9 desc="a stranger in purple" x=29 y=31 dist=14 activity=work action=dig expression=content
+person id=10 desc="a slight middle-aged balding stranger in orange" x=26 y=20 dist=8 activity=work action=walk expression=content
+person id=11 desc="a broad young fair-haired stranger in pink" x=20 y=18 dist=8 activity=work action=hammer expression=content
+person id=12 desc="an old stranger in purple" x=22 y=26 dist=2 activity=work action=idle expression=content
+person id=13 desc="a broad young black-haired stranger in purple" x=24 y=22 dist=4 activity=meal action=walk expression=content
+person id=14 desc="a broad stranger in red" x=19 y=22 dist=5 activity=work action=idle expression=content
+person id=15 desc="a stranger in orange" x=23 y=20 dist=5 activity=work action=tend expression=content
+speech id=9 at=06:24 from="a stranger in purple" to=other volume=say text="I am a farmer."
+speech id=23 at=07:03 from="an old stranger in green" to=unknown volume=say text="... do ... ..."
+speech id=38 at=11:55 from="a broad old balding stranger in purple" to=me volume=say text="Where do you live?"
+speech id=39 at=11:56 from="a broad old balding stranger in purple" to=me volume=say text=Well?
+speech id=40 at=11:57 from="a broad old balding stranger in purple" to=me volume=say text="Never mind."
+speech id=41 at=12:00 from="a broad young black-haired stranger in purple" to=me volume=say text="Where do you live?"
+card title="A young brown-haired stranger in orange" offers="T Chat|E Trade" text="You have not learnt their name."
+audible music=on effects=on volume=100
+input text="" cursor=0
+item kind="loaf of bread" qty=1
+item kind=hide qty=2
+coins coins=40 purse=40
+person id=0 desc="a broad middle-aged chestnut-haired stranger in purple" x=36 y=4 dist=34 activity=work action=dig expression=content
+person id=1 desc="a broad old balding stranger in purple" x=19 y=25 dist=4 activity=meal action=idle expression=content
+person id=2 desc="a young brown-haired stranger in orange" x=23 y=22 dist=3 activity=work action=hammer expression=content
+person id=4 desc="a broad old grey-haired stranger in blue" x=30 y=39 dist=23 activity=work action=dig expression=content
+person id=5 desc="a slight balding stranger in orange" x=32 y=39 dist=25 activity=work action=dig expression=content
+person id=6 desc="an old balding stranger in red" x=21 y=26 dist=3 activity=work action=hammer expression=content
+person id=7 desc="an old stranger in green" x=17 y=31 dist=12 activity=work action=dig expression=content
+person id=9 desc="a stranger in purple" x=29 y=31 dist=14 activity=work action=dig expression=content
+person id=10 desc="a slight middle-aged balding stranger in orange" x=26 y=20 dist=8 activity=work action=walk expression=content
+person id=11 desc="a broad young fair-haired stranger in pink" x=20 y=18 dist=8 activity=work action=hammer expression=content
+person id=12 desc="an old stranger in purple" x=22 y=26 dist=2 activity=work action=idle expression=content
+person id=13 desc="a broad young black-haired stranger in purple" x=24 y=22 dist=4 activity=meal action=walk expression=content
+person id=14 desc="a broad stranger in red" x=19 y=22 dist=5 activity=work action=idle expression=content
+person id=15 desc="a stranger in orange" x=23 y=20 dist=5 activity=work action=tend expression=content

@@ -1,0 +1,22 @@
+crates/town/src/answers/combine: before 3 after 3 SAME
+crates/town/src/answers/recall: before 6 after 6 SAME
+crates/town/src/answers/own: before 18 after 18 SAME
+crates/town/src/answers/place: before 16 after 16 SAME
+crates/town/src/answers/news: before 21 after 21 SAME
+crates/town/src/answers/people: before 11 after 11 SAME
+crates/town/src/project: before 18 after 18 SAME
+crates/town/src/floor: before 12 after 12 SAME
+crates/town/src/commitment: before 17 after 17 SAME
+crates/town/src/listening: before 6 after 6 SAME
+crates/town/src/board: before 6 after 6 SAME
+crates/town/src/weigh: before 12 after 12 SAME
+crates/town/src/culture: before 8 after 8 SAME
+crates/town/src/context: before 5 after 5 SAME
+crates/town/src/household: before 6 after 6 SAME
+crates/town/src/overhear: before 11 after 11 SAME
+crates/town/src/tests: before 27 after 27 SAME
+crates/town/src/episodes: before 7 after 7 SAME
+crates/town/src/turns: before 23 after 23 SAME
+crates/world/src/things: before 18 after 18 SAME
+TOTAL before 251 after 251; mismatches 0
+Method: textual count of #[test] fns per original file (HEAD vs working tree incl. new child files). Not run: CODE ONLY mode, nothing compiled. news_amount_tests.rs counted on both sides (included once).

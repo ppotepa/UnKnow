@@ -1,0 +1,36 @@
+diff -ru -x target a/crates/app-headless/src/chatlab/session.rs b/crates/app-headless/src/chatlab/session.rs
+--- a/crates/app-headless/src/chatlab/session.rs	2026-12-20 10:26:02.648141000 +0100
++++ b/crates/app-headless/src/chatlab/session.rs	2026-12-20 10:26:02.811372100 +0100
+@@ -687,7 +687,14 @@
+                     (_, None) => out.push(Event::Err("no minds in this profile".into())),
+                 }
+             }
+-            _ => out.push(Event::Err("inject report M V [AGO] | stores N | trust A B N | liar L A | mask MODULE".into())),
++            ["lower", n] => match n.parse::<u16>() {
++                Ok(n) => {
++                    self.town.sim.lower_stores(n);
++                    out.push(Event::Info(format!("stores now {}", self.town.sim.stores())));
++                }
++                Err(_) => out.push(Event::Err("lower N".into())),
++            },
++            _ => out.push(Event::Err("inject report M V [AGO] | stores N | trust A B N | liar L A | mask MODULE | lower N".into())),
+         }
+     }
+ 
+diff -ru -x target a/crates/sim/src/lib.rs b/crates/sim/src/lib.rs
+--- a/crates/sim/src/lib.rs	2026-12-20 10:26:02.722709200 +0100
++++ b/crates/sim/src/lib.rs	2026-12-20 10:26:02.811372100 +0100
+@@ -594,6 +594,13 @@
+         self.moved_stores(before, StoresWhy::Gift);
+     }
+ 
++    /// AUDIT S3 copy only: takes from the stores, down to 0.
++    pub fn lower_stores(&mut self, n: u16) {
++        let before = self.stores;
++        self.stores = self.stores.saturating_sub(n);
++        self.moved_stores(before, StoresWhy::Trouble);
++    }
++
+     fn emit(&mut self, what: Happening) {
+         self.out.push(Timed { at: self.now, what });
+     }

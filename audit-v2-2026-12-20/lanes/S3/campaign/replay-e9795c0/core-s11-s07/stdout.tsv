@@ -1,0 +1,639 @@
+hello	1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Kadre Woldham id 4 trade keeper age 27
+info	temperament: openness 59 discipline 47 sociability 72 warmth 32 neuroticism 78 (percent)
+info	character: curiosity 53, patience 23, risk 56, honesty 58, empathy 74, ambition 47, loyalty 57, suspicion 73, independence 88, gossip 42, need for control 76
+info	mood: anxiety 20 irritability 23 suspicion 37 (percent)
+info	home: Woldham house (Home); work: Lorn Goods (Store)
+info	needs: hunger 13 (0 fed, 100 starving)
+info	carries: nothing; coins 21
+info	relations: 17 people known: Hera Jorlley (smith) familiarity 40 liking -6 trust -2; Fana Dray (host) familiarity 30 liking -5 trust 8; Vana Dray (farmer) familiarity 14 liking 11 trust 34; Dad Woldham (warden) familiarity 100 liking 59 trust 100; Ildre Woldham (farmer) familiarity 100 liking 56 trust 61; Pavin Woldham (smith) familiarity 100 liking -20 trust -17; Ellin Vennley (farmer) familiarity 30 liking 5 trust -1; Cad Vennley (cooper) familiarity 30 liking 5 trust 20
+info	beliefs: 222 held, first 8: Frame { verb: Give, agent: Person(PersonId(4)), patient: Person(PersonId(13)), thing: Item(9), place: At(PlaceId(3)), time: Day(22), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(20)), patient: Person(PersonId(4)), thing: Item(9), place: At(PlaceId(22)), time: Day(1), mode: Fact } at 100%; Frame { verb: BreakPromise, agent: Person(PersonId(25)), patient: Person(PersonId(6)), thing: None, place: At(PlaceId(19)), time: Day(59), mode: Fact } at 59%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(4)), thing: Coins(6), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(13)), patient: Person(PersonId(4)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 60%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Plow (Tavern), Lorn Goods (Store), Shrine of Aelur (Shrine), Venn Forge (Workshop), Woldley Joinery (Workshop), Jorlley house (Home), Dray house (Home), Woldham house (Home), Vennley house (Home), Nesk house (Home), Yarr house (Home), Tarn house (Home), Cord house (Home), Tarnley house (Home), Jorl house (Home), Drayham house (Home), Pasker house (Home), Tarnham house (Home), Wold house (Home), Sarnham Farm (Farm), Venn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	bcb4ab16e088053f
+why	town_hash	5af3da884d1f5b0e
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Kadre	Um, it is the morning.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	Morning
+done
+why	read	AskWh(When), confidence 80
+why	heard_text	Do you know the time?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+why	choice	construction, Ordinary, graph time-known, anchor None, attention 39, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+why	choice_schema	1
+why	turn_graph	time-known
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En D Thing given | n2 En asked | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	worded_text	Um, it is the morning.
+why	input_fingerprint	8fe224d0f22b58c9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	Morning
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	time-known
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	Um, it is the morning.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	Morning
+done
+info	Do: DO V
+info	you: PRON
+info	know: V
+info	the: DET
+info	time: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: time-known Alias(Clock) topic=4..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	Morning
+done
+say	Kadre	It is Friday, the 5th day of autumn.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	37
+status	focus	Man(Friday, the 5th day of autumn)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What day is it?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 37, gap None, prior question Some(17568220077732025052), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	It is Friday, the 5th day of autumn.
+why	input_fingerprint	29506671ca10ac74
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Man(Friday, the 5th day of autumn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	It is Friday, the 5th day of autumn.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	37
+status	focus	Man(Friday, the 5th day of autumn)
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: what-noun-is-it
+info	verdict: correct
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	37
+status	focus	Man(Friday, the 5th day of autumn)
+done
+say	Kadre	Um, it isn't late.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	35
+status	focus	Be
+done
+why	read	AskIf, confidence 92
+why	heard_text	Is it late?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+why	choice	direct, Ordinary, graph -, anchor None, attention 35, gap None, prior question Some(7429166568748802678), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Late
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En D Thing x1 given | n2 En D Late
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En D Thing x1 given | n2 En D Late
+why	worded_text	Um, it isn't late.
+why	input_fingerprint	a9959ec8bdedad3d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	76:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En D Thing x1 given | n2 En D Late
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Be
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	Um, it isn't late.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	35
+status	focus	Be
+done
+info	Is: COP NAME
+info	it: PRON
+info	late: ADV ADJ
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	35
+status	focus	Be
+done
+say	Kadre	It is the morning.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	32
+status	focus	Morning
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is it evening already?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Evening
+why	choice	construction, Ordinary, graph time-of-day, anchor None, attention 32, gap None, prior question Some(10254885915045699858), base -
+why	choice_schema	1
+why	turn_graph	time-of-day
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	worded_text	It is the morning.
+why	input_fingerprint	fd75bdf40662724e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Morning
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	time-of-day
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Evening
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	It is the morning.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	32
+status	focus	Morning
+done
+info	Is: COP NAME
+info	it: PRON
+info	evening: N
+info	already: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: time-of-day Daypart(Evening) part=2..3
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	32
+status	focus	Morning
+done
+say	Kadre	I told you already: it is Friday, the 5th day of autumn.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Friday, the 5th day of autumn)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What is today's date?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	choice	construction, Ordinary, graph calendar-day, anchor None, attention 30, gap None, prior question Some(17393083543368600127), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	choice_schema	1
+why	turn_graph	calendar-day
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	I told you already: it is Friday, the 5th day of autumn.
+why	input_fingerprint	4d3f06b5c0d4bb89
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	30
+why	focus	Man(Friday, the 5th day of autumn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	calendar-day
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	It is Friday, the 5th day of autumn.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Friday, the 5th day of autumn)
+done
+info	What: WH NAME
+info	is: COP
+info	today: TIME N N ADV
+info	's: 
+info	date: 
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: calendar-day Alias(Calendar) day=2..3 topic=4..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	30
+status	focus	Man(Friday, the 5th day of autumn)
+done
+say	Kadre	Bye.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 80
+why	heard_text	Good night to you.
+why	reader	turn
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph farewell, anchor None, attention 28, gap None, prior question Some(7429166568748802678), base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	farewell
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Bye.
+why	input_fingerprint	e4ddf640ea18365b
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	farewell
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Bye.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Good: ADJ
+info	night: N
+info	to: PREP
+info	you: PRON
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: farewell Courtesy(Farewell) closing=0..2 listener=2..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+say	Kadre	You again.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	-
+done
+why	read	Greet, confidence 92
+why	heard_text	Hello again.
+why	reader	legacy
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 39, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You again.
+why	input_fingerprint	4eaee0214e0e216e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	39
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Greetings.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	-
+done
+info	Hello: NAME
+info	again: ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	39
+status	focus	-
+done
+say	Kadre	Sorry, what do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	41
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did you say it was evening or am I early?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap Some(Trouble { kind: Unexpected { span: (15, 18), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	e3b1c182edb4c422
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	41
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	say: V
+info	it: PRON
+info	was: COP
+info	evening: N
+info	or: 
+info	am: COP
+info	I: PRON
+info	early: ADV ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	41
+status	focus	-
+done
+why	tick	5220013
+why	world_hash	bcb4ab16e088053f
+why	town_hash	6a11a46a4e0911ea
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Kadre Woldham, keeper
+status	thread	open
+status	listening	41
+status	focus	-
+done

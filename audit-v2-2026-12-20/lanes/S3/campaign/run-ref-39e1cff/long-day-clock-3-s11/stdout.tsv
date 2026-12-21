@@ -1,0 +1,1375 @@
+hello	1
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Ildre Quiller id 26 trade host age 34
+info	temperament: openness 70 discipline 33 sociability 48 warmth 32 neuroticism 65 (percent)
+info	character: curiosity 91, patience 21, risk 34, honesty 57, empathy 86, ambition 62, loyalty 57, suspicion 27, independence 5, gossip 22, need for control 79
+info	mood: anxiety 20 irritability 19 suspicion 26 (percent)
+info	home: Quiller house (Home); work: The Ember Hound (Tavern)
+info	needs: hunger 23 (0 fed, 100 starving)
+info	carries: nothing; coins 20
+info	relations: 12 people known: Yod Wolder (keeper) familiarity 21 liking -6 trust 5; Uldre Cord (farmer) familiarity 32 liking 2 trust -4; Ils Lornham (farmer) familiarity 32 liking 11 trust 19; Ridre Lornham (cook) familiarity 97 liking 1 trust 0; Bera Drayer (tailor) familiarity 32 liking -2 trust 16; Nomon Yarrer (smith) familiarity 32 liking 4 trust -2; Man Yarrer (cook) familiarity 64 liking 52 trust 62; Nota Pasker (cook) familiarity 32 liking 21 trust 51
+info	beliefs: 133 held, first 8: Frame { verb: Attack, agent: Person(PersonId(7)), patient: Person(PersonId(20)), thing: None, place: At(PlaceId(5)), time: Day(45), mode: Fact } at 79%; Frame { verb: Attack, agent: Person(PersonId(26)), patient: Person(PersonId(8)), thing: None, place: At(PlaceId(2)), time: Day(39), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(26)), patient: Person(PersonId(28)), thing: None, place: At(PlaceId(2)), time: Day(30), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(3)), patient: Person(PersonId(0)), thing: Coins(3), place: At(PlaceId(24)), time: Day(26), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(19)), patient: Person(PersonId(18)), thing: Item(9), place: At(PlaceId(2)), time: Day(24), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(19)), patient: Person(PersonId(26)), thing: Item(9), place: At(PlaceId(2)), time: Day(43), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(26)), patient: Person(PersonId(10)), thing: Item(8), place: At(PlaceId(2)), time: Day(5), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(26)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(2)), time: Day(28), mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Ember Hound (Tavern), Tarnley Goods (Store), Shrine of Ishon (Shrine), Tarn Forge (Workshop), Marl Joinery (Workshop), Wolder house (Home), Sarn house (Home), Garr house (Home), Jorlley house (Home), Cord house (Home), Lornham house (Home), Drayer house (Home), Tarner house (Home), Yarrer house (Home), Paskley house (Home), Pasker house (Home), Rusk house (Home), Rusker house (Home), Vennley house (Home), Quiller house (Home), Wold house (Home), Quillham Farm (Farm), Marl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270100
+why	world_hash	d3b05b4624fade26
+why	town_hash	4fa1194c92fefd22
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Ildre	Go away, I'm sleeping.
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Go away, I'm sleeping.
+why	input_fingerprint	7b182f8aa24301e3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	it: PRON
+info	late: ADV ADJ
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Late
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	4d89236fd7ac92a9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: what-noun-is-it
+info	verdict: correct
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	bb999396d4b2d289
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Where: WH NAME
+info	did: DO V
+info	you: PRON
+info	work: N N V
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Today
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	928ca44401a0909e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	me: PRON
+info	this: PRON DET
+info	evening: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En speaker | n3 En D Evening x1 given
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	0e1a5a682a5f8f65
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	ask: V
+info	you: PRON
+info	the: DET
+info	time: N
+info	just: ADV
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d1 23:55
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	waited 12m; now d2 00:07
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	cc40e131d2528fd1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	day: N
+info	is: COP
+info	it: PRON
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	66989d30cdd8fcdd
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	we: PRON
+info	talk: V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 time:n2 t:past | n1 En speaker | n2 En D Yesterday
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	db69d58d8d3b9740
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	did: DO V
+info	we: PRON
+info	talk: V
+info	about: PREP
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En speaker | n2 En asked
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	9514e32cc72f6a4c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	what: WH
+info	the: DET
+info	smith: N
+info	did: DO V
+info	last: ADJ
+info	night: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	6cf6edfb196f9df9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	to: PREP
+info	see: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	a9fd7a738f525e55
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	someone: PRON
+info	tell: V
+info	you: PRON
+info	about: PREP
+info	it: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 t:past | n1 En unknown | n2 En addressee | n3 En unknown
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	8e9712609e96839f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	told: V V
+info	you: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	9838a2a5a1d45971
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Let: V V V
+info	me: PRON
+info	check: 
+info	the: DET
+info	time: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	2672d52e8bdfdd74
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	it: PRON
+info	early: ADV ADJ
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	86281450e4765b83
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	mean: V ADJ
+info	the: DET
+info	same: ADJ
+info	time: N
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	4bc9a348511db585
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	something: PRON
+info	you: PRON
+info	saw: N V V
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	9838ca65d402e641
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Could: MOD NAME
+info	it: PRON
+info	have: HAVE V
+info	been: V
+info	someone: PRON
+info	else: ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	4eeb49a882fbb893
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Can: MOD NAME
+info	you: PRON
+info	tell: V
+info	me: PRON
+info	the: DET
+info	part: N
+info	you: PRON
+info	are: COP
+info	sure: ADJ
+info	of: PREP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	700a48c959e98e1d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	about: PREP
+info	after: PREP
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:07
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	11
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	read	none
+why	heard_text	unobserved
+why	reader	unobserved
+why	chosen	none
+why	choice	none
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	none
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	043bcf4c6bbd3aa2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	none
+why	listening	-
+why	focus	-
+status	seed	11
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	we: PRON
+info	talk: V
+info	again: ADV
+info	later: ADJ
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	11
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5270880
+why	world_hash	d3b05b4624fade26
+why	town_hash	c1cfdceabd61f15b
+status	seed	11
+status	profile	full
+status	clock	d2 00:08
+status	place	any
+status	cast	Ildre Quiller, host
+status	thread	none
+status	listening	-
+status	focus	-
+done

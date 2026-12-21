@@ -1,0 +1,21 @@
+dialogue view of v4-canon on full
+
+== dragons-elder (dragons) with Gad Fenn (carpenter)
+You: Have you heard of dragons?
+Gad: They say that dragons live at the mountain.
+   [basis canon]
+
+== king-keeper (king) with Wina Drayley (keeper)
+You: Who is the king?
+Wina: A king exists.
+   [basis canon]
+
+== sea-farmer (sea) with Yora Harlley (farmer)
+You: Where is the sea?
+Yora: I don't know the way to the sea.
+   [basis world]
+
+== dragon-out-of-place (dragon) with Yora Harlley (farmer)
+You: There is a dragon in the forest!
+Yora: I see.
+   [basis formula]

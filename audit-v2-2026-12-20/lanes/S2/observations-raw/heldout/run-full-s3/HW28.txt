@@ -1,0 +1,56 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Yesterday, Ada found her purse by the well.
+  (info) Yesterday: TIME N N ADV
+  (info) Ada: NAME
+  (info) found: V V V
+  (info) her: PRON POSS
+  (info) purse: N
+  (info) by: PREP
+  (info) the: DET
+  (info) well: ADV N ADJ
+  (info) .: END
+  (info) construction: fronted-time-statement
+  (info) verdict: correct
+  (info) message: none
+> Yesterday, Ada found her purse by the well.
+Rivin: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Yesterday, Ada found her purse by the well.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Purse of:n3 given | n3 En unknown | n4 En D Well given | n5 En D Yesterday | names Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 66, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Purse of:n3 given | n3 En unknown | n4 En D Well given | n5 En D Yesterday | names Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Purse of:n3 given | n3 En D Person given | n4 En D Well given | n5 En D Yesterday | names Ada
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: lost
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 8f7170129c0edbfd
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 66
+  focus: Man(Ada)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Find agent:n1 theme:n2 place:n4 time:n5 t:past | n1 En name:0 | n2 En D Purse of:n3 given | n3 En unknown | n4 En D Well given | n5 En D Yesterday | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

@@ -1,0 +1,148 @@
+> /cast host
+> How much is the bread?
+Bedre: Er, the bread costs 2 coins.
+> /why
+  read: AskWh(HowMuch), confidence 92
+  heard_text: How much is the bread?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 80, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  worded_text: Er, the bread costs 2 coins.
+  input_fingerprint: 66889b33e3bd89ea
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 80
+  focus: Bread 2c
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Cost)
+  stage.text: Er, the bread costs 2 coins.
+> /parse How much is the bread?
+  (info) How: WH NAME
+  (info) much: QUANT
+  (info) is: COP
+  (info) the: DET
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: how-much-is
+  (info) verdict: correct
+  (info) message: none
+> How much is the wood?
+Bedre: I don't know.
+> /why
+  read: AskWh(HowMuch), confidence 92
+  heard_text: How much is the wood?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wood given | n2 En asked
+  choice: direct, Ordinary, graph -, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 58, gap None, prior question Some(10805100139919110180), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wood given | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wood given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 90f575774d80d7a7
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 58
+  focus: Wood
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Wood given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.
+> /parse How much is the wood?
+  (info) How: WH NAME
+  (info) much: QUANT
+  (info) is: COP
+  (info) the: DET
+  (info) wood: N N
+  (info) ?: END
+  (info) construction: how-much-is
+  (info) verdict: correct
+  (info) message: none
+> I'll take it.
+Bedre: Which item do you mean?
+> /why
+  read: Clarify, confidence 80
+  heard_text: I'll take it.
+  reader: legacy
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, WhichItem, graph take-single, anchor None, attention 47, gap None, prior question None, base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+  choice_schema: 1
+  turn_graph: take-single
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En T12
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Which item do you mean?
+  input_fingerprint: 678b6e9a85e6ab17
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: Wood
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: take-single
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: WhichItem
+  stage.source: basis=world by=arm
+  stage.plan: Clarify None
+  stage.text: Which item do you mean?
+> /parse I'll take it.
+  (info) I: PRON
+  (info) will: MOD
+  (info) take: V
+  (info) it: PRON
+  (info) .: END
+  (info) construction: modal-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En unknown
+  (info) turn: take-single TakeSingle purchase=0..3 buyer=0..1 item-ref=3..4

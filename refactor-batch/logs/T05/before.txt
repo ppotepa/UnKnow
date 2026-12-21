@@ -1,0 +1,10 @@
+ERROR: test_a_header_alone_names_no_test (__main__.CompareGate.test_a_header_alone_names_no_test)
+ERROR: test_a_repeated_identical_outcome_is_one_observation (__main__.CompareGate.test_a_repeated_identical_outcome_is_one_observation)
+ERROR: test_a_short_or_long_row_is_refused (__main__.CompareGate.test_a_short_or_long_row_is_refused)
+ERROR: test_an_empty_file_and_wrong_columns_are_refused (__main__.CompareGate.test_an_empty_file_and_wrong_columns_are_refused)
+ERROR: test_conflicting_outcomes_are_refused (__main__.CompareGate.test_conflicting_outcomes_are_refused)
+ERROR: test_ok_failed_and_ignored_are_read_and_classified (__main__.CompareGate.test_ok_failed_and_ignored_are_read_and_classified)
+FAIL: test_a_missing_file_is_an_explicit_error (__main__.CompareGate.test_a_missing_file_is_an_explicit_error)
+FAIL: test_a_missing_plan_is_an_error_too (__main__.CompareGate.test_a_missing_plan_is_an_error_too)
+Ran 8 tests in 0.240s
+FAILED (failures=2, errors=6)

@@ -1,0 +1,867 @@
+diff --git a/crates/town/src/answers/coined.rs b/crates/town/src/answers/coined.rs
+index 3abf1c45..a8800aa4 100644
+--- a/crates/town/src/answers/coined.rs
++++ b/crates/town/src/answers/coined.rs
+@@ -2,6 +2,11 @@
+ //! kind of a known thing is answered with what was told, and by whom; a word nobody taught is left to the clarification
+ //! that asks what it is. The data is the resident's `Repertoire` (`tr.learnt` in the trade, the repertoire of the speech
+ //! layer where the line is read, since the answer needs the words of the line and the reader keeps only their meaning).
++//!
++//! What a word is told to be is testimony, attributed to who said it (B06C, B07A): the answer says "told", names the teacher
++//! the listener is when they are one, and states the kind and nothing else. An alias introduces no item, no price, no person,
++//! no recipe and no transaction: the answer never says the resident has, sells, makes or will give anything of that kind. A word
++//! whose senses are in dispute is not told at all, for the resident does not know which it is.
+ use kernel::PersonId;
+ 
+ use crate::basis::Basis;
+@@ -13,15 +18,19 @@ pub(crate) fn asks(line: &str) -> Option<String> {
+ }
+ 
+ /// "You told me a crossbow is a kind of bow." for a word taught to this resident, with the ground of the answer: the one who
+-/// told it. Told by another, "I was told ...". None for a word nobody taught, and for a kind that has no plain one-word name
+-/// here (nothing is made up).
++/// told it. Told by another, "I was told ...". None for a word nobody taught, for a word whose senses are in dispute, and for a
++/// kind that has no plain one-word name here (nothing is made up).
+ pub(crate) fn reply(rep: &Repertoire, speaker: PersonId, word: &str) -> Option<(String, Basis)> {
+-    let coined = rep.coined_of(crate::repertoire::word_key(word))?;
++    let coined = rep.coined_of(crate::repertoire::word_key(&crate::repertoire::normal_name(word).ok()?))?;
++    if coined.disputed() {
++        return None;
++    }
+     let kind = noun_of(coined.parent)?;
+     let article = |w: &str| if w.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+-    let lead = if coined.from == speaker.0 { "You told me" } else { "I was told" };
++    let by_listener = coined.teachers.contains(&speaker.0);
++    let lead = if by_listener { "You told me" } else { "I was told" };
+     let said = format!("{lead} {} {} is a kind of {kind}.", article(&coined.text), coined.text);
+-    Some((said, Basis::Told(PersonId(coined.from))))
++    Some((said, Basis::Told(PersonId(if by_listener { speaker.0 } else { coined.from }))))
+ }
+ 
+ /// The singular noun the language has for a concept: the lemma of its noun entry in the dictionary the realizer reads, none
+diff --git a/crates/town/src/repertoire.rs b/crates/town/src/repertoire.rs
+index fb6fbef9..313f3891 100644
+--- a/crates/town/src/repertoire.rs
++++ b/crates/town/src/repertoire.rs
+@@ -67,32 +67,46 @@ pub const MAX_COINED: usize = 16;
+ /// How many ways of asking a resident keeps (the least used goes first, then the oldest).
+ pub const MAX_LEARNED: usize = 8;
+ 
+-/// A word the resident was taught as a kind of a known thing ("A crossbow is a kind of bow.").
+-#[derive(Clone, PartialEq, Eq, Debug)]
+-pub struct Coined {
+-    /// `word_key` of the word.
+-    pub key: u64,
+-    /// The word, lower case.
+-    pub text: String,
+-    /// The kind it was said to be a kind of.
+-    pub parent: Concept,
+-    /// Who taught it.
+-    pub from: u32,
+-    pub day: u32,
+-    /// The entry of the graph of the world's concepts the kind is (`worldgraph::Graph::key_of`), when the switch
+-    /// `worldgraph` found one: any entry, not only a name of the legend. In the hash only when there is one.
+-    pub entry: Option<u32>,
+-}
++/// The most uses of a learnt way of asking that count, and how many of its speeches are remembered to count each once.
++pub const LEARNED_USES_CAP: u16 = 16;
++const SEEN_MAX: usize = 8;
++/// Uses from which a resident says a learnt way of asking itself: after `OWN_CURIOUS` for a curious one (`curiosity` of
++/// `CURIOUS_FROM` or more), `OWN_PLAIN` for the rest.
++pub const OWN_CURIOUS: u16 = 3;
++pub const OWN_PLAIN: u16 = 6;
++pub const CURIOUS_FROM: u8 = 65;
++
++mod names;
++pub use names::*;
++#[cfg(test)]
++mod names_tests;
+ 
+ /// A way of asking the resident took as meaning a known line ("fancy {x}" for "Do you want {x}?").
+ #[derive(Clone, PartialEq, Eq, Debug)]
+ pub struct Learned {
+     pub pattern: String,
+     pub canonical: String,
+-    /// How often it was met after it was learnt.
++    /// How often it was met after it was learnt: each understood speech once.
+     pub uses: u16,
+     pub from: u32,
+     pub day: u32,
++    /// The speeches that counted as uses, to count each once (bounded; in no hash).
++    seen: Vec<u64>,
++}
++
++/// Notes a speech as seen, once: false when it was seen already. A speech of 0 is not known, and always counts.
++fn once(seen: &mut Vec<u64>, occurrence: u64) -> bool {
++    if occurrence == 0 {
++        return true;
++    }
++    if seen.contains(&occurrence) {
++        return false;
++    }
++    if seen.len() >= SEEN_MAX {
++        seen.remove(0);
++    }
++    seen.push(occurrence);
++    true
+ }
+ 
+ /// The repertoire of one resident.
+@@ -103,6 +117,8 @@ pub struct Repertoire {
+     asked: Vec<Asked>,
+     context: Vec<Spoken>,
+     coined: Vec<Coined>,
++    /// The words let go, for the trace (in no hash).
++    dropped: Vec<Dropped>,
+     learned: Vec<Learned>,
+     /// The word the resident last asked about ("What is a crossbow?"): who was asked, the word, the day.
+     wondering: Option<(u32, String, u32)>,
+@@ -251,37 +267,21 @@ impl Repertoire {
+         &self.context
+     }
+ 
+-    /// A word taught as a kind of `parent`, by `from` on `day`: understood from now on. The same word again changes its
+-    /// parent and day, and teaches nothing new. Past `MAX_COINED` the oldest word goes first.
++    /// A word taught as a kind of `parent`, by `from` on `day`: understood from now on. The same word again with the same
++    /// parent notes the teacher and teaches nothing new; with another parent it is disputed (`teach`). Past `MAX_COINED` the
++    /// oldest word goes first.
+     pub fn coin(&mut self, text: &str, parent: Concept, from: u32, day: u32) -> Gain {
+         self.coin_entry(text, parent, from, day, None)
+     }
+ 
+     /// `coin`, and the entry of the graph of the world's concepts the word was said to be a kind of (`graph_view::entry_taught`),
+-    /// when there is one. The same word again changes the entry with the parent. An entry is in the hash only when it is `Some`,
+-    /// so a repertoire that has none hashes as it did.
++    /// when there is one. An entry is in the hash only when it is `Some`, so a repertoire that has none hashes as it did. The
++    /// word is `Receptive` only when it is new; `teach` gives the whole outcome, with the sense and the speech it came from.
+     pub fn coin_entry(&mut self, text: &str, parent: Concept, from: u32, day: u32, entry: Option<u32>) -> Gain {
+-        let text = text.trim().to_lowercase();
+-        let key = word_key(&text);
+-        if let Some(old) = self.coined.iter_mut().find(|c| c.key == key) {
+-            (old.parent, old.from, old.day, old.entry) = (parent, from, day, entry);
+-            return Gain::None;
++        match self.teach(text, Teaching { parent, from, day, entry, sense: None, origin: 0 }) {
++            Coin::New => Gain::Receptive,
++            _ => Gain::None,
+         }
+-        if self.coined.len() >= MAX_COINED {
+-            self.coined.remove(0);
+-        }
+-        self.coined.push(Coined { key, text, parent, from, day, entry });
+-        Gain::Receptive
+-    }
+-
+-    /// The word taught under a key (`word_key`).
+-    pub fn coined_of(&self, key: u64) -> Option<&Coined> {
+-        self.coined.iter().find(|c| c.key == key)
+-    }
+-
+-    /// Every word taught, oldest first.
+-    pub fn coined(&self) -> &[Coined] {
+-        &self.coined
+     }
+ 
+     /// The resident asked `speaker` what `word` is, on `day`; only the last question is kept.
+@@ -310,26 +310,36 @@ impl Repertoire {
+             let worst = self.learned.iter().enumerate().min_by_key(|(_, l)| (l.uses, l.day)).map_or(0, |(i, _)| i);
+             self.learned.remove(worst);
+         }
+-        self.learned.push(Learned { pattern: pattern.to_string(), canonical: canonical.to_string(), uses: 0, from, day });
++        self.learned.push(Learned { pattern: pattern.to_string(), canonical: canonical.to_string(), uses: 0, from, day, seen: Vec::new() });
+         true
+     }
+ 
+     /// The ways of asking learnt, as (pattern, canonical line) for the reader.
++    /// How often a learnt way of asking was met (each understood speech once), none for a pattern not learnt.
++    pub fn learned_uses(&self, pattern: &str) -> Option<u16> {
++        self.learned.iter().find(|l| l.pattern == pattern).map(|l| l.uses)
++    }
++
+     pub fn learned_rules(&self) -> Vec<(String, String)> {
+         self.learned.iter().map(|l| (l.pattern.clone(), l.canonical.clone())).collect()
+     }
+ 
+-    /// The learnt ways of asking the resident may use itself: after 3 uses for a curious one (`curiosity` 65 or more), 6 for the rest.
++    /// The learnt ways of asking the resident may use itself: after `OWN_CURIOUS` (3) uses for a curious one (`curiosity` of
++    /// `CURIOUS_FROM`, 65, or more), `OWN_PLAIN` (6) for the rest. A use is a distinct understood speech (`used`).
+     pub fn own_forms(&self, curiosity: u8) -> Vec<&Learned> {
+-        let from = if curiosity >= 65 { 3 } else { 6 };
++        let from = if curiosity >= CURIOUS_FROM { OWN_CURIOUS } else { OWN_PLAIN };
+         self.learned.iter().filter(|l| l.uses >= from).collect()
+     }
+ 
+-    /// A learnt way of asking was met again.
+-    pub fn used(&mut self, pattern: &str) {
+-        if let Some(l) = self.learned.iter_mut().find(|l| l.pattern == pattern) {
+-            l.uses = l.uses.saturating_add(1);
++    /// A learnt way of asking was met again in the speech `occurrence` (0 when unknown): an understood speech counts once,
++    /// however often it is read again, and the count stops at `LEARNED_USES_CAP`. False when it was not counted.
++    pub fn used(&mut self, pattern: &str, occurrence: u64) -> bool {
++        let Some(l) = self.learned.iter_mut().find(|l| l.pattern == pattern) else { return false };
++        if !once(&mut l.seen, occurrence) {
++            return false;
+         }
++        l.uses = l.uses.saturating_add(1).min(LEARNED_USES_CAP);
++        true
+     }
+ 
+     fn hash_into(&self, h: &mut Hash64) {
+@@ -343,6 +353,14 @@ impl Repertoire {
+                 if let Some(entry) = c.entry {
+                     h.u8(0xE7).u32(entry);
+                 }
++                // What changes what the resident reads or says is hashed, only when it is not the plain default; the
++                // provenance (origin, first exposure, teachers, uses) is rebuilt by replay and is in no hash.
++                if c.grounding != Grounding::Mentioned || c.sense.is_some() || c.rival.is_some() {
++                    h.u8(0xE8).u8(c.grounding as u8).u32(c.sense.map_or(0, |s| s + 1));
++                    if let Some(r) = &c.rival {
++                        h.u8(0xE9).u16(r.parent as u16).u32(r.from).u8(r.weighed);
++                    }
++                }
+             }
+             h.u64(self.learned.len() as u64);
+             for l in &self.learned {
+@@ -469,10 +487,14 @@ mod tests {
+         assert_eq!(hash(&plain), hash(&none), "no entry, no change in the hash");
+         assert_ne!(hash(&plain), hash(&with));
+         assert_eq!(with.coined_of(word_key("crossbow")).and_then(|c| c.entry), Some(0xBEEF));
+-        // the same word again changes the entry with the parent, and teaches nothing new
+-        assert_eq!(with.coin_entry("Crossbow", Spear, 8, 4, None), Gain::None);
++        // the same word again with the same parent teaches nothing new, and keeps the entry it has
++        assert_eq!(with.coin_entry("Crossbow", Bow, 8, 4, None), Gain::None);
++        assert_eq!((with.coined()[0].parent, with.coined()[0].entry, with.coined()[0].from), (Bow, Some(0xBEEF), 8));
++        // another parent is not a replacement: the word is disputed and keeps the first sense until it is settled
++        assert_eq!(with.coin_entry("Crossbow", Spear, 9, 5, None), Gain::None);
+         assert_eq!(with.coined().len(), 1);
+-        assert_eq!((with.coined()[0].parent, with.coined()[0].entry), (Spear, None));
++        assert_eq!((with.coined()[0].parent, with.coined()[0].entry), (Bow, Some(0xBEEF)));
++        assert_eq!(with.coined()[0].rival.as_ref().map(|r| r.parent), Some(Spear));
+     }
+ 
+     #[test]
+diff --git a/crates/town/src/speech/vocab.rs b/crates/town/src/speech/vocab.rs
+index 39a59baa..42327e72 100644
+--- a/crates/town/src/speech/vocab.rs
++++ b/crates/town/src/speech/vocab.rs
+@@ -152,6 +152,18 @@ impl Chat {
+         v
+     }
+ 
++    /// The words `who` was taught, or made for itself, as kinds of known things (with `learning`; none otherwise), as the
++    /// language context takes them: its own entries only, never another's. A line `who` hears is read by these (`lang`); a
++    /// name `who` coins is checked against these (`coin_name`) and what it tells of a word comes from these (`answers::coined`).
++    /// A word whose senses are in dispute is read as neither, and an alias is a name of a kind: it brings in no item, price,
++    /// person, recipe or transaction, for nothing here but the kind is kept.
++    pub(super) fn names_of(&self, who: PersonId) -> Vec<(String, Concept)> {
++        match self.repertoires.get(&who.0).filter(|_| self.mode == SpeechMode::Organic && self.organic.learning) {
++            Some(rep) => rep.settled().map(|c| (c.text.clone(), c.parent)).collect(),
++            None => Vec::new(),
++        }
++    }
++
+     pub(super) fn lang(&mut self, listener: PersonId, speaker: PersonId, g: &Ground) -> LanguageContext {
+         let (knows, says) = {
+             let v = self.vocab_of(listener, g);
+@@ -202,8 +214,9 @@ impl Chat {
+         // Where the line is said, for "here": the place the listener stands in (only while the memory is on).
+         let here = if self.organic.memory { g.stands.iter().find(|s| s.who == listener).and_then(|s| s.place).map(|l| l.0) } else { None };
+         // What the listener was taught of the language (with `learning`): ways of asking, and words that are kinds of known things.
++        // The listener's own entries are what a line is read by; the speaker's are what it words itself with (`names_of`).
+         let (learned, coined) = match self.repertoires.get(&listener.0).filter(|_| self.mode == SpeechMode::Organic && self.organic.learning) {
+-            Some(rep) => (rep.learned_rules(), rep.coined().iter().map(|c| (c.text.clone(), c.parent)).collect()),
++            Some(rep) => (rep.learned_rules(), self.names_of(listener)),
+             None => (Vec::new(), Vec::new()),
+         };
+         LanguageContext { knows, says, referents: refs, last, mentions, speaker_name: g.name(speaker), addressee_name: g.name(listener), daypart: Some(daypart(g.sim.now())), here, learned, coined }
+diff --git a/crates/town/src/repertoire/names.rs b/crates/town/src/repertoire/names.rs
+new file mode 100644
+index 00000000..970b1ce9
+--- /dev/null
++++ b/crates/town/src/repertoire/names.rs
+@@ -0,0 +1,331 @@
++//! The words a resident was taught, or made for itself, as kinds of known things (docs/lingua.md 22.16, B06C and B07A).
++//!
++//! Each word carries where it came from and how far it is grounded, and none of that is a licence:
++//!
++//! * a word taught (or taught again, by anyone) is **testimony**: the resident keeps who said it and when, and can say so
++//!   ("I was told ..."). Repeating it grants no authority over goods and no productive use;
++//! * a word is **said** only after it was met with its referent in front of the resident, or used in a grounded exchange
++//!   (`Repertoire::meet`, `Repertoire::ground_name`); until then it is understood and never produced;
++//! * two senses for one word are not merged by the later one: the word is **disputed**, read as neither sense, and the
++//!   dispute lasts at most `DISPUTE_BUDGET` teachings, unless a clarification settles it (`Repertoire::settle`);
++//! * two words for one sense are two entries; each keeps its own history;
++//! * a word that is let go (the list is full, or a dispute ran out) is traced in `Repertoire::dropped`.
++//!
++//! Nothing here draws a random number or reads a clock; a word is stored lower case, in single spaces, made of letters.
++
++use super::*;
++
++/// How many conflicting teachings of one word are weighed before the word is let go.
++pub const DISPUTE_BUDGET: u8 = 3;
++/// How many dropped words are remembered for the trace.
++pub const MAX_DROPPED: usize = 8;
++/// How many distinct teachers of a word are remembered.
++const MAX_TEACHERS: usize = 4;
++/// The longest a name is, in characters and in words.
++pub const MAX_NAME_CHARS: usize = 40;
++pub const MAX_NAME_WORDS: usize = 4;
++/// The most uses of a word that count.
++pub const USES_CAP: u16 = 16;
++
++/// A way a name is unfit.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum NameFault {
++    Empty,
++    /// Something other than letters, an apostrophe or a hyphen is in it.
++    NotAName,
++    TooLong,
++    /// Another word has the same key (`word_key`): neither is let overwrite the other.
++    Collides,
++}
++
++/// What a teaching did.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Coin {
++    /// The word is new here.
++    New,
++    /// The word was known with this very sense: the teacher is noted, nothing else changes.
++    Again,
++    /// The word was known with another sense: it is disputed now, and read as neither.
++    Disputed,
++    /// The dispute ran out its budget: the word is let go.
++    Dropped,
++    Refused(NameFault),
++}
++
++/// What a teaching says of a word.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Teaching {
++    /// The kind of thing the word was said to be a kind of.
++    pub parent: Concept,
++    /// Who taught it: the immediate teacher (the resident itself for a name it made).
++    pub from: u32,
++    pub day: u32,
++    /// The entry of the graph of the world's concepts (`graph_view::entry_taught`), when there is one.
++    pub entry: Option<u32>,
++    /// The referent the word names, when it names one thing and not a kind.
++    pub sense: Option<u32>,
++    /// The speech the word was met in; 0 when it is not known.
++    pub origin: u64,
++}
++
++/// A second sense of a word, taught after the first and not settled.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub struct Rival {
++    pub parent: Concept,
++    pub entry: Option<u32>,
++    pub sense: Option<u32>,
++    pub from: u32,
++    pub day: u32,
++    pub origin: u64,
++    /// How many teachings of this word were weighed since the dispute began.
++    pub weighed: u8,
++}
++
++/// A word the resident was taught as a kind of a known thing ("A crossbow is a kind of bow."), or made for a thing it knows.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub struct Coined {
++    /// `word_key` of the word.
++    pub key: u64,
++    /// The word, lower case, in single spaces.
++    pub text: String,
++    /// The kind it was said to be a kind of.
++    pub parent: Concept,
++    /// Who taught it last: the immediate teacher.
++    pub from: u32,
++    /// The day it was taught last.
++    pub day: u32,
++    /// The entry of the graph of the world's concepts the kind is (`worldgraph::Graph::key_of`), when the switch
++    /// `worldgraph` found one: any entry, not only a name of the legend. In the hash only when there is one.
++    pub entry: Option<u32>,
++    /// The referent the word names (its local sense), when it names one thing.
++    pub sense: Option<u32>,
++    /// The speech the word was first met in (0 when unknown) and the day of the first exposure.
++    pub origin: u64,
++    pub first: u32,
++    /// Who told it, each once, the newest last (bounded): testimony, with its sources.
++    pub teachers: Vec<u32>,
++    /// The day it last served in a line that was understood or said, and how often (each speech once).
++    pub last_used: Option<u32>,
++    pub uses: u16,
++    /// How far it is grounded in front of the resident. Only `Identified` or more lets it be said.
++    pub grounding: Grounding,
++    /// Another sense that was taught and is not settled: while there is one the word is read as neither.
++    pub rival: Option<Rival>,
++    /// The speeches that counted as uses, to count each once (bounded; in no hash).
++    seen: Vec<u64>,
++}
++
++impl Coined {
++    fn new(key: u64, text: String, t: Teaching) -> Coined {
++        Coined {
++            key,
++            text,
++            parent: t.parent,
++            from: t.from,
++            day: t.day,
++            entry: t.entry,
++            sense: t.sense,
++            origin: t.origin,
++            first: t.day,
++            teachers: vec![t.from],
++            last_used: None,
++            uses: 0,
++            grounding: Grounding::Mentioned,
++            rival: None,
++            seen: Vec::new(),
++        }
++    }
++
++    /// Whether two senses are being weighed: the word is read as neither.
++    pub fn disputed(&self) -> bool {
++        self.rival.is_some()
++    }
++}
++
++/// A word that was let go, and why (for the trace; in no hash).
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub struct Dropped {
++    pub key: u64,
++    pub text: String,
++    pub day: u32,
++    pub why: DropWhy,
++}
++
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum DropWhy {
++    /// The list was full and this was the oldest word.
++    Full,
++    /// Its senses were not settled within the budget.
++    Unresolved,
++}
++
++/// A name as it is kept: lower case, single spaces, letters with inner apostrophes and hyphens, at most `MAX_NAME_WORDS` words.
++pub fn normal_name(text: &str) -> Result<String, NameFault> {
++    let words: Vec<String> = text
++        .split_whitespace()
++        .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase())
++        .filter(|w| !w.is_empty())
++        .collect();
++    if words.is_empty() {
++        return Err(NameFault::Empty);
++    }
++    if words.iter().any(|w| !w.chars().all(|c| c.is_alphanumeric() || c == '\'' || c == '-')) {
++        return Err(NameFault::NotAName);
++    }
++    let name = words.join(" ");
++    if words.len() > MAX_NAME_WORDS || name.chars().count() > MAX_NAME_CHARS {
++        return Err(NameFault::TooLong);
++    }
++    Ok(name)
++}
++
++impl Repertoire {
++    /// A word taught, or made. The same word with the same sense again only notes the teacher; a word with another sense is
++    /// disputed (read as neither) until a clarification settles it or the budget is spent and the word is let go. Past
++    /// `MAX_COINED` the oldest word goes first, and is traced.
++    pub fn teach(&mut self, text: &str, t: Teaching) -> Coin {
++        let text = match normal_name(text) {
++            Ok(text) => text,
++            Err(fault) => return Coin::Refused(fault),
++        };
++        let key = word_key(&text);
++        if self.coined.iter().any(|c| c.key == key && c.text != text) {
++            return Coin::Refused(NameFault::Collides);
++        }
++        if let Some(i) = self.coined.iter().position(|c| c.text == text) {
++            return self.reteach(i, t);
++        }
++        if self.coined.len() >= MAX_COINED {
++            let old = self.coined.remove(0);
++            self.drop_trace(old, t.day, DropWhy::Full);
++        }
++        self.coined.push(Coined::new(key, text, t));
++        Coin::New
++    }
++
++    fn reteach(&mut self, i: usize, t: Teaching) -> Coin {
++        let c = &mut self.coined[i];
++        let same = c.parent == t.parent && (c.sense == t.sense || c.sense.is_none() || t.sense.is_none());
++        if same && c.rival.is_none() {
++            // The same sense again: one more witness. Authority and grounding are not touched.
++            c.from = t.from;
++            c.day = t.day;
++            c.entry = t.entry.or(c.entry);
++            c.sense = c.sense.or(t.sense);
++            if !c.teachers.contains(&t.from) {
++                if c.teachers.len() >= MAX_TEACHERS {
++                    c.teachers.remove(0);
++                }
++                c.teachers.push(t.from);
++            }
++            return Coin::Again;
++        }
++        let weighed = match c.rival.as_mut() {
++            Some(r) => {
++                r.weighed = r.weighed.saturating_add(1);
++                if r.parent == t.parent {
++                    (r.from, r.day) = (t.from, t.day);
++                }
++                r.weighed
++            }
++            None => {
++                c.rival = Some(Rival { parent: t.parent, entry: t.entry, sense: t.sense, from: t.from, day: t.day, origin: t.origin, weighed: 1 });
++                1
++            }
++        };
++        if weighed >= DISPUTE_BUDGET {
++            let gone = self.coined.remove(i);
++            self.drop_trace(gone, t.day, DropWhy::Unresolved);
++            return Coin::Dropped;
++        }
++        Coin::Disputed
++    }
++
++    fn drop_trace(&mut self, c: Coined, day: u32, why: DropWhy) {
++        if self.dropped.len() >= MAX_DROPPED {
++            self.dropped.remove(0);
++        }
++        self.dropped.push(Dropped { key: c.key, text: c.text, day, why });
++    }
++
++    /// A clarification chose the sense of a disputed word: the one of `parent`. The word is then settled with that sense (a
++    /// sense taken from the rival starts from nothing: not grounded, no uses). False when the word is not disputed or neither
++    /// sense is `parent`.
++    pub fn settle(&mut self, key: u64, parent: Concept) -> bool {
++        let Some(c) = self.coined.iter_mut().find(|c| c.key == key && c.rival.is_some()) else { return false };
++        let Some(r) = c.rival.take() else { return false };
++        if c.parent == parent {
++            return true;
++        }
++        if r.parent != parent {
++            c.rival = Some(r);
++            return false;
++        }
++        (c.parent, c.entry, c.sense, c.from, c.day, c.origin) = (r.parent, r.entry, r.sense, r.from, r.day, r.origin);
++        (c.grounding, c.uses, c.last_used) = (Grounding::Mentioned, 0, None);
++        c.seen.clear();
++        true
++    }
++
++    /// The word taught under a key (`word_key`).
++    pub fn coined_of(&self, key: u64) -> Option<&Coined> {
++        self.coined.iter().find(|c| c.key == key)
++    }
++
++    /// Every word kept, oldest first, disputed ones included.
++    pub fn coined(&self) -> &[Coined] {
++        &self.coined
++    }
++
++    /// The words that are read: those whose sense is not in dispute, oldest first.
++    pub fn settled(&self) -> impl Iterator<Item = &Coined> {
++        self.coined.iter().filter(|c| c.rival.is_none())
++    }
++
++    /// The words let go, oldest first (bounded).
++    pub fn dropped(&self) -> &[Dropped] {
++        &self.dropped
++    }
++
++    /// The word served in a line that was understood or said, in the speech `occurrence` (0 when unknown): counted once for
++    /// each speech. False for a word that is not known, is disputed, or was counted for this speech already.
++    pub fn note_use(&mut self, key: u64, day: u32, occurrence: u64) -> bool {
++        let Some(c) = self.coined.iter_mut().find(|c| c.key == key && c.rival.is_none()) else { return false };
++        if !once(&mut c.seen, occurrence) {
++            return false;
++        }
++        c.uses = c.uses.saturating_add(1).min(USES_CAP);
++        c.last_used = Some(day);
++        true
++    }
++
++    /// A grounded exchange raised how far the word is grounded. Never lowers it. False for a word not known, or disputed.
++    pub fn ground_name(&mut self, key: u64, level: Grounding) -> bool {
++        match self.coined.iter_mut().find(|c| c.key == key && c.rival.is_none() && c.grounding < level) {
++            Some(c) => {
++                c.grounding = level;
++                true
++            }
++            None => false,
++        }
++    }
++
++    /// The resident met `referent`, a thing of the kind `concept` (seen, handed over, shown: `settled` when a deal made it so):
++    /// the names that were made or given for exactly that referent are grounded. A name of a kind is not grounded by the
++    /// sight of one other thing, and a referent met with no name teaches none. Returns how many were raised.
++    pub fn meet(&mut self, referent: u32, concept: Concept, settled: bool) -> usize {
++        let level = if settled { Grounding::Confirmed } else { Grounding::Identified };
++        let mut raised = 0;
++        for c in self.coined.iter_mut().filter(|c| c.sense == Some(referent) && c.parent == concept && c.rival.is_none() && c.grounding < level) {
++            c.grounding = level;
++            raised += 1;
++        }
++        raised
++    }
++
++    /// Whether the resident may say the word itself: not disputed, and grounded in front of it. A word only heard, however
++    /// often it is repeated, is understood and not said.
++    pub fn speaks_name(&self, key: u64) -> bool {
++        self.coined_of(key).is_some_and(|c| c.rival.is_none() && c.grounding >= Grounding::Identified)
++    }
++}
+diff --git a/crates/town/src/repertoire/names_tests.rs b/crates/town/src/repertoire/names_tests.rs
+new file mode 100644
+index 00000000..465cad51
+--- /dev/null
++++ b/crates/town/src/repertoire/names_tests.rs
+@@ -0,0 +1,249 @@
++//! The words a resident was taught or made (B06C, B07A): testimony and grounding, senses in dispute, synonyms, eviction, and the
++//! uses that count a learnt way of asking. Pure state: no world is built.
++
++use super::*;
++use Concept::*;
++
++fn taught(parent: Concept, from: u32, day: u32, origin: u64) -> Teaching {
++    Teaching { parent, from, day, entry: None, sense: None, origin }
++}
++
++fn hash_of(r: &Repertoire) -> u64 {
++    let mut h = Hash64::new();
++    hash_all(&BTreeMap::from([(1, r.clone())]), &mut h);
++    h.finish()
++}
++
++#[test]
++fn a_definition_repeated_is_testimony_with_its_sources_and_grants_no_authority_and_no_speech() {
++    let mut r = Repertoire::new();
++    let key = word_key("crossbow");
++    assert_eq!(r.teach("Crossbow", taught(Bow, 7, 1, 10)), Coin::New);
++    // Said again by the same teacher, by another, and by the first once more: one entry, the sources kept in order, the origin kept.
++    assert_eq!(r.teach("crossbow", taught(Bow, 7, 2, 11)), Coin::Again);
++    assert_eq!(r.teach("CROSSBOW.", taught(Bow, 8, 3, 12)), Coin::Again);
++    assert_eq!(r.teach("crossbow", taught(Bow, 7, 4, 13)), Coin::Again);
++    let c = r.coined_of(key).expect("the word is known");
++    assert_eq!(r.coined().len(), 1);
++    assert_eq!((c.teachers.clone(), c.from, c.origin, c.first, c.day), (vec![7, 8], 7, 10, 1, 4));
++    // Nothing was earned by hearing it: it is understood, never said, and no word of the vocabulary changed.
++    assert_eq!((c.grounding, c.uses, c.last_used), (Grounding::Mentioned, 0, None));
++    assert!(!r.speaks_name(key));
++    assert!(r.productive().is_empty() && r.receptive().is_empty());
++    assert!(!r.says(Bow, false) && !r.knows(Bow, false));
++    // However often it is repeated, and by however many, the list of teachers stays bounded and nothing is granted.
++    for from in 20..60 {
++        r.teach("crossbow", taught(Bow, from, 5, 100 + u64::from(from)));
++    }
++    let c = r.coined_of(key).expect("still known");
++    assert!(!c.teachers.is_empty() && c.teachers.len() <= 4, "{:?}", c.teachers);
++    assert_eq!(c.grounding, Grounding::Mentioned);
++    assert!(!r.speaks_name(key) && r.productive().is_empty());
++}
++
++#[test]
++fn a_name_is_said_only_after_its_own_referent_was_met_or_a_grounded_exchange_used_it() {
++    let mut r = Repertoire::new();
++    let key = word_key("hera's axe");
++    let made = Teaching { sense: Some(5), ..taught(Axe, 3, 1, 9) };
++    assert_eq!(r.teach("Hera's axe", made), Coin::New);
++    assert!(!r.speaks_name(key), "made or heard, not yet met");
++    // Another thing of the kind, the same thing under another kind, nothing: none of them is this name's referent.
++    assert_eq!(r.meet(6, Axe, false), 0);
++    assert_eq!(r.meet(5, Saw, false), 0);
++    assert!(!r.speaks_name(key));
++    // The referent itself.
++    assert_eq!(r.meet(5, Axe, false), 1);
++    assert!(r.speaks_name(key));
++    assert_eq!(r.coined_of(key).map(|c| c.grounding), Some(Grounding::Identified));
++    // A deal raises it, and nothing lowers it.
++    assert_eq!(r.meet(5, Axe, true), 1);
++    assert_eq!(r.meet(5, Axe, false), 0);
++    assert!(!r.ground_name(key, Grounding::Mentioned));
++    assert_eq!(r.coined_of(key).map(|c| c.grounding), Some(Grounding::Confirmed));
++}
++
++#[test]
++fn a_word_taught_for_a_kind_is_grounded_by_an_exchange_and_not_by_the_sight_of_something_else() {
++    let mut r = Repertoire::new();
++    let key = word_key("crossbow");
++    r.teach("crossbow", taught(Bow, 7, 1, 10));
++    for referent in 0..20 {
++        assert_eq!(r.meet(referent, Bow, true), 0, "a name of a kind has no referent of its own");
++    }
++    assert!(!r.speaks_name(key));
++    assert!(r.ground_name(key, Grounding::Identified), "a grounded exchange used it");
++    assert!(r.speaks_name(key));
++    assert!(!r.ground_name(word_key("unheard"), Grounding::Identified), "a word never taught is not grounded");
++}
++
++#[test]
++fn two_senses_of_one_word_are_disputed_read_as_neither_and_settled_only_by_a_clarification() {
++    let mut r = Repertoire::new();
++    let key = word_key("crossbow");
++    r.teach("crossbow", taught(Bow, 7, 1, 10));
++    assert!(r.ground_name(key, Grounding::Identified));
++    assert_eq!(r.teach("crossbow", taught(Spear, 8, 2, 11)), Coin::Disputed);
++    // The first sense is kept, not replaced, and the word is read as neither sense and cannot be said or used.
++    let c = r.coined_of(key).expect("kept");
++    assert_eq!((c.parent, c.disputed(), c.rival.as_ref().map(|x| x.parent)), (Bow, true, Some(Spear)));
++    assert_eq!(r.settled().count(), 0);
++    assert!(!r.speaks_name(key) && !r.note_use(key, 2, 5) && !r.ground_name(key, Grounding::Confirmed));
++    // A choice that is neither sense settles nothing.
++    assert!(!r.settle(key, Rope));
++    assert!(r.coined_of(key).is_some_and(Coined::disputed));
++    // The clarification picks the second: it starts from nothing.
++    assert!(r.settle(key, Spear));
++    let c = r.coined_of(key).expect("kept");
++    assert_eq!((c.parent, c.from, c.disputed(), c.grounding, c.uses), (Spear, 8, false, Grounding::Mentioned, 0));
++    assert_eq!(r.settled().count(), 1);
++    assert!(!r.speaks_name(key));
++    // And the first can be the one it keeps.
++    let mut s = Repertoire::new();
++    s.teach("crossbow", taught(Bow, 7, 1, 10));
++    s.teach("crossbow", taught(Spear, 8, 2, 11));
++    assert!(s.settle(key, Bow));
++    assert_eq!(s.coined_of(key).map(|c| (c.parent, c.disputed())), Some((Bow, false)));
++    assert!(!s.settle(key, Bow), "a word that is not in dispute has nothing to settle");
++}
++
++#[test]
++fn a_dispute_not_settled_within_the_budget_lets_the_word_go_and_the_trace_says_why() {
++    let mut r = Repertoire::new();
++    r.teach("crossbow", taught(Bow, 7, 1, 10));
++    for n in 1..DISPUTE_BUDGET {
++        assert_eq!(r.teach("crossbow", taught(Spear, 8, 2, 20 + u64::from(n))), Coin::Disputed, "teaching {n}");
++        assert_eq!(r.coined().len(), 1);
++    }
++    assert_eq!(r.teach("crossbow", taught(Bow, 9, 3, 30)), Coin::Dropped, "the budget is spent, whichever sense is taught last");
++    assert!(r.coined().is_empty());
++    assert_eq!(r.dropped().len(), 1);
++    assert_eq!((r.dropped()[0].text.as_str(), r.dropped()[0].why, r.dropped()[0].day), ("crossbow", DropWhy::Unresolved, 3));
++    // Taught afresh it is a new word: nothing of the dispute is kept.
++    assert_eq!(r.teach("crossbow", taught(Spear, 8, 4, 40)), Coin::New);
++    assert!(r.coined_of(word_key("crossbow")).is_some_and(|c| !c.disputed()));
++}
++
++#[test]
++fn synonyms_are_two_words_each_with_its_own_history_and_one_word_in_other_spellings_is_one() {
++    let mut r = Repertoire::new();
++    assert_eq!(r.teach("crossbow", taught(Bow, 7, 1, 10)), Coin::New);
++    assert_eq!(r.teach("arbalest", taught(Bow, 8, 2, 11)), Coin::New);
++    assert_eq!(r.coined().len(), 2);
++    assert!(r.settled().all(|c| c.parent == Bow));
++    assert!(r.note_use(word_key("crossbow"), 3, 50));
++    assert_eq!(r.coined_of(word_key("crossbow")).map(|c| c.uses), Some(1));
++    assert_eq!(r.coined_of(word_key("arbalest")).map(|c| (c.uses, c.from, c.origin)), Some((0, 8, 11)));
++    // Neither replaced the other, and neither is a dispute.
++    assert!(r.coined().iter().all(|c| !c.disputed()));
++    assert!(r.dropped().is_empty());
++    // Case, spacing and a closing mark are not another word.
++    assert_eq!(r.teach("  Cross-bow ", taught(Bow, 7, 1, 12)), Coin::New, "a hyphen is part of a word");
++    assert_eq!(r.teach("CROSSBOW!", taught(Bow, 7, 1, 13)), Coin::Again);
++    assert_eq!(r.coined().len(), 3);
++}
++
++#[test]
++fn a_full_list_lets_the_oldest_word_go_and_traces_each_one_within_a_bound() {
++    let mut r = Repertoire::new();
++    let name = |i: usize| format!("word{}", char::from(b'a' + (i % 26) as u8));
++    for i in 0..MAX_COINED + 2 {
++        assert_eq!(r.teach(&name(i), taught(Bow, 7, 1, i as u64 + 1)), Coin::New);
++    }
++    assert_eq!(r.coined().len(), MAX_COINED);
++    assert_eq!(r.dropped().iter().map(|d| (d.text.clone(), d.why)).collect::<Vec<_>>(), vec![(name(0), DropWhy::Full), (name(1), DropWhy::Full)]);
++    assert!(r.coined_of(word_key(&name(0))).is_none() && r.coined_of(word_key(&name(2))).is_some());
++    for i in 0..40 {
++        r.teach(&format!("extra{}", char::from(b'a' + (i % 26) as u8)), taught(Bow, 7, 2, 100 + i as u64));
++    }
++    assert!(r.dropped().len() <= MAX_DROPPED, "{}", r.dropped().len());
++}
++
++#[test]
++fn what_is_not_a_name_is_refused_and_nothing_is_kept() {
++    let mut r = Repertoire::new();
++    for (text, fault) in [("", NameFault::Empty), ("  ... ", NameFault::Empty), ("b@d", NameFault::NotAName), ("two plus 2=4", NameFault::NotAName),
++        ("one two three four five", NameFault::TooLong), ("abcdefghijklmnopqrstuvwxyzabcdefghijklmnop", NameFault::TooLong)] {
++        assert_eq!(r.teach(text, taught(Bow, 7, 1, 10)), Coin::Refused(fault), "{text:?}");
++    }
++    assert!(r.coined().is_empty() && r.dropped().is_empty());
++    assert_eq!(normal_name("  Hera's   RED axe. "), Ok("hera's red axe".to_string()));
++}
++
++#[test]
++fn a_use_counts_once_for_each_speech_and_only_for_a_word_that_is_read() {
++    let mut r = Repertoire::new();
++    let key = word_key("crossbow");
++    assert!(!r.note_use(key, 1, 1), "a word never taught has no uses");
++    r.teach("crossbow", taught(Bow, 7, 1, 10));
++    assert!(r.note_use(key, 3, 50));
++    assert!(!r.note_use(key, 3, 50), "the same speech read again is the same use");
++    assert!(r.note_use(key, 4, 51));
++    assert_eq!(r.coined_of(key).map(|c| (c.uses, c.last_used)), Some((2, Some(4))));
++    for speech in 100..160 {
++        r.note_use(key, 5, speech);
++    }
++    assert_eq!(r.coined_of(key).map(|c| c.uses), Some(USES_CAP));
++}
++
++#[test]
++fn a_learnt_way_of_asking_counts_each_understood_speech_once_and_is_said_just_at_three_or_six_uses() {
++    let learnt = || {
++        let mut r = Repertoire::new();
++        assert!(r.learn_pattern("fancy {x}", "Do you want {x}?", 7, 1));
++        r
++    };
++    let (curious, plain) = (CURIOUS_FROM, CURIOUS_FROM - 1);
++    let mut r = learnt();
++    for speech in 1..=u64::from(OWN_CURIOUS) {
++        assert!(r.own_forms(curious).is_empty(), "before use {speech}");
++        assert!(r.used("fancy {x}", speech));
++        // The same speech met again (read again after a repair) is the same use.
++        assert!(!r.used("fancy {x}", speech));
++    }
++    assert_eq!(r.learned[0].uses, OWN_CURIOUS);
++    assert_eq!(r.own_forms(curious).len(), 1, "at three uses a curious one says it");
++    assert!(r.own_forms(plain).is_empty(), "a less curious one does not yet");
++    for speech in 4..u64::from(OWN_PLAIN) {
++        assert!(r.used("fancy {x}", speech));
++        assert!(r.own_forms(plain).is_empty(), "just below six, at {} uses", r.learned[0].uses);
++    }
++    assert!(r.used("fancy {x}", 99));
++    assert_eq!(r.learned[0].uses, OWN_PLAIN);
++    assert_eq!(r.own_forms(plain).len(), 1, "at six uses everyone does");
++    // One use short of the curious threshold stays silent.
++    let mut s = learnt();
++    for speech in 1..u64::from(OWN_CURIOUS) {
++        s.used("fancy {x}", speech);
++    }
++    assert!(s.own_forms(curious).is_empty(), "two uses are not three");
++    // A pattern never learnt has no uses, a speech of unknown number always counts, and the count is capped.
++    assert!(!s.used("never learnt {x}", 1));
++    assert!(s.used("fancy {x}", 0) && s.used("fancy {x}", 0));
++    for speech in 200..400 {
++        s.used("fancy {x}", speech);
++    }
++    assert_eq!(s.learned[0].uses, LEARNED_USES_CAP);
++}
++
++#[test]
++fn the_hash_follows_what_changes_reading_and_speech_and_not_the_provenance() {
++    let build = || {
++        let mut r = Repertoire::new();
++        r.teach("crossbow", Teaching { sense: None, ..taught(Bow, 7, 1, 10) });
++        r
++    };
++    let plain = build();
++    let mut told_again = build();
++    told_again.teach("crossbow", taught(Bow, 7, 1, 11));
++    told_again.note_use(word_key("crossbow"), 2, 77);
++    assert_eq!(hash_of(&plain), hash_of(&told_again), "the speech it came again in, and how often it was used, are not in the hash");
++    let mut grounded = build();
++    grounded.ground_name(word_key("crossbow"), Grounding::Identified);
++    let mut disputed = build();
++    disputed.teach("crossbow", taught(Spear, 8, 1, 11));
++    assert_ne!(hash_of(&plain), hash_of(&grounded));
++    assert_ne!(hash_of(&plain), hash_of(&disputed));
++    assert_ne!(hash_of(&grounded), hash_of(&disputed));
++    assert_eq!(hash_of(&build()), hash_of(&build()), "the same history, the same hash");
++}

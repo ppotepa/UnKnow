@@ -1,0 +1,121 @@
+{
+ "id": "T16b",
+ "kit": "T16",
+ "profile": "full",
+ "seed": 3,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s3\\T16b.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.35,
+ "script": "T16b.chat",
+ "transcript": "T16b.txt",
+ "transcript_sha256": "20e4ce0f9892f0fc9a5a8424d785b337d75a8bc5d5485dd187ca929a3ded71de",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "If I gave you bread, would you pay?",
+   "replies": [
+    {
+     "who": "Rivin",
+     "text": "Sorry, what do you mean?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Exclaim, confidence 0",
+    "heard_text": "If I gave you bread, would you pay?",
+    "reader": "legacy",
+    "chosen": "none",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 42, gap Some(Trouble { kind: Unexpected { span: (3, 4), expected: [\"\\\"how\\\"\", \"ADV\", \"COP\", \"DO\", \"HAVE\", \"MOD\", \"NAME\", \"NOT\", \"PLEASE\", \"V\", \"V(fin)\"] }, certain: false }), prior question None, base -",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En unknown",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "Sorry, what do you mean?",
+    "input_fingerprint": "892d303cb7edfaf4",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "75:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "42",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=0 unknown=0 class_only=0 unsupported=true",
+    "stage.construction": "none",
+    "stage.message": "none",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Clarify None",
+    "stage.text": "Sorry, what do you mean?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "none",
+   "turn_graph": "none",
+   "turns": "differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 t:past | n1 En speaker | n2 En D Bread | n3 En addressee // mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 | n1 En addressee | n2 En unknown",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "If: NAME",
+     "I: PRON",
+     "gave: V",
+     "you: PRON",
+     "bread: N N",
+     "would: MOD",
+     "you: PRON",
+     "pay: V",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "If: NAME",
+     "I: PRON",
+     "gave: V",
+     "you: PRON",
+     "bread: N N",
+     "would: MOD",
+     "you: PRON",
+     "pay: V",
+     "?: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,310 @@
+> /cast keeper
+> Show me the way to the inn.
+Wina: Head west from here to the inn.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: Show me the way to the inn.
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  choice: construction, Route { destination: Inn, query: Bearing }, graph ask-way, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  choice_schema: 1
+  turn_graph: ask-way
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: Head west from here to the inn.
+  input_fingerprint: cc76eb9362b39cba
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Inn
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-way
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Inn, query: Bearing }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Head west from here to the inn.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  limit: none
+> /parse Show me the way to the inn.
+  (info) Show: V
+  (info) me: PRON
+  (info) the: DET
+  (info) way: N
+  (info) to: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-way Route { query: Bearing, destination: Some(Inn) } request=0..4 destination=5..7 place=6..7
+> And the well?
+Wina: Head east from here to the well.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: And the well?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  choice: construction, Route { destination: Well, query: Bearing }, graph change-topic, anchor Place { destination: Inn, query: Bearing, id: Some(2) }, attention 42, gap None, prior question Some(14112882039803729040), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  choice_schema: 1
+  turn_graph: change-topic
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  worded_text: Head east from here to the well.
+  input_fingerprint: 7b291755285f7bff
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Well
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: change-topic
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Well, query: Bearing }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Head east from here to the well.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  limit: none
+> /parse And the well?
+  (info) And: NAME
+  (info) the: DET
+  (info) well: ADV N ADJ
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: change-topic Route { query: Continue, destination: Some(Well) } link=0..1 topic=2..3
+> Is it nearby?
+Wina: The well is nearby.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Is it nearby?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  choice: construction, Site { id: 1, kind: Well, query: Near }, graph near-it, anchor Place { destination: Well, query: Bearing, id: Some(1) }, attention 43, gap None, prior question Some(14102219068433905677), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  choice_schema: 1
+  turn_graph: near-it
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  worded_text: The well is nearby.
+  input_fingerprint: c970e46f3040e45e
+  deeds: none
+  open_question: none
+  delivered_parts: 66:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 43
+  focus: Well
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: near-it
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  stage.intention: none
+  stage.dialogue: Site { id: 1, kind: Well, query: Near }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: The well is nearby.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Well given | n2 En D Near
+  limit: none
+> /parse Is it nearby?
+  (info) Is: COP NAME
+  (info) it: PRON
+  (info) nearby: ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: near-it Route { query: Near, destination: None } pronoun=1..2 distance=2..3
+> How long is the walk?
+Wina: It's only a few steps.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: How long is the walk?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Well given | n3 En asked
+  choice: construction, Site { id: 1, kind: Well, query: Duration }, graph walking-time, anchor Place { destination: Well, query: Near, id: Some(1) }, attention 42, gap None, prior question Some(831156612848639532), base -
+  choice_schema: 1
+  turn_graph: walking-time
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  worded_text: It's only a few steps.
+  input_fingerprint: 68a2bcbb1cbd84e2
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Well
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: walking-time
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Well given | n3 En asked
+  stage.intention: none
+  stage.dialogue: Site { id: 1, kind: Well, query: Duration }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: It's only a few steps.
+  chosen_moves: none
+  limit: unsupported
+> /parse How long is the walk?
+  (info) How: WH NAME
+  (info) long: ADJ
+  (info) is: COP
+  (info) the: DET
+  (info) walk: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: walking-time Route { query: Duration, destination: None } journey=3..5
+> Which way from here?
+Wina: I told you already: head east from here to the well.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: Which way from here?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  choice: construction, Site { id: 1, kind: Well, query: Bearing }, graph ask-way-from, anchor Place { destination: Well, query: Duration, id: Some(1) }, attention 40, gap None, prior question Some(17472500298265408756), base -
+  choice_schema: 1
+  turn_graph: ask-way-from
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  worded_text: I told you already: head east from here to the well.
+  input_fingerprint: 0a35252ba886d7ef
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Well
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-way-from
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Site { id: 1, kind: Well, query: Bearing }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Head east from here to the well.
+  chosen_moves: none
+  limit: unsupported
+> /parse Which way from here?
+  (info) Which: WH NAME
+  (info) way: N
+  (info) from: PREP
+  (info) here: THERE ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: ask-way-from Route { query: Bearing, destination: None } origin=2..4
+> Thanks for showing the way.
+Wina: You are very welcome.
+> /why
+  read: Thank, confidence 92
+  heard_text: Thanks for showing the way.
+  reader: legacy
+  chosen: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph thank-for, anchor Place { destination: Well, query: Bearing, id: Some(1) }, attention 34, gap None, prior question Some(14102219068433905677), base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: thank-for
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  worded_text: You are very welcome.
+  input_fingerprint: 332f3bc791a9a887
+  deeds: none
+  open_question: none
+  delivered_parts: 72:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 34
+  focus: Well
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: thank-for
+  stage.message: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(HelpV)
+  stage.text: You are very welcome.
+  chosen_moves: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Thanks for showing the way.
+  (info) Thanks: V N
+  (info) for: PREP
+  (info) showing: V
+  (info) the: DET
+  (info) way: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: thank-for Alias(Thanks) reason=1..5

@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""Replay fixed conversations through the real chat lab. See docs/lingua.md 20.13.
+
+Use a new --out directory per run. A clean mechanical check still needs a reading
+of replies.txt in context. /parse and /why are read-only diagnostic commands.
+--suite exchange replays docs/dialogs/exchange-controls.txt (the exchange questions of
+brief section 10), where a scenario may set its own seed and clock time. Its state lines
+(hunger, mood, knows, wait, coins, believe, place) are chat-lab commands said before the
+line that follows them, and `silence` says that the next line must get no answer.
+"""
+
+import argparse
+import concurrent.futures
+import csv
+import hashlib
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+FIXTURE = Path(__file__).resolve().parents[1] / "docs/dialogs/conversations-50.txt"
+COMPLEX = FIXTURE.with_name("complex-50.txt")
+EXCHANGE = FIXTURE.with_name("exchange-controls.txt")
+EXCHANGE_HEADER = "suite exchange-controls"
+EFFECTS = ("change", "counterpart", "obligations")
+TRACE_CHECKS = ("reader", "delivered_parts", "open_question", "deeds")
+CHECK_KINDS = ("projection", "expect", "reject", "speaker", "chosen", "decision", "graph", "composition", "earlier", "basis", *TRACE_CHECKS, *EFFECTS)
+STATE_LINES = ("hunger", "mood", "knows", "wait", "coins", "believe", "place")
+
+
+def _compiled(pattern, case_id, kind, line_number):
+    try:
+        return re.compile(pattern, re.I)
+    except re.error as error:
+        raise ValueError(f"line {line_number}: invalid {kind} pattern in {case_id}: {error}") from error
+
+
+def _state_command(key, value, line_number):
+    """The chat-lab command of a state line of the exchange suite, said before the line that follows it."""
+    fail = ValueError(f"line {line_number}: invalid {key} line {value!r}")
+    if key == "hunger" and re.fullmatch(r"\d{1,3}", value) and int(value) <= 100:
+        return f"/hunger {value}"
+    if key == "mood":
+        pairs = value.split()
+        if pairs and all(re.fullmatch(r"(?:anxiety|irritability|suspicion)=\d{1,3}", p) and int(p.partition("=")[2]) <= 100 for p in pairs):
+            return "/mood " + " ".join(pairs)
+        raise fail
+    if key == "knows":
+        found = re.fullmatch(r'"([^"]+)"(?: from ([\w-]+))?', value)
+        if found:
+            return f'/knows "{found[1]}"' + (f" from {found[2]}" if found[2] else "")
+        raise fail
+    if key == "wait" and re.fullmatch(r"(?:\d+[smhd]|next day)", value):
+        return f"/wait {value}"
+    if key == "coins" and re.fullmatch(r"\d{1,6}", value) and int(value) <= 100000:
+        return f"/coins {value}"
+    if key == "believe":
+        found = re.fullmatch(r"([A-Za-z]+) (\d{1,5})", value)
+        if found and int(found[2]) <= 65535:
+            return f"/believe {found[1]} {found[2]}"
+        raise fail
+    if key == "place" and re.fullmatch(r"[\w-]+", value):
+        return f"/place {value}"
+    raise fail
+
+
+def cases(text, *, complex_inputs=False, exchange=False):
+    """Accept only the scenario subset that maps one to one to chat commands.
+
+    The exchange suite has its own header, may give a seed or a clock time to a scenario,
+    takes one to ten turns, and asks for wording only where a turn has an expect line.
+    """
+    if exchange and complex_inputs:
+        raise ValueError("the exchange suite is not a complex-input suite")
+    found = {}
+    case = None
+    headed = not exchange
+    silent_next = False
+    for line_number, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if exchange and line.startswith("suite"):
+            if line != EXCHANGE_HEADER or headed or case is not None:
+                raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} once, before its scenarios")
+            headed = True
+            continue
+        if not line or (not exchange and line in ("suite complex-50" if complex_inputs else "suite conversations-50",
+                                                   "seed 1", "time 10:00", "profile full")):
+            continue
+        key, _, value = line.partition(" ")
+        if key == "scenario" and exchange and not headed:
+            raise ValueError(f"line {line_number}: the exchange suite needs the header {EXCHANGE_HEADER!r} first")
+        if key == "scenario" and re.fullmatch(r"[a-z]\d\d[a-z]?", value) and value not in found:
+            if silent_next:
+                raise ValueError(f"line {line_number}: silence needs a line before the next scenario")
+            case = found[value] = dict(id=value, lines=[], commands=[], checks={}, distinct=set(), bystanders=[],
+                                       seed=None, time=None, steps=[])
+        elif key == "#" and value.startswith("distinct "):
+            if case is None:
+                raise ValueError(f"line {line_number}: distinct directive before a scenario")
+            try:
+                case["distinct"].update(int(i) for i in value.split()[1:])
+            except ValueError as error:
+                raise ValueError(f"line {line_number}: invalid distinct turn in {case['id']}") from error
+        elif key == "#" and value.startswith("goal "):
+            if case is None:
+                raise ValueError(f"line {line_number}: goal directive before a scenario")
+            case["goal"] = value[5:]
+        elif key == "#":
+            directive, _, rest = value.partition(" ")
+            if directive not in CHECK_KINDS:
+                continue
+            if case is None:
+                raise ValueError(f"line {line_number}: {directive} directive before a scenario")
+            index, separator, pattern = rest.lstrip().partition(" ")
+            if not separator or not pattern.strip():
+                raise ValueError(f"line {line_number}: {directive} needs a turn index and pattern")
+            try:
+                i = int(index)
+            except ValueError as error:
+                raise ValueError(f"line {line_number}: invalid {directive} turn index {index!r}") from error
+            if directive in EFFECTS:
+                if any(kind == directive for kind, _ in case["checks"].get(i, ())):
+                    raise ValueError(f"duplicate {directive} at line {line_number}")
+                pattern = re.escape(pattern)
+            if directive == "projection" and pattern not in BUY_PROJECTIONS:
+                raise ValueError(f"line {line_number}: unknown expected projection {pattern!r}")
+            compiled = _compiled(pattern, case["id"], directive, line_number)
+            case["checks"].setdefault(i, []).append((directive, compiled))
+        elif exchange and key in ("seed", "time") and case is not None:
+            if case[key] is not None:
+                raise ValueError(f"line {line_number}: a second {key} in {case['id']}")
+            if key == "seed" and re.fullmatch(r"\d{1,9}", value):
+                case[key] = int(value)
+            elif key == "time" and re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", value):
+                case[key] = value
+            else:
+                raise ValueError(f"line {line_number}: invalid {key} {value!r}")
+        elif key == "resident" and value.startswith("role "):
+            case["role"] = value[5:]
+        elif key == "bystander" and not complex_inputs and re.fullmatch(r"[\w-]+ at (?:[1-9]|10)", value):
+            case["bystanders"].append(value)
+        elif key == "silence" and exchange and case is not None and not value:
+            if silent_next:
+                raise ValueError(f"line {line_number}: silence twice before one line in {case['id']}")
+            silent_next = True
+        elif key in STATE_LINES and exchange and case is not None:
+            case["steps"].append(("state", _state_command(key, value, line_number), None, False))
+        elif key in {"say", "whisper", "say-to"} and case is not None and (key == "say" or not complex_inputs):
+            name, _, line = value.partition(" ") if key == "say-to" else ("", "", value)
+            if not line or line.startswith("/") or (key == "say-to" and not re.fullmatch(r"[\w'-]+", name)):
+                raise ValueError(f"line {line_number}: invalid spoken turn")
+            if key == "say-to":
+                command = f"/to {name} {line}"
+            elif key == "whisper":
+                command = f"/whisper {line}"
+            else:
+                command = line
+            case["lines"].append(line)
+            case["commands"].append(command)
+            case["steps"].append(("turn", command, line, silent_next))
+            silent_next = False
+        else:
+            raise ValueError(f"unrecognised or duplicate fixture line {line!r}")
+    if silent_next:
+        raise ValueError("silence needs a line after it")
+    if not headed:
+        raise ValueError(f"the exchange suite needs the header {EXCHANGE_HEADER!r}")
+    unique = {tuple(c["lines"]) for c in found.values()}
+    if exchange:
+        # Exchange controls deliberately repeat the same question after changing
+        # inventory, hunger, audience or time. Compare the full input scenario.
+        scenarios = {(c["seed"], c["time"], c.get("role"), tuple(c["bystanders"]), tuple(c["steps"]))
+                     for c in found.values()}
+        if not found or len(scenarios) != len(found):
+            raise ValueError("the exchange suite needs one or more distinct scenarios")
+    elif len(found) != 50 or len(unique) != 50:
+        raise ValueError("the suite needs fifty distinct scenarios")
+    for c in found.values():
+        n = len(c["lines"])
+        valid_turns = set(range(1, n + 1))
+        check_turns = set(c["checks"])
+        expect_turns = {i for i, directives in c["checks"].items()
+                        if any(kind == "expect" for kind, _ in directives)}
+        if exchange:
+            length_ok = 1 <= n <= 10
+        else:
+            length_ok = n == 1 if complex_inputs else 5 <= n <= 10
+        # The other suites expect wording on every turn; here wording is asked for only where it is demanded.
+        expects_ok = exchange or expect_turns == valid_turns
+        if (not (length_ok and expects_ok and c.get("goal") and c.get("role"))
+                or not check_turns <= valid_turns or not c["distinct"] <= valid_turns):
+            raise ValueError(f"bad case {c['id']}")
+        if c["steps"][-1][0] != "turn":
+            raise ValueError(f"bad case {c['id']}: a state line needs a line after it")
+        for i in range(1, n + 1):
+            directives = c["checks"].setdefault(i, [])
+            for effect in EFFECTS:
+                if not any(k == effect for k, _ in directives):
+                    directives.append((effect, re.compile("none")))
+    return found
+
+
+def setup_lines(case):
+    """The scene commands said before the first line: a seed and a clock time when the case gives them."""
+    head = []
+    if case.get("seed") is not None:
+        head.append(f"/seed {case['seed']}")
+    if case.get("time"):
+        head.append(f"/time {case['time']}")
+    return [*head, f"/cast {case['role']}", *(f"/add {who}" for who in case["bystanders"])]
+
+
+def _mcl_trace(value):
+    return bool(value and re.match(r"^mcl\d+\s+\w+(?:\([^)]*\))?\s+sp:", value.strip(), re.I))
+
+
+BUY_PROJECTIONS = {
+    "addressee-wants-to-buy-unspecified": ("addressee", "Thing"),
+    "addressee-wants-speaker-to-buy-grain": ("speaker", "Grain"),
+}
+
+
+def buying_desire(message, projection):
+    """Follow both the desire holder and the controlled purchase agent."""
+    expected_buyer, expected_goods = BUY_PROJECTIONS[projection]
+    header, *records = message.split(" | ")
+    if header != "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None":
+        return False
+    nodes = {}
+    for record in records:
+        words = record.split()
+        if not words:
+            return False
+        identifier, *fields = words
+        if not re.fullmatch(r"n[0-9]+", identifier) or identifier in nodes:
+            return False
+        nodes[identifier] = fields
+    root = nodes.get("n0", [])
+    if len(root) != 4 or root[:2] != ["Op", "Wants"]:
+        return False
+    holder, event = root[2:]
+    buy = nodes.get(event, [])
+    if nodes.get(holder) != ["En", "addressee"] or len(buy) != 4 or buy[:2] != ["Ev", "Buy"]:
+        return False
+    roles = dict(field.split(":", 1) for field in buy[2:] if ":" in field)
+    if roles.keys() != {"agent", "theme"}:
+        return False
+    buyer, goods = roles["agent"], roles["theme"]
+    return (nodes.get(buyer) == ["En", expected_buyer] and nodes.get(goods) == ["En", "D", expected_goods]
+            and set(nodes) == {"n0", holder, event, buyer, goods})
+
+
+def unobserved(case, index, fields, duplicate_fields=()):
+    """Identify missing evidence independently of the semantic verdict."""
+    required = set()
+    for kind, _ in case["checks"].get(index, ()):
+        if kind in TRACE_CHECKS or kind == "projection":
+            required.add("choice_schema")
+        if kind in ("composition", "earlier", "graph"):
+            if fields.get("choice_schema") == "1":
+                required.add("turn_graph" if kind == "graph" else kind)
+            else:
+                required.add("choice")
+        elif kind not in ("expect", "reject", "speaker"):
+            required.add({"basis": "stage.source", "decision": "reply", "projection": "chosen"}.get(kind, kind))
+    return sorted(key for key in required
+                  if key in duplicate_fields or fields.get(key, "").strip().casefold() in ("", "unobserved"))
+
+
+def check_directives(case, index, words, fields, duplicate_fields=()):
+    """Return mechanical failures for this turn's reply and /why trace."""
+    failures = []
+    for kind, pattern in case["checks"].get(index, ()):
+        if kind == "expect":
+            if not pattern.search(words):
+                failures.append("meaning")
+        elif kind == "reject":
+            if pattern.search(words):
+                failures.append("rejected reply")
+        elif kind == "projection":
+            if ("chosen" in duplicate_fields or "choice_schema" in duplicate_fields or fields.get("choice_schema") != "1"
+                    or not buying_desire(fields.get("chosen", ""), pattern.pattern)):
+                failures.append("wrong chosen projection")
+        elif kind == "basis":
+            # What the reply rests on: the name in stage.source ("basis=held by=arm").
+            found = re.match(r"basis=(\w+)", fields.get("stage.source", ""))
+            if not found or "stage.source" in duplicate_fields or not pattern.fullmatch(found[1]):
+                failures.append("wrong basis")
+        elif kind == "speaker":
+            if not pattern.fullmatch(fields.get("speaker", "")):
+                failures.append("wrong speaker")
+        elif kind in EFFECTS:
+            if kind in duplicate_fields or not pattern.fullmatch(fields.get(kind, "")):
+                failures.append("wrong visitor change" if kind == "change" else f"wrong {kind}")
+        elif kind in TRACE_CHECKS:
+            value = fields.get(kind, "")
+            if fields.get("choice_schema") != "1" or kind in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.search(value):
+                failures.append(f"wrong {kind.replace('_', ' ')}")
+        elif kind == "graph":
+            field = "turn_graph" if fields.get("choice_schema") == "1" else "choice"
+            legacy = re.search(r", graph ([\w-]+), anchor ", fields.get("choice", "")) if field == "choice" else None
+            name = legacy[1] if legacy else fields.get("turn_graph", "")
+            if field in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.fullmatch(name):
+                failures.append("wrong turn graph")
+        elif kind == "composition":
+            field = "composition" if fields.get("choice_schema") == "1" else "choice"
+            name = fields.get(field, "")
+            if field == "choice":
+                name = name.partition(",")[0]
+            if field in duplicate_fields or "choice_schema" in duplicate_fields or not pattern.fullmatch(name):
+                failures.append("wrong composition")
+        elif kind == "earlier":
+            field = "earlier" if fields.get("choice_schema") == "1" else "choice"
+            legacy = re.search(r", earlier (mcl\d+ .+?), final ", fields.get("choice", "")) if field == "choice" else None
+            first = legacy[1] if legacy else fields.get("earlier", "")
+            if field in duplicate_fields or "choice_schema" in duplicate_fields or not _mcl_trace(first) or not pattern.search(first):
+                failures.append("wrong earlier question")
+        else:
+            field = "chosen" if kind == "chosen" else "reply"
+            label = "chosen MCL" if kind == "chosen" else "decision MCL"
+            value = fields.get(field, "").strip()
+            if field in duplicate_fields or not _mcl_trace(value):
+                failures.append(f"missing {label}")
+            elif not pattern.search(value):
+                failures.append(f"wrong {label}")
+    return failures
+
+
+def _trace_fields(why):
+    pairs = re.findall(r"^  ([\w.]+): (.*)$", why, flags=re.M)
+    fields = {}
+    duplicates = set()
+    for key, value in pairs:
+        if key in fields:
+            duplicates.add(key)
+        fields[key] = value
+    return fields, duplicates
+
+
+def run(case, engine, out):
+    path = out / case["id"]
+    setup = setup_lines(case)
+    source = "\n".join(setup) + "\n" + "".join(
+        f"{cmd}\n" if kind == "state" else f"{cmd}\n/why\n/parse {line}\n" for kind, cmd, line, _ in case["steps"])
+    path.with_suffix(".chat").write_text(source, encoding="utf-8")
+    result = subprocess.run([engine, "chat", "--script", path.with_suffix(".chat")],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    path.with_suffix(".txt").write_bytes(result.stdout)
+    if result.stderr:
+        path.with_suffix(".err").write_bytes(result.stderr)
+    if result.returncode:
+        raise RuntimeError(f"{path.name} exited {result.returncode}")
+    transcript = result.stdout.decode("utf-8").replace("\r\n", "\n")
+    chunks = re.split(r"^> ", transcript, flags=re.M)[1:]
+    if [chunk.partition("\n")[0] for chunk in chunks[:len(setup)]] != setup:
+        raise ValueError(f"misaligned setup for {path.name}")
+    chunks = chunks[len(setup):]
+    if len(chunks) != sum(1 if kind == "state" else 3 for kind, *_ in case["steps"]):
+        raise ValueError(f"unexpected chat format for {path.name}")
+    rows = []
+    reports = set()
+    position = turn_number = 0
+    for kind, command, line, silent in case["steps"]:
+        if kind == "state":
+            # A state line that the lab refuses makes the script exit 1, which stops the run (see main).
+            if chunks[position].partition("\n")[0] != command:
+                raise ValueError(f"misaligned state line for {path.name}")
+            position += 1
+            continue
+        turn_number += 1
+        i = turn_number
+        turn, why, parse = chunks[position:position + 3]
+        position += 3
+        echo, *reply = turn.splitlines()
+        if echo != command or not why.startswith("/why\n") or not parse.startswith("/parse " + line + "\n"):
+            raise ValueError(f"misaligned transcript for {path.name}.{i}")
+        fields, duplicate_fields = _trace_fields(why)
+        # A token called "open" or "turn" has its own class line before
+        # the verdict. Read diagnostic fields only in the report below it.
+        report = parse[parse.rfind("  (info) construction: "):]
+        chart = dict(re.findall(r"^  \(info\) (construction|verdict|message|open slots): (.*)$", report, flags=re.M))
+        if not {"construction", "verdict", "message"} <= chart.keys():
+            raise ValueError(f"incomplete parse for {path.name}.{i}")
+        graphs = " / ".join(re.findall(r"^  \(info\) turn: (.*)$", report, flags=re.M))
+        spoken = [r.split(": ", 1) for r in reply if r and not r[0].isspace() and ": " in r]
+        words = " / ".join(text for _, text in spoken)
+        fields["speaker"] = " / ".join(dict.fromkeys(who for who, _ in spoken))
+        issue = ""
+        if silent:
+            # The line was given so that no answer comes: silence is right, and an answer is the issue.
+            issue = "" if not words or "(info) no reply" in turn else "answered where silence was due"
+        elif not words or "(info) no reply" in turn:
+            issue = "silence"
+        else:
+            failures = check_directives(case, i, words, fields, duplicate_fields)
+            if failures:
+                issue = "; ".join(dict.fromkeys(failures))
+            elif re.search(r"quarrelled (?!with\b)[A-Z]|^Do you want the .+\?$|^Which one\?$"
+                           r"|Say it another way|Which word\?|I lost you there|What do you mean, ", words):
+                issue = "review wording"
+            elif re.search(r"lend you (\d+) coins? because I have (\d+) coins?", words, re.I):
+                requested, held = map(int, re.findall(r"\d+", words)[:2])
+                if held >= requested:
+                    issue = "invalid grounds"
+        if i in case["distinct"]:
+            report = re.sub(r"^(?:(?:well|er|as I said|like I said), )+", "", words, flags=re.I).casefold()
+            if report in reports:
+                issue = "repeated report"
+            reports.add(report)
+        absent = unobserved(case, i, fields, duplicate_fields)
+        if absent:
+            issue = "; ".join(filter(None, (issue, "Unobserved " + ", ".join(absent))))
+        rows.append(dict(case=case["id"], turn=i, player=line, speaker=fields["speaker"], response=words, issue=issue,
+                         evidence="Unobserved" if absent else "Observed",
+                         construction=chart.get("construction", "-"), chart=chart.get("verdict", "-"),
+                         graphs=graphs, slots=chart.get("open slots", ""), chosen=fields.get("chosen", "-"), choice=fields.get("choice", "-"),
+                         reading=fields.get("read", "-"), unknown=fields.get("unknown", "-"),
+                         focus=fields.get("focus", "-"), listening=fields.get("listening", "-"), thread=fields.get("thread", "-"),
+                         decision=fields.get("reply", "-"), change=fields.get("change", "-"),
+                         counterpart=fields.get("counterpart", "-"), obligations=fields.get("obligations", "-"),
+                         chart_message=chart.get("message", "-")))
+    return case, rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--cases", nargs="+", help="scenario IDs, default all fifty")
+    parser.add_argument("--complex", action="store_true", help="run the fifty complex inputs in separate sessions")
+    parser.add_argument("--suite", choices=["exchange"], help="run the exchange-controls suite instead of the fifty")
+    parser.add_argument("--jobs", type=int, default=3)
+    args = parser.parse_args()
+    if args.suite and args.complex:
+        parser.error("--suite and --complex are different suites")
+    start = time.monotonic()
+    exchange = args.suite == "exchange"
+    fixture = EXCHANGE if exchange else COMPLEX if args.complex else FIXTURE
+    data = fixture.read_bytes()
+    suite = cases(data.decode("utf-8-sig"), complex_inputs=args.complex, exchange=exchange)
+    chosen = [suite[k] for k in args.cases] if args.cases else list(suite.values())
+    if not args.engine.is_file() or args.jobs < 1 or len({c["id"] for c in chosen}) != len(chosen):
+        parser.error("check the engine, job count and scenario IDs")
+    args.out.mkdir(parents=True, exist_ok=False)
+    (args.out / fixture.name).write_bytes(data)
+    words = "\n".join("|".join((c["id"], c["role"], *c["bystanders"], *c["commands"])) for c in suite.values())
+    detail = [f"prompts {hashlib.sha256(words.encode()).hexdigest()}",
+              f"engine {hashlib.sha256(args.engine.read_bytes()).hexdigest()}",
+              f"fixture {hashlib.sha256(data).hexdigest()}"]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        results = list(pool.map(lambda c: run(c, args.engine.resolve(), args.out), chosen))
+    issues = turns = failed = uncovered = checked = missing = partial = 0
+    with (args.out / "replies.txt").open("w", encoding="utf-8") as view, \
+         (args.out / "turns.tsv").open("w", encoding="utf-8", newline="") as table:
+        writer = csv.DictWriter(table, delimiter="\t", fieldnames=list(results[0][1][0]))
+        writer.writeheader()
+        for case, rows in results:
+            print(f"\n{case['id']} {case['role']} — {case['goal']}", file=view)
+            failed += int(any(r["issue"] for r in rows))
+            checked += sum(len(directives) for directives in case["checks"].values())
+            for r in rows:
+                writer.writerow(r)
+                turns += 1
+                issues += int(bool(r["issue"]))
+                uncovered += int(r["construction"] in ("-", "none"))
+                missing += int(r["construction"] in ("-", "none") and not r["graphs"])
+                partial += int(bool(r["slots"]))
+                flag = f" [{r['issue']}]" if r["issue"] else ""
+                print(f"{r['turn']} {r['player']} -> {r['response'] or '(silence)'}{flag}", file=view)
+    summary = (f"{len(results)} scenarios, {turns} turns, {checked} expectations, {failed} scenarios flagged "
+               f"({issues} turns), {uncovered} without a sentence graph, {missing} without either graph "
+               f"({partial} with open slots), "
+               f"{time.monotonic() - start:.1f} s")
+    (args.out / "summary.txt").write_text("\n".join(detail + [summary, "Contextual review required."]) + "\n", encoding="utf-8")
+    print(summary)
+    return int(bool(issues))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

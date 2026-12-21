@@ -1,0 +1,138 @@
+> /seed 2
+> /profile full
+> /add smith at 3
+> /time 09:30
+> What are you going to do today?
+Cara: Sorry, what do you mean?
+> What do you need to do that?
+Cara: Which one?
+> Will you need your hammer?
+Cara: Ask the smith.
+> Can I borrow it later?
+Cara: I don't have hammers.
+> Do you know if I have a hammer?
+Cara: Well, I don't have hammers.
+> /wait next day
+Cara: Anyway, which one?
+Cara: Well?
+Cara: Never mind.
+San: Well?
+San: Never mind.
+Cara: Sleep, you said?
+San: Well?
+San: Never mind.
+Yod: Hey.
+  (info) waited next day; now d2 09:30
+> Did you do what you planned yesterday?
+Cara: Sorry, what do you mean?
+> Where did you go yesterday?
+Cara: I don't know.
+> What was the first thing you did?
+Cara: What?
+> I remember we talked about a hammer.
+Cara: I see.
+> Did you actually lend it to me?
+Cara: No, I don't think so.
+> Did I say I would bring it back?
+Cara: Sorry, what do you mean?
+> When, if you remember?
+Cara: Which word?
+> Before we go on, how are you today?
+Cara: I lost you there.
+> Now back to yesterday.
+Cara: I see.
+> Who else was there?
+Cara: What?
+> Were you there yourself?
+Cara: I see.
+Cara: I am busy right now.
+> Can you tell me exactly where it happened?
+Cara: Another time, perhaps.
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+  (info) no reply
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Cara: Well?
+Cara: Never mind.
+Gas: Hey.
+San: Well?
+San: Never mind.
+Yod: Good to see you again, Cara Jorl.
+  (info) waited next day; now d3 09:30
+> Is it late?
+Cara: Well, it isn't late.
+> What day is it?
+Cara: It is Sunday, the 7th day of autumn.
+> Where did you work today?
+Cara: I work at Jorl Goods.
+> Did you see me this evening?
+Cara: No, I don't think so.
+> Did I ask you the time just now?
+Cara: I don't remember that.
+> /wait 12m
+  (info) waited 12m; now d3 09:42
+> What day is it now?
+Cara: As I told you, it is Sunday, the 7th day of autumn.
+> Did we talk yesterday?
+Cara: Yes, yesterday morning.
+> What did we talk about?
+Cara: Yes, a moment ago.
+> Did you go home after work?
+Cara: I see.
+> Where is your home?
+Cara: I live at Jorl house.
+> Did you get there before midnight?
+Cara: What?
+> Were you still there this morning?
+Cara: I do not know.
+> Before we go on, how are you today?
+Cara: What?
+Cara: I am busy right now.
+> Now back to yesterday.
+  (info) no reply
+> Who else was there?
+  (info) no reply
+> Were you there yourself?
+  (info) no reply
+> Can you tell me exactly where it happened?
+Cara: Another time, perhaps.
+> Was that before or after we met?
+  (info) no reply
+> What happened next?
+  (info) no reply
+> Is there anything you're unsure of?
+  (info) no reply
+> /wait next day
+Cara: Well?
+Cara: Never mind.
+San: Well?
+San: Never mind.
+Yod: Welcome back, Cara Jorl.
+  (info) waited next day; now d4 09:30
+> Good morning.
+Cara: Nice to see you again.
+> Did you sell any bread this morning?
+Cara: No, I don't think so.
+> Have you any bread for sale now?
+Cara: What do you mean, sale?
+> What do you charge for one loaf?
+Cara: What do you mean, charge?
+> I'll take one loaf.
+Cara: I don't have bread.
+> Did I buy anything just now?
+Cara: Sorry, what do you mean?
+> /wait next day
+San: Well?
+San: Never mind.
+  (info) waited next day; now d5 09:30
+> What did you do yesterday?
+Cara: I went to Jorl Goods yesterday. I talked to you about bread yesterday.
+> Did you sell me a loaf yesterday?
+Cara: No, I don't think so.
+> Did we talk about wheat too?
+Cara: I don't know.
+> What did you say about the price?
+Cara: Just so you know, I am not sure.

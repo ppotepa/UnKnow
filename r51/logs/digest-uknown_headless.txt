@@ -1,0 +1,118 @@
+### affect_tests::affect_off_keeps_the_state_hash_and_on_is_deterministic
+thread 'affect_tests::affect_off_keeps_the_state_hash_and_on_is_deterministic' (17688) panicked at crates\app-headless\src\affect_tests.rs:71:5:
+assertion `left == right` failed
+  left: ["(1, 0xcbbd311aa40a09c3)", "(2, 0x181a2ab4e9e1683a)", "(3, 0x9e4dea03c09c9e89)"]
+ right: ["(1, 0x26a94787f3858bf2)", "(2, 0x90571390c5ef7020)", "(3, 0x669233362683f0e1)"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+### chatlab::tests::named_owner_and_manager_questions_bind_the_same_site_for_hours
+thread 'chatlab::tests::named_owner_and_manager_questions_bind_the_same_site_for_hours' (29108) panicked at crates\app-headless\src\chatlab\mod.rs:204:9:
+> Who runs Sarner Goods?
+Wina: What do you mean, runs?
+> Who owns Sarner Goods?
+Wina: Sorry, what do you mean?
+> When does it open?
+Wina: Which place do you mean?
+> Who runs The Ember Plow?
+Wina: Which word?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Who runs The Ember Plow?
+  reader: legacy
+  chosen: none
+
+### chatlab::tests::named_hours_a_supervisor_and_meeting_a_person_keep_their_own_meanings
+thread 'chatlab::tests::named_hours_a_supervisor_and_meeting_a_person_keep_their_own_meanings' (13256) panicked at crates\app-headless\src\chatlab\mod.rs:214:9:
+> Who runs this shop?
+Wina: I'm the shopkeeper at Sarner Goods.
+> Who is your boss?
+Wina: I can't say who my boss is.
+> What time does Sarner Goods open?
+Wina: Sorry, what do you mean?
+> Is it open tonight?
+Wina: Which word?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Is it open tonight?
+  reader: legacy
+  chosen: none
+
+### lines_pin::the_lines_of_three_runs_are_pinned
+thread 'lines_pin::the_lines_of_three_runs_are_pinned' (36456) panicked at crates\golden\src\lib.rs:84:5:
+golden/chronicle-pin-lines.txt differs:
+line 1:
+  expected: seed 1: 3696 lines, state hash a9e37f976e56ae44
+  actual:   seed 1: 3696 lines, state hash 23ab83ee59b415a5
+line 2:
+  expected: digest of all lines 22f002191d6a0922
+  actual:   digest of all lines c65d308a0aa1254c
+line 774:
+  expected: day 65, 656 lines, hash f53b1a9d467d7247
+  actual:   day 65, 656 lines, hash a59cc3999cd11520
+line 775:
+  expected: day 66, 190 lines, hash 13195388449f4cff
+  actual:   day 66, 190 lines, hash 49250f710407befc
+
+### dialogs::g7_tests::one_report_changes_one_decision
+G7ARM	1	dev-talk	no-bread/office-calm/beside	leader=Some("calm")	speech=Organic	memory=false	organic=Organic { overhear: false, episodes: false, turns: false, native_vocab: false, idiolect: false, ladder: false, repair: false, deceit: false, presume: false, infer: false, wide_memory: false, focus: false, listening: false, synonyms: false, memory: false, grammar: false, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false }	clerk=11	recipient=11	distance=0	same_place=true	people=16
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	delivery	Responding	ok
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	heard	I have no bread.	ok
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	reading	1:Some(Assert)	ok
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	claim	-	refused:concept
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	held_delta	-	no_claim
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	cause	-	no_report
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	task	-	no_report
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	move	-	not_reached
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	payment	-	not_reached
+G7ROW	1	
+
+### probe::tests::culture_off_keeps_the_hashes_of_before
+thread 'probe::tests::culture_off_keeps_the_hashes_of_before' (49092) panicked at crates\golden\src\lib.rs:84:5:
+golden/headless-probe.txt differs:
+line 1:
+  expected: seed 1 town: 0xe28d89ac7c9ff865
+  actual:   seed 1 town: 0xda0855e84bba371e
+line 2:
+  expected: seed 1 road: 0x3e59d97d0380a214
+  actual:   seed 1 road: 0x46f64367c125da5b
+line 3:
+  expected: seed 2 town: 0xfe27791fe029a62f
+  actual:   seed 2 town: 0x48e18413cdb492c2
+line 4:
+  expected: seed 2 road: 0x8d46703be3c02e6d
+  actual:   seed 2 road: 0x0e27a51b3be77ebe
+
+### save::tests::compat::pre_steal_checkpoint_replays_and_upgrades_without_relaxing_current_checks
+thread 'save::tests::compat::pre_steal_checkpoint_replays_and_upgrades_without_relaxing_current_checks' (34108) panicked at crates\app-headless\src\save\tests\compat.rs:59:40:
+called `Result::unwrap()` on an `Err` value: "state hash mismatch: replay reached c80a83d8b5b7329b, the save says d15f3e9459a8e218; inputs changed, removed or reordered, or the engine differs"
+
+### dialogs::g7_tests::delivered_once_even_when_wage_waits
+G7ARM	1	dev-talk	no-bread/office-calm/beside	leader=Some("calm")	speech=Organic	memory=false	organic=Organic { overhear: false, episodes: false, turns: false, native_vocab: false, idiolect: false, ladder: false, repair: false, deceit: false, presume: false, infer: false, wide_memory: false, focus: false, listening: false, synonyms: false, memory: false, grammar: false, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false }	clerk=11	recipient=11	distance=0	same_place=true	people=16
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	delivery	Responding	ok
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	heard	I have no bread.	ok
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	reading	1:Some(Assert)	ok
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	claim	-	refused:concept
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	held_delta	-	no_claim
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	cause	-	no_report
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	task	-	no_report
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	move	-	not_reached
+G7ROW	1	dev-talk	no-bread/office-calm/beside	5216400	I have no bread.	11	payment	-	not_reached
+G7ROW	1	
+
+### save::tests::cuts::a_save_cut_before_a_clarification_resumes_to_the_uninterrupted_play
+thread 'save::tests::cuts::a_save_cut_before_a_clarification_resumes_to_the_uninterrupted_play' (27000) panicked at crates\app-headless\src\save\tests\cuts.rs:162:5:
+no seed of twelve shows a reply pending, a question open and the question closed by its answer: [(1, "no reply pending (or a question already open) a second after the line"), (2, "no reply pending (or a question already open) a second after the line"), (3, "no reply pending (or a question already open) a second after the line"), (4, "no reply pending (or a question already open) a second after the line"), (5, "no reply pending (or a question already open) a second after the line"), (6, "no reply pending (or a question already open) a second after the line"), (7, "no reply pending (or a question already open) a second after the line"), (8, "no reply pending (or a question already open) a second after the line"), (9, "no reply pending (or a question already open) a second after the line"), (10, "no reply pending (or a question already open) a second after the line"), (11, "no reply pending (or a question already open) a second after the line"), (12, "no reply pending (or a question already open) a second after the line")]
+
+### save::tests::cuts::slow::a_save_cut_after_the_slot_is_bound_resumes_to_the_uninterrupted_play
+thread 'save::tests::cuts::slow::a_save_cut_after_the_slot_is_bound_resumes_to_the_uninterrupted_play' (25804) panicked at crates\app-headless\src\save\tests\cuts.rs:162:5:
+no seed of twelve shows a reply pending, a question open and the question closed by its answer: [(1, "no reply pending (or a question already open) a second after the line"), (2, "no reply pending (or a question already open) a second after the line"), (3, "no reply pending (or a question already open) a second after the line"), (4, "no reply pending (or a question already open) a second after the line"), (5, "no reply pending (or a question already open) a second after the line"), (6, "no reply pending (or a question already open) a second after the line"), (7, "no reply pending (or a question already open) a second after the line"), (8, "no reply pending (or a question already open) a second after the line"), (9, "no reply pending (or a question already open) a second after the line"), (10, "no reply pending (or a question already open) a second after the line"), (11, "no reply pending (or a question already open) a second after the line"), (12, "no reply pending (or a question already open) a second after the line")]
+
+### weights::tests::no_weights_is_the_run_it_always_was
+thread 'weights::tests::no_weights_is_the_run_it_always_was' (39344) panicked at crates\app-headless\src\weights.rs:48:9:
+assertion `left == right` failed
+  left: ["(1, Mode::Net, 0x2c1325a9dd1ed69f)", "(1, Mode::Compare, 0xa6e9eaad4569d10c)", "(2, Mode::Net, 0x9e302ed13f720fec)", "(2, Mode::Compare, 0x012083179346c0bc)", "(3, Mode::Net, 0x23be7d3a8f92b6b8)", "(3, Mode::Compare, 0x20314e8d2d55b038)"]
+ right: ["(1, Mode::Net, 0x27d968f2cd32669b)", "(1, Mode::Compare, 0x91416b6cbacdd836)", "(2, Mode::Net, 0xc3ef1542c03609b5)", "(2, Mode::Compare, 0xdca052877a4fcd58)", "(3, Mode::Net, 0x27c48aa298d327da)", "(3, Mode::Compare, 0x8f2dc8f25ff11a4d)"]
+
+### save::tests::cuts::a_save_cut_just_before_a_retraction_resumes_with_the_telling_withdrawn_once
+thread 'save::tests::cuts::a_save_cut_just_before_a_retraction_resumes_with_the_telling_withdrawn_once' (49880) panicked at crates\app-headless\src\save\tests\cuts.rs:243:40:
+no seed of twelve keeps the told line and withdraws it when it is taken back

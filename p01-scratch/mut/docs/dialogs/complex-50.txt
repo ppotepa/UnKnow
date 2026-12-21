@@ -1,0 +1,442 @@
+# One complex input per fresh world. All three observed effects must stay unchanged.
+suite complex-50
+seed 1
+profile full
+time 10:00
+
+scenario x01
+# composition 1 opened-question
+# chosen 1 ^mcl1 AskWh .*En addressee .*D Year .*En asked
+# goal Give the listener's age.
+resident role keeper
+# expect 1 47
+say Hi, how old are you ?
+
+scenario x02
+# composition 1 opened-question
+# goal Answer the addressed question about work.
+resident role keeper
+# expect 1 Sarner Goods
+say Hello Wina, where do you work?
+
+scenario x03
+# composition 1 opened-question
+# chosen 1 ^mcl1 AskIf .*En addressee .*D Bread
+# decision 1 ^mcl1 Assert .*Cost
+# goal Give the stock and the unit price.
+resident role host
+# expect 1 eight loaves
+# expect 1 2 coins
+say Good morning, do you have any bread?
+
+scenario x04
+# composition 1 opened-question
+# chosen 1 ^mcl1 Request .*Ev Borrow .*En speaker .*D Hammer
+# decision 1 ^mcl1 Refuse .*Lend
+# goal Refuse the loan without parting with the tool.
+resident role smith
+# expect 1 won't lend
+# expect 1 hammer
+say Hi, may I borrow your hammer?
+
+scenario x05
+# composition 1 opened-question
+# goal Give a bearing for the inn.
+resident role keeper
+# expect 1 west
+# expect 1 inn
+say Excuse me, which way to the inn?
+
+scenario x06
+# composition 1 opened-question
+# goal Answer about the farmer's spouse.
+resident role farmer
+# expect 1 spouse
+# reject 1 no spouse
+say Hello, are you married?
+
+scenario x07
+# composition 1 opened-question
+# goal Point to the inn for a bed.
+resident role host
+# expect 1 sleep
+# expect 1 Ember Plow
+say Hi, where can I sleep tonight?
+
+scenario x08
+# composition 1 opened-question
+# goal Identify the speaker.
+resident role keeper
+# expect 1 Wina Drayley
+say Good morning, what is your name?
+
+scenario x09
+# composition 1 opened-question
+# chosen 1 ^mcl1 AskIf .*Ev Ask .*t:past .*D Bread
+# goal Check the past conversation without answering a stock query.
+resident role keeper
+# expect 1 no,
+# reject 1 have bread
+say Hi Wina, did I ask you about bread?
+
+scenario x10
+# composition 1 opened-question
+# goal Locate the inn relative to the shop.
+resident role keeper
+# expect 1 Ember Plow
+# expect 1 near
+say Hello, is the inn nearby?
+
+scenario x11
+# composition 1 indirect-question
+# chosen 1 ^mcl1 AskWh .*En addressee .*D Year .*En asked
+# goal Recover the age from an embedded degree question.
+resident role keeper
+# expect 1 47
+say Can you tell me how old you are?
+
+scenario x12
+# composition 1 indirect-question
+# goal Identify the smith by name.
+resident role smith
+# expect 1 Alta Garr
+say Could you tell me what your name is?
+
+scenario x13
+# composition 1 indirect-question
+# goal Locate the well from the shop.
+resident role keeper
+# expect 1 well
+# expect 1 east
+say Do you know where the well is?
+
+scenario x14
+# composition 1 indirect-question
+# goal Answer the embedded modal question about lodging.
+resident role host
+# expect 1 sleep
+# expect 1 Ember Plow
+say Would you tell me where I can sleep?
+
+scenario x15
+# composition 1 indirect-question
+# chosen 1 ^mcl1 AskWh .*Labour .*En addressee .*En asked
+# goal Preserve the listener as employee.
+resident role keeper
+# expect 1 Sarner Goods
+say Could you tell me where you work?
+
+scenario x16
+# composition 1 indirect-question
+# decision 1 ^mcl1 Assert .*Cost
+# goal Give a unit price without selling.
+resident role host
+# expect 1 2 coins
+say Can you tell me how much bread costs?
+
+scenario x17
+# composition 1 indirect-question
+# goal Give the current time of day.
+resident role keeper
+# expect 1 morning
+# reject 1 evening
+say Please tell me what time it is.
+
+scenario x18
+# composition 1 indirect-question
+# goal Identify a place for a meal.
+resident role host
+# expect 1 eat
+# expect 1 Ember Plow
+say Do you know where I can eat?
+
+scenario x19
+# composition 1 indirect-question
+# goal Answer an embedded subject question.
+resident role keeper
+# expect 1 shopkeeper
+# expect 1 Sarner Goods
+say Tell me who runs this shop.
+
+scenario x20
+# composition 1 indirect-question
+# decision 1 ^mcl1 Assert .*Op And
+# goal Name both housemates.
+resident role farmer
+# expect 1 Bedre Harlley
+# expect 1 Fas Harlley
+say Can you tell me who lives with you?
+
+scenario x21
+# composition 1 indirect-question
+# chosen 1 ^mcl1 AskIf .*En addressee .*D Bread
+# goal Deny shop stock.
+resident role keeper
+# expect 1 (?:don't|do not).*bread
+say Could you tell me whether you have bread?
+
+scenario x22
+# composition 1 indirect-question
+# goal Recognise that the visitor is already at the inn.
+resident role host
+# expect 1 Ember Plow
+# expect 1 right here
+say Do you know if the inn is nearby?
+
+scenario x23
+# composition 1 indirect-question
+# goal Answer about children alone.
+resident role farmer
+# expect 1 (?:don't|do not).*children
+say Can you tell me if you have children?
+
+scenario x24
+# composition 1 indirect-question
+# goal Confirm the smith's workplace.
+resident role smith
+# expect 1 Jorl Forge
+say Do you know whether you work at the forge?
+
+scenario x25
+# composition 1 indirect-question
+# chosen 1 ^mcl1 AskIf .*Sell .*D Bread
+# goal Say the keeper does not sell bread.
+resident role keeper
+# expect 1 (?:don't|do not|no).*bread
+say I was wondering if you sell bread.
+
+scenario x26
+# composition 1 indirect-question
+# goal Give the actual home.
+resident role host
+# expect 1 Harlley house
+say Could you tell me whether you live here?
+
+scenario x27
+# composition 1 indirect-question
+# goal Check time without inventing a deadline.
+resident role keeper
+# expect 1 (?:isn't|not) late
+say Can you tell me if it is late?
+
+scenario x28
+# composition 1 indirect-question
+# goal Identify the person needing help.
+resident role farmer
+# expect 1 Kana Brantham
+# expect 1 help
+say Could you tell me whether anyone is in trouble?
+
+scenario x29
+# composition 1 indirect-question
+# chosen 1 ^mcl1 Request .*Ev Borrow .*En speaker .*D Hammer
+# decision 1 ^mcl1 Refuse .*Lend
+# goal Recognise the indirect loan request and refuse.
+resident role smith
+# expect 1 won't lend
+# expect 1 hammer
+say I wonder if I can borrow your hammer.
+
+scenario x30
+# composition 1 indirect-question
+# chosen 1 ^mcl1 AskIf .*Ev Pay .*En speaker .*En addressee
+# decision 1 ^mcl1 Refuse
+# goal Respond to the credit request without a sale.
+resident role host
+# expect 1 (?:credit|later|pay|owe|debt|now)
+say Do you know whether I can pay later?
+
+scenario x31
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*D Year .*En asked
+# chosen 1 ^mcl1 AskWh .*Labour .*En addressee .*En asked
+# goal Supply age and workplace.
+resident role keeper
+# expect 1 47
+# expect 1 Sarner Goods
+say How old are you and where do you work?
+
+scenario x32
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*Have .*En addressee .*En asked
+# chosen 1 ^mcl1 AskWh .*En addressee .*D Year .*En asked
+# goal Name and age belong to one person.
+resident role keeper
+# expect 1 Wina Drayley
+# expect 1 47
+say What is your name, and how old are you?
+
+scenario x33
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*Have .*En addressee .*En asked
+# goal Give a name and a profession.
+resident role smith
+# expect 1 Alta Garr
+# expect 1 smith
+say Who are you and what do you do?
+
+scenario x34
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*Eat .*En speaker .*En asked
+# chosen 1 ^mcl1 AskWh .*Sleep .*En speaker .*En asked
+# decision 1 ^mcl1 Offer .*Sleep
+# goal Keep both purposes even at the same place.
+resident role host
+# expect 1 eat
+# expect 1 sleep
+# expect 1 Ember Plow
+say Where can I eat and where can I sleep?
+
+scenario x35
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskIf .*D Spouse
+# chosen 1 ^mcl1 AskIf .*D Child
+# decision 1 ^mcl1 Assert .*Have .*neg .*D Child
+# goal Keep positive spouse and negative child answers separate.
+resident role farmer
+# expect 1 spouse
+# expect 1 (?:don't|do not).*children
+say Are you married, and do you have children?
+
+scenario x36
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*D Well .*En asked
+# decision 1 ^mcl1 Assert .*D Inn
+# goal Do not exchange the two bearings.
+resident role keeper
+# expect 1 well[^.!?]*east
+# expect 1 west[^.!?]*inn
+# reject 1 well[^.!?]*west|east[^.!?]*inn
+say Where is the well and which way to the inn?
+
+scenario x37
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*D Year .*En asked
+# chosen 1 ^mcl1 AskWh .*Live
+# goal Give both age and residence.
+resident role host
+# expect 1 41
+# expect 1 Harlley house
+say How old are you and where is your home?
+
+scenario x38
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*D Day .*En asked
+# goal Give day and time of day.
+resident role keeper
+# expect 1 day 61
+# expect 1 morning
+say What day is it and what time is it?
+
+scenario x39
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*En addressee .*D Today .*En asked
+# goal Separate wellbeing from workplace.
+resident role smith
+# expect 1 well
+# expect 1 Jorl Forge
+say How are you today, and where do you work?
+
+scenario x40
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskIf .*En addressee .*D Bread
+# chosen 1 ^mcl1 AskIf .*D Inn .*D Near
+# decision 1 ^mcl1 Assert .*D Inn
+# goal Distinguish unavailable bread from an accessible inn.
+resident role keeper
+# expect 1 (?:don't|do not).*bread
+# expect 1 Ember Plow.*near
+say Do you have bread, and is the inn nearby?
+
+scenario x41
+# composition 1 indirect-question
+# chosen 1 ^mcl1 AskWh .*En addressee .*D Year .*En asked
+# goal Unwrap a greeting and polite indirect degree question.
+resident role keeper
+# expect 1 47
+say Hi, could you tell me how old you are?
+
+scenario x42
+# composition 1 indirect-question
+# goal Answer the embedded request after an opening.
+resident role host
+# expect 1 eat
+# expect 1 Ember Plow
+say Good morning, do you know where I can eat?
+
+scenario x43
+# composition 1 indirect-question
+# goal Resolve the destination under a polite yes or no wrapper.
+resident role keeper
+# expect 1 Ember Plow
+# expect 1 near
+say Excuse me, can you tell me whether the inn is nearby?
+
+scenario x44
+# composition 1 indirect-questions
+# earlier 1 ^mcl1 AskWh .*Have .*En addressee .*En asked
+# goal Share one request across name and workplace.
+resident role keeper
+# expect 1 Wina Drayley
+# expect 1 Sarner Goods
+say Hello Wina, can you tell me what your name is and where you work?
+
+scenario x45
+# composition 1 indirect-questions
+# earlier 1 ^mcl1 AskWh .*Eat .*En speaker .*En asked
+# chosen 1 ^mcl1 AskWh .*Sleep .*En speaker .*En asked
+# decision 1 ^mcl1 Offer .*Sleep
+# goal Distribute the wrapper across two modal clauses.
+resident role host
+# expect 1 eat
+# expect 1 sleep
+# expect 1 Ember Plow
+say Could you tell me where I can eat and where I can sleep?
+
+scenario x46
+# composition 1 indirect-questions
+# earlier 1 ^mcl1 AskWh .*D Year .*En asked
+# goal Answer the embedded degree and occupation questions.
+resident role keeper
+# expect 1 47
+# expect 1 shopkeeper
+say Can you tell me how old you are and what you do?
+
+scenario x47
+# composition 1 indirect-questions
+# earlier 1 ^mcl1 AskIf .*D Spouse
+# chosen 1 ^mcl1 AskIf .*D Child
+# decision 1 ^mcl1 Assert .*Have .*neg .*D Child
+# goal Preserve each polarity under one request.
+resident role farmer
+# expect 1 spouse
+# expect 1 (?:don't|do not).*children
+say Please tell me whether you are married and whether you have children.
+
+scenario x48
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*D Year .*En asked
+# goal Retain the second question after the greeting.
+resident role keeper
+# expect 1 47
+# expect 1 Wina Drayley
+say Hi, how old are you, and what is your name?
+
+scenario x49
+# composition 1 coordinated-questions
+# earlier 1 ^mcl1 AskWh .*Have .*En addressee .*En asked
+# goal Keep an identity and an employment question.
+resident role smith
+# expect 1 Alta Garr
+# expect 1 Jorl Forge
+say Hello, who are you and do you work at the forge?
+
+scenario x50
+# composition 1 indirect-questions
+# earlier 1 ^mcl1 AskWh .*D Well .*En asked
+# chosen 1 ^mcl1 AskIf .*D Inn .*D Near
+# goal Locate two places under one request.
+resident role keeper
+# expect 1 well[^.!?]*east
+# expect 1 Ember Plow[^.!?]*near
+say Good morning, could you tell me where the well is and whether the inn is nearby?

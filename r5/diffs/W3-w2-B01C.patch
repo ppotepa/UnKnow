@@ -1,0 +1,1075 @@
+diff --git a/crates/app-headless/src/dialogs/g7_tests.rs b/crates/app-headless/src/dialogs/g7_tests.rs
+index a1660286..8e432be8 100644
+--- a/crates/app-headless/src/dialogs/g7_tests.rs
++++ b/crates/app-headless/src/dialogs/g7_tests.rs
+@@ -192,6 +192,10 @@ fn one_report_changes_one_decision() {
+                         told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
+                     assert_eq!((told.morning.food_reports.len(), told.morning.tasks.len()), (1, 1), "one report, one decision: {:?}", told.morning);
+                     assert!(quiet.morning.food_reports.is_empty() && quiet.morning.tasks.is_empty(), "the control made no Food report or task: {:?}", quiet.morning);
++                    // The chain's own account: the telling was the whole cause, and the leader's act turned it into that task.
++                    assert_eq!((told.morning.selected.cause, told.morning.selected.told_outranked), (town::chain::cause::Cause::Told, false), "{:?}", told.morning.selected);
++                    assert!(matches!(told.morning.decision, Some(town::chain::cause::Decision::Published { task, .. }) if task == told.morning.tasks[0].id), "{:?}", told.morning.decision);
++                    assert!(!matches!(quiet.morning.decision, Some(town::chain::cause::Decision::Published { .. })), "{:?}", quiet.morning.decision);
+                 }
+                 Pair::Masked => masked += 1,
+                 Pair::Lost(loss) => lost.push((seed, control.name(), loss, row::first_loss(&told))),
+@@ -222,6 +226,22 @@ fn delivered_once_even_when_wage_waits() {
+         assert_eq!(tasks.len(), done.len(), "a task was delivered twice: {done:?}");
+         let moved: u32 = a.later.moved.iter().map(|q| u32::from(*q)).sum();
+         assert!(a.later.carried > 0 && moved >= a.later.carried, "the goods the errands carried ({}) are not all in the ledger as moves ({moved})", a.later.carried);
++        // The chain's own record of each try (B01D): asked and moved are kept apart, the moved quantity is what the ledger holds for
++        // the try, and a task that was closed moved something exactly once.
++        assert!(!a.later.deliveries.is_empty(), "seed {seed}: no try of an errand was recorded");
++        for (d, ledger) in a.later.deliveries.iter().zip(&a.later.delivery_ledger) {
++            assert!(d.moved <= d.requested, "seed {seed}: moved more than asked: {d:?}");
++            assert_eq!(u32::from(d.moved), *ledger, "seed {seed}: the record and the ledger disagree on a try: {d:?}");
++        }
++        for &(task, _, _) in done {
++            let landed = a.later.deliveries.iter().filter(|d| d.task == task && d.landed()).count();
++            assert_eq!(landed, 1, "seed {seed}: task {task} landed {landed} times: {:?}", a.later.deliveries);
++        }
++        for t in &a.later.awaiting {
++            assert!(a.later.owed.iter().any(|o| o.0 == *t) && a.later.deliveries.iter().any(|d| d.task == *t && d.landed()), "seed {seed}: task {t} awaits a wage it is not owed, or was never delivered");
++        }
++        let recorded: u32 = a.later.deliveries.iter().map(|d| u32::from(d.moved)).sum();
++        assert!(recorded <= a.later.carried, "seed {seed}: the tries since the line moved {recorded}, more than the {} the chain carried", a.later.carried);
+         for &(task, hand, day) in done {
+             let by_hand = done.iter().filter(|d| d.1 == hand).count();
+             let paid = a.later.wages.iter().filter(|w| w.0 == hand).count();
+diff --git a/crates/app-headless/src/dialogs/g7_tests/oracle.rs b/crates/app-headless/src/dialogs/g7_tests/oracle.rs
+index cf6fbd4c..89a451de 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/oracle.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/oracle.rs
+@@ -97,7 +97,9 @@ pub(super) fn pair(told: Summary, control: Summary) -> Pair {
+     if let Err(loss) = told.admitted {
+         return Pair::Lost(loss);
+     }
+-    if told.cause == Cause::Measured || control.cause == Cause::Measured {
++    // A measure of the town, or a recovery the people reported, selects the day's report whatever was told: masked.
++    let independent = |c: Cause| matches!(c, Cause::Measured | Cause::Recovery);
++    if independent(told.cause) || independent(control.cause) {
+         return Pair::Masked;
+     }
+     let decided = told.cause == Cause::Told && told.tasks > 0;
+@@ -164,6 +166,8 @@ mod tests {
+         assert_eq!(both, Pair::Masked);
+         // One arm measured and the other not is still masked: the isolated effect is not read from it.
+         assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Measured, 1)), Pair::Masked);
++        // A recovery report is no telling's effect either.
++        assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Recovery, 0)), Pair::Masked);
+         assert!(!matches!(both, Pair::Eligible { .. }));
+     }
+ 
+diff --git a/crates/app-headless/src/dialogs/g7_tests/row.rs b/crates/app-headless/src/dialogs/g7_tests/row.rs
+index 3d36ec8d..cecd1e5d 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/row.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/row.rs
+@@ -83,7 +83,8 @@ fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
+     let cause = match m.cause {
+         _ if !m.office => absent("not_run"),
+         Cause::NoReport => absent("no_report"),
+-        Cause::Measured => (format!("Measured/share={}/reports={:?}", m.hungry_share, m.food_reports), (if learned_stock(clerk, Stock::Lacks) { "masked" } else { "ok" }).to_string()),
++        Cause::Measured => (format!("Measured/{:?}/share={}/reports={:?}", m.selected.cause, m.hungry_share, m.food_reports), (if learned_stock(clerk, Stock::Lacks) { "masked" } else { "ok" }).to_string()),
++        Cause::Recovery => present(format!("Recovery/reports={:?}", m.food_reports)),
+         Cause::Told => present(format!("Told/reports={:?}", m.food_reports)),
+     };
+     let task = if !m.office {
+@@ -99,7 +100,8 @@ fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
+     } else if later.done.is_empty() && later.moved.is_empty() {
+         absent(if o.spec.mornings > 1 { "no_move" } else { "not_reached" })
+     } else {
+-        present(format!("done={:?}/moved={:?}/carried={}", later.done, later.moved, later.carried))
++        let tries: Vec<(u32, u16, u16)> = later.deliveries.iter().map(|d| (d.task, d.requested, d.moved)).collect();
++        present(format!("done={:?}/moved={:?}/carried={}/tries(task,asked,moved)={tries:?}/awaiting={:?}", later.done, later.moved, later.carried, later.awaiting))
+     };
+     let payment = if !m.office {
+         absent("not_run")
+diff --git a/crates/app-headless/src/dialogs/g7_tests/trial.rs b/crates/app-headless/src/dialogs/g7_tests/trial.rs
+index 98c9b1bf..0290592b 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/trial.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/trial.rs
+@@ -18,6 +18,7 @@ use know::Held;
+ use lingua::english::{Act, Certainty};
+ use lingua::mcl::{Ent, Message, Node, Role};
+ use overmind::picture::Measure;
++use town::chain::cause::{Cause as ChainCause, Decision, Selected};
+ use town::chain::Event;
+ use town::ledger::{Account, Entry};
+ use town::speech::{Delivery, Kept, Reach, Utter, Volume};
+@@ -170,7 +171,8 @@ fn kept_obs(kept: Kept) -> KeptObs {
+             percent: u32::from(heard.held.confidence.0) * 100 / 65_535,
+             teller: heard.held.teller,
+         },
+-        Kept::Refused(reason) => KeptObs::Refused(reason),
++        // The refusal is the typed `hear::Why` now; the trial keeps its code (one of `hear::REASONS`), as before.
++        Kept::Refused(why) => KeptObs::Refused(why.code()),
+     }
+ }
+ 
+@@ -204,6 +206,8 @@ pub(super) enum Cause {
+     NoReport,
+     Measured,
+     Told,
++    /// The measure was low and the people said it was not (85): a report with no telling and no hunger behind it.
++    Recovery,
+ }
+ 
+ /// A task of the leader as the books show it.
+@@ -228,6 +232,10 @@ pub(super) struct Morning {
+     /// Food tasks made on that day (not earlier ones).
+     pub tasks: Vec<TaskObs>,
+     pub hungry_share: u32,
++    /// The chain's own choice of the Food report: cause, value, whether a telling was outranked.
++    pub selected: Selected,
++    /// What the leader's act did with Food: nothing believed, calm, blocked by a live task, or a task made.
++    pub decision: Option<Decision>,
+ }
+ 
+ /// What happened after the target morning, up to the horizon.
+@@ -244,6 +252,14 @@ pub(super) struct Later {
+     pub owed: Vec<(u32, u32, u32)>,
+     pub carried: u32,
+     pub last_day: u32,
++    /// Every try of an errand since the line, as the chain recorded it: the good, what was asked, what moved, from and to
++    /// which place, the lack's origin and the ledger entries it wrote (B01D).
++    pub deliveries: Vec<town::chain::delivery::Delivery>,
++    /// For each delivery, what the ledger holds as moved between places in the entries it wrote (equal to `moved` when the
++    /// record and the books agree).
++    pub delivery_ledger: Vec<u32>,
++    /// The tasks delivered whose wage is still owed (asked again each morning, never delivered again).
++    pub awaiting: Vec<u32>,
+ }
+ 
+ /// A reply spoken in an answer window.
+@@ -342,23 +358,8 @@ fn held_of_all(town: &Town, people: u32) -> Vec<Vec<Held>> {
+     (0..people).map(|i| town.soc.minds.all_held(PersonId(i))).collect()
+ }
+ 
+-/// Whether the town itself shows a want of food that the leader reads before any telling: the hungry share of those who may
+-/// report (not the leader, residents only) at 20 percent or more, or one of them idle for want of a food good. The same
+-/// reading `Chain::reports` makes of `last_report`; kept here until the chain shows its selected cause (B01C).
+-fn measured_food(town: &Town, leader: PersonId) -> (bool, u32) {
+-    let Some(living) = town.life.living() else { return (false, 0) };
+-    let report = &living.last_report;
+-    let reportable = |who: PersonId| who != leader && living.is_resident(who);
+-    let (mut people, mut hungry) = (0usize, 0usize);
+-    for p in town.sim.world().people.iter().filter(|p| reportable(p.id)) {
+-        people += 1;
+-        hungry += usize::from(report.hungry.contains(&p.id));
+-    }
+-    let share = (hungry * 100 / people.max(1)) as u32;
+-    let idle = report.idle_for_lack.iter().any(|&(who, kind)| reportable(who) && town::chain::measure_of(kind) == Measure::Food);
+-    (share >= 20 || idle, share)
+-}
+-
++/// What the leader's morning of the day made of Food, read from what the chain itself chose (`Chain::cause_on`, which is
++/// `cause::select`, the one place of the rule) and did (`Chain::decision_on`): no copy of the rule is kept here (B01C).
+ fn morning_of(town: &Town, log_from: usize) -> Morning {
+     let day = town.sim.now().day() as u32;
+     let Some(run) = town.leader.as_ref() else { return Morning { day, ..Morning::default() } };
+@@ -368,22 +369,23 @@ fn morning_of(town: &Town, log_from: usize) -> Morning {
+             _ => None,
+         })
+         .collect();
+-    let (measured, hungry_share) = measured_food(town, run.chain.lead.leader.who);
+-    let cause = if food_reports.is_empty() {
+-        Cause::NoReport
+-    } else if measured {
+-        Cause::Measured
+-    } else {
+-        Cause::Told
++    let selected = run.chain.cause_on(day, Measure::Food);
++    let cause = match selected.cause {
++        ChainCause::NoReport => Cause::NoReport,
++        ChainCause::Told => Cause::Told,
++        ChainCause::Recovery => Cause::Recovery,
++        ChainCause::IdleForLack | ChainCause::Hunger => Cause::Measured,
+     };
++    debug_assert_eq!(food_reports.is_empty(), selected.value.is_none(), "the log and the chain's choice agree on whether there was a report");
+     let tasks = run.chain.lead.leader.tasks().iter()
+         .filter(|t| t.cause.measure == Measure::Food && t.made_on == day)
+         .map(|t| TaskObs { id: t.id, deed: format!("{:?}", t.deed), budget: t.budget, made_on: t.made_on })
+         .collect();
+-    Morning { day, office: true, food_reports, cause, tasks, hungry_share }
++    let decision = run.chain.decision_on(day).map(|d| d.0);
++    Morning { day, office: true, food_reports, cause, tasks, hungry_share: u32::from(selected.share), selected, decision }
+ }
+ 
+-fn later_of(town: &Town, log_from: usize, ledger_from: usize) -> Later {
++fn later_of(town: &Town, log_from: usize, deliveries_from: usize, ledger_from: usize) -> Later {
+     let mut later = Later { last_day: town.sim.now().day() as u32, ..Later::default() };
+     if let Some(run) = town.leader.as_ref() {
+         for (day, event) in run.chain.log.get(log_from..).unwrap_or(&[]) {
+@@ -393,8 +395,11 @@ fn later_of(town: &Town, log_from: usize, ledger_from: usize) -> Later {
+         }
+         later.owed = run.chain.treasury.owed.iter().map(|o| (o.0, o.1 .0, o.2)).collect();
+         later.carried = run.chain.carried;
++        later.deliveries = run.chain.deliveries.get(deliveries_from..).unwrap_or(&[]).to_vec();
++        later.awaiting = run.chain.awaiting_wage().to_vec();
+     }
+     if let Some(living) = town.life.living() {
++        later.delivery_ledger = later.deliveries.iter().map(|d| living.ledger.moved_between_places(d.entries.0, d.entries.1)).collect();
+         for entry in living.ledger.entries().get(ledger_from..).unwrap_or(&[]) {
+             match entry {
+                 Entry::Moved { qty, from: Owner::Place(_), to: Owner::Place(_), .. } => later.moved.push(*qty),
+@@ -480,6 +485,7 @@ pub(super) fn run(spec: &Spec) -> Obs {
+     let before = held_of_all(&town, people);
+     let hash_before = town.hash();
+     let log_from = town.leader.as_ref().map_or(0, |run| run.chain.log.len());
++    let deliveries_from = town.leader.as_ref().map_or(0, |run| run.chain.deliveries.len());
+     let ledger_from = town.life.living().map_or(0, |l| l.ledger.entries().len());
+     let tick = town.sim.now().0;
+     // The line number is spent in every arm, so that the arms draw alike.
+@@ -508,7 +514,7 @@ pub(super) fn run(spec: &Spec) -> Obs {
+         let to_next = seconds_until(&town, nine + k, 6, 5);
+         town.advance(to_next, &mut tally).expect("advance");
+     }
+-    let later = later_of(&town, log_from, ledger_from);
++    let later = later_of(&town, log_from, deliveries_from, ledger_from);
+ 
+     let listeners = (0..people)
+         .map(|i| {
+diff --git a/crates/town/src/chain.rs b/crates/town/src/chain.rs
+index df1eb06a..4be42108 100644
+--- a/crates/town/src/chain.rs
++++ b/crates/town/src/chain.rs
+@@ -8,6 +8,8 @@
+ //! no hash moves. With it on the ledger and the stores change (taxes, wages, imports) and so do
+ //! the hashes of a run that uses it. All integers, no draws.
+ 
++pub mod cause;
++pub mod delivery;
+ mod shortage;
+ 
+ use crate::board::Board;
+@@ -19,11 +21,13 @@ use crate::Life;
+ use kernel::{GameTime, PersonId, PlaceId};
+ 
+ use overmind::leader::{Character, Decree, Deed, TaskState};
+-use overmind::picture::{Measure, Report};
++use overmind::picture::{Belief, Measure, Report};
+ use overmind::Society;
+ use world::things::Kind;
+ use world::{Evidence, PlaceKind, World};
+ 
++use cause::{Cause, Decision, Population, Selected};
++use delivery::{Delivery, LackFrom};
+ use shortage::{told_shortage, told_value};
+ #[cfg(test)]
+ use shortage::TOLD_SHORTAGE;
+@@ -48,6 +52,8 @@ pub struct Errand {
+     pub hand: PersonId,
+     /// What to bring and where: the lack the task answers.
+     pub goods: Option<(Kind, PlaceId, u16)>,
++    /// Where that lack came from: a worker's own report or the default of a generic Food alert (None with no goods).
++    pub lack: Option<LackFrom>,
+     pub due: u32,
+ }
+ 
+@@ -75,8 +81,17 @@ pub struct Chain {
+     pub removed: Vec<PersonId>,
+     pub errands: Vec<Errand>,
+     pub log: Vec<(u32, Event)>,
++    /// The cause of each report the leader was given, with its day: (day, measure, selection). A day with no report of a measure
++    /// has no entry (read it through [`Chain::cause_on`]). Derived state: not hashed, not saved (see `delivery`).
++    pub causes: Vec<(u32, Measure, Selected)>,
++    /// What the morning did with the Food measure, after the leader's act: (day, decision, the belief it was made from). Derived like `causes`.
++    pub decisions: Vec<(u32, Decision, Option<Belief>)>,
++    /// Every try of an errand, in order: what was asked, what moved, from where and to where. Derived like `causes`.
++    pub deliveries: Vec<Delivery>,
+     /// What each measure lacks now: the goods and the place that wants them.
+     lacks: [Option<(Kind, PlaceId, u16)>; 5],
++    /// Who named each lack: a worker, or nobody (the default of a generic alert).
++    lack_from: [LackFrom; 5],
+     was_low: [bool; 5],
+     done: Vec<u32>,
+     /// Tasks whose delivery landed and whose wage was not paid (the stores could not): the payment is asked again on
+@@ -139,7 +154,7 @@ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
+ 
+ impl Chain {
+     pub fn new(soc: &Society, character: Character) -> Option<Chain> {
+-        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), lacks: [None; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
++        Some(Chain { lead: Leadership::new(soc, character)?, treasury: Treasury::new(), removed: Vec::new(), errands: Vec::new(), log: Vec::new(), causes: Vec::new(), decisions: Vec::new(), deliveries: Vec::new(), lacks: [None; 5], lack_from: [LackFrom::Named; 5], was_low: [false; 5], done: Vec::new(), awaiting: Vec::new(), seen: 0, carried: 0, short: 0, head_start: 0, morning_at: None, outcomes: [0; 5], refusals: Vec::new(), counters: Vec::new(), failures: Vec::new(), postponed: Vec::new(), samples: Vec::new() })
+     }
+ 
+     /// The office changes hands (packet 6S11): the next person with a trade holds it, with this
+@@ -191,62 +206,79 @@ impl Chain {
+ 
+     /// The reports the villagers make today from what the world shows: those who cannot work for
+     /// lack of goods, the share who are hungry, and a told shortage of Food the leader still holds
+-    /// (`told`, from `told_shortage`). One report a measure, the worst felt.
++    /// (`told`, from `told_shortage`). One report a measure, the worst felt. What each report came from is chosen by
++    /// `cause::select` (the one place of the rule) and kept in `causes`; here the lacks the reports name are kept and the
++    /// reports are given to the leader.
+     fn reports(&mut self, world: &World, living: Option<&Living>, rep: &LivingReport, day: u32, told: Option<u8>) {
+-        let mut low = [None::<u8>; 5];
+-        let mut count = [0u8; 5];
+-        let removed = &self.removed;
+-        let leader = self.lead.leader.who;
+-        let reportable = |who| !removed.contains(&who) && who != leader
+-            && living.is_none_or(|living| living.is_resident(who));
+-        let people_and_hungry = world.people.iter().filter(|p| reportable(p.id))
+-            .fold((0, 0), |(people, hungry), p| (people + 1, hungry + usize::from(rep.hungry.contains(&p.id))));
+-        for &(who, kind) in &rep.idle_for_lack {
+-            if !reportable(who) {
+-                continue;
+-            }
++        let pop = Population::of(world, living, rep, &self.removed, self.lead.leader.who);
++        let picks = cause::select(&pop, told, &self.was_low);
++        for &(who, kind) in &pop.idle {
+             let m = measure_of(kind) as usize;
+-            count[m] += 1;
+-            low[m] = Some(30u8.saturating_sub(5 * count[m].min(3)));
+             let place = world.person(who).work;
+             self.lacks[m] = Some((kind, place, if kind == Kind::Wood { 6 } else { 4 }));
++            self.lack_from[m] = LackFrom::Named;
+         }
+-        let (people, hungry) = people_and_hungry;
+-        let share = hungry * 100 / people.max(1);
+-        if share >= 20 {
+-            let m = Measure::Food as usize;
+-            let v = 100u8.saturating_sub(2 * share.min(50) as u8);
+-            low[m] = Some(low[m].map_or(v, |x| x.min(v)));
+-            self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
+-        }
+-        if let Some(v) = told {
+-            let m = Measure::Food as usize;
+-            // What the town shows (the hungry share, a worker idle for lack of food) outranks what was told: hearsay is
+-            // not given the value a task needs, to be read as worse than the measure. A told shortage that stands alone
+-            // is the day's Food report, at the value `told_value` gave it.
+-            low[m] = low[m].or(Some(v));
+-            self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
++        // The hungry share, or a telling, with no worker's own lack named: Food lacks what `default_lack` says. That is a
++        // town-wide default, not something anyone said, and the errand records it as such.
++        let food = Measure::Food as usize;
++        if (pop.share() >= 20 || told.is_some()) && self.lacks[food].is_none() {
++            self.lacks[food] = default_lack(world, Measure::Food);
++            self.lack_from[food] = LackFrom::Generic;
+         }
+         for m in Measure::ALL {
+             let k = m as usize;
+-            match low[k] {
+-                Some(v) => {
+-                    self.lead.report(Report { measure: m, value: v, evidence: Evidence::Told, day });
+-                    self.log.push((day, Event::Reported(m, u32::from(v))));
+-                    self.was_low[k] = true;
+-                }
+-                None if self.was_low[k] => {
+-                    // The same people now work and eat: they say so.
+-                    self.lead.report(Report { measure: m, value: 85, evidence: Evidence::Told, day });
+-                    self.log.push((day, Event::Reported(m, 85)));
+-                    self.was_low[k] = false;
+-                    self.lacks[k] = None;
+-                }
+-                None => {}
++            let Some(v) = picks[k].value else { continue };
++            self.lead.report(Report { measure: m, value: v, evidence: Evidence::Told, day });
++            self.log.push((day, Event::Reported(m, u32::from(v))));
++            self.causes.push((day, m, picks[k]));
++            // The same people now work and eat: they say so (85), and the lack is gone.
++            self.was_low[k] = picks[k].cause != Cause::Recovery;
++            if picks[k].cause == Cause::Recovery {
++                self.lacks[k] = None;
+             }
+         }
+     }
+ 
++    /// What the leader's report of `m` on `day` came from: the cause, the value and what the choice left aside. No report that day
++    /// is `Cause::NoReport` with no value. The last choice of the day is read when the day was run twice.
++    pub fn cause_on(&self, day: u32, m: Measure) -> Selected {
++        self.causes.iter().rev().find(|c| c.0 == day && c.1 == m).map_or_else(Selected::default, |c| c.2)
++    }
++
++    /// Reads what the leader's act left of the Food measure today (see `cause::Decision`): the believed value, the threshold, the
++    /// task that stood and the task made today.
++    fn note_decision(&mut self, day: u32) {
++        let belief = self.lead.leader.picture().believed(day).get(Measure::Food);
++        let food = |t: &&overmind::leader::Task| t.cause.measure == Measure::Food;
++        let tasks = self.lead.leader.tasks();
++        let made = tasks.iter().filter(food).find(|t| t.made_on == day).map(|t| t.id);
++        let live = tasks.iter().filter(food).find(|t| t.live()).map(|t| t.id);
++        let d = cause::decide(belief, self.lead.leader.character.alarm_below, live, made);
++        self.decisions.push((day, d, belief));
++    }
++
++    /// What the morning of `day` did with the Food measure, and the belief it came from; None when the chain did not run that day.
++    pub fn decision_on(&self, day: u32) -> Option<(Decision, Option<Belief>)> {
++        self.decisions.iter().rev().find(|d| d.0 == day).map(|d| (d.1, d.2))
++    }
++
++    /// Every try of the errands of `task`, in order.
++    pub fn deliveries_of(&self, task: u32) -> impl Iterator<Item = &Delivery> {
++        self.deliveries.iter().filter(move |d| d.task == task)
++    }
++
++    /// How much has moved for `task` in all, by the records of its tries (the ledger entries of each try are in `Delivery::entries`).
++    /// An errand that moved anything is closed at once, so this is one try's quantity.
++    pub fn moved_for(&self, task: u32) -> u32 {
++        self.deliveries_of(task).map(|d| u32::from(d.moved)).sum()
++    }
++
++    /// The tasks whose delivery landed and whose wage is still owed: the payment is asked again each morning and the goods are
++    /// never moved twice.
++    pub fn awaiting_wage(&self) -> &[u32] {
++        &self.awaiting
++    }
++
+     /// Someone takes an open task (a villager's offer, or the player: `who` need not be a
+     /// villager of the town's list). Returns whether it was open.
+     pub fn take(&mut self, life: &Life, task: u32, who: PersonId, day: u32) -> bool {
+@@ -299,6 +331,7 @@ impl Chain {
+         let lead = &self.lead.leader;
+         self.treasury.owed.retain(|o| matches!(lead.task(o.0).map(|t| t.state), Some(TaskState::Taken(_))));
+         self.treasury.day(&mut self.lead, life, soc, board, day, &done);
++        self.note_decision(day);
+         // A wage still owed for a task still taken is a delivery waiting for its payment.
+         self.awaiting = done.iter().copied()
+             .filter(|&t| self.treasury.owed.iter().any(|o| o.0 == t) && matches!(self.lead.leader.task(t).map(|k| k.state), Some(TaskState::Taken(_))))
+@@ -347,11 +380,12 @@ impl Chain {
+         }).collect();
+         for (task, hand, deed, m) in taken {
+             if !self.errands.iter().any(|e| e.task == task) && !self.awaiting.contains(&task) {
+-                let goods = match deed {
+-                    Deed::Bring => self.lacks[m as usize].or_else(|| default_lack(world, m)),
+-                    Deed::Make | Deed::Repair => self.lacks[m as usize],
++                let named = self.lacks[m as usize].map(|g| (g, self.lack_from[m as usize]));
++                let (goods, lack) = match deed {
++                    Deed::Bring => named.or_else(|| default_lack(world, m).map(|g| (g, LackFrom::Generic))),
++                    Deed::Make | Deed::Repair => named,
+                     Deed::Find | Deed::Guard => None,
+-                };
++                }.map_or((None, None), |(g, from)| (Some(g), Some(from)));
+                 if deed == Deed::Bring && m == Measure::Food && goods.is_none() {
+                     // Food to bring and nowhere to bring it (no lack named, no tavern): the task is not called done
+                     // for a delivery that never happened. The hand is counted short and the task stays taken.
+@@ -359,7 +393,7 @@ impl Chain {
+                     continue;
+                 }
+                 let later = self.postponed.iter().find(|p| p.0 == task).map_or(0, |p| p.1);
+-                self.errands.push(Errand { task, hand, goods, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
++                self.errands.push(Errand { task, hand, goods, lack, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
+             }
+         }
+         let errands = std::mem::take(&mut self.errands);
+@@ -372,19 +406,30 @@ impl Chain {
+                 self.errands.push(e);
+                 continue;
+             }
+-            let landed = match e.goods {
+-                None => true,
+-                Some((kind, place, qty)) => life.living_mut().is_some_and(|l| {
+-                    // Real delivery (packet 6S11): the goods come from a place that can spare them.
+-                    let n = l.transfer_goods(world, kind, qty, place, 4);
+-                    if n == 0 {
++            let (task, hand, lack) = (e.task, e.hand, e.lack);
++            let tried = |goods, requested, moved, from, entries| Delivery { task, day, hand, goods, requested, moved, from, lack, entries };
++            let attempt = match e.goods {
++                None => Some(tried(None, 0, 0, None, (0, 0))),
++                Some((kind, place, qty)) => life.living_mut().map(|l| {
++                    // Real delivery (packet 6S11): the goods come from a place that can spare them. Ownership, stock, reserve
++                    // and destination are read again by `transfer` now; the quantity that moved is what is recorded, apart
++                    // from the quantity asked for.
++                    let first = l.ledger.entries().len();
++                    let (n, from) = l.transfer(world, kind, qty, place, 4);
++                    tried(Some((kind, place)), qty, n, from, (first, l.ledger.entries().len()))
++                }),
++            };
++            let landed = attempt.is_some_and(|d| d.landed());
++            if let Some(d) = attempt {
++                if d.goods.is_some() {
++                    if d.moved == 0 {
+                         self.short += 1;
+                     } else {
+-                        self.carried += u32::from(n);
++                        self.carried += u32::from(d.moved);
+                     }
+-                    n > 0
+-                }),
+-            };
++                }
++                self.deliveries.push(d);
++            }
+             if landed {
+                 self.done.push(e.task);
+                 self.log.push((day, Event::Done { task: e.task, who: e.hand }));
+diff --git a/crates/town/src/chain/tests.rs b/crates/town/src/chain/tests.rs
+index 1a67b4f0..b743ee05 100644
+--- a/crates/town/src/chain/tests.rs
++++ b/crates/town/src/chain/tests.rs
+@@ -1,3 +1,4 @@
++mod causes;
+ mod delivery;
+ mod hearsay;
+ mod path;
+diff --git a/crates/town/src/chain/tests/path.rs b/crates/town/src/chain/tests/path.rs
+index 69ce883a..83bfbb7a 100644
+--- a/crates/town/src/chain/tests/path.rs
++++ b/crates/town/src/chain/tests/path.rs
+@@ -241,3 +241,178 @@ fn the_morning_of_the_timeline_ages_a_told_shortage_from_six_in_one_jump_and_by_
+         assert_eq!(jump.contains(&4), on_day_four, "day 4 at 06:00, heard at {heard_at:?}: {jump:?}");
+     }
+ }
++
++/// The chain after the leader heard each of `lines` (typed text, when it was said) and the morning at `now` ran: the chain's own
++/// choice of the day is then read (`Chain::cause_on`, `decision_on`). Nothing sets an evidence or an age.
++fn chain_after(lines: &[(&str, GameTime)], now: GameTime, alarm: Option<u8>) -> (Chain, Vec<u32>) {
++    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++    if let Some(alarm_below) = alarm {
++        chain.lead.leader.character = Character { alarm_below, ..Character::default() };
++    }
++    let (leader, _) = leader_and_a_speaker(&chain, &world);
++    for &(text, at) in lines {
++        // A line the hearing refuses never reaches the leader: the morning is then the control's own.
++        if let Some(line) = heard(&soc.minds, text, leader, player(&world), at) {
++            take_in_heard(&mut soc.minds, leader, line, at);
++        }
++    }
++    chain.morning(now, &world, &mut life, &mut soc, &mut board, &LivingReport::default());
++    let food_tasks = chain.lead.leader.tasks().iter().filter(|t| t.cause.measure == Measure::Food).map(|t| t.id).collect();
++    (chain, food_tasks)
++}
++
++fn cause_of(chain: &Chain, day: u32) -> crate::chain::cause::Cause {
++    chain.cause_on(day, Measure::Food).cause
++}
++
++/// B01C, Food only and Told only: a typed shortage of bread is the day's cause and makes a task; a shortage of wood, bread that is
++/// there and a greeting are no cause of a Food report. The control without any line has no cause and no Food task.
++#[test]
++fn only_a_typed_shortage_of_food_is_the_cause_of_the_morning() {
++    use crate::chain::cause::Cause;
++    let at = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
++    let now = GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR);
++    let (told, tasks) = chain_after(&[("I have no bread.", at)], now, None);
++    assert_eq!(cause_of(&told, 2), Cause::Told);
++    assert_eq!(tasks.len(), 1, "one Food task from one telling");
++    // The control that must reach the leader: bread that is there is kept by the hearing (`told.rs` holds it), so its quiet
++    // morning is a held claim that makes no cause, not a line that never arrived.
++    {
++        let r = run(2, 0, false);
++        let (leader, _) = leader_and_a_speaker(&r.chain, &r.world);
++        assert!(heard(&r.soc.minds, "I have bread.", leader, player(&r.world), at).is_some(), "the control line reaches the leader");
++    }
++    for text in ["I have bread.", "I have no wood.", "Good morning."] {
++        let (chain, tasks) = chain_after(&[(text, at)], now, None);
++        assert_eq!(cause_of(&chain, 2), Cause::NoReport, "{text:?} is no cause of a Food report");
++        assert!(tasks.is_empty(), "{text:?} made a Food task");
++    }
++    let (quiet, tasks) = chain_after(&[], now, None);
++    assert_eq!(cause_of(&quiet, 2), Cause::NoReport);
++    assert!(tasks.is_empty());
++}
++
++/// B01C, the edges through the real morning: a telling at 49 percent is not believed and one at 50 is; exactly three days old
++/// still counts and a second more does not.
++#[test]
++fn the_edges_of_belief_and_age_are_the_edges_of_the_cause() {
++    use crate::chain::cause::Cause;
++    let cause_with = |percent: u8, age: u64| {
++        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
++        let said = GameTime(GameTime::DAY);
++        let mut held = told_line(leader, speaker, "I have no bread.", said);
++        held.confidence = Unit::from_percent(percent);
++        soc.minds.learn_held(leader, held);
++        let now = GameTime(said.0 + age);
++        chain.morning(now, &world, &mut life, &mut soc, &mut board, &LivingReport::default());
++        cause_of(&chain, now.day() as u32)
++    };
++    assert_eq!(cause_with(49, 0), Cause::NoReport, "49 percent is doubted");
++    assert_eq!(cause_with(50, 0), Cause::Told, "50 percent is believed");
++    assert_eq!(cause_with(50, 3 * GameTime::DAY), Cause::Told, "three days old to the second");
++    assert_eq!(cause_with(50, 3 * GameTime::DAY + 1), Cause::NoReport, "a second more");
++}
++
++/// B01C, the holder and the place of a counterclaim: the bread of someone else does not take the shortage back (it stays the
++/// cause), a claim from before the shortage does not either, and the same one's bread said later does, ending in a recovery.
++#[test]
++fn only_a_later_claim_of_the_same_holders_bread_ends_the_cause() {
++    use crate::chain::cause::Cause;
++    let morning = |claims: &[(&str, GameTime)]| {
++        let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++        let (leader, speaker) = leader_and_a_speaker(&chain, &world);
++        for &(text, at) in claims {
++            soc.minds.learn_held(leader, told_line(leader, speaker, text, at));
++        }
++        let now = GameTime(GameTime::DAY + 6 * GameTime::HOUR);
++        chain.morning(now, &world, &mut life, &mut soc, &mut board, &LivingReport::default());
++        cause_of(&chain, 1)
++    };
++    let early = GameTime(GameTime::DAY + GameTime::HOUR);
++    let late = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
++    assert_eq!(morning(&[("I have no bread.", early)]), Cause::Told);
++    assert_eq!(morning(&[("I have no bread.", early), ("You have bread.", late)]), Cause::Told, "someone else's bread");
++    assert_eq!(morning(&[("I have bread.", early), ("I have no bread.", late)]), Cause::Told, "bread said before the shortage");
++    assert_eq!(morning(&[("I have no bread.", early), ("I have bread.", late)]), Cause::NoReport, "the same one's bread said later (nothing was low yet on this first day)");
++}
++
++/// B01C, alarm 0: a leader who never acts is told nothing that counts: no report, so no cause and no task.
++#[test]
++fn a_leader_with_alarm_zero_has_no_cause_from_a_telling() {
++    use crate::chain::cause::{Cause, Decision};
++    let at = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
++    let (chain, tasks) = chain_after(&[("I have no bread.", at)], GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR), Some(0));
++    assert_eq!(cause_of(&chain, 2), Cause::NoReport);
++    assert!(tasks.is_empty());
++    assert!(!matches!(chain.decision_on(2), Some((Decision::Published { .. }, _))));
++}
++
++/// B01C, repeated and stale tellings: the same shortage told twice is one report and one task a day; the telling of a day four
++/// mornings ago is no cause now.
++#[test]
++fn a_repeated_telling_is_one_report_and_a_stale_one_is_none() {
++    use crate::chain::cause::Cause;
++    let first = GameTime(GameTime::DAY + GameTime::HOUR);
++    let again = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
++    let now = GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR);
++    let (chain, tasks) = chain_after(&[("I have no bread.", first), ("I have no bread.", again)], now, None);
++    assert_eq!(cause_of(&chain, 2), Cause::Told);
++    assert_eq!(chain.log.iter().filter(|e| matches!(e.1, Event::Reported(Measure::Food, _))).count(), 1, "one report a day for the same shortage");
++    assert_eq!(tasks.len(), 1, "one task");
++    let stale = GameTime(5 * GameTime::DAY + 6 * GameTime::HOUR);
++    let (old, tasks) = chain_after(&[("I have no bread.", first)], stale, None);
++    assert_eq!(cause_of(&old, 5), Cause::NoReport, "told four mornings ago");
++    assert!(tasks.is_empty());
++}
++
++/// B01C, a corrected telling and a later recovery, over two mornings: the first day's telling makes the task; the next day the
++/// leader is told the bread is there, nothing is measured, and the people say all is well (85), which is a recovery and not a
++/// telling, makes no new task, and lets an open task lapse.
++#[test]
++fn a_corrected_telling_ends_in_a_recovery_and_not_in_a_second_task() {
++    use crate::chain::cause::{Cause, Decision};
++    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++    let (leader, speaker) = leader_and_a_speaker(&chain, &world);
++    let rep = LivingReport::default();
++    soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY + GameTime::HOUR)));
++    chain.morning(GameTime(GameTime::DAY + 6 * GameTime::HOUR), &world, &mut life, &mut soc, &mut board, &rep);
++    assert_eq!(cause_of(&chain, 1), Cause::Told);
++    let task = chain.lead.leader.tasks().iter().find(|t| t.cause.measure == Measure::Food).expect("the first morning's task").id;
++    soc.minds.learn_held(leader, told_line(leader, speaker, "I have bread.", GameTime(2 * GameTime::DAY + GameTime::HOUR)));
++    chain.morning(GameTime(2 * GameTime::DAY + 6 * GameTime::HOUR), &world, &mut life, &mut soc, &mut board, &rep);
++    let day2 = chain.cause_on(2, Measure::Food);
++    assert_eq!((day2.cause, day2.value), (Cause::Recovery, Some(85)), "{day2:?}");
++    assert_eq!(chain.lead.leader.tasks().iter().filter(|t| t.cause.measure == Measure::Food).count(), 1, "no second task");
++    assert!(matches!(chain.decision_on(2), Some((Decision::Calm { value: 85, .. }, _))), "{:?}", chain.decision_on(2));
++    let state = chain.lead.leader.task(task).map(|t| t.state);
++    assert!(matches!(state, Some(TaskState::Lapsed(_)) | Some(TaskState::Taken(_))), "an open task lapses when the cause is gone; one already taken goes on: {state:?}");
++}
++
++/// B01C, what the single morning of each entry makes of the minutes around 06:00: the morning runs once, at 06:00, whether the
++/// town is stepped by a minute or by a jump across 05:59 to 06:01, and both entries (`Chain::morning` and `set_morning` then
++/// `day`) give the same choice. (Both game entries reach `Chain::day` only from the timeline's morning, once a day.)
++#[test]
++fn the_cause_of_the_morning_is_the_same_in_one_jump_and_by_minutes_across_six() {
++    for by_minutes in [false, true] {
++        let heard_at = GameTime(GameTime::DAY + 2 * GameTime::HOUR);
++        let mut r = run(2, 0, false);
++        let (leader, _) = leader_and_a_speaker(&r.chain, &r.world);
++        let line = heard(&r.soc.minds, "I have no bread.", leader, player(&r.world), heard_at).expect("kept");
++        take_in_heard(&mut r.soc.minds, leader, line, heard_at);
++        let mut sim = Sim::new(r.world.clone());
++        sim.advance(u32::try_from(GameTime::DAY + 5 * GameTime::HOUR + 59 * GameTime::MINUTE - sim.now().0).unwrap());
++        assert_eq!((sim.now().hour(), sim.now().minute()), (5, 59));
++        let mut d = Mornings { sim, run: &mut r };
++        let mut left = 2 * GameTime::MINUTE as u32;
++        while left > 0 {
++            let step = if by_minutes { left.min(GameTime::MINUTE as u32) } else { left };
++            assert!(crate::advance(&mut d, step));
++            left -= step;
++        }
++        assert_eq!((d.sim.now().hour(), d.sim.now().minute()), (6, 1));
++        let days: Vec<u32> = r.chain.causes.iter().map(|c| c.0).collect();
++        assert_eq!(days, vec![1], "one morning, on day 1, by minutes {by_minutes}: {:?}", r.chain.causes);
++        assert_eq!(r.chain.cause_on(1, Measure::Food).cause, crate::chain::cause::Cause::Told, "by minutes {by_minutes}");
++    }
++}
+diff --git a/crates/town/src/chain/tests/told.rs b/crates/town/src/chain/tests/told.rs
+index 18ae992f..f8279716 100644
+--- a/crates/town/src/chain/tests/told.rs
++++ b/crates/town/src/chain/tests/told.rs
+@@ -123,3 +123,71 @@ fn a_telling_and_a_measure_over_two_days_make_one_report_a_day_at_the_measures_v
+     assert_eq!(food_values(&chain), vec![measure, measure], "{:?}", chain.log);
+     assert_eq!(chain.lead.leader.picture().len(), 2, "one report a measure, source and day");
+ }
++
++/// The chain after day 1 with `hungry` people hungry and the leader holding a telling or not, at a leader who acts below
++/// `alarm`: to read the cause the chain chose and what the act made of it.
++fn chain_day(alarm: u8, hungry: Hungry, told: bool) -> Chain {
++    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++    chain.lead.leader.character = Character { alarm_below: alarm, ..Character::default() };
++    let (leader, speaker) = leader_and_a_speaker(&chain, &world);
++    if told {
++        soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
++    }
++    let people: Vec<PersonId> = world.people.iter().map(|p| p.id).filter(|&w| w != leader).collect();
++    let rep = LivingReport { hungry: people[..hungry.count(people.len())].to_vec(), ..LivingReport::default() };
++    chain.day(&world, &mut life, &mut soc, &mut board, 1, &rep);
++    chain
++}
++
++/// B01C: an independent measured shortage is the cause of the Food report with or without a telling; the telling is only counted
++/// as outranked. The same morning and the same task come out of both, so no decision can be put to the telling.
++#[test]
++fn an_independent_measured_shortage_is_the_cause_and_the_telling_is_counted_as_outranked() {
++    use crate::chain::cause::Cause;
++    let (with, without) = (chain_day(61, Hungry::Twenty, true), chain_day(61, Hungry::Twenty, false));
++    let (a, b) = (with.cause_on(1, Measure::Food), without.cause_on(1, Measure::Food));
++    assert_eq!((a.cause, b.cause), (Cause::Hunger, Cause::Hunger));
++    assert_eq!(a.value, b.value, "the telling does not move the measure's value");
++    assert_eq!((a.told_outranked, b.told_outranked), (true, false));
++    assert_eq!(with.lead.leader.tasks(), without.lead.leader.tasks(), "the same task with and without the telling");
++    assert!(!with.lead.leader.tasks().is_empty(), "a leader acting below 61 acts on a value of 60");
++}
++
++/// B01C: one short of 20 percent is no measure (its share is read and kept), so the telling stands alone as the cause.
++#[test]
++fn one_hungry_person_short_of_a_fifth_leaves_the_telling_as_the_cause() {
++    use crate::chain::cause::Cause;
++    let c = chain_day(40, Hungry::Under, true);
++    let s = c.cause_on(1, Measure::Food);
++    assert_eq!((s.cause, s.told_outranked), (Cause::Told, false));
++    assert!(s.share > 0 && s.share < 20, "the share read was {}", s.share);
++}
++
++/// B01C: a measured shortage that passes is a recovery the next day (85), and the day after that nothing is reported.
++#[test]
++fn a_later_credible_recovery_follows_a_measured_shortage_and_then_nothing() {
++    use crate::chain::cause::{Cause, RECOVERED};
++    let Run { mut chain, mut life, world, mut soc, mut board, .. } = run(2, 0, false);
++    chain.lead.leader.character = Character { alarm_below: 40, ..Character::default() };
++    let leader = chain.lead.leader.who;
++    let people: Vec<PersonId> = world.people.iter().map(|p| p.id).filter(|&w| w != leader).collect();
++    let hungry = LivingReport { hungry: people[..Hungry::Many.count(people.len())].to_vec(), ..LivingReport::default() };
++    chain.day(&world, &mut life, &mut soc, &mut board, 1, &hungry);
++    chain.day(&world, &mut life, &mut soc, &mut board, 2, &LivingReport::default());
++    chain.day(&world, &mut life, &mut soc, &mut board, 3, &LivingReport::default());
++    assert_eq!(chain.cause_on(1, Measure::Food).cause, Cause::Hunger);
++    let back = chain.cause_on(2, Measure::Food);
++    assert_eq!((back.cause, back.value), (Cause::Recovery, Some(RECOVERED)));
++    assert_eq!(chain.cause_on(3, Measure::Food).cause, Cause::NoReport, "the recovery is said once");
++}
++
++/// B01C: the cause the chain records is the one the report's value says: one Event::Reported a day and measure has one
++/// `causes` entry with the same value, so the two logs cannot disagree.
++#[test]
++fn the_causes_and_the_reports_of_a_run_agree_one_for_one() {
++    let r = run(2, 30, true);
++    let reported: Vec<(u32, Measure, u32)> = r.chain.log.iter().filter_map(|e| if let Event::Reported(m, v) = e.1 { Some((e.0, m, v)) } else { None }).collect();
++    let causes: Vec<(u32, Measure, u32)> = r.chain.causes.iter().map(|c| (c.0, c.1, u32::from(c.2.value.expect("only reports are recorded")))).collect();
++    assert!(!reported.is_empty(), "the run makes reports");
++    assert_eq!(reported, causes);
++}
+diff --git a/crates/town/src/chain/cause.rs b/crates/town/src/chain/cause.rs
+new file mode 100644
+index 00000000..852949ed
+--- /dev/null
++++ b/crates/town/src/chain/cause.rs
+@@ -0,0 +1,145 @@
++//! Which cause the leader's report of a measure came from (card B01C). `Chain::reports` and every reader of its choice (the
++//! G7 trial, the tests) go through [`select`]; there is no second copy of the rule. Integers only; nothing here draws.
++//!
++//! The people who may report are the town's people but the leader, those not removed and, when a living world runs, its
++//! residents. Among them, in this order of rank:
++//! 1. workers idle for want of goods of the measure (`IdleForLack`), 30 less 5 for each of the first three, so 15 at least;
++//! 2. for Food, the hungry share at 20 percent or more (`Hunger`), 100 less twice the share (the share counts to 50);
++//! 3. the lower of the two when both stand (the idle on a tie);
++//! 4. for Food, a telling the leader holds, standing alone at the value `told_value` gave it (`Told`);
++//! 5. a measure that was low and no longer is, said at 85 (`Recovery`).
++//!
++//! A measured cause outranks a telling: hearsay is never read as worse than what the town shows, and it is not the cause.
++
++use crate::living::{Living, LivingReport};
++use kernel::PersonId;
++use overmind::picture::Measure;
++use world::things::Kind;
++use world::World;
++
++/// The value of a recovery report.
++pub const RECOVERED: u8 = 85;
++
++/// What made the day's report of a measure.
++#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
++pub enum Cause {
++    /// Nothing is low and nothing recovered: no report.
++    #[default]
++    NoReport,
++    /// A worker is idle for lack of a good of this measure.
++    IdleForLack,
++    /// The hungry share is 20 percent or more (Food only).
++    Hunger,
++    /// A credible telling of a shortage stands alone (Food only).
++    Told,
++    /// The measure was low and is not any more: the people say so (85).
++    Recovery,
++}
++
++impl Cause {
++    /// Whether the town itself shows the cause, so that a telling is not the reason for the report.
++    pub fn measured(self) -> bool {
++        matches!(self, Cause::IdleForLack | Cause::Hunger)
++    }
++}
++
++/// One measure's report as chosen: the cause, the value reported and what the choice left aside.
++#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
++pub struct Selected {
++    pub cause: Cause,
++    /// The value reported; None when there is no report.
++    pub value: Option<u8>,
++    /// A telling was held but a measure outranked it (counted for the masked cohort, never the cause).
++    pub told_outranked: bool,
++    /// The hungry share of the people who may report, in percent (the one `Hunger` reads, whether or not it counted).
++    pub share: u8,
++}
++
++/// The people who may report today and what the town shows of them.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Population {
++    /// How many may report.
++    pub people: usize,
++    /// How many of them are hungry.
++    pub hungry: usize,
++    /// The workers idle for lack, with the kind they lack, in the report's order (only those who may report).
++    pub idle: Vec<(PersonId, Kind)>,
++}
++
++impl Population {
++    /// The people who may report: not the leader, not removed, and residents when a living world runs.
++    pub fn of(world: &World, living: Option<&Living>, rep: &LivingReport, removed: &[PersonId], leader: PersonId) -> Population {
++        let reportable = |who| !removed.contains(&who) && who != leader && living.is_none_or(|living| living.is_resident(who));
++        let (people, hungry) = world.people.iter().filter(|p| reportable(p.id))
++            .fold((0, 0), |(people, hungry), p| (people + 1, hungry + usize::from(rep.hungry.contains(&p.id))));
++        let idle = rep.idle_for_lack.iter().copied().filter(|&(who, _)| reportable(who)).collect();
++        Population { people, hungry, idle }
++    }
++
++    /// The hungry share in percent.
++    pub fn share(&self) -> usize {
++        self.hungry * 100 / self.people.max(1)
++    }
++
++    /// How many workers are idle for lack of a good that bears on `m`.
++    pub fn idle_for(&self, m: Measure) -> u8 {
++        self.idle.iter().filter(|&&(_, kind)| super::measure_of(kind) == m).count().min(u8::MAX as usize) as u8
++    }
++}
++
++/// What the leader's morning did with a measure, read after `Leader::act` (the trace is `Treasury::day`, then
++/// `Leadership::step`, then `Leader::act`, which reads the leader's picture alone):
++/// the picture holds the most confident report of the measure not yet forgotten (`Picture::believed`); a measure whose believed
++/// value is `alarm_below` or more is not acted on; a measure with a live (open or taken) task is not given a second one; any
++/// other gets a task. So a report can come to nothing in three separate ways, and an act can owe nothing to a telling in four.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Decision {
++    /// The picture holds nothing of the measure (no report, or all forgotten, or `alarm_below` 0 kept the telling out): no act.
++    NothingBelieved,
++    /// A value is believed and is at or above the leader's threshold: a report made, no act.
++    Calm { value: u8, alarm: u8 },
++    /// A value below the threshold is believed, but a live task for the measure stands: no second task.
++    Blocked { value: u8, task: u32 },
++    /// A task was made today.
++    Published { value: u8, task: u32 },
++}
++
++/// The decision of one measure from what is left after the leader's act: the believed value, the threshold, the live task
++/// that stood and the task made today.
++pub fn decide(believed: Option<overmind::picture::Belief>, alarm: u8, live: Option<u32>, made_today: Option<u32>) -> Decision {
++    match (believed, made_today, live) {
++        (None, ..) => Decision::NothingBelieved,
++        (Some(b), Some(task), _) => Decision::Published { value: b.value, task },
++        (Some(b), None, _) if b.value >= alarm => Decision::Calm { value: b.value, alarm },
++        (Some(b), None, Some(task)) => Decision::Blocked { value: b.value, task },
++        // Below the threshold with no live task and none made today cannot follow `act` (it publishes for exactly that); the
++        // arm keeps the function total and reads as calm at the value believed.
++        (Some(b), None, None) => Decision::Calm { value: b.value, alarm },
++    }
++}
++
++/// The report of each measure today: `told` is the value a told shortage stands alone at (`told_value`), `was_low` which
++/// measures were reported low before and not yet taken back.
++pub fn select(pop: &Population, told: Option<u8>, was_low: &[bool; 5]) -> [Selected; 5] {
++    let share = pop.share();
++    let mut out = [Selected::default(); 5];
++    for m in Measure::ALL {
++        let idle_n = pop.idle_for(m);
++        let idle = (idle_n > 0).then(|| 30u8.saturating_sub(5 * idle_n.min(3)));
++        let food = m == Measure::Food;
++        let hunger = (food && share >= 20).then(|| 100u8.saturating_sub(2 * share.min(50) as u8));
++        let told = if food { told } else { None };
++        let (cause, value) = match (idle, hunger) {
++            (Some(i), Some(h)) if h < i => (Cause::Hunger, Some(h)),
++            (Some(i), _) => (Cause::IdleForLack, Some(i)),
++            (None, Some(h)) => (Cause::Hunger, Some(h)),
++            (None, None) => match told {
++                Some(v) => (Cause::Told, Some(v)),
++                None if was_low[m as usize] => (Cause::Recovery, Some(RECOVERED)),
++                None => (Cause::NoReport, None),
++            },
++        };
++        out[m as usize] = Selected { cause, value, told_outranked: cause.measured() && told.is_some(), share: if food { share.min(100) as u8 } else { 0 } };
++    }
++    out
++}
+diff --git a/crates/town/src/chain/tests/causes.rs b/crates/town/src/chain/tests/causes.rs
+new file mode 100644
+index 00000000..7985f82a
+--- /dev/null
++++ b/crates/town/src/chain/tests/causes.rs
+@@ -0,0 +1,156 @@
++//! Card B01C: the cause of the leader's report, chosen in one place (`cause::select`) and the decision read after the act
++//! (`cause::decide`). Pure cases over hand-built populations, then the same rule through the real morning. Written without a
++//! run: none of these has been run yet.
++
++use super::*;
++use crate::chain::cause::{decide, select, Cause, Decision, Population, Selected, RECOVERED};
++use overmind::picture::Belief;
++
++fn pop(people: usize, hungry: usize, idle: &[(u32, Kind)]) -> Population {
++    Population { people, hungry, idle: idle.iter().map(|&(who, kind)| (PersonId(who), kind)).collect() }
++}
++
++fn food(picks: &[Selected; 5]) -> Selected {
++    picks[Measure::Food as usize]
++}
++
++#[test]
++fn every_cause_has_its_own_name_and_value() {
++    let none = [false; 5];
++    // Nobody low, nothing told, nothing to take back: no report.
++    assert_eq!(food(&select(&pop(10, 0, &[]), None, &none)), Selected { cause: Cause::NoReport, value: None, told_outranked: false, share: 0 });
++    // Hunger at 20 percent: 100 - 2 * 20.
++    let hunger = food(&select(&pop(10, 2, &[]), None, &none));
++    assert_eq!((hunger.cause, hunger.value, hunger.share), (Cause::Hunger, Some(60), 20));
++    // One short of 20 percent is no measure.
++    assert_eq!(food(&select(&pop(10, 1, &[]), None, &none)).cause, Cause::NoReport);
++    // Idle workers lacking grain: 30 less 5 each, the third the last to count.
++    for (n, value) in [(1u32, 25u8), (2, 20), (3, 15), (4, 15)] {
++        let idle: Vec<(u32, Kind)> = (0..n).map(|i| (i, Kind::Grain)).collect();
++        let picked = food(&select(&pop(10, 0, &idle), None, &none));
++        assert_eq!((picked.cause, picked.value), (Cause::IdleForLack, Some(value)), "{n} idle");
++    }
++    // A telling alone is its own value; nothing else is behind it.
++    let told = food(&select(&pop(10, 0, &[]), Some(39), &none));
++    assert_eq!((told.cause, told.value, told.told_outranked), (Cause::Told, Some(39), false));
++    // A recovery after a low report is said at 85.
++    let mut was = [false; 5];
++    was[Measure::Food as usize] = true;
++    let back = food(&select(&pop(10, 0, &[]), None, &was));
++    assert_eq!((back.cause, back.value), (Cause::Recovery, Some(RECOVERED)));
++}
++
++#[test]
++fn a_measured_cause_outranks_a_telling_and_the_telling_is_counted_as_outranked() {
++    let none = [false; 5];
++    let by_hunger = food(&select(&pop(10, 2, &[]), Some(39), &none));
++    assert_eq!((by_hunger.cause, by_hunger.value, by_hunger.told_outranked), (Cause::Hunger, Some(60), true), "hearsay is not read as worse than the measure");
++    let by_idle = food(&select(&pop(10, 0, &[(1, Kind::Flour)]), Some(39), &none));
++    assert_eq!((by_idle.cause, by_idle.value, by_idle.told_outranked), (Cause::IdleForLack, Some(25), true));
++    // The telling outranks a recovery: the people have not said all is well while someone tells of a shortage.
++    let mut was = [false; 5];
++    was[Measure::Food as usize] = true;
++    assert_eq!(food(&select(&pop(10, 0, &[]), Some(39), &was)).cause, Cause::Told);
++    // Both measures stand: the lower value is the report, the idle on a tie.
++    let both = food(&select(&pop(10, 5, &[(1, Kind::Grain)]), None, &none));
++    assert_eq!((both.cause, both.value), (Cause::Hunger, Some(0)), "a hunger share of 50 is worse than one idle worker");
++    let tie = food(&select(&pop(10, 2, &[(1, Kind::Grain), (2, Kind::Grain), (3, Kind::Grain)]), None, &none));
++    assert_eq!(tie.value, Some(15), "{tie:?}");
++}
++
++#[test]
++fn only_food_hears_hunger_and_tellings_and_every_measure_recovers() {
++    let mut was = [false; 5];
++    let none = select(&pop(10, 5, &[(1, Kind::Wood)]), Some(39), &was);
++    assert_eq!((none[Measure::Economy as usize].cause, none[Measure::Economy as usize].value), (Cause::IdleForLack, Some(25)), "wood bears on the economy");
++    for m in [Measure::Trust, Measure::Safety, Measure::Wellbeing] {
++        assert_eq!(none[m as usize], Selected::default(), "{m:?} has no hunger and no telling");
++    }
++    assert!(!none[Measure::Economy as usize].told_outranked, "a telling bears on Food only");
++    was[Measure::Economy as usize] = true;
++    let back = select(&pop(10, 0, &[]), None, &was);
++    assert_eq!((back[Measure::Economy as usize].cause, back[Measure::Economy as usize].value), (Cause::Recovery, Some(RECOVERED)));
++}
++
++#[test]
++fn the_people_who_may_report_leave_out_the_leader_the_removed_and_the_non_residents() {
++    let Run { mut chain, mut life, world, .. } = run(2, 0, false);
++    let leader = chain.lead.leader.who;
++    let others: Vec<PersonId> = world.people.iter().map(|p| p.id).filter(|&p| p != leader).collect();
++    let gone = others[0];
++    chain.remove(gone);
++    let living = life.living_mut().unwrap();
++    living.remove_person(others[1]);
++    let rep = LivingReport { hungry: vec![leader, gone, others[1], others[2]], idle_for_lack: vec![(leader, Kind::Grain), (gone, Kind::Grain), (others[1], Kind::Grain), (others[2], Kind::Grain)], ..LivingReport::default() };
++    let p = Population::of(&world, Some(&*living), &rep, &chain.removed, leader);
++    assert_eq!(p.people, others.len() - 2, "not the leader, not the removed, not the one who left");
++    assert_eq!(p.hungry, 1, "only the one who may report and is hungry");
++    assert_eq!(p.idle, vec![(others[2], Kind::Grain)]);
++}
++
++fn belief(value: u8) -> Option<Belief> {
++    Some(Belief { value, confidence: 65, evidence: Evidence::Told, age: 0 })
++}
++
++#[test]
++fn a_report_comes_to_nothing_in_three_ways_and_a_task_in_one() {
++    assert_eq!(decide(None, 40, None, None), Decision::NothingBelieved);
++    assert_eq!(decide(belief(60), 40, None, None), Decision::Calm { value: 60, alarm: 40 }, "a report at the threshold or above is not acted on");
++    assert_eq!(decide(belief(40), 40, None, None), Decision::Calm { value: 40, alarm: 40 }, "the threshold itself is calm");
++    assert_eq!(decide(belief(39), 40, Some(7), None), Decision::Blocked { value: 39, task: 7 }, "a live task blocks a second one");
++    assert_eq!(decide(belief(39), 40, Some(8), Some(8)), Decision::Published { value: 39, task: 8 });
++}
++
++#[test]
++fn a_telling_alone_is_the_cause_and_the_leaders_act_makes_the_task_the_same_morning() {
++    let mut r = run(2, 0, false);
++    let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
++    r.soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
++    r.chain.day(&r.world, &mut r.life, &mut r.soc, &mut r.board, 1, &LivingReport::default());
++    let alarm = r.chain.lead.leader.character.alarm_below;
++    let sel = r.chain.cause_on(1, Measure::Food);
++    assert_eq!((sel.cause, sel.told_outranked), (Cause::Told, false));
++    assert!(sel.value.is_some_and(|v| v < alarm), "the value starts a task: {sel:?} against {alarm}");
++    let task = r.chain.lead.leader.tasks().iter().find(|t| t.cause.measure == Measure::Food).expect("a Food task").id;
++    let (decision, belief) = r.chain.decision_on(1).expect("the chain ran that day");
++    assert!(matches!(decision, Decision::Published { task: t, .. } if t == task), "{decision:?}");
++    assert!(belief.is_some_and(|b| b.evidence == Evidence::Told && b.age == 0), "the leader acts on today's report: {belief:?}");
++    assert_eq!(r.chain.cause_on(1, Measure::Economy), Selected::default(), "no report of another measure that day");
++    assert_eq!(r.chain.cause_on(2, Measure::Food), Selected::default(), "no report on a day that did not run");
++}
++
++#[test]
++fn with_nothing_told_the_same_morning_has_no_cause_and_no_task() {
++    let mut r = run(2, 0, false);
++    r.chain.day(&r.world, &mut r.life, &mut r.soc, &mut r.board, 1, &LivingReport::default());
++    assert_eq!(r.chain.cause_on(1, Measure::Food).cause, Cause::NoReport);
++    let (decision, _) = r.chain.decision_on(1).expect("the chain ran that day");
++    assert!(!matches!(decision, Decision::Published { .. }), "{decision:?}");
++    assert!(r.chain.lead.leader.tasks().iter().all(|t| t.cause.measure != Measure::Food));
++}
++
++/// The two ways a measured cause leaves a decision unaffected by the telling: the report is the measure's, and a task that
++/// stands already blocks a second.
++#[test]
++fn a_telling_with_a_measure_beside_it_changes_nothing_of_the_decision_and_says_why() {
++    let day = |told: bool| {
++        let mut r = run(2, 0, false);
++        r.chain.lead.leader.character = Character { alarm_below: 70, ..Character::default() };
++        let (leader, speaker) = leader_and_a_speaker(&r.chain, &r.world);
++        if told {
++            r.soc.minds.learn_held(leader, told_line(leader, speaker, "I have no bread.", GameTime(GameTime::DAY)));
++        }
++        let people: Vec<PersonId> = r.world.people.iter().map(|p| p.id).filter(|&w| w != leader).collect();
++        let hungry = people[..(people.len() * 40).div_ceil(100) + 1].to_vec();
++        let rep = LivingReport { hungry, ..LivingReport::default() };
++        r.chain.day(&r.world, &mut r.life, &mut r.soc, &mut r.board, 1, &rep);
++        (r.chain.cause_on(1, Measure::Food), r.chain.decision_on(1).map(|d| d.0), r.chain.lead.leader.tasks().iter().filter(|t| t.cause.measure == Measure::Food).count())
++    };
++    let (told, told_decision, told_tasks) = day(true);
++    let (quiet, quiet_decision, quiet_tasks) = day(false);
++    assert_eq!(told.cause, Cause::Hunger);
++    assert!(told.told_outranked, "the telling was held and outranked: {told:?}");
++    assert!(!quiet.told_outranked);
++    assert_eq!((told.cause, told.value, told_decision, told_tasks), (quiet.cause, quiet.value, quiet_decision, quiet_tasks), "the same decision with and without the telling");
++    assert!(matches!(told_decision, Some(Decision::Published { .. })), "the measure alone started the task: {told_decision:?}");
++}

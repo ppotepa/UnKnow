@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch worldgraph off
+> What if I sold you flour?
+Wina: Maybe I take flour.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What if I sold you flour?
+  reader: family
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.open n1 n5 | n1 Ev Sell agent:n2 theme:n3 recipient:n4 | n2 En speaker | n3 En D Flour | n4 En addressee | n5 Ev Happen topic:n6 t:fut | n6 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 55, gap Some(Trouble { kind: Unexpected { span: (10, 14), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.open n1 n5 | n1 Ev Sell agent:n2 theme:n3 recipient:n4 | n2 En speaker | n3 En D Flour | n4 En addressee | n5 Ev Happen topic:n6 t:fut | n6 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En speaker | n2 En D Flour | n3 En addressee
+  families: ways=answered
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Guess s:None | n0 Op If.open n1 n5 | n1 Ev Sell agent:n2 theme:n3 recipient:n4 | n2 En addressee | n3 En D Flour | n4 En speaker | n5 Ev Take agent:n6 theme:n7 m:should | n6 En speaker | n7 En D Flour
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Guess s:None | n0 Op If.open n1 n5 | n1 Ev Sell agent:n2 theme:n3 recipient:n4 | n2 En addressee | n3 En D Flour | n4 En speaker | n5 Ev Take agent:n6 theme:n7 m:should | n6 En speaker | n7 En D Flour
+  worded_text: Maybe I take flour.
+  input_fingerprint: bed3232b2f37f990
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Guess s:None | n0 Op If.open n1 n5 | n1 Ev Sell agent:n2 theme:n3 recipient:n4 | n2 En addressee | n3 En D Flour | n4 En speaker | n5 Ev Take agent:n6 theme:n7 m:should | n6 En speaker | n7 En D Flour
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: Flour
+  stage.read: reader=family readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.open n1 n5 | n1 Ev Sell agent:n2 theme:n3 recipient:n4 | n2 En speaker | n3 En D Flour | n4 En addressee | n5 Ev Happen topic:n6 t:fut | n6 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Take)
+  stage.text: Maybe I take flour.
+> /parse What if I sold you flour?
+  (info) What: WH NAME
+  (info) if: 
+  (info) I: PRON
+  (info) sold: V V
+  (info) you: PRON
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

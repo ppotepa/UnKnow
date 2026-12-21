@@ -1,0 +1,53 @@
+> /cast keeper
+> Would you buy my grain?
+Wina: No, I'm not buying grain right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Would you buy my grain?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n4 | n1 En addressee | n2 En D Grain of:n3 given | n3 En speaker | n4 En speaker
+  choice: construction, Ordinary, graph ask-buyer-owned, anchor None, attention 44, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain of:n3 given | n3 En speaker
+  choice_schema: 1
+  turn_graph: ask-buyer-owned
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain of:n3 given | n3 En speaker
+  families: exchange=answered
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+  worded_text: No, I'm not buying grain right now.
+  input_fingerprint: 26f83272790e0d75
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Grain
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-buyer-owned
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n4 | n1 En addressee | n2 En D Grain of:n3 given | n3 En speaker | n4 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Buy)
+  stage.text: No, I'm not buying grain right now.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Grain of:n3 given | n3 En speaker
+  limit: none
+> /parse Would you buy my grain?
+  (info) Would: MOD NAME
+  (info) you: PRON
+  (info) buy: V
+  (info) my: POSS
+  (info) grain: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-buyer-owned Goods { action: BidOwned, item: Some(Grain), count: None } buyer=0..2 owner=3..4 item=4..5

@@ -1,0 +1,799 @@
+# matrix: act x event family x tense x person, made by scripts/gen-matrix.py (do not edit by hand).
+# One scenario for each family and act; a 16 minute wait between the lines drops the thread, so each is read alone.
+suite matrix
+seed 1
+profile full
+time 10:00
+resident role farmer
+
+scenario mx-exchange-tell
+say I bought bread.
+wait 16m
+say You bought bread.
+wait 16m
+say Kana bought bread.
+wait 16m
+say Somebody bought bread.
+wait 16m
+say I am buying bread.
+wait 16m
+say You are buying bread.
+wait 16m
+say Kana is buying bread.
+wait 16m
+say Somebody is buying bread.
+wait 16m
+say I will buy bread.
+wait 16m
+say You will buy bread.
+wait 16m
+say Kana will buy bread.
+wait 16m
+say Somebody will buy bread.
+wait 16m
+say I buy bread every day.
+wait 16m
+say You buy bread every day.
+wait 16m
+say Kana buys bread every day.
+wait 16m
+say Somebody buys bread every day.
+
+scenario mx-exchange-ask
+say Did I buy bread?
+wait 16m
+say Did you buy bread?
+wait 16m
+say Did Kana buy bread?
+wait 16m
+say Did somebody buy bread?
+wait 16m
+say Am I buying bread?
+wait 16m
+say Are you buying bread?
+wait 16m
+say Is Kana buying bread?
+wait 16m
+say Is somebody buying bread?
+wait 16m
+say Will I buy bread?
+wait 16m
+say Will you buy bread?
+wait 16m
+say Will Kana buy bread?
+wait 16m
+say Will somebody buy bread?
+wait 16m
+say Do I buy bread every day?
+wait 16m
+say Do you buy bread every day?
+wait 16m
+say Does Kana buy bread every day?
+wait 16m
+say Does somebody buy bread every day?
+
+scenario mx-transfer-tell
+say I gave a loaf.
+wait 16m
+say You gave a loaf.
+wait 16m
+say Kana gave a loaf.
+wait 16m
+say Somebody gave a loaf.
+wait 16m
+say I am giving a loaf.
+wait 16m
+say You are giving a loaf.
+wait 16m
+say Kana is giving a loaf.
+wait 16m
+say Somebody is giving a loaf.
+wait 16m
+say I will give a loaf.
+wait 16m
+say You will give a loaf.
+wait 16m
+say Kana will give a loaf.
+wait 16m
+say Somebody will give a loaf.
+wait 16m
+say I give a loaf every day.
+wait 16m
+say You give a loaf every day.
+wait 16m
+say Kana gives a loaf every day.
+wait 16m
+say Somebody gives a loaf every day.
+
+scenario mx-transfer-ask
+say Did I give a loaf?
+wait 16m
+say Did you give a loaf?
+wait 16m
+say Did Kana give a loaf?
+wait 16m
+say Did somebody give a loaf?
+wait 16m
+say Am I giving a loaf?
+wait 16m
+say Are you giving a loaf?
+wait 16m
+say Is Kana giving a loaf?
+wait 16m
+say Is somebody giving a loaf?
+wait 16m
+say Will I give a loaf?
+wait 16m
+say Will you give a loaf?
+wait 16m
+say Will Kana give a loaf?
+wait 16m
+say Will somebody give a loaf?
+wait 16m
+say Do I give a loaf every day?
+wait 16m
+say Do you give a loaf every day?
+wait 16m
+say Does Kana give a loaf every day?
+wait 16m
+say Does somebody give a loaf every day?
+
+scenario mx-conflict-tell
+say I fought the boar.
+wait 16m
+say You fought the boar.
+wait 16m
+say Kana fought the boar.
+wait 16m
+say Somebody fought the boar.
+wait 16m
+say I am fighting the boar.
+wait 16m
+say You are fighting the boar.
+wait 16m
+say Kana is fighting the boar.
+wait 16m
+say Somebody is fighting the boar.
+wait 16m
+say I will fight the boar.
+wait 16m
+say You will fight the boar.
+wait 16m
+say Kana will fight the boar.
+wait 16m
+say Somebody will fight the boar.
+wait 16m
+say I fight the boar every day.
+wait 16m
+say You fight the boar every day.
+wait 16m
+say Kana fights the boar every day.
+wait 16m
+say Somebody fights the boar every day.
+
+scenario mx-conflict-ask
+say Did I fight the boar?
+wait 16m
+say Did you fight the boar?
+wait 16m
+say Did Kana fight the boar?
+wait 16m
+say Did somebody fight the boar?
+wait 16m
+say Am I fighting the boar?
+wait 16m
+say Are you fighting the boar?
+wait 16m
+say Is Kana fighting the boar?
+wait 16m
+say Is somebody fighting the boar?
+wait 16m
+say Will I fight the boar?
+wait 16m
+say Will you fight the boar?
+wait 16m
+say Will Kana fight the boar?
+wait 16m
+say Will somebody fight the boar?
+wait 16m
+say Do I fight the boar every day?
+wait 16m
+say Do you fight the boar every day?
+wait 16m
+say Does Kana fight the boar every day?
+wait 16m
+say Does somebody fight the boar every day?
+
+scenario mx-movement-tell
+say I went to the mill.
+wait 16m
+say You went to the mill.
+wait 16m
+say Kana went to the mill.
+wait 16m
+say Somebody went to the mill.
+wait 16m
+say I am going to the mill.
+wait 16m
+say You are going to the mill.
+wait 16m
+say Kana is going to the mill.
+wait 16m
+say Somebody is going to the mill.
+wait 16m
+say I will go to the mill.
+wait 16m
+say You will go to the mill.
+wait 16m
+say Kana will go to the mill.
+wait 16m
+say Somebody will go to the mill.
+wait 16m
+say I go to the mill every day.
+wait 16m
+say You go to the mill every day.
+wait 16m
+say Kana goes to the mill every day.
+wait 16m
+say Somebody goes to the mill every day.
+
+scenario mx-movement-ask
+say Did I go to the mill?
+wait 16m
+say Did you go to the mill?
+wait 16m
+say Did Kana go to the mill?
+wait 16m
+say Did somebody go to the mill?
+wait 16m
+say Am I going to the mill?
+wait 16m
+say Are you going to the mill?
+wait 16m
+say Is Kana going to the mill?
+wait 16m
+say Is somebody going to the mill?
+wait 16m
+say Will I go to the mill?
+wait 16m
+say Will you go to the mill?
+wait 16m
+say Will Kana go to the mill?
+wait 16m
+say Will somebody go to the mill?
+wait 16m
+say Do I go to the mill every day?
+wait 16m
+say Do you go to the mill every day?
+wait 16m
+say Does Kana go to the mill every day?
+wait 16m
+say Does somebody go to the mill every day?
+
+scenario mx-perception-tell
+say I saw the river.
+wait 16m
+say You saw the river.
+wait 16m
+say Kana saw the river.
+wait 16m
+say Somebody saw the river.
+wait 16m
+say I see the river.
+wait 16m
+say You see the river.
+wait 16m
+say Kana sees the river.
+wait 16m
+say Somebody sees the river.
+wait 16m
+say I will see the river.
+wait 16m
+say You will see the river.
+wait 16m
+say Kana will see the river.
+wait 16m
+say Somebody will see the river.
+wait 16m
+say I see the river every day.
+wait 16m
+say You see the river every day.
+wait 16m
+say Kana sees the river every day.
+wait 16m
+say Somebody sees the river every day.
+
+scenario mx-perception-ask
+say Did I see the river?
+wait 16m
+say Did you see the river?
+wait 16m
+say Did Kana see the river?
+wait 16m
+say Did somebody see the river?
+wait 16m
+say Do I see the river?
+wait 16m
+say Do you see the river?
+wait 16m
+say Does Kana see the river?
+wait 16m
+say Does somebody see the river?
+wait 16m
+say Will I see the river?
+wait 16m
+say Will you see the river?
+wait 16m
+say Will Kana see the river?
+wait 16m
+say Will somebody see the river?
+wait 16m
+say Do I see the river every day?
+wait 16m
+say Do you see the river every day?
+wait 16m
+say Does Kana see the river every day?
+wait 16m
+say Does somebody see the river every day?
+
+scenario mx-handling-tell
+say I carried the wood.
+wait 16m
+say You carried the wood.
+wait 16m
+say Kana carried the wood.
+wait 16m
+say Somebody carried the wood.
+wait 16m
+say I am carrying the wood.
+wait 16m
+say You are carrying the wood.
+wait 16m
+say Kana is carrying the wood.
+wait 16m
+say Somebody is carrying the wood.
+wait 16m
+say I will carry the wood.
+wait 16m
+say You will carry the wood.
+wait 16m
+say Kana will carry the wood.
+wait 16m
+say Somebody will carry the wood.
+wait 16m
+say I carry the wood every day.
+wait 16m
+say You carry the wood every day.
+wait 16m
+say Kana carries the wood every day.
+wait 16m
+say Somebody carries the wood every day.
+
+scenario mx-handling-ask
+say Did I carry the wood?
+wait 16m
+say Did you carry the wood?
+wait 16m
+say Did Kana carry the wood?
+wait 16m
+say Did somebody carry the wood?
+wait 16m
+say Am I carrying the wood?
+wait 16m
+say Are you carrying the wood?
+wait 16m
+say Is Kana carrying the wood?
+wait 16m
+say Is somebody carrying the wood?
+wait 16m
+say Will I carry the wood?
+wait 16m
+say Will you carry the wood?
+wait 16m
+say Will Kana carry the wood?
+wait 16m
+say Will somebody carry the wood?
+wait 16m
+say Do I carry the wood every day?
+wait 16m
+say Do you carry the wood every day?
+wait 16m
+say Does Kana carry the wood every day?
+wait 16m
+say Does somebody carry the wood every day?
+
+scenario mx-production-tell
+say I made a bowl.
+wait 16m
+say You made a bowl.
+wait 16m
+say Kana made a bowl.
+wait 16m
+say Somebody made a bowl.
+wait 16m
+say I am making a bowl.
+wait 16m
+say You are making a bowl.
+wait 16m
+say Kana is making a bowl.
+wait 16m
+say Somebody is making a bowl.
+wait 16m
+say I will make a bowl.
+wait 16m
+say You will make a bowl.
+wait 16m
+say Kana will make a bowl.
+wait 16m
+say Somebody will make a bowl.
+wait 16m
+say I make a bowl every day.
+wait 16m
+say You make a bowl every day.
+wait 16m
+say Kana makes a bowl every day.
+wait 16m
+say Somebody makes a bowl every day.
+
+scenario mx-production-ask
+say Did I make a bowl?
+wait 16m
+say Did you make a bowl?
+wait 16m
+say Did Kana make a bowl?
+wait 16m
+say Did somebody make a bowl?
+wait 16m
+say Am I making a bowl?
+wait 16m
+say Are you making a bowl?
+wait 16m
+say Is Kana making a bowl?
+wait 16m
+say Is somebody making a bowl?
+wait 16m
+say Will I make a bowl?
+wait 16m
+say Will you make a bowl?
+wait 16m
+say Will Kana make a bowl?
+wait 16m
+say Will somebody make a bowl?
+wait 16m
+say Do I make a bowl every day?
+wait 16m
+say Do you make a bowl every day?
+wait 16m
+say Does Kana make a bowl every day?
+wait 16m
+say Does somebody make a bowl every day?
+
+scenario mx-care-tell
+say I fed the hens.
+wait 16m
+say You fed the hens.
+wait 16m
+say Kana fed the hens.
+wait 16m
+say Somebody fed the hens.
+wait 16m
+say I am feeding the hens.
+wait 16m
+say You are feeding the hens.
+wait 16m
+say Kana is feeding the hens.
+wait 16m
+say Somebody is feeding the hens.
+wait 16m
+say I will feed the hens.
+wait 16m
+say You will feed the hens.
+wait 16m
+say Kana will feed the hens.
+wait 16m
+say Somebody will feed the hens.
+wait 16m
+say I feed the hens every day.
+wait 16m
+say You feed the hens every day.
+wait 16m
+say Kana feeds the hens every day.
+wait 16m
+say Somebody feeds the hens every day.
+
+scenario mx-care-ask
+say Did I feed the hens?
+wait 16m
+say Did you feed the hens?
+wait 16m
+say Did Kana feed the hens?
+wait 16m
+say Did somebody feed the hens?
+wait 16m
+say Am I feeding the hens?
+wait 16m
+say Are you feeding the hens?
+wait 16m
+say Is Kana feeding the hens?
+wait 16m
+say Is somebody feeding the hens?
+wait 16m
+say Will I feed the hens?
+wait 16m
+say Will you feed the hens?
+wait 16m
+say Will Kana feed the hens?
+wait 16m
+say Will somebody feed the hens?
+wait 16m
+say Do I feed the hens every day?
+wait 16m
+say Do you feed the hens every day?
+wait 16m
+say Does Kana feed the hens every day?
+wait 16m
+say Does somebody feed the hens every day?
+
+scenario mx-time-tell
+say I arrived at noon.
+wait 16m
+say You arrived at noon.
+wait 16m
+say Kana arrived at noon.
+wait 16m
+say Somebody arrived at noon.
+wait 16m
+say I am arriving at noon.
+wait 16m
+say You are arriving at noon.
+wait 16m
+say Kana is arriving at noon.
+wait 16m
+say Somebody is arriving at noon.
+wait 16m
+say I will arrive at noon.
+wait 16m
+say You will arrive at noon.
+wait 16m
+say Kana will arrive at noon.
+wait 16m
+say Somebody will arrive at noon.
+wait 16m
+say I arrive at noon every day.
+wait 16m
+say You arrive at noon every day.
+wait 16m
+say Kana arrives at noon every day.
+wait 16m
+say Somebody arrives at noon every day.
+
+scenario mx-time-ask
+say Did I arrive at noon?
+wait 16m
+say Did you arrive at noon?
+wait 16m
+say Did Kana arrive at noon?
+wait 16m
+say Did somebody arrive at noon?
+wait 16m
+say Am I arriving at noon?
+wait 16m
+say Are you arriving at noon?
+wait 16m
+say Is Kana arriving at noon?
+wait 16m
+say Is somebody arriving at noon?
+wait 16m
+say Will I arrive at noon?
+wait 16m
+say Will you arrive at noon?
+wait 16m
+say Will Kana arrive at noon?
+wait 16m
+say Will somebody arrive at noon?
+wait 16m
+say Do I arrive at noon every day?
+wait 16m
+say Do you arrive at noon every day?
+wait 16m
+say Does Kana arrive at noon every day?
+wait 16m
+say Does somebody arrive at noon every day?
+
+scenario mx-request-tell
+say I needed help.
+wait 16m
+say You needed help.
+wait 16m
+say Kana needed help.
+wait 16m
+say Somebody needed help.
+wait 16m
+say I need help.
+wait 16m
+say You need help.
+wait 16m
+say Kana needs help.
+wait 16m
+say Somebody needs help.
+wait 16m
+say I will need help.
+wait 16m
+say You will need help.
+wait 16m
+say Kana will need help.
+wait 16m
+say Somebody will need help.
+wait 16m
+say I need help every day.
+wait 16m
+say You need help every day.
+wait 16m
+say Kana needs help every day.
+wait 16m
+say Somebody needs help every day.
+
+scenario mx-request-ask
+say Did I need help?
+wait 16m
+say Did you need help?
+wait 16m
+say Did Kana need help?
+wait 16m
+say Did somebody need help?
+wait 16m
+say Do I need help?
+wait 16m
+say Do you need help?
+wait 16m
+say Does Kana need help?
+wait 16m
+say Does somebody need help?
+wait 16m
+say Will I need help?
+wait 16m
+say Will you need help?
+wait 16m
+say Will Kana need help?
+wait 16m
+say Will somebody need help?
+wait 16m
+say Do I need help every day?
+wait 16m
+say Do you need help every day?
+wait 16m
+say Does Kana need help every day?
+wait 16m
+say Does somebody need help every day?
+
+scenario mx-identity-tell
+say I was a baker.
+wait 16m
+say You were a baker.
+wait 16m
+say Kana was a baker.
+wait 16m
+say Somebody was a baker.
+wait 16m
+say I am a baker.
+wait 16m
+say You are a baker.
+wait 16m
+say Kana is a baker.
+wait 16m
+say Somebody is a baker.
+wait 16m
+say I will be a baker.
+wait 16m
+say You will be a baker.
+wait 16m
+say Kana will be a baker.
+wait 16m
+say Somebody will be a baker.
+wait 16m
+say I am a baker every day.
+wait 16m
+say You are a baker every day.
+wait 16m
+say Kana is a baker every day.
+wait 16m
+say Somebody is a baker every day.
+
+scenario mx-identity-ask
+say Was I a baker?
+wait 16m
+say Were you a baker?
+wait 16m
+say Was Kana a baker?
+wait 16m
+say Was somebody a baker?
+wait 16m
+say Am I a baker?
+wait 16m
+say Are you a baker?
+wait 16m
+say Is Kana a baker?
+wait 16m
+say Is somebody a baker?
+wait 16m
+say Will I be a baker?
+wait 16m
+say Will you be a baker?
+wait 16m
+say Will Kana be a baker?
+wait 16m
+say Will somebody be a baker?
+wait 16m
+say Am I a baker every day?
+wait 16m
+say Are you a baker every day?
+wait 16m
+say Is Kana a baker every day?
+wait 16m
+say Is somebody a baker every day?
+
+scenario mx-state-tell
+say I was tired.
+wait 16m
+say You were tired.
+wait 16m
+say Kana was tired.
+wait 16m
+say Somebody was tired.
+wait 16m
+say I am tired.
+wait 16m
+say You are tired.
+wait 16m
+say Kana is tired.
+wait 16m
+say Somebody is tired.
+wait 16m
+say I will be tired.
+wait 16m
+say You will be tired.
+wait 16m
+say Kana will be tired.
+wait 16m
+say Somebody will be tired.
+wait 16m
+say I am tired every day.
+wait 16m
+say You are tired every day.
+wait 16m
+say Kana is tired every day.
+wait 16m
+say Somebody is tired every day.
+
+scenario mx-state-ask
+say Was I tired?
+wait 16m
+say Were you tired?
+wait 16m
+say Was Kana tired?
+wait 16m
+say Was somebody tired?
+wait 16m
+say Am I tired?
+wait 16m
+say Are you tired?
+wait 16m
+say Is Kana tired?
+wait 16m
+say Is somebody tired?
+wait 16m
+say Will I be tired?
+wait 16m
+say Will you be tired?
+wait 16m
+say Will Kana be tired?
+wait 16m
+say Will somebody be tired?
+wait 16m
+say Am I tired every day?
+wait 16m
+say Are you tired every day?
+wait 16m
+say Is Kana tired every day?
+wait 16m
+say Is somebody tired every day?

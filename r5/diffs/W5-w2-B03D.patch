@@ -1,0 +1,818 @@
+diff --git a/crates/grammar/src/chart.rs b/crates/grammar/src/chart.rs
+index 22d140b6..f86194b3 100644
+--- a/crates/grammar/src/chart.rs
++++ b/crates/grammar/src/chart.rs
+@@ -2,11 +2,13 @@
+ //! of every item, the trees of the constructions, the classes expected at the furthest token, and the
+ //! open slots there.
+ 
+-use crate::{Elem, Expectation, ExpectationSearch, Grammar, Outcome, ParseAlternatives, Sym, Token};
++use crate::{Elem, Expectation, ExpectationSearch, Grammar, Outcome, ParseAlternatives, SearchBudget, Searched, Sym, Token};
++use meter::{Charge, Meter};
+ use std::collections::BTreeMap;
+ 
+ mod alternatives;
+ mod expect;
++mod meter;
+ 
+ /// Maximum chart states followed while collecting expectation paths.
+ const MAX_EXPECTATION_VISITS: usize = 65_536;
+@@ -64,22 +66,41 @@ struct Chart<'g> {
+     sets: Vec<Vec<Item>>,
+     index: Vec<BTreeMap<(usize, usize, usize), usize>>,
+     memo: Vec<Vec<Memo>>,
++    /// The work counters and budgets of this search: the chart stops, with a cause, when one runs out.
++    meter: Meter,
+ }
+ 
+ impl Grammar {
+     /// Parses the tokens against every construction. Each token is read by one of its readings; a token
+     /// with no reading that is a plain word stands for an open class with penalty 5. A literal matches the
+-    /// token text only. Lines of any length are accepted; the cost is that of an Earley chart.
++    /// token text only. The cost is that of an Earley chart, held to `SearchBudget::DEFAULT`: a chart that
++    /// passes it gives no parses. Use [`Grammar::parse_searched`] to see that, and the work done.
+     pub fn parse(&self, tokens: &[Token]) -> Outcome {
+-        let mut chart = Chart::new(self, tokens);
++        self.parse_searched(tokens, &SearchBudget::DEFAULT).outcome
++    }
++
++    /// [`Grammar::parse`] under the budget given, with the work it did and, when the chart was cut short,
++    /// the cause. A cut chart gives no parses, so a partial chart never names a winner.
++    pub fn parse_searched(&self, tokens: &[Token], budget: &SearchBudget) -> Searched {
++        let mut chart = Chart::new(self, tokens, *budget);
+         chart.run();
+         chart.outcome()
+     }
+ 
+-    /// Enumerate tied derivations without changing the first-only parser.
++    /// Enumerate tied derivations without changing the first-only parser, under `SearchBudget::DEFAULT`.
+     pub fn parse_alternatives(&self, tokens: &[Token]) -> ParseAlternatives {
+-        let mut chart = Chart::new(self, tokens);
++        self.parse_alternatives_within(tokens, &SearchBudget::DEFAULT)
++    }
++
++    /// [`Grammar::parse_alternatives`] under the budget given. `incomplete` is set, with its `cause`, when the
++    /// chart or the enumeration was cut short; a cut chart gives no parses, a cut enumeration gives the
++    /// minimum-cost derivations found so far.
++    pub fn parse_alternatives_within(&self, tokens: &[Token], budget: &SearchBudget) -> ParseAlternatives {
++        let mut chart = Chart::new(self, tokens, *budget);
+         chart.run();
++        if chart.meter.halted() {
++            return ParseAlternatives { parses: Vec::new(), incomplete: true, cause: chart.meter.cause(), work: chart.meter.work() };
++        }
+         chart.prepare_memo();
+         chart.alternatives()
+     }
+@@ -100,14 +121,14 @@ impl Grammar {
+ 
+     /// Like `expectations`, with the reasons any paths were omitted.
+     pub fn expectation_search(&self, tokens: &[Token]) -> ExpectationSearch {
+-        let mut chart = Chart::new(self, tokens);
++        let mut chart = Chart::new(self, tokens, SearchBudget::DEFAULT);
+         chart.run();
+         chart.expectations()
+     }
+ }
+ 
+ impl<'g> Chart<'g> {
+-    fn new(g: &'g Grammar, tokens: &'g [Token]) -> Self {
++    fn new(g: &'g Grammar, tokens: &'g [Token], budget: SearchBudget) -> Self {
+         let n = tokens.len();
+         Chart {
+             g,
+@@ -115,10 +136,12 @@ impl<'g> Chart<'g> {
+             sets: vec![Vec::new(); n + 1],
+             index: vec![BTreeMap::new(); n + 1],
+             memo: Vec::new(),
++            meter: Meter::new(budget),
+         }
+     }
+ 
+-    /// Builds the sets: the productions of `Line` start at set 0; each set is walked while it grows.
++    /// Builds the sets: the productions of `Line` start at set 0; each set is walked while it grows. Stops, with
++    /// the cause kept in the meter, when a budget runs out.
+     fn run(&mut self) {
+         let g = self.g;
+         let tokens = self.tokens;
+@@ -129,6 +152,9 @@ impl<'g> Chart<'g> {
+         for k in 0..=n {
+             let mut i = 0;
+             while i < self.sets[k].len() {
++                if self.meter.halted() {
++                    return;
++                }
+                 let (p, d, o) = {
+                     let it = &self.sets[k][i];
+                     (it.prod, it.dot, it.origin)
+@@ -171,6 +197,9 @@ impl<'g> Chart<'g> {
+     /// Keep incoming edges in the packed chart so cost minimization can see
+     /// every candidate. Diagnostic traversal has its own budget.
+     fn add(&mut self, set: usize, prod: usize, dot: usize, origin: usize, way: Option<Way>) {
++        if !self.meter.charge(Charge::Edge) {
++            return;
++        }
+         if let Some(&i) = self.index[set].get(&(prod, dot, origin)) {
+             if let Some(w) = way {
+                 let item = &mut self.sets[set][i];
+@@ -178,6 +207,9 @@ impl<'g> Chart<'g> {
+             }
+             return;
+         }
++        if !self.meter.charge(Charge::Insertion) {
++            return;
++        }
+         let i = self.sets[set].len();
+         self.index[set].insert((prod, dot, origin), i);
+         self.sets[set].push(Item {
+@@ -194,6 +226,9 @@ impl<'g> Chart<'g> {
+         let lhs = g.prods[p].lhs;
+         let mut found = Vec::new();
+         for (j, parent) in self.sets[o].iter().enumerate() {
++            if !self.meter.charge(Charge::Edge) {
++                return;
++            }
+             if let Some(e) = g.prods[parent.prod].items.get(parent.dot) {
+                 if e.sym == Sym::Rule(lhs) {
+                     found.push((j, parent.prod, parent.dot + 1, parent.origin));
+@@ -223,13 +258,15 @@ impl<'g> Chart<'g> {
+             return;
+         }
+         let token = &tokens[k];
+-        let hits: Vec<(usize, u8)> = token
+-            .lex
+-            .iter()
+-            .enumerate()
+-            .filter(|(_, l)| l.class == class && (l.feats & feats) == feats)
+-            .map(|(e, l)| (e, l.penalty))
+-            .collect();
++        let mut hits: Vec<(usize, u8)> = Vec::new();
++        for (e, l) in token.lex.iter().enumerate() {
++            if !self.meter.charge(Charge::Edge) {
++                return;
++            }
++            if l.class == class && (l.feats & feats) == feats {
++                hits.push((e, l.penalty));
++            }
++        }
+         for (e, penalty) in hits {
+             self.add(
+                 k + 1,
+@@ -324,16 +361,19 @@ impl<'g> Chart<'g> {
+             .collect();
+     }
+ 
+-    fn outcome(mut self) -> Outcome {
++    /// The outcome of the finished chart. A chart cut short by a budget gives no parses.
++    fn outcome(mut self) -> Searched {
+         let n = self.tokens.len();
+-        self.prepare_memo();
++        let cause = self.meter.cause();
++        let parses = if self.meter.halted() {
++            Vec::new()
++        } else {
++            self.prepare_memo();
++            self.parses()
++        };
+         let furthest = (0..=n).rev().find(|&k| !self.sets[k].is_empty()).unwrap_or(0);
+-        Outcome {
+-            parses: self.parses(),
+-            furthest,
+-            expected: self.expected(furthest),
+-            open: self.open(furthest),
+-        }
++        let outcome = Outcome { parses, furthest, expected: self.expected(furthest), open: self.open(furthest) };
++        Searched { outcome, work: self.meter.work(), cause }
+     }
+ }
+ 
+diff --git a/crates/grammar/src/chart/alternatives.rs b/crates/grammar/src/chart/alternatives.rs
+index a390f433..5bc9fa73 100644
+--- a/crates/grammar/src/chart/alternatives.rs
++++ b/crates/grammar/src/chart/alternatives.rs
+@@ -1,8 +1,9 @@
+ //! The trees of the chart: the least-penalty parse of every construction, the tied derivations (bounded),
+ //! and the building of a `Tree` from the selected steps.
+ 
++use super::meter::{Charge, Meter};
+ use super::{Chart, Kid, Memo, MAX_EXPECTATION_DEPTH, MAX_EXPECTATION_VISITS, MAX_PARSE_ALTERNATIVES};
+-use crate::{Elem, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
++use crate::{Elem, Exhausted, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
+ use std::collections::BTreeSet;
+ 
+ #[derive(Clone, Default)]
+@@ -12,11 +13,12 @@ struct Derivation {
+     nested: Vec<Vec<Kid>>,
+ }
+ 
+-#[derive(Default)]
++/// The working state of the enumeration: the states being followed, the visits made, and the meter (which
++/// carries the work counters from the chart and keeps the cause when the enumeration is cut short).
+ struct Derivations {
+     active: BTreeSet<(usize, usize)>,
+     visits: usize,
+-    incomplete: bool,
++    meter: Meter,
+ }
+ 
+ /// A cost as the u32 of `Parse::penalty`: the cost itself, or `u32::MAX` when it does not fit.
+@@ -73,24 +75,34 @@ impl<'g> Chart<'g> {
+     pub(super) fn alternatives(&mut self) -> ParseAlternatives {
+         let n = self.tokens.len();
+         let mut result = ParseAlternatives::default();
+-        let mut search = Derivations::default();
++        let mut search = Derivations { active: BTreeSet::new(), visits: 0, meter: self.meter };
+         let mut roots = self.best_roots();
+         roots.sort_by_key(|(ci, penalty, _)| (*penalty, *ci));
+         for (ci, penalty, items) in roots {
+             for idx in items {
+-                for path in self.derivations(n, idx, &mut search) {
++                let paths = self.derivations(n, idx, &mut search);
++                let built = paths.len();
++                for path in paths {
+                     let mut steps = std::iter::once(path.steps).chain(path.nested);
+                     let parse = Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, idx, ci, &mut steps) };
+                     if result.parses.contains(&parse) { continue; }
+                     if result.parses.len() == MAX_PARSE_ALTERNATIVES {
+-                        result.incomplete = true;
+-                        return result;
++                        search.meter.stop(Exhausted::Alternatives);
++                        return Self::finished(result, &search);
+                     }
+                     result.parses.push(parse);
+                 }
++                search.meter.release(built);
+             }
+         }
+-        result.incomplete = search.incomplete;
++        Self::finished(result, &search)
++    }
++
++    /// The result with the cause the enumeration stopped for (the first it met), if any, and the work done.
++    fn finished(mut result: ParseAlternatives, search: &Derivations) -> ParseAlternatives {
++        result.cause = search.meter.cause();
++        result.incomplete = result.cause.is_some();
++        result.work = search.meter.work();
+         result
+     }
+ 
+@@ -101,11 +113,19 @@ impl<'g> Chart<'g> {
+         };
+         let Some(best) = cost(set, idx) else { return Vec::new() };
+         let item = &self.sets[set][idx];
+-        if item.dot == 0 { return vec![Derivation::default()]; }
+-        if search.visits >= MAX_EXPECTATION_VISITS || search.active.len() >= MAX_EXPECTATION_DEPTH
+-            || !search.active.insert((set, idx))
+-        {
+-            search.incomplete = true;
++        if item.dot == 0 {
++            return if search.meter.keep_free() { vec![Derivation::default()] } else { Vec::new() };
++        }
++        if search.visits >= MAX_EXPECTATION_VISITS {
++            search.meter.stop(Exhausted::Visits);
++            return Vec::new();
++        }
++        if search.active.len() >= MAX_EXPECTATION_DEPTH {
++            search.meter.stop(Exhausted::Depth);
++            return Vec::new();
++        }
++        if !search.active.insert((set, idx)) {
++            search.meter.stop(Exhausted::Cycle);
+             return Vec::new();
+         }
+         search.visits += 1;
+@@ -119,15 +139,25 @@ impl<'g> Chart<'g> {
+             if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix.saturating_add(child) != best) {
+                 continue;
+             }
+-            let prefixes = way.prev.map_or_else(|| vec![Derivation::default()], |(s, i)| self.derivations(s, i, search));
++            let start = |search: &mut Derivations| if search.meter.keep_free() { vec![Derivation::default()] } else { Vec::new() };
++            let prefixes = match way.prev {
++                None => start(search),
++                Some((s, i)) => self.derivations(s, i, search),
++            };
+             let children = match way.kid {
+-                Kid::Tok { .. } => vec![Derivation::default()],
++                Kid::Tok { .. } => start(search),
+                 Kid::Done { set, idx } => self.derivations(set, idx, search),
+             };
++            let made = prefixes.len() + children.len();
+             for prefix in &prefixes {
+                 for child in &children {
+                     if results.len() == MAX_PARSE_ALTERNATIVES {
+-                        search.incomplete = true;
++                        search.meter.stop(Exhausted::Alternatives);
++                        search.meter.release(made);
++                        break 'ways;
++                    }
++                    if !search.meter.charge(Charge::Derivation) {
++                        search.meter.release(made);
+                         break 'ways;
+                     }
+                     let mut path = prefix.clone();
+@@ -139,6 +169,7 @@ impl<'g> Chart<'g> {
+                     results.push(path);
+                 }
+             }
++            search.meter.release(made);
+         }
+         search.active.remove(&(set, idx));
+         results
+diff --git a/crates/grammar/src/chart/expect.rs b/crates/grammar/src/chart/expect.rs
+index 6f255a5e..e1a421b7 100644
+--- a/crates/grammar/src/chart/expect.rs
++++ b/crates/grammar/src/chart/expect.rs
+@@ -90,7 +90,7 @@ impl<'g> Chart<'g> {
+         };
+         let end = self.tokens.len();
+         if self.sets[end].is_empty() {
+-            return ExpectationSearch { chart, ..ExpectationSearch::default() };
++            return ExpectationSearch { chart, exhausted: self.meter.cause(), ..ExpectationSearch::default() };
+         }
+ 
+         let mut walk = ExpectationPaths::default();
+@@ -123,7 +123,7 @@ impl<'g> Chart<'g> {
+                 terminal,
+             })
+             .collect();
+-        ExpectationSearch { paths, limits: walk.limits, chart }
++        ExpectationSearch { paths, limits: walk.limits, chart, exhausted: self.meter.cause() }
+     }
+ 
+     /// Follows chart parents from one live terminal prediction back to its construction.
+diff --git a/crates/grammar/src/lib.rs b/crates/grammar/src/lib.rs
+index ee7a3627..f9ddba17 100644
+--- a/crates/grammar/src/lib.rs
++++ b/crates/grammar/src/lib.rs
+@@ -115,8 +115,83 @@ pub struct Parse {
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct ParseAlternatives {
+     pub parses: Vec<Parse>,
+-    /// True if the search could not enumerate every minimum derivation.
++    /// True if the search could not enumerate every minimum derivation: `cause` is then set.
+     pub incomplete: bool,
++    /// Why the search is incomplete (the first cause it met), or none when it finished.
++    pub cause: Option<Exhausted>,
++    /// The work the search did.
++    pub work: SearchWork,
++}
++
++/// Why a search stopped before it finished. These are limits of the search, never of the input: a line with
++/// more words than the caller allows is refused by the caller before the grammar is asked, and that refusal is
++/// a different thing from any of these.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
++pub enum Exhausted {
++    /// The chart would hold more items than `SearchBudget::insertions`.
++    Insertions,
++    /// The chart search looked at more candidate edges than `SearchBudget::edge_visits`.
++    EdgeVisits,
++    /// The enumeration built more partial derivations than `SearchBudget::derivations`.
++    Derivations,
++    /// The search would retain more items and partial derivations than `SearchBudget::peak_items`.
++    PeakItems,
++    /// The enumeration followed more chart states than its visit cap.
++    Visits,
++    /// The enumeration went deeper than its depth cap.
++    Depth,
++    /// The enumeration met a state it was already inside (a cycle of equal cost).
++    Cycle,
++    /// There are more tied derivations than the cap on explicit alternatives.
++    Alternatives,
++}
++
++/// What a chart search did, in whole units. The same grammar, tokens and budget always give the same numbers.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct SearchWork {
++    /// Items that entered the chart.
++    pub insertions: u64,
++    /// Candidate edges looked at (tries to add an item, parents looked at on completion, readings scanned).
++    pub edge_visits: u64,
++    /// Partial derivations built while tied derivations were enumerated (zero for `parse`).
++    pub derivations: u64,
++    /// The most items and partial derivations retained at one time.
++    pub peak_items: u64,
++}
++
++/// The integer budgets of one search: the most work of each kind it may do. A budget of `n` allows `n` units;
++/// the search stops, with the cause, on the `n + 1`-th.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct SearchBudget {
++    pub insertions: u64,
++    pub edge_visits: u64,
++    pub derivations: u64,
++    pub peak_items: u64,
++}
++
++impl SearchBudget {
++    /// PROPOSED, NOT FROZEN (B03D): to be frozen by the lead after the work of the longest accepted English
++    /// lines is measured (`SearchWork` of a 24-word line). Chosen so that nothing a line within the callers'
++    /// word limit does today is cut: `derivations` is the product of the two existing caps (64 results per
++    /// state times 65,536 states followed); the others are far above any chart measured so far.
++    pub const DEFAULT: SearchBudget =
++        SearchBudget { insertions: 1 << 20, edge_visits: 1 << 24, derivations: 64 * 65_536, peak_items: 1 << 23 };
++}
++
++impl Default for SearchBudget {
++    fn default() -> SearchBudget {
++        SearchBudget::DEFAULT
++    }
++}
++
++/// An outcome with the work behind it and, when the chart was cut short, why. A chart that was cut gives no
++/// parses (a parse found in half a chart need not be the cheapest); `furthest`, `expected` and `open` still say
++/// how far it got.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Searched {
++    pub outcome: Outcome,
++    pub work: SearchWork,
++    pub cause: Option<Exhausted>,
+ }
+ 
+ /// An open slot at the furthest token: the construction, the symbol expected (a class, a quoted
+@@ -153,6 +228,8 @@ pub struct ExpectationSearch {
+     pub paths: Vec<Expectation>,
+     pub limits: std::collections::BTreeSet<ExpectationLimit>,
+     pub chart: ChartSize,
++    /// Set when the chart itself was cut short by the budget (then `paths` is what the cut chart allowed).
++    pub exhausted: Option<Exhausted>,
+ }
+ 
+ /// The size of the packed input chart before expectation paths are enumerated.
+diff --git a/crates/grammar/src/tests.rs b/crates/grammar/src/tests.rs
+index a12016c7..afc64d2f 100644
+--- a/crates/grammar/src/tests.rs
++++ b/crates/grammar/src/tests.rs
+@@ -3,6 +3,7 @@
+ use crate::{Grammar, Lex, Token};
+ 
+ mod compiler;
++mod budget;
+ mod expectations;
+ mod search;
+ 
+diff --git a/crates/grammar/src/tests/search.rs b/crates/grammar/src/tests/search.rs
+index 9dd51caf..77582da2 100644
+--- a/crates/grammar/src/tests/search.rs
++++ b/crates/grammar/src/tests/search.rs
+@@ -15,9 +15,9 @@ fn nested_parse_keeps_the_cheapest_of_nine_lexical_readings() {
+     assert_eq!(g.parse(&[token]).parses[0].penalty, 0);
+ }
+ 
+-#[test]
+-fn packed_choice_matches_a_small_exhaustive_reference() {
+-    let grammar = compile(&text(&[
++/// The grammar of the small exhaustive reference: three ways to read two tokens as two objects or an object and a verb.
++pub(super) fn reference_grammar() -> Grammar {
++    compile(&text(&[
+         "classes N V",
+         "rule Object := N",
+         "construction two-objects",
+@@ -30,33 +30,54 @@ fn packed_choice_matches_a_small_exhaustive_reference() {
+         "construction verb-object",
+         "  seq V Object",
+         "  means none",
+-    ]));
++    ]))
++}
++
++/// The two tokens of the reference with three readings each; the penalties of the first readings are given.
++pub(super) fn reference_tokens(grammar: &Grammar, left_n: u8, right_n: u8) -> [Token; 2] {
++    [
++        Token { text: "left".into(), lex: vec![lex(grammar, "N", &[], left_n), lex(grammar, "V", &[], 2), lex(grammar, "N", &[], 1)] },
++        Token { text: "right".into(), lex: vec![lex(grammar, "N", &[], right_n), lex(grammar, "V", &[], 1), lex(grammar, "V", &[], 1)] },
++    ]
++}
++
++/// What a plain enumeration of every pair of readings gives: (penalty, construction, readings), sorted.
++pub(super) fn exhaustive_reference(grammar: &Grammar, tokens: &[Token; 2]) -> Vec<(u32, usize, [usize; 2])> {
+     let legs = [(["N", "N"], 1), (["N", "V"], 0), (["V", "N"], 0)];
+-    for left_n in 0..4 {
+-        for right_n in 0..4 {
+-            let tokens = [
+-                Token { text: "left".into(), lex: vec![lex(&grammar, "N", &[], left_n), lex(&grammar, "V", &[], 2), lex(&grammar, "N", &[], 1)] },
+-                Token { text: "right".into(), lex: vec![lex(&grammar, "N", &[], right_n), lex(&grammar, "V", &[], 1), lex(&grammar, "V", &[], 1)] },
+-            ];
+-            let mut reference = Vec::new();
+-            for (construction, (symbols, extra)) in legs.iter().enumerate() {
+-                let mut possible = Vec::new();
+-                for (left, first) in tokens[0].lex.iter().enumerate() {
+-                    for (right, second) in tokens[1].lex.iter().enumerate() {
+-                        if [first.class, second.class] == symbols.map(|name| class(&grammar, name)) {
+-                            possible.push((u32::from(first.penalty) + u32::from(second.penalty) + extra, [left, right]));
+-                        }
+-                    }
++    let mut reference = Vec::new();
++    for (construction, (symbols, extra)) in legs.iter().enumerate() {
++        let mut possible = Vec::new();
++        for (left, first) in tokens[0].lex.iter().enumerate() {
++            for (right, second) in tokens[1].lex.iter().enumerate() {
++                if [first.class, second.class] == symbols.map(|name| class(grammar, name)) {
++                    possible.push((u32::from(first.penalty) + u32::from(second.penalty) + extra, [left, right]));
+                 }
+-                let (penalty, leaves) = possible.into_iter().min().unwrap();
+-                reference.push((penalty, construction, leaves));
+             }
+-            reference.sort();
+-            let actual: Vec<_> = grammar.parse(&tokens).parses.into_iter().map(|p| {
+-                let leaves = p.tree.leaves(0).into_iter()
+-                    .map(|id| p.tree.nodes[id].leaf.as_ref().unwrap().lex.unwrap()).collect::<Vec<_>>();
+-                (p.penalty, p.construction, <[usize; 2]>::try_from(leaves).unwrap())
+-            }).collect();
++        }
++        let (penalty, leaves) = possible.into_iter().min().unwrap();
++        reference.push((penalty, construction, leaves));
++    }
++    reference.sort();
++    reference
++}
++
++/// The parses as (penalty, construction, readings) in the order given.
++pub(super) fn readings_of(parses: Vec<Parse>) -> Vec<(u32, usize, [usize; 2])> {
++    parses.into_iter().map(|p| {
++        let leaves = p.tree.leaves(0).into_iter()
++            .map(|id| p.tree.nodes[id].leaf.as_ref().unwrap().lex.unwrap()).collect::<Vec<_>>();
++        (p.penalty, p.construction, <[usize; 2]>::try_from(leaves).unwrap())
++    }).collect()
++}
++
++#[test]
++fn packed_choice_matches_a_small_exhaustive_reference() {
++    let grammar = reference_grammar();
++    for left_n in 0..4 {
++        for right_n in 0..4 {
++            let tokens = reference_tokens(&grammar, left_n, right_n);
++            let reference = exhaustive_reference(&grammar, &tokens);
++            let actual = readings_of(grammar.parse(&tokens).parses);
+             assert_eq!(actual, reference, "penalties {left_n} and {right_n}");
+         }
+     }
+diff --git a/crates/grammar/src/chart/meter.rs b/crates/grammar/src/chart/meter.rs
+new file mode 100644
+index 00000000..04b35fa6
+--- /dev/null
++++ b/crates/grammar/src/chart/meter.rs
+@@ -0,0 +1,120 @@
++//! The deterministic meter of one chart search (B03D): integer counters of the work done and the integer
++//! budgets they are held to. There is no clock and nothing here depends on the machine: the same grammar, the
++//! same tokens and the same budgets always stop at the same place, with the same cause.
++//!
++//! A counter that would pass its budget is not advanced: the search halts and keeps the cause of the first
++//! reason it was incomplete. A budget of `n` allows exactly `n` units of work, so a search whose work is `n` completes and
++//! the same search under a budget of `n - 1` stops.
++
++use crate::{Exhausted, SearchBudget, SearchWork};
++
++/// One unit of metered work.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Charge {
++    /// A new item enters the chart.
++    Insertion,
++    /// A candidate edge is looked at: a try to add an item (new or already there), a parent looked at while
++    /// completing an item, a reading looked at while scanning a token.
++    Edge,
++    /// A partial derivation is built while tied derivations are enumerated.
++    Derivation,
++}
++
++/// The counters, the budgets and the cause of the stop, if the search has stopped.
++#[derive(Clone, Copy, Debug)]
++pub(super) struct Meter {
++    budget: SearchBudget,
++    work: SearchWork,
++    /// Partial derivations alive now (built and not yet dropped); with the items of the chart they are what
++    /// the search retains.
++    live: u64,
++    /// The first reason the search is incomplete, a budget or a cap of the enumeration.
++    cause: Option<Exhausted>,
++    /// A budget ran out: nothing more is counted and the search ends. A cap of the enumeration only notes its
++    /// cause and the rest of the enumeration goes on, as it always did.
++    halted: bool,
++}
++
++impl Meter {
++    pub(super) fn new(budget: SearchBudget) -> Meter {
++        Meter { budget, work: SearchWork::default(), live: 0, cause: None, halted: false }
++    }
++
++    /// The first reason the search is incomplete, or none while it is whole.
++    pub(super) fn cause(&self) -> Option<Exhausted> {
++        self.cause
++    }
++
++    /// True once a budget ran out: the search must end now.
++    pub(super) fn halted(&self) -> bool {
++        self.halted
++    }
++
++    pub(super) fn work(&self) -> SearchWork {
++        self.work
++    }
++
++    /// Notes that the enumeration met a cap (not a budget): the result is incomplete, the first cause stays,
++    /// and the enumeration goes on.
++    pub(super) fn stop(&mut self, cause: Exhausted) {
++        self.cause.get_or_insert(cause);
++    }
++
++    /// A budget ran out: the search halts, and the cause is the first one met.
++    fn exhaust(&mut self, cause: Exhausted) {
++        self.cause.get_or_insert(cause);
++        self.halted = true;
++    }
++
++    /// Counts one unit; false (and the search halted) when it would pass its budget or the search has halted.
++    pub(super) fn charge(&mut self, kind: Charge) -> bool {
++        if self.halted {
++            return false;
++        }
++        let (count, limit, cause) = match kind {
++            Charge::Insertion => (&mut self.work.insertions, self.budget.insertions, Exhausted::Insertions),
++            Charge::Edge => (&mut self.work.edge_visits, self.budget.edge_visits, Exhausted::EdgeVisits),
++            Charge::Derivation => (&mut self.work.derivations, self.budget.derivations, Exhausted::Derivations),
++        };
++        if *count >= limit {
++            self.exhaust(cause);
++            return false;
++        }
++        *count += 1;
++        match kind {
++            Charge::Insertion => self.peak(),
++            Charge::Edge => true,
++            Charge::Derivation => {
++                self.live += 1;
++                self.peak()
++            }
++        }
++    }
++
++    /// Partial derivations that were counted when made and are dropped now.
++    pub(super) fn release(&mut self, n: usize) {
++        self.live = self.live.saturating_sub(n as u64);
++    }
++
++    /// A derivation made without a charge (the empty one that starts a path) is alive from now on.
++    pub(super) fn keep_free(&mut self) -> bool {
++        if self.halted {
++            return false;
++        }
++        self.live += 1;
++        self.peak()
++    }
++
++    /// The most items and partial derivations retained at one time, held to its budget.
++    fn peak(&mut self) -> bool {
++        let now = self.work.insertions.saturating_add(self.live);
++        if now > self.work.peak_items {
++            if now > self.budget.peak_items {
++                self.exhaust(Exhausted::PeakItems);
++                return false;
++            }
++            self.work.peak_items = now;
++        }
++        true
++    }
++}
+diff --git a/crates/grammar/src/tests/budget.rs b/crates/grammar/src/tests/budget.rs
+new file mode 100644
+index 00000000..66a96e53
+--- /dev/null
++++ b/crates/grammar/src/tests/budget.rs
+@@ -0,0 +1,139 @@
++//! Tests of the search budgets (B03D): deterministic counters of the work of a chart, integer budgets, and the
++//! cause when one runs out. Test budgets are injected through `parse_searched` and `parse_alternatives_within`;
++//! nothing here reads a clock.
++
++use super::search::{exhaustive_reference, readings_of, reference_grammar, reference_tokens};
++use super::*;
++use crate::{Exhausted, SearchBudget, SearchWork};
++
++/// A counter of the work: its cause, how to read it, and how to set its budget.
++type Counter = (Exhausted, fn(&SearchWork) -> u64, fn(SearchBudget, u64) -> SearchBudget);
++
++fn counters() -> [Counter; 4] {
++    [
++        (Exhausted::Insertions, |w| w.insertions, |b, n| SearchBudget { insertions: n, ..b }),
++        (Exhausted::EdgeVisits, |w| w.edge_visits, |b, n| SearchBudget { edge_visits: n, ..b }),
++        (Exhausted::Derivations, |w| w.derivations, |b, n| SearchBudget { derivations: n, ..b }),
++        (Exhausted::PeakItems, |w| w.peak_items, |b, n| SearchBudget { peak_items: n, ..b }),
++    ]
++}
++
++/// Two tokens of three tied readings each: nine tied derivations of one construction.
++fn tied_pair() -> (Grammar, Vec<Token>) {
++    let grammar = compile("classes N\nrule Object := N:head\nconstruction pair\n  seq Object:first Object:second\n  means pair\n");
++    let tokens = vec![Token { text: "item".into(), lex: vec![lex(&grammar, "N", &[], 0); 3] }; 2];
++    (grammar, tokens)
++}
++
++#[test]
++fn the_work_of_a_chart_is_counted_in_whole_units_and_is_the_same_every_time() {
++    let grammar = reference_grammar();
++    let tokens = reference_tokens(&grammar, 0, 1);
++    let first = grammar.parse_searched(&tokens, &SearchBudget::DEFAULT);
++    let again = grammar.parse_searched(&tokens, &SearchBudget::DEFAULT);
++    assert_eq!(first, again, "one input, one budget: one result, one count");
++    assert_eq!(first.cause, None);
++    let w = first.work;
++    assert!(w.insertions > 0 && w.edge_visits >= w.insertions, "{w:?}");
++    assert_eq!((w.derivations, w.peak_items), (0, w.insertions), "a first-only parse enumerates nothing and retains its items");
++    assert_eq!(first.outcome, grammar.parse(&tokens), "`parse` is `parse_searched` at the default budget");
++    assert_eq!(grammar.expectation_search(&tokens).exhausted, None);
++}
++
++#[test]
++fn a_chart_budget_stops_the_search_one_below_its_work_and_not_at_or_above_it() {
++    let grammar = reference_grammar();
++    let tokens = reference_tokens(&grammar, 0, 1);
++    let full = grammar.parse_searched(&tokens, &SearchBudget::DEFAULT);
++    assert!(!full.outcome.parses.is_empty());
++    let mut tried = 0;
++    for (cause, read, set) in counters() {
++        let n = read(&full.work);
++        if n == 0 {
++            continue; // `parse` does no enumeration: that counter is tried on the alternatives
++        }
++        tried += 1;
++        let below = grammar.parse_searched(&tokens, &set(SearchBudget::DEFAULT, n - 1));
++        assert_eq!(below.cause, Some(cause), "budget {} below the work {n}", n - 1);
++        assert!(below.outcome.parses.is_empty(), "a cut chart names no winner");
++        for budget in [n, n + 1] {
++            let ok = grammar.parse_searched(&tokens, &set(SearchBudget::DEFAULT, budget));
++            assert_eq!(ok.cause, None, "{cause:?} at budget {budget} for work {n}");
++            assert_eq!(ok, full, "{cause:?} at budget {budget}: the very same result");
++        }
++    }
++    assert_eq!(tried, 3, "insertions, edge visits and peak items are all exercised");
++    let none = grammar.parse_searched(&tokens, &SearchBudget { insertions: 0, ..SearchBudget::DEFAULT });
++    assert_eq!((none.cause, none.work.insertions), (Some(Exhausted::Insertions), 0));
++}
++
++#[test]
++fn an_enumeration_budget_stops_it_one_below_its_work_and_not_at_or_above_it() {
++    let (grammar, tokens) = tied_pair();
++    let full = grammar.parse_alternatives_within(&tokens, &SearchBudget::DEFAULT);
++    assert_eq!((full.parses.len(), full.incomplete, full.cause), (9, false, None));
++    assert_eq!(full, grammar.parse_alternatives(&tokens), "`parse_alternatives` is the same search at the default budget");
++    let mut tried = 0;
++    for (cause, read, set) in counters() {
++        let n = read(&full.work);
++        assert!(n > 0, "{cause:?} is exercised by the tied pair: {:?}", full.work);
++        tried += 1;
++        let below = grammar.parse_alternatives_within(&tokens, &set(SearchBudget::DEFAULT, n - 1));
++        assert_eq!((below.incomplete, below.cause), (true, Some(cause)), "budget {} below the work {n}", n - 1);
++        assert!(below.parses.len() < full.parses.len(), "{cause:?}: a cut search does not claim every derivation");
++        for budget in [n, n + 1] {
++            let ok = grammar.parse_alternatives_within(&tokens, &set(SearchBudget::DEFAULT, budget));
++            assert_eq!(ok, full, "{cause:?} at budget {budget} for work {n}: the very same result");
++        }
++    }
++    assert_eq!(tried, 4);
++}
++
++#[test]
++fn small_inputs_under_a_budget_equal_to_their_work_equal_the_exhaustive_reference() {
++    let grammar = reference_grammar();
++    for left_n in 0..4 {
++        for right_n in 0..4 {
++            let tokens = reference_tokens(&grammar, left_n, right_n);
++            let reference = exhaustive_reference(&grammar, &tokens);
++            let measured = grammar.parse_alternatives_within(&tokens, &SearchBudget::DEFAULT).work;
++            let exact = SearchBudget { insertions: measured.insertions, edge_visits: measured.edge_visits, derivations: measured.derivations, peak_items: measured.peak_items };
++            let searched = grammar.parse_searched(&tokens, &exact);
++            assert_eq!(searched.cause, None, "penalties {left_n} and {right_n}");
++            assert_eq!(readings_of(searched.outcome.parses), reference, "penalties {left_n} and {right_n}");
++            let all = grammar.parse_alternatives_within(&tokens, &exact);
++            assert_eq!((all.incomplete, all.cause), (false, None), "penalties {left_n} and {right_n}");
++            // Every parse of the reference is among the tied derivations the enumeration found.
++            let found = readings_of(all.parses);
++            assert!(!found.is_empty());
++            for expected in &reference {
++                assert!(found.contains(expected), "{expected:?} in {found:?}");
++            }
++        }
++    }
++}
++
++#[test]
++fn the_cap_on_explicit_alternatives_is_its_own_cause_and_not_a_budget() {
++    let grammar = compile("classes N\nrule Object := N:head\nconstruction pair\n  seq Object:first Object:second\n  means pair\n");
++    let tokens = vec![Token { text: "item".into(), lex: vec![lex(&grammar, "N", &[], 0); 9] }; 2];
++    let many = grammar.parse_alternatives(&tokens);
++    assert_eq!((many.parses.len(), many.incomplete, many.cause), (64, true, Some(Exhausted::Alternatives)));
++    assert!(many.work.derivations > 0);
++    // The same search with a budget too small for it names the budget instead.
++    let tight = grammar.parse_alternatives_within(&tokens, &SearchBudget { derivations: 3, ..SearchBudget::DEFAULT });
++    assert_eq!((tight.incomplete, tight.cause), (true, Some(Exhausted::Derivations)));
++}
++
++#[test]
++fn a_tiny_chart_budget_gives_no_winner_but_still_says_how_far_it_got() {
++    let grammar = reference_grammar();
++    let tokens = reference_tokens(&grammar, 0, 0);
++    let cut = grammar.parse_searched(&tokens, &SearchBudget { edge_visits: 3, ..SearchBudget::DEFAULT });
++    assert_eq!(cut.cause, Some(Exhausted::EdgeVisits));
++    assert!(cut.outcome.parses.is_empty());
++    assert!(cut.work.edge_visits <= 3, "{:?}", cut.work);
++    let search = grammar.expectation_search(&tokens);
++    assert_eq!(search.exhausted, None, "the default budget does not cut a two-token line");
++    assert!(!grammar.parse(&tokens).parses.is_empty());
++}

@@ -1,0 +1,34 @@
+--- a/scripts/check-talk.py
++++ b/scripts/check-talk.py
+@@ -387,16 +387,14 @@
+         words = " / ".join(text for _, text in spoken)
+         fields["speaker"] = " / ".join(dict.fromkeys(who for who, _ in spoken))
+         issue = ""
++        failures = check_directives(case, i, words, fields, duplicate_fields)
+         if silent:
+             # The line was given so that no answer comes: silence is right, and an answer is the issue.
+             issue = "" if not words or "(info) no reply" in turn else "answered where silence was due"
+         elif not words or "(info) no reply" in turn:
+             issue = "silence"
+-        else:
+-            failures = check_directives(case, i, words, fields, duplicate_fields)
+-            if failures:
+-                issue = "; ".join(dict.fromkeys(failures))
+-            elif re.search(r"quarrelled (?!with\b)[A-Z]|^Do you want the .+\?$|^Which one\?$"
++        elif not failures:
++            if re.search(r"quarrelled (?!with\b)[A-Z]|^Do you want the .+\?$|^Which one\?$"
+                            r"|Say it another way|Which word\?|I lost you there|What do you mean, ", words):
+                 issue = "review wording"
+             elif re.search(r"lend you (\d+) coins? because I have (\d+) coins?", words, re.I):
+@@ -406,8 +404,10 @@
+         if i in case["distinct"]:
+             report = re.sub(r"^(?:(?:well|er|as I said|like I said), )+", "", words, flags=re.I).casefold()
+             if report in reports:
+-                issue = "repeated report"
++                issue = "; ".join(filter(None, (issue, "repeated report")))
+             reports.add(report)
++        if failures:
++            issue = "; ".join(filter(None, (issue, *dict.fromkeys(failures))))
+         absent = unobserved(case, i, fields, duplicate_fields)
+         if absent:
+             issue = "; ".join(filter(None, (issue, "Unobserved " + ", ".join(absent))))

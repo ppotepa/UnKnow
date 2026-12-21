@@ -1,0 +1,7 @@
+mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  valid Ok(())
+  says  Some("Thank you.")
+  reads Some("mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown")
+  plan  Some("Thank you.")
+
+[stderr]

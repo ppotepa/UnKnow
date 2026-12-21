@@ -1,0 +1,25 @@
+> /seed 3
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> The baker is stealing flour.
+Rivin: I see.
+> /mem
+  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house
+  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown
+  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon
+  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house
+  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin
+  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60
+  (info) sight 07:17-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Lornley Goods
+  (info) sight 07:17-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Kan | n3 En Lornley Goods
+  (info) sight 07:24-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Bes | n3 En Lornley Goods
+  (info) sight 07:29-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Sara | n3 En Lornley Goods
+  (info) deed 09:03-09:03 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En The Mossy Kettle | n3 Nu 60
+  (info) sight 09:04-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Sara | n3 En The Mossy Kettle
+  (info) sight 09:08-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Yoric | n3 En The Mossy Kettle
+  (info) move 10:00-10:00 x1 did  mcl1 Exclaim sp:Rivin ad:P30 c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En Rivin | n2 En unknown
+  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Rivin c:Sure s:None | n0 Ev Steal agent:n1 theme:n2 source:n3 t:now a:ong | n1 En D Baker given | n2 En D Flour | n3 En unknown
+  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Rivin | n2 En P30 | n3 En D Flour
+> /mem smith
+error: nobody is named "smith"

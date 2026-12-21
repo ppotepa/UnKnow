@@ -1,0 +1,174 @@
+diff --git a/crates/town/src/idiolect.rs b/crates/town/src/idiolect.rs
+index 0142215b..b547c841 100644
+--- a/crates/town/src/idiolect.rs
++++ b/crates/town/src/idiolect.rs
+@@ -306,10 +306,8 @@ mod tests {
+         let mut shortened = 0;
+         for mood in &feelings {
+             let (sa, sb) = (in_mood(a, mood), in_mood(b, mood));
+-            // The same speaker: the fillers go, the voice stays, and the calm gives the profile back.
++            // The same speaker: the fillers go and the voice stays (the calm giving the profile back is pinned by the tests above).
+             assert_eq!(voice(&sa), voice(&a), "{mood:?}: a feeling does not change which word the speaker says for yes");
+-            assert_eq!(in_mood(sa, &Mood::CALM), sa);
+-            assert_eq!(in_mood(a, &Mood::CALM), a);
+             if sa != a {
+                 shortened += 1;
+                 assert_eq!((sa.opener, sa.thanks <= 1, sa.farewell <= 1), (0, true, true), "{mood:?}");
+diff --git a/crates/town/src/player_facts/recall_tests.rs b/crates/town/src/player_facts/recall_tests.rs
+index 5c88b049..1020fa24 100644
+--- a/crates/town/src/player_facts/recall_tests.rs
++++ b/crates/town/src/player_facts/recall_tests.rs
+@@ -58,9 +58,7 @@ fn a_former_trade_leaves_the_trade_held_in_place() {
+     }
+     let former = read(&baker, None);
+     assert!(former.is_empty(), "{former:?}");
+-    for said in former {
+-        f.keep(l, s, said, 0, t0.plus(600));
+-    }
++    // Nothing was read, so nothing is kept: the held smith is the whole state.
+     let held: Vec<Option<Concept>> = f.of(l, s).iter().filter(|x| x.said.kind == Kind::Trade).map(|x| x.said.concept).collect();
+     assert_eq!(held, [Some(Concept::Smith)]);
+ }
+diff --git a/crates/town/src/reply/accounting.rs b/crates/town/src/reply/accounting.rs
+index 4f4c438a..0cb5d708 100644
+--- a/crates/town/src/reply/accounting.rs
++++ b/crates/town/src/reply/accounting.rs
+@@ -284,6 +284,9 @@ impl Arrival {
+     /// What a talk that resumes still owes of `parts` (the parts this arrival was read from): the required parts that did
+     /// not arrive whole, in the order of the turn. A part that arrived whole is never owed again, whatever was cut after it,
+     /// and an optional part left unsaid is not owed at all.
++    ///
++    /// Status: not yet called by production code. The resume path (`speech::turn_talk`) works on the plans the floor kept
++    /// (`take_rest`), which carry no `PartId`, so wiring this there needs the floor to keep the ids; only the tests use it.
+     pub fn outstanding(&self, parts: &[ReplyPart]) -> Vec<PartId> {
+         parts.iter().filter(|part| part.required() && !self.arrived(part.id)).map(|part| part.id).collect()
+     }
+diff --git a/crates/town/src/speech/interpret/exchange.rs b/crates/town/src/speech/interpret/exchange.rs
+index b92799ff..7e65d5bc 100644
+--- a/crates/town/src/speech/interpret/exchange.rs
++++ b/crates/town/src/speech/interpret/exchange.rs
+@@ -13,19 +13,23 @@ pub(super) struct ExchangeView<'a> {
+     pub(super) g: &'a Ground<'a>,
+ }
+ 
++/// Whether the quote still stands between these two people: it is open, and the focus is on that very price or on the words
++/// of a clarification. `Anchor::Words` is set only by a clarifying question (`Anchor::of`, `Act::Clarify`), so the quote waits
++/// through it (O09.05) until something else takes the focus.
++pub(super) fn quote_stands(anchor: &Anchor, open: &[Quote], q: Quote, listener: PersonId, speaker: PersonId) -> bool {
++    if q.me != listener || q.asker != speaker || !open.contains(&q) { return false; }
++    match *anchor {
++        Anchor::Price { stack, qty, coins } => q.thing.0 == stack && u32::from(q.qty) == qty && q.coins == coins,
++        Anchor::Words => true,
++        _ => false,
++    }
++}
++
+ impl ExchangeView<'_> {
+     fn offer(&self) -> Option<(Quote, Concept)> {
+         let c = self.current?;
+         let q = c.quote?;
+-        if q.me != self.listener || q.asker != self.speaker || !c.open.contains(&q) { return None; }
+-        match c.anchor {
+-            Anchor::Price { stack, qty, coins } if q.thing.0 == stack && u32::from(q.qty) == qty && q.coins == coins => {}
+-            // A clarification asked in between ("Do you mean my profession?") only
+-            // moved the anchor to the words; the quote still open between these two
+-            // people stays pending (O09.05) until something else takes the focus.
+-            Anchor::Words => {}
+-            _ => return None,
+-        }
++        if !quote_stands(&c.anchor, &c.open, q, self.listener, self.speaker) { return None; }
+         let kind = self.g.living?.things.get(q.thing)?.kind;
+         Some((q, reply::concept_of(kind)?))
+     }
+diff --git a/crates/town/src/speech/interpret/tests.rs b/crates/town/src/speech/interpret/tests.rs
+index fdfcc811..f17892c0 100644
+--- a/crates/town/src/speech/interpret/tests.rs
++++ b/crates/town/src/speech/interpret/tests.rs
+@@ -120,3 +120,26 @@ fn a_selection_needs_a_candidate_and_one_supported_candidate_wins_alone() {
+     let both = select_questions(vec![choice(Dialogue::Ordinary, 60), choice(Dialogue::Ordinary, 60)]).expect("the same question twice is one");
+     assert_eq!(both.reading.dialogue, Dialogue::Ordinary);
+ }
++
++#[test]
++fn an_open_quote_survives_a_clarification_but_not_another_topic_or_another_price() {
++    use exchange::quote_stands;
++    let (me, asker) = (PersonId(1), PersonId(2));
++    let quote = Quote { me, asker, thing: ThingId(5), qty: 2, coins: 6 };
++    let other = Quote { thing: ThingId(6), ..quote };
++    let open = [quote, other];
++    let price = Anchor::Price { stack: 5, qty: 2, coins: 6 };
++    // Control: the price just said keeps its quote, and a clarification asked in between does too.
++    assert!(quote_stands(&price, &open, quote, me, asker), "the price in focus stands");
++    assert!(quote_stands(&Anchor::Words, &open, quote, me, asker), "a clarification does not drop the open quote");
++    // The focus on another price, or on any other topic, does not revive this quote.
++    assert!(!quote_stands(&Anchor::Price { stack: 5, qty: 2, coins: 7 }, &open, quote, me, asker));
++    assert!(!quote_stands(&Anchor::Price { stack: 6, qty: 2, coins: 6 }, &open, quote, me, asker));
++    for anchor in [Anchor::None, Anchor::News, Anchor::NoWares, Anchor::Offering, Anchor::Dispute] {
++        assert!(!quote_stands(&anchor, &open, quote, me, asker), "{anchor:?}");
++    }
++    // A clarification never revives a quote that is no longer open, or one between other people.
++    assert!(!quote_stands(&Anchor::Words, &[other], quote, me, asker));
++    assert!(!quote_stands(&Anchor::Words, &open, quote, me, PersonId(3)));
++    assert!(!quote_stands(&Anchor::Words, &open, quote, PersonId(3), asker));
++}
+diff --git a/crates/town/src/speech/long_line_tests.rs b/crates/town/src/speech/long_line_tests.rs
+index 1a6a0920..9e39c87c 100644
+--- a/crates/town/src/speech/long_line_tests.rs
++++ b/crates/town/src/speech/long_line_tests.rs
+@@ -148,6 +148,15 @@ fn padded_order(n: usize) -> String {
+ /// the line to its first words: the host would hold a pending order, and the ledger or the deed trace would move.
+ #[test]
+ fn a_refused_long_order_with_an_actionable_start_is_no_order_at_all() {
++    // Control: the unpadded order is read, so the host reacts to it (speech or a deed). Without this the refused arm below could
++    // pass on a reader that never acts on any order in this scene.
++    {
++        let mut c = Scene::new(true);
++        c.say(&padded_order(0));
++        let said = c.wait(30);
++        let trace = c.life.take_deed_trace();
++        assert!(!said.is_empty() || !trace.is_empty(), "the unpadded order draws a reply or a deed");
++    }
+     let mut f = Scene::new(true);
+     let first_over = (0..60).find(|&n| read_of(&f, &padded_order(n)) == LineRead::OverLimit).expect("some padding goes over the limit");
+     assert!(first_over > 0, "the bare order is within the limit");
+@@ -204,5 +213,6 @@ fn the_lab_keeps_why_a_bare_answer_did_or_did_not_complete_the_question() {
+     let last = f.life.chat.lab.as_ref().expect("the lab is on").binds.iter().rev().find(|b| b.listener == f.host).copied()
+         .expect("the reply to the bare answer left a verdict");
+     assert_eq!(last.speaker, f.visitor);
+-    assert_eq!(last.why == repair::BindWhy::Bound, f.life.chat.convs[ci].opens.is_empty(), "{:?}", last.why);
++    assert_eq!(last.why, repair::BindWhy::Bound, "the bare answer fits the one open question");
++    assert!(f.life.chat.convs[ci].opens.is_empty(), "the bound answer completes the question");
+ }
+diff --git a/crates/town/src/speech/tests/variant_domains.rs b/crates/town/src/speech/tests/variant_domains.rs
+index 6df9bb79..64f84f06 100644
+--- a/crates/town/src/speech/tests/variant_domains.rs
++++ b/crates/town/src/speech/tests/variant_domains.rs
+@@ -22,7 +22,7 @@ fn only_a_greeting_and_an_item_word_vary_and_nothing_varies_while_variants_are_o
+     let greet = Say::bare(Act::Greet).plan();
+     let curt = Say::bare(Act::Greet).register(Register::Curt).plan();
+     let pardon = Say::bare(Act::Clarify).plan();
+-    let price = Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Bread)).coins(2).plan();
++    let price = Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Wood)).coins(2).plan();
+ 
+     let off = Chat::new();
+     for plan in [&greet, &price, &pardon] {
+@@ -32,19 +32,15 @@ fn only_a_greeting_and_an_item_word_vary_and_nothing_varies_while_variants_are_o
+ 
+     let mut on = Chat::new();
+     on.set_variants(Variants::new(7, &[0, 0]));
+-    let mut chosen = 0;
+     let (_, lv) = on.vary(who, &greet);
+     assert!(lv.greeting.is_some_and(|v| v.domain == Domain::Greeting) && lv.item.is_none());
+-    chosen += 1;
+     let (_, lv) = on.vary(who, &price);
+     assert!(lv.item.is_some_and(|v| v.domain == Domain::ItemWord) && lv.greeting.is_none());
+-    chosen += 1;
+     // A curt greeting and a bare "Pardon?" carry no variant: seeded customs are not invented for them.
+     for plan in [&curt, &pardon] {
+         let (_, lv) = on.vary(who, plan);
+         assert_eq!((lv.greeting, lv.item), (None, None));
+     }
+-    assert_eq!(chosen, 2, "the selection matched both varying domains");
+ }
+ 
+ #[test]

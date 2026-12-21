@@ -1,0 +1,5 @@
+/profile full
+What do you do?
+What did I just ask?
+/why
+/parse What did I just ask?

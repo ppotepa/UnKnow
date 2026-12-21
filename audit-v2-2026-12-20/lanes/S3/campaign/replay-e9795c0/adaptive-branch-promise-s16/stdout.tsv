@@ -1,0 +1,671 @@
+hello	1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Tona Cordley id 0 trade farmer age 28
+info	temperament: openness 59 discipline 28 sociability 44 warmth 51 neuroticism 43 (percent)
+info	character: curiosity 70, patience 35, risk 32, honesty 23, empathy 40, ambition 54, loyalty 66, suspicion 50, independence 64, gossip 56, need for control 49
+info	mood: anxiety 22 irritability 17 suspicion 19 (percent)
+info	home: Cordley house (Home); work: Lornham Farm (Farm)
+info	needs: hunger 13 (0 fed, 100 starving)
+info	carries: spade x1; coins 36
+info	relations: 13 people known: Ella Cordley (farmer) familiarity 100 liking -21 trust 15; Illa Jorler (smith) familiarity 52 liking 12 trust 39; Beric Jorler (potter) familiarity 34 liking -34 trust -31; Yola Yarrley (clerk) familiarity 30 liking 15 trust 21; Gadre Yarrley (farmer) familiarity 100 liking 33 trust 35; Heric Yarrley (farmer) familiarity 100 liking -27 trust -25; Hed Jorlham (farmer) familiarity 89 liking 8 trust 45; Pavin Lorn (cook) familiarity 28 liking 6 trust 26
+info	beliefs: 146 held, first 8: Frame { verb: Insult, agent: Person(PersonId(21)), patient: Person(PersonId(26)), thing: None, place: At(PlaceId(26)), time: Day(16), mode: Fact } at 60%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(26)), thing: Coins(4), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(0)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 71%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 62%; Frame { verb: Dwell, agent: Person(PersonId(5)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 60%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Barrel (Tavern), Quillham Goods (Store), Shrine of Isha (Shrine), Corder Forge (Workshop), Rusker Joinery (Workshop), Cordley house (Home), Jorler house (Home), Yarrley house (Home), Jorlham house (Home), Fenn house (Home), Cord house (Home), Pask house (Home), Harlley house (Home), Lorn house (Home), Nesker house (Home), Yarrham house (Home), Kellley house (Home), Jorlley house (Home), Brant house (Home), Vennley house (Home), Sarn house (Home), Kellham house (Home), Kell house (Home), Lorn Farm (Farm), Lornham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	7d91c47bc75d6ace
+why	town_hash	a7751956629e0bf1
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Tona	I don't need wood.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	50
+status	focus	Need
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you need wood?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	choice	construction, Personal(Need(Some(Wood)), None), graph ask-needed-goods, anchor None, attention 50, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	choice_schema	1
+why	turn_graph	ask-needed-goods
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	worded_text	I don't need wood.
+why	input_fingerprint	dd9f0ecc4b74fe1b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Wood
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	50
+why	focus	Need
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-needed-goods
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+why	stage.intention	none
+why	stage.dialogue	Personal(Need(Some(Wood)), None)
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	I don't need wood.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	50
+status	focus	Need
+done
+info	Do: DO V
+info	you: PRON
+info	need: V
+info	wood: N N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Wood
+info	turn: ask-needed-goods Personal(Need(Some(Wood))) agent=1..2 goods=3..4 item=3..4
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	50
+status	focus	Need
+done
+say	Tona	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	42
+status	focus	Need
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What do you need instead?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question Some(14319278092585117035), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	instead
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	9155632b313b14ca
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Need
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	42
+status	focus	Need
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	need: V
+info	instead: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	42
+status	focus	Need
+done
+say	Tona	Which word?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	45
+status	focus	Need
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I agree to bring you something?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 45, gap None, prior question Some(14319278092585117035), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which word?
+why	input_fingerprint	504942460a40f960
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Need
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which word?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	45
+status	focus	Need
+done
+info	Did: DO V NAME
+info	I: PRON
+info	agree: V
+info	to: PREP
+info	bring: V
+info	you: PRON
+info	something: PRON
+info	?: END
+info	construction: to-infinitive-question
+info	verdict: correct
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	45
+status	focus	Need
+done
+say	Tona	I don't know.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	42
+status	focus	Need
+done
+why	read	AskWh(When), confidence 57
+why	heard_text	When?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor Words, attention 42, gap None, prior question Some(14319278092585117035), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know.
+why	input_fingerprint	e3c79daf1d62e915
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Need
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	42
+status	focus	Need
+done
+info	When: WH NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	42
+status	focus	Need
+done
+say	Tona	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	41
+status	focus	Need
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I give it to you already?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	1429babe3938aa54
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Need
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	41
+status	focus	Need
+done
+info	Did: DO V NAME
+info	I: PRON
+info	give: V
+info	it: PRON
+info	to: PREP
+info	you: PRON
+info	already: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	41
+status	focus	Need
+done
+say	Gadre	...
+say	Gadre	... ...
+say	Heric	Well?
+say	Heric	Never mind.
+say	Ella	Well?
+say	Ella	Never mind.
+say	Vara	Well?
+say	Vara	Never mind.
+say	Tona	Well?
+say	Tona	Never mind.
+say	Ulta	Well?
+say	Ulta	Never mind.
+say	Gadre	Welcome back, Hed Jorlham.
+say	Hed	Good to see you again, Tora Jorlley.
+say	Gadre	... ... Cordley!
+say	Ella	Greetings, ... ...
+say	Ulta	Welcome back, Ella Cordley.
+say	Tora	Greetings.
+info	waited next day; now d2 10:00
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Tona	I don't know.
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Wood
+done
+why	read	AskIf, confidence 92
+why	heard_text	Did the wood arrive?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Arrive agent:n1 goal:n2 t:past | n1 En D Wood given | n2 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 48, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Arrive agent:n1 goal:n2 t:past | n1 En D Wood given | n2 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Arrive agent:n1 goal:n2 t:past | n1 En D Wood given | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know.
+why	input_fingerprint	4bb730ed7044820f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	253:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Wood
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Arrive agent:n1 goal:n2 t:past | n1 En D Wood given | n2 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Wood
+done
+info	Did: DO V NAME
+info	the: DET
+info	wood: N N
+info	arrive: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Wood
+done
+say	Tona	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Wood
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I say I'd bring it, or did I say I already had?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 48, gap Some(Trouble { kind: Unexpected { span: (10, 13), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	e7b3d0927f3c473d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	255:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Wood
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Wood
+done
+info	Did: DO V NAME
+info	I: PRON
+info	say: V
+info	I: PRON
+info	would: MOD
+info	bring: V
+info	it: PRON
+info	or: 
+info	did: DO V
+info	I: PRON
+info	say: V
+info	I: PRON
+info	already: ADV
+info	had: HAVE V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	open
+status	listening	48
+status	focus	Wood
+done
+say	Tona	Goodbye.
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Farewell, confidence 92
+why	heard_text	See you.
+why	reader	legacy
+why	chosen	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	direct, Ordinary, graph -, anchor Words, attention 44, gap None, prior question None, base mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Goodbye.
+why	input_fingerprint	a7970d1434f2968e
+why	deeds	applied leave
+why	open_question	none
+why	delivered_parts	257:0 mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Farewell None
+why	stage.text	Goodbye.
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	See: V
+info	you: PRON
+info	.: END
+info	construction: command
+info	verdict: correct
+info	message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En addressee | n2 En addressee
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5306410
+why	world_hash	7c29beaa2ce5c9ce
+why	town_hash	a444ff4f9e55948d
+status	seed	16
+status	profile	full
+status	clock	d2 10:00
+status	place	any
+status	cast	Tona Cordley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

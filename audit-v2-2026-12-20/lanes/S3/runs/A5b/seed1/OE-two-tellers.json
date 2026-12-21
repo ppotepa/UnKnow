@@ -1,0 +1,42 @@
+{
+ "label": "OE-two-tellers",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "2693d80e133d5c3b7a5b5b900125a4bda4e9a8a49d5d581a341aac01f644f665",
+ "b_script_sha256": "1af555d9e6c2a7b2b97dd39fd29dc33e99c58ab0ea3d345bb18019ac746da20e",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  3.3,
+  3.3
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/knows \"The keeper usually sells bread.\" from farmer"
+ ],
+ "aligned": true,
+ "n_blocks_a": 13,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 9,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Alta: Really, you ..."
+  ],
+  "lines_b": []
+ },
+ "diffs": [
+  {
+   "i": 9,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Alta: Really, you ..."
+   ],
+   "lines_b": []
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

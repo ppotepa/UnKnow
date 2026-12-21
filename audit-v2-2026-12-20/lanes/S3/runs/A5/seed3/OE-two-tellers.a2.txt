@@ -1,0 +1,78 @@
+> /seed 3
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /knows "There is no bread in the town." from smith
+  (info) kept: refused: lost
+> /mem
+  (info) sight 06:18-06:22 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Garrham house
+  (info) move 06:24-06:24 x1 heard  mcl1 Greet sp:Ormon ad:Rivin c:Sure s:None | n0 En unknown
+  (info) talk 06:24-06:24 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Rivin | n2 En Ormon
+  (info) sight 06:18-06:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Ormon | n3 En Garrham house
+  (info) sight 07:14-07:14 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Rivin | n2 En Kavin
+  (info) deed 07:16-07:16 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En Lornley Goods | n3 Nu 60
+  (info) sight 07:17-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Vavin | n3 En Lornley Goods
+  (info) sight 07:17-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Kan | n3 En Lornley Goods
+  (info) sight 07:24-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Bes | n3 En Lornley Goods
+  (info) sight 07:29-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Sara | n3 En Lornley Goods
+  (info) deed 09:03-09:03 x1 did  mcl1 Assert sp:Rivin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Rivin | n2 En The Mossy Kettle | n3 Nu 60
+  (info) sight 09:04-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Sara | n3 En The Mossy Kettle
+  (info) sight 09:08-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Rivin | n2 En Yoric | n3 En The Mossy Kettle
+> /chainwatch
+  (info) chainwatch day 60 stores 148
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 0
+  (info) last -
+> /wait next day
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Well?
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Belin: Well?
+Belin: Never mind.
+Belin: I don't have wood.
+Ulric: I don't have timber.
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch day 61 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 2
+  (info) last LEADER day:61 holder:24 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Rivin: Hello.
+Kan: Hello.
+Vavin: Welcome back, Bes Nesk.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch day 62 stores 148
+  (info) believed food Some(Belief { value: 100, confidence: 45, evidence: Told, age: 2 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 3
+  (info) last LEADER day:62 holder:24 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0

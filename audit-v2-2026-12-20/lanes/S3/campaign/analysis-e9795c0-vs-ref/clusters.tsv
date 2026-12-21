@@ -1,0 +1,878 @@
+signal	item	turns	seeds	cases	sample_case	sample_step	sample_input
+unknown_lexeme	first	187	20	159	core-s06-s01	8	Was the inn the first place I asked about?
+unknown_lexeme	answer	84	10	84	core-d02-s01	8	Was that your own answer?
+deed_evidence	goodbye.	64	15	64	adaptive-branch-borrow-s17	8	Goodbye.
+unknown_lexeme	mentioned	58	15	58	core-d04-s01	8	Who was the person you mentioned for bread?
+unknown_lexeme	same	52	15	52	core-s07-s01	8	Is food available at the same place?
+unknown_lexeme	end up	43	10	43	core-c15-s02	8	Did I end up buying wheat too?
+no_chosen_meaning	did i buy anything just now?	37	15	37	core-d06-s01	7	Did I buy anything just now?
+unknown_lexeme	whispered	37	10	37	core-d12-s01	6	What was the question I whispered?
+unknown_lexeme	instead	35	15	35	adaptive-branch-promise-s16	2	What do you need instead?
+deed_evidence	i'll take it.	34	10	34	core-c04-s01	3	I'll take it.
+no_chosen_meaning	where is the	34	10	34	core-d06-s01	1	Where is the
+deed_evidence	fine, i'll take it.	33	10	33	core-c02-s01	4	Fine, I'll take it.
+unknown_lexeme	sale	31	11	31	adaptive-branch-borrow-s16	6	Is this a loan or a sale?
+deed_evidence	i'll bring you wood tomorrow.	29	13	29	core-d19-s01	3	I'll bring you wood tomorrow.
+clarification	what was my first question?	28	10	28	core-d08-s01	8	What was my first question?
+no_chosen_meaning	what was my first question?	28	10	28	core-d08-s01	8	What was my first question?
+unknown_lexeme	naming	26	10	26	core-s14-s01	8	Were you naming the person who works here, or the owner?
+clarification	back to my first question. what was your answer?	25	5	25	group-voices-private-4-s01	8	Back to my first question. What was your answer?
+clarification	did i buy anything just now?	25	12	25	core-d06-s01	7	Did I buy anything just now?
+clarification	was that what i said, or what someone told you?	25	5	25	group-voices-private-2-s01	7	Was that what I said, or what someone told you?
+clarification	what are you sure about?	25	5	25	group-voices-private-2-s01	8	What are you sure about?
+no_chosen_meaning	and the first thing you told me about?	25	5	25	long-day-clock-2-s11	20	And the first thing you told me about?
+no_chosen_meaning	back to your story.	25	5	25	long-day-clock-2-s11	16	Back to your story.
+no_chosen_meaning	before we go on, how are you today?	25	5	25	long-day-clock-1-s11	14	Before we go on, how are you today?
+no_chosen_meaning	can i ask about something else first?	25	5	25	long-day-clock-2-s11	14	Can I ask about something else first?
+no_chosen_meaning	can you tell me the part you're sure of?	25	5	25	long-day-clock-3-s11	19	Can you tell me the part you're sure of?
+no_chosen_meaning	could it have been someone else?	25	5	25	long-day-clock-3-s11	18	Could it have been someone else?
+no_chosen_meaning	did you mean the same time yesterday?	25	5	25	long-day-clock-3-s11	16	Did you mean the same time yesterday?
+no_chosen_meaning	did you say before or after?	25	5	25	long-day-clock-4-s11	15	Did you say before or after?
+no_chosen_meaning	hang on, which event did you mean?	25	5	25	long-day-clock-4-s11	14	Hang on, which event did you mean?
+no_chosen_meaning	how do you know that?	25	5	25	group-voices-private-2-s01	5	How do you know that?
+no_chosen_meaning	is there anything else you remember?	25	5	25	long-day-clock-2-s11	21	Is there anything else you remember?
+no_chosen_meaning	is there anything you're unsure of?	25	5	25	long-day-clock-1-s11	21	Is there anything you're unsure of?
+no_chosen_meaning	was that what i said, or what someone told you?	25	5	25	group-voices-private-2-s01	7	Was that what I said, or what someone told you?
+no_chosen_meaning	was there anyone you knew there?	25	5	25	long-day-clock-4-s11	17	Was there anyone you knew there?
+no_chosen_meaning	what about after that?	25	5	25	long-day-clock-3-s11	20	What about after that?
+no_chosen_meaning	what are you sure about?	25	5	25	group-voices-private-2-s01	8	What are you sure about?
+no_chosen_meaning	what was the first place you mentioned?	25	5	25	long-day-clock-4-s11	16	What was the first place you mentioned?
+no_chosen_meaning	what was your own answer to me?	25	5	25	group-voices-private-3-s01	9	What was your own answer to me?
+no_chosen_meaning	who else was there?	25	5	25	long-day-clock-1-s11	16	Who else was there?
+target_silence	and the first thing you told me about?	25	5	25	long-day-clock-2-s11	20	And the first thing you told me about?
+target_silence	did you stay in the same place?	25	5	25	long-day-clock-2-s11	18	Did you stay in the same place?
+target_silence	is there anything else you remember?	25	5	25	long-day-clock-2-s11	21	Is there anything else you remember?
+target_silence	what makes you say that?	25	5	25	long-day-clock-2-s11	19	What makes you say that?
+unknown_answer	where?	25	10	25	adaptive-branch-clarify-s16	6	Where?
+clarification	actually, let's talk about the well.	24	5	24	group-voices-private-4-s01	5	Actually, let's talk about the well.
+clarification	how do you know that?	24	5	24	group-voices-private-2-s01	5	How do you know that?
+target_silence	can you tell me the part you're sure of?	24	5	24	long-day-clock-3-s11	19	Can you tell me the part you're sure of?
+target_silence	what about after that?	24	5	24	long-day-clock-3-s11	20	What about after that?
+clarification	what was your own answer to me?	23	5	23	group-voices-private-3-s01	9	What was your own answer to me?
+target_silence	is there anything you're unsure of?	23	5	23	long-day-clock-1-s11	21	Is there anything you're unsure of?
+unknown_lexeme	part	23	5	23	long-day-errand-3-s12	19	Can you tell me the part you're sure of?
+clarification	what do you charge for one loaf?	21	6	21	language-c02-1	1	What do you charge for one loaf?
+no_chosen_meaning	what do you charge for one loaf?	21	6	21	language-c02-1	1	What do you charge for one loaf?
+target_silence	could it have been someone else?	21	5	21	long-day-clock-3-s11	18	Could it have been someone else?
+target_silence	just the short version, please.	21	5	21	long-day-clock-4-s11	20	Just the short version, please.
+target_silence	was that before or after we met?	21	5	21	long-day-clock-1-s11	19	Was that before or after we met?
+target_silence	was that something you saw yourself?	21	5	21	long-day-clock-3-s11	17	Was that something you saw yourself?
+target_silence	what happened next?	21	5	21	long-day-clock-1-s11	20	What happened next?
+unknown_answer	/to @1 what did i ask you about earlier?	21	5	21	group-voices-private-1-s02	7	/to @1 What did I ask you about earlier?
+unknown_lexeme	charge	21	6	21	language-c02-1	1	What do you charge for one loaf?
+clarification	did i say i had already been there?	20	5	20	group-voices-witness-1-s01	4	Did I say I had already been there?
+clarification	do you remember what i whispered?	20	5	20	group-voices-private-1-s01	4	Do you remember what I whispered?
+clarification	have you any bread for sale now?	20	5	20	long-day-store-1-s11	3	Have you any bread for sale now?
+clarification	what are you going to do today?	20	5	20	long-day-forge-1-s11	1	What are you going to do today?
+clarification	who else sells bread?	20	5	20	group-voices-two-stores-1-s01	2	Who else sells bread?
+no_chosen_meaning	/to @2 did you hear what i asked?	20	5	20	group-voices-private-1-s01	3	/to @2 Did you hear what I asked?
+no_chosen_meaning	/to @2 where can i find a bed?	20	5	20	group-voices-third-party-1-s01	3	/to @2 Where can I find a bed?
+no_chosen_meaning	did i ask you the time just now?	20	5	20	long-day-clock-1-s11	5	Did I ask you the time just now?
+no_chosen_meaning	did i say i had already been there?	20	5	20	group-voices-witness-1-s01	4	Did I say I had already been there?
+no_chosen_meaning	did we talk yesterday?	20	5	20	long-day-clock-1-s11	8	Did we talk yesterday?
+no_chosen_meaning	did you do what you planned yesterday?	20	5	20	long-day-forge-1-s11	7	Did you do what you planned yesterday?
+no_chosen_meaning	did you see me this evening?	20	5	20	long-day-clock-1-s11	4	Did you see me this evening?
+no_chosen_meaning	do you remember what i whispered?	20	5	20	group-voices-private-1-s01	4	Do you remember what I whispered?
+no_chosen_meaning	have i given you any yet?	20	5	20	long-day-errand-1-s11	5	Have I given you any yet?
+no_chosen_meaning	is it late?	20	5	20	long-day-clock-1-s11	1	Is it late?
+no_chosen_meaning	what are you going to do today?	20	5	20	long-day-forge-1-s11	1	What are you going to do today?
+no_chosen_meaning	what day is it now?	20	5	20	long-day-clock-1-s11	7	What day is it now?
+no_chosen_meaning	what day is it?	20	5	20	long-day-clock-1-s11	2	What day is it?
+no_chosen_meaning	what did i say i'd bring?	20	5	20	long-day-errand-1-s11	4	What did I say I'd bring?
+no_chosen_meaning	what did we talk about?	20	5	20	long-day-clock-1-s11	9	What did we talk about?
+no_chosen_meaning	what happened after that?	20	5	20	long-day-inn-1-s11	9	What happened after that?
+no_chosen_meaning	what was the first thing you did?	20	5	20	long-day-forge-1-s11	9	What was the first thing you did?
+no_chosen_meaning	where did you work today?	20	5	20	long-day-clock-1-s11	3	Where did you work today?
+no_chosen_meaning	who else sells bread?	20	5	20	group-voices-two-stores-1-s01	2	Who else sells bread?
+repeated_surface	/to @1 did i ask you about bread?	20	5	20	group-voices-private-1-s01	2	/to @1 Did I ask you about bread?
+repeated_surface	did you sell me a loaf yesterday?	20	5	20	long-day-store-1-s11	9	Did you sell me a loaf yesterday?
+repeated_surface	what happened after that?	20	5	20	long-day-inn-1-s11	9	What happened after that?
+target_silence	/to @2 did you hear what i asked?	20	5	20	group-voices-private-1-s01	3	/to @2 Did you hear what I asked?
+target_silence	/to @2 where can i find a bed?	20	5	20	group-voices-third-party-1-s01	3	/to @2 Where can I find a bed?
+target_silence	did i ask you the time just now?	20	5	20	long-day-clock-1-s11	5	Did I ask you the time just now?
+target_silence	did we talk yesterday?	20	5	20	long-day-clock-1-s11	8	Did we talk yesterday?
+target_silence	did you see me this evening?	20	5	20	long-day-clock-1-s11	4	Did you see me this evening?
+target_silence	what day is it now?	20	5	20	long-day-clock-1-s11	7	What day is it now?
+target_silence	what day is it?	20	5	20	long-day-clock-1-s11	2	What day is it?
+target_silence	what did we talk about?	20	5	20	long-day-clock-1-s11	9	What did we talk about?
+target_silence	where did you work today?	20	5	20	long-day-clock-1-s11	3	Where did you work today?
+unknown_answer	did anyone stay here last night?	20	5	20	long-day-inn-1-s11	5	Did anyone stay here last night?
+unknown_answer	were you working in the evening?	20	5	20	long-day-inn-1-s11	8	Were you working in the evening?
+unknown_answer	what did i ask the smith?	20	5	20	group-voices-third-party-1-s01	4	What did I ask the smith?
+unknown_answer	when did you open today?	20	5	20	long-day-inn-1-s11	4	When did you open today?
+unknown_answer	where did you go yesterday?	20	5	20	long-day-forge-1-s11	8	Where did you go yesterday?
+unknown_answer	will you need your hammer?	20	5	20	long-day-forge-1-s11	3	Will you need your hammer?
+unknown_lexeme	planned	20	5	20	long-day-forge-1-s11	7	Did you do what you planned yesterday?
+clarification	why the clerk?	19	10	19	core-c12-s02	4	Why the clerk?
+unknown_lexeme	event	18	5	18	long-day-store-4-s13	14	Hang on, which event did you mean?
+unknown_lexeme	story	18	5	18	long-day-inn-2-s14	16	Back to your story.
+unknown_lexeme	unsure	18	5	18	long-day-errand-1-s14	21	Is there anything you're unsure of?
+clarification	and before i asked about wood?	17	10	17	core-d02-s01	7	And before I asked about wood?
+clarification	could you repeat just the name of the place?	17	10	17	core-d14-s01	6	Could you repeat just the name of the place?
+clarification	did i pay for both?	17	10	17	core-c01-s01	7	Did I pay for both?
+clarification	did i pay for more than one?	17	10	17	core-c04-s01	6	Did I pay for more than one?
+clarification	did you take my first offer?	17	10	17	core-c02-s01	6	Did you take my first offer?
+clarification	how many did i actually buy?	17	10	17	core-c03-s01	6	How many did I actually buy?
+clarification	let me check the time.	17	5	17	long-day-errand-3-s12	14	Let me check the time.
+clarification	what did you say i couldn't borrow?	17	10	17	core-d15-s01	7	What did you say I couldn't borrow?
+clarification	why clerk?	17	10	17	core-d01-s01	4	Why clerk?
+deed_evidence	all right, i'll take them.	17	10	17	core-c03-s01	5	All right, I'll take them.
+deed_evidence	i'll take them.	17	10	17	core-d10-s01	3	I'll take them.
+deed_evidence	would you take three coins?	17	10	17	core-c05-s01	3	Would you take three coins?
+no_chosen_meaning	and before i asked about wood?	17	10	17	core-d02-s01	7	And before I asked about wood?
+no_chosen_meaning	could you repeat just the name of the place?	17	10	17	core-d14-s01	6	Could you repeat just the name of the place?
+no_chosen_meaning	did i end up paying for bread?	17	10	17	core-d17-s01	7	Did I end up paying for bread?
+no_chosen_meaning	did i pay for more than one?	17	10	17	core-c04-s01	6	Did I pay for more than one?
+no_chosen_meaning	did you sell me bread or just mention it?	17	10	17	core-d08-s01	6	Did you sell me bread or just mention it?
+no_chosen_meaning	do you sell hammers instead?	17	10	17	core-d15-s01	6	Do you sell hammers instead?
+no_chosen_meaning	i already paid, didn't i?	17	10	17	core-c05-s01	6	I already paid, didn't I?
+no_chosen_meaning	was i asking for an apple or buying one?	17	10	17	core-d16-s03	7	Was I asking for an apple or buying one?
+no_chosen_meaning	was the answer about wood or bread?	17	10	17	core-d03-s01	7	Was the answer about wood or bread?
+no_chosen_meaning	what did you say i couldn't borrow?	17	10	17	core-d15-s01	7	What did you say I couldn't borrow?
+no_chosen_meaning	what was the question i whispered?	17	10	17	core-d12-s01	6	What was the question I whispered?
+no_chosen_meaning	where do you go when you start work?	17	10	17	core-d05-s01	7	Where do you go when you start work?
+repeated_surface	and wood?	17	10	17	core-d03-s01	3	And wood?
+repeated_surface	did the wood arrive?	17	8	17	adaptive-branch-promise-s16	7	Did the wood arrive?
+repeated_surface	what did i buy today?	17	10	17	core-d20-s01	7	What did I buy today?
+unknown_answer	did i ask about wood yesterday or today?	17	10	17	core-d03-s01	6	Did I ask about wood yesterday or today?
+unknown_answer	did i ask the smith about bread?	17	10	17	core-d02-s01	3	Did I ask the smith about bread?
+unknown_answer	did the wood arrive?	17	8	17	adaptive-branch-promise-s16	7	Did the wood arrive?
+unknown_answer	is this your shop?	17	10	17	core-d07-s01	3	Is this your shop?
+unknown_answer	what did you tell me about apples?	17	10	17	core-d12-s01	8	What did you tell me about apples?
+unknown_lexeme	both	17	10	17	core-c01-s01	7	Did I pay for both?
+unknown_lexeme	first offer	17	10	17	core-c02-s01	6	Did you take my first offer?
+unknown_lexeme	left	17	10	17	core-c01-s01	8	How many were left after that?
+unknown_lexeme	mention	17	10	17	core-d08-s01	6	Did you sell me bread or just mention it?
+unknown_lexeme	surname	17	10	17	language-d11-3	7	Do you know my surname too?
+clarification	tell me about your day yesterday.	16	4	16	long-day-inn-1-s12	7	Tell me about your day yesterday.
+clarification	what happened after that?	16	4	16	long-day-inn-1-s12	9	What happened after that?
+deed_evidence	bye.	16	9	16	core-d18-s01	6	Bye.
+deed_evidence	i'll take both.	16	10	16	core-c01-s01	4	I'll take both.
+no_chosen_meaning	/to @1 did you see me go to the well?	16	4	16	group-voices-witness-1-s01	2	/to @1 Did you see me go to the well?
+repeated_surface	did anyone stay here last night?	16	4	16	long-day-inn-1-s11	5	Did anyone stay here last night?
+repeated_surface	do you know my name?	16	9	16	core-d11-s01	4	Do you know my name?
+repeated_surface	i only need it until tomorrow.	16	10	16	core-d15-s01	3	I only need it until tomorrow.
+repeated_surface	what was the first thing you did?	16	4	16	long-day-forge-1-s11	9	What was the first thing you did?
+clarification	i already paid, didn't i?	15	8	15	core-c05-s01	6	I already paid, didn't I?
+repeated_surface	did i ask you about bread?	15	10	15	core-d02-s01	2	Did I ask you about bread?
+repeated_surface	did i ask you about wood?	15	10	15	core-d12-s01	7	Did I ask you about wood?
+repeated_surface	i didn't hear you.	15	10	15	core-d08-s01	3	I didn't hear you.
+unknown_answer	is it early now?	15	5	15	long-day-errand-3-s12	15	Is it early now?
+unknown_lexeme	grow	15	10	15	core-d11-s01	8	What did you say you grow?
+clarification	did you sell me bread or just mention it?	14	7	14	core-d08-s01	6	Did you sell me bread or just mention it?
+clarification	how many were left after that?	14	10	14	core-c01-s01	8	How many were left after that?
+clarification	my name is rowan.	14	10	14	core-d11-s01	1	My name is Rowan.
+clarification	what did i ask about first?	14	10	14	core-c04-s01	8	What did I ask about first?
+clarification	what happened to the twelve i asked for?	14	10	14	core-c03-s01	8	What happened to the twelve I asked for?
+deed_evidence	my name is rowan.	14	10	14	core-d11-s01	1	My name is Rowan.
+no_chosen_meaning	/to @2 did i speak to you yesterday?	14	5	14	group-voices-private-3-s01	8	/to @2 Did I speak to you yesterday?
+no_chosen_meaning	/to @2 who told you?	14	5	14	group-voices-private-2-s01	6	/to @2 Who told you?
+no_chosen_meaning	did i buy any wheat as well?	14	10	14	core-d10-s01	8	Did I buy any wheat as well?
+no_chosen_meaning	did i buy any?	14	10	14	core-d12-s03	9	Did I buy any?
+no_chosen_meaning	did i buy anything else?	14	10	14	core-c05-s04	8	Did I buy anything else?
+no_chosen_meaning	do you still remember my question about your name?	14	10	14	core-d09-s01	8	Do you still remember my question about your name?
+no_chosen_meaning	how many were left after that?	14	10	14	core-c01-s01	8	How many were left after that?
+no_chosen_meaning	was that before today?	14	10	14	core-d20-s01	8	Was that before today?
+no_chosen_meaning	was that your own answer?	14	10	14	core-d02-s01	8	Was that your own answer?
+no_chosen_meaning	what did you say you grow?	14	10	14	core-d11-s01	8	What did you say you grow?
+no_chosen_meaning	what happened to the twelve i asked for?	14	10	14	core-c03-s01	8	What happened to the twelve I asked for?
+no_chosen_meaning	what was i asking about before that?	14	10	14	core-d13-s01	8	What was I asking about before that?
+no_chosen_meaning	when did i say i would bring it?	14	10	14	core-d19-s01	8	When did I say I would bring it?
+no_chosen_meaning	who was the person you mentioned for bread?	14	10	14	core-d04-s01	8	Who was the person you mentioned for bread?
+repeated_surface	what was your own answer to me?	14	5	14	group-voices-private-3-s01	9	What was your own answer to me?
+unknown_answer	is that near the well?	14	10	14	core-d14-s01	7	Is that near the well?
+clarification	can i ask about something else first?	13	5	13	long-day-errand-2-s12	14	Can I ask about something else first?
+clarification	did i buy anything else?	13	9	13	core-c05-s01	8	Did I buy anything else?
+clarification	did i end up paying for bread?	13	6	13	core-d17-s01	7	Did I end up paying for bread?
+clarification	did you lend me one coin or ten?	13	10	13	core-c13-s01	8	Did you lend me one coin or ten?
+clarification	did you say before or after?	13	5	13	long-day-errand-4-s12	15	Did you say before or after?
+clarification	do i have anything to pay back?	13	10	13	core-c13-s01	7	Do I have anything to pay back?
+clarification	i mean the place you just mentioned.	13	5	13	group-voices-private-1-s01	6	I mean the place you just mentioned.
+clarification	was i asking for an apple or buying one?	13	6	13	core-d16-s01	7	Was I asking for an apple or buying one?
+clarification	was there anyone you knew there?	13	5	13	long-day-errand-4-s12	17	Was there anyone you knew there?
+clarification	what was the first place you mentioned?	13	5	13	long-day-errand-4-s12	16	What was the first place you mentioned?
+clarification	what was the question i whispered?	13	6	13	core-d12-s01	6	What was the question I whispered?
+clarification	when would it be due back?	13	10	13	core-c07-s01	6	When would it be due back?
+clarification	who else sells it?	13	10	13	core-c09-s01	7	Who else sells it?
+deed_evidence	i'll take the bread.	13	10	13	core-c15-s01	5	I'll take the bread.
+no_chosen_meaning	and tomorrow morning?	13	10	13	core-s04-s02	6	And tomorrow morning?
+no_chosen_meaning	are you feeling well enough to work now?	13	10	13	core-s10-s01	8	Are you feeling well enough to work now?
+no_chosen_meaning	did anything change hands?	13	10	13	core-c14-s03	8	Did anything change hands?
+no_chosen_meaning	did i end up buying the hammer?	13	10	13	core-c08-s01	7	Did I end up buying the hammer?
+no_chosen_meaning	did i end up buying wheat too?	13	10	13	core-c15-s02	8	Did I end up buying wheat too?
+no_chosen_meaning	did i offer you flour or grain?	13	10	13	core-c14-s03	7	Did I offer you flour or grain?
+no_chosen_meaning	did you lend me one coin or ten?	13	10	13	core-c13-s01	8	Did you lend me one coin or ten?
+no_chosen_meaning	did you say any of your children live here?	13	10	13	core-s03-s01	7	Did you say any of your children live here?
+no_chosen_meaning	did you say it was evening or am i early?	13	10	13	core-s11-s03	8	Did you say it was evening or am I early?
+no_chosen_meaning	did you say you had any?	13	10	13	core-c11-s01	8	Did you say you had any?
+no_chosen_meaning	do i have anything to pay back?	13	10	13	core-c13-s01	7	Do I have anything to pay back?
+no_chosen_meaning	do they live where you live?	13	10	13	core-s02-s01	7	Do they live where you live?
+no_chosen_meaning	do they sell bread themselves?	13	10	13	core-c12-s03	7	Do they sell bread themselves?
+no_chosen_meaning	do you have one you can spare?	13	10	13	core-c08-s03	8	Do you have one you can spare?
+no_chosen_meaning	how far is your home from here?	13	10	13	core-s02-s01	8	How far is your home from here?
+no_chosen_meaning	how much would you pay for one sack?	13	10	13	core-c10-s01	8	How much would you pay for one sack?
+no_chosen_meaning	is that where i can buy bread?	13	10	13	core-c09-s01	6	Is that where I can buy bread?
+no_chosen_meaning	is this where you work?	13	10	13	core-s01-s03	8	Is this where you work?
+no_chosen_meaning	was the inn the first place i asked about?	13	10	13	core-s06-s01	8	Was the inn the first place I asked about?
+no_chosen_meaning	were you naming a person or their job?	13	10	13	core-s15-s01	7	Were you naming a person or their job?
+no_chosen_meaning	were you naming the person who works here, or the owner?	13	10	13	core-s14-s01	8	Were you naming the person who works here, or the owner?
+no_chosen_meaning	what did you say about your own bread?	13	10	13	core-c12-s03	8	What did you say about your own bread?
+no_chosen_meaning	what price did you quote for the other thing?	13	10	13	core-c15-s01	7	What price did you quote for the other thing?
+no_chosen_meaning	what was the price you quoted?	13	10	13	core-c06-s02	8	What was the price you quoted?
+no_chosen_meaning	what would i owe you if i bought it?	13	10	13	core-c06-s01	6	What would I owe you if I bought it?
+no_chosen_meaning	when would it be due back?	13	10	13	core-c07-s01	6	When would it be due back?
+no_chosen_meaning	where did you live before this?	13	10	13	core-s14-s05	7	Where did you live before this?
+no_chosen_meaning	where was the first place i asked to go?	13	10	13	core-s08-s01	8	Where was the first place I asked to go?
+no_chosen_meaning	which place did you say is closest?	13	10	13	core-s13-s01	8	Which place did you say is closest?
+no_chosen_meaning	who else sells it?	13	10	13	core-c09-s01	7	Who else sells it?
+no_chosen_meaning	would you sell it instead?	13	10	13	core-c07-s01	8	Would you sell it instead?
+repeated_surface	what happened to the twelve i asked for?	13	9	13	core-c03-s01	8	What happened to the twelve I asked for?
+unknown_answer	any jobs available?	13	10	13	core-s12-s01	5	Any jobs available?
+unknown_answer	did any wheat actually arrive?	13	10	13	core-c11-s01	6	Did any wheat actually arrive?
+unknown_answer	do you know what happened later?	13	5	13	long-day-errand-4-s12	19	Do you know what happened later?
+unknown_answer	do you remember what happened later?	13	5	13	long-day-errand-2-s12	17	Do you remember what happened later?
+unknown_answer	one more thing. how far was the first place?	13	10	13	core-s06-s01	7	One more thing. How far was the first place?
+unknown_answer	what did i ask about before bread?	13	10	13	core-c09-s01	8	What did I ask about before bread?
+unknown_answer	what did i ask to borrow?	13	10	13	core-c08-s01	6	What did I ask to borrow?
+unknown_answer	what did i ask you to bring?	13	10	13	core-c11-s01	7	What did I ask you to bring?
+unknown_lexeme	available	13	10	13	core-s07-s01	8	Is food available at the same place?
+unknown_lexeme	closest	13	10	13	core-s13-s01	8	Which place did you say is closest?
+unknown_lexeme	due	13	10	13	core-c07-s01	6	When would it be due back?
+unknown_lexeme	hands	13	10	13	core-c14-s03	8	Did anything change hands?
+unknown_lexeme	offer	13	10	13	core-c14-s03	7	Did I offer you flour or grain?
+unknown_lexeme	owe	13	10	13	core-c06-s01	6	What would I owe you if I bought it?
+unknown_lexeme	owner	13	10	13	core-s14-s01	8	Were you naming the person who works here, or the owner?
+unknown_lexeme	themselves	13	10	13	core-c12-s03	7	Do they sell bread themselves?
+clarification	/to @1 did you see me go to the well?	12	3	12	group-voices-witness-1-s01	2	/to @1 Did you see me go to the well?
+clarification	before we go on, how are you today?	12	5	12	long-day-errand-1-s12	14	Before we go on, how are you today?
+clarification	did i buy any wheat as well?	12	8	12	core-d10-s01	8	Did I buy any wheat as well?
+clarification	did you do what you planned yesterday?	12	3	12	long-day-forge-1-s11	7	Did you do what you planned yesterday?
+clarification	do you sell hammers instead?	12	6	12	core-d15-s01	6	Do you sell hammers instead?
+clarification	have i given you any yet?	12	3	12	long-day-errand-1-s12	5	Have I given you any yet?
+clarification	what did i say i'd bring?	12	3	12	long-day-errand-1-s12	4	What did I say I'd bring?
+no_chosen_meaning	/to @2 your name?	12	3	12	group-voices-wrong-person-1-s02	3	/to @2 Your name?
+no_chosen_meaning	what happened next?	12	5	12	long-day-clock-1-s11	20	What happened next?
+repeated_surface	did i buy anything else?	12	8	12	core-c05-s01	8	Did I buy anything else?
+repeated_surface	did i say i had already been there?	12	3	12	group-voices-witness-1-s01	4	Did I say I had already been there?
+repeated_surface	did you do what you planned yesterday?	12	3	12	long-day-forge-1-s11	7	Did you do what you planned yesterday?
+repeated_surface	did you need any help then?	12	3	12	long-day-errand-1-s12	8	Did you need any help then?
+repeated_surface	is it evening already?	12	9	12	core-s11-s01	4	Is it evening already?
+repeated_surface	were you working in the evening?	12	3	12	long-day-inn-1-s12	8	Were you working in the evening?
+repeated_surface	where did you go yesterday?	12	3	12	long-day-forge-1-s11	8	Where did you go yesterday?
+repeated_surface	would wood help?	12	3	12	long-day-errand-1-s12	2	Would wood help?
+target_silence	back to your story.	12	5	12	long-day-clock-2-s11	16	Back to your story.
+target_silence	before we go on, how are you today?	12	5	12	long-day-clock-1-s11	14	Before we go on, how are you today?
+target_silence	can i ask about something else first?	12	5	12	long-day-clock-2-s11	14	Can I ask about something else first?
+target_silence	did anything surprise you?	12	5	12	long-day-clock-4-s11	18	Did anything surprise you?
+target_silence	did you say before or after?	12	5	12	long-day-clock-4-s11	15	Did you say before or after?
+target_silence	do you remember what happened later?	12	5	12	long-day-clock-2-s11	17	Do you remember what happened later?
+target_silence	hello again.	12	4	12	core-d18-s06	7	Hello again.
+target_silence	now back to yesterday.	12	5	12	long-day-clock-1-s11	15	Now back to yesterday.
+target_silence	was there anyone you knew there?	12	5	12	long-day-clock-4-s11	17	Was there anyone you knew there?
+target_silence	were you there yourself?	12	5	12	long-day-clock-1-s11	17	Were you there yourself?
+target_silence	what have you got now?	12	8	12	core-d03-s01	8	What have you got now?
+target_silence	what was the first place you mentioned?	12	5	12	long-day-clock-4-s11	16	What was the first place you mentioned?
+target_silence	who else was there?	12	5	12	long-day-clock-1-s11	16	Who else was there?
+unknown_answer	did you need any help then?	12	3	12	long-day-errand-1-s12	8	Did you need any help then?
+unknown_answer	do you need anything today?	12	3	12	long-day-errand-1-s12	1	Do you need anything today?
+unknown_answer	what exactly do they need?	12	9	12	core-s12-s01	7	What exactly do they need?
+unknown_answer	would wood help?	12	3	12	long-day-errand-1-s12	2	Would wood help?
+unknown_lexeme	yet	12	3	12	long-day-errand-1-s12	5	Have I given you any yet?
+clarification	did you say it was evening or am i early?	11	8	11	core-s11-s01	8	Did you say it was evening or am I early?
+clarification	do they sell bread themselves?	11	8	11	core-c12-s01	7	Do they sell bread themselves?
+clarification	was that before today?	11	7	11	core-d20-s01	8	Was that before today?
+deed_evidence	good night to you.	11	8	11	core-s11-s01	6	Good night to you.
+target_silence	is food available at the same place?	11	8	11	core-s07-s01	8	Is food available at the same place?
+target_silence	was that your own answer?	11	8	11	core-d02-s01	8	Was that your own answer?
+target_silence	what was i asking about before that?	11	8	11	core-d13-s01	8	What was I asking about before that?
+clarification	and tomorrow morning?	10	7	10	core-s04-s01	6	And tomorrow morning?
+clarification	did i buy any?	10	6	10	core-d12-s01	9	Did I buy any?
+clarification	do you still remember my question about your name?	10	6	10	core-d09-s01	8	Do you still remember my question about your name?
+no_chosen_meaning	were you there to see it?	10	10	10	long-day-clock-3-s11	11	Were you there to see it?
+repeated_surface	and what question did i ask you?	10	5	10	group-voices-witness-1-s01	8	And what question did I ask you?
+repeated_surface	can i borrow it?	10	5	10	core-d15-s01	4	Can I borrow it?
+repeated_surface	did i buy any?	10	6	10	core-d12-s01	9	Did I buy any?
+repeated_surface	is that your real name?	10	3	10	core-d09-s01	4	Is that your real name?
+repeated_surface	who else was there?	10	5	10	long-day-errand-1-s12	16	Who else was there?
+target_silence	/to @2 did i speak to you yesterday?	10	5	10	group-voices-private-3-s01	8	/to @2 Did I speak to you yesterday?
+target_silence	/to @2 who told you?	10	5	10	group-voices-private-2-s01	6	/to @2 Who told you?
+target_silence	are you feeling well enough to work now?	10	9	10	core-s10-s01	8	Are you feeling well enough to work now?
+target_silence	did we talk again later?	10	5	10	long-day-clock-3-s11	21	Did we talk again later?
+target_silence	did you mean the same time yesterday?	10	5	10	long-day-clock-3-s11	16	Did you mean the same time yesterday?
+target_silence	was the inn the first place i asked about?	10	8	10	core-s06-s01	8	Was the inn the first place I asked about?
+unknown_answer	is the shop open now?	10	10	10	core-s04-s01	1	Is the shop open now?
+clarification	did anything change hands?	9	6	9	core-c14-s01	8	Did anything change hands?
+clarification	do they live where you live?	9	6	9	core-s02-s01	7	Do they live where you live?
+clarification	is that where i can buy bread?	9	9	9	core-c09-s02	6	Is that where I can buy bread?
+clarification	was the answer about wood or bread?	9	2	9	core-d03-s01	7	Was the answer about wood or bread?
+clarification	what price did you quote for the other thing?	9	6	9	core-c15-s01	7	What price did you quote for the other thing?
+clarification	what would i owe you if i bought it?	9	6	9	core-c06-s01	6	What would I owe you if I bought it?
+clarification	where did you live before this?	9	6	9	core-s14-s01	7	Where did you live before this?
+clarification	where do you go when you start work?	9	2	9	core-d05-s01	7	Where do you go when you start work?
+repeated_surface	were you there yourself?	9	6	9	language-s09-3	7	Were you there yourself?
+repeated_surface	where should i ask for wood?	9	9	9	core-d04-s02	7	Where should I ask for wood?
+target_silence	can you tell me exactly where it happened?	9	5	9	long-day-clock-1-s11	18	Can you tell me exactly where it happened?
+target_silence	what did you say you grow?	9	5	9	core-d11-s01	8	What did you say you grow?
+target_silence	which place did you say is closest?	9	8	9	core-s13-s01	8	Which place did you say is closest?
+unknown_answer	what did i promise to bring?	9	9	9	core-d19-s02	7	What did I promise to bring?
+unknown_answer	your name?	9	3	9	adaptive-branch-identity-s18	2	Your name?
+clarification	back to the clerk. where can i find them?	8	5	8	core-c12-s01	6	Back to the clerk. Where can I find them?
+clarification	what was the first thing you did?	8	2	8	long-day-forge-1-s11	9	What was the first thing you did?
+clarification	when did i say i would bring it?	8	8	8	core-d19-s02	8	When did I say I would bring it?
+no_chosen_meaning	/to @2 who works at the forge?	8	2	8	group-voices-two-stores-1-s01	4	/to @2 Who works at the forge?
+no_chosen_meaning	did the wood arrive?	8	2	8	long-day-errand-1-s11	9	Did the wood arrive?
+no_chosen_meaning	did you need any help then?	8	2	8	long-day-errand-1-s11	8	Did you need any help then?
+no_chosen_meaning	do you need anything today?	8	2	8	long-day-errand-1-s11	1	Do you need anything today?
+no_chosen_meaning	i'll bring you wood tomorrow.	8	2	8	long-day-errand-1-s11	3	I'll bring you wood tomorrow.
+no_chosen_meaning	what were you doing yesterday?	8	2	8	long-day-errand-1-s11	7	What were you doing yesterday?
+no_chosen_meaning	would wood help?	8	2	8	long-day-errand-1-s11	2	Would wood help?
+repeated_surface	/to @1 did you hear what was said yesterday?	8	5	8	group-voices-witness-3-s01	7	/to @1 Did you hear what was said yesterday?
+repeated_surface	i can give it back tomorrow.	8	5	8	core-c08-s01	4	I can give it back tomorrow.
+repeated_surface	i mean the place you just mentioned.	8	5	8	group-voices-private-1-s01	6	I mean the place you just mentioned.
+repeated_surface	only until tomorrow.	8	5	8	core-c07-s01	3	Only until tomorrow.
+repeated_surface	what were you doing yesterday?	8	2	8	long-day-errand-1-s11	7	What were you doing yesterday?
+target_silence	did the wood arrive?	8	2	8	long-day-errand-1-s11	9	Did the wood arrive?
+target_silence	did you need any help then?	8	2	8	long-day-errand-1-s11	8	Did you need any help then?
+target_silence	do you know what happened later?	8	5	8	long-day-clock-4-s11	19	Do you know what happened later?
+target_silence	hang on, which event did you mean?	8	5	8	long-day-clock-4-s11	14	Hang on, which event did you mean?
+target_silence	have i given you any yet?	8	2	8	long-day-errand-1-s11	5	Have I given you any yet?
+target_silence	how far is your home from here?	8	5	8	core-s02-s01	8	How far is your home from here?
+target_silence	i'll bring you wood tomorrow.	8	2	8	long-day-errand-1-s11	3	I'll bring you wood tomorrow.
+target_silence	let me check the time.	8	5	8	long-day-clock-3-s11	14	Let me check the time.
+target_silence	were you naming the person who works here, or the owner?	8	8	8	core-s14-s01	8	Were you naming the person who works here, or the owner?
+target_silence	what did i promise to bring?	8	2	8	core-d19-s01	7	What did I promise to bring?
+target_silence	what did i say i'd bring?	8	2	8	long-day-errand-1-s11	4	What did I say I'd bring?
+target_silence	where is the well?	8	5	8	long-day-clock-2-s11	15	Where is the well?
+target_silence	would wood help?	8	2	8	long-day-errand-1-s11	2	Would wood help?
+unknown_answer	how old are you?	8	5	8	core-d05-s07	2	How old are you?
+clarification	did i end up buying wheat too?	7	4	7	core-c15-s01	8	Did I end up buying wheat too?
+no_chosen_meaning	can you tell me exactly where it happened?	7	5	7	long-day-clock-1-s11	18	Can you tell me exactly where it happened?
+no_chosen_meaning	did anything surprise you?	7	5	7	long-day-clock-4-s11	18	Did anything surprise you?
+no_chosen_meaning	did we talk again later?	7	5	7	long-day-clock-3-s11	21	Did we talk again later?
+no_chosen_meaning	did you stay in the same place?	7	5	7	long-day-clock-2-s11	18	Did you stay in the same place?
+no_chosen_meaning	do you know what happened later?	7	5	7	long-day-clock-4-s11	19	Do you know what happened later?
+no_chosen_meaning	do you remember what happened later?	7	5	7	long-day-clock-2-s11	17	Do you remember what happened later?
+no_chosen_meaning	is it early now?	7	5	7	long-day-clock-3-s11	15	Is it early now?
+no_chosen_meaning	just the short version, please.	7	5	7	long-day-clock-4-s11	20	Just the short version, please.
+no_chosen_meaning	let me check the time.	7	5	7	long-day-clock-3-s11	14	Let me check the time.
+no_chosen_meaning	now back to yesterday.	7	5	7	long-day-clock-1-s11	15	Now back to yesterday.
+no_chosen_meaning	thank you.	7	5	7	long-day-clock-4-s11	21	Thank you.
+no_chosen_meaning	was that before or after we met?	7	5	7	long-day-clock-1-s11	19	Was that before or after we met?
+no_chosen_meaning	was that something you saw yourself?	7	5	7	long-day-clock-3-s11	17	Was that something you saw yourself?
+no_chosen_meaning	were you there yourself?	7	5	7	long-day-clock-1-s11	17	Were you there yourself?
+no_chosen_meaning	what makes you say that?	7	5	7	long-day-clock-2-s11	19	What makes you say that?
+no_chosen_meaning	where is the well?	7	5	7	long-day-clock-2-s11	15	Where is the well?
+repeated_surface	hang on, which event did you mean?	7	3	7	long-day-errand-4-s12	14	Hang on, which event did you mean?
+repeated_surface	now back to yesterday.	7	5	7	long-day-forge-1-s11	15	Now back to yesterday.
+repeated_surface	was there anyone you knew there?	7	5	7	long-day-errand-4-s15	17	Was there anyone you knew there?
+target_silence	do you have one you can spare?	7	7	7	core-c08-s03	8	Do you have one you can spare?
+target_silence	is it early now?	7	5	7	long-day-clock-3-s11	15	Is it early now?
+target_silence	is your own workplace near the well?	7	7	7	core-s05-s03	8	Is your own workplace near the well?
+target_silence	thank you.	7	5	7	long-day-clock-4-s11	21	Thank you.
+clarification	did you say any of your children live here?	6	6	6	core-s03-s04	7	Did you say any of your children live here?
+clarification	do you have one you can spare?	6	3	6	core-c08-s01	8	Do you have one you can spare?
+repeated_surface	did anything surprise you?	6	5	6	long-day-inn-4-s11	18	Did anything surprise you?
+repeated_surface	do they live here?	6	6	6	core-s02-s03	6	Do they live here?
+repeated_surface	is your family nearby?	6	6	6	core-s02-s03	5	Is your family nearby?
+repeated_surface	is your own workplace near the well?	6	3	6	core-s05-s01	8	Is your own workplace near the well?
+target_silence	did i end up buying wheat too?	6	6	6	core-c15-s02	8	Did I end up buying wheat too?
+unknown_answer	/to @1 is your work near it?	6	2	6	group-voices-private-4-s03	7	/to @1 Is your work near it?
+unknown_answer	and the keeper?	6	6	6	core-s15-s03	6	And the keeper?
+unknown_answer	do they live here?	6	6	6	core-s02-s03	6	Do they live here?
+unknown_answer	is your family nearby?	6	6	6	core-s02-s03	5	Is your family nearby?
+unknown_lexeme	yzou	6	1	6	noise-core-d16-s01-1	8	Do yzou have any iron?
+clarification	did i agree to bring you something?	5	5	5	adaptive-branch-promise-s16	3	Did I agree to bring you something?
+clarification	did i say i would bring it back?	5	5	5	long-day-forge-1-s11	12	Did I say I would bring it back?
+clarification	did you ever leave the inn that day?	5	5	5	long-day-inn-4-s11	11	Did you ever leave the inn that day?
+clarification	did you say you had any?	5	5	5	core-c11-s04	8	Did you say you had any?
+clarification	did your work take all morning?	5	5	5	long-day-forge-2-s11	11	Did your work take all morning?
+clarification	do you remember who?	5	5	5	long-day-inn-3-s11	11	Do you remember who?
+clarification	hang on, which event did you mean?	5	3	5	long-day-errand-4-s12	14	Hang on, which event did you mean?
+clarification	how far is your home from here?	5	5	5	core-s02-s03	8	How far is your home from here?
+clarification	i'm still deciding.	5	5	5	adaptive-branch-buy-s16	5	I'm still deciding.
+clarification	wait, which place did you mean?	5	5	5	long-day-forge-4-s11	10	Wait, which place did you mean?
+clarification	wait, which room or place do you mean?	5	5	5	long-day-inn-4-s11	10	Wait, which room or place do you mean?
+clarification	was anyone here when you opened?	5	5	5	long-day-inn-3-s11	10	Was anyone here when you opened?
+clarification	was yesterday much like today?	5	5	5	long-day-forge-2-s11	10	Was yesterday much like today?
+clarification	were you naming the person who works here, or the owner?	5	3	5	core-s14-s07	8	Were you naming the person who works here, or the owner?
+clarification	were you there to see it?	5	5	5	adaptive-branch-source-s16	2	Were you there to see it?
+clarification	what happened before that?	5	5	5	adaptive-branch-source-s16	3	What happened before that?
+clarification	what was the first thing you remember?	5	5	5	long-day-store-3-s11	13	What was the first thing you remember?
+clarification	what was the previous place i asked about?	5	5	5	adaptive-branch-correct-s16	6	What was the previous place I asked about?
+clarification	when are you sure you were here?	5	5	5	long-day-inn-2-s11	13	When are you sure you were here?
+clarification	when, if you remember?	5	5	5	long-day-forge-1-s11	13	When, if you remember?
+clarification	where did you say i could buy it?	5	5	5	adaptive-branch-return-s16	5	Where did you say I could buy it?
+clarification	which place did you mean?	5	5	5	adaptive-branch-correct-s16	5	Which place did you mean?
+clarification	who else was there?	5	3	5	long-day-errand-1-s12	16	Who else was there?
+deed_evidence	see you.	5	5	5	adaptive-branch-promise-s16	9	See you.
+no_chosen_meaning	and after that?	5	5	5	long-day-forge-2-s11	13	And after that?
+no_chosen_meaning	and when you were done?	5	5	5	long-day-errand-2-s11	13	And when you were done?
+no_chosen_meaning	can you actually remember why?	5	5	5	long-day-clock-4-s11	11	Can you actually remember why?
+no_chosen_meaning	could you tell me how to get there?	5	5	5	adaptive-branch-locate-s16	7	Could you tell me how to get there?
+no_chosen_meaning	did anyone else buy anything?	5	5	5	long-day-store-1-s11	13	Did anyone else buy anything?
+no_chosen_meaning	did i agree to bring you something?	5	5	5	adaptive-branch-promise-s16	3	Did I agree to bring you something?
+no_chosen_meaning	did i ask what your job is?	5	5	5	adaptive-branch-clarify-s16	7	Did I ask what your job is?
+no_chosen_meaning	did i give it to you already?	5	5	5	adaptive-branch-promise-s16	5	Did I give it to you already?
+no_chosen_meaning	did i say i would bring it back?	5	5	5	long-day-forge-1-s11	12	Did I say I would bring it back?
+no_chosen_meaning	did i say i'd bring it, or did i say i already had?	5	5	5	adaptive-branch-promise-s16	8	Did I say I'd bring it, or did I say I already had?
+no_chosen_meaning	did someone tell you about it?	5	5	5	long-day-clock-3-s11	12	Did someone tell you about it?
+no_chosen_meaning	did that take place yesterday or today?	5	5	5	long-day-store-4-s11	11	Did that take place yesterday or today?
+no_chosen_meaning	did you ever leave the inn that day?	5	5	5	long-day-inn-4-s11	11	Did you ever leave the inn that day?
+no_chosen_meaning	did you get there before midnight?	5	5	5	long-day-clock-1-s11	12	Did you get there before midnight?
+no_chosen_meaning	did you go home after work?	5	5	5	long-day-clock-1-s11	10	Did you go home after work?
+no_chosen_meaning	did you see me again after we talked?	5	5	5	long-day-errand-4-s11	13	Did you see me again after we talked?
+no_chosen_meaning	did you see what the smith did last night?	5	5	5	long-day-clock-3-s11	10	Did you see what the smith did last night?
+no_chosen_meaning	did your work take all morning?	5	5	5	long-day-forge-2-s11	11	Did your work take all morning?
+no_chosen_meaning	do you remember who?	5	5	5	long-day-inn-3-s11	11	Do you remember who?
+no_chosen_meaning	how did you know they had wood?	5	5	5	long-day-errand-3-s11	12	How did you know they had wood?
+no_chosen_meaning	how do i get there?	5	5	5	adaptive-branch-correct-s16	4	How do I get there?
+no_chosen_meaning	how do you know?	5	5	5	long-day-forge-3-s11	13	How do you know?
+no_chosen_meaning	i meant before we talked.	5	5	5	long-day-clock-2-s11	12	I meant before we talked.
+no_chosen_meaning	is this a loan or a sale?	5	5	5	adaptive-branch-borrow-s16	6	Is this a loan or a sale?
+no_chosen_meaning	tell me about yesterday morning.	5	5	5	long-day-clock-2-s11	10	Tell me about yesterday morning.
+no_chosen_meaning	tell me what you remember me saying.	5	5	5	long-day-clock-4-s11	12	Tell me what you remember me saying.
+no_chosen_meaning	wait, which place did you mean?	5	5	5	long-day-forge-4-s11	10	Wait, which place did you mean?
+no_chosen_meaning	wait, which room or place do you mean?	5	5	5	long-day-inn-4-s11	10	Wait, which room or place do you mean?
+no_chosen_meaning	was anyone here when you opened?	5	5	5	long-day-inn-3-s11	10	Was anyone here when you opened?
+no_chosen_meaning	was that yesterday or earlier today?	5	5	5	long-day-errand-1-s11	11	Was that yesterday or earlier today?
+no_chosen_meaning	was there much to do?	5	5	5	long-day-store-3-s11	12	Was there much to do?
+no_chosen_meaning	was yesterday much like today?	5	5	5	long-day-forge-2-s11	10	Was yesterday much like today?
+no_chosen_meaning	were you here all day?	5	5	5	long-day-inn-2-s11	12	Were you here all day?
+no_chosen_meaning	were you still there this morning?	5	5	5	long-day-clock-1-s11	13	Were you still there this morning?
+no_chosen_meaning	what did you say back to me?	5	5	5	long-day-clock-4-s11	13	What did you say back to me?
+no_chosen_meaning	what do you know for sure?	5	5	5	adaptive-branch-source-s16	7	What do you know for sure?
+no_chosen_meaning	what do you need instead?	5	5	5	adaptive-branch-promise-s16	2	What do you need instead?
+no_chosen_meaning	what happened before i spoke to you?	5	5	5	long-day-errand-2-s11	10	What happened before I spoke to you?
+no_chosen_meaning	what happened before that?	5	5	5	adaptive-branch-source-s16	3	What happened before that?
+no_chosen_meaning	what happened before you sold it?	5	5	5	long-day-store-1-s11	10	What happened before you sold it?
+no_chosen_meaning	what sort of work is that?	5	5	5	adaptive-branch-clarify-s16	4	What sort of work is that?
+no_chosen_meaning	what was the first thing you remember?	5	5	5	long-day-store-3-s11	13	What was the first thing you remember?
+no_chosen_meaning	what was the first thing you told me?	5	5	5	adaptive-branch-resume-s16	8	What was the first thing you told me?
+no_chosen_meaning	what was the previous place i asked about?	5	5	5	adaptive-branch-correct-s16	6	What was the previous place I asked about?
+no_chosen_meaning	when are you sure you were here?	5	5	5	long-day-inn-2-s11	13	When are you sure you were here?
+no_chosen_meaning	when did that happen?	5	5	5	long-day-clock-2-s11	11	When did that happen?
+no_chosen_meaning	when, if you remember?	5	5	5	long-day-forge-1-s11	13	When, if you remember?
+no_chosen_meaning	where did you say i could buy it?	5	5	5	adaptive-branch-return-s16	5	Where did you say I could buy it?
+no_chosen_meaning	where is your home?	5	5	5	long-day-clock-1-s11	11	Where is your home?
+no_chosen_meaning	which place did you mean?	5	5	5	adaptive-branch-correct-s16	5	Which place did you mean?
+no_chosen_meaning	who else was at work?	5	5	5	long-day-forge-3-s11	11	Who else was at work?
+no_chosen_meaning	who told you?	5	5	5	long-day-clock-3-s11	13	Who told you?
+no_chosen_meaning	why did i ask about the time?	5	5	5	long-day-clock-4-s11	10	Why did I ask about the time?
+repeated_surface	/to @1 what did i ask you about earlier?	5	5	5	group-voices-third-party-1-s01	7	/to @1 What did I ask you about earlier?
+repeated_surface	and after that?	5	5	5	long-day-forge-2-s11	13	And after that?
+repeated_surface	back to your story.	5	4	5	long-day-forge-2-s12	16	Back to your story.
+repeated_surface	before we go on, how are you today?	5	4	5	long-day-forge-1-s11	14	Before we go on, how are you today?
+repeated_surface	did i buy anything?	5	5	5	adaptive-branch-buy-s16	7	Did I buy anything?
+repeated_surface	did i give it to you already?	5	5	5	adaptive-branch-promise-s16	5	Did I give it to you already?
+repeated_surface	did i say i would bring it back?	5	5	5	long-day-forge-1-s11	12	Did I say I would bring it back?
+repeated_surface	how do you know?	5	5	5	long-day-forge-3-s11	13	How do you know?
+repeated_surface	was that your own account?	5	5	5	adaptive-branch-source-s16	6	Was that your own account?
+repeated_surface	what are you sure about?	5	2	5	group-voices-private-2-s03	8	What are you sure about?
+repeated_surface	what came next?	5	5	5	long-day-forge-4-s11	13	What came next?
+repeated_surface	what was the first place you mentioned?	5	3	5	long-day-forge-4-s13	16	What was the first place you mentioned?
+repeated_surface	what would a hammer cost?	5	5	5	core-c08-s01	2	What would a hammer cost?
+repeated_surface	which way from here?	5	4	5	core-s08-s04	5	Which way from here?
+repeated_surface	who else was at work?	5	5	5	long-day-forge-3-s11	11	Who else was at work?
+target_silence	can you actually remember why?	5	5	5	long-day-clock-4-s11	11	Can you actually remember why?
+target_silence	did someone tell you about it?	5	5	5	long-day-clock-3-s11	12	Did someone tell you about it?
+target_silence	did you get there before midnight?	5	5	5	long-day-clock-1-s11	12	Did you get there before midnight?
+target_silence	did you go home after work?	5	5	5	long-day-clock-1-s11	10	Did you go home after work?
+target_silence	did you say you had any?	5	2	5	core-c11-s01	8	Did you say you had any?
+target_silence	did you see what the smith did last night?	5	5	5	long-day-clock-3-s11	10	Did you see what the smith did last night?
+target_silence	i meant before we talked.	5	5	5	long-day-clock-2-s11	12	I meant before we talked.
+target_silence	tell me about yesterday morning.	5	5	5	long-day-clock-2-s11	10	Tell me about yesterday morning.
+target_silence	tell me what you remember me saying.	5	5	5	long-day-clock-4-s11	12	Tell me what you remember me saying.
+target_silence	were you still there this morning?	5	5	5	long-day-clock-1-s11	13	Were you still there this morning?
+target_silence	were you there to see it?	5	5	5	long-day-clock-3-s11	11	Were you there to see it?
+target_silence	what did you say back to me?	5	5	5	long-day-clock-4-s11	13	What did you say back to me?
+target_silence	when did i say i would bring it?	5	2	5	core-d19-s01	8	When did I say I would bring it?
+target_silence	when did that happen?	5	5	5	long-day-clock-2-s11	11	When did that happen?
+target_silence	where is your home?	5	5	5	long-day-clock-1-s11	11	Where is your home?
+target_silence	who told you?	5	5	5	long-day-clock-3-s11	13	Who told you?
+target_silence	who was the person you mentioned for bread?	5	2	5	core-d04-s01	8	Who was the person you mentioned for bread?
+target_silence	why did i ask about the time?	5	5	5	long-day-clock-4-s11	10	Why did I ask about the time?
+unknown_answer	but were you here yesterday?	5	5	5	long-day-inn-2-s11	11	But were you here yesterday?
+unknown_answer	did anything happen in town today?	5	5	5	adaptive-branch-source-s16	1	Did anything happen in town today?
+unknown_answer	did i actually stay here?	5	5	5	long-day-inn-1-s11	11	Did I actually stay here?
+unknown_answer	did we talk about wheat too?	5	5	5	long-day-store-2-s11	10	Did we talk about wheat too?
+unknown_answer	did you do that yesterday?	5	5	5	adaptive-branch-clarify-s16	5	Did you do that yesterday?
+unknown_answer	did you talk with them?	5	5	5	long-day-inn-3-s11	12	Did you talk with them?
+unknown_answer	do you remember how much i paid?	5	5	5	long-day-store-1-s11	12	Do you remember how much I paid?
+unknown_answer	is that close to the well?	5	5	5	long-day-forge-4-s11	11	Is that close to the well?
+unknown_answer	is that far from the well?	5	5	5	adaptive-branch-resume-s16	5	Is that far from the well?
+unknown_answer	was i there at the time?	5	5	5	long-day-store-1-s11	11	Was I there at the time?
+unknown_answer	what came next?	5	5	5	long-day-forge-4-s11	13	What came next?
+unknown_answer	what did i ask you about?	5	5	5	long-day-inn-1-s11	12	What did I ask you about?
+unknown_answer	what do you remember about the afternoon?	5	5	5	long-day-forge-2-s11	12	What do you remember about the afternoon?
+unknown_answer	when?	5	5	5	adaptive-branch-promise-s16	4	When?
+unknown_answer	where did you go?	5	5	5	long-day-inn-4-s11	12	Where did you go?
+unknown_answer	why did you go there?	5	5	5	long-day-forge-3-s11	10	Why did you go there?
+unknown_lexeme	deciding	5	5	5	adaptive-branch-buy-s16	5	I'm still deciding.
+unknown_lexeme	pls	5	1	5	noise-core-d13-s01-3	8	What was I asking about before that pls
+unknown_lexeme	previous	5	5	5	adaptive-branch-correct-s16	6	What was the previous place I asked about?
+unknown_lexeme	sort	5	5	5	adaptive-branch-clarify-s16	4	What sort of work is that?
+unknown_lexeme	trade	5	1	5	language-c14-2	1	Are you willing to trade?
+clarification	did i say i'd bring it, or did i say i already had?	4	4	4	adaptive-branch-promise-s16	8	Did I say I'd bring it, or did I say I already had?
+clarification	did you tell me your whole name?	4	4	4	adaptive-branch-identity-s16	3	Did you tell me your whole name?
+clarification	no, i mean the inn.	4	4	4	adaptive-branch-correct-s17	2	No, I mean the inn.
+clarification	which place did you say is closest?	4	3	4	core-s13-s03	8	Which place did you say is closest?
+clarification	why them?	4	4	4	adaptive-branch-return-s16	2	Why them?
+no_chosen_meaning	/to @2 has someone told you where i'm going?	4	1	4	group-voices-witness-1-s05	3	/to @2 Has someone told you where I'm going?
+no_chosen_meaning	why them?	4	4	4	adaptive-branch-return-s16	2	Why them?
+repeated_surface	but were you here yesterday?	4	4	4	long-day-inn-2-s11	11	But were you here yesterday?
+repeated_surface	did i actually stay here?	4	4	4	long-day-inn-1-s11	11	Did I actually stay here?
+repeated_surface	did i say i'd bring it, or did i say i already had?	4	4	4	adaptive-branch-promise-s16	8	Did I say I'd bring it, or did I say I already had?
+repeated_surface	did you say before or after?	4	3	4	long-day-errand-4-s14	15	Did you say before or after?
+repeated_surface	did you say yes or no?	4	4	4	adaptive-branch-borrow-s17	5	Did you say yes or no?
+repeated_surface	did you talk with them?	4	4	4	long-day-inn-3-s11	12	Did you talk with them?
+repeated_surface	how do i get there?	4	4	4	adaptive-branch-correct-s16	4	How do I get there?
+repeated_surface	how much is it?	4	4	4	core-d06-s02	5	How much is it?
+repeated_surface	is it early now?	4	3	4	long-day-forge-3-s14	15	Is it early now?
+repeated_surface	is that close to the well?	4	4	4	long-day-forge-4-s11	11	Is that close to the well?
+repeated_surface	more news from town?	4	4	4	core-s09-s02	5	More news from town?
+repeated_surface	none at all?	4	4	4	core-c12-s02	2	None at all?
+repeated_surface	was that something you saw yourself?	4	4	4	long-day-forge-3-s11	17	Was that something you saw yourself?
+repeated_surface	were you here all day?	4	4	4	long-day-inn-2-s11	12	Were you here all day?
+repeated_surface	what did i ask you about?	4	4	4	long-day-inn-1-s11	12	What did I ask you about?
+repeated_surface	what did you hear them say?	4	4	4	long-day-inn-3-s11	13	What did you hear them say?
+repeated_surface	what do you remember about the afternoon?	4	4	4	long-day-forge-2-s11	12	What do you remember about the afternoon?
+repeated_surface	where did you go?	4	4	4	long-day-inn-4-s11	12	Where did you go?
+repeated_surface	where did you say i could buy it?	4	4	4	adaptive-branch-return-s16	5	Where did you say I could buy it?
+repeated_surface	where?	4	4	4	adaptive-branch-clarify-s17	6	Where?
+repeated_surface	who works there with you?	4	4	4	adaptive-branch-locate-s16	5	Who works there with you?
+repeated_surface	why did you go there?	4	4	4	long-day-forge-3-s11	10	Why did you go there?
+target_silence	am i offering to help, or did i say i'd already helped?	4	4	4	core-s12-s02	8	Am I offering to help, or did I say I'd already helped?
+target_silence	did anything change hands?	4	4	4	core-c14-s03	8	Did anything change hands?
+target_silence	did i buy any?	4	4	4	core-d12-s03	9	Did I buy any?
+target_silence	is this where you work?	4	4	4	core-s01-s03	8	Is this where you work?
+target_silence	was i asking for an apple or buying one?	4	4	4	core-d16-s03	7	Was I asking for an apple or buying one?
+unknown_answer	what did you tell me?	4	4	4	long-day-inn-1-s11	13	What did you tell me?
+unknown_answer	where does your family live?	4	4	4	core-s03-s04	8	Where does your family live?
+unknown_lexeme	whole	4	4	4	adaptive-branch-identity-s16	3	Did you tell me your whole name?
+clarification	and when you were done?	3	3	3	long-day-errand-2-s12	13	And when you were done?
+clarification	back to yesterday. what do you remember?	3	3	3	long-day-errand-4-s12	12	Back to yesterday. What do you remember?
+clarification	did i ask what your job is?	3	3	3	adaptive-branch-clarify-s16	7	Did I ask what your job is?
+clarification	did i give it to you already?	3	3	3	adaptive-branch-promise-s16	5	Did I give it to you already?
+clarification	did that take place yesterday or today?	3	3	3	long-day-store-4-s12	11	Did that take place yesterday or today?
+clarification	did you see me again after we talked?	3	3	3	long-day-errand-4-s12	13	Did you see me again after we talked?
+clarification	how did you know they had wood?	3	3	3	long-day-errand-3-s12	12	How did you know they had wood?
+clarification	how do i get there?	3	3	3	adaptive-branch-correct-s17	4	How do I get there?
+clarification	is this a loan or a sale?	3	3	3	adaptive-branch-borrow-s18	6	Is this a loan or a sale?
+clarification	was that yesterday or earlier today?	3	3	3	long-day-errand-1-s12	11	Was that yesterday or earlier today?
+clarification	was that your own answer?	3	3	3	core-d02-s07	8	Was that your own answer?
+clarification	was there much to do?	3	3	3	long-day-store-3-s12	12	Was there much to do?
+clarification	were you here all day?	3	3	3	long-day-inn-2-s12	12	Were you here all day?
+clarification	what do you know for sure?	3	3	3	adaptive-branch-source-s16	7	What do you know for sure?
+clarification	what do you need instead?	3	3	3	adaptive-branch-promise-s16	2	What do you need instead?
+clarification	what happened before i spoke to you?	3	3	3	long-day-errand-2-s12	10	What happened before I spoke to you?
+clarification	what happened before you sold it?	3	3	3	long-day-store-1-s12	10	What happened before you sold it?
+clarification	what sort of work is that?	3	3	3	adaptive-branch-clarify-s16	4	What sort of work is that?
+clarification	what was i asking about before that?	3	3	3	core-d13-s03	8	What was I asking about before that?
+clarification	who else was at work?	3	3	3	long-day-forge-3-s11	11	Who else was at work?
+clarification	why the builder?	3	3	3	core-d04-s05	6	Why the builder?
+repeated_surface	and when you were done?	3	3	3	long-day-errand-2-s12	13	And when you were done?
+repeated_surface	and where can i get wood?	3	3	3	core-d15-s05	8	And where can I get wood?
+repeated_surface	back to yesterday. what do you remember?	3	3	3	long-day-errand-4-s12	12	Back to yesterday. What do you remember?
+repeated_surface	can i have some?	3	3	3	core-c11-s03	4	Can I have some?
+repeated_surface	did i ask what your job is?	3	3	3	adaptive-branch-clarify-s16	7	Did I ask what your job is?
+repeated_surface	did i promise anything else?	3	3	3	long-day-errand-1-s12	10	Did I promise anything else?
+repeated_surface	did that take place yesterday or today?	3	3	3	long-day-store-4-s12	11	Did that take place yesterday or today?
+repeated_surface	did you mean the same time yesterday?	3	3	3	long-day-forge-3-s14	16	Did you mean the same time yesterday?
+repeated_surface	did you see anyone with wood?	3	3	3	long-day-errand-3-s12	10	Did you see anyone with wood?
+repeated_surface	how did you know they had wood?	3	3	3	long-day-errand-3-s12	12	How did you know they had wood?
+repeated_surface	is it evening yet?	3	3	3	core-s04-s06	5	Is it evening yet?
+repeated_surface	was that before or after we met?	3	2	3	long-day-errand-1-s12	19	Was that before or after we met?
+repeated_surface	was that what i said, or what someone told you?	3	2	3	group-voices-private-2-s01	7	Was that what I said, or what someone told you?
+repeated_surface	was that yesterday or earlier today?	3	3	3	long-day-errand-1-s12	11	Was that yesterday or earlier today?
+repeated_surface	what did you need it for?	3	3	3	long-day-errand-1-s12	12	What did you need it for?
+repeated_surface	what did you say about your own bread?	3	3	3	core-c12-s05	8	What did you say about your own bread?
+repeated_surface	what did you tell me?	3	3	3	long-day-inn-1-s11	13	What did you tell me?
+repeated_surface	what do you know for sure?	3	3	3	adaptive-branch-source-s16	7	What do you know for sure?
+repeated_surface	what happened before i spoke to you?	3	3	3	long-day-errand-2-s12	10	What happened before I spoke to you?
+target_silence	did anyone else buy anything?	3	3	3	long-day-store-1-s11	13	Did anyone else buy anything?
+target_silence	did i offer you flour or grain?	3	3	3	core-c14-s03	7	Did I offer you flour or grain?
+target_silence	what time did you say it was?	3	3	3	core-s04-s02	8	What time did you say it was?
+target_silence	where did you live before this?	3	3	3	core-s14-s05	7	Where did you live before this?
+unknown_answer	did i promise anything else?	3	3	3	long-day-errand-1-s12	10	Did I promise anything else?
+unknown_answer	did you see anyone with wood?	3	3	3	long-day-errand-3-s12	10	Did you see anyone with wood?
+unknown_answer	what did you need it for?	3	3	3	long-day-errand-1-s12	12	What did you need it for?
+unknown_answer	where were you?	3	3	3	long-day-errand-2-s12	12	Where were you?
+unknown_answer	who runs this shop?	3	3	3	core-s14-s03	5	Who runs this shop?
+unknown_lexeme	spoke	3	3	3	long-day-errand-2-s12	10	What happened before I spoke to you?
+unknown_lexeme	u	3	1	3	noise-core-d11-s01-3	8	What did u say u grow?
+clarification	and after that?	2	2	2	long-day-forge-2-s11	13	And after that?
+clarification	are you feeling well enough to work now?	2	1	2	language-s10-1	8	Are you feeling well enough to work now?
+clarification	are you willing to trade?	2	1	2	language-c14-2	1	Are you willing to trade?
+clarification	did anyone else buy anything?	2	2	2	long-day-store-1-s12	13	Did anyone else buy anything?
+clarification	do you need the same thing today?	2	2	2	long-day-errand-1-s12	13	Do you need the same thing today?
+clarification	have you any bread?	2	1	2	language-c03-1	1	Have you any bread?
+clarification	how do you know?	2	2	2	long-day-forge-3-s11	13	How do you know?
+clarification	is food available at the same place?	2	2	2	core-s07-s03	8	Is food available at the same place?
+clarification	what was my first question	2	1	2	noise-core-d08-s01-2	8	what was my first question
+clarification	what was the price you quoted?	2	2	2	core-c06-s03	8	What was the price you quoted?
+clarification	wzhat was my first question?	2	1	2	noise-core-d08-s01-1	8	Wzhat was my first question?
+no_chosen_meaning	/to @1 what happened today?	2	2	2	adaptive-branch-source-s17	4	/to @1 What happened today?
+no_chosen_meaning	back to yesterday. what do you remember?	2	2	2	long-day-errand-4-s11	12	Back to yesterday. What do you remember?
+no_chosen_meaning	did i promise anything else?	2	2	2	long-day-errand-1-s11	10	Did I promise anything else?
+no_chosen_meaning	did they bring it to you?	2	2	2	long-day-errand-3-s11	13	Did they bring it to you?
+no_chosen_meaning	did you see anyone with wood?	2	2	2	long-day-errand-3-s11	10	Did you see anyone with wood?
+no_chosen_meaning	did you work that morning?	2	2	2	long-day-errand-2-s11	11	Did you work that morning?
+no_chosen_meaning	do you need the same thing today?	2	2	2	long-day-errand-1-s11	13	Do you need the same thing today?
+no_chosen_meaning	how far is it from the well?	2	2	2	long-day-errand-4-s11	11	How far is it from the well?
+no_chosen_meaning	let me ask about the farm first.	2	2	2	long-day-errand-4-s11	10	Let me ask about the farm first.
+no_chosen_meaning	what did you need it for?	2	2	2	long-day-errand-1-s11	12	What did you need it for?
+no_chosen_meaning	what was my first question	2	1	2	noise-core-d08-s01-2	8	what was my first question
+no_chosen_meaning	what was my first question pls	2	1	2	noise-core-d08-s01-3	8	What was my first question pls
+no_chosen_meaning	where were you?	2	2	2	long-day-errand-2-s11	12	Where were you?
+no_chosen_meaning	who was it?	2	2	2	long-day-errand-3-s11	11	Who was it?
+no_chosen_meaning	wzhat was my first question?	2	1	2	noise-core-d08-s01-1	8	Wzhat was my first question?
+repeated_surface	/to @2 did i speak to you yesterday?	2	2	2	group-voices-two-stores-3-s04	8	/to @2 Did I speak to you yesterday?
+repeated_surface	and tomorrow morning?	2	1	2	language-s04-2	6	And tomorrow morning?
+repeated_surface	did anyone else buy anything?	2	2	2	long-day-store-1-s12	13	Did anyone else buy anything?
+repeated_surface	did i actually pay you?	2	2	2	long-day-store-2-s12	13	Did I actually pay you?
+repeated_surface	do i have anything to pay back?	2	1	2	language-c13-1	7	Do I have anything to pay back?
+repeated_surface	do you know what happened later?	2	2	2	long-day-inn-4-s12	19	Do you know what happened later?
+repeated_surface	do you need the same thing today?	2	2	2	long-day-errand-1-s12	13	Do you need the same thing today?
+repeated_surface	how long is the walk?	2	1	2	language-s08-1	4	How long is the walk?
+repeated_surface	is that near the well?	2	1	2	language-d14-1	7	Is that near the well?
+repeated_surface	is that your trade?	2	2	2	core-s01-s04	6	Is that your trade?
+repeated_surface	was there much to do?	2	2	2	long-day-store-3-s12	12	Was there much to do?
+repeated_surface	what do you know about wood?	2	2	2	core-d04-s05	5	What do you know about wood?
+repeated_surface	what happened before you sold it?	2	2	2	long-day-store-1-s12	10	What happened before you sold it?
+repeated_surface	what is today's date?	2	2	2	core-s11-s04	5	What is today's date?
+repeated_surface	what time did you say it was?	2	1	2	language-s04-2	8	What time did you say it was?
+repeated_surface	what was the question i whispered?	2	1	2	language-d12-1	6	What was the question I whispered?
+repeated_surface	where did you live before this?	2	1	2	language-s14-1	7	Where did you live before this?
+repeated_surface	where were you?	2	2	2	long-day-errand-2-s12	12	Where were you?
+target_silence	and tomorrow morning?	2	2	2	core-s04-s02	6	And tomorrow morning?
+target_silence	and when you were done?	2	2	2	long-day-errand-2-s11	13	And when you were done?
+target_silence	back to yesterday. what do you remember?	2	2	2	long-day-errand-4-s11	12	Back to yesterday. What do you remember?
+target_silence	did i promise anything else?	2	2	2	long-day-errand-1-s11	10	Did I promise anything else?
+target_silence	did they bring it to you?	2	2	2	long-day-errand-3-s11	13	Did they bring it to you?
+target_silence	did you say it was evening or am i early?	2	2	2	core-s11-s03	8	Did you say it was evening or am I early?
+target_silence	did you see anyone with wood?	2	2	2	long-day-errand-3-s11	10	Did you see anyone with wood?
+target_silence	did you see me again after we talked?	2	2	2	long-day-errand-4-s11	13	Did you see me again after we talked?
+target_silence	did you work that morning?	2	2	2	long-day-errand-2-s11	11	Did you work that morning?
+target_silence	do i owe anything right now?	2	2	2	core-c06-s02	7	Do I owe anything right now?
+target_silence	do they sell bread themselves?	2	2	2	core-c12-s03	7	Do they sell bread themselves?
+target_silence	do you need the same thing today?	2	2	2	long-day-errand-1-s11	13	Do you need the same thing today?
+target_silence	how did you know they had wood?	2	2	2	long-day-errand-3-s11	12	How did you know they had wood?
+target_silence	how far is it from the well?	2	2	2	long-day-errand-4-s11	11	How far is it from the well?
+target_silence	is it open right now, though?	2	2	2	core-s04-s02	7	Is it open right now, though?
+target_silence	let me ask about the farm first.	2	2	2	long-day-errand-4-s11	10	Let me ask about the farm first.
+target_silence	was that yesterday or earlier today?	2	2	2	long-day-errand-1-s11	11	Was that yesterday or earlier today?
+target_silence	what did you need it for?	2	2	2	long-day-errand-1-s11	12	What did you need it for?
+target_silence	what did you say about your own bread?	2	2	2	core-c12-s03	8	What did you say about your own bread?
+target_silence	what happened before i spoke to you?	2	2	2	long-day-errand-2-s11	10	What happened before I spoke to you?
+target_silence	what was the price you quoted?	2	2	2	core-c06-s02	8	What was the price you quoted?
+target_silence	where were you?	2	2	2	long-day-errand-2-s11	12	Where were you?
+target_silence	who was it?	2	2	2	long-day-errand-3-s11	11	Who was it?
+unknown_answer	and what did you say?	2	1	2	language-d08-2	4	And what did you say?
+unknown_answer	and your spouse?	2	2	2	core-s03-s06	2	And your spouse?
+unknown_answer	are you from this town?	2	2	2	core-s14-s07	1	Are you from this town?
+unknown_answer	are you married?	2	2	2	core-s03-s06	1	Are you married?
+unknown_answer	do you have children?	2	2	2	core-s03-s06	3	Do you have children?
+unknown_answer	do you like your work?	2	2	2	core-d05-s07	8	Do you like your work?
+unknown_answer	who told you that?	2	2	2	core-s09-s03	8	Who told you that?
+unknown_lexeme	ur	2	1	2	noise-core-d02-s01-3	8	Was that ur own answer?
+unknown_lexeme	willing	2	1	2	language-c14-2	1	Are you willing to trade?
+clarification	/to @2 who told you?	1	1	1	group-voices-two-stores-2-s02	6	/to @2 Who told you?
+clarification	any talk going around town?	1	1	1	language-s09-2	1	Any talk going around town?
+clarification	anything for sale here?	1	1	1	language-c05-3	1	Anything for sale here?
+clarification	anything for sale?	1	1	1	language-c15-2	1	Anything for sale?
+clarification	are hammers for sale here?	1	1	1	language-c08-2	1	Are hammers for sale here?
+clarification	are you originally from this town?	1	1	1	language-s14-2	1	Are you originally from this town?
+clarification	aznd where can i get wood?	1	1	1	noise-core-d15-s01-1	8	Aznd where can I get wood?
+clarification	back to your story.	1	1	1	long-day-inn-2-s12	16	Back to your story.
+clarification	call me rowan.	1	1	1	language-d11-2	1	Call me Rowan.
+clarification	can i come into the shop now?	1	1	1	language-s04-2	1	Can I come into the shop now?
+clarification	can i have ten coins on loan?	1	1	1	language-c13-3	1	Can I have ten coins on loan?
+clarification	can you take me to the inn?	1	1	1	language-s08-1	1	Can you take me to the inn?
+clarification	can you tell me the part you're sure of?	1	1	1	long-day-forge-3-s14	19	Can you tell me the part you're sure of?
+clarification	could i borrow ten coins?	1	1	1	language-c13-1	1	Could I borrow ten coins?
+clarification	could it have been someone else?	1	1	1	long-day-inn-3-s12	18	Could it have been someone else?
+clarification	could you lead me to the inn?	1	1	1	language-s08-3	1	Could you lead me to the inn?
+clarification	could you tell me how to get there?	1	1	1	adaptive-branch-locate-s19	7	Could you tell me how to get there?
+clarification	did i make a purchase from you yesterday?	1	1	1	language-d20-2	1	Did I make a purchase from you yesterday?
+clarification	did you mean the same time yesterday?	1	1	1	long-day-inn-3-s12	16	Did you mean the same time yesterday?
+clarification	do u still remember my question about ur name?	1	1	1	noise-core-d09-s01-3	8	Do u still remember my question about ur name?
+clarification	do u want to trade?	1	1	1	noise-core-d01-s01-3	9	Do u want to trade?
+clarification	do you come from here?	1	1	1	language-s14-1	1	Do you come from here?
+clarification	do you remember meeting me?	1	1	1	language-d12-1	1	Do you remember meeting me?
+clarification	do yzou have another loaf?	1	1	1	noise-core-c02-s01-1	8	Do yzou have another loaf?
+clarification	do yzou like your work?	1	1	1	noise-core-d05-s01-1	8	Do yzou like your work?
+clarification	do yzou need the hammer now?	1	1	1	noise-core-d07-s01-1	8	Do yzou need the hammer now?
+clarification	do yzou still remember my question about your name?	1	1	1	noise-core-d09-s01-1	8	Do yzou still remember my question about your name?
+clarification	do yzou want to trade?	1	1	1	noise-core-d01-s01-1	9	Do yzou want to trade?
+clarification	dzid i buy any wheat as well?	1	1	1	noise-core-d10-s01-1	8	Dzid I buy any wheat as well?
+clarification	dzid i buy any?	1	1	1	noise-core-d12-s01-1	9	Dzid I buy any?
+clarification	dzid i buy anything else?	1	1	1	noise-core-c05-s01-1	8	Dzid I buy anything else?
+clarification	have you any bread for sale?	1	1	1	language-d08-3	1	Have you any bread for sale?
+clarification	have you got any hammers for sale?	1	1	1	language-c08-3	1	Have you got any hammers for sale?
+clarification	how about a trade?	1	1	1	language-c14-3	1	How about a trade?
+clarification	how do you feel today?	1	1	1	language-s10-1	1	How do you feel today?
+clarification	how many loaves have you got in stock?	1	1	1	language-c04-2	1	How many loaves have you got in stock?
+clarification	how many were left after that	1	1	1	noise-core-c01-s01-2	8	how many were left after that
+clarification	how many were left after that pls	1	1	1	noise-core-c01-s01-3	8	How many were left after that pls
+clarification	how much would you pay for one sack?	1	1	1	core-c10-s04	8	How much would you pay for one sack?
+clarification	hzow many were left after that?	1	1	1	noise-core-c01-s01-1	8	Hzow many were left after that?
+clarification	i haven't been here before.	1	1	1	language-s13-2	1	I haven't been here before.
+clarification	i'm rowan.	1	1	1	language-d11-1	1	I'm Rowan.
+clarification	is there a hammer i can buy from you?	1	1	1	language-c08-1	1	Is there a hammer I can buy from you?
+clarification	is this shop open at the moment?	1	1	1	language-s04-3	1	Is this shop open at the moment?
+clarification	is this the first time we've met?	1	1	1	language-d12-3	1	Is this the first time we've met?
+clarification	is this town where you're from?	1	1	1	language-s14-3	1	Is this town where you're from?
+clarification	was bread something i asked about?	1	1	1	language-d02-2	1	Was bread something I asked about?
+clarification	was it today that i bought bread from you?	1	1	1	language-d10-3	1	Was it today that I bought bread from you?
+clarification	was that before today	1	1	1	noise-core-d20-s01-2	8	was that before today
+clarification	was that before today pls	1	1	1	noise-core-d20-s01-3	8	Was that before today pls
+clarification	was there anything i bought from you yesterday?	1	1	1	language-d20-3	1	Was there anything I bought from you yesterday?
+clarification	what about after that?	1	1	1	long-day-forge-3-s14	20	What about after that?
+clarification	what about one coin?	1	1	1	language-c13-3	3	What about one coin?
+clarification	what are you looking for?	1	1	1	language-d19-3	1	What are you looking for?
+clarification	what did i ask about first	1	1	1	noise-core-c04-s01-2	8	what did i ask about first
+clarification	what did i ask about first pls	1	1	1	noise-core-c04-s01-3	8	What did I ask about first pls
+clarification	what place do you work at?	1	1	1	language-d14-3	1	What place do you work at?
+clarification	what was my first question pls	1	1	1	noise-core-d08-s01-3	8	What was my first question pls
+clarification	who has bread for sale?	1	1	1	language-d04-1	1	Who has bread for sale?
+clarification	who works as the smith?	1	1	1	language-s15-1	1	Who works as the smith?
+clarification	would you let me use your hammer?	1	1	1	language-d15-3	1	Would you let me use your hammer?
+clarification	wzas that before today?	1	1	1	noise-core-d20-s01-1	8	Wzas that before today?
+clarification	wzhat did i ask about first?	1	1	1	noise-core-c04-s01-1	8	Wzhat did I ask about first?
+clarification	wzhat happened to the twelve i asked for?	1	1	1	noise-core-c03-s01-1	8	Wzhat happened to the twelve I asked for?
+deed_evidence	call me rowan.	1	1	1	language-d11-2	1	Call me Rowan.
+deed_evidence	i'm rowan.	1	1	1	language-d11-1	1	I'm Rowan.
+no_chosen_meaning	/to @1 is your work near it?	1	1	1	group-voices-witness-4-s05	7	/to @1 Is your work near it?
+no_chosen_meaning	/to @1 what did i ask you about earlier?	1	1	1	group-voices-witness-1-s04	7	/to @1 What did I ask you about earlier?
+no_chosen_meaning	any talk going around town?	1	1	1	language-s09-2	1	Any talk going around town?
+no_chosen_meaning	aznd where can i get wood?	1	1	1	noise-core-d15-s01-1	8	Aznd where can I get wood?
+no_chosen_meaning	do u still remember my question about ur name?	1	1	1	noise-core-d09-s01-3	8	Do u still remember my question about ur name?
+no_chosen_meaning	do you come from here?	1	1	1	language-s14-1	1	Do you come from here?
+no_chosen_meaning	do you remember meeting me?	1	1	1	language-d12-1	1	Do you remember meeting me?
+no_chosen_meaning	do yzou still remember my question about your name?	1	1	1	noise-core-d09-s01-1	8	Do yzou still remember my question about your name?
+no_chosen_meaning	dzid i buy any wheat as well?	1	1	1	noise-core-d10-s01-1	8	Dzid I buy any wheat as well?
+no_chosen_meaning	dzid i buy any?	1	1	1	noise-core-d12-s01-1	9	Dzid I buy any?
+no_chosen_meaning	dzid i buy anything else?	1	1	1	noise-core-c05-s01-1	8	Dzid I buy anything else?
+no_chosen_meaning	have you got any hammers for sale?	1	1	1	language-c08-3	1	Have you got any hammers for sale?
+no_chosen_meaning	heard any gossip?	1	1	1	language-s09-1	1	Heard any gossip?
+no_chosen_meaning	how do you feel today?	1	1	1	language-s10-1	1	How do you feel today?
+no_chosen_meaning	how many loaves have you got in stock?	1	1	1	language-c04-2	1	How many loaves have you got in stock?
+no_chosen_meaning	how many were left after that	1	1	1	noise-core-c01-s01-2	8	how many were left after that
+no_chosen_meaning	how many were left after that pls	1	1	1	noise-core-c01-s01-3	8	How many were left after that pls
+no_chosen_meaning	how's your health today?	1	1	1	language-s10-3	1	How's your health today?
+no_chosen_meaning	hzow many were left after that?	1	1	1	noise-core-c01-s01-1	8	Hzow many were left after that?
+no_chosen_meaning	i haven't been here before.	1	1	1	language-s13-2	1	I haven't been here before.
+no_chosen_meaning	is there a hammer i can buy from you?	1	1	1	language-c08-1	1	Is there a hammer I can buy from you?
+no_chosen_meaning	is this shop open at the moment?	1	1	1	language-s04-3	1	Is this shop open at the moment?
+no_chosen_meaning	is this the first time we've met?	1	1	1	language-d12-3	1	Is this the first time we've met?
+no_chosen_meaning	is this town where you're from?	1	1	1	language-s14-3	1	Is this town where you're from?
+no_chosen_meaning	was bread something i asked about?	1	1	1	language-d02-2	1	Was bread something I asked about?
+no_chosen_meaning	was it today that i bought bread from you?	1	1	1	language-d10-3	1	Was it today that I bought bread from you?
+no_chosen_meaning	was that before today	1	1	1	noise-core-d20-s01-2	8	was that before today
+no_chosen_meaning	was that before today pls	1	1	1	noise-core-d20-s01-3	8	Was that before today pls
+no_chosen_meaning	was that ur own answer?	1	1	1	noise-core-d02-s01-3	8	Was that ur own answer?
+no_chosen_meaning	was that your own answer	1	1	1	noise-core-d02-s01-2	8	was that your own answer
+no_chosen_meaning	was there anything i bought from you yesterday?	1	1	1	language-d20-3	1	Was there anything I bought from you yesterday?
+no_chosen_meaning	what are you looking for?	1	1	1	language-d19-3	1	What are you looking for?
+no_chosen_meaning	what did u say u grow?	1	1	1	noise-core-d11-s01-3	8	What did u say u grow?
+no_chosen_meaning	what place do you work at?	1	1	1	language-d14-3	1	What place do you work at?
+no_chosen_meaning	what was i asking about before that	1	1	1	noise-core-d13-s01-2	8	what was i asking about before that
+no_chosen_meaning	what was i asking about before that pls	1	1	1	noise-core-d13-s01-3	8	What was I asking about before that pls
+no_chosen_meaning	who works as the smith?	1	1	1	language-s15-1	1	Who works as the smith?
+no_chosen_meaning	would you let me use your hammer?	1	1	1	language-d15-3	1	Would you let me use your hammer?
+no_chosen_meaning	wzas that before today?	1	1	1	noise-core-d20-s01-1	8	Wzas that before today?
+no_chosen_meaning	wzas that your own answer?	1	1	1	noise-core-d02-s01-1	8	Wzas that your own answer?
+no_chosen_meaning	wzhat did i ask about first?	1	1	1	noise-core-c04-s01-1	8	Wzhat did I ask about first?
+no_chosen_meaning	wzhat did you say you grow?	1	1	1	noise-core-d11-s01-1	8	Wzhat did you say you grow?
+no_chosen_meaning	wzhat happened to the twelve i asked for?	1	1	1	noise-core-c03-s01-1	8	Wzhat happened to the twelve I asked for?
+no_chosen_meaning	wzhat was i asking about before that?	1	1	1	noise-core-d13-s01-1	8	Wzhat was I asking about before that?
+no_chosen_meaning	wzhen did i say i would bring it?	1	1	1	noise-core-d19-s01-1	8	Wzhen did I say I would bring it?
+no_chosen_meaning	wzho was the person you mentioned for bread?	1	1	1	noise-core-d04-s01-1	8	Wzho was the person you mentioned for bread?
+repeated_surface	/to @2 who told you?	1	1	1	group-voices-two-stores-2-s02	6	/to @2 Who told you?
+repeated_surface	and before i asked about wood?	1	1	1	language-d02-2	7	And before I asked about wood?
+repeated_surface	are you feeling well enough to work now?	1	1	1	language-s10-1	8	Are you feeling well enough to work now?
+repeated_surface	back to the clerk. where can i find them?	1	1	1	language-c12-1	6	Back to the clerk. Where can I find them?
+repeated_surface	could it have been someone else?	1	1	1	long-day-forge-3-s14	18	Could it have been someone else?
+repeated_surface	could you repeat just the name of the place?	1	1	1	language-d14-3	6	Could you repeat just the name of the place?
+repeated_surface	did i ask the smith about bread?	1	1	1	language-d02-3	3	Did I ask the smith about bread?
+repeated_surface	did i buy anything from you?	1	1	1	language-d08-2	5	Did I buy anything from you?
+repeated_surface	did i pay for more than one?	1	1	1	language-c04-2	6	Did I pay for more than one?
+repeated_surface	did your work take all morning?	1	1	1	long-day-forge-2-s13	11	Did your work take all morning?
+repeated_surface	do you have any now?	1	1	1	core-c11-s04	3	Do you have any now?
+repeated_surface	do you sell hammers instead?	1	1	1	language-d15-3	6	Do you sell hammers instead?
+repeated_surface	dzid i buy any?	1	1	1	noise-core-d12-s01-1	9	Dzid I buy any?
+repeated_surface	dzid i buy anything else?	1	1	1	noise-core-c05-s01-1	8	Dzid I buy anything else?
+repeated_surface	fine, i'll take it.	1	1	1	language-c02-1	4	Fine, I'll take it.
+repeated_surface	how many did i actually buy?	1	1	1	language-c03-1	6	How many did I actually buy?
+repeated_surface	how much did i actually pay?	1	1	1	language-c02-1	7	How much did I actually pay?
+repeated_surface	how much for two?	1	1	1	language-c01-3	3	How much for two?
+repeated_surface	i already paid, didn't i?	1	1	1	language-c05-3	6	I already paid, didn't I?
+repeated_surface	i'll take both.	1	1	1	language-c01-3	4	I'll take both.
+repeated_surface	is anyone in trouble?	1	1	1	core-s12-s04	2	Is anyone in trouble?
+repeated_surface	was i the one selling or buying?	1	1	1	language-c10-3	6	Was I the one selling or buying?
+repeated_surface	was that before today?	1	1	1	language-d20-3	8	Was that before today?
+repeated_surface	what about after that?	1	1	1	long-day-forge-3-s14	20	What about after that?
+repeated_surface	what do you know about iron?	1	1	1	core-d04-s06	3	What do you know about iron?
+repeated_surface	what exactly do they need?	1	1	1	language-s12-3	7	What exactly do they need?
+repeated_surface	what price did you quote for the other thing?	1	1	1	language-c15-2	7	What price did you quote for the other thing?
+repeated_surface	what was my first question pls	1	1	1	noise-core-d08-s01-3	8	What was my first question pls
+repeated_surface	where did you say the inn was?	1	1	1	language-d06-1	8	Where did you say the inn was?
+repeated_surface	would you take one coin?	1	1	1	language-c02-1	3	Would you take one coin?
+repeated_surface	wzhat happened to the twelve i asked for?	1	1	1	noise-core-c03-s01-1	8	Wzhat happened to the twelve I asked for?
+target_silence	and what question did i ask you?	1	1	1	group-voices-third-party-1-s03	8	And what question did I ask you?
+target_silence	could you tell me how to get there?	1	1	1	adaptive-branch-locate-s16	7	Could you tell me how to get there?
+target_silence	did i buy anything else?	1	1	1	core-c05-s04	8	Did I buy anything else?
+target_silence	do you know my surname too?	1	1	1	language-d11-3	7	Do you know my surname too?
+target_silence	do you like it there?	1	1	1	adaptive-branch-identity-s18	7	Do you like it there?
+target_silence	do yzou have any iron?	1	1	1	noise-core-d16-s01-1	8	Do yzou have any iron?
+target_silence	i mean the part before we talked about bread.	1	1	1	long-day-store-4-s13	12	I mean the part before we talked about bread.
+target_silence	i only remember asking.	1	1	1	long-day-store-2-s13	12	I only remember asking.
+target_silence	is this a loan or a sale?	1	1	1	adaptive-branch-borrow-s16	6	Is this a loan or a sale?
+target_silence	was that ur own answer?	1	1	1	noise-core-d02-s01-3	8	Was that ur own answer?
+target_silence	was that your own answer	1	1	1	noise-core-d02-s01-2	8	was that your own answer
+target_silence	what did u say u grow?	1	1	1	noise-core-d11-s01-3	8	What did u say u grow?
+target_silence	what did you say you grow	1	1	1	noise-core-d11-s01-2	8	what did you say you grow
+target_silence	what exactly do they need?	1	1	1	core-s12-s10	7	What exactly do they need?
+target_silence	what have u got now?	1	1	1	noise-core-d03-s01-3	8	What have u got now?
+target_silence	what have you got now	1	1	1	noise-core-d03-s01-2	8	what have you got now
+target_silence	what was i asking about before that	1	1	1	noise-core-d13-s01-2	8	what was i asking about before that
+target_silence	what was i asking about before that pls	1	1	1	noise-core-d13-s01-3	8	What was I asking about before that pls
+target_silence	when did i say i would bring it	1	1	1	noise-core-d19-s01-2	8	when did i say i would bring it
+target_silence	when did i say i would bring it pls	1	1	1	noise-core-d19-s01-3	8	When did I say I would bring it pls
+target_silence	where do you work?	1	1	1	core-d18-s06	8	Where do you work?
+target_silence	who was the person u mentioned for bread?	1	1	1	noise-core-d04-s01-3	8	Who was the person u mentioned for bread?
+target_silence	who was the person you mentioned for bread	1	1	1	noise-core-d04-s01-2	8	who was the person you mentioned for bread
+target_silence	wzas that your own answer?	1	1	1	noise-core-d02-s01-1	8	Wzas that your own answer?
+target_silence	wzhat did you say you grow?	1	1	1	noise-core-d11-s01-1	8	Wzhat did you say you grow?
+target_silence	wzhat have you got now?	1	1	1	noise-core-d03-s01-1	8	Wzhat have you got now?
+target_silence	wzhat was i asking about before that?	1	1	1	noise-core-d13-s01-1	8	Wzhat was I asking about before that?
+target_silence	wzhen did i say i would bring it?	1	1	1	noise-core-d19-s01-1	8	Wzhen did I say I would bring it?
+target_silence	wzho was the person you mentioned for bread?	1	1	1	noise-core-d04-s01-1	8	Wzho was the person you mentioned for bread?
+target_silence	you said something about apples. what was it?	1	1	1	core-d16-s03	6	You said something about apples. What was it?
+unknown_answer	/to @2 who told you?	1	1	1	group-voices-two-stores-2-s03	6	/to @2 Who told you?
+unknown_answer	are you doing well today?	1	1	1	language-s10-2	1	Are you doing well today?
+unknown_answer	did i ask you a question about bread?	1	1	1	language-d02-3	1	Did I ask you a question about bread?
+unknown_answer	did we talk again later?	1	1	1	long-day-forge-3-s14	21	Did we talk again later?
+unknown_answer	did you sell me anything yesterday?	1	1	1	language-d20-1	1	Did you sell me anything yesterday?
+unknown_answer	do you know my name?	1	1	1	language-d11-3	4	Do you know my name?
+unknown_answer	do you like it there?	1	1	1	adaptive-branch-identity-s17	7	Do you like it there?
+unknown_answer	how much did i actually pay?	1	1	1	language-c02-1	7	How much did I actually pay?
+unknown_answer	how much did i pay?	1	1	1	language-c01-3	5	How much did I pay?
+unknown_answer	i'll take twelve loaves.	1	1	1	language-c03-1	2	I'll take twelve loaves.
+unknown_answer	what did i buy?	1	1	1	language-c02-1	5	What did I buy?
+unknown_answer	what do you need right now?	1	1	1	language-d19-2	1	What do you need right now?
+unknown_answer	what happened next?	1	1	1	long-day-inn-1-s12	20	What happened next?
+unknown_answer	what is my name?	1	1	1	language-d11-3	2	What is my name?
+unknown_answer	what is your name?	1	1	1	adaptive-branch-identity-s18	3	What is your name?
+unknown_answer	where does the keeper work?	1	1	1	core-s15-s06	8	Where does the keeper work?
+unknown_answer	who could use some help?	1	1	1	language-s12-3	1	Who could use some help?
+unknown_answer	who works here?	1	1	1	core-s01-s09	5	Who works here?
+unknown_answer	wzhere do you work?	1	1	1	noise-core-d18-s01-1	8	Wzhere do you work?
+unknown_lexeme	first pls	1	1	1	noise-core-c04-s01-3	8	What did I ask about first pls
+unknown_lexeme	health	1	1	1	language-s10-3	1	How's your health today?
+unknown_lexeme	lie	1	1	1	language-d09-2	1	Did you tell me a lie?
+unknown_lexeme	originally	1	1	1	language-s14-2	1	Are you originally from this town?
+unknown_lexeme	purchase	1	1	1	language-d20-2	1	Did I make a purchase from you yesterday?
+unknown_lexeme	u grow	1	1	1	noise-core-d11-s01-3	8	What did u say u grow?
+unknown_lexeme	u mentioned	1	1	1	noise-core-d04-s01-3	8	Who was the person u mentioned for bread?
+unknown_lexeme	workplace	1	1	1	language-d14-1	1	Where is your workplace?

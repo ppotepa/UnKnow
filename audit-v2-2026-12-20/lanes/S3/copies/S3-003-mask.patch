@@ -1,0 +1,38 @@
+diff -ru -x target a/crates/app-headless/src/chatlab/session.rs b/crates/app-headless/src/chatlab/session.rs
+--- a/crates/app-headless/src/chatlab/session.rs	2026-12-20 10:25:11.202531600 +0100
++++ b/crates/app-headless/src/chatlab/session.rs	2026-12-20 10:25:17.978701700 +0100
+@@ -676,7 +676,18 @@
+                     _ => out.push(Event::Err("liar LIAR ASKER".into())),
+                 }
+             }
+-            _ => out.push(Event::Err("inject report M V [AGO] | stores N | trust A B N | liar L A".into())),
++            ["mask", name] => {
++                let found = mind::Module::ALL.into_iter().find(|m| format!("{m:?}").eq_ignore_ascii_case(name));
++                match (found, self.town.life.minds_mut()) {
++                    (Some(m), Some(minds)) => {
++                        minds.mask_off(m);
++                        out.push(Event::Info(format!("module {m:?} masked off")));
++                    }
++                    (None, _) => out.push(Event::Err("module: sensory attention association working emotion social prediction motivation executive ...".into())),
++                    (_, None) => out.push(Event::Err("no minds in this profile".into())),
++                }
++            }
++            _ => out.push(Event::Err("inject report M V [AGO] | stores N | trust A B N | liar L A | mask MODULE".into())),
+         }
+     }
+ 
+diff -ru -x target a/crates/town/src/minds.rs b/crates/town/src/minds.rs
+--- a/crates/town/src/minds.rs	2026-12-20 10:25:11.296533000 +0100
++++ b/crates/town/src/minds.rs	2026-12-20 10:25:11.349538000 +0100
+@@ -446,6 +446,11 @@
+     /// (the 138-long vector, as `read_vector` makes it) with the trained readout, and the
+     /// weights must be for this `seed`; otherwise an error says which does not match.
+     /// Without weights this is exactly what `new` always did.
++    /// AUDIT S3 copy only: switches one module off (held at zero) for the rest of the run. Changes the version string.
++    pub fn mask_off(&mut self, m: Module) {
++        self.cfg.mask = self.cfg.mask.off(m);
++    }
++
+     pub fn try_new(mut cfg: Config, seed: u64, folk: usize) -> Result<Minds, String> {
+         let mut wide = false;
+         let topo = match cfg.weights {

@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse What did you quarrel about?
+  (info) What: WH NAME
+  (info) did: DO V
+  (info) you: PRON
+  (info) quarrel: V
+  (info) about: PREP
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-dispute-matter DisputeMatter { event: Quarrel, listener: true, name: None } who=2..3 v=3..4
+> What did you quarrel about?
+Wina: I don't know.
+> /why
+  read: AskWh(Why), confidence 80
+  heard_text: What did you quarrel about?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 t:past | n1 En addressee | n2 En unknown
+  choice: construction, Family(Matter { event: Quarrel, whom: Some(PersonId(27)) }), graph ask-dispute-matter, anchor None, attention 55, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: ask-dispute-matter
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: quarrels=declined
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: e91df7e507c65c0e
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-dispute-matter
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 t:past | n1 En addressee | n2 En unknown
+  stage.intention: none
+  stage.dialogue: Family(Matter { event: Quarrel, whom: Some(PersonId(27)) })
+  stage.source: basis=inferred by=family
+  stage.plan: Assert None
+  stage.text: I don't know.

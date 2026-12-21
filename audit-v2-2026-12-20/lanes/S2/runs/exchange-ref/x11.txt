@@ -1,0 +1,50 @@
+> /cast keeper
+> Where is the Silver Hart?
+Wina: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Where is the Silver Hart?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 51, gap Some(Trouble { kind: Unexpected { span: (13, 19), expected: ["ADJ", "N", "NUM", "SITESTART"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 75b61ad085f76c56
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 51
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?
+> /parse Where is the Silver Hart?
+  (info) Where: WH NAME
+  (info) is: COP
+  (info) the: DET
+  (info) Silver: NAME
+  (info) Hart: NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

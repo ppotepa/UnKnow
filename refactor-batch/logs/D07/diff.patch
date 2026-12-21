@@ -1,0 +1,288 @@
+diff --git a/crates/town/src/reply.rs b/crates/town/src/reply.rs
+index a7f5e7c..afaaad5 100644
+--- a/crates/town/src/reply.rs
++++ b/crates/town/src/reply.rs
+@@ -209,6 +209,46 @@ pub struct Trade<'a> {
+     pub(crate) trace: Option<&'a std::cell::RefCell<crate::trace::Trace>>,
+ }
+ 
++/// What the stock rules read of a [`Trade`]: whether grain and flour sell at their flat unit prices (organic speech).
++/// A small borrowed view of the one question "what would the seller ask", so the answer cannot depend on a trace.
++#[derive(Clone, Copy, Debug)]
++pub(crate) struct StockView {
++    pub(crate) organic: bool,
++}
++
++/// What naming or checking a price reads of a [`Trade`]: the stock rules, whether the thing in focus is meant, and
++/// the lying and challenge of packet OG. Nothing of when the line was heard, and no trace.
++#[derive(Clone, Copy, Debug)]
++pub(crate) struct QuoteView<'a> {
++    pub(crate) organic: bool,
++    pub(crate) focus_on: bool,
++    pub(crate) og: crate::deceit::Og<'a>,
++}
++
++impl QuoteView<'_> {
++    pub(crate) fn stock(&self) -> StockView {
++        StockView { organic: self.organic }
++    }
++}
++
++impl<'a> Trade<'a> {
++    /// The view of the stock rules.
++    pub(crate) fn stock(&self) -> StockView {
++        StockView { organic: self.organic }
++    }
++
++    /// The view of the rules of naming a price.
++    pub(crate) fn quote(&self) -> QuoteView<'a> {
++        QuoteView { organic: self.organic, focus_on: self.focus_on, og: self.og }
++    }
++
++    /// The same trade without the stage trace: the answers owed to earlier questions are not traced, but keep their
++    /// family trace and everything else the line was heard with.
++    pub(crate) fn without_stage_trace(self) -> Trade<'a> {
++        Trade { trace: None, ..self }
++    }
++}
++
+ impl Trade<'_> {
+     /// The old mode: nothing but the one quote the ground carries.
+     pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, trace: None };
+@@ -1180,7 +1220,7 @@ fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &G
+             let q = g.quote?;
+             let Arg::Thing { referent: Some(id), .. } = c.thing else { return None };
+             if q.thing.0 != id || u32::from(q.qty) != c.qty.unwrap_or(1) || q.coins != c.coins? { return None; }
+-            let ask = standing(q.me, q.asker, &q, g, tr)?.2?;
++            let ask = standing(q.me, q.asker, &q, g, tr.stock())?.2?;
+             (q.coins == floor_of(ask)).then_some(R::LastPrice { coins: q.coins, counter })
+         }
+         _ => None,
+@@ -1326,7 +1366,7 @@ fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonId, ctx: &Co
+             } else { R::Decline }
+         }
+         Dialogue::CheckPrice { offer, proposed } if Some(offer) == open_quote(g, me, asker) && tr.open == [offer] => {
+-            if let Some((_, concept, Some(ask))) = standing(me, asker, &offer, g, tr) {
++            if let Some((_, concept, Some(ask))) = standing(me, asker, &offer, g, tr.stock()) {
+                 let (coins, acceptable) = counter_price(proposed, offer.coins, ask);
+                 let mut turn = Turn::one(cost_plan(concept, offer.thing, offer.qty, coins, reg), None, latency);
+                 turn.parts[turn.main].response = Some(R::PriceCheck { coins, acceptable }.into());
+@@ -1710,7 +1750,7 @@ fn price_after_stock(
+         return None;
+     }
+     offer.qty = c.qty;
+-    let (cost, _, _) = price(me, asker, &offer, ctx, g, reg, slowness(me, g), &Trade { focus_on: false, ..*tr })?;
++    let (cost, _, _) = price(me, asker, &offer, ctx, g, reg, slowness(me, g), QuoteView { focus_on: false, ..tr.quote() })?;
+     (cost.utt.act == Act::Assert && cost.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Cost)).then_some(cost)
+ }
+ 
+@@ -2159,12 +2199,12 @@ fn respond_one(
+                     return Some(said);
+                 }
+             }
+-            price(me, asker, c?, ctx, g, reg, slow, tr)
++            price(me, asker, c?, ctx, g, reg, slow, tr.quote())
+         }
+         Act::AskIf if player && c.is_some_and(|c| c.pred == Concept::Sell && c.agent == Arg::Addressee
+             && matches!(c.thing, Arg::Thing { .. }) && (!c.neg || matches!(c.time, Time::None | Time::Now))) => {
+             resting_on(tr, crate::basis::Basis::World("prices"));
+-            price(me, asker, c?, ctx, g, reg, slow, tr)
++            price(me, asker, c?, ctx, g, reg, slow, tr.quote())
+         }
+         Act::AskWh(Wh::What) if player && c.is_some_and(|c| c.pred == Concept::Sell && !c.neg && c.agent == Arg::Addressee && (c.thing == Arg::Asked || c.patient == Arg::Asked)) => {
+             resting_on(tr, crate::basis::Basis::World("stock"));
+@@ -2179,7 +2219,7 @@ fn respond_one(
+             let wanted = c.and_then(|c| c.qty);
+             resting_on(tr, crate::basis::Basis::World("stock"));
+             if tr.organic && open_quote(g, me, asker).is_none() {
+-                return unquoted(me, asker, c?, ctx, g, reg, slow, tr);
++                return unquoted(me, asker, c?, ctx, g, reg, slow, tr.quote());
+             }
+             // "I'll take the cheaper one": the reader has named the thing, and its price is the one open
+             let named = c.and_then(|c| match c.thing {
+@@ -2187,8 +2227,8 @@ fn respond_one(
+                 _ => None,
+             });
+             match named {
+-                Some(q) if g.quote != Some(q) => buy(me, asker, wanted, ctx, &g.with_quote(Some(q)), reg, slow, tr),
+-                _ => buy(me, asker, wanted, ctx, g, reg, slow, tr),
++                Some(q) if g.quote != Some(q) => buy(me, asker, wanted, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock()),
++                _ => buy(me, asker, wanted, ctx, g, reg, slow, tr.stock()),
+             }
+         }
+         // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
+@@ -2198,7 +2238,7 @@ fn respond_one(
+             let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
+             Some((answers::fallback::answer_back(&lad, utt.act == Act::Accept)?, None, 2 + slow))
+         }
+-        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr).inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
++        Act::Accept => buy(me, asker, None, ctx, g, reg, slow, tr.stock()).inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
+             // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
+             let dealt = tr.again.is_some_and(|p| {
+                 matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
+@@ -2217,12 +2257,12 @@ fn respond_one(
+         // "Too much": the seller comes down by a bounded step, or holds. Nothing changes hands.
+         Act::Refuse if c.is_some_and(|c| c.pred == Concept::Buy) && open_quote(g, me, asker).is_some() => {
+             resting_on(tr, crate::basis::Basis::World("prices"));
+-            come_down(me, asker, ctx, g, reg, slow, tr)
++            come_down(me, asker, ctx, g, reg, slow, tr.stock())
+         }
+         // "How about four": taken at or above the floor, else met halfway or held.
+         Act::Propose if c.is_some_and(|c| c.pred == Concept::Pay && c.coins.is_some()) && open_quote(g, me, asker).is_some() => {
+             resting_on(tr, crate::basis::Basis::World("prices"));
+-            counter(me, asker, c?.coins?, ctx, g, reg, slow, tr)
++            counter(me, asker, c?.coins?, ctx, g, reg, slow, tr.stock())
+         }
+         // "How much wheat do you have?": the believed quantity, never the world's.
+         Act::AskWh(w @ (Wh::HowMuch | Wh::HowMany)) if tr.organic && (player || w == Wh::HowMuch) && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Addressee) => {
+@@ -2249,7 +2289,7 @@ fn respond_one(
+         }
+         Act::Promise if player && open_quote(g, me, asker).is_some() && c.is_some_and(|c| c.agent == Arg::Speaker && c.pred == Concept::Give && !c.neg && c.coins.is_some() && matches!(c.time, Time::None | Time::Now) && matches!(c.patient, Arg::None | Arg::Addressee)) => {
+             resting_on(tr, crate::basis::Basis::World("prices"));
+-            counter(me, asker, c?.coins?, ctx, g, reg, slow, tr)
++            counter(me, asker, c?.coins?, ctx, g, reg, slow, tr.stock())
+         }
+         // With norms a promise of any verb the speaker does themselves is taken (it makes a duty, `norms.rs`); an offer to do
+         // a posted request is `answers::takeup`'s, above.
+@@ -2320,7 +2360,7 @@ fn respond_one(
+         Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg) => ask_price(me, c?, g, now, reg, slow),
+         // "Can I have bread?": a request to have a thing is the buyer's question of the price (as "Give me bread.").
+         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => {
+-            price(me, asker, c?, ctx, g, reg, slow, tr)
++            price(me, asker, c?, ctx, g, reg, slow, tr.quote())
+         }
+         // A request that parsed but nothing grounds is refused with the reason the hour or the body gives; with none, the
+         // resident says they did not understand it (F5c step 3): nothing is refused for no reason.
+@@ -2488,7 +2528,7 @@ fn is_thing_in_focus(c: &Content, id: ThingId, concept: Concept, ctx: &Context)
+ }
+ 
+ #[allow(clippy::too_many_arguments)]
+-fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
++fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: QuoteView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+     let dk = |reg| Some((plan(Act::Assert, None, Certainty::DontKnow, reg), None, 3 + slow));
+     let Some((id, kind, concept)) = priced(me, c, ctx, g, tr.organic, tr.focus_on) else {
+         // A thing the language names and a seller who holds none: "I don't have bread.", as `have` says it.
+@@ -2522,7 +2562,7 @@ fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
+     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
+     let in_focus = tr.focus_on && count == 1 && is_thing_in_focus(c, id, concept, ctx);
+     ctx.mention(RefKind::Thing(id.0));
+-    let quote = ask_for(kind, count, stock, me, asker, g, tr);
++    let quote = ask_for(kind, count, stock, me, asker, g, tr.stock());
+     let Some(coins) = quote else {
+         let said = Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(the(concept, Some(id))).no().register(direct(reg)).plan();
+         return Some((said, None, 4 + slow));
+@@ -2532,7 +2572,7 @@ fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
+ 
+ /// The total a seller asks for `count` of a kind: the trade rule for what has an item, a flat
+ /// unit price for grain in organic mode, and nothing for what is not for sale.
+-fn ask_for(kind: Kind, count: u16, stock: u32, me: PersonId, asker: PersonId, g: &Ground, tr: &Trade) -> Option<u32> {
++fn ask_for(kind: Kind, count: u16, stock: u32, me: PersonId, asker: PersonId, g: &Ground, tr: StockView) -> Option<u32> {
+     let have = u16::try_from(stock).unwrap_or(u16::MAX);
+     match item_of(kind) {
+         Some(item) => ask(item, count, have, g.soc.minds.relation(me, asker), g.sim.tension(me)),
+@@ -2562,7 +2602,7 @@ pub(crate) fn would_sell_at(kind: Kind, me: PersonId, asker: PersonId, at: Optio
+                 .map(|(_, qty)| u32::from(qty)).sum()
+         }
+     };
+-    stock > 0 && ask_for(kind, 1, stock, me, asker, g, tr).is_some()
++    stock > 0 && ask_for(kind, 1, stock, me, asker, g, tr.stock()).is_some()
+ }
+ 
+ /// The price now open between the two, when it is the seller's own.
+@@ -2584,7 +2624,7 @@ fn cost_plan_with(concept: Concept, thing: ThingId, qty: u16, coins: u32, reg: R
+ }
+ 
+ /// What the seller asks now for the open offer, with the thing's kind and word.
+-fn standing(me: PersonId, asker: PersonId, q: &Quote, g: &Ground, tr: &Trade) -> Option<(Kind, Concept, Option<u32>)> {
++fn standing(me: PersonId, asker: PersonId, q: &Quote, g: &Ground, tr: StockView) -> Option<(Kind, Concept, Option<u32>)> {
+     let t = g.living?.things.get(q.thing)?;
+     let stock: u32 = sale_stock(g, me, t.kind);
+     Some((t.kind, concept_of(t.kind)?, ask_for(t.kind, q.qty, stock, me, asker, g, tr)))
+@@ -2592,7 +2632,7 @@ fn standing(me: PersonId, asker: PersonId, q: &Quote, g: &Ground, tr: &Trade) ->
+ 
+ /// "Too much": the rule is one fifth of the standing price off (at least a coin), never below
+ /// two thirds of what the seller asks for it now. At the floor the seller holds and says so.
+-fn come_down(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
++fn come_down(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: StockView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+     let q = open_quote(g, me, asker)?;
+     let (_, concept, ask_now) = standing(me, asker, &q, g, tr)?;
+     ctx.mention(RefKind::Thing(q.thing.0));
+@@ -2615,7 +2655,7 @@ fn counter_price(offered: u32, standing: u32, ask_now: u32) -> (u32, bool) {
+ /// deed of this reply, stock and coins checked together); below it they meet halfway, never
+ /// under the floor, or hold at their own price.
+ #[allow(clippy::too_many_arguments)]
+-fn counter(me: PersonId, asker: PersonId, offered: u32, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
++fn counter(me: PersonId, asker: PersonId, offered: u32, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: StockView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+     let q = open_quote(g, me, asker)?;
+     let l = g.living?;
+     let (_, concept, ask_now) = standing(me, asker, &q, g, tr)?;
+@@ -2690,7 +2730,7 @@ fn stock_answer(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, now: G
+ /// "I'll take two loaves" with no price open: a keeper who has none says so, one who does not
+ /// sell it says that, and one who sells it names the price first.
+ #[allow(clippy::too_many_arguments)]
+-fn unquoted(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
++fn unquoted(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: QuoteView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+     let Arg::Thing { concept, .. } = c.thing else {
+         return Some((Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).register(reg).plan(), None, 2 + slow));
+     };
+@@ -2706,7 +2746,7 @@ fn unquoted(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &G
+ /// "I'll take it" or "yes" after a price: the sale, if the price still stands. `wanted` is the
+ /// count the buyer names ("two loaves"); the unit price of the quote is kept.
+ #[allow(clippy::too_many_arguments)]
+-fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
++fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: StockView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+     let Some(q) = open_quote(g, me, asker) else {
+         // "Yes" to nothing asked of them: nothing to say.
+         return None;
+@@ -2956,7 +2996,7 @@ fn bring(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Grou
+     if rel.liking >= GIFT_LIKING && rel.familiarity >= GIFT_FAMILIAR && l.things.get(id).is_some_and(|t| t.qty >= count && t.owner == Owner::Person(me)) {
+         return Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::Gift { thing: id, qty: count }), 3 + slow));
+     }
+-    match ask_for(kind, count, stock, me, asker, g, tr) {
++    match ask_for(kind, count, stock, me, asker, g, tr.stock()) {
+         Some(coins) => Some((cost_plan(concept, id, count, coins, reg), None, 4 + slow)),
+         None => Some((no_have(concept, reg), None, 3 + slow)),
+     }
+@@ -3148,7 +3188,7 @@ fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg:
+     let mut ask = Content::new(Concept::Cost);
+     ask.thing = Arg::Thing { concept: Concept::Bread, det: Det::Bare, referent: None };
+     if !own_things(g, me, Kind::Loaf).is_empty() {
+-        if let Some((p, _, _)) = price(me, asker, &ask, ctx, g, reg, slow, tr) {
++        if let Some((p, _, _)) = price(me, asker, &ask, ctx, g, reg, slow, tr.quote()) {
+             out.push(p);
+         }
+     }
+@@ -3271,9 +3311,9 @@ fn budget(me: PersonId, asker: PersonId, coins: u32, g: &Ground, reg: Register,
+     let mine = sale_lots(g, me, kind);
+     let max = mine.iter().map(|&(_, qty)| qty).max()?;
+     let stock: u32 = mine.iter().map(|m| u32::from(m.1)).sum();
+-    let n = (1..=max.min(99)).rev().find(|&n| ask_for(kind, n, stock, me, asker, g, tr).is_some_and(|p| p <= coins)).unwrap_or(1);
++    let n = (1..=max.min(99)).rev().find(|&n| ask_for(kind, n, stock, me, asker, g, tr.stock()).is_some_and(|p| p <= coins)).unwrap_or(1);
+     let (id, _) = mine.into_iter().find(|&(_, qty)| qty >= n)?;
+-    let total = ask_for(kind, n, stock, me, asker, g, tr)?;
++    let total = ask_for(kind, n, stock, me, asker, g, tr.stock())?;
+     Some(cost_plan(concept, id, n, total, reg))
+ }
+ 
+@@ -3292,7 +3332,7 @@ fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &
+         k.thing = c.patient.clone();
+         k.qty = c.qty;
+         resting_on(tr, crate::basis::Basis::World("stock"));
+-        return unquoted(me, asker, &k, ctx, g, reg, slow, tr);
++        return unquoted(me, asker, &k, ctx, g, reg, slow, tr.quote());
+     }
+     // "I only have ten coins on me."
+     if c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && c.thing == Arg::None {
+diff --git a/crates/town/src/speech.rs b/crates/town/src/speech.rs
+index d74a6ef..aec3ad3 100644
+--- a/crates/town/src/speech.rs
++++ b/crates/town/src/speech.rs
+@@ -2772,7 +2772,7 @@ impl Chat {
+             let debts = self.debts_between(p.me, p.speaker, now, g.living);
+             let tr = reply::Trade { guard_sales: self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent && !g.resident(p.speaker), organic, infer: organic && self.organic.infer, og: crate::deceit::Og::of(self.organic, &self.lies, &self.overheard), open: &open, suspicion, known: self.known_names.as_deref(), facts: self.facts.of(p.me, p.speaker), again: again_plan.as_ref(), ladder: self.organic.ladder, repair: self.organic.repair, wide_memory: self.organic.wide_memory, focus_on: self.organic.focus, listening, memory: self.organic.memory.then_some(&self.memory), heard: Some(p.heard_at), told: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.told.as_slice()), recent: self.convs[ci].story.as_ref().map_or(&[][..], |s| s.recent.as_slice()), since: self.organic.memory.then_some(self.convs[ci].started), last_question: self.convs[ci].exchange.as_ref().map(|e| e.question), debts: &debts, chain: self.chain.as_deref(), episodes: self.organic.episodes.then_some(&self.episodes), assertion: self.convs[ci].claim.as_ref().filter(|c| c.shared(p.me, p.speaker)).and_then(|c| c.proposition.as_deref()), reports: &self.convs[ci].reports, recalled: None, aside: self.convs[ci].story.as_ref().is_some_and(|s| s.aside), beside: None, modes: self.family_modes, family_trace: family_trace.as_ref(), dispute: self.convs[ci].dispute.filter(|&(by, to, _)| by == p.me && to == p.speaker).map(|(_, _, source)| source), intent: organic && self.organic.intent, canon: organic && self.organic.canon, norms: organic && self.organic.norms, learning: organic && self.organic.learning, basis: organic && self.organic.basis, worldgraph: organic && self.organic.worldgraph, peel: organic && self.organic.peel, trace: stage_trace.as_ref() };
+             // Only the reply to the line itself is traced, not the answers owed to its earlier questions.
+-            let tr_earlier = reply::Trade { trace: None, ..tr };
++            let tr_earlier = tr.without_stage_trace();
+             let seed = g.sim.world().params.seed;
+             // Both questions were bound before the line entered memory.
+             // Decide against today's ground, and never perform a deed

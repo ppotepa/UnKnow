@@ -1,0 +1,39 @@
+diff --git a/crates/town/src/speech/conv.rs b/crates/town/src/speech/conv.rs
+index 9ad38f61..64620770 100644
+--- a/crates/town/src/speech/conv.rs
++++ b/crates/town/src/speech/conv.rs
+@@ -162,6 +162,9 @@ pub(super) struct Pending {
+     pub(super) dialogue: reply::Dialogue,
+     pub(super) gap: Option<Trouble>,
+     pub(super) understood: bool,
++    /// `heard`'s reading was put together by `bind_fragment` from a bare answer and the resident's own open question: the
++    /// player said only the fragment, so the full message is no record of what was heard (transient; in no hash).
++    pub(super) reconstructed: bool,
+     /// The player just asked which question they had put to this resident.
+     pub(super) report: Report,
+     /// The words as heard, kept for the episode and pacing.
+diff --git a/crates/town/src/speech/engage.rs b/crates/town/src/speech/engage.rs
+index 70e241bb..5ffdc464 100644
+--- a/crates/town/src/speech/engage.rs
++++ b/crates/town/src/speech/engage.rs
+@@ -328,6 +328,7 @@ impl Chat {
+                     volume: u.volume,
+                     heard: analysis,
+                     understood: delivery.understood,
++                    reconstructed: false,
+                     report: Report::None,
+                     line: line.clone(),
+                     completed,
+diff --git a/crates/town/src/speech/tests/memory.rs b/crates/town/src/speech/tests/memory.rs
+index f00f2227..58432e4d 100644
+--- a/crates/town/src/speech/tests/memory.rs
++++ b/crates/town/src/speech/tests/memory.rs
+@@ -183,7 +183,7 @@ fn kept_of_says_why() {
+     let (host, visitor) = (f.host, f.visitor);
+     // A name the host has not met is refused, and the refusal is what `kept_of` says.
+     say_from(&mut f, visitor, "I gave Mira the bread yesterday.", Volume::Say, Some(host));
+-    assert_eq!(f.life.chat().kept_of(host), Some(Kept::Refused("name")));
++    assert_eq!(f.life.chat().kept_of(host), Some(Kept::Refused(crate::hear::Why::Name)));
+ }
+ 
+ #[test]

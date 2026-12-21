@@ -1,0 +1,186 @@
+diff --git a/crates/app-headless/src/save/codec.rs b/crates/app-headless/src/save/codec.rs
+index 57f1454..d48337f 100644
+--- a/crates/app-headless/src/save/codec.rs
++++ b/crates/app-headless/src/save/codec.rs
+@@ -27,6 +27,9 @@ pub struct Save {
+     pub without: Vec<Without>,
+     /// `fixture=flour` (and its variants) in the file; absent for a generated town.
+     pub fixture: Option<String>,
++    /// `data=<hex>`: the digest of the world's generated tables (`worldgraph::tables::DATA_ID`) the
++    /// run was made with; absent in a save written before the key existed.
++    pub data: Option<u64>,
+ }
+ 
+ pub(super) fn checksum(body: &str) -> u64 {
+@@ -47,6 +50,9 @@ impl Save {
+         put(format!("engine={}", self.engine));
+         put(format!("minds={}", self.minds));
+         put(format!("world={:016x}", self.world));
++        if let Some(id) = self.data {
++            put(format!("data={id:016x}"));
++        }
+         put(format!("seed={}", self.params.seed));
+         put(format!("size={}", self.params.size));
+         put(format!("people={}", self.params.people));
+@@ -126,8 +132,13 @@ impl Save {
+             Some(f) if parse_fixture(f).is_some() => Some(f.to_string()),
+             Some(f) => return Err(format!("unknown fixture {f:?}")),
+         };
++        let data = match kv.get("data").copied() {
++            None => None,
++            Some(v) => Some(u64::from_str_radix(v, 16).map_err(|_| "bad data".to_string())?),
++        };
+         Ok(Save {
+             fixture,
++            data,
+             without,
+             engine: get("engine")?.to_string(),
+             minds: get("minds")?.to_string(),
+diff --git a/crates/app-headless/src/save/parts.rs b/crates/app-headless/src/save/parts.rs
+index e704ae2..06d479f 100644
+--- a/crates/app-headless/src/save/parts.rs
++++ b/crates/app-headless/src/save/parts.rs
+@@ -17,3 +17,9 @@ pub(super) fn time_chunks(mut left: u64) -> impl Iterator<Item = u32> {
+ pub(super) fn narrow_u16(key: &str, value: u64) -> Result<u16, String> {
+     u16::try_from(value).map_err(|_| format!("bad {key}: {value} is more than {}", u16::MAX))
+ }
++
++/// The digest of the generated world tables this binary was built with. A save keeps it, so that a pack
++/// added or moved (which gives a trade or a recipe another number) is told from a save of the same data.
++pub(super) fn data_id() -> u64 {
++    worldgraph::tables::DATA_ID
++}
+diff --git a/crates/app-headless/src/save/replay.rs b/crates/app-headless/src/save/replay.rs
+index a4cd436..6a42201 100644
+--- a/crates/app-headless/src/save/replay.rs
++++ b/crates/app-headless/src/save/replay.rs
+@@ -1,7 +1,7 @@
+ //! Resuming a save: the replay and the checks that it reaches the saved state.
+ 
+ use super::codec::Save;
+-use super::{Session, ENGINE};
++use super::{parts, Session, ENGINE};
+ 
+ /// Rebuilds the run from a save, applies its inputs, stops at the saved time and checks that it
+ /// reaches the same state; otherwise says why the save is rejected.
+@@ -10,6 +10,13 @@ pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
+     if save.engine != ENGINE && !previous {
+         return Err(format!("incompatible engine version: the save is from {}, this build is {ENGINE}", save.engine));
+     }
++    // A save without the key is older than it and is read as before.
++    if let Some(saved) = save.data {
++        let ours = parts::data_id();
++        if saved != ours {
++            return Err(format!("incompatible world data: the save has data id {saved:016x}, this build has {ours:016x}; a pack was added, moved or changed"));
++        }
++    }
+     let minds = save.opts.minds_version().map_err(|e| format!("options not understood: {e}"))?;
+     if minds != save.minds {
+         return Err(format!("incompatible minds configuration: the save has {}, this build makes {minds}", save.minds));
+diff --git a/crates/app-headless/src/save/session.rs b/crates/app-headless/src/save/session.rs
+index 4eca1a1..d283176 100644
+--- a/crates/app-headless/src/save/session.rs
++++ b/crates/app-headless/src/save/session.rs
+@@ -142,6 +142,7 @@ impl Session {
+             inputs: self.inputs.clone(),
+             without: self.without.clone(),
+             fixture: self.fixture.clone(),
++            data: Some(parts::data_id()),
+         }
+     }
+ }
+diff --git a/crates/app-headless/src/save/tests/data_id.rs b/crates/app-headless/src/save/tests/data_id.rs
+new file mode 100644
+index 0000000..a90fc91
+--- /dev/null
++++ b/crates/app-headless/src/save/tests/data_id.rs
+@@ -0,0 +1,77 @@
++//! The data id of the world tables in a save: written, checked on resume, and optional in older saves.
++
++use super::*;
++use crate::save::codec::Save;
++use crate::save::replay::resume;
++use crate::save::Session;
++
++fn sample() -> Save {
++    let o = opts("rules", "off", false, true);
++    let mut s = Session::new(&params(1, Scenario::Town), &o, false).unwrap();
++    s.input(say(at(0, 7, 30, 0), None, "Good day."));
++    s.advance_to(at(0, 8, 0, 0));
++    s.save()
++}
++
++/// Rewrites the file's text as a save with its checksum made again.
++fn reseal(lines: Vec<String>) -> String {
++    let mut body = lines.join("\n");
++    body.push('\n');
++    let sum = crate::save::codec::checksum(&body);
++    format!("{body}end {sum:016x}\n")
++}
++
++#[test]
++fn a_new_save_records_the_data_id_once_and_round_trips() {
++    let save = sample();
++    let id = save.data.expect("a new save carries the data id");
++    let text = save.encode();
++    let key = format!("data={id:016x}");
++    assert_eq!(text.lines().filter(|l| l.starts_with("data=")).count(), 1);
++    assert!(text.lines().any(|l| l == key));
++    assert_eq!(Save::decode(&text).unwrap(), save);
++    assert!(resume(&save, false).is_ok());
++}
++
++#[test]
++fn a_save_of_other_data_is_refused_naming_both_ids() {
++    let mut save = sample();
++    let ours = save.data.unwrap();
++    let other = ours ^ 0x10;
++    save.data = Some(other);
++    let err = match resume(&save, false) {
++        Err(e) => e,
++        Ok(_) => panic!("a save of other data was accepted"),
++    };
++    assert!(err.contains(&format!("{other:016x}")) && err.contains(&format!("{ours:016x}")), "{err}");
++    assert!(err.contains("world data"), "{err}");
++    // The same through the text of the file.
++    let text = save.encode();
++    let decoded = Save::decode(&text).unwrap();
++    assert_eq!(decoded.data, Some(other));
++    assert!(resume(&decoded, false).is_err());
++}
++
++#[test]
++fn a_save_without_the_key_is_still_read_and_resumes() {
++    let save = sample();
++    let lines: Vec<String> = save.encode().lines().filter(|l| !l.starts_with("data=") && !l.starts_with("end ")).map(str::to_string).collect();
++    let old = Save::decode(&reseal(lines)).unwrap();
++    assert_eq!(old.data, None);
++    assert!(!old.encode().contains("data="), "an old save keeps its bytes when written again");
++    let resumed = resume(&old, false).unwrap();
++    assert_eq!(resumed.save().state, save.state);
++}
++
++#[test]
++fn a_repeated_or_bad_data_key_is_rejected() {
++    let save = sample();
++    let lines: Vec<String> = save.encode().lines().filter(|l| !l.starts_with("end ")).map(str::to_string).collect();
++    let at_world = lines.iter().position(|l| l.starts_with("data=")).unwrap();
++    let mut twice = lines.clone();
++    twice.insert(at_world, "data=0000000000000001".to_string());
++    assert!(Save::decode(&reseal(twice)).unwrap_err().contains("duplicate key"));
++    let mut bad = lines;
++    bad[at_world] = "data=xyz".to_string();
++    assert_eq!(Save::decode(&reseal(bad)).unwrap_err(), "bad data");
++}
+diff --git a/crates/app-headless/src/save/tests/mod.rs b/crates/app-headless/src/save/tests/mod.rs
+index 10ebc68..4d30f2d 100644
+--- a/crates/app-headless/src/save/tests/mod.rs
++++ b/crates/app-headless/src/save/tests/mod.rs
+@@ -9,6 +9,7 @@ use crate::chat_script::Cmd;
+ use crate::save::Options;
+ 
+ mod compat;
++mod data_id;
+ mod guards;
+ mod organic;
+ mod resume_equals;

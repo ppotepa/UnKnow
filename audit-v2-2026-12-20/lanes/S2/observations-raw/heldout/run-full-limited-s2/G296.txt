@@ -1,0 +1,57 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse No, I meant you owe Mara ten coins.
+  (info) No: DET YES NAME
+  (info) I: PRON
+  (info) meant: V V
+  (info) you: PRON
+  (info) owe: V
+  (info) Mara: NAME
+  (info) ten: NUM
+  (info) coins: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> No, I meant you owe Mara ten coins.
+Cara: What?
+> /why
+  read: Refuse, confidence 74
+  heard_text: No, I meant you owe Mara ten coins.
+  reader: legacy
+  chosen: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 24, gap None, prior question None, base mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:debt
+  families: not-asked
+  earlier: none
+  unknown: owe
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What?
+  input_fingerprint: e2888ce93d71bad0
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 24
+  focus: Do
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What?

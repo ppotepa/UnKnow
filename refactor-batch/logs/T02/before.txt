@@ -1,0 +1,52 @@
+E:\Git\uknown-lingua\scripts\check-talk.py:73: DeprecationWarning: 'maxsplit' is passed as positional argument
+  return (re.split(r"\s+", value.strip(), 2) + ["", ""])[:3]
+............FFFFF.............................
+======================================================================
+FAIL: test_opposite_signs_of_one_flag_on_one_node_are_refused (__main__.ExchangeSuite.test_opposite_signs_of_one_flag_on_one_node_are_refused) (bad='Sell+neg-neg')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 332, in test_opposite_signs_of_one_flag_on_one_node_are_refused
+    with self.assertRaises(ValueError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_opposite_signs_of_one_flag_on_one_node_are_refused (__main__.ExchangeSuite.test_opposite_signs_of_one_flag_on_one_node_are_refused) (bad='Sell-neg+neg')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 332, in test_opposite_signs_of_one_flag_on_one_node_are_refused
+    with self.assertRaises(ValueError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_opposite_signs_of_one_flag_on_one_node_are_refused (__main__.ExchangeSuite.test_opposite_signs_of_one_flag_on_one_node_are_refused) (bad='Sell+neg-x+neg-neg')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 332, in test_opposite_signs_of_one_flag_on_one_node_are_refused
+    with self.assertRaises(ValueError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_opposite_signs_of_one_flag_on_one_node_are_refused (__main__.ExchangeSuite.test_opposite_signs_of_one_flag_on_one_node_are_refused) (bad='$v+neg-neg')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 332, in test_opposite_signs_of_one_flag_on_one_node_are_refused
+    with self.assertRaises(ValueError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_opposite_signs_of_one_flag_on_one_node_are_refused (__main__.ExchangeSuite.test_opposite_signs_of_one_flag_on_one_node_are_refused) (bad='Say(agent=speaker, topic=Steal+neg-neg)')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "E:\Git\uknown-lingua\scripts\test_check_talk.py", line 332, in test_opposite_signs_of_one_flag_on_one_node_are_refused
+    with self.assertRaises(ValueError) as caught:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 42 tests in 0.385s
+
+FAILED (failures=5)

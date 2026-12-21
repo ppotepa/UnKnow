@@ -1,0 +1,247 @@
+sugar	the white sweet grains you put in your tea or on cakes
+water	the clear thing that falls as rain and fills the well, you drink it
+beer	the pale yellow drink with foam on top, made from grain and hops
+ale	the dark strong drink made from barley that you have at the inn
+mead	the sweet golden drink made from honey, old and strong
+cider	the sour sweet drink pressed out of apples in autumn
+wine	the red or white drink made from grapes, kept in barrels
+spice.salt	the white grains you sprinkle on food to make it taste stronger
+pepper	the hot black dust that makes you sneeze, put on meat
+herbs	the green leaves you put in the pot to give the food flavour
+tree.oak	the big strong tree with acorns and hard wood that lasts for ages
+tree.pine	the tall straight tree with needles that stay green all winter
+tree.birch	the tree with white peeling bark and small leaves
+tree.ash	the tall tree with grey bark and wood for spear handles
+tree.willow	the tree by the river with long drooping branches that bend
+tree.yew	the dark old tree with red berries, wood used for the long bow
+elm	the tall tree with rough leaves that often grows in hedges
+apple_tree	the tree in the orchard with white blossom that gives red fruit
+pear_tree	the tree in the orchard whose fruit is sweet, with a wide bottom
+crop.wheat	the grain in the field that you grind for white bread
+crop.rye	the dark hardy grain in the field for heavy dark bread
+crop.barley	the grain in the field with long whiskers, used for ale
+crop.oats	the small grain in the field that you cook for porridge
+crop.flax	the plant with small blue flowers that makes the fibres for cloth
+hops	the climbing plant with cones that makes ale taste bitter
+crop.cabbage	the big round plant in the garden with many tight green leaves
+crop.turnip	the plant in the garden with a round pale root you boil
+mint	the plant with fresh green leaves that smells sharp and cool
+sage	the grey green plant with soft leaves, used in stuffing and for sore throats
+thyme	the small plant with tiny leaves that smells sweet and goes in stews
+yarrow	the plant with feathery leaves and flat white flowers that stops bleeding
+nettle	the plant that stings your hand when you touch it
+chamomile	the small plant with little white flowers that makes a calming tea
+wild_garlic	the woodland plant with white flowers that smells of the kitchen
+nightshade	the dark plant with shiny black berries that kill you
+hemlock	the tall plant with spotted stem and white flowers that is deadly poison
+foxglove	the tall plant with purple bells along the stalk that harms the heart
+death_cap	the pale mushroom that looks harmless but kills whoever eats it
+wild_plant.berries	the small red or black fruit that you pick from bushes in summer
+bramble	the thorny bush with prickly stems that gives black fruit and scratches you
+fern	the green plant with feathery curled leaves that grows in the shade
+moss	the soft green stuff that grows on stones and trees in damp places
+wild_plant.reed	the tall plant at the water's edge with hollow stems, used for roofing
+grass	the green stuff that covers the meadow and the cows eat
+heather	the low plant with small purple flowers that covers the hills
+ivy	the green plant with many leaves that climbs up walls and trees
+bush	the thick low plant with many branches, smaller than a tree
+flower	the coloured pretty part of a plant, with petals, that bees visit
+mandrake	the magic root shaped like a little man that screams when you pull it
+silverleaf	the magic plant with pale shining leaves that glow in the moon
+town	the place where many people live, bigger than a village, with streets and walls
+square	the open place in the middle of the village where people meet
+well	the deep hole in the ground where you pull water up in a bucket
+market	the place where people come to buy and sell on certain days
+notice_board	the wooden board where papers are put up for everyone to read
+inn	the house where travellers sleep and eat for a night
+tavern	the place where people sit to drink ale and talk and sing
+smithy	the place where the iron worker hammers hot metal
+bakery	the place where loaves come out of the oven every morning
+mill	the building with the big wheel by the stream where grain is ground
+chapel	the small church, with just a little altar and a bell
+graveyard	the place where the dead are buried, with stones and crosses
+town_hall	the big house where the elders meet and decide for everybody
+jail	the place where bad people are locked in behind bars
+stable	the building where horses sleep, with straw and hay
+barn	the big building where hay and grain are put away for the winter
+granary	the building where grain is kept dry for the winter
+workshop	the room where a craftsman works, with his tools on the wall
+tannery	the stinking place where animal skins are soaked to make leather
+brewery	the place where ale is made in big vats
+pottery	the place where pots are made and baked hard in the kiln
+houses	the buildings where families sleep, in rows along the street
+garden	the small piece of land by the house where you grow food and flowers
+orchard	the place with many fruit trees in rows, where you gather apples
+fields	the wide open lands outside the village where the crops grow
+pasture	the open land of grass where the cows and sheep eat all day
+pen	the small fenced place where animals are kept together
+riverbank	the side of the water, where the grass and mud meet the stream
+dock	the place by the water where boats come in and goods are unloaded
+gate	the big wooden door in the wall of the town where guards stand
+wall	the high thick stone line round the village that keeps out enemies
+shop	the place where you buy things from a person at the counter
+shrine	the small holy place with a statue or a candle where people leave gifts
+room	the part of a house with walls and a door, where you sleep
+forest	the big wide land full of tall trees, where the wild animals live
+deep_forest	the dark place far in the trees where the sun does not reach
+clearing	the open space in the woods with no trees where the sun shines in
+hills	the high round lands, higher than fields but lower than the peaks
+mountains	the very high lands with snow at the top, where eagles nest
+pass	the narrow way between two peaks that lets you cross to the other side
+cave	the hole in the side of the hill, dark inside, where bears sleep
+river	the long moving water that goes down to the sea, wide enough for boats
+stream	the small narrow water that runs over stones, you can jump across it
+lake	the large still water in the land, where you can row a boat
+pond	the small still water in the farm, where ducks swim and frogs croak
+marsh	the wet soft ground where you sink in the mud and reeds grow
+meadow	the green open land of grass and flowers where you cut hay
+heath	the wild open land with purple flowers and no trees, wind blowing
+road	the long way of packed earth that you walk or ride along
+crossroads	the place where two paths meet and cross, and you have to choose
+bridge	the thing built over a river so you can walk across without getting wet
+ford	the shallow place in a river where you can walk across
+quarry	the place in the hill where they cut big blocks of stone
+mine	the deep tunnel in the hill where men dig for metal
+ruins	the old broken walls of a building that fell down long ago
+old_tower	the tall old stone building, alone on a hill, with nobody in it
+neighbour_village	the next village over the hill, where people speak the same way
+farmstead	the lonely house and barns far from others, where one family farms
+wayside_shrine	the little holy place by the road where travellers stop and pray
+hunting_lodge	the small house in the woods where the lord stays to go after deer
+kingdom	the whole land ruled by one king, with all its towns and villages
+capital	the biggest city in the land, where the king lives
+castle	the big stone building with high walls and towers where the lord lives
+palace	the great grand house of the king, with gold and many rooms
+fortress	the strong stone building made for war, with thick walls and a garrison
+port	the town on the coast where ships come and go and goods come in
+sea	the huge salt water, wide and blue, going out as far as you see
+coast	the land next to the big salt water, with cliffs and beach
+island	the piece of land with water all round it, reached only by boat
+border	the line where one land ends and another begins, with guards
+foreign_land	the far land where people speak differently and wear strange clothes
+monastery	the house where monks live and pray and work together
+cathedral	the biggest church in a big town, with high towers and coloured windows
+university	the place where young men go to learn many books and sciences
+old_battlefield	the old field where a great fight took place long ago, with rusty arms
+great_road	the long wide old road across the whole land for armies and carts
+great_forest	the huge dark wood that goes on for days and nobody knows its end
+desert	the huge dry land of sand with no water, hot in the day
+dragon_lair	the dark cave where the huge fire beast sleeps on its pile of gold
+fairy_ring	the circle of small mushrooms in the grass where little winged folk dance
+haunted_ruins	the old ruined place where ghosts walk at night and people are afraid
+sacred_grove	the group of old trees, kept holy, where people give offerings
+barrow	the big mound of earth where an old dead king is buried
+sunken_city	the town under the water, drowned long ago, that you can see below
+otherworld	the other world where the spirits and the dead live, next to ours
+forge	to hit hot iron with a hammer to make it into a tool
+smelt	to heat rock until the metal runs out of it
+carve	to cut a shape in wood or stone with a small knife
+build	to put walls and a floor together to make a house
+repair	to make a broken thing work again
+weave	to cross threads on a frame to make cloth
+spin	to twist wool into long thread with a stick
+sew	to join cloth with a needle and thread
+tan	to soak animal skins in a pit until they become leather
+brew	to make ale from barley, water and hops
+bake	to cook dough in the oven until it is brown
+mill_grain	to grind grain between two big stones, turning the wheel
+craft_act.cook	to prepare food over the fire in a pot
+craft_act.dye	to colour cloth by soaking it in a strong bright liquid
+make_pots	to shape wet clay with your hands and harden it in a hot kiln
+make_shoes	to cut leather and sew it into things for your feet
+make_barrels	to bend wooden strips and tie them with hoops to hold ale
+make_wheels	to shape round things that turn, for a cart
+make_candles	to dip a string in hot wax again and again
+weave_baskets	to bend thin willow sticks over each other into a thing for carrying
+burn_charcoal	to heap up logs, cover them with earth and let them smoulder for days
+thatch	to cover the top of a house with bundles of straw
+plough_field	to turn up the earth in lines, with an ox pulling a heavy blade
+sow	to throw grain on the earth by hand so that it grows
+plant_seed	to push a little hard thing into the ground so a plant comes up
+water_plants	to pour water on the green things so they do not dry up
+weed	to pull out the bad plants that grow between the good ones
+harvest	to bring in the grain at the end of summer, when it is ripe
+reap	to cut the grain with a curved blade, stalk by stalk
+thresh	to beat the grain so the seeds come out of the ears
+herd	to drive a group of animals from place to place and keep them together
+milk_cow	to pull the big animal's teats in the barn until the pail fills
+shear	to cut the wool off the animal with big scissors
+feed_animals	to give hay and grain to the animals in the barn every morning
+slaughter	to kill an animal for its meat with a knife
+keep_bees	to look after the hives and take the sweet stuff from them
+hunt	to go in the woods with a bow and chase animals to kill them
+track	to follow the marks of an animal on the ground to find it
+set_trap	to put a hidden snare in the woods so an animal will be caught
+go_fishing	to sit by the river with a rod, waiting for a bite
+forage	to wander the woods looking for berries and roots to eat
+chop_wood	to swing an axe and cut down a tree for the fire
+gather_herbs	to walk in the meadow picking the plants for tea and medicine
+dig_ore	to go down in the mountain and take out the shiny stuff
+cut_stone	to take big blocks out of the hill with a hammer and wedge
+dig	to push a spade into the earth and throw it aside
+buy	to give coins and take a thing in return
+sell	to give a thing to someone who gives you coins
+barter	to swap one thing for another thing with no coins
+haggle	to argue about the price, going down and up, until you agree
+pay	to hand over coins for what you took
+lend	to give someone coins or things that they will have to give back
+borrow	to take someone's coins or thing and promise to give it back later
+owe	to have to give back what you took from someone
+hire	to give a person coins to do work for you
+work_for	to do labour every day for a master who pays you
+deliver	to bring the goods to the person's door as promised
+carry	to hold something in your arms or on your back and bring it along
+fetch	to go and come back with something somebody asked for
+run_inn	to look after the house where travellers sleep, with beds and meals
+serve_drinks	to bring ale and wine to people sitting at the tables
+smuggle	to take forbidden goods across the border in the night
+heal	to make a sick person well again with herbs and cloth
+tend	to look after someone or something, give it care and watch over it
+give_birth	when a mother brings a baby into the world
+bury	to put a dead person in the ground and cover them with earth
+mourn	to feel sad and cry for someone who has died
+keep_guard	to stay awake at the gate at night and watch for danger
+patrol	to walk round the streets again and again, looking for trouble
+arrest	to take a person by the arm and lead them to the jail
+judge_case	to listen to both sides and decide who did wrong
+punish	to make someone suffer for the bad thing they did
+levy_tax	to make people hand over part of their grain or coins to the lord
+pray	to talk to God quietly with your hands together
+bless	to say good words over a person so they will have luck
+lay_curse	to say bad words over someone so evil comes to them
+confess	to tell your wrongdoings to the priest so you are forgiven
+wed	to join two people in the church so they are husband and wife
+greet	to say hello to someone when you meet them
+talk	to say words to another person and listen to the answer
+ask	to put a question to someone and wait for the answer
+tell	to say a thing to somebody so they know it
+gossip	to speak of other people's secrets and doings behind their backs
+joke	to say something funny so that everybody laughs
+argue	to say angry words back and forth because you do not agree
+apologise	to say you are sorry for what you did
+promise	to say you will do a thing and swear you will keep your word
+thank	to say that you are glad for what someone gave you
+invite	to ask someone to come to your house to eat
+visit	to go to the house of someone you know and stay for a while
+drink_ale	to sit at the inn with mug after mug until your head is light
+dine	to sit at the table and eat the big meal of the evening
+dance	to move your feet and body to the music with other people
+sing	to make music with your voice, with words and a tune
+play	to do games for fun, like children, with a ball or cards
+tell_story	to tell the old tale of the hero and the monster to a crowd
+court	to try to make a woman love you with gifts and kind words
+marry	to join a man and a woman for life, with a feast after
+betray	to turn against your friend after promising to be true
+lie	to say what is not true so that someone believes it
+help	to give a hand to a person who has a problem
+advise	to tell someone what you think is the best thing to do
+beg	to ask for coins or bread on the road, with your hand out
+fight	to hit and wrestle each other with fists or swords
+attack	to go at someone with a weapon to hurt them first
+defend	to stand and hold off those who attack you
+threaten	to say to someone that you will hurt them if they do not obey
+steal	to take a thing that is not yours, quietly, when nobody sees
+rob	to take things from people by force on the road
+flee	to run away fast because you are afraid
+conflict_act.hide	to go where nobody can find you or see you
+kill	to take the life of someone

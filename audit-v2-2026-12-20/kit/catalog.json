@@ -1,0 +1,5863 @@
+{
+  "schema": 1,
+  "scope": "core + demo, explicit frames, direct legend event mappings, selected enums",
+  "activities": {
+    "forge": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 60,
+      "defaults": {
+        "agent": "blacksmith",
+        "material": "iron",
+        "instrument": "anvil",
+        "place": "smithy",
+        "result": "sword"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "forge"
+      ],
+      "views": []
+    },
+    "smelt": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 69,
+      "defaults": {
+        "agent": "blacksmith",
+        "material": "iron",
+        "instrument": "bellows",
+        "place": "smithy",
+        "result": "steel"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "smelt"
+      ],
+      "views": []
+    },
+    "carve": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 78,
+      "defaults": {
+        "agent": "carpenter",
+        "material": "wood",
+        "instrument": "chisel",
+        "result": "bowl"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "carve"
+      ],
+      "views": []
+    },
+    "build": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 86,
+      "defaults": {
+        "agent": "carpenter",
+        "material": "timber",
+        "instrument": "hammer",
+        "result": "houses"
+      },
+      "legend": [
+        "Build"
+      ],
+      "events": [
+        "Build"
+      ],
+      "parent": "craft_act",
+      "frame": "build",
+      "verbs": [
+        "build (built)"
+      ],
+      "views": [
+        "Build"
+      ]
+    },
+    "repair": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 94,
+      "defaults": {
+        "agent": "carpenter",
+        "instrument": "hammer"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "repair",
+      "verbs": [
+        "repair"
+      ],
+      "views": []
+    },
+    "weave": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 100,
+      "defaults": {
+        "agent": "weaver",
+        "material": "wool",
+        "instrument": "loom",
+        "result": "cloth"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "weave (wove, woven)"
+      ],
+      "views": []
+    },
+    "spin": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 108,
+      "defaults": {
+        "agent": "weaver",
+        "material": "wool",
+        "instrument": "spindle",
+        "result": "thread"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "spin (spun) [double]"
+      ],
+      "views": []
+    },
+    "sew": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 116,
+      "defaults": {
+        "agent": "tailor",
+        "material": "cloth",
+        "instrument": "needle",
+        "result": "cloak"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "sew (sewed, sewn)"
+      ],
+      "views": []
+    },
+    "tan": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 124,
+      "defaults": {
+        "agent": "tanner",
+        "material": "hide",
+        "place": "tannery",
+        "result": "leather"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "tan [double]"
+      ],
+      "views": []
+    },
+    "brew": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 132,
+      "defaults": {
+        "agent": "brewer",
+        "material": "barley",
+        "place": "brewery",
+        "result": "beer"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "brew"
+      ],
+      "views": []
+    },
+    "bake": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 140,
+      "defaults": {
+        "agent": "baker",
+        "material": "flour",
+        "place": "bakery",
+        "result": "bread"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "bake"
+      ],
+      "views": []
+    },
+    "mill_grain": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 148,
+      "defaults": {
+        "agent": "miller",
+        "material": "wheat",
+        "instrument": "millstone",
+        "place": "mill",
+        "result": "flour"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "mill grain"
+      ],
+      "views": []
+    },
+    "craft_act.cook": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 157,
+      "defaults": {
+        "agent": "cook",
+        "instrument": "pot",
+        "result": "stew"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "cook"
+      ],
+      "views": []
+    },
+    "craft_act.dye": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 164,
+      "defaults": {
+        "agent": "weaver",
+        "material": "dye",
+        "result": "cloth"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "dye"
+      ],
+      "views": []
+    },
+    "make_pots": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 171,
+      "defaults": {
+        "agent": "potter",
+        "material": "clay",
+        "place": "pottery",
+        "result": "pot"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "make pots (made)"
+      ],
+      "views": []
+    },
+    "make_shoes": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 179,
+      "defaults": {
+        "agent": "cobbler",
+        "material": "leather",
+        "instrument": "awl",
+        "result": "shoes"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "make shoes (made)"
+      ],
+      "views": []
+    },
+    "make_barrels": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 187,
+      "defaults": {
+        "agent": "cooper",
+        "material": "timber",
+        "instrument": "saw",
+        "result": "barrel"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "make barrels (made)"
+      ],
+      "views": []
+    },
+    "make_wheels": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 195,
+      "defaults": {
+        "agent": "wheelwright",
+        "material": "timber",
+        "instrument": "hammer",
+        "result": "wheel"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "make wheels (made)"
+      ],
+      "views": []
+    },
+    "make_candles": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 203,
+      "defaults": {
+        "agent": "chandler",
+        "material": "wax",
+        "result": "candle"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "make candles (made)"
+      ],
+      "views": []
+    },
+    "weave_baskets": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 210,
+      "defaults": {
+        "agent": "basketmaker",
+        "material": "reed",
+        "result": "basket"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "weave baskets (wove, woven)"
+      ],
+      "views": []
+    },
+    "burn_charcoal": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 217,
+      "defaults": {
+        "agent": "charcoal_burner",
+        "material": "firewood",
+        "result": "charcoal"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "burn charcoal (burnt)"
+      ],
+      "views": []
+    },
+    "thatch": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 224,
+      "defaults": {
+        "agent": "thatcher",
+        "material": "straw",
+        "instrument": "ladder"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "build",
+      "verbs": [
+        "thatch roofs"
+      ],
+      "views": []
+    },
+    "plough_field": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 233,
+      "defaults": {
+        "agent": "farmer",
+        "instrument": "plough",
+        "place": "fields"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "plough fields"
+      ],
+      "views": []
+    },
+    "sow": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 240,
+      "defaults": {
+        "instrument": "rake",
+        "agent": "farmer",
+        "material": "crop.wheat",
+        "place": "fields"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "sow (sowed, sown)"
+      ],
+      "views": []
+    },
+    "plant_seed": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 248,
+      "defaults": {
+        "instrument": "spade",
+        "agent": "gardener",
+        "place": "garden"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "plant seeds"
+      ],
+      "views": []
+    },
+    "water_plants": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 255,
+      "defaults": {
+        "agent": "gardener",
+        "instrument": "bucket",
+        "place": "garden"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "water plants"
+      ],
+      "views": []
+    },
+    "weed": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 262,
+      "defaults": {
+        "agent": "gardener",
+        "instrument": "hoe",
+        "place": "garden"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "weed"
+      ],
+      "views": []
+    },
+    "harvest": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 269,
+      "defaults": {
+        "agent": "farmer",
+        "instrument": "sickle",
+        "place": "fields",
+        "result": "wheat"
+      },
+      "legend": [
+        "Harvest"
+      ],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "harvest"
+      ],
+      "views": []
+    },
+    "reap": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 278,
+      "defaults": {
+        "agent": "farmer",
+        "instrument": "scythe",
+        "place": "fields",
+        "result": "wheat"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "reap"
+      ],
+      "views": []
+    },
+    "thresh": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 286,
+      "defaults": {
+        "agent": "farmer",
+        "instrument": "flail",
+        "place": "barn",
+        "result": "wheat"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "farm",
+      "verbs": [
+        "thresh"
+      ],
+      "views": []
+    },
+    "herd": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 294,
+      "defaults": {
+        "agent": "shepherd",
+        "target": "sheep",
+        "place": "pasture",
+        "result": "wool"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "herd",
+      "verbs": [
+        "herd"
+      ],
+      "views": []
+    },
+    "milk_cow": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 302,
+      "defaults": {
+        "agent": "farmer",
+        "place": "barn",
+        "target": "cow",
+        "instrument": "bucket",
+        "result": "milk"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "gather",
+      "verbs": [
+        "milk cows"
+      ],
+      "views": []
+    },
+    "shear": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 311,
+      "defaults": {
+        "place": "pasture",
+        "agent": "shepherd",
+        "target": "sheep",
+        "instrument": "shears",
+        "result": "wool"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "gather",
+      "verbs": [
+        "shear (sheared, shorn)"
+      ],
+      "views": []
+    },
+    "feed_animals": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 320,
+      "defaults": {
+        "giver": "farmer",
+        "receiver": "pig",
+        "theme": "grain"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "give",
+      "verbs": [
+        "feed animals (fed)"
+      ],
+      "views": []
+    },
+    "slaughter": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 327,
+      "defaults": {
+        "agent": "butcher",
+        "instrument": "knife",
+        "result": "meat"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "make",
+      "verbs": [
+        "slaughter"
+      ],
+      "views": []
+    },
+    "keep_bees": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 334,
+      "defaults": {
+        "agent": "beekeeper",
+        "target": "bee",
+        "result": "honey"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "land_act",
+      "frame": "herd",
+      "verbs": [
+        "keep bees (kept)"
+      ],
+      "views": []
+    },
+    "hunt": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 343,
+      "defaults": {
+        "place": "forest",
+        "agent": "hunter"
+      },
+      "legend": [
+        "Hunt"
+      ],
+      "events": [
+        "Hunt"
+      ],
+      "parent": "wild_act",
+      "frame": "hunt",
+      "verbs": [
+        "hunt"
+      ],
+      "views": []
+    },
+    "track": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 349,
+      "defaults": {
+        "agent": "hunter",
+        "instrument": "hound"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "wild_act",
+      "frame": "hunt",
+      "verbs": [
+        "track"
+      ],
+      "views": []
+    },
+    "set_trap": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 355,
+      "defaults": {
+        "agent": "trapper",
+        "instrument": "trap",
+        "target": "rabbit",
+        "result": "pelt"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "wild_act",
+      "frame": "hunt",
+      "verbs": [
+        "set traps (set) [double]"
+      ],
+      "views": []
+    },
+    "go_fishing": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 363,
+      "defaults": {
+        "agent": "fisher",
+        "instrument": "fishing_rod",
+        "place": "river"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "wild_act",
+      "frame": "fish",
+      "verbs": [
+        "go fishing (went, gone)"
+      ],
+      "views": []
+    },
+    "forage": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 370,
+      "defaults": {
+        "instrument": "knife",
+        "agent": "forager",
+        "place": "forest",
+        "result": "mushroom"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "wild_act",
+      "frame": "gather",
+      "verbs": [
+        "forage"
+      ],
+      "views": []
+    },
+    "chop_wood": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 378,
+      "defaults": {
+        "agent": "woodcutter",
+        "instrument": "axe",
+        "place": "forest",
+        "result": "firewood"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "wild_act",
+      "frame": "cut",
+      "verbs": [
+        "chop wood [double]"
+      ],
+      "views": []
+    },
+    "gather_herbs": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 386,
+      "defaults": {
+        "instrument": "sickle",
+        "agent": "herbalist",
+        "place": "meadow",
+        "result": "yarrow"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "wild_act",
+      "frame": "gather",
+      "verbs": [
+        "gather herbs"
+      ],
+      "views": []
+    },
+    "dig_ore": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 396,
+      "defaults": {
+        "agent": "miner",
+        "instrument": "pick",
+        "place": "mine",
+        "result": "iron"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "ground_act",
+      "frame": "mine",
+      "verbs": [
+        "dig ore (dug) [double]"
+      ],
+      "views": []
+    },
+    "cut_stone": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 404,
+      "defaults": {
+        "agent": "quarryman",
+        "instrument": "chisel",
+        "place": "quarry",
+        "result": "stone"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "ground_act",
+      "frame": "mine",
+      "verbs": [
+        "cut stone (cut) [double]"
+      ],
+      "views": []
+    },
+    "dig": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 412,
+      "defaults": {
+        "agent": "labourer",
+        "instrument": "shovel"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "ground_act",
+      "frame": "mine",
+      "verbs": [
+        "dig (dug) [double]"
+      ],
+      "views": []
+    },
+    "buy": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 420,
+      "defaults": {
+        "buyer": "customer",
+        "place": "market"
+      },
+      "legend": [
+        "Buy"
+      ],
+      "events": [
+        "Buy"
+      ],
+      "parent": "trade_act",
+      "frame": "trade",
+      "verbs": [
+        "buy (bought)"
+      ],
+      "views": [
+        "Buy"
+      ]
+    },
+    "sell": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 427,
+      "defaults": {
+        "seller": "shopkeeper",
+        "place": "shop"
+      },
+      "legend": [
+        "Sell"
+      ],
+      "events": [
+        "Sell"
+      ],
+      "parent": "trade_act",
+      "frame": "trade",
+      "verbs": [
+        "sell (sold)"
+      ],
+      "views": [
+        "Sell"
+      ]
+    },
+    "barter": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 433,
+      "defaults": {
+        "seller": "peddler",
+        "place": "market"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "barter",
+      "verbs": [
+        "barter"
+      ],
+      "views": []
+    },
+    "haggle": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 439,
+      "defaults": {
+        "place": "market"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "negotiation",
+      "verbs": [
+        "haggle"
+      ],
+      "views": []
+    },
+    "pay": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 444,
+      "defaults": {
+        "theme": "coin"
+      },
+      "legend": [
+        "Pay"
+      ],
+      "events": [
+        "Pay"
+      ],
+      "parent": "trade_act",
+      "frame": "give",
+      "verbs": [
+        "pay (paid)"
+      ],
+      "views": []
+    },
+    "lend": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 449,
+      "defaults": {
+        "giver": "moneylender",
+        "theme": "coin"
+      },
+      "legend": [
+        "Lend"
+      ],
+      "events": [
+        "Lend"
+      ],
+      "parent": "trade_act",
+      "frame": "give",
+      "verbs": [
+        "lend (lent)"
+      ],
+      "views": [
+        "Lend"
+      ]
+    },
+    "borrow": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 456,
+      "defaults": {
+        "receiver": "debtor",
+        "theme": "coin"
+      },
+      "legend": [
+        "Borrow"
+      ],
+      "events": [
+        "Borrow"
+      ],
+      "parent": "trade_act",
+      "frame": "give",
+      "verbs": [
+        "borrow"
+      ],
+      "views": [
+        "Borrow"
+      ]
+    },
+    "owe": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 462,
+      "defaults": {
+        "theme": "coin"
+      },
+      "legend": [
+        "Owe"
+      ],
+      "events": [
+        "Owe"
+      ],
+      "parent": "trade_act",
+      "frame": "give",
+      "verbs": [
+        "owe"
+      ],
+      "views": []
+    },
+    "hire": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 467,
+      "defaults": {
+        "employer": "merchant",
+        "wage": "coin"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "hire",
+      "verbs": [
+        "hire"
+      ],
+      "views": []
+    },
+    "work_for": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 473,
+      "defaults": {
+        "worker": "servant",
+        "wage": "coin"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "hire",
+      "verbs": [
+        "work for"
+      ],
+      "views": []
+    },
+    "deliver": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 479,
+      "defaults": {
+        "carrier": "messenger",
+        "theme": "letter"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "deliver",
+      "verbs": [
+        "deliver"
+      ],
+      "views": []
+    },
+    "carry": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 485,
+      "defaults": {
+        "carrier": "labourer"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "deliver",
+      "verbs": [
+        "carry"
+      ],
+      "views": []
+    },
+    "fetch": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 490,
+      "defaults": {
+        "carrier": "servant",
+        "theme": "water"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "deliver",
+      "verbs": [
+        "fetch"
+      ],
+      "views": []
+    },
+    "run_inn": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 496,
+      "defaults": {
+        "agent": "innkeeper",
+        "place": "inn"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "run",
+      "verbs": [
+        "run an inn (ran, run) [double]"
+      ],
+      "views": []
+    },
+    "serve_drinks": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 502,
+      "defaults": {
+        "giver": "barmaid",
+        "receiver": "guest",
+        "theme": "beer"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "give",
+      "verbs": [
+        "serve drinks"
+      ],
+      "views": []
+    },
+    "smuggle": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 509,
+      "defaults": {
+        "carrier": "smuggler",
+        "theme": "wine",
+        "place": "border"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "trade_act",
+      "frame": "deliver",
+      "verbs": [
+        "smuggle"
+      ],
+      "views": []
+    },
+    "heal": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 518,
+      "defaults": {
+        "healer": "healer",
+        "instrument": "salve"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "care_act",
+      "frame": "heal",
+      "verbs": [
+        "heal"
+      ],
+      "views": []
+    },
+    "tend": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 524,
+      "defaults": {
+        "healer": "healer",
+        "instrument": "bandage"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "care_act",
+      "frame": "heal",
+      "verbs": [
+        "tend"
+      ],
+      "views": []
+    },
+    "give_birth": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 530,
+      "defaults": {
+        "healer": "midwife",
+        "patient": "mother"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "care_act",
+      "frame": "heal",
+      "verbs": [
+        "give birth (gave, given)"
+      ],
+      "views": []
+    },
+    "bury": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 536,
+      "defaults": {
+        "agent": "gravedigger",
+        "place": "graveyard",
+        "instrument": "spade"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "care_act",
+      "frame": "bury",
+      "verbs": [
+        "bury"
+      ],
+      "views": []
+    },
+    "mourn": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 543,
+      "defaults": {
+        "place": "graveyard"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "care_act",
+      "frame": "celebrate",
+      "verbs": [
+        "mourn"
+      ],
+      "views": []
+    },
+    "keep_guard": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 550,
+      "defaults": {
+        "agent": "guard",
+        "instrument": "spear",
+        "theme": "gate"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "order_act",
+      "frame": "guard",
+      "verbs": [
+        "keep guard (kept)"
+      ],
+      "views": []
+    },
+    "patrol": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 557,
+      "defaults": {
+        "agent": "watchman",
+        "instrument": "lantern"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "order_act",
+      "frame": "guard",
+      "verbs": [
+        "patrol [double]"
+      ],
+      "views": []
+    },
+    "arrest": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 563,
+      "defaults": {
+        "attacker": "guard",
+        "target": "bandit"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "order_act",
+      "frame": "fight",
+      "verbs": [
+        "arrest"
+      ],
+      "views": []
+    },
+    "judge_case": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 569,
+      "defaults": {
+        "agent": "judge",
+        "theme": "town_hall"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "order_act",
+      "frame": "guard",
+      "verbs": [
+        "judge cases"
+      ],
+      "views": []
+    },
+    "punish": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 575,
+      "defaults": {
+        "agent": "reeve"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "order_act",
+      "frame": "guard",
+      "verbs": [
+        "punish"
+      ],
+      "views": []
+    },
+    "levy_tax": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 580,
+      "defaults": {
+        "buyer": "tax_collector"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "order_act",
+      "frame": "trade",
+      "verbs": [
+        "levy tax"
+      ],
+      "views": []
+    },
+    "pray": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 587,
+      "defaults": {
+        "agent": "priest",
+        "place": "chapel",
+        "theme": "god"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "faith_act",
+      "frame": "pray",
+      "verbs": [
+        "pray"
+      ],
+      "views": []
+    },
+    "bless": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 594,
+      "defaults": {
+        "agent": "priest"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "faith_act",
+      "frame": "pray",
+      "verbs": [
+        "bless"
+      ],
+      "views": []
+    },
+    "lay_curse": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 599,
+      "defaults": {
+        "agent": "witch"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "faith_act",
+      "frame": "pray",
+      "verbs": [
+        "lay curses (laid)"
+      ],
+      "views": []
+    },
+    "confess": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 605,
+      "defaults": {
+        "place": "chapel"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "faith_act",
+      "frame": "pray",
+      "verbs": [
+        "confess"
+      ],
+      "views": []
+    },
+    "wed": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 610,
+      "defaults": {
+        "officiant": "priest",
+        "place": "chapel"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "faith_act",
+      "frame": "marry",
+      "verbs": [
+        "wed [double]"
+      ],
+      "views": []
+    },
+    "greet": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 618,
+      "defaults": {
+        "hearer": "neighbour",
+        "place": "square"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "greet"
+      ],
+      "views": []
+    },
+    "talk": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 624,
+      "defaults": {
+        "topic": "news",
+        "place": "tavern"
+      },
+      "legend": [
+        "Talk",
+        "SpeakSkill"
+      ],
+      "events": [
+        "Talk"
+      ],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "talk"
+      ],
+      "views": [
+        "Talk"
+      ]
+    },
+    "ask": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 631,
+      "defaults": {
+        "hearer": "elder",
+        "topic": "news"
+      },
+      "legend": [
+        "Ask"
+      ],
+      "events": [
+        "Ask"
+      ],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "ask"
+      ],
+      "views": []
+    },
+    "tell": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 637,
+      "defaults": {
+        "hearer": "friend",
+        "topic": "news"
+      },
+      "legend": [
+        "Tell"
+      ],
+      "events": [
+        "Tell"
+      ],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "tell (told)"
+      ],
+      "views": []
+    },
+    "gossip": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 643,
+      "defaults": {
+        "topic": "rumour",
+        "place": "well"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "gossip"
+      ],
+      "views": []
+    },
+    "joke": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 649,
+      "defaults": {
+        "hearer": "friend",
+        "place": "tavern"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "joke"
+      ],
+      "views": []
+    },
+    "argue": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 655,
+      "defaults": {
+        "hearer": "rival",
+        "place": "market"
+      },
+      "legend": [
+        "Quarrel"
+      ],
+      "events": [
+        "Quarrel"
+      ],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "argue"
+      ],
+      "views": [
+        "Quarrel"
+      ]
+    },
+    "apologise": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 661,
+      "defaults": {
+        "hearer": "neighbour",
+        "topic": "shame"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "apologise"
+      ],
+      "views": []
+    },
+    "promise": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 667,
+      "defaults": {
+        "topic": "promise_idea"
+      },
+      "legend": [
+        "Promise"
+      ],
+      "events": [
+        "Promise"
+      ],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "promise"
+      ],
+      "views": []
+    },
+    "thank": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 672,
+      "defaults": {
+        "hearer": "host"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "thank"
+      ],
+      "views": []
+    },
+    "invite": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 677,
+      "defaults": {
+        "hearer": "guest",
+        "topic": "feast_day"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "invite"
+      ],
+      "views": []
+    },
+    "visit": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 683,
+      "defaults": {
+        "to": "houses"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "travel",
+      "verbs": [
+        "visit"
+      ],
+      "views": []
+    },
+    "drink_ale": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 688,
+      "defaults": {
+        "eater": "drunkard",
+        "theme": "ale",
+        "place": "tavern"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "eat",
+      "verbs": [
+        "drink ale (drank, drunk)"
+      ],
+      "views": []
+    },
+    "dine": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 695,
+      "defaults": {
+        "theme": "stew",
+        "place": "inn"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "eat",
+      "verbs": [
+        "dine"
+      ],
+      "views": []
+    },
+    "dance": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 701,
+      "defaults": {
+        "place": "square"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "perform",
+      "verbs": [
+        "dance"
+      ],
+      "views": []
+    },
+    "sing": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 706,
+      "defaults": {
+        "performer": "bard",
+        "instrument": "lute"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "perform",
+      "verbs": [
+        "sing (sang, sung)"
+      ],
+      "views": []
+    },
+    "play": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 712,
+      "defaults": {
+        "instrument": "flute"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "perform",
+      "verbs": [
+        "play"
+      ],
+      "views": []
+    },
+    "tell_story": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 717,
+      "defaults": {
+        "speaker": "bard",
+        "topic": "story",
+        "place": "inn"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "tell stories (told)"
+      ],
+      "views": []
+    },
+    "court": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 724,
+      "defaults": {
+        "place": "garden"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "marry",
+      "verbs": [
+        "court"
+      ],
+      "views": []
+    },
+    "marry": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 729,
+      "defaults": {
+        "officiant": "priest",
+        "place": "chapel"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "marry",
+      "verbs": [
+        "marry"
+      ],
+      "views": []
+    },
+    "betray": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 735,
+      "defaults": {
+        "victim": "friend"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "wrong",
+      "verbs": [
+        "betray"
+      ],
+      "views": []
+    },
+    "lie": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 740,
+      "defaults": {
+        "topic": "falsehood"
+      },
+      "legend": [
+        "Lie"
+      ],
+      "events": [
+        "Lie"
+      ],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "lie"
+      ],
+      "views": []
+    },
+    "help": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 745,
+      "defaults": {
+        "agent": "helper",
+        "receiver": "neighbour"
+      },
+      "legend": [
+        "Aid",
+        "Help"
+      ],
+      "events": [
+        "Aid"
+      ],
+      "parent": "social_act",
+      "frame": "help",
+      "verbs": [
+        "help"
+      ],
+      "views": [
+        "Aid"
+      ]
+    },
+    "advise": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 752,
+      "defaults": {
+        "speaker": "elder",
+        "hearer": "neighbour"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "advise"
+      ],
+      "views": []
+    },
+    "beg": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 758,
+      "defaults": {
+        "speaker": "beggar",
+        "place": "square"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "social_act",
+      "frame": "tell",
+      "verbs": [
+        "beg [double]"
+      ],
+      "views": []
+    },
+    "fight": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 766,
+      "defaults": {
+        "attacker": "soldier",
+        "instrument": "sword"
+      },
+      "legend": [
+        "Fight"
+      ],
+      "events": [
+        "Fight"
+      ],
+      "parent": "conflict_act",
+      "frame": "fight",
+      "verbs": [
+        "fight (fought)"
+      ],
+      "views": [
+        "Fight"
+      ]
+    },
+    "attack": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 772,
+      "defaults": {
+        "attacker": "bandit"
+      },
+      "legend": [
+        "Attack"
+      ],
+      "events": [
+        "Attack"
+      ],
+      "parent": "conflict_act",
+      "frame": "fight",
+      "verbs": [
+        "attack"
+      ],
+      "views": [
+        "Attack"
+      ]
+    },
+    "defend": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 778,
+      "defaults": {
+        "instrument": "shield"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "conflict_act",
+      "frame": "fight",
+      "verbs": [
+        "defend"
+      ],
+      "views": []
+    },
+    "threaten": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 783,
+      "defaults": {
+        "victim": "enemy"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "conflict_act",
+      "frame": "wrong",
+      "verbs": [
+        "threaten"
+      ],
+      "views": []
+    },
+    "steal": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 788,
+      "defaults": {
+        "theme": "purse"
+      },
+      "legend": [
+        "Steal"
+      ],
+      "events": [
+        "Steal"
+      ],
+      "parent": "conflict_act",
+      "frame": "steal",
+      "verbs": [
+        "steal (stole, stolen)"
+      ],
+      "views": []
+    },
+    "rob": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 793,
+      "defaults": {
+        "thief": "bandit"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "conflict_act",
+      "frame": "steal",
+      "verbs": [
+        "rob [double]"
+      ],
+      "views": []
+    },
+    "flee": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 798,
+      "defaults": {
+        "to": "forest"
+      },
+      "legend": [
+        "Flee"
+      ],
+      "events": [
+        "Flee"
+      ],
+      "parent": "conflict_act",
+      "frame": "travel",
+      "verbs": [
+        "flee (fled)"
+      ],
+      "views": []
+    },
+    "conflict_act.hide": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 803,
+      "defaults": {
+        "to": "cave"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "conflict_act",
+      "frame": "travel",
+      "verbs": [
+        "hide (hid, hidden)"
+      ],
+      "views": []
+    },
+    "kill": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 808,
+      "defaults": {
+        "instrument": "spear"
+      },
+      "legend": [
+        "Kill"
+      ],
+      "events": [
+        "Kill"
+      ],
+      "parent": "conflict_act",
+      "frame": "fight",
+      "verbs": [
+        "kill"
+      ],
+      "views": []
+    },
+    "insult": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 813,
+      "defaults": {
+        "victim": "rival"
+      },
+      "legend": [
+        "Insult"
+      ],
+      "events": [
+        "Insult"
+      ],
+      "parent": "conflict_act",
+      "frame": "wrong",
+      "verbs": [
+        "insult"
+      ],
+      "views": []
+    },
+    "frighten": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 818,
+      "defaults": {
+        "victim": "child"
+      },
+      "legend": [
+        "Frighten"
+      ],
+      "events": [
+        "Frighten"
+      ],
+      "parent": "conflict_act",
+      "frame": "wrong",
+      "verbs": [
+        "frighten"
+      ],
+      "views": []
+    },
+    "trespass": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 823,
+      "defaults": {
+        "to": "fields"
+      },
+      "legend": [
+        "Trespass"
+      ],
+      "events": [
+        "Trespass"
+      ],
+      "parent": "conflict_act",
+      "frame": "travel",
+      "verbs": [
+        "trespass"
+      ],
+      "views": []
+    },
+    "walk": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 830,
+      "defaults": {
+        "to": "road"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "walk"
+      ],
+      "views": []
+    },
+    "ride": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 835,
+      "defaults": {
+        "traveller": "knight",
+        "by": "horse"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "ride (rode, ridden)"
+      ],
+      "views": []
+    },
+    "sail": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 841,
+      "defaults": {
+        "traveller": "sailor",
+        "by": "ship",
+        "to": "sea"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "sail"
+      ],
+      "views": []
+    },
+    "travel": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 848,
+      "defaults": {
+        "traveller": "traveller",
+        "to": "great_road"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "travel [double]"
+      ],
+      "views": []
+    },
+    "cross": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 854,
+      "defaults": {
+        "to": "bridge"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "cross"
+      ],
+      "views": []
+    },
+    "arrive": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 859,
+      "defaults": {
+        "to": "gate"
+      },
+      "legend": [
+        "Arrive"
+      ],
+      "events": [
+        "Arrive"
+      ],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "arrive"
+      ],
+      "views": [
+        "Arrive"
+      ]
+    },
+    "leave": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 865,
+      "defaults": {
+        "to": "road"
+      },
+      "legend": [
+        "Leave"
+      ],
+      "events": [
+        "Leave"
+      ],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "leave (left)"
+      ],
+      "views": [
+        "Leave"
+      ]
+    },
+    "return": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 870,
+      "defaults": {
+        "to": "houses"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "return"
+      ],
+      "views": []
+    },
+    "get_lost": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 875,
+      "defaults": {
+        "to": "deep_forest"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "travel",
+      "verbs": [
+        "get lost (got) [double]"
+      ],
+      "views": []
+    },
+    "sleep": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 882,
+      "defaults": {
+        "instrument": "bed",
+        "place": "houses"
+      },
+      "legend": [
+        "Sleep"
+      ],
+      "events": [
+        "Sleep"
+      ],
+      "parent": "daily_act",
+      "frame": "rest",
+      "verbs": [
+        "sleep (slept)"
+      ],
+      "views": [
+        "Sleep"
+      ]
+    },
+    "wake": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 889,
+      "defaults": {
+        "instrument": "bed",
+        "place": "houses"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "daily_act",
+      "frame": "rest",
+      "verbs": [
+        "wake (woke, woken)"
+      ],
+      "views": []
+    },
+    "rest": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 896,
+      "defaults": {
+        "instrument": "chair"
+      },
+      "legend": [
+        "Rest"
+      ],
+      "events": [],
+      "parent": "daily_act",
+      "frame": "rest",
+      "verbs": [
+        "rest"
+      ],
+      "views": []
+    },
+    "wash": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 901,
+      "defaults": {
+        "instrument": "bucket",
+        "place": "riverbank"
+      },
+      "legend": [
+        "Wash"
+      ],
+      "events": [
+        "Wash"
+      ],
+      "parent": "daily_act",
+      "frame": "see_to",
+      "verbs": [
+        "wash"
+      ],
+      "views": []
+    },
+    "daily_act.dress": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 907,
+      "defaults": {
+        "theme": "shirt"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "daily_act",
+      "frame": "see_to",
+      "verbs": [
+        "dress"
+      ],
+      "views": []
+    },
+    "eat": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 912,
+      "defaults": {
+        "theme": "bread"
+      },
+      "legend": [
+        "Eat"
+      ],
+      "events": [
+        "Eat"
+      ],
+      "parent": "daily_act",
+      "frame": "eat",
+      "verbs": [
+        "eat (ate, eaten)"
+      ],
+      "views": [
+        "Eat"
+      ]
+    },
+    "work": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 917,
+      "defaults": {
+        "worker": "labourer",
+        "wage": "coin"
+      },
+      "legend": [
+        "Labour",
+        "Work"
+      ],
+      "events": [
+        "Labour"
+      ],
+      "parent": "daily_act",
+      "frame": "hire",
+      "verbs": [
+        "work"
+      ],
+      "views": [
+        "Labour"
+      ]
+    },
+    "idle": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 923,
+      "defaults": {},
+      "legend": [],
+      "events": [],
+      "parent": "daily_act",
+      "frame": "none",
+      "verbs": [
+        "idle"
+      ],
+      "views": []
+    },
+    "learn": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 929,
+      "defaults": {
+        "learner": "apprentice",
+        "theme": "craft_skill"
+      },
+      "legend": [
+        "Learn"
+      ],
+      "events": [
+        "Learn"
+      ],
+      "parent": "learn_act",
+      "frame": "learn",
+      "verbs": [
+        "learn"
+      ],
+      "views": []
+    },
+    "teach": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 935,
+      "defaults": {
+        "teacher": "teacher"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "learn_act",
+      "frame": "teach",
+      "verbs": [
+        "teach (taught)"
+      ],
+      "views": []
+    },
+    "read": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 941,
+      "defaults": {
+        "instrument": "book"
+      },
+      "legend": [
+        "ReadSkill"
+      ],
+      "events": [],
+      "parent": "learn_act",
+      "frame": "learn",
+      "verbs": [
+        "read (read)"
+      ],
+      "views": []
+    },
+    "write": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 947,
+      "defaults": {
+        "agent": "scribe",
+        "instrument": "scroll",
+        "result": "letter"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "learn_act",
+      "frame": "write",
+      "verbs": [
+        "write (wrote, written)"
+      ],
+      "views": []
+    },
+    "remember": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 954,
+      "defaults": {
+        "theme": "story"
+      },
+      "legend": [
+        "Remember"
+      ],
+      "events": [
+        "Remember"
+      ],
+      "parent": "learn_act",
+      "frame": "learn",
+      "verbs": [
+        "remember"
+      ],
+      "views": []
+    },
+    "forget": {
+      "pack": "core",
+      "origin": "80-activities.txt",
+      "line": 960,
+      "defaults": {
+        "theme": "name"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "learn_act",
+      "frame": "learn",
+      "verbs": [
+        "forget (forgot, forgotten) [double]"
+      ],
+      "views": []
+    },
+    "blow_glass": {
+      "pack": "demo",
+      "origin": "glass-and-ferry.txt",
+      "line": 25,
+      "defaults": {
+        "agent": "glassblower",
+        "material": "sand",
+        "instrument": "blowpipe",
+        "place": "glassworks",
+        "result": "bottle"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "craft_act",
+      "frame": "make",
+      "verbs": [
+        "blow glass (blew, blown)"
+      ],
+      "views": []
+    },
+    "ferry_across": {
+      "pack": "demo",
+      "origin": "glass-and-ferry.txt",
+      "line": 45,
+      "defaults": {
+        "carrier": "ferryman",
+        "place": "river"
+      },
+      "legend": [],
+      "events": [],
+      "parent": "travel_act",
+      "frame": "deliver",
+      "verbs": [
+        "ferry"
+      ],
+      "views": []
+    }
+  },
+  "events": {
+    "Be": {
+      "id": 0,
+      "kind": "event",
+      "signature": "theme quality|place [time]",
+      "joins": "english Be",
+      "activities": [],
+      "views": []
+    },
+    "Have": {
+      "id": 1,
+      "kind": "event",
+      "signature": "agent theme [amount time]",
+      "joins": "english Have; StateKey has; Own",
+      "activities": [],
+      "views": []
+    },
+    "Want": {
+      "id": 2,
+      "kind": "event",
+      "signature": "agent theme|topic",
+      "joins": "english Want; Mode::Wants",
+      "activities": [],
+      "views": []
+    },
+    "Need": {
+      "id": 3,
+      "kind": "event",
+      "signature": "agent theme [amount purpose]",
+      "joins": "english Need",
+      "activities": [],
+      "views": []
+    },
+    "Know": {
+      "id": 4,
+      "kind": "event",
+      "signature": "agent topic",
+      "joins": "english Know",
+      "activities": [],
+      "views": []
+    },
+    "Tell": {
+      "id": 5,
+      "kind": "event",
+      "signature": "agent recipient topic",
+      "joins": "english Tell; Op::Tell",
+      "activities": [
+        "tell"
+      ],
+      "views": []
+    },
+    "Say": {
+      "id": 6,
+      "kind": "event",
+      "signature": "agent topic [recipient]",
+      "joins": "english Say; Op::Say",
+      "activities": [],
+      "views": []
+    },
+    "Ask": {
+      "id": 7,
+      "kind": "event",
+      "signature": "agent recipient topic",
+      "joins": "english Ask",
+      "activities": [
+        "ask"
+      ],
+      "views": []
+    },
+    "Give": {
+      "id": 8,
+      "kind": "event",
+      "signature": "agent theme recipient [amount]",
+      "joins": "english Give; Op::Give; Deed::Give",
+      "activities": [],
+      "views": [
+        "Give"
+      ]
+    },
+    "Take": {
+      "id": 9,
+      "kind": "event",
+      "signature": "agent theme [source]",
+      "joins": "english Take; Op::Take; Deed::Take",
+      "activities": [],
+      "views": [
+        "Take"
+      ]
+    },
+    "Bring": {
+      "id": 10,
+      "kind": "event",
+      "signature": "agent theme goal|recipient",
+      "joins": "english Bring",
+      "activities": [],
+      "views": [
+        "Bring"
+      ]
+    },
+    "Borrow": {
+      "id": 11,
+      "kind": "event",
+      "signature": "agent theme source",
+      "joins": "english Borrow",
+      "activities": [
+        "borrow"
+      ],
+      "views": [
+        "Borrow"
+      ]
+    },
+    "Lend": {
+      "id": 12,
+      "kind": "event",
+      "signature": "agent theme recipient",
+      "joins": "english Lend; reply::Deed::Lend",
+      "activities": [
+        "lend"
+      ],
+      "views": [
+        "Lend"
+      ]
+    },
+    "Buy": {
+      "id": 13,
+      "kind": "event",
+      "signature": "agent theme [source amount beneficiary]",
+      "joins": "english Buy",
+      "activities": [
+        "buy"
+      ],
+      "views": [
+        "Buy"
+      ]
+    },
+    "Sell": {
+      "id": 14,
+      "kind": "event",
+      "signature": "agent theme [recipient amount beneficiary]",
+      "joins": "english Sell; reply::Deed::Sell",
+      "activities": [
+        "sell"
+      ],
+      "views": [
+        "Sell"
+      ]
+    },
+    "Pay": {
+      "id": 15,
+      "kind": "event",
+      "signature": "agent recipient [amount purpose]",
+      "joins": "english Pay; Op::Pay",
+      "activities": [
+        "pay"
+      ],
+      "views": []
+    },
+    "Cost": {
+      "id": 16,
+      "kind": "event",
+      "signature": "theme amount",
+      "joins": "english Cost; Price",
+      "activities": [],
+      "views": []
+    },
+    "Build": {
+      "id": 17,
+      "kind": "event",
+      "signature": "agent theme [place]",
+      "joins": "english Build; project Road",
+      "activities": [
+        "build"
+      ],
+      "views": [
+        "Build"
+      ]
+    },
+    "Cut": {
+      "id": 18,
+      "kind": "event",
+      "signature": "agent theme [instrument]",
+      "joins": "english Cut; Recipe::Saw",
+      "activities": [],
+      "views": []
+    },
+    "Make": {
+      "id": 19,
+      "kind": "event",
+      "signature": "agent theme [source instrument]",
+      "joins": "english Make; Recipe::Mill Bake Stew",
+      "activities": [],
+      "views": [
+        "Make"
+      ]
+    },
+    "Go": {
+      "id": 20,
+      "kind": "event",
+      "signature": "agent goal [source time]",
+      "joins": "english Go; report::Act::Go",
+      "activities": [],
+      "views": [
+        "Go"
+      ]
+    },
+    "Come": {
+      "id": 21,
+      "kind": "event",
+      "signature": "agent goal [source time]",
+      "joins": "english Come",
+      "activities": [],
+      "views": [
+        "Come"
+      ]
+    },
+    "Live": {
+      "id": 22,
+      "kind": "event",
+      "signature": "agent place",
+      "joins": "english Live",
+      "activities": [],
+      "views": []
+    },
+    "Do": {
+      "id": 23,
+      "kind": "event",
+      "signature": "agent theme",
+      "joins": "english Do",
+      "activities": [],
+      "views": []
+    },
+    "Own": {
+      "id": 24,
+      "kind": "event",
+      "signature": "agent theme",
+      "joins": "english Own; Have",
+      "activities": [],
+      "views": []
+    },
+    "Find": {
+      "id": 25,
+      "kind": "event",
+      "signature": "agent theme [place]",
+      "joins": "english Find",
+      "activities": [],
+      "views": [
+        "Find"
+      ]
+    },
+    "Look": {
+      "id": 26,
+      "kind": "event",
+      "signature": "agent theme|place",
+      "joins": "english Look",
+      "activities": [],
+      "views": []
+    },
+    "Eat": {
+      "id": 27,
+      "kind": "event",
+      "signature": "agent theme",
+      "joins": "english Eat; Op::Use on food",
+      "activities": [
+        "eat"
+      ],
+      "views": [
+        "Eat"
+      ]
+    },
+    "Sleep": {
+      "id": 28,
+      "kind": "event",
+      "signature": "agent [place time]",
+      "joins": "english Sleep",
+      "activities": [
+        "sleep"
+      ],
+      "views": [
+        "Sleep"
+      ]
+    },
+    "Labour": {
+      "id": 29,
+      "kind": "event",
+      "signature": "agent [place theme]",
+      "joins": "english WorkV; Op::Practise",
+      "activities": [
+        "work"
+      ],
+      "views": [
+        "Labour"
+      ]
+    },
+    "Promise": {
+      "id": 30,
+      "kind": "event",
+      "signature": "agent recipient topic",
+      "joins": "english Promise; commitment",
+      "activities": [
+        "promise"
+      ],
+      "views": []
+    },
+    "See": {
+      "id": 31,
+      "kind": "event",
+      "signature": "agent theme|topic",
+      "joins": "english See; Witnessed",
+      "activities": [],
+      "views": [
+        "See"
+      ]
+    },
+    "Aid": {
+      "id": 32,
+      "kind": "event",
+      "signature": "agent recipient [topic]",
+      "joins": "english HelpV",
+      "activities": [
+        "help"
+      ],
+      "views": [
+        "Aid"
+      ]
+    },
+    "Stay": {
+      "id": 33,
+      "kind": "event",
+      "signature": "agent place [time]",
+      "joins": "english Stay",
+      "activities": [],
+      "views": []
+    },
+    "Meet": {
+      "id": 34,
+      "kind": "event",
+      "signature": "agent patient [place time]",
+      "joins": "english Meet",
+      "activities": [],
+      "views": [
+        "Meet"
+      ]
+    },
+    "Open": {
+      "id": 35,
+      "kind": "event",
+      "signature": "agent theme",
+      "joins": "english Open; Deed::Open; Close is Open under not",
+      "activities": [],
+      "views": [
+        "Open"
+      ]
+    },
+    "Attack": {
+      "id": 36,
+      "kind": "event",
+      "signature": "agent patient [instrument side topic]",
+      "joins": "Op::Wound",
+      "activities": [
+        "attack"
+      ],
+      "views": [
+        "Attack"
+      ]
+    },
+    "Flee": {
+      "id": 37,
+      "kind": "event",
+      "signature": "agent source",
+      "joins": "",
+      "activities": [
+        "flee"
+      ],
+      "views": []
+    },
+    "Kill": {
+      "id": 38,
+      "kind": "event",
+      "signature": "agent patient",
+      "joins": "",
+      "activities": [
+        "kill"
+      ],
+      "views": []
+    },
+    "Hunt": {
+      "id": 39,
+      "kind": "event",
+      "signature": "agent patient",
+      "joins": "",
+      "activities": [
+        "hunt"
+      ],
+      "views": []
+    },
+    "Steal": {
+      "id": 40,
+      "kind": "event",
+      "signature": "agent theme source",
+      "joins": "",
+      "activities": [
+        "steal"
+      ],
+      "views": []
+    },
+    "Insult": {
+      "id": 41,
+      "kind": "event",
+      "signature": "agent patient",
+      "joins": "Social::Insult",
+      "activities": [
+        "insult"
+      ],
+      "views": []
+    },
+    "Lie": {
+      "id": 42,
+      "kind": "event",
+      "signature": "agent recipient topic",
+      "joins": "admit::Intent::Deceive",
+      "activities": [
+        "lie"
+      ],
+      "views": []
+    },
+    "BreakPromise": {
+      "id": 43,
+      "kind": "event",
+      "signature": "agent recipient topic",
+      "joins": "Social::BrokenPromise",
+      "activities": [],
+      "views": []
+    },
+    "Trespass": {
+      "id": 44,
+      "kind": "event",
+      "signature": "agent place",
+      "joins": "",
+      "activities": [
+        "trespass"
+      ],
+      "views": []
+    },
+    "Quarrel": {
+      "id": 45,
+      "kind": "event",
+      "signature": "agent patient [topic side]",
+      "joins": "",
+      "activities": [
+        "argue"
+      ],
+      "views": [
+        "Quarrel"
+      ]
+    },
+    "Frighten": {
+      "id": 46,
+      "kind": "event",
+      "signature": "agent patient",
+      "joins": "Happening::Startle",
+      "activities": [
+        "frighten"
+      ],
+      "views": []
+    },
+    "Ruin": {
+      "id": 47,
+      "kind": "event",
+      "signature": "agent theme",
+      "joins": "",
+      "activities": [],
+      "views": []
+    },
+    "Feel": {
+      "id": 48,
+      "kind": "event",
+      "signature": "agent quality [topic patient]",
+      "joins": "Thing::Feeling",
+      "activities": [],
+      "views": []
+    },
+    "Owe": {
+      "id": 49,
+      "kind": "event",
+      "signature": "agent recipient|patient [theme amount]",
+      "joins": "commitment",
+      "activities": [
+        "owe"
+      ],
+      "views": []
+    },
+    "Offer": {
+      "id": 50,
+      "kind": "event",
+      "signature": "agent theme recipient [amount]",
+      "joins": "",
+      "activities": [],
+      "views": []
+    },
+    "Store": {
+      "id": 51,
+      "kind": "event",
+      "signature": "agent theme place",
+      "joins": "Op::Store; Deed::Put",
+      "activities": [],
+      "views": [
+        "Store"
+      ]
+    },
+    "Remember": {
+      "id": 52,
+      "kind": "event",
+      "signature": "agent topic",
+      "joins": "Op::Remember",
+      "activities": [
+        "remember"
+      ],
+      "views": []
+    },
+    "Believe": {
+      "id": 53,
+      "kind": "event",
+      "signature": "agent topic",
+      "joins": "Op::Believe",
+      "activities": [],
+      "views": []
+    },
+    "Learn": {
+      "id": 54,
+      "kind": "event",
+      "signature": "agent topic [source]",
+      "joins": "Op::Practise; know Learnt",
+      "activities": [
+        "learn"
+      ],
+      "views": []
+    },
+    "Examine": {
+      "id": 55,
+      "kind": "event",
+      "signature": "agent theme",
+      "joins": "Deed::Examine",
+      "activities": [],
+      "views": []
+    },
+    "Post": {
+      "id": 56,
+      "kind": "event",
+      "signature": "agent topic|theme [place]",
+      "joins": "intent::Kind::Post; board",
+      "activities": [],
+      "views": []
+    },
+    "Avoid": {
+      "id": 57,
+      "kind": "event",
+      "signature": "agent patient|place",
+      "joins": "intent::Kind::Avoid",
+      "activities": [],
+      "views": []
+    },
+    "Arrive": {
+      "id": 58,
+      "kind": "event",
+      "signature": "agent goal [time]",
+      "joins": "Happening::Arrived",
+      "activities": [
+        "arrive"
+      ],
+      "views": [
+        "Arrive"
+      ]
+    },
+    "Leave": {
+      "id": 59,
+      "kind": "event",
+      "signature": "agent source [time]",
+      "joins": "Happening::Departed; reply::Deed::Leave",
+      "activities": [
+        "leave"
+      ],
+      "views": [
+        "Leave"
+      ]
+    },
+    "Shun": {
+      "id": 60,
+      "kind": "event",
+      "signature": "agent patient",
+      "joins": "Happening::Shunned",
+      "activities": [],
+      "views": []
+    },
+    "Support": {
+      "id": 61,
+      "kind": "event",
+      "signature": "agent topic",
+      "joins": "reply::Deed::Support; project pledge",
+      "activities": [],
+      "views": []
+    },
+    "Lose": {
+      "id": 232,
+      "kind": "event",
+      "signature": "agent theme [recipient place time]",
+      "joins": "Happening::Stores Unworked; worked examples",
+      "activities": [],
+      "views": [
+        "Lose"
+      ]
+    },
+    "Happen": {
+      "id": 233,
+      "kind": "event",
+      "signature": "topic [place time]",
+      "joins": "Happening::Incident; worked examples",
+      "activities": [],
+      "views": []
+    },
+    "Like": {
+      "id": 285,
+      "kind": "event",
+      "signature": "agent patient|theme|topic",
+      "joins": "english Like; 5L3b",
+      "activities": [],
+      "views": []
+    },
+    "Talk": {
+      "id": 288,
+      "kind": "event",
+      "signature": "agent [topic recipient]",
+      "joins": "english Talk; 5L3c",
+      "activities": [
+        "talk"
+      ],
+      "views": [
+        "Talk"
+      ]
+    },
+    "Start": {
+      "id": 295,
+      "kind": "event",
+      "signature": "agent [theme time]",
+      "joins": "begin; 5L7",
+      "activities": [],
+      "views": []
+    },
+    "Hear": {
+      "id": 314,
+      "kind": "event",
+      "signature": "agent [theme topic]",
+      "joins": "take in by the ear; 5L7",
+      "activities": [],
+      "views": [
+        "Hear"
+      ]
+    },
+    "Use": {
+      "id": 315,
+      "kind": "event",
+      "signature": "agent theme [purpose]",
+      "joins": "put a thing to its work; 5L7",
+      "activities": [],
+      "views": []
+    },
+    "Wash": {
+      "id": 316,
+      "kind": "event",
+      "signature": "agent [theme]",
+      "joins": "make clean; 5L7",
+      "activities": [
+        "wash"
+      ],
+      "views": []
+    },
+    "BusinessOpen": {
+      "id": 331,
+      "kind": "event",
+      "signature": "theme",
+      "joins": "public access begins at a site",
+      "activities": [],
+      "views": []
+    },
+    "BusinessClose": {
+      "id": 332,
+      "kind": "event",
+      "signature": "theme",
+      "joins": "public access ends at a site",
+      "activities": [],
+      "views": []
+    },
+    "Exist": {
+      "id": 349,
+      "kind": "event",
+      "signature": "agent [place time]",
+      "joins": "there is, there are; Rel::Exists; docs/lingua.md 22.16",
+      "activities": [],
+      "views": []
+    },
+    "Refuse": {
+      "id": 352,
+      "kind": "event",
+      "signature": "agent [theme topic recipient]",
+      "joins": "to decline; Kind::Decision; docs/lingua.md 22.16",
+      "activities": [],
+      "views": []
+    },
+    "Fight": {
+      "id": 356,
+      "kind": "event",
+      "signature": "agent [patient instrument topic place purpose side]",
+      "joins": "descriptive conflict",
+      "activities": [
+        "fight"
+      ],
+      "views": [
+        "Fight"
+      ]
+    }
+  },
+  "frames": {
+    "make": {
+      "line": 8,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "makes:*|does:forge"
+          ]
+        },
+        "material": {
+          "types": [
+            "material",
+            "food",
+            "trophy"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "tool",
+            "household",
+            "weapon"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        },
+        "result": {
+          "types": [
+            "object",
+            "town_place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires owns agent material",
+        "requires owns agent instrument",
+        "predicts created result",
+        "predicts consumed material"
+      ]
+    },
+    "build": {
+      "line": 19,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:build"
+          ]
+        },
+        "material": {
+          "types": [
+            "material"
+          ],
+          "constraints": [
+            "used:build"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": [
+            "used:striking|used:cutting"
+          ]
+        },
+        "place": {
+          "types": [
+            "place"
+          ],
+          "constraints": []
+        },
+        "result": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires owns agent material",
+        "predicts built result"
+      ]
+    },
+    "repair": {
+      "line": 28,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:build|does:forge"
+          ]
+        },
+        "theme": {
+          "types": [
+            "item"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires broken theme",
+        "predicts repaired theme"
+      ]
+    },
+    "farm": {
+      "line": 35,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:plough_field|does:harvest"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": [
+            "used:farming|used:reap|used:plough_field|used:thresh"
+          ]
+        },
+        "material": {
+          "types": [
+            "crop"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": [
+            "used:farming"
+          ]
+        },
+        "result": {
+          "types": [
+            "food"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires in_season material",
+        "predicts grown_or_gathered material"
+      ]
+    },
+    "herd": {
+      "line": 44,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:herd|keeps:*"
+          ]
+        },
+        "target": {
+          "types": [
+            "livestock",
+            "bee"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": [
+            "used:grazing"
+          ]
+        },
+        "result": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts fed_and_kept target"
+      ]
+    },
+    "gather": {
+      "line": 51,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:forage"
+          ]
+        },
+        "target": {
+          "types": [
+            "being"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": [
+            "used:carry|used:cutting"
+          ]
+        },
+        "place": {
+          "types": [
+            "place"
+          ],
+          "constraints": []
+        },
+        "result": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts gathered result"
+      ]
+    },
+    "hunt": {
+      "line": 59,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:hunt"
+          ]
+        },
+        "target": {
+          "types": [
+            "creature"
+          ],
+          "constraints": [
+            "danger:dangerous|danger:deadly|eats:plant"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "weapon",
+            "tool",
+            "pet"
+          ],
+          "constraints": [
+            "used:hunt"
+          ]
+        },
+        "place": {
+          "types": [
+            "region"
+          ],
+          "constraints": []
+        },
+        "result": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires alive target",
+        "requires unwounded agent",
+        "predicts dead target",
+        "predicts meat_and_trophy result"
+      ]
+    },
+    "fish": {
+      "line": 70,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:go_fishing"
+          ]
+        },
+        "target": {
+          "types": [
+            "fish"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": [
+            "used:go_fishing"
+          ]
+        },
+        "place": {
+          "types": [
+            "place"
+          ],
+          "constraints": [
+            "made:water"
+          ]
+        },
+        "result": {
+          "types": [
+            "fish_food"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts caught result"
+      ]
+    },
+    "cut": {
+      "line": 78,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:chop_wood"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": [
+            "used:cutting"
+          ]
+        },
+        "material": {
+          "types": [
+            "tree"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "region"
+          ],
+          "constraints": [
+            "part:trees"
+          ]
+        },
+        "result": {
+          "types": [
+            "wood"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts cut result"
+      ]
+    },
+    "mine": {
+      "line": 86,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:dig|does:cut_stone"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": [
+            "used:dig|used:carve"
+          ]
+        },
+        "place": {
+          "types": [
+            "region"
+          ],
+          "constraints": [
+            "used:dig|used:stone"
+          ]
+        },
+        "result": {
+          "types": [
+            "material"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts mined result"
+      ]
+    },
+    "trade": {
+      "line": 93,
+      "roles": {
+        "buyer": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "seller": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:sell|sells:*"
+          ]
+        },
+        "theme": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        },
+        "price": {
+          "types": [
+            "valuable"
+          ],
+          "constraints": [
+            "used:pay"
+          ]
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": [
+            "used:trading"
+          ]
+        }
+      },
+      "rules": [
+        "view buy buyer",
+        "view sell seller",
+        "requires owns buyer price",
+        "requires owns seller theme",
+        "requires consents buyer",
+        "requires consents seller",
+        "predicts transfer theme seller buyer",
+        "predicts transfer price buyer seller"
+      ]
+    },
+    "barter": {
+      "line": 108,
+      "roles": {
+        "seller": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "partner": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        },
+        "consideration": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "view barter seller",
+        "requires owns seller theme",
+        "requires owns partner consideration",
+        "requires consents seller",
+        "requires consents partner",
+        "predicts transfer theme seller partner",
+        "predicts transfer consideration partner seller"
+      ]
+    },
+    "negotiation": {
+      "line": 122,
+      "roles": {
+        "speaker": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "partner": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "view haggle speaker",
+        "requires consents speaker",
+        "requires consents partner"
+      ]
+    },
+    "give": {
+      "line": 130,
+      "roles": {
+        "giver": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "receiver": {
+          "types": [
+            "being"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires owns giver theme",
+        "predicts transfer theme giver receiver"
+      ]
+    },
+    "deliver": {
+      "line": 137,
+      "roles": {
+        "carrier": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:carry"
+          ]
+        },
+        "theme": {
+          "types": [
+            "object"
+          ],
+          "constraints": []
+        },
+        "receiver": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires owns carrier theme",
+        "predicts at theme place"
+      ]
+    },
+    "hire": {
+      "line": 145,
+      "roles": {
+        "employer": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "worker": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "task": {
+          "types": [
+            "activity"
+          ],
+          "constraints": []
+        },
+        "wage": {
+          "types": [
+            "valuable"
+          ],
+          "constraints": [
+            "used:pay"
+          ]
+        }
+      },
+      "rules": [
+        "requires owns employer wage",
+        "predicts owes worker task",
+        "predicts owes employer wage"
+      ]
+    },
+    "travel": {
+      "line": 154,
+      "roles": {
+        "traveller": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "to": {
+          "types": [
+            "place"
+          ],
+          "constraints": []
+        },
+        "by": {
+          "types": [
+            "transport",
+            "horse"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires accessible to",
+        "predicts at traveller to"
+      ]
+    },
+    "fight": {
+      "line": 161,
+      "roles": {
+        "attacker": {
+          "types": [
+            "being"
+          ],
+          "constraints": []
+        },
+        "target": {
+          "types": [
+            "being"
+          ],
+          "constraints": [
+            "danger:dangerous|danger:deadly"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "weapon",
+            "armour"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts wounded_either attacker target"
+      ]
+    },
+    "guard": {
+      "line": 167,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:keep_guard"
+          ]
+        },
+        "theme": {
+          "types": [
+            "place"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "weapon",
+            "tool"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts safe theme"
+      ]
+    },
+    "heal": {
+      "line": 173,
+      "roles": {
+        "healer": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:heal"
+          ]
+        },
+        "patient": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "medicine"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires sick_or_wounded patient",
+        "predicts healthy patient"
+      ]
+    },
+    "teach": {
+      "line": 180,
+      "roles": {
+        "teacher": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:teach"
+          ]
+        },
+        "learner": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "idea"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts knows learner theme"
+      ]
+    },
+    "tell": {
+      "line": 186,
+      "roles": {
+        "speaker": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "hearer": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "topic": {
+          "types": [
+            "idea",
+            "event"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts may_believe hearer topic"
+      ]
+    },
+    "pray": {
+      "line": 193,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:pray"
+          ]
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": [
+            "used:pray"
+          ]
+        },
+        "theme": {
+          "types": [
+            "idea"
+          ],
+          "constraints": [
+            "mood:holy"
+          ]
+        }
+      },
+      "rules": [
+        "predicts calm agent"
+      ]
+    },
+    "eat": {
+      "line": 199,
+      "roles": {
+        "eater": {
+          "types": [
+            "being"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "food"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "requires owns eater theme",
+        "predicts sated eater"
+      ]
+    },
+    "rest": {
+      "line": 206,
+      "roles": {
+        "agent": {
+          "types": [
+            "being"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "household"
+          ],
+          "constraints": [
+            "used:sleep|used:rest"
+          ]
+        }
+      },
+      "rules": [
+        "predicts rested agent"
+      ]
+    },
+    "bury": {
+      "line": 212,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:bury"
+          ]
+        },
+        "theme": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": [
+            "used:bury"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": [
+            "used:dig"
+          ]
+        }
+      },
+      "rules": [
+        "requires dead theme",
+        "predicts grave_dug place"
+      ]
+    },
+    "marry": {
+      "line": 220,
+      "roles": {
+        "bride": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "groom": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "officiant": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:pray"
+          ]
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": [
+            "used:pray"
+          ]
+        }
+      },
+      "rules": [
+        "requires single bride",
+        "requires single groom",
+        "predicts married_to bride groom"
+      ]
+    },
+    "steal": {
+      "line": 229,
+      "roles": {
+        "thief": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:steal|does:rob"
+          ]
+        },
+        "victim": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "object"
+          ],
+          "constraints": [
+            "value:precious|value:dear"
+          ]
+        }
+      },
+      "rules": [
+        "requires unguarded theme",
+        "predicts transfer theme victim thief",
+        "predicts suspected thief"
+      ]
+    },
+    "learn": {
+      "line": 237,
+      "roles": {
+        "learner": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "idea"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "writing"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts knows learner theme"
+      ]
+    },
+    "celebrate": {
+      "line": 243,
+      "roles": {
+        "people": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "event"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts happy people"
+      ]
+    },
+    "write": {
+      "line": 249,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:write"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "writing"
+          ],
+          "constraints": []
+        },
+        "result": {
+          "types": [
+            "writing"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts readable result"
+      ]
+    },
+    "perform": {
+      "line": 255,
+      "roles": {
+        "performer": {
+          "types": [
+            "person"
+          ],
+          "constraints": [
+            "does:sing|does:tell_story"
+          ]
+        },
+        "instrument": {
+          "types": [
+            "play_item"
+          ],
+          "constraints": [
+            "used:music"
+          ]
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        },
+        "audience": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts happy audience"
+      ]
+    },
+    "wrong": {
+      "line": 262,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "victim": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts remembers_wrong victim"
+      ]
+    },
+    "see_to": {
+      "line": 267,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "theme": {
+          "types": [
+            "clothing"
+          ],
+          "constraints": []
+        },
+        "instrument": {
+          "types": [
+            "tool"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": []
+    },
+    "run": {
+      "line": 273,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "place": {
+          "types": [
+            "town_place"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts welcomes_guests place"
+      ]
+    },
+    "help": {
+      "line": 278,
+      "roles": {
+        "agent": {
+          "types": [
+            "person"
+          ],
+          "constraints": []
+        },
+        "receiver": {
+          "types": [
+            "being"
+          ],
+          "constraints": []
+        },
+        "task": {
+          "types": [
+            "activity"
+          ],
+          "constraints": []
+        }
+      },
+      "rules": [
+        "predicts grateful receiver"
+      ]
+    },
+    "none": {
+      "line": 285,
+      "roles": {},
+      "rules": []
+    }
+  },
+  "views": {
+    "Buy": {
+      "family": "Exchange",
+      "event": "Buy",
+      "roles": {
+        "agent": "buyer",
+        "source": "seller",
+        "theme": "goods",
+        "amount": "price",
+        "place": "site",
+        "beneficiary": "beneficiary"
+      },
+      "line": 22
+    },
+    "Sell": {
+      "family": "Exchange",
+      "event": "Sell",
+      "roles": {
+        "agent": "seller",
+        "recipient": "buyer",
+        "theme": "goods",
+        "amount": "price",
+        "place": "site",
+        "beneficiary": "beneficiary"
+      },
+      "line": 23
+    },
+    "Give": {
+      "family": "Transfer",
+      "event": "Give",
+      "roles": {
+        "agent": "giver",
+        "recipient": "receiver",
+        "theme": "goods",
+        "place": "site"
+      },
+      "line": 42
+    },
+    "Lend": {
+      "family": "Transfer",
+      "event": "Lend",
+      "roles": {
+        "agent": "giver",
+        "recipient": "receiver",
+        "theme": "goods",
+        "place": "site"
+      },
+      "line": 43
+    },
+    "Borrow": {
+      "family": "Transfer",
+      "event": "Borrow",
+      "roles": {
+        "agent": "receiver",
+        "source": "giver",
+        "theme": "goods",
+        "place": "site"
+      },
+      "line": 44
+    },
+    "Quarrel": {
+      "family": "Conflict",
+      "event": "Quarrel",
+      "roles": {
+        "agent": "fighter",
+        "patient": "opponent",
+        "topic": "matter",
+        "place": "site",
+        "side": "side"
+      },
+      "line": 63
+    },
+    "Fight": {
+      "family": "Conflict",
+      "event": "Fight",
+      "roles": {
+        "agent": "fighter",
+        "patient": "opponent",
+        "topic": "matter",
+        "instrument": "instrument",
+        "place": "site",
+        "side": "side"
+      },
+      "line": 64
+    },
+    "Attack": {
+      "family": "Conflict",
+      "event": "Attack",
+      "roles": {
+        "agent": "fighter",
+        "patient": "opponent",
+        "instrument": "instrument",
+        "place": "site",
+        "side": "side",
+        "topic": "matter"
+      },
+      "line": 65
+    },
+    "Go": {
+      "family": "Movement",
+      "event": "Go",
+      "roles": {
+        "agent": "mover",
+        "goal": "destination",
+        "source": "origin"
+      },
+      "line": 101
+    },
+    "Come": {
+      "family": "Movement",
+      "event": "Come",
+      "roles": {
+        "agent": "mover",
+        "goal": "destination",
+        "source": "origin"
+      },
+      "line": 102
+    },
+    "Arrive": {
+      "family": "Movement",
+      "event": "Arrive",
+      "roles": {
+        "agent": "mover",
+        "goal": "destination"
+      },
+      "line": 103
+    },
+    "Leave": {
+      "family": "Movement",
+      "event": "Leave",
+      "roles": {
+        "agent": "mover",
+        "source": "origin"
+      },
+      "line": 104
+    },
+    "See": {
+      "family": "Perception",
+      "event": "See",
+      "roles": {
+        "agent": "perceiver",
+        "theme": "object"
+      },
+      "line": 125
+    },
+    "Hear": {
+      "family": "Perception",
+      "event": "Hear",
+      "roles": {
+        "agent": "perceiver",
+        "theme": "object"
+      },
+      "line": 126
+    },
+    "Meet": {
+      "family": "Perception",
+      "event": "Meet",
+      "roles": {
+        "agent": "perceiver",
+        "patient": "other",
+        "place": "site"
+      },
+      "line": 127
+    },
+    "Talk": {
+      "family": "Perception",
+      "event": "Talk",
+      "roles": {
+        "agent": "perceiver",
+        "recipient": "other",
+        "topic": "matter",
+        "place": "site"
+      },
+      "line": 128
+    },
+    "Take": {
+      "family": "Handling",
+      "event": "Take",
+      "roles": {
+        "agent": "handler",
+        "theme": "goods",
+        "source": "holder"
+      },
+      "line": 153
+    },
+    "Store": {
+      "family": "Handling",
+      "event": "Store",
+      "roles": {
+        "agent": "handler",
+        "theme": "goods",
+        "place": "site"
+      },
+      "line": 154
+    },
+    "Open": {
+      "family": "Handling",
+      "event": "Open",
+      "roles": {
+        "agent": "handler",
+        "theme": "goods"
+      },
+      "line": 155
+    },
+    "Find": {
+      "family": "Handling",
+      "event": "Find",
+      "roles": {
+        "agent": "handler",
+        "theme": "goods",
+        "place": "site"
+      },
+      "line": 156
+    },
+    "Lose": {
+      "family": "Handling",
+      "event": "Lose",
+      "roles": {
+        "agent": "handler",
+        "theme": "goods",
+        "place": "site"
+      },
+      "line": 157
+    },
+    "Bring": {
+      "family": "Handling",
+      "event": "Bring",
+      "roles": {
+        "agent": "handler",
+        "theme": "goods",
+        "goal": "site"
+      },
+      "line": 158
+    },
+    "Make": {
+      "family": "Production",
+      "event": "Make",
+      "roles": {
+        "agent": "maker",
+        "theme": "thing",
+        "source": "material",
+        "instrument": "tool"
+      },
+      "line": 182
+    },
+    "Build": {
+      "family": "Production",
+      "event": "Build",
+      "roles": {
+        "agent": "maker",
+        "theme": "thing",
+        "place": "site"
+      },
+      "line": 183
+    },
+    "Labour": {
+      "family": "Production",
+      "event": "Labour",
+      "roles": {
+        "agent": "maker",
+        "place": "site",
+        "theme": "thing"
+      },
+      "line": 184
+    },
+    "Eat": {
+      "family": "Care",
+      "event": "Eat",
+      "roles": {
+        "agent": "doer",
+        "theme": "food"
+      },
+      "line": 206
+    },
+    "Sleep": {
+      "family": "Care",
+      "event": "Sleep",
+      "roles": {
+        "agent": "doer",
+        "place": "site"
+      },
+      "line": 207
+    },
+    "Aid": {
+      "family": "Care",
+      "event": "Aid",
+      "roles": {
+        "agent": "doer",
+        "recipient": "helped",
+        "topic": "matter"
+      },
+      "line": 208
+    }
+  },
+  "attachments": [
+    {
+      "view": "Buy",
+      "prep": "from",
+      "kind": "person",
+      "role": "seller",
+      "line": 30
+    },
+    {
+      "view": "Buy",
+      "prep": "for",
+      "kind": "money",
+      "role": "price",
+      "line": 31
+    },
+    {
+      "view": "Buy",
+      "prep": "for",
+      "kind": "person",
+      "role": "beneficiary",
+      "line": 32
+    },
+    {
+      "view": "Buy",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 33
+    },
+    {
+      "view": "Buy",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 34
+    },
+    {
+      "view": "Sell",
+      "prep": "to",
+      "kind": "person",
+      "role": "buyer",
+      "line": 35
+    },
+    {
+      "view": "Sell",
+      "prep": "for",
+      "kind": "money",
+      "role": "price",
+      "line": 36
+    },
+    {
+      "view": "Sell",
+      "prep": "for",
+      "kind": "person",
+      "role": "beneficiary",
+      "line": 37
+    },
+    {
+      "view": "Sell",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 38
+    },
+    {
+      "view": "Sell",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 39
+    },
+    {
+      "view": "Give",
+      "prep": "to",
+      "kind": "person",
+      "role": "receiver",
+      "line": 51
+    },
+    {
+      "view": "Give",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 52
+    },
+    {
+      "view": "Give",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 53
+    },
+    {
+      "view": "Lend",
+      "prep": "to",
+      "kind": "person",
+      "role": "receiver",
+      "line": 54
+    },
+    {
+      "view": "Lend",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 55
+    },
+    {
+      "view": "Lend",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 56
+    },
+    {
+      "view": "Borrow",
+      "prep": "from",
+      "kind": "person",
+      "role": "giver",
+      "line": 57
+    },
+    {
+      "view": "Borrow",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 58
+    },
+    {
+      "view": "Borrow",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 59
+    },
+    {
+      "view": "Quarrel",
+      "prep": "with",
+      "kind": "person",
+      "role": "opponent",
+      "line": 73
+    },
+    {
+      "view": "Quarrel",
+      "prep": "against",
+      "kind": "person",
+      "role": "opponent",
+      "line": 74
+    },
+    {
+      "view": "Quarrel",
+      "prep": "over",
+      "kind": "goods",
+      "role": "matter",
+      "line": 75
+    },
+    {
+      "view": "Quarrel",
+      "prep": "about",
+      "kind": "goods",
+      "role": "matter",
+      "line": 76
+    },
+    {
+      "view": "Quarrel",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 77
+    },
+    {
+      "view": "Quarrel",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 78
+    },
+    {
+      "view": "Quarrel",
+      "prep": "for",
+      "kind": "person",
+      "role": "side",
+      "line": 79
+    },
+    {
+      "view": "Quarrel",
+      "prep": "alongside",
+      "kind": "person",
+      "role": "side",
+      "line": 80
+    },
+    {
+      "view": "Fight",
+      "prep": "against",
+      "kind": "being",
+      "role": "opponent",
+      "line": 81
+    },
+    {
+      "view": "Fight",
+      "prep": "alongside",
+      "kind": "person",
+      "role": "side",
+      "line": 82
+    },
+    {
+      "view": "Fight",
+      "prep": "for",
+      "kind": "person",
+      "role": "side",
+      "line": 83
+    },
+    {
+      "view": "Fight",
+      "prep": "about",
+      "kind": "goods",
+      "role": "matter",
+      "line": 84
+    },
+    {
+      "view": "Fight",
+      "prep": "over",
+      "kind": "goods",
+      "role": "matter",
+      "line": 85
+    },
+    {
+      "view": "Fight",
+      "prep": "with",
+      "kind": "goods",
+      "role": "instrument",
+      "line": 86
+    },
+    {
+      "view": "Fight",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 87
+    },
+    {
+      "view": "Fight",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 88
+    },
+    {
+      "view": "Attack",
+      "prep": "against",
+      "kind": "being",
+      "role": "opponent",
+      "line": 89
+    },
+    {
+      "view": "Attack",
+      "prep": "with",
+      "kind": "goods",
+      "role": "instrument",
+      "line": 90
+    },
+    {
+      "view": "Attack",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 91
+    },
+    {
+      "view": "Attack",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 92
+    },
+    {
+      "view": "Attack",
+      "prep": "for",
+      "kind": "person",
+      "role": "side",
+      "line": 93
+    },
+    {
+      "view": "Attack",
+      "prep": "alongside",
+      "kind": "person",
+      "role": "side",
+      "line": 94
+    },
+    {
+      "view": "Attack",
+      "prep": "over",
+      "kind": "goods",
+      "role": "matter",
+      "line": 95
+    },
+    {
+      "view": "Attack",
+      "prep": "about",
+      "kind": "goods",
+      "role": "matter",
+      "line": 96
+    },
+    {
+      "view": "Go",
+      "prep": "to",
+      "kind": "place",
+      "role": "destination",
+      "line": 113
+    },
+    {
+      "view": "Go",
+      "prep": "from",
+      "kind": "place",
+      "role": "origin",
+      "line": 114
+    },
+    {
+      "view": "Come",
+      "prep": "to",
+      "kind": "place",
+      "role": "destination",
+      "line": 115
+    },
+    {
+      "view": "Come",
+      "prep": "from",
+      "kind": "place",
+      "role": "origin",
+      "line": 116
+    },
+    {
+      "view": "Arrive",
+      "prep": "at",
+      "kind": "place",
+      "role": "destination",
+      "line": 117
+    },
+    {
+      "view": "Arrive",
+      "prep": "in",
+      "kind": "place",
+      "role": "destination",
+      "line": 118
+    },
+    {
+      "view": "Leave",
+      "prep": "from",
+      "kind": "place",
+      "role": "origin",
+      "line": 119
+    },
+    {
+      "view": "Meet",
+      "prep": "with",
+      "kind": "person",
+      "role": "other",
+      "line": 139
+    },
+    {
+      "view": "Meet",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 140
+    },
+    {
+      "view": "Meet",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 141
+    },
+    {
+      "view": "Talk",
+      "prep": "to",
+      "kind": "person",
+      "role": "other",
+      "line": 142
+    },
+    {
+      "view": "Talk",
+      "prep": "with",
+      "kind": "person",
+      "role": "other",
+      "line": 143
+    },
+    {
+      "view": "Talk",
+      "prep": "about",
+      "kind": "goods",
+      "role": "matter",
+      "line": 144
+    },
+    {
+      "view": "Talk",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 145
+    },
+    {
+      "view": "Talk",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 146
+    },
+    {
+      "view": "Take",
+      "prep": "from",
+      "kind": "person",
+      "role": "holder",
+      "line": 170
+    },
+    {
+      "view": "Store",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 171
+    },
+    {
+      "view": "Store",
+      "prep": "on",
+      "kind": "place",
+      "role": "site",
+      "line": 172
+    },
+    {
+      "view": "Find",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 173
+    },
+    {
+      "view": "Find",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 174
+    },
+    {
+      "view": "Lose",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 175
+    },
+    {
+      "view": "Lose",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 176
+    },
+    {
+      "view": "Bring",
+      "prep": "to",
+      "kind": "place",
+      "role": "site",
+      "line": 177
+    },
+    {
+      "view": "Make",
+      "prep": "from",
+      "kind": "goods",
+      "role": "material",
+      "line": 194
+    },
+    {
+      "view": "Make",
+      "prep": "with",
+      "kind": "goods",
+      "role": "tool",
+      "line": 195
+    },
+    {
+      "view": "Build",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 196
+    },
+    {
+      "view": "Build",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 197
+    },
+    {
+      "view": "Labour",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 198
+    },
+    {
+      "view": "Labour",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 199
+    },
+    {
+      "view": "Sleep",
+      "prep": "in",
+      "kind": "place",
+      "role": "site",
+      "line": 217
+    },
+    {
+      "view": "Sleep",
+      "prep": "at",
+      "kind": "place",
+      "role": "site",
+      "line": 218
+    },
+    {
+      "view": "Aid",
+      "prep": "with",
+      "kind": "goods",
+      "role": "matter",
+      "line": 219
+    }
+  ],
+  "enums": [
+    {
+      "path": "crates/world/src/capabilities.rs",
+      "type": "Object",
+      "line": 16,
+      "variants": [
+        "Tree",
+        "Bush",
+        "Flowers",
+        "Stone",
+        "Door",
+        "Chest",
+        "Bed",
+        "Chair",
+        "Well",
+        "Fire",
+        "Table",
+        "Fence",
+        "Gate"
+      ]
+    },
+    {
+      "path": "crates/world/src/capabilities.rs",
+      "type": "Action",
+      "line": 51,
+      "variants": [
+        "Look",
+        "Fell",
+        "Pick",
+        "Open",
+        "Close",
+        "Sleep",
+        "Sit",
+        "Drink",
+        "Warm",
+        "Put",
+        "Take"
+      ]
+    },
+    {
+      "path": "crates/world/src/capabilities.rs",
+      "type": "Change",
+      "line": 165,
+      "variants": [
+        "None",
+        "Fell",
+        "Open",
+        "Close",
+        "Put",
+        "Take"
+      ]
+    },
+    {
+      "path": "crates/world/src/things.rs",
+      "type": "Operation",
+      "line": 739,
+      "variants": [
+        "Drop",
+        "Place",
+        "Give",
+        "Store",
+        "Equip",
+        "Use",
+        "Consume",
+        "Take"
+      ]
+    },
+    {
+      "path": "crates/world/src/things.rs",
+      "type": "Reason",
+      "line": 759,
+      "variants": [
+        "Missing",
+        "NotHeld",
+        "NotYours",
+        "OutOfReach",
+        "NoTaker",
+        "NotAStore",
+        "Closed",
+        "Ruined",
+        "TooFew",
+        "NotUsable",
+        "NotFood",
+        "NotEquippable",
+        "Refused"
+      ]
+    },
+    {
+      "path": "crates/world/src/terrain.rs",
+      "type": "Edit",
+      "line": 29,
+      "variants": [
+        "Fell",
+        "Clear",
+        "Road",
+        "Block",
+        "Plant",
+        "Swing"
+      ]
+    },
+    {
+      "path": "crates/town/src/handle.rs",
+      "type": "Deed",
+      "line": 48,
+      "variants": [
+        "Examine",
+        "Take",
+        "Put",
+        "Open",
+        "Close",
+        "Give"
+      ]
+    },
+    {
+      "path": "crates/town/src/handle.rs",
+      "type": "Done",
+      "line": 83,
+      "variants": [
+        "Examined",
+        "Moved",
+        "Opened",
+        "Closed"
+      ]
+    },
+    {
+      "path": "crates/town/src/handle.rs",
+      "type": "Why",
+      "line": 59,
+      "variants": [
+        "NotSeen",
+        "OutOfReach",
+        "Missing",
+        "NotYours",
+        "Refused",
+        "Closed"
+      ]
+    },
+    {
+      "path": "crates/town/src/ledger.rs",
+      "type": "Recipe",
+      "line": 31,
+      "variants": [
+        "Saw",
+        "Mill",
+        "Bake",
+        "Stew"
+      ]
+    },
+    {
+      "path": "crates/town/src/ledger.rs",
+      "type": "Entry",
+      "line": 122,
+      "variants": [
+        "Init",
+        "Pay",
+        "Mint",
+        "Sink",
+        "Made",
+        "Felled",
+        "Eaten",
+        "Spoiled",
+        "Import",
+        "Moved"
+      ]
+    },
+    {
+      "path": "crates/town/src/ledger.rs",
+      "type": "No",
+      "line": 138,
+      "variants": [
+        "Funds",
+        "Missing",
+        "NoTool",
+        "NotYours",
+        "Store",
+        "Terrain"
+      ]
+    },
+    {
+      "path": "crates/town/src/reply.rs",
+      "type": "Deed",
+      "line": 29,
+      "variants": [
+        "Sell",
+        "Lend",
+        "Promise",
+        "Support",
+        "Leave",
+        "TakeUp",
+        "Accept",
+        "TakeMeat",
+        "Named"
+      ]
+    },
+    {
+      "path": "crates/overmind/src/op.rs",
+      "type": "Op",
+      "line": 31,
+      "variants": [
+        "Say",
+        "Tell",
+        "Believe",
+        "Relate",
+        "Tense",
+        "Rumour",
+        "Remember",
+        "End",
+        "Give",
+        "Pay",
+        "Use",
+        "Practise",
+        "Wound",
+        "Take",
+        "Store"
+      ]
+    },
+    {
+      "path": "crates/overmind/src/leader.rs",
+      "type": "Deed",
+      "line": 12,
+      "variants": [
+        "Bring",
+        "Make",
+        "Repair",
+        "Find",
+        "Guard"
+      ]
+    },
+    {
+      "path": "crates/overmind/src/leader.rs",
+      "type": "Act",
+      "line": 105,
+      "variants": [
+        "Publish",
+        "Lapse",
+        "Fail"
+      ]
+    },
+    {
+      "path": "crates/overmind/src/leader.rs",
+      "type": "TaskState",
+      "line": 51,
+      "variants": [
+        "Open",
+        "Taken",
+        "Done",
+        "Failed",
+        "Lapsed"
+      ]
+    },
+    {
+      "path": "crates/town/src/intent.rs",
+      "type": "Intent",
+      "line": 25,
+      "variants": [
+        "Tell",
+        "Warn",
+        "Avoid",
+        "Ask",
+        "Post",
+        "Request",
+        "Offer",
+        "Nothing"
+      ]
+    },
+    {
+      "path": "crates/world/src/lib.rs",
+      "type": "Activity",
+      "line": 237,
+      "variants": [
+        "Sleep",
+        "Home",
+        "Work",
+        "Meal",
+        "Social",
+        "Errand",
+        "Worship"
+      ]
+    },
+    {
+      "path": "crates/sim/src/errand.rs",
+      "type": "Goal",
+      "line": 28,
+      "variants": [
+        "Place",
+        "Person"
+      ]
+    },
+    {
+      "path": "crates/lingua/src/mcl/mod.rs",
+      "type": "Act",
+      "line": 75,
+      "variants": [
+        "Greet",
+        "Farewell",
+        "Thank",
+        "Apologise",
+        "Introduce",
+        "Praise",
+        "Comfort",
+        "Tease",
+        "Insult",
+        "Exclaim",
+        "Assert",
+        "Report",
+        "Confirm",
+        "Deny",
+        "Correct",
+        "Warn",
+        "Announce",
+        "Doubt",
+        "AskWh",
+        "AskIf",
+        "Clarify",
+        "Request",
+        "Order",
+        "Permit",
+        "Forbid",
+        "Advise",
+        "Invite",
+        "Dismiss",
+        "Threaten",
+        "Insist",
+        "Offer",
+        "Promise",
+        "Propose",
+        "Accept",
+        "Refuse",
+        "Cancel",
+        "NotUnderstood"
+      ]
+    },
+    {
+      "path": "crates/town/src/project.rs",
+      "type": "Event",
+      "line": 158,
+      "variants": [
+        "Proposed",
+        "Pledged",
+        "Refused",
+        "Worked",
+        "Stalled",
+        "Resumed",
+        "Done",
+        "Abandoned",
+        "Broke",
+        "Lent",
+        "Returned"
+      ]
+    },
+    {
+      "path": "crates/town/src/project.rs",
+      "type": "State",
+      "line": 83,
+      "variants": [
+        "Proposed",
+        "Gathering",
+        "Working",
+        "Stalled",
+        "Done",
+        "Abandoned"
+      ]
+    },
+    {
+      "path": "crates/town/src/project.rs",
+      "type": "Stall",
+      "line": 94,
+      "variants": [
+        "NoTool",
+        "NoWorkers",
+        "Hungry",
+        "Blocked"
+      ]
+    },
+    {
+      "path": "crates/town/src/report.rs",
+      "type": "Act",
+      "line": 51,
+      "variants": [
+        "Seek",
+        "Go",
+        "Avoid",
+        "Review",
+        "Asked",
+        "Offered",
+        "GaveUp",
+        "Back",
+        "TakeUp",
+        "Answer",
+        "Accept",
+        "Done",
+        "FoundOut"
+      ]
+    },
+    {
+      "path": "crates/town/src/report.rs",
+      "type": "Answer",
+      "line": 83,
+      "variants": [
+        "Agree",
+        "Counter",
+        "Decline",
+        "Paid",
+        "Lied",
+        "Void"
+      ]
+    },
+    {
+      "path": "crates/town/src/admit.rs",
+      "type": "Intent",
+      "line": 143,
+      "variants": [
+        "Sincere",
+        "Opinion",
+        "Figurative",
+        "Inference",
+        "Deceive"
+      ]
+    },
+    {
+      "path": "crates/town/src/methods/mod.rs",
+      "type": "What",
+      "line": 79,
+      "variants": [
+        "Holds",
+        "Stock",
+        "Buy",
+        "Ask",
+        "Receive",
+        "Make",
+        "Facility",
+        "Tool",
+        "Input"
+      ]
+    },
+    {
+      "path": "crates/town/src/methods/mod.rs",
+      "type": "Goal",
+      "line": 34,
+      "variants": [
+        "Have"
+      ]
+    },
+    {
+      "path": "crates/town/src/methods/mod.rs",
+      "type": "State",
+      "line": 64,
+      "variants": [
+        "Holds",
+        "Blocked",
+        "Unknown"
+      ]
+    },
+    {
+      "path": "crates/town/src/methods/mod.rs",
+      "type": "Why",
+      "line": 40,
+      "variants": [
+        "NoCoins",
+        "PriceUnknown",
+        "NoStock",
+        "NotAsked",
+        "NotMyWork",
+        "NoOven",
+        "NoSource",
+        "NoKind",
+        "Cycle",
+        "TooDeep",
+        "OutOfBudget"
+      ]
+    }
+  ],
+  "inputs": {
+    "docs/mcl-legend.tsv": "d25e959e52f26999775cd6287d9701422df0adc2318026a86f3094891c2d25ca",
+    "world/packs/core/frames.txt": "130e787d5b1e7567a770eb675bb1086a496286145aae5321a0f690f31995f003",
+    "world/packs/core/concepts/80-activities.txt": "2d4efc38574de6d05236bb653c462bd2d60a417731fb786049af76681e0b66ba",
+    "world/packs/core/en/words.txt": "12d4c1c1a719bf5a5e8c71d035b2fb45a60e19d4f650d7fcd70dd9a2272d9bcf",
+    "world/packs/demo/concepts/glass-and-ferry.txt": "e9c1a6d03f77f702e69c057c44bdd4bbb807100b953ae411d336b72181b314af",
+    "world/packs/demo/en/words.txt": "9de7842f33cd6a097fa3c4d907139cbc7a282b6212e2a07326349e353c38582d",
+    "world/packs/core/game.txt": "bbfb291093c4ef64909cf458e9bf433c3c8e28dc828693f5237453448ccf2d7b",
+    "languages/en/families.txt": "86d483fd1fa68e3d8fa7f7f2d328ad7bcf57e3a5043e9f9e4171d24da57744d7",
+    "crates/world/src/capabilities.rs": "4ee76e03d50039ddacfd4bbd364e0d47d5160eaf98dcd95d1824195ed63a7680",
+    "crates/world/src/things.rs": "3709c065dbb0f55d58a7892e6d572ae28c4010520397b0b39b1a6ae6c33c1166",
+    "crates/world/src/terrain.rs": "e5bcc8bae132eca8a0e20136021bd8c1b81db003ee43bdc39972e154e281c262",
+    "crates/town/src/handle.rs": "7bf480950939c6ecee62f821ba8acbb14c44d4c7aed54e78d55d624e0e5b294a",
+    "crates/town/src/ledger.rs": "02847b490e9f84df4df806262129daee525ba97d18770d44970154a98b31720e",
+    "crates/town/src/reply.rs": "409158cfa51c193f2d0925d0cf436fb73d842e02236d67b37df07e4b2230ca7e",
+    "crates/overmind/src/op.rs": "7fb54abb1ca50ad758c17a0c2bd66930e8d246d86889e5dc1c32c734da86f944",
+    "crates/overmind/src/leader.rs": "aa161808a31e9ea3b7094736ee6a6e5c657fb71e4041da0bebdcf5cc6fd07d06",
+    "crates/town/src/intent.rs": "b8c1475a4b6fb1c3b6df7ec0307b33b96a25aba616666054c4008d5b92ff1ede",
+    "crates/world/src/lib.rs": "9b839819c9947eb6a64b86664d20e2d8f9a53617bc761ceac211eb6595f49f6a",
+    "crates/sim/src/errand.rs": "3e410e25dd630eb2624947e9f2d1afa7bb069492a3ff20a42a21cdc268dbc2c2",
+    "crates/lingua/src/mcl/mod.rs": "63afa5340c413417a405b102e6698f9dc931f3b9f4f5baf94b0f9a911c45a255",
+    "crates/town/src/project.rs": "8f546aadd2c949da371cf2d326801a0845dcadd700463a0845681f362ebf01ec",
+    "crates/town/src/report.rs": "786c1bb2a31094f3ac086807217c7dbf3a1b7aaa9ebc1f927fbd9682931b6891",
+    "crates/town/src/admit.rs": "25c67d08d10dfb34d12e0cc57dc354a8a4bb29b6c0eda6909102e70054890842",
+    "crates/town/src/methods/mod.rs": "37fcb138d8cd2c2ce06da4c86d4bf3cc03394721954eaceeead21bb72ae1c504"
+  }
+}

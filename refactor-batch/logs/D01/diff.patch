@@ -1,0 +1,112 @@
+diff --git a/crates/town/src/speech.rs b/crates/town/src/speech.rs
+index a1902cc..3ba8bda 100644
+--- a/crates/town/src/speech.rs
++++ b/crates/town/src/speech.rs
+@@ -46,6 +46,8 @@ mod wording;
+ mod view;
+ pub use crate::answers::{families::Outcome as FamilyOutcome, modes::Modes as FamilyModes};
+ mod obligations;
++#[cfg(test)]
++mod hearing_tests;
+ 
+ /// How far a line carries.
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+@@ -1968,7 +1970,8 @@ impl Chat {
+                 // A bare count fills the one open quantity role (no purchase, no unit conversion); with two goods
+                 // waiting and none named the resident asks which and nothing is bound.
+                 if !asks {
+-                    if let Some((qty, unit, named)) = Self::bare_quantity(&u.text) {
++                    // What this listener caught decides, not what was said: a count or good lost on the way binds nothing.
++                    if let Some((qty, unit, named)) = Self::heard_quantity(&u.text, &heard_by[i].1.heard) {
+                         if let crate::turns::QuantityBinding::Tie(_) = self.turns.bind_quantity(me, u.speaker, qty, unit, named) {
+                             self.turns.ask_which(me, u.speaker, now, u.id);
+                         }
+@@ -3663,6 +3666,18 @@ impl Chat {
+         Some((q.qty?, q.unit, q.good))
+     }
+ 
++    /// The bare count of `said` as this listener caught it (`heard`, with "..." for each lost word). When no word was
++    /// lost it is the count of the line. When words were lost it counts only if the caught words give the very same
++    /// count, container and good: a lost "Five" or a lost "bags" leaves no count, so nothing is bound and no "Which?"
++    /// is asked from a number the listener never heard.
++    fn heard_quantity(said: &str, heard: &str) -> Option<(u32, Option<Concept>, Option<Concept>)> {
++        let full = Self::bare_quantity(said)?;
++        if heard == said {
++            return Some(full);
++        }
++        (Self::bare_quantity(heard)? == full).then_some(full)
++    }
++
+     /// A reply was said to a visitor: a question in it is owed an answer, what the resident holds
+     /// more on the topic may follow it, and a run of replies may be the last (packet OC).
+     fn turns_replied(&mut self, p: &Pending, line: &Utter, plan: &SpeechPlan, now: GameTime, g: &Ground) {
+diff --git a/crates/town/src/speech/hearing_tests.rs b/crates/town/src/speech/hearing_tests.rs
+new file mode 100644
+index 0000000..fe68c02
+--- /dev/null
++++ b/crates/town/src/speech/hearing_tests.rs
+@@ -0,0 +1,64 @@
++//! What a listener binds of a bare count depends on the words that reached it, not on the words said (card D01).
++
++use super::*;
++use kernel::Unit;
++
++/// Every listener's draw is a pure function of the id, so a run over many ids meets every pattern of loss.
++fn each_loss(said: &str, mut check: impl FnMut(&str, bool)) {
++    for id in 0..4000u64 {
++        let (heard, lost) = delivery::perceive(said, Unit(8192), 7, SpeechId(id), PersonId(3));
++        check(&heard, lost);
++    }
++}
++
++/// The old route read `Chat::bare_quantity(&u.text)`: the full line, whatever the listener caught. For a line that
++/// lost its number or its good, that bound five bags (or asked "Which?") from words that were never heard.
++#[test]
++fn a_count_or_a_good_lost_on_the_way_binds_nothing() {
++    let said = "Five bags.";
++    let full = Chat::bare_quantity(said).expect("the line is a count in a container");
++    let (mut intact, mut no_number, mut no_unit) = (0, 0, 0);
++    each_loss(said, |heard, lost| {
++        let got = Chat::heard_quantity(said, heard);
++        if !lost {
++            assert_eq!(got, Some(full), "an intact line binds as before");
++            intact += 1;
++            return;
++        }
++        // Two words, one or both lost: whatever is missing, no count is bound.
++        assert_eq!(got, None, "{heard}");
++        assert_eq!(Chat::bare_quantity(said), Some(full), "the old reading of the full text still bound it");
++        let words: Vec<&str> = heard.split_whitespace().collect();
++        if words[0] == "..." {
++            no_number += 1;
++        } else {
++            no_unit += 1;
++        }
++    });
++    assert!(intact > 0 && no_number > 0 && no_unit > 0, "the draws must meet all three cases: {intact} {no_number} {no_unit}");
++}
++
++#[test]
++fn a_good_named_by_a_lost_word_binds_nothing_and_a_lone_number_needs_its_word() {
++    for said in ["Five loaves.", "Five."] {
++        let full = Chat::bare_quantity(said).expect("a count");
++        let (mut intact, mut lost_some) = (0, 0);
++        each_loss(said, |heard, lost| {
++            let got = Chat::heard_quantity(said, heard);
++            if lost {
++                assert_eq!(got, None, "{said} heard as {heard}");
++                lost_some += 1;
++            } else {
++                assert_eq!(got, Some(full), "{said}");
++                intact += 1;
++            }
++        });
++        assert!(intact > 0 && lost_some > 0, "{said}: {intact} {lost_some}");
++    }
++}
++
++#[test]
++fn a_line_that_is_no_count_stays_no_count() {
++    assert_eq!(Chat::heard_quantity("Some flour.", "Some flour."), None);
++    assert_eq!(Chat::heard_quantity("Some flour.", "Some ..."), None);
++}

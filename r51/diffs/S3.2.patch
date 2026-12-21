@@ -1,0 +1,215 @@
+diff --git a/crates/town/src/episodes/tests.rs b/crates/town/src/episodes/tests.rs
+index c28dc3f2..078eadc2 100644
+--- a/crates/town/src/episodes/tests.rs
++++ b/crates/town/src/episodes/tests.rs
+@@ -98,3 +98,25 @@ fn a_talk_the_resident_ended_is_left_and_one_it_never_spoke_in_is_kept() {
+     assert_eq!(e.of(ME, PersonId(3))[0].ending, Ending::WalkedAway);
+     assert!(e.of(ME, PersonId(3))[0].asked.is_empty());
+ }
++
++#[test]
++fn two_partners_interleaved_keep_their_own_topics_and_each_lapses_at_its_own_day() {
++    // F162 / S3 investigation 2: the same goods at two prices with two partners; recall is per pair, exact at the day's edge.
++    let mut e = Episodes::default();
++    let ask = Act::AskWh(lingua::english::Wh::HowMuch);
++    let mention = |coins| Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(coins), plural: false, said: None, quality: None };
++    let (other, ends_you, ends_other) = (PersonId(3), GameTime(200), GameTime(day(1) / 2 + 200));
++    e.turn(Turn { mentions: vec![mention(2)], ..turn(1, 100, ask, Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
++    e.turn(Turn { other, mentions: vec![mention(5)], ..turn(2, day(1) / 2 + 100, ask, Act::Assert, "how much is the bread", "The bread costs 5 coins.") });
++    e.settle(&[], ends_you);
++    e.settle(&[], ends_other);
++    let coins = |with: PersonId, now: GameTime| e.recent_topics(ME, with, now).map(|t| t.iter().map(|m| m.coins).collect::<Vec<_>>());
++    assert_eq!(coins(YOU, GameTime(300)), Some(vec![Some(2)]));
++    assert_eq!(coins(other, GameTime(300)), Some(vec![Some(5)]));
++    // The first pair's talk is a day old at its end plus a day, and the second pair's is still fresh.
++    let edge = GameTime(e.of(ME, YOU)[0].end.0 + day(1));
++    assert_eq!(coins(YOU, edge), Some(vec![Some(2)]), "still within the day at the edge");
++    assert_eq!(coins(YOU, GameTime(edge.0 + 1)), None, "lapsed one second after");
++    assert_eq!(coins(other, GameTime(edge.0 + 1)), Some(vec![Some(5)]), "the other pair's recall is its own");
++    assert!(e.recent_topics(PersonId(9), YOU, GameTime(300)).is_none(), "a third person holds no recall of either");
++}
+diff --git a/crates/town/src/floor/permit.rs b/crates/town/src/floor/permit.rs
+index 258d4217..e0b14811 100644
+--- a/crates/town/src/floor/permit.rs
++++ b/crates/town/src/floor/permit.rs
+@@ -87,7 +87,11 @@ impl Floor {
+                     g.queue.sort_by_key(|&(w, at)| (at.0, w.0));
+                 }
+                 let gid = g.id;
+-                if !self.deferrals.last().is_some_and(|d| d.who == me.who && d.group == gid && d.why == why) {
++                // One entry per wait of one person: the person's own last entry decides, whoever else was held back in between,
++                // and a line said since (the member's `last`) ends the wait that entry recorded.
++                let spoke_since = |d: &Deferral| g.members.iter().find(|m| m.who == me.who).is_some_and(|m| m.last > d.at);
++                let same_wait = self.deferrals.iter().rev().find(|d| d.who == me.who).is_some_and(|d| d.group == gid && d.why == why && !spoke_since(d));
++                if !same_wait {
+                     push_bounded(&mut self.deferrals, Deferral { who: me.who, group: gid, at: now, why }, LOG_MAX);
+                 }
+                 match why {
+diff --git a/crates/town/src/floor/tests.rs b/crates/town/src/floor/tests.rs
+index d75609fb..d03085ac 100644
+--- a/crates/town/src/floor/tests.rs
++++ b/crates/town/src/floor/tests.rs
+@@ -346,3 +346,19 @@ fn joining_grants_no_history() {
+     let r = say(&mut f, &st, 1, Some(0), 60, 2);
+     assert_eq!(r.of(PersonId(3)), Some(Role::Side));
+ }
++
++#[test]
++fn two_people_held_back_in_turn_are_each_logged_once_per_wait() {
++    // B06A / F164: the log is one entry per wait of one person, even when another person is held back between its checks.
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 1);
++    for secs in [1, 2] {
++        assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, secs), Permit::Defer(Why::Overlap));
++        assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, secs), Permit::Defer(Why::Overlap));
++    }
++    let who: Vec<(u32, Why)> = f.deferrals().iter().map(|d| (d.who.0, d.why)).collect();
++    assert_eq!(who, vec![(2, Why::Overlap), (3, Why::Overlap)], "four checks, two waits");
++    // The tally still counts every check: logging once is not counting once.
++    assert_eq!(f.tally().overlap, 4);
++}
+diff --git a/crates/town/src/floor/threads.rs b/crates/town/src/floor/threads.rs
+index 460f3b59..b27f792a 100644
+--- a/crates/town/src/floor/threads.rs
++++ b/crates/town/src/floor/threads.rs
+@@ -113,6 +113,11 @@ impl Floor {
+             return false;
+         }
+         let thread = Thread { speech, by, to, topic, opened: now, parts: parts.max(1), said: 0, rest: Vec::new(), state: ThreadState::Open };
++        // A full list lets go of the oldest thread that no longer waits (answered, closed, expired) before any that still does.
++        if self.threads.len() >= THREADS_MAX {
++            let spent = self.threads.iter().position(|t| !t.waits(now)).unwrap_or(0);
++            self.threads.remove(spent);
++        }
+         push_bounded(&mut self.threads, thread, THREADS_MAX);
+         true
+     }
+diff --git a/crates/town/src/hear.rs b/crates/town/src/hear.rs
+index 3ff04c09..0119de0e 100644
+--- a/crates/town/src/hear.rs
++++ b/crates/town/src/hear.rs
+@@ -557,3 +557,6 @@ pub(crate) fn take_in_heard(minds: &mut Minds, who: PersonId, heard: Heard, now:
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(test)]
++mod once;
+diff --git a/crates/town/src/speech/tests/group_threads.rs b/crates/town/src/speech/tests/group_threads.rs
+index 2cac5ebd..9fa0a889 100644
+--- a/crates/town/src/speech/tests/group_threads.rs
++++ b/crates/town/src/speech/tests/group_threads.rs
+@@ -303,3 +303,53 @@ fn a_reply_said_to_its_end_has_nothing_to_resume_and_the_kept_parts_are_bounded(
+     assert!(f.keep_rest(30, (1..=9).map(part).collect()));
+     assert_eq!(f.thread(30).map(|x| x.rest.len()), Some(REST_MAX));
+ }
++
++#[test]
++fn a_full_list_of_threads_lets_go_of_one_that_no_longer_waits_before_one_that_does() {
++    // B06A / F169, S3 investigation 2: the oldest thread is live; fifteen newer ones were answered. A new thread takes the place of
++    // a spent one, so the live question of the first pair is not lost to the bound.
++    let mut f = Floor::default();
++    assert!(f.open_thread(1, p(0), p(1), Some(Concept::Bread), 2, t(0)));
++    for id in 2..=crate::floor::THREADS_MAX as u64 {
++        assert!(f.open_thread(id, p(2), p(3), Some(Concept::Salt), 1, t(0)));
++        assert!(f.answer(id, t(1)));
++    }
++    assert_eq!(f.threads().len(), crate::floor::THREADS_MAX);
++    assert!(f.open_thread(100, p(4), p(5), Some(Concept::Bread), 1, t(2)));
++    assert_eq!(f.threads().len(), crate::floor::THREADS_MAX, "still bounded");
++    assert_eq!(f.thread(1).map(|x| x.state), Some(ThreadState::Open), "the live thread was kept");
++    assert!(f.thread(2).is_none(), "the oldest answered thread made room");
++    assert_eq!(f.resolve(p(0), p(1), None, Some(Concept::Bread), t(3)), Resolved::One(1));
++    assert_eq!(f.resolve(p(4), p(5), None, Some(Concept::Bread), t(3)), Resolved::One(100));
++}
++
++#[test]
++fn two_dyads_with_the_same_question_keep_each_rest_with_its_own_pair_through_an_interruption_a_departure_and_a_return() {
++    // S3 investigation 2: pair (0,1) and pair (2,3) both ask about bread; a fifth voice breaks into the first reply, one of the
++    // second pair walks away and comes back. Every part is owned by one speech, and nothing of one pair is said for the other.
++    let mut f = Floor::default();
++    let mut st = room();
++    st.push(at(4, 4));
++    let hearers = |w: u32| -> Vec<PersonId> { st.iter().filter(|s| s.who.0 != w).map(|s| s.who).collect() };
++    f.note_turn(10, &st[0], Some(p(1)), &hearers(0), &st, 3, t(0));
++    assert!(f.open_thread(10, p(0), p(1), Some(Concept::Bread), 2, t(0)));
++    assert!(f.keep_rest(10, vec![part(1), part(2)]));
++    assert_eq!(ask(&mut f, &st, 4, Value::Urgent, false, 2), Permit::Interrupt);
++    f.note_turn(11, &st[4], Some(p(0)), &hearers(4), &st, 3, t(2));
++    f.note_turn(20, &st[2], Some(p(3)), &hearers(2), &st, 3, t(10));
++    assert!(f.open_thread(20, p(2), p(3), Some(Concept::Bread), 2, t(10)));
++    assert!(f.keep_rest(20, vec![part(7), part(8)]));
++    // Person 3 walks off while pair (0,1) is taken up again: only the first pair's rest comes back, and it is its own.
++    let mut away = st.clone();
++    away[3] = at(3, 40);
++    let back = f.tend_threads(&away, t(60), &|_| true);
++    assert_eq!(back.iter().map(|r| (r.speech, r.by, r.to)).collect::<Vec<_>>(), vec![(10, p(0), p(1))]);
++    assert_eq!(f.thread(20).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Exit), 0)));
++    assert!(f.take_rest(20).is_empty(), "nothing of the pair that was left is said");
++    assert_eq!(f.take_rest(10), vec![part(2)], "the part of the first pair that was cut");
++    // The one who came back asks again: a new speech, a new thread, not the old one revived.
++    assert_eq!(f.resolve(p(2), p(3), None, Some(Concept::Bread), t(70)), Resolved::None);
++    assert!(f.open_thread(21, p(2), p(3), Some(Concept::Bread), 1, t(70)));
++    assert_eq!(f.resolve(p(2), p(3), None, Some(Concept::Bread), t(71)), Resolved::One(21));
++    assert_eq!(f.thread(20).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
++}
+diff --git a/crates/town/src/hear/once.rs b/crates/town/src/hear/once.rs
+new file mode 100644
+index 00000000..f3629a82
+--- /dev/null
++++ b/crates/town/src/hear/once.rs
+@@ -0,0 +1,53 @@
++//! A heard assertion is normalised once (F170): the line path and the single path give the same one claim, a quantity is the
++//! one the reading carried, and a heard line with a part the reader lost keeps nothing of the rest. Typed fields only.
++
++use super::*;
++use lingua::english::{Engine, LanguageContext, LanguageEngine};
++
++const LISTENER: PersonId = PersonId(1);
++const SPEAKER: PersonId = PersonId(4);
++
++fn known(name: &str) -> Option<PersonId> {
++    match name {
++        "Bran" => Some(PersonId(2)),
++        "Ilse" => Some(PersonId(3)),
++        _ => None,
++    }
++}
++
++fn read(text: &str) -> Reading {
++    Engine.analyze(text, &LanguageContext::everything()).readings.into_iter().next().expect("a reading")
++}
++
++fn hearing<'a>(known: &'a dyn Fn(&str) -> Option<PersonId>) -> Hearing<'a> {
++    Hearing { listener: LISTENER, speaker: SPEAKER, trust: 0, now: GameTime(10 * GameTime::DAY), known, likely: None }
++}
++
++#[test]
++fn one_assertion_is_kept_once_and_the_line_path_agrees_with_the_single_path_on_it() {
++    let k = known;
++    let h = hearing(&k);
++    let r = read("Bran gave Ilse 5 coins.");
++    let single = normalise_with(&r, &h, false, 100).expect("kept");
++    let line = normalise_line(&r, &h, false, 100).expect("kept");
++    assert_eq!(line.len(), 1, "one assertion, one claim");
++    assert_eq!(line[0], single);
++    // The amount is the one said, and listening at its full does not change what is kept, only how sure.
++    assert_eq!(single.held.claim.gist().thing, world::Stuff::Coins(5));
++    let faint = normalise_with(&r, &h, false, 20).expect("kept");
++    assert_eq!(faint.held.claim, single.held.claim);
++    assert!(faint.held.confidence < single.held.confidence, "a poorly heard line is believed less, never differently");
++    // Normalising does not consume the reading: the same reading gives the same claim again.
++    assert_eq!(normalise_with(&r, &h, false, 100).expect("kept"), single);
++}
++
++#[test]
++fn a_reading_that_does_not_know_keeps_nothing_and_a_question_is_no_assertion() {
++    let k = known;
++    let h = hearing(&k);
++    let mut r = read("Bran gave Ilse 5 coins.");
++    r.certainty = Certainty::DontKnow;
++    assert_eq!(normalise_line(&r, &h, false, 100).expect_err("refused").why, Why::DontKnow);
++    let q = read("Did Bran give Ilse 5 coins?");
++    assert!(normalise_line(&q, &h, false, 100).is_err(), "a question asserts nothing, so nothing is kept");
++}

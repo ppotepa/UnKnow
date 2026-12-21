@@ -1,0 +1,86 @@
+> /seed 4
+> /profile full
+> /add smith at 2
+> /add farmer at 10
+> My secret price for flour is five coins.
+Sana: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: My secret price for flour is five coins.
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unexpected { span: (10, 15), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: secret
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: b43f87df975a81a7
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 31
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?
+> /parse My secret price for flour is five coins.
+  (info) My: POSS NAME
+  (info) secret: N
+  (info) price: N
+  (info) for: PREP
+  (info) flour: N N
+  (info) is: COP
+  (info) five: NUM
+  (info) coins: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> /mem
+  (info) talk 06:34-06:34 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Sana | n2 En Dad
+  (info) move 06:34-06:34 x1 heard  mcl1 Greet sp:Dad ad:Sana c:Sure s:None | n0 En unknown
+  (info) sight 06:32-06:46 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Sana | n2 En Dad | n3 En Woldham house
+  (info) sight 06:32-07:38 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Sana | n2 En Alna | n3 En Woldham house
+  (info) sight 07:41-07:41 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Sana | n2 En Alna
+  (info) sight 07:42-07:43 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Sana | n2 En San
+  (info) sight 07:43-07:45 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Sana | n2 En Pana
+  (info) deed 07:53-07:53 x1 did  mcl1 Assert sp:Sana ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Sana | n2 En Quillley Goods | n3 Nu 60
+  (info) sight 07:54-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Sana | n2 En Ilmon | n3 En Quillley Goods
+  (info) sight 08:27-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Sana | n2 En Wid | n3 En Quillley Goods
+  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Sana | n2 En P30
+> /mem Allin
+  (info) sight 06:50-07:11 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Allin | n2 En Dadre | n3 En Garr house
+  (info) sight 06:50-07:11 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Allin | n2 En Nota | n3 En Garr house
+  (info) sight 07:15-07:15 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Allin | n2 En Data
+  (info) sight 07:14-07:17 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Allin | n2 En Mata
+  (info) sight 07:18-07:18 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Allin | n2 En Nota
+  (info) deed 07:18-07:18 x1 did  mcl1 Assert sp:Allin ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Allin | n2 En Haskham Forge | n3 Nu 60
+  (info) sight 07:19-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Allin | n2 En Dad | n3 En Haskham Forge
+  (info) sight 07:22-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Allin | n2 En Nota | n3 En Haskham Forge
+  (info) sight 07:57-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Allin | n2 En Orna | n3 En Haskham Forge
+> /mem Dara
+  (info) talk 06:52-06:52 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Dara | n2 En Rin
+  (info) move 06:52-06:52 x1 heard  mcl1 Greet sp:Rin ad:Dara c:Sure s:None | n0 En unknown
+  (info) move 07:08-07:08 x1 heard  mcl1 Greet sp:Wid ad:Dara c:Sure s:None | n0 En unknown
+  (info) talk 07:08-07:08 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Dara | n2 En Wid
+  (info) sight 06:22-07:35 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Dara | n2 En Rin | n3 En Quill house
+  (info) sight 06:22-07:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Dara | n2 En Todre | n3 En Quill house
+  (info) sight 06:22-08:21 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Dara | n2 En Wid | n3 En Quill house

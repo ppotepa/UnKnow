@@ -1,0 +1,117 @@
+diff --git a/crates/platform-win32/src/focus_tests.rs b/crates/platform-win32/src/focus_tests.rs
+index 68a30b84..c106f213 100644
+--- a/crates/platform-win32/src/focus_tests.rs
++++ b/crates/platform-win32/src/focus_tests.rs
+@@ -69,6 +69,66 @@ fn the_release_of_a_held_key_inside_a_nested_capture_message_is_not_lost() {
+     assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp), InputEvent::Release(Key::WalkUp)]);
+ }
+ 
++// ---- U42: a held key is released by what was pressed ----
++
++const VK_W: usize = 0x57;
++
++#[test]
++fn w_pressed_then_altgr_then_w_released_is_released_once() {
++    let mut st = WindowState::new();
++    st.press_vk(VK_W);
++    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp)]);
++    // at the key-up Ctrl and Alt are down (AltGr): the key-up of W is still the release of the W that was pressed
++    st.key_up(VK_W, altgr_letter(VK_W, true, true));
++    assert_eq!(events(&mut st), vec![InputEvent::Release(Key::WalkUp)]);
++    assert!(st.held.is_empty());
++    // and no second release for a second key-up
++    st.key_up(VK_W, true);
++    st.key_up(VK_W, false);
++    assert!(events(&mut st).is_empty());
++}
++
++#[test]
++fn altgr_and_w_together_is_a_character_and_causes_no_movement_and_no_release() {
++    let mut st = WindowState::new();
++    // The key-down of an AltGr letter is not delivered (`wnd_proc` returns before `press_vk`), so nothing is held.
++    assert!(altgr_letter(VK_W, true, true));
++    st.key_up(VK_W, altgr_letter(VK_W, true, true));
++    assert!(events(&mut st).is_empty(), "a release of a key that never moved");
++    assert!(st.held.is_empty());
++}
++
++#[test]
++fn w_then_the_focus_is_lost_then_a_late_key_up_gives_no_second_release_and_a_new_press_works() {
++    let mut st = WindowState::new();
++    st.press_vk(VK_W);
++    mouse_message(&mut st, WM_KILLFOCUS, 0, 0);
++    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp), InputEvent::Release(Key::WalkUp)]);
++    st.key_up(VK_W, false); // the key-up that arrives after the focus came back
++    assert!(events(&mut st).is_empty(), "one release for the one hold");
++    st.press_vk(VK_W);
++    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::WalkUp)]);
++    assert_eq!(st.held, vec![Key::WalkUp]);
++    st.key_up(VK_W, false);
++    assert_eq!(events(&mut st), vec![InputEvent::Release(Key::WalkUp)]);
++}
++
++#[test]
++fn a_key_that_is_not_held_keeps_its_old_policy_and_shift_follows_the_same_rule_as_w() {
++    let mut st = WindowState::new();
++    // Enter (Confirm) is not a held key: its release is delivered, unless the key-up is of an AltGr letter
++    st.key_up(0x0D, false);
++    assert_eq!(events(&mut st), vec![InputEvent::Release(Key::Confirm)]);
++    st.key_up(0x5A, true);
++    assert!(events(&mut st).is_empty());
++    // Shift is held: released once, only if it was pressed
++    st.key_up(0x10, false);
++    assert!(events(&mut st).is_empty());
++    st.press_vk(0x10);
++    st.key_up(0x10, false);
++    assert_eq!(events(&mut st), vec![InputEvent::Press(Key::Run), InputEvent::Release(Key::Run)]);
++}
++
+ // ---- U05: the half of a character that waits ----
+ 
+ fn typed(units: &[u16]) -> Vec<char> {
+diff --git a/crates/platform-win32/src/lib.rs b/crates/platform-win32/src/lib.rs
+index 60cd14a7..d95351ef 100644
+--- a/crates/platform-win32/src/lib.rs
++++ b/crates/platform-win32/src/lib.rs
+@@ -304,12 +304,9 @@ unsafe extern "system" fn wnd_proc(h: HANDLE, m: u32, w: WPARAM, l: LPARAM) -> L
+             0
+         }
+         WM_KEYUP => {
+-            if altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0) {
+-                return 0;
+-            }
+-            if let Some(k) = map_vkey(w) {
+-                (*ptr).release(k);
+-            }
++            // The modifiers are read first: the state is touched once, by a call that makes no WinAPI call itself.
++            let altgr = altgr_letter(w, GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) < 0);
++            (*ptr).key_up(w, altgr);
+             0
+         }
+         WM_CHAR => {
+diff --git a/crates/platform-win32/src/state.rs b/crates/platform-win32/src/state.rs
+index cdc462e6..e3e913e0 100644
+--- a/crates/platform-win32/src/state.rs
++++ b/crates/platform-win32/src/state.rs
+@@ -52,6 +52,21 @@ impl WindowState {
+         self.events.push(InputEvent::Release(k));
+     }
+ 
++    /// The key `vk` came up. A held key (walking, running) is released exactly when its press was delivered and is
++    /// still held, whatever the modifiers are now: Ctrl and Alt may have gone down since (AltGr), and the focus may have
++    /// been lost since, which released it already. `altgr` is whether the key-up is of a letter typed with AltGr; that is
++    /// a character and never a key, so for a key that is not held it is ignored, as it always was.
++    pub(super) fn key_up(&mut self, vk: usize, altgr: bool) {
++        let Some(k) = map_vkey(vk) else { return };
++        if is_held_key(k) {
++            if self.held.contains(&k) {
++                self.release(k);
++            }
++        } else if !altgr {
++            self.release(k);
++        }
++    }
++
+     /// The window lost the keyboard focus: the releases the window will not hear are delivered, once, for the held keys
+     /// that were pressed, and the half of a character that waited is forgotten. Taking the mouse (capture) does not call this.
+     pub(super) fn lose_focus(&mut self) {

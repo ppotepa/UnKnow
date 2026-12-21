@@ -1,0 +1,507 @@
+> /cast keeper
+> Hi.
+Wina: Hello.
+> /why
+  read: Greet, confidence 80
+  heard_text: Hi.
+  reader: turn
+  chosen: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Ordinary, graph greet, anchor None, attention 44, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice_schema: 1
+  turn_graph: greet
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Hello.
+  input_fingerprint: 852f9dd161496ccd
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: greet
+  stage.message: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Greet None
+  stage.text: Hello.
+  chosen_moves: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  limit: none
+> /parse Hi.
+  (info) Hi: NAME
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: greeting Courtesy(Greet) opening=0..1
+> Do you have any bread?
+Wina: I don't have bread.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you have any bread?
+  reader: turn
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice: construction, Ordinary, graph stock-available, anchor None, attention 42, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  choice_schema: 1
+  turn_graph: stock-available
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  worded_text: I don't have bread.
+  input_fingerprint: 9c815605ae00894f
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Have
+  stage.read: reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: stock-available
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have bread.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  limit: none
+> /parse Do you have any bread?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) any: DET
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  (info) turn: stock-available Goods { action: Available, item: Some(Bread), count: None } quantity=3..4 goods=4..5 item=4..5
+> Did i ask about bread?
+Wina: I think so, a moment ago.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did i ask about bread?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+  choice: past event, Ordinary, graph memory-ask, anchor NoStock { item: Bread, lied: false }, attention 43, gap None, prior question Some(3491626517726989269), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Bread
+  choice_schema: 1
+  turn_graph: memory-ask
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Bread
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Accept sp:speaker ad:addressee c:Think s:None | n0 En unknown
+  decision_meaning: mcl1 Accept sp:speaker ad:addressee c:Think s:None | n0 En unknown
+  worded_text: I think so, a moment ago.
+  input_fingerprint: eb3211ac4cfd14e5
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 43
+  focus: Bread
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: memory-ask
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En D Bread
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=mem by=recalled
+  stage.plan: Accept None
+  stage.text: Yes of course.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En unknown | n3 En D Bread
+  limit: none
+> /parse Did i ask about bread?
+  (info) Did: DO V NAME
+  (info) i: PRON
+  (info) ask: V
+  (info) about: PREP
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: memory-ask Memory { event: Ask, item: Some(Bread) } event=0..3 past=0..1 agent=1..2 subject=3..5 topic=4..5 item=4..5
+> Why clerk?
+Wina: What do you mean about the clerk?
+> /why
+  read: AskWh(Why), confidence 80
+  heard_text: Why clerk?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  choice: construction, Referral { trade: Clerk, matched: false }, graph question-referral, anchor None, attention 46, gap None, prior question Some(3491626517726989269), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+  choice_schema: 1
+  turn_graph: question-referral
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean about the clerk?
+  input_fingerprint: aca49067bfb3591d
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: question-referral
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n5 | n1 Ev Ask agent:n2 recipient:n3 topic:n4 m:should | n2 En speaker | n3 En D Clerk given | n4 En unknown | n5 Ev Happen topic:n6 | n6 En asked
+  stage.intention: none
+  stage.dialogue: Referral { trade: Clerk, matched: false }
+  stage.source: basis=world by=arm
+  stage.plan: Clarify None
+  stage.text: What do you mean about the clerk?
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Clerk
+  limit: none
+> /parse Why clerk?
+  (info) Why: WH NAME
+  (info) clerk: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: question-referral WhyTrade(Clerk) trade=1..2
+> Did you lie to me?
+Wina: No. I meant what I said.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Did you lie to me?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 neg | n4 En addressee | n5 En D Bread
+  choice: construction, Challenge { why: false, lied: Some(false), topic: Some(819823203596799912) }, graph challenge, anchor None, attention 49, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: challenge
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+  worded_text: No. I meant what I said.
+  input_fingerprint: e5163c56c2d8104c
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: challenge
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past | n1 En addressee | n2 En speaker | n3 Ev Have agent:n4 theme:n5 neg | n4 En addressee | n5 En D Bread
+  stage.intention: none
+  stage.dialogue: Challenge { why: false, lied: Some(false), topic: Some(819823203596799912) }
+  stage.source: basis=held by=arm
+  stage.plan: Assert Some(Say)
+  stage.text: No. I meant what I said.
+  chosen_moves: none
+  limit: unsupported
+> /parse Did you lie to me?
+  (info) Did: DO V NAME
+  (info) you: PRON
+  (info) lie: V N
+  (info) to: PREP
+  (info) me: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: challenge Challenge { why: false, past: true, aspect: None } claim=0..3 past=0..1 recipient=3..5
+> Why do you lie?
+Wina: I wasn't trying to mislead you.
+> /why
+  read: AskWh(Why), confidence 80
+  heard_text: Why do you lie?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n7 | n1 Ev Lie agent:n2 recipient:n3 topic:n4 t:now a:hab | n2 En addressee | n3 En speaker | n4 Ev Have agent:n5 theme:n6 neg | n5 En addressee | n6 En D Bread | n7 Ev Happen topic:n8 | n8 En asked
+  choice: construction, Challenge { why: true, lied: Some(false), topic: Some(819823203596799912) }, graph challenge, anchor Dispute, attention 47, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: challenge
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Lie agent:n1 recipient:n2 topic:n3 t:past neg | n1 En speaker | n2 En addressee | n3 Ev Have agent:n4 theme:n5 neg | n4 En speaker | n5 En D Bread
+  worded_text: I wasn't trying to mislead you.
+  input_fingerprint: cc0cf8f5e354d6df
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: challenge
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n7 | n1 Ev Lie agent:n2 recipient:n3 topic:n4 t:now a:hab | n2 En addressee | n3 En speaker | n4 Ev Have agent:n5 theme:n6 neg | n5 En addressee | n6 En D Bread | n7 Ev Happen topic:n8 | n8 En asked
+  stage.intention: none
+  stage.dialogue: Challenge { why: true, lied: Some(false), topic: Some(819823203596799912) }
+  stage.source: basis=held by=arm
+  stage.plan: Assert Some(Say)
+  stage.text: I wasn't trying to mislead you.
+  chosen_moves: none
+  limit: unsupported
+> /parse Why do you lie?
+  (info) Why: WH NAME
+  (info) do: DO V
+  (info) you: PRON
+  (info) lie: V N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: challenge Challenge { why: true, past: false, aspect: Some(Habit) } reason=0..1 claim=1..4 habit=1..2
+> Every single one.
+Wina: All of it? Tell me what you think I got wrong.
+> /why
+  read: Clarify, confidence 80
+  heard_text: Every single one.
+  reader: legacy
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, All { claims: Some(true) }, graph challenge-set, anchor Dispute, attention 36, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:single
+  choice_schema: 1
+  turn_graph: challenge-set
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:single
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: All of it? Tell me what you think I got wrong.
+  input_fingerprint: 4d21019c9302b10d
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 36
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: challenge-set
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: All { claims: Some(true) }
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: All of it? Tell me what you think I got wrong.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:single
+  limit: none
+> /parse Every single one.
+  (info) Every: DET NAME
+  (info) single: 
+  (info) one: NUM
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: challenge-set All scope=0..3
+> I mean that...
+Wina: Go on. I'm listening.
+> /why
+  read: Clarify, confidence 80
+  heard_text: I mean that...
+  reader: legacy
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Rephrase, graph unfinished-repair, anchor Dispute, attention 31, gap None, prior question None, base mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+  choice_schema: 1
+  turn_graph: unfinished-repair
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Go on. I'm listening.
+  input_fingerprint: 99d5982a947779a5
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 31
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: unfinished-repair
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Rephrase
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Go on. I'm listening.
+  chosen_moves: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Bread given | n2 En unknown
+  limit: none
+> /parse I mean that...
+  (info) I: PRON
+  (info) mean: V ADJ
+  (info) that: PRON DET
+  (info) .: END
+  (info) .: END
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: unfinished-repair Rephrase 
+> Do you want to trade?
+Wina: I have nothing to sell right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you want to trade?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  choice: construction, Invite { barter: false }, graph invite-trade, anchor Dispute, attention 27, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+  choice_schema: 1
+  turn_graph: invite-trade
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I have nothing to sell right now.
+  input_fingerprint: 117be65f845d2ca6
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 27
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: invite-trade
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  stage.intention: none
+  stage.dialogue: Invite { barter: false }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I have nothing to sell right now.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En unknown
+  limit: none
+> /parse Do you want to trade?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) want: V
+  (info) to: PREP
+  (info) trade: V
+  (info) ?: END
+  (info) construction: to-infinitive-question
+  (info) verdict: correct
+  (info) message: none
+  (info) turn: invite-trade Trade { barter: false } agent=0..4 action=4..5
+> Barter?
+Wina: I have nothing to barter.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Barter?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  choice: construction, Invite { barter: true }, graph joint-trade, anchor NoWares, attention 24, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  choice_schema: 1
+  turn_graph: joint-trade
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I have nothing to barter.
+  input_fingerprint: b6087d9a0cacd327
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 24
+  focus: Clerk
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: joint-trade
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+  stage.intention: none
+  stage.dialogue: Invite { barter: true }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Sell)
+  stage.text: I have nothing to barter.
+  chosen_moves: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  limit: none
+> /parse Barter?
+  (info) Barter: NAME
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: joint-trade Trade { barter: true } action=0..1

@@ -1,0 +1,8 @@
+----------------------------------------------------------------------
+Ran 133 tests in 10.971s
+
+OK (skipped=1)
+{"attempted": 1, "completed": 1, "counts": {"refused_input": 8, "turns": 8}, "errors": 0, "pending": 0, "repeat_comparison": {}, "requested": 1}
+gate artifacts: 16 checks passed
+gate v4: 10 checks passed
+gate paths: 22 checks passed

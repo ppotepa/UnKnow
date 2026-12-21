@@ -1,0 +1,31 @@
+08:00 goto inn
+08:05 say Hello.
+08:08 say Hi.
+08:11 say Hey.
+08:14 say Good morning.
+08:17 say Good afternoon.
+08:20 say Good evening.
+08:23 say Good day.
+08:26 say Good day to you.
+08:29 say Hello there.
+08:32 say Hi there.
+08:35 say Hello, everyone.
+08:38 say Morning!
+08:41 say Greetings.
+08:44 say Hello, friend.
+08:47 say How are you?
+08:50 say How do you do?
+08:53 say How are you today?
+08:56 say Nice to meet you.
+08:59 say Pleased to meet you.
+09:02 say Hello, how are you?
+09:05 say Hi, how's it going?
+09:08 say Good morning, how are you?
+09:11 say Hello, nice weather today.
+09:14 say Hey, what's up?
+09:17 say Hello, is anyone here?
+09:20 say Good morning to you all.
+09:23 say Hi, can I sit here?
+09:26 say Hello again.
+09:29 say Well met.
+09:32 say Evening.

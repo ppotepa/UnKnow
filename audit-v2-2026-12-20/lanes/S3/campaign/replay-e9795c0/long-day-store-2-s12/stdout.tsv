@@ -1,0 +1,1507 @@
+hello	1
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Tovin Tarn id 8 trade keeper age 54
+info	temperament: openness 72 discipline 31 sociability 74 warmth 49 neuroticism 51 (percent)
+info	character: curiosity 77, patience 81, risk 20, honesty 63, empathy 40, ambition 59, loyalty 79, suspicion 61, independence 37, gossip 54, need for control 67
+info	mood: anxiety 35 irritability 19 suspicion 33 (percent)
+info	home: Tarn house (Home); work: Brantley Goods (Store)
+info	needs: hunger 13 (0 fed, 100 starving)
+info	carries: nothing; coins 30
+info	relations: 15 people known: Wid Nesk (warden) familiarity 10 liking 28 trust 41; Pas Lornham (farmer) familiarity 14 liking 7 trust 25; Dalin Cordham (clerk) familiarity 88 liking 49 trust 90; Allin Cordham (stallkeeper) familiarity 14 liking 22 trust 26; Tos Cordham (host) familiarity 14 liking -8 trust -6; Gana Tarn (cook) familiarity 100 liking 33 trust 19; Nola Tarn (cook) familiarity 100 liking 73 trust 100; Palin Kellley (farmer) familiarity 50 liking 52 trust 36
+info	beliefs: 153 held, first 8: Frame { verb: Steal, agent: Person(PersonId(7)), patient: Person(PersonId(6)), thing: Coins(4), place: At(PlaceId(2)), time: Day(26), mode: Fact } at 70%; Frame { verb: Steal, agent: Person(PersonId(11)), patient: Person(PersonId(20)), thing: Coins(10), place: At(PlaceId(11)), time: Day(31), mode: Fact } at 70%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(8)), thing: Item(5), place: At(PlaceId(4)), time: Day(10), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(11)), patient: Person(PersonId(1)), thing: Item(5), place: At(PlaceId(11)), time: Day(21), mode: Fact } at 60%; Frame { verb: Rescue, agent: Person(PersonId(8)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(3)), time: Day(41), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(0)), patient: Person(PersonId(8)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(8)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(8)), patient: Person(PersonId(4)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Barrel (Tavern), Brantley Goods (Store), Shrine of Aelis (Shrine), Ruskley Forge (Workshop), Paskham Joinery (Workshop), Nesk house (Home), Lornham house (Home), Cordham house (Home), Tarn house (Home), Kellley house (Home), Jorl house (Home), Garrley house (Home), Brantham house (Home), Garr house (Home), Tarnley house (Home), Yarrley house (Home), Kell house (Home), Haskley Farm (Farm), Quill Farm (Farm), Venner Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5218200
+why	world_hash	e47d2acb252d0efa
+why	town_hash	68e374afbd968013
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Tovin	Hey.
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	47
+status	focus	-
+done
+why	read	Greet, confidence 80
+why	heard_text	Good morning.
+why	reader	turn
+why	chosen	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph greet, anchor None, attention 47, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	greet
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Hey.
+why	input_fingerprint	3ed992c0e961b54f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	64:0 mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	-
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	greet
+why	stage.message	mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Greet None
+why	stage.text	Hey.
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	47
+status	focus	-
+done
+info	Good: ADJ
+info	morning: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: greeting Courtesy(Greet) opening=0..2
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	47
+status	focus	-
+done
+say	Tovin	No, I don't think so.
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	45
+status	focus	Bread
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did you sell any bread this morning?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En D Bread | n3 En D Morning x1 given
+why	choice	direct, Ordinary, graph -, anchor None, attention 45, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En D Bread | n3 En D Morning x1 given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En D Bread | n3 En D Morning x1 given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	a77dd0b3e671b362
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Bread
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En D Bread | n3 En D Morning x1 given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	45
+status	focus	Bread
+done
+info	Did: DO V NAME
+info	you: PRON
+info	sell: V
+info	any: DET
+info	bread: N N
+info	this: PRON DET
+info	morning: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	45
+status	focus	Bread
+done
+say	Tovin	What do you mean, sale?
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	36
+status	focus	Bread
+done
+why	read	Request, confidence 74
+why	heard_text	Have you any bread for sale now?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread
+why	choice	direct, Ordinary, graph -, anchor None, attention 36, gap Some(Trouble { kind: Unknown { span: (23, 27), class: "N" }, certain: false }), prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	sale
+why	verdict	broken: What do you mean, sale?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean, sale?
+why	input_fingerprint	91d4516eff2a54e5
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	36
+why	focus	Bread
+why	stage.read	reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean, sale?
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	36
+status	focus	Bread
+done
+info	Have: HAVE V
+info	you: PRON
+info	any: DET
+info	bread: N N
+info	for: PREP
+info	sale: 
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, sale?
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	36
+status	focus	Bread
+done
+say	Tovin	What do you mean, charge?
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	33
+status	focus	Bread
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What do you charge for one loaf?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 33, gap Some(Trouble { kind: Unknown { span: (12, 18), class: "V" }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	charge
+why	verdict	broken: What do you mean, charge?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean, charge?
+why	input_fingerprint	0d075a08f43e6c17
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Bread
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean, charge?
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	33
+status	focus	Bread
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	charge: 
+info	for: PREP
+info	one: NUM
+info	loaf: N
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, charge?
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	33
+status	focus	Bread
+done
+say	Tovin	I don't have bread.
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	46
+status	focus	Have
+done
+why	read	Promise, confidence 80
+why	heard_text	I'll take one loaf.
+why	reader	legacy
+why	chosen	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	choice	construction, Unquoted, graph take-named, anchor Words, attention 46, gap None, prior question None, base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1
+why	choice_schema	1
+why	turn_graph	take-named
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	stored
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	worded_text	I don't have bread.
+why	input_fingerprint	8ccb1ff655eacf05
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	take-named
+why	stage.message	mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x1 given
+why	stage.intention	none
+why	stage.dialogue	Unquoted
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have bread.
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	46
+status	focus	Have
+done
+info	I: PRON
+info	will: MOD
+info	take: V
+info	one: NUM
+info	loaf: N
+info	.: END
+info	construction: modal-statement
+info	verdict: correct
+info	message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:fut | n1 En speaker | n2 En D Bread x1
+info	turn: take-named TakeNamed { item: Bread, count: Some(1) } purchase=0..3 buyer=0..1 size=3..4 count=3..4 item=4..5
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	46
+status	focus	Have
+done
+say	Tovin	Sorry, what do you mean?
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	41
+status	focus	Have
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I buy anything just now?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor NoStock { item: Bread, lied: false }, attention 41, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	3aa52470828de09d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Have
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	41
+status	focus	Have
+done
+info	Did: DO V NAME
+info	I: PRON
+info	buy: V
+info	anything: PRON
+info	just: ADV
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d1 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	41
+status	focus	Have
+done
+info	waited next day; now d2 09:30
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Tovin	I went to Brantley Goods yesterday. I talked to you about bread yesterday.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	53
+status	focus	Bread
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What did you do yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	choice	construction, DayAccount(Some(60)), graph day-account, anchor None, attention 53, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	choice_schema	1
+why	turn_graph	day-account
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En name:0 | n3 En D Yesterday | names Brantley Goods
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En name:0 | n3 En D Yesterday | names Brantley Goods
+why	worded_text	I went to Brantley Goods yesterday. I talked to you about bread yesterday.
+why	input_fingerprint	a84dd35853e64e7f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	233:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Go agent:n1 goal:n2 time:n3 t:past | n1 En speaker | n2 En name:0 | n3 En D Yesterday | names Brantley Goods | 233:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:Did | n0 Ev Talk agent:n1 recipient:n2 time:n3 topic:n4 t:past a:done | n1 En speaker | n2 En addressee | n3 En D Yesterday | n4 En D Bread
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	53
+why	focus	Bread
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	day-account
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+why	stage.intention	none
+why	stage.dialogue	DayAccount(Some(60))
+why	stage.source	basis=mem by=arm
+why	stage.plan	Assert Some(Go)
+why	stage.text	I went to Brantley Goods yesterday. I talked to you about bread yesterday.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	53
+status	focus	Bread
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	do: DO V
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:past | n1 En addressee | n2 En asked | n3 En D Yesterday
+info	turn: day-account DayAccount { yesterday: true } theme=0..1 agent=2..3 day=4..5
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	53
+status	focus	Bread
+done
+say	Tovin	No, I don't think so.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	52
+status	focus	Bread
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did you sell me a loaf yesterday?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En addressee | n2 En D Bread | n3 En speaker | n4 En D Yesterday
+why	choice	direct, Ordinary, graph -, anchor None, attention 52, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En addressee | n2 En D Bread | n3 En speaker | n4 En D Yesterday
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En addressee | n2 En D Bread | n3 En speaker | n4 En D Yesterday
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	dd541c985ba9024e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	52
+why	focus	Bread
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En addressee | n2 En D Bread | n3 En speaker | n4 En D Yesterday
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	52
+status	focus	Bread
+done
+info	Did: DO V NAME
+info	you: PRON
+info	sell: V
+info	me: PRON
+info	a: DET
+info	loaf: N
+info	yesterday: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 time:n4 t:past | n1 En addressee | n2 En speaker | n3 En D Bread | n4 En D Yesterday
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	52
+status	focus	Bread
+done
+say	Tovin	I don't know.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	58
+status	focus	Wheat
+done
+why	read	AskIf, confidence 92
+why	heard_text	Did we talk about wheat too?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En unknown | n2 En D Wheat
+why	choice	direct, Ordinary, graph -, anchor None, attention 58, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En unknown | n2 En D Wheat
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know.
+why	input_fingerprint	2322a3f04af6a333
+why	deeds	none
+why	open_question	none
+why	delivered_parts	237:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	58
+why	focus	Wheat
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 t:past | n1 En unknown | n2 En D Wheat
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	58
+status	focus	Wheat
+done
+info	Did: DO V NAME
+info	we: PRON
+info	talk: V
+info	about: PREP
+info	wheat: N N
+info	too: ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	58
+status	focus	Wheat
+done
+say	Tovin	Just so you know, I am not sure.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	48
+status	focus	Be
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What did you say about the price?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 48, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En unknown
+why	worded_text	Just so you know, I am not sure.
+why	input_fingerprint	6aab1b99a8371018
+why	deeds	none
+why	open_question	none
+why	delivered_parts	239:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	48
+why	focus	Be
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	Just so you know, I am not sure.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	48
+status	focus	Be
+done
+info	What: WH NAME
+info	did: DO V
+info	you: PRON
+info	say: V
+info	about: PREP
+info	the: DET
+info	price: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	48
+status	focus	Be
+done
+say	Tovin	Do you mean curiosity?
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	47
+status	focus	Be
+done
+why	read	Assert, confidence 60
+why	heard_text	I only remember asking.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Curiosity
+why	choice	direct, Ordinary, graph -, anchor None, attention 47, gap Some(Trouble { kind: Unexpected { span: (16, 22), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(14614897558498536732), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Curiosity
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Curiosity
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Do you mean curiosity?
+why	input_fingerprint	25b5fd61efd588fa
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Be
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Do you mean curiosity?
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	47
+status	focus	Be
+done
+info	I: PRON
+info	only: ADV
+info	remember: V
+info	asking: V
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	47
+status	focus	Be
+done
+say	Tovin	No, I don't think so.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	40
+status	focus	Be
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did I actually pay you?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+why	choice	direct, Ordinary, graph -, anchor Words, attention 40, gap None, prior question Some(14614897558498536732), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	b3952ef34c7427a6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	40
+why	focus	Be
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 t:past | n1 En speaker | n2 En addressee
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	40
+status	focus	Be
+done
+info	Did: DO V NAME
+info	I: PRON
+info	actually: 
+info	pay: V
+info	you: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	40
+status	focus	Be
+done
+say	Tovin	What do you mean, first?
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	31
+status	focus	Be
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Can I ask about something else first?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unknown { span: (31, 36), class: "ADJ" }, certain: false }), prior question Some(14614897558498536732), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	first
+why	verdict	broken: What do you mean, first?
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean, first?
+why	input_fingerprint	4d3171c0ffef8d0d
+why	deeds	none
+why	open_question	open
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	31
+why	focus	Be
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What do you mean, first?
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	31
+status	focus	Be
+done
+info	Can: MOD NAME
+info	I: PRON
+info	ask: V
+info	about: PREP
+info	something: PRON
+info	else: ADV
+info	first: 
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, first?
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	31
+status	focus	Be
+done
+say	Tovin	The well is east of here.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	30
+status	focus	Well
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where is the well?
+why	reader	turn
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	choice	construction, Route { destination: Well, query: Location }, graph locate-place, anchor Words, attention 30, gap None, prior question Some(14614897558498536732), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	choice_schema	1
+why	turn_graph	locate-place
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	worded_text	The well is east of here.
+why	input_fingerprint	aa14f389a3d04546
+why	deeds	none
+why	open_question	none
+why	delivered_parts	247:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En L1
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	30
+why	focus	Well
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	locate-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Well, query: Location }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The well is east of here.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	30
+status	focus	Well
+done
+info	Where: WH NAME
+info	is: COP
+info	the: DET
+info	well: ADV N ADJ
+info	?: END
+info	construction: wh-copula-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+info	turn: locate-place Route { query: Location, destination: Some(Well) } destination=2..4 place=3..4
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	30
+status	focus	Well
+done
+say	Tovin	What?
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	25
+status	focus	Well
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Back to your story.
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Well, query: Location, id: Some(1) }, attention 25, gap Some(Trouble { kind: Unexpected { span: (5, 7), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "N", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question Some(12357370552227169733), base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	story
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	6ee4381da4268058
+why	deeds	none
+why	open_question	none
+why	delivered_parts	249:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Well
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	25
+status	focus	Well
+done
+info	Back: ADV N
+info	to: PREP
+info	your: POSS
+info	story: N
+info	.: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	open
+status	listening	25
+status	focus	Well
+done
+say	Tovin	I do not know.
+say	Tovin	I am busy right now.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	Do you remember what happened later?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice	direct, Ordinary, graph -, anchor Words, attention 24, gap Some(Trouble { kind: Unexpected { span: (16, 20), expected: ["\"to\"", "ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question Some(12357370552227169733), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	6a44b47e5f32ec39
+why	deeds	none
+why	open_question	none
+why	delivered_parts	251:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Do: DO V
+info	you: PRON
+info	remember: V
+info	what: WH
+info	happened: V V
+info	later: ADJ
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 74
+why	heard_text	Did you stay in the same place?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 t:past | n1 En addressee | n2 En D Place given
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 t:past | n1 En addressee | n2 En D Place given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 t:past | n1 En addressee | n2 En D Place given
+why	families	unobserved
+why	earlier	none
+why	unknown	same
+why	verdict	correct
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	79547ee37a77b07c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	you: PRON
+info	stay: V
+info	in: PREP
+info	the: DET
+info	same: ADJ
+info	place: N
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Stay agent:n1 place:n2 t:past | n1 En addressee | n2 En entry:neighbour_village
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	What makes you say that?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:falsehood
+why	choice	direct, Ordinary, graph -, anchor None, attention 58, gap Some(Trouble { kind: Unexpected { span: (15, 18), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:falsehood
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:falsehood
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	262104586d6a41bb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	makes: V
+info	you: PRON
+info	say: V
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	And the first thing you told me about?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 38, gap Some(Trouble { kind: Unexpected { span: (4, 7), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	first
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	b102adeeb11069e2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	And: NAME
+info	the: DET
+info	first: 
+info	thing: N
+info	you: PRON
+info	told: V V
+info	me: PRON
+info	about: PREP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Is there anything else you remember?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 53, gap Some(Trouble { kind: Unexpected { span: (27, 35), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	fcf735704a5b3931
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	anything: PRON
+info	else: ADV
+info	you: PRON
+info	remember: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5304625
+why	world_hash	cacae406098646dc
+why	town_hash	27fdb930a7adee60
+status	seed	12
+status	profile	full
+status	clock	d2 09:30
+status	place	any
+status	cast	Tovin Tarn, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

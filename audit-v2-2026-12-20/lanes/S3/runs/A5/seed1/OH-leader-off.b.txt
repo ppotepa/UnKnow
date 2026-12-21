@@ -1,0 +1,46 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /leader none
+> /inject lower 9999
+  (info) stores now 0
+> /chainwatch
+  (info) chainwatch: no leader chain
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Wis: Hello, Wina Drayley!
+Wina: Hello.
+Wis: Hello, Kana Brantham!
+Sara: Hello, Wis Dray!
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch: no leader chain
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Kana: Welcome back, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch: no leader chain
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Yodre: Hey.
+Alta: Well?
+Alta: Never mind.
+Wis: Nice to see you again, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Good to see you again, Kana Brantham.
+  (info) waited next day; now d4 10:00
+> /chainwatch
+  (info) chainwatch: no leader chain

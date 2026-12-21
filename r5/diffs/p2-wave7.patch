@@ -1,0 +1,70 @@
+diff --git a/crates/lingua/src/plan/listener.rs b/crates/lingua/src/plan/listener.rs
+index ea9f7737..2a03a232 100644
+--- a/crates/lingua/src/plan/listener.rs
++++ b/crates/lingua/src/plan/listener.rs
+@@ -36,7 +36,8 @@ pub enum Standing {
+     /// The adapter covers the line and gave no turn: a gap, or a search cut short, is its answer. No other reader
+     /// is asked in its place.
+     Refused,
+-    /// The adapter does not cover this kind of line at all (no turn, no gap): another reader may be asked.
++    /// The adapter does not cover this kind of line at all (no turn, and no gap but a `Gap::Conversion`): another reader
++    /// may be asked, and the adapter's own attached reading, if any, stays.
+     PassedOn,
+ }
+ 
+@@ -86,8 +87,9 @@ pub struct ListenerReading {
+ 
+ impl ListenerReading {
+     /// Whether the adapter read the line, refused it, or passed it on. It read it when at least one turn has the
+-    /// shape of a turn. A refusal is every other answer that is an answer: gaps, a search cut short, or turns that none
+-    /// is a turn. Only an answer of nothing at all passes the line on, and nothing revives a refusal.
++    /// shape of a turn. A refusal is every other answer that is an answer: gaps (but a conversion gap alone), a search cut
++    /// short, or turns that none is a turn. Only an answer of nothing at all, or of a conversion gap alone, passes the
++    /// line on, and nothing revives a refusal.
+     pub fn standing(&self) -> Standing {
+         self.turns.standing()
+     }
+diff --git a/crates/lingua/src/plan/turn.rs b/crates/lingua/src/plan/turn.rs
+index ef6e66f4..a08f1e57 100644
+--- a/crates/lingua/src/plan/turn.rs
++++ b/crates/lingua/src/plan/turn.rs
+@@ -236,7 +236,7 @@ pub struct TurnReadings {
+     pub turns: Vec<Turn>,
+     pub gaps: Vec<Gap>,
+     /// The reader does not cover this kind of line at all. Only then may an older reader be asked:
+-    /// a gap, a tie or a search cut short is an answer, not an invitation to guess elsewhere.
++    /// a gap (other than a `Gap::Conversion` alone), a tie or a search cut short is an answer, not an invitation to guess elsewhere.
+     pub declined: bool,
+     /// The reader stopped at a limit, so a reading may be missing.
+     pub truncated: bool,
+diff --git a/crates/lingua/src/plan/validate_tests.rs b/crates/lingua/src/plan/validate_tests.rs
+index e6c1c7b9..b6e8f645 100644
+--- a/crates/lingua/src/plan/validate_tests.rs
++++ b/crates/lingua/src/plan/validate_tests.rs
+@@ -126,6 +126,26 @@ fn a_reading_whose_turns_are_none_is_a_refusal_and_never_a_reading() {
+     assert_eq!(ListenerReading::default().standing(), Standing::PassedOn);
+ }
+ 
++#[test]
++fn a_conversion_gap_alone_passes_the_line_on_and_any_other_answer_with_it_refuses() {
++    // a reading the adapter holds but cannot state as a meaning without loss: no turn, and no refusal of the line
++    let conversion = Gap::Conversion(0..TEXT.len());
++    let alone = TurnReadings { gaps: vec![conversion.clone()], ..TurnReadings::default() };
++    assert_eq!(alone.standing(), Standing::PassedOn);
++    assert_eq!(ListenerReading { turns: alone.clone(), ..ListenerReading::default() }.standing(), Standing::PassedOn);
++    // with a valid turn the line is read
++    let with_turn = TurnReadings { gaps: vec![conversion.clone()], ..readings(vec![turn(80)]) };
++    assert_eq!(with_turn.standing(), Standing::Read);
++    // with any other gap, a search cut short, or a dropped turn it is a refusal
++    let with_unknown = TurnReadings { gaps: vec![conversion.clone(), Gap::Unknown(0..2)], ..TurnReadings::default() };
++    assert_eq!(with_unknown.standing(), Standing::Refused);
++    let cut = TurnReadings { truncated: true, ..alone.clone() };
++    assert_eq!(cut.standing(), Standing::Refused);
++    let nine = Turn { moves: vec![one(0..TEXT.len()); MAX_MOVES + 1], links: Vec::new(), confidence: 99 };
++    let broken = TurnReadings { gaps: vec![conversion], ..readings(vec![nine]) };
++    assert_eq!(broken.standing(), Standing::Refused);
++}
++
+ /// An English analysis with candidates in it and with every kind of unclear thing said.
+ fn analysis_with_everything() -> Analysis {
+     let mut analysis = Engine.analyze("Do you have bread?", &LanguageContext::everything());

@@ -1,0 +1,174 @@
+diff --git a/crates/town/src/answers/making.rs b/crates/town/src/answers/making.rs
+index a41c630a..1e3decd2 100644
+--- a/crates/town/src/answers/making.rs
++++ b/crates/town/src/answers/making.rs
+@@ -90,7 +90,8 @@ pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work
+         // The recipes are the ones the engine runs for a cook: the pack's `cook` lines, and the mill inside a bake.
+         let cooks = living::cook_recipes();
+         let done = if todays { cook_done(&l.last_report.made, me, &cooks) } else { None };
+-        return Some(cook_work(&cooks, done, |r| missing(l, r, t, me), room_full(l, t)));
++        let seller = living::seller_of(world, &job, t).unwrap_or(me);
++        return Some(cook_work(&cooks, done, |r| missing(l, r, t, me), |r| l.room_for_outputs(world, t, seller, r.info().outputs)));
+     }
+ 
+     // The carpenter: the engine's filter on the trade (`Living::saw_planks`), at the workplace.
+@@ -161,9 +162,11 @@ fn cook_done(made: &[(PersonId, Recipe)], me: PersonId, cooks: &[Recipe]) -> Opt
+ /// What a cook does now. `done` is the recipe the report of today says it ran (`cook_done`): then it is doing it.
+ /// Otherwise the engine will try the recipes in the order of `cooks` and start the first it can (a bake that lacks
+ /// only flour starts when the mill can make it): that one `CouldStart`; when none can, the first one is what is
+-/// lacking. No room for food on the surfaces is `NoPlace`. A pack that gives the cook no recipe leaves the cook
++/// lacking. A recipe whose outputs cannot be set out (`Living::room_for_outputs`: a stack of the seller's to join, or a
++/// free place for each new food) does not start; when some recipe could start but none has room, the answer is `NoPlace`,
++/// and a lacking input is still `Lacks`. A pack that gives the cook no recipe leaves the cook
+ /// with no work to tell of, and none is invented. Only a run in the report is `Standing::Held`; the rest is a plan.
+-fn cook_work(cooks: &[Recipe], done: Option<Recipe>, lacks: impl Fn(Recipe) -> Vec<Kind>, full: bool) -> Work {
++fn cook_work(cooks: &[Recipe], done: Option<Recipe>, lacks: impl Fn(Recipe) -> Vec<Kind>, room: impl Fn(Recipe) -> bool) -> Work {
+     if let Some(r) = done {
+         return Work { task: Some(Task::Recipe(r)), state: State::Doing, standing: Standing::Held };
+     }
+@@ -174,11 +177,14 @@ fn cook_work(cooks: &[Recipe], done: Option<Recipe>, lacks: impl Fn(Recipe) -> V
+         let lacking = lacks(r);
+         lacking.is_empty() || (r == Recipe::Bake && lacking == [Kind::Flour] && lacks(Recipe::Mill).is_empty())
+     };
+-    let (r, state) = match cooks.iter().copied().find(|&r| startable(r)) {
++    let (r, state) = match cooks.iter().copied().find(|&r| startable(r) && room(r)) {
+         Some(r) => (r, State::CouldStart),
+-        None => (first, State::Lacks(lacks(first))),
++        // Something could start but has nowhere to put what it makes: the first of those is the one without a place.
++        None => match cooks.iter().copied().find(|&r| startable(r)) {
++            Some(r) => (r, State::NoPlace),
++            None => (first, State::Lacks(lacks(first))),
++        },
+     };
+-    let state = if full { State::NoPlace } else { state };
+     Work { task: Some(Task::Recipe(r)), state, standing: Standing::Unknown }
+ }
+ 
+@@ -221,12 +227,6 @@ fn in_hand(l: &Living, who: PersonId, kind: Kind) -> bool {
+     l.things.held_by(who).into_iter().any(|id| l.things.get(id).is_some_and(|t| t.kind == kind && t.condition > 0))
+ }
+ 
+-/// Whether a tavern has no room for one more food (`Living::room_for_food` < 1). The engine also lets a stack of
+-/// the same food join; that is not read here.
+-fn room_full(l: &Living, tavern: PlaceId) -> bool {
+-    l.room_for_food(tavern) < 1
+-}
+-
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -254,30 +254,107 @@ mod tests {
+     fn a_cook_is_told_by_the_order_of_the_pack_and_the_first_recipe_it_can_start() {
+         let all_there: &[(Recipe, &[Kind])] = &[];
+         // the pack lists the stew first: with both possible, the stew is what the cook starts
+-        let w = cook_work(&[Recipe::Stew, Recipe::Bake], None, lacks(all_there), false);
++        let w = cook_work(&[Recipe::Stew, Recipe::Bake], None, lacks(all_there), |_| true);
+         assert_eq!((w.task, w.state, w.standing), (Some(Task::Recipe(Recipe::Stew)), State::CouldStart, Standing::Unknown));
+         // the stew lacks grain, the bake can start: the bake
+         let no_grain: &[(Recipe, &[Kind])] = &[(Recipe::Stew, &[Kind::Grain])];
+-        let w = cook_work(&[Recipe::Stew, Recipe::Bake], None, lacks(no_grain), false);
++        let w = cook_work(&[Recipe::Stew, Recipe::Bake], None, lacks(no_grain), |_| true);
+         assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::CouldStart));
+         // a bake that lacks only flour starts when the mill can make it; when the mill lacks grain, it does not
+         let flourless: &[(Recipe, &[Kind])] = &[(Recipe::Bake, &[Kind::Flour])];
+-        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(flourless), false);
++        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(flourless), |_| true);
+         assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::CouldStart));
+         let both_lack: &[(Recipe, &[Kind])] = &[(Recipe::Bake, &[Kind::Flour]), (Recipe::Mill, &[Kind::Grain]), (Recipe::Stew, &[Kind::Grain, Kind::Wood])];
+-        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(both_lack), false);
++        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(both_lack), |_| true);
+         assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::Lacks(vec![Kind::Flour])), "nothing can start: the first recipe is what is lacking");
+         // no room on the surfaces
+-        let w = cook_work(&[Recipe::Bake], None, lacks(all_there), true);
++        let w = cook_work(&[Recipe::Bake], None, lacks(all_there), |_| false);
+         assert_eq!(w.state, State::NoPlace);
+     }
+ 
+     #[test]
+     fn a_run_in_the_report_is_doing_and_a_pack_without_a_cook_recipe_gives_no_work() {
+         let none: &[(Recipe, &[Kind])] = &[];
+-        let w = cook_work(&[Recipe::Bake], Some(Recipe::Saw), lacks(none), true);
++        let w = cook_work(&[Recipe::Bake], Some(Recipe::Saw), lacks(none), |_| false);
+         assert_eq!((w.task, w.state, w.standing), (Some(Task::Recipe(Recipe::Saw)), State::Doing, Standing::Held), "what ran is told as it ran, room or no room");
+-        let w = cook_work(&[], None, lacks(none), false);
++        let w = cook_work(&[], None, lacks(none), |_| true);
+         assert_eq!((w.task, w.state), (None, State::NotMyWork), "no cook line: no work is invented");
+     }
++
++    /// W45: room is asked for each recipe's own outputs. A recipe whose food can join a stack starts at a full counter; when
++    /// only the second recipe has room, it is the one that could start; when none has, the answer is `NoPlace`.
++    #[test]
++    fn room_is_asked_recipe_by_recipe_and_a_lack_is_not_called_a_full_counter() {
++        let none: &[(Recipe, &[Kind])] = &[];
++        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(none), |r| r == Recipe::Stew);
++        assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Stew)), State::CouldStart), "only the second has room");
++        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(none), |r| r == Recipe::Bake);
++        assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::CouldStart));
++        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(none), |_| false);
++        assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Bake)), State::NoPlace), "none has room");
++        // The bake lacks grain and has no room, the stew has what it needs but no room: the stew is the one without a place.
++        let no_flour: &[(Recipe, &[Kind])] = &[(Recipe::Bake, &[Kind::Flour]), (Recipe::Mill, &[Kind::Grain])];
++        let w = cook_work(&[Recipe::Bake, Recipe::Stew], None, lacks(no_flour), |_| false);
++        assert_eq!((w.task, w.state), (Some(Task::Recipe(Recipe::Stew)), State::NoPlace));
++        // Nothing can start for want of an input: that is what is told, whatever the counter.
++        let w = cook_work(&[Recipe::Bake], None, lacks(no_flour), |_| false);
++        assert_eq!(w.state, State::Lacks(vec![Kind::Flour]));
++    }
++
++    /// The cook of the town's tavern with the inputs of a bake in the tavern and every place of its surfaces taken by cups,
++    /// with `stack` (an owner and whether it is still there) of loaves added in place of one cup. What `now_making` says.
++    fn at_a_full_counter(stack: Option<(world::things::Owner, bool)>) -> State {
++        use crate::graph_view::fixture::fx;
++        use world::things::{At, Owner};
++        let f = fx();
++        let world = f.sim.world();
++        let tavern = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).expect("a tavern").id;
++        let job: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
++        let cook = living::cook_of(world, &job, tavern).expect("a cook");
++        let seller = living::seller_of(world, &job, tavern).expect("a seller");
++        let mut l = Living::seed(world, 1);
++        // The town as seeded may already hold loaves: the cases mean to start with none.
++        for id in l.things.ids() {
++            if let Some(t) = l.things.get(id).copied().filter(|t| t.kind == Kind::Loaf) {
++                l.things.consume(id, t.qty).unwrap();
++            }
++        }
++        let spot = world::rooms::lay(world, tavern).spots[0];
++        for &(k, n) in Recipe::Bake.info().inputs {
++            l.ledger.import(&mut l.things, k, n * 2, At::Room(tavern, spot), Owner::Place(tavern)).unwrap();
++        }
++        let surfaces: Vec<_> = l.things.ids().into_iter()
++            .filter(|&i| l.things.get(i).is_some_and(|t| matches!(t.kind, Kind::Counter | Kind::Table)) && matches!(l.things.root(i), At::Room(p, _) if p == tavern))
++            .collect();
++        for &s in &surfaces {
++            let cap = l.things.get(s).unwrap().kind.info().capacity as usize;
++            while l.things.contents(s).len() < cap {
++                l.ledger.import(&mut l.things, Kind::Cup, 1, At::On(s), Owner::Place(tavern)).unwrap();
++            }
++        }
++        if let Some((owner, there)) = stack {
++            let s = surfaces[0];
++            let cup = l.things.contents(s).into_iter().find(|&c| l.things.get(c).is_some_and(|t| t.kind == Kind::Cup)).expect("a cup");
++            l.things.consume(cup, 1).unwrap();
++            let loaf_owner = if owner == Owner::Nobody { Owner::Person(seller) } else { owner };
++            let loaves = l.ledger.import(&mut l.things, Kind::Loaf, 2, At::On(s), loaf_owner).unwrap();
++            if !there {
++                l.things.consume(loaves, 2).unwrap();
++            }
++        }
++        let g = Ground { living: Some(&l), ..f.ground() };
++        let now = GameTime(5 * GameTime::DAY + 8 * GameTime::HOUR);
++        now_making(cook, &g, now).expect("the cook's work").state
++    }
++
++    /// The counter is full: a matching stack of the seller's lets the bake start (the engine joins the loaves to it), a stack of
++    /// another owner or a consumed one does not, and with no stack there is no place.
++    #[test]
++    fn a_full_counter_has_room_only_for_a_stack_the_seller_can_join() {
++        use world::things::Owner;
++        assert_eq!(at_a_full_counter(None), State::NoPlace, "no stack, no place");
++        assert_eq!(at_a_full_counter(Some((Owner::Nobody, true))), State::CouldStart, "a loaf stack of the seller on the counter");
++        assert_eq!(at_a_full_counter(Some((Owner::Person(PersonId(u32::MAX - 1)), true))), State::NoPlace, "a stack of another owner");
++        assert_eq!(at_a_full_counter(Some((Owner::Nobody, false))), State::NoPlace, "the product was consumed");
++    }
+ }

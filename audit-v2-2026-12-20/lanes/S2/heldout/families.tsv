@@ -1,0 +1,11 @@
+family	source	roles (type)
+Exchange	families.txt:21	buyer:person seller:person goods:goods price:money site:place beneficiary:person
+Transfer	families.txt:41	giver:person receiver:person goods:goods site:place
+Conflict	families.txt:62	fighter:being opponent:being matter:goods instrument:goods site:place side:person
+Movement	families.txt:99	mover:person destination:place origin:place
+Perception	families.txt:122	perceiver:person object:goods other:person matter:goods site:place
+Handling	families.txt:149	handler:person goods:goods holder:person site:place
+Production	families.txt:183	maker:person thing:goods material:goods tool:goods site:place
+Care	families.txt:207	doer:person food:goods site:place helped:person matter:goods
+Speech	NOT in families.txt; roles hand-typed from mcl-legend.tsv:8,7,9	speaker:person listener:person matter:matter
+Owing	NOT in families.txt; roles hand-typed from mcl-legend.tsv:51,17 and frames.rs:154,96	debtor:person creditor:person goods:goods amount:money

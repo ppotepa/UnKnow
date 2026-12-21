@@ -1,0 +1,14 @@
+[
+ {
+  "id": "SMK-hi",
+  "trace": "traces/SMK-hi.json"
+ },
+ {
+  "id": "SMK-morning",
+  "trace": "traces/SMK-morning.json"
+ },
+ {
+  "id": "SMK-name",
+  "trace": "traces/SMK-name.json"
+ }
+]

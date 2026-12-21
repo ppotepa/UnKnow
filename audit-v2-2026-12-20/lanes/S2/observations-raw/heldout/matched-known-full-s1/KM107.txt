@@ -1,0 +1,60 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Excuse me, can you tell me whether the inn is nearby?
+  (info) Excuse: NAME
+  (info) me: PRON
+  (info) can: MOD
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) whether: 
+  (info) the: DET
+  (info) inn: N
+  (info) is: COP
+  (info) nearby: ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 27..52 "whether the inn is nearby"
+> Excuse me, can you tell me whether the inn is nearby?
+Wina: The Ember Plow is nearby.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Excuse me, can you tell me whether the inn is nearby?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  choice: indirect-question, final construction, Route { destination: Inn, query: Near }, graph near-place, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  choice_schema: 1
+  turn_graph: near-place
+  composition: indirect-question
+  child_spans: 27..52
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: The Ember Plow is nearby.
+  input_fingerprint: d38d34c59a2ba71a
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Inn
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: near-place
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+  stage.intention: none
+  stage.dialogue: Route { destination: Inn, query: Near }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: The Ember Plow is nearby.

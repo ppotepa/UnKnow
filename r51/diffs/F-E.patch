@@ -1,0 +1,144 @@
+diff --git a/crates/app-headless/src/dialogs/g7_tests.rs b/crates/app-headless/src/dialogs/g7_tests.rs
+index aadf6fed..ff10e03f 100644
+--- a/crates/app-headless/src/dialogs/g7_tests.rs
++++ b/crates/app-headless/src/dialogs/g7_tests.rs
+@@ -410,8 +410,10 @@ mod slow {
+                     for control in [&silence, &bread] {
+                         assert!(control.morning.food_reports.is_empty() && control.morning.tasks.is_empty(), "seed {seed}: the control {} made a Food report or task: {:?}", control.spec.arm(), control.morning);
+                     }
+-                    // The measured control: no measure of the town selected the report in either arm, and both saw the same hunger.
+-                    assert_ne!(silence.morning.cause, trial::Cause::Measured, "seed {seed}: the quiet arm was measured");
++                    // The bread control is a real control only when its line was heard and held as stock: a lost line equals silence.
++                    assert!(delivered(bread.clerk()), "seed {seed}: the bread arm lost its line, so it does not discriminate: {:?}", row::first_loss(&bread));
++                    assert!(admission(bread.clerk(), bread.visitor, Stock::Has).is_ok(), "seed {seed}: the bread line was not held as stock: {:?}", row::first_loss(&bread));
++                    // The measured control: both arms saw the same hunger (a measured or recovered cause would already be a masked pair).
+                     assert_eq!(told.morning.hungry_share, silence.morning.hungry_share, "seed {seed}: the arms saw different hunger");
+                     // The office-off control: the same line, the same clerk and clock, and no office action at all.
+                     let off = arm(full(seed, Line::NoBread, Office::Off));
+@@ -430,6 +432,10 @@ mod slow {
+             }
+             classes.push((seed, class));
+         }
++        println!("G7FULL\tlost={}\tof={}", classes.iter().filter(|(_, c)| matches!(c, full_effect::Class::Lost(_))).count(), classes.len());
++        if let Err(why) = full_effect::lost_bounded(&classes) {
++            panic!("{why}");
++        }
+         match full_effect::verdict(&classes) {
+             Ok(seeds) => println!("G7FULL\tpositive_seeds={seeds:?}"),
+             Err(why) => panic!("{why}"),
+diff --git a/crates/app-headless/src/dialogs/g7_tests/full_effect.rs b/crates/app-headless/src/dialogs/g7_tests/full_effect.rs
+index 4a40b37b..fec6ab61 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/full_effect.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/full_effect.rs
+@@ -62,6 +62,19 @@ pub(super) fn verdict(classes: &[(u64, Class)]) -> Result<Vec<u64>, String> {
+     ))
+ }
+ 
++/// At most this many seeds in this many may be lost: a run where most tellings never became a held claim proves nothing,
++/// even when one seed happened to show the effect.
++pub(super) const LOST_AT_MOST: (usize, usize) = (1, 2);
++
++/// Fails, naming every lost seed, when more than [`LOST_AT_MOST`] of the seeds were lost.
++pub(super) fn lost_bounded(classes: &[(u64, Class)]) -> Result<(), String> {
++    let lost: Vec<(u64, Class)> = classes.iter().filter(|(_, c)| matches!(c, Class::Lost(_))).copied().collect();
++    if lost.len() * LOST_AT_MOST.1 > classes.len() * LOST_AT_MOST.0 {
++        return Err(format!("{} of {} seeds lost the telling (at most {} in {} allowed): {lost:?}", lost.len(), classes.len(), LOST_AT_MOST.0, LOST_AT_MOST.1));
++    }
++    Ok(())
++}
++
+ /// What the arms of one seed must share before the line is said: the same clock, people, clerk, visitor and switches.
+ #[derive(Debug, PartialEq)]
+ pub(super) struct Frozen<'a> {
+@@ -126,6 +139,17 @@ mod tests {
+         assert_eq!(verdict(&classes), Ok(vec![4]));
+     }
+ 
++    #[test]
++    fn a_run_where_most_seeds_are_lost_fails_even_with_one_positive() {
++        let lost = Class::Lost(Loss::Route);
++        let mostly_lost = [(1, Class::Positive), (2, lost), (3, lost), (4, lost)];
++        assert_eq!(verdict(&mostly_lost), Ok(vec![1]));
++        let why = lost_bounded(&mostly_lost).expect_err("three of four lost");
++        assert!(why.contains("3 of 4"), "{why}");
++        assert_eq!(lost_bounded(&[(1, Class::Positive), (2, lost), (3, Class::Miss), (4, Class::Masked)]), Ok(()));
++        assert_eq!(lost_bounded(&[(1, Class::Positive), (2, lost)]), Ok(()), "exactly half is allowed");
++    }
++
+     #[test]
+     fn zero_eligible_pairs_fail_and_list_every_reason() {
+         let classes = [(1, Class::Masked), (2, Class::Lost(Loss::Refused("concept"))), (3, Class::Miss)];
+diff --git a/crates/app-headless/src/dialogs/g7_tests/row.rs b/crates/app-headless/src/dialogs/g7_tests/row.rs
+index a4c23fa5..543193a2 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/row.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/row.rs
+@@ -170,6 +170,27 @@ pub(super) fn first_losses(o: &Obs) -> Vec<(u32, &'static str, String)> {
+     who.into_iter().filter_map(|w| first_loss_in(&all, w).map(|(stage, why)| (w, stage, why))).collect()
+ }
+ 
++/// The line of C1 for one row.
++pub(super) fn tsv(o: &Obs, r: &Row) -> String {
++    let line = o.spec.line.text().unwrap_or("<silence>");
++    format!("G7ROW\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", o.spec.seed, o.spec.profile, o.spec.arm(), o.tick, line, r.who, r.stage, r.value, r.reason)
++}
++
++/// Prints the arm's build and its rows.
++pub(super) fn emit(o: &Obs) {
++    println!(
++        "G7ARM\t{}\t{}\t{}\tleader={:?}\tspeech={:?}\tmemory={}\torganic={:?}\tclerk={}\trecipient={}\tdistance={}\tsame_place={}\tpeople={}",
++        o.spec.seed, o.spec.profile, o.spec.arm(), o.leader, o.speech, o.memory, o.organic, o.clerk.0, o.recipient.0, o.distance, o.same_place, o.people
++    );
++    for r in rows(o) {
++        println!("{}", tsv(o, &r));
++    }
++    for a in &o.answers {
++        println!("G7ANS\t{}\t{}\t{}\t{}\treplies={:?}\tdelta_empty={}", o.spec.seed, o.spec.profile, o.spec.arm(), a.who.0, a.replies, a.delta.is_empty());
++    }
++    println!("G7LOSS\t{}\t{}\t{}\t{:?}", o.spec.seed, o.spec.profile, o.spec.arm(), first_loss(o));
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -210,24 +231,3 @@ mod tests {
+         assert_eq!(first_loss_in(&all, 9), None, "a listener with no rows lost nothing here");
+     }
+ }
+-
+-/// The line of C1 for one row.
+-pub(super) fn tsv(o: &Obs, r: &Row) -> String {
+-    let line = o.spec.line.text().unwrap_or("<silence>");
+-    format!("G7ROW\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", o.spec.seed, o.spec.profile, o.spec.arm(), o.tick, line, r.who, r.stage, r.value, r.reason)
+-}
+-
+-/// Prints the arm's build and its rows.
+-pub(super) fn emit(o: &Obs) {
+-    println!(
+-        "G7ARM\t{}\t{}\t{}\tleader={:?}\tspeech={:?}\tmemory={}\torganic={:?}\tclerk={}\trecipient={}\tdistance={}\tsame_place={}\tpeople={}",
+-        o.spec.seed, o.spec.profile, o.spec.arm(), o.leader, o.speech, o.memory, o.organic, o.clerk.0, o.recipient.0, o.distance, o.same_place, o.people
+-    );
+-    for r in rows(o) {
+-        println!("{}", tsv(o, &r));
+-    }
+-    for a in &o.answers {
+-        println!("G7ANS\t{}\t{}\t{}\t{}\treplies={:?}\tdelta_empty={}", o.spec.seed, o.spec.profile, o.spec.arm(), a.who.0, a.replies, a.delta.is_empty());
+-    }
+-    println!("G7LOSS\t{}\t{}\t{}\t{:?}", o.spec.seed, o.spec.profile, o.spec.arm(), first_loss(o));
+-}
+diff --git a/crates/town/src/chain/tests/settlement.rs b/crates/town/src/chain/tests/settlement.rs
+index 2c0bb1bc..805388e1 100644
+--- a/crates/town/src/chain/tests/settlement.rs
++++ b/crates/town/src/chain/tests/settlement.rs
+@@ -83,7 +83,11 @@ fn a_wage_settled_after_the_office_changes_hands_moves_the_wage_once_and_no_good
+     let task = tasks::known(hand, &chain, DAY0).into_iter().find(|t| t.id == id).expect("the hand holds the task");
+     assert_eq!(tasks::paid(hand, &task, &chain), Paid::Received(wage));
+     assert!(matches!(tasks::delivered(hand, &task, &chain), tasks::Delivered::Carried { moved: m, .. } if u32::from(m) == moved));
+-    let made = tasks::known(first, &chain, DAY0).into_iter().find(|t| t.id == id).expect("the issuer made the task");
++    // `tasks::known` lists a task for its author from the office's record (the leader changes, the record stays), so anchor
++    // that record first: a failure here names the cause, not a missing listing.
++    let record = chain.lead.leader.task(id).expect("the office still records the task after the change of hands");
++    assert_eq!(record.author, first, "the task was made by the first leader, whoever holds the office now");
++    let made = tasks::known(first, &chain, DAY0).into_iter().find(|t| t.id == id).expect("the author is told of the task they made");
+     assert_eq!(tasks::paid(first, &made, &chain), Paid::NoRecord, "the one who made it was not its payee");
+     assert_eq!(tasks::delivered(first, &made, &chain), tasks::Delivered::NoRecord, "the one who made it carried nothing");
+     for (who, name) in [(second, "the successor"), (outsider, "an outsider")] {

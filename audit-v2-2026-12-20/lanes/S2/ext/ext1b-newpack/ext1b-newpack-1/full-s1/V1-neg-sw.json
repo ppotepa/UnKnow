@@ -1,0 +1,110 @@
+{
+ "id": "V1-neg-sw",
+ "kit": "ext1b-negative",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch worldgraph on"
+ ],
+ "label_engine_sha256": "cb53cfaf2eb48160b4aa16c0623499cd90e1ca802354ae1aad75a2e5de746dc5",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\S2\\target\\debug\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\ext\\ext1b-newpack\\ext1b-newpack-1\\full-s1\\V1-neg-sw.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 3.27,
+ "script": "V1-neg-sw.chat",
+ "transcript": "V1-neg-sw.txt",
+ "transcript_sha256": "76ec00245c4bd1fddaaae44b7c3fdc1953da8cd20149b1ccb8a6035df3a59630",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Alta vend me bread.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "What do you mean, vend?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "Alta vend me bread.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En name:0 | n2 En D Bread | n3 En speaker | names Alta",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 29, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En name:0 | n2 En D Bread | n3 En speaker | names Alta",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En name:0 | n2 En D Bread | n3 En speaker | names Alta",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "unread",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "What do you mean, vend?",
+    "input_fingerprint": "01ff911767b4715f",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "29",
+    "focus": "Man(Alta)",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=1 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "What do you mean, vend?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En name:0 | n2 En D Bread | n3 En speaker | names Alta",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 recipient:n3 | n1 En name:0 | n2 En D Bread | n3 En speaker | names Alta",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Alta: NAME",
+     "vend: ",
+     "me: PRON",
+     "bread: N N",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "unread",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "Alta: NAME",
+     "vend: ",
+     "me: PRON",
+     "bread: N N",
+     ".: END",
+     "construction: none",
+     "verdict: unread",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

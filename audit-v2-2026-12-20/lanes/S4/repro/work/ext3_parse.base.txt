@@ -1,0 +1,25 @@
+> /seed 1
+> /parse What do I need to cut cloth?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) I: PRON
+  (info) need: V
+  (info) to: PREP
+  (info) cut: V V V
+  (info) cloth: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> /parse What do I need to cut stone?
+  (info) What: WH NAME
+  (info) do: DO V
+  (info) I: PRON
+  (info) need: V
+  (info) to: PREP
+  (info) cut: V V V
+  (info) stone: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

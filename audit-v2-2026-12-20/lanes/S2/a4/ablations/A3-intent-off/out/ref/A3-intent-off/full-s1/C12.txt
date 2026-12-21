@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch intent off
+> I fought with a sword against a wolf in the forest.
+Wina: What is a sword?
+> /why
+  read: Assert, confidence 92
+  heard_text: I fought with a sword against a wolf in the forest.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Fight agent:n1 patient:n2 place:n3 t:past | n1 En speaker | n2 En D Wolf | n3 En D Forest given
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a sword?
+  input_fingerprint: a78177898114fb33
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Wolf
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What is a sword?
+> /parse I fought with a sword against a wolf in the forest.
+  (info) I: PRON
+  (info) fought: V V
+  (info) with: PREP
+  (info) a: DET
+  (info) sword: 
+  (info) against: 
+  (info) a: DET
+  (info) wolf: N
+  (info) in: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

@@ -1,0 +1,68 @@
+name	binary	file_line	ignore_reason
+converse::claim_tests::menu_time	uknown	crates/app-game/src/converse/claim_tests.rs:194	(none)
+draw_bench::draw_bench	uknown	crates/app-game/src/draw_bench.rs:7	(none)
+draw_bench::step_bench	uknown	crates/app-game/src/draw_bench.rs:26	(none)
+figures::knife_pictures	uknown	crates/app-game/src/figures.rs:348	(none)
+game::stranger::report	uknown	crates/app-game/src/game/stranger.rs:43	a report: cargo test -p app-game report -- --ignored --nocapture | a report: cargo test -p app-game report -- --ignored --nocapture
+mouse_tests::mouse_pictures	uknown	crates/app-game/src/mouse_tests.rs:399	(none)
+screen::tests::write_a_picture_of_the_narrow_world	uknown	crates/app-game/src/screen.rs:365	(none)
+side::chat::tests::models_timed_with_forty_beliefs	uknown	crates/app-game/src/side/chat/tests.rs:151	(none)
+stage6::pictures	uknown	crates/app-game/src/stage6.rs:324	writes pictures for a person to look at | writes pictures for a person to look at
+stage6e::scout	uknown	crates/app-game/src/stage6e.rs:358	a report for choosing pictures | a report for choosing pictures
+view::tests::write_the_strip_of_signs	uknown	crates/app-game/src/view/tests.rs:140	(none)
+without_food_differs_from_the_control_slow	shortage	crates/app-headless/tests/shortage.rs:74	slow: about 16 minutes in release for seeds 1 and 2; run with cargo test --release -p app-headless --test shortage -- --ignored | slow: about 16 minutes in release for seeds 1 and 2; run with cargo test --release -p app-headless --test shortage -- --ignored
+reads_timed_over_a_mind_of_200_beliefs	bench_all_held	crates/know/tests/bench_all_held.rs:46	(none)
+english::b2c1_reserved::tests::reserved_report	lingua	crates/lingua/src/english/b2c1_reserved.rs:180	sealed: the reserved corpus is run once, at the end (packet 7L1) | sealed: the reserved corpus is run once, at the end (packet 7L1)
+english::composer_tests::probe_kind	lingua	crates/lingua/src/english/composer_tests.rs:187	a probe | a probe
+english::composer_tests::probe_names	lingua	crates/lingua/src/english/composer_tests.rs:168	a probe | a probe
+english::composer_tests::probe_one	lingua	crates/lingua/src/english/composer_tests.rs:84	a probe | a probe
+english::composer_tests::probe_pair	lingua	crates/lingua/src/english/composer_tests.rs:139	a probe | a probe
+english::constructions::b2_tests::probe_cases	lingua	crates/lingua/src/english/constructions/b2_tests.rs:110	a probe | a probe
+english::constructions::b2_tests::probe_indirect	lingua	crates/lingua/src/english/constructions/b2_tests.rs:185	a probe | a probe
+english::constructions::b2_tests::probe_line	lingua	crates/lingua/src/english/constructions/b2_tests.rs:226	a probe | a probe
+english::constructions::read::tests::corpus_time	lingua	crates/lingua/src/english/constructions/read/tests.rs:170	a probe | a probe
+english::constructions::read::tests::long_lines	lingua	crates/lingua/src/english/constructions/read/tests.rs:191	a probe | a probe
+english::constructions::read::tests::request_forms	lingua	crates/lingua/src/english/constructions/read/tests.rs:216	a probe | a probe
+english::constructions::read::tests::where_the_time_goes	lingua	crates/lingua/src/english/constructions/read/tests.rs:148	a probe | a probe
+english::coverage::dev::accept_n1	lingua	crates/lingua/src/english/coverage.rs:236 (cells! macro)	known gap: a bare Yes? is read as an acceptance, not as a query
+english::coverage::dev::counter_p4	lingua	crates/lingua/src/english/coverage.rs:221 (cells! macro)	known gap: make it three coins reads as a request, the unresolved it is not taken from the topic, and it is not a counter-offer
+english::coverage::dev::farewell_n1	lingua	crates/lingua/src/english/coverage.rs:172 (cells! macro)	known gap: a farewell followed by a question gives no reading
+english::coverage::dev::follow_p3	lingua	crates/lingua/src/english/coverage.rs:311 (cells! macro)	known gap: I'll take it reads as a promise (Promise), not as an acceptance; its expectation had been relaxed to any act after the first run and is restored
+english::coverage::dev::offer_p3	lingua	crates/lingua/src/english/coverage.rs:213 (cells! macro)	known gap: a yes/no question about wanting reads as a stock question (AskIf), not as an offer
+english::coverage::dev::opinion_n1	lingua	crates/lingua/src/english/coverage.rs:264 (cells! macro)	known gap: a question about thinking (Do you think ...?) gives no reading
+english::coverage::dev::opinion_p4	lingua	crates/lingua/src/english/coverage.rs:263 (cells! macro)	known gap: no concept for hate and no word rain; gives no reading
+english::coverage::dev::thanks_n1	lingua	crates/lingua/src/english/coverage.rs:179 (cells! macro)	known gap: a fragment with an unknown word gives no reading; silence is allowed by T24, but the cell asks for a reading with the unknown span
+english::coverage::dev::thanks_p4	lingua	crates/lingua/src/english/coverage.rs:178 (cells! macro)	known gap: the verb thank is not in the lexicon; I thank you. gives no reading
+english::coverage::dev::wh_n1	lingua	crates/lingua/src/english/coverage.rs:201 (cells! macro)	known gap: an embedded wh-clause (know where ...) gives no reading
+english::coverage::reserved::accept_r2	lingua	crates/lingua/src/english/coverage.rs:370 (cells! macro)	known gap: suits is not in the lexicon; no reading
+english::coverage::reserved::ambig_r1	lingua	crates/lingua/src/english/coverage.rs:373 (cells! macro)	known gap: a bare yes with a noun drops the noun; the reading is an acceptance with no content and a which-offer repair
+english::coverage::reserved::desire_r1	lingua	crates/lingua/src/english/coverage.rs:377 (cells! macro)	known gap: wish is not in the lexicon; read as have with the bread unknown
+english::coverage::reserved::dir_r1	lingua	crates/lingua/src/english/coverage.rs:404 (cells! macro)	known gap: head is not in the lexicon; no reading
+english::coverage::reserved::follow_r2	lingua	crates/lingua/src/english/coverage.rs:417 (cells! macro)	known gap: predicate adjective ready gives no reading
+english::coverage::reserved::hearsay_r2	lingua	crates/lingua/src/english/coverage.rs:392 (cells! macro)	known gap: reported speech with said gives no reading
+english::coverage::reserved::opinion_r3	lingua	crates/lingua/src/english/coverage.rs:388 (cells! macro)	known gap: dislike and wind are not in the lexicon; no reading
+english::coverage::reserved::promise_r1	lingua	crates/lingua/src/english/coverage.rs:395 (cells! macro)	known gap: going to reads as an assertion with time Later, not as a promise
+english::coverage::reserved::pron_r1	lingua	crates/lingua/src/english/coverage.rs:412 (cells! macro)	known gap: sale is unknown and takes the subject slot, so that is not left unresolved
+english::coverage::reserved::request_r3	lingua	crates/lingua/src/english/coverage.rs:352 (cells! macro)	known gap: I'd like is not supported; no reading
+english::coverage::reserved::warn_r1	lingua	crates/lingua/src/english/coverage.rs:400 (cells! macro)	known gap: look out, wet and road-warning words are not in the lexicon; no reading
+english::coverage::reserved::warn_r2	lingua	crates/lingua/src/english/coverage.rs:401 (cells! macro)	known gap: careful is not in the lexicon; no reading
+english::frame::probe_adopt::probe_adopt	lingua	crates/lingua/src/english/frame.rs:505	a probe | a probe
+english::frame::probe_clauses::clauses	lingua	crates/lingua/src/english/frame.rs:441	(none)
+english::frame::probe_town::town_lines	lingua	crates/lingua/src/english/frame.rs:467	(none)
+english::intents_tests::intent_probe	lingua	crates/lingua/src/english/intents_tests.rs:23	(none)
+english::intents_tests::intent_unclean	lingua	crates/lingua/src/english/intents_tests.rs:181	(none)
+english::roundtrip_tests::gate_report_full	lingua	crates/lingua/src/english/roundtrip_tests.rs:383 (at 1d4e71f5; file removed in e8f98a9f)	(none)
+english::roundtrip_tests::probe_lines	lingua	crates/lingua/src/english/roundtrip_tests.rs:400 (at 1d4e71f5; file removed in e8f98a9f)	(none)
+english::roundtrip_tests::the_gate_has_no_exception	lingua	crates/lingua/src/english/roundtrip_tests.rs:390 (at 1d4e71f5; file removed in e8f98a9f)	(none)
+h2_bandit_delivers_more_than_off_before_reversal	supplier	crates/mind/tests/supplier.rs:309	hypothesis failed: Bandit beats Off on 7 of 16 dev seeds (needs 12); frozen Off already picks the better supplier on 9 seeds | hypothesis failed: Bandit beats Off on 7 of 16 dev seeds (needs 12); frozen Off already picks the better supplier on 9 seeds
+give_to_a_receiver_out_of_reach_is_done_by_apply_only	item_check	crates/overmind/tests/item_check.rs:260	expected: overmind has no places, so check stands in front of apply for a give out of reach | expected: overmind has no places, so check stands in front of apply for a give out of reach
+store_away_from_the_door_is_done_by_apply_only	item_check	crates/overmind/tests/item_check.rs:296	expected: overmind has no places, so check stands in front of apply for a store away from its door | expected: overmind has no places, so check stands in front of apply for a store away from its door
+tests::native_mouse_capture_survives_nested_messages_and_releases_outside	platform_win32	crates/platform-win32/src/tests.rs:137	opens native windows and exercises the desktop input queue | opens native windows and exercises the desktop input queue
+sprite::tests::write_the_strip_of_steps	present	crates/present/src/sprite.rs:392	(none)
+tests::groups::report_generated_towns	sim	crates/sim/src/tests/groups.rs:6	(none)
+attention::town_tests::the_thirty_day_outcome_is_within_the_margin	town	crates/town/src/attention.rs:340	a measurement: 30 days, five seeds, off and on | a measurement: 30 days, five seeds, off and on
+living::tests::measure_the_food_chain	town	crates/town/src/living/tests.rs:542	(none)
+minds::tests::ablation_share_with_learning	town	crates/town/src/minds/tests.rs:533	a measurement: prints the per-head ablation shares with and without learning | a measurement: prints the per-head ablation shares with and without learning
+motive::tests::heads::ablation_share_per_head	town	crates/town/src/motive/tests/heads.rs:292	a measurement: prints the per-head ablation shares | a measurement: prints the per-head ablation shares
+pin_heard::frame_only_difference	town	crates/town/src/pin_heard.rs:309	(none)
+pin_heard::probe_frame_only	town	crates/town/src/pin_heard.rs:351	(none)

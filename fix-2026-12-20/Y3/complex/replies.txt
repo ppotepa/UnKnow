@@ -1,0 +1,150 @@
+
+x01 keeper — Give the listener's age.
+1 Hi, how old are you ? -> Good morning. I am 47.
+
+x02 keeper — Answer the addressed question about work.
+1 Hello Wina, where do you work? -> Good morning. I work at Sarner Goods.
+
+x03 host — Give the stock and the unit price.
+1 Good morning, do you have any bread? -> Good morning. Er, I have eight loaves. Er, the bread costs 2 coins.
+
+x04 smith — Refuse the loan without parting with the tool.
+1 Hi, may I borrow your hammer? -> Good morning. I won't lend you the hammer.
+
+x05 keeper — Give a bearing for the inn.
+1 Excuse me, which way to the inn? -> Head west from here to the inn.
+
+x06 farmer — Answer about the farmer's spouse.
+1 Hello, are you married? -> Good morning. I have a spouse.
+
+x07 host — Point to the inn for a bed.
+1 Hi, where can I sleep tonight? -> Good morning. You can sleep at The Ember Plow.
+
+x08 keeper — Identify the speaker.
+1 Good morning, what is your name? -> Good morning. My name is Wina Drayley.
+
+x09 keeper — Check the past conversation without answering a stock query.
+1 Hi Wina, did I ask you about bread? -> Good morning. No, I don't think so.
+
+x10 keeper — Locate the inn relative to the shop.
+1 Hello, is the inn nearby? -> Good morning. The Ember Plow is nearby.
+
+x11 keeper — Recover the age from an embedded degree question.
+1 Can you tell me how old you are? -> I am 47.
+
+x12 smith — Identify the smith by name.
+1 Could you tell me what your name is? -> My name is Alta Garr.
+
+x13 keeper — Locate the well from the shop.
+1 Do you know where the well is? -> The well is east of here.
+
+x14 host — Answer the embedded modal question about lodging.
+1 Would you tell me where I can sleep? -> You can sleep at The Ember Plow.
+
+x15 keeper — Preserve the listener as employee.
+1 Could you tell me where you work? -> I work at Sarner Goods.
+
+x16 host — Give a unit price without selling.
+1 Can you tell me how much bread costs? -> Er, the bread costs 2 coins.
+
+x17 keeper — Give the current time of day.
+1 Please tell me what time it is. -> It is the morning.
+
+x18 host — Identify a place for a meal.
+1 Do you know where I can eat? -> You can eat at The Ember Plow.
+
+x19 keeper — Answer an embedded subject question.
+1 Tell me who runs this shop. -> I'm the shopkeeper at Sarner Goods.
+
+x20 farmer — Name both housemates.
+1 Can you tell me who lives with you? -> I live with Bedre Harlley and Fas Harlley.
+
+x21 keeper — Deny shop stock.
+1 Could you tell me whether you have bread? -> I don't have bread.
+
+x22 host — Recognise that the visitor is already at the inn.
+1 Do you know if the inn is nearby? -> The Ember Plow is right here.
+
+x23 farmer — Answer about children alone.
+1 Can you tell me if you have children? -> I don't have children.
+
+x24 smith — Confirm the smith's workplace.
+1 Do you know whether you work at the forge? -> Yes, I work at Jorl Forge.
+
+x25 keeper — Say the keeper does not sell bread.
+1 I was wondering if you sell bread. -> I've no bread for sale.
+
+x26 host — Give the actual home.
+1 Could you tell me whether you live here? -> No, I live at Harlley house.
+
+x27 keeper — Check time without inventing a deadline.
+1 Can you tell me if it is late? -> It isn't late.
+
+x28 farmer — Identify the person needing help.
+1 Could you tell me whether anyone is in trouble? -> Kana Brantham needs help.
+
+x29 smith — Recognise the indirect loan request and refuse.
+1 I wonder if I can borrow your hammer. -> I won't lend you the hammer.
+
+x30 host — Respond to the credit request without a sale.
+1 Do you know whether I can pay later? -> You'll need to pay up front.
+
+x31 keeper — Supply age and workplace.
+1 How old are you and where do you work? -> I am 47. I work at Sarner Goods.
+
+x32 keeper — Name and age belong to one person.
+1 What is your name, and how old are you? -> My name is Wina Drayley. I am 47.
+
+x33 smith — Give a name and a profession.
+1 Who are you and what do you do? -> I am a smith. My name is Alta Garr. I am a smith.
+
+x34 host — Keep both purposes even at the same place.
+1 Where can I eat and where can I sleep? -> You can eat at The Ember Plow. You can sleep at The Ember Plow.
+
+x35 farmer — Keep positive spouse and negative child answers separate.
+1 Are you married, and do you have children? -> I have a spouse. I don't have children.
+
+x36 keeper — Do not exchange the two bearings.
+1 Where is the well and which way to the inn? -> The well is east of here. Head west from here to the inn.
+
+x37 host — Give both age and residence.
+1 How old are you and where is your home? -> I am 41 years old. I live at Harlley house.
+
+x38 keeper — Give day and time of day.
+1 What day is it and what time is it? -> It is Friday, the 5th day of autumn. It is the morning. [meaning]
+
+x39 smith — Separate wellbeing from workplace.
+1 How are you today, and where do you work? -> I am well. I work at Jorl Forge.
+
+x40 keeper — Distinguish unavailable bread from an accessible inn.
+1 Do you have bread, and is the inn nearby? -> I don't have bread. The Ember Plow is nearby.
+
+x41 keeper — Unwrap a greeting and polite indirect degree question.
+1 Hi, could you tell me how old you are? -> Good morning. I am 47.
+
+x42 host — Answer the embedded request after an opening.
+1 Good morning, do you know where I can eat? -> Good morning. You can eat at The Ember Plow.
+
+x43 keeper — Resolve the destination under a polite yes or no wrapper.
+1 Excuse me, can you tell me whether the inn is nearby? -> The Ember Plow is nearby.
+
+x44 keeper — Share one request across name and workplace.
+1 Hello Wina, can you tell me what your name is and where you work? -> Good morning. My name is Wina Drayley. I work at Sarner Goods.
+
+x45 host — Distribute the wrapper across two modal clauses.
+1 Could you tell me where I can eat and where I can sleep? -> You can eat at The Ember Plow. You can sleep at The Ember Plow.
+
+x46 keeper — Answer the embedded degree and occupation questions.
+1 Can you tell me how old you are and what you do? -> I am 47. I am a shopkeeper.
+
+x47 farmer — Preserve each polarity under one request.
+1 Please tell me whether you are married and whether you have children. -> I have a spouse. I don't have children.
+
+x48 keeper — Retain the second question after the greeting.
+1 Hi, how old are you, and what is your name? -> Good morning. I am 47. My name is Wina Drayley.
+
+x49 smith — Keep an identity and an employment question.
+1 Hello, who are you and do you work at the forge? -> Good morning. I am a smith. My name is Alta Garr. Yes, I work at Jorl Forge.
+
+x50 keeper — Locate two places under one request.
+1 Good morning, could you tell me where the well is and whether the inn is nearby? -> Good morning. The well is east of here. The Ember Plow is nearby.

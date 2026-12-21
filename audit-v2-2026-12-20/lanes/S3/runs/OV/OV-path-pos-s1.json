@@ -1,0 +1,11 @@
+{
+ "label": "OV-path-pos-s1",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/ov/OV-path-pos-s1.chat",
+ "script_sha256": "112961d484ef3f81e9ffbbfec8be57d6d9c29985fc608e740f71eca6f707ee70",
+ "exit": 0,
+ "wall_s": 18.43,
+ "stdout_sha256": "e0e1174018e381e42dfd4c4d6292c6ee1a2cf3c1fcbcb0d101b0e8083743c5ae",
+ "digest_lines": []
+}

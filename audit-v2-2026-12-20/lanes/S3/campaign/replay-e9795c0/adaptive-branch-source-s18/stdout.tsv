@@ -1,0 +1,637 @@
+hello	1
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Ormon Wolder id 1 trade farmer age 24
+info	temperament: openness 52 discipline 96 sociability 35 warmth 13 neuroticism 55 (percent)
+info	character: curiosity 87, patience 29, risk 46, honesty 12, empathy 19, ambition 47, loyalty 26, suspicion 94, independence 50, gossip 45, need for control 78
+info	mood: anxiety 18 irritability 26 suspicion 20 (percent)
+info	home: Wolder house (Home); work: Quiller Farm (Farm)
+info	needs: hunger 21 (0 fed, 100 starving)
+info	carries: spade x1; coins 39
+info	relations: 10 people known: Sala Wolder (acolyte) familiarity 54 liking 5 trust 38; Iln Wolder (carpenter) familiarity 56 liking 15 trust 20; Yola Corder (farmer) familiarity 100 liking 72 trust 57; Ilric Corder (smith) familiarity 22 liking 6 trust 15; Rid Kellley (farmer) familiarity 84 liking 78 trust 82; Alra Venner (farmer) familiarity 14 liking -9 trust -2; Rita Tarnley (carpenter) familiarity 10 liking -14 trust -12; Hena Fennham (weaver) familiarity 36 liking -52 trust -59
+info	beliefs: 136 held, first 8: Frame { verb: Rescue, agent: Person(PersonId(5)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(20)), time: Day(50), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(5)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(20)), time: Day(26), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(14)), patient: Person(PersonId(26)), thing: None, place: At(PlaceId(3)), time: Day(49), mode: Fact } at 81%; Frame { verb: BreakPromise, agent: Person(PersonId(3)), patient: Person(PersonId(24)), thing: None, place: At(PlaceId(6)), time: Day(22), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(2)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(3)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 71%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 73%
+info	places in town: Market Square (Square), The Well (Well), The Ember Cup (Tavern), Cordham Goods (Store), Shrine of Merur (Shrine), Brantley Forge (Workshop), Haskley Joinery (Workshop), Neskham house (Home), Wolder house (Home), Corder house (Home), Kellley house (Home), Venner house (Home), Tarnley house (Home), Garrham house (Home), Fennham house (Home), Lorner house (Home), Tarn house (Home), Tarnham house (Home), Marlley house (Home), Marlham house (Home), Quiller Farm (Farm), Sarnham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+info	standing by: Ellin Tarn (host)
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	d2ca9079b8135aed
+why	town_hash	32cd8413240d2385
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Ormon	I do not know.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	64
+status	focus	Thing
+done
+why	read	AskIf, confidence 92
+why	heard_text	Did anything happen in town today?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:now | n1 En D Town q:Plural | n2 En D Today | n3 Nx 0+0
+why	choice	direct, Ordinary, graph -, anchor None, attention 64, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:now | n1 En D Town q:Plural | n2 En D Today | n3 Nx 0+0
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I do not know.
+why	input_fingerprint	d03bf98cba89f3ec
+why	deeds	none
+why	open_question	none
+why	delivered_parts	81:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	64
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:now | n1 En D Town q:Plural | n2 En D Today | n3 Nx 0+0
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I do not know.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	64
+status	focus	Thing
+done
+info	Did: DO V NAME
+info	anything: PRON
+info	happen: V
+info	in: PREP
+info	town: N
+info	today: TIME N N ADV
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen place:n1 time:n2 topic:n3 t:past | n1 En D Town | n2 En D Today | n3 En unknown
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	64
+status	focus	Thing
+done
+say	Ormon	Sorry, what do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	58
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Were you there to see it?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 58, gap Some(Trouble { kind: Unexpected { span: (18, 21), expected: ["ADJ", "DET", "N", "NAME", "NUM", "POSS", "PRON", "SITESTART"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	af60fcaeded1d929
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	58
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	58
+status	focus	Thing
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	to: PREP
+info	see: V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	58
+status	focus	Thing
+done
+say	Ormon	Which part?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	53
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What happened before that?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 53, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Which part?
+why	input_fingerprint	7fb3f319b9b40356
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	53
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Which part?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	53
+status	focus	Thing
+done
+info	What: WH NAME
+info	happened: V V
+info	before: PREP ADV
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	53
+status	focus	Thing
+done
+say	Ellin	I haven't ... any news ...
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	53
+status	focus	Thing
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What happened today?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	choice	construction, Notice(Today), graph daily-news, anchor None, attention 46, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice_schema	1
+why	turn_graph	daily-news
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	worded_text	I haven't heard any news today.
+why	input_fingerprint	d652f6d15ce81eff
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	46
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	daily-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(Today)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any news today.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	53
+status	focus	Thing
+done
+info	What: WH NAME
+info	happened: V V
+info	today: TIME N N ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:past | n1 En D Today | n2 En asked
+info	turn: daily-news Notice(Today) time=2..3
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	53
+status	focus	Thing
+done
+say	Ormon	I see.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+why	read	Assert, confidence 60
+why	heard_text	Did you see it yourself?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice	direct, Ordinary, graph -, anchor Words, attention 52, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	0ecada8af6cf9a18
+why	deeds	none
+why	open_question	none
+why	delivered_parts	89:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	52
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+info	Did: DO V NAME
+info	you: PRON
+info	see: V
+info	it: PRON
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	52
+status	focus	Thing
+done
+say	Ormon	I see.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	49
+status	focus	Thing
+done
+why	read	Assert, confidence 60
+why	heard_text	Was that your own account?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	choice	direct, Ordinary, graph -, anchor None, attention 49, gap Some(Trouble { kind: Unexpected { span: (14, 17), expected: ["ADJ", "N"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	05ac25460ead0ff8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	91:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	49
+why	focus	Thing
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	49
+status	focus	Thing
+done
+info	Was: COP NAME
+info	that: PRON DET
+info	your: POSS
+info	own: V
+info	account: 
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	49
+status	focus	Thing
+done
+say	Ormon	Sorry, what do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	44
+status	focus	Thing
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What do you know for sure?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Sorry, what do you mean?
+why	input_fingerprint	dd5f44aefd4b59c7
+why	deeds	none
+why	open_question	none
+why	delivered_parts	93:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Thing
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	Sorry, what do you mean?
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	44
+status	focus	Thing
+done
+info	What: WH NAME
+info	do: DO V
+info	you: PRON
+info	know: V
+info	for: PREP
+info	sure: ADJ
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	44
+status	focus	Thing
+done
+say	Ormon	You are very welcome.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+why	read	Thank, confidence 80
+why	heard_text	Thanks.
+why	reader	turn
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank, anchor Words, attention 38, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	b96a4b027e5e3511
+why	deeds	none
+why	open_question	none
+why	delivered_parts	95:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	38
+why	focus	Thing
+why	stage.read	reader=turn readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+info	Thanks: V N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: gratitude Courtesy(Thank) thanks=0..1
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	38
+status	focus	Thing
+done
+why	tick	5220017
+why	world_hash	d2ca9079b8135aed
+why	town_hash	3320282dbfca11f3
+status	seed	18
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ormon Wolder, farmer
+status	thread	open
+status	listening	38
+status	focus	Thing
+done

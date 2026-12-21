@@ -1,0 +1,23 @@
+source	sentences
+battery.txt	40
+chart.tsv	76
+dialog-json	873
+dialog:ask1	5
+dialog:f	14
+dialog:follow	54
+dialog:say	1653
+dialog:t	242
+dialog:tell	23
+dialog:whisper	3
+examples.tsv:battery	40
+examples.tsv:grammar	76
+examples.tsv:intents	126
+examples.tsv:table	235
+grammar.txt example	76
+lingua-composer-lines	68
+lingua-constructions.tsv	235
+lingua-intents-e	126
+questions.txt example	42
+rust-test	2889
+town-intentions	2
+turns.txt example	188

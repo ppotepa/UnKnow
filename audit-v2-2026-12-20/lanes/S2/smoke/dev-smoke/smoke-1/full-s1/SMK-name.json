@@ -1,0 +1,73 @@
+{
+ "id": "SMK-name",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "889e4f1240ce856df158d7ac7c247a9e91dd55c3c9b7711dc98257a74783053f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\dbg\\debug\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\smoke\\dev-smoke\\smoke-1\\full-s1\\SMK-name.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 5.53,
+ "script": "SMK-name.chat",
+ "transcript": "SMK-name.txt",
+ "transcript_sha256": "3dc3384d487f682739623307dcb2aac11b358c3ed81199fff5a30b52896aa091",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "What is your name?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "My name is Wina Drayley."
+    }
+   ],
+   "say_info": [],
+   "why": {},
+   "why_duplicate_keys": [],
+   "reader": null,
+   "chosen": null,
+   "turn_graph": null,
+   "turns": null,
+   "families": null,
+   "deeds": null,
+   "change": null,
+   "counterpart": null,
+   "obligations": null,
+   "unknown": null,
+   "parse": {
+    "words": [],
+    "chart": {
+     "construction": "wh-copula-question",
+     "verdict": "correct",
+     "message": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee"
+    },
+    "turn_lines": [
+     "personal-detail Detail(Name) detail=3..4"
+    ],
+    "info": [
+     "What: WH NAME",
+     "is: COP",
+     "your: POSS",
+     "name: N V",
+     "?: END",
+     "construction: wh-copula-question",
+     "verdict: correct",
+     "message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee",
+     "turn: personal-detail Detail(Name) detail=3..4"
+    ]
+   }
+  }
+ ]
+}

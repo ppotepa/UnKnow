@@ -1,0 +1,2 @@
+06:30 say to Smith There is no bread in the town.
++2 12:00 say to Smith Good day.

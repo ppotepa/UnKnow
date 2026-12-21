@@ -1,0 +1,241 @@
+diff --git a/crates/lingua/src/english/mod.rs b/crates/lingua/src/english/mod.rs
+index 4badf1f..0a38d9a 100644
+--- a/crates/lingua/src/english/mod.rs
++++ b/crates/lingua/src/english/mod.rs
+@@ -42,6 +42,7 @@ pub mod adapt;
+ pub mod choose;
+ pub mod chunk;
+ pub mod clarify;
++pub mod compat;
+ pub mod compose;
+ pub mod constructions;
+ pub mod dialogue;
+diff --git a/crates/lingua/src/english/port.rs b/crates/lingua/src/english/port.rs
+index 3826e29..77a274b 100644
+--- a/crates/lingua/src/english/port.rs
++++ b/crates/lingua/src/english/port.rs
+@@ -1,7 +1,7 @@
+ //! English implementation of the language-neutral MCL port.
+ 
+ use crate::mcl::{self, Context, Manner, Message, Record};
+-use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, Readings, TurnPart, TurnReadings, Wording};
++use crate::plan::{Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, Readings, TurnPart, TurnReadings, Wording};
+ 
+ use super::{adapt, Engine, LanguageContext, LanguageEngine, Reading, Register, Role, Variation};
+ 
+@@ -244,7 +244,7 @@ fn linked(text: &str, link: Link, names: &[String]) -> String {
+     }
+ }
+ 
+-fn role(role: Role) -> mcl::Role {
++pub(super) fn role(role: Role) -> mcl::Role {
+     match role {
+         Role::Agent => mcl::Role::Agent,
+         Role::Patient => mcl::Role::Patient,
+@@ -412,6 +412,11 @@ impl LanguagePort for English<'_> {
+         super::turns::read_turn(text, listener)
+     }
+ 
++    fn read_for_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> ListenerReading {
++        let (turns, analysis) = self.read_listener(text, context, listener);
++        ListenerReading { turns, hints: super::compat::hints_of(&analysis) }
++    }
++
+     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
+         self.settings?;
+         self.word(message, context, manner)
+diff --git a/crates/lingua/src/plan/contract_tests.rs b/crates/lingua/src/plan/contract_tests.rs
+index 2ab376d..e286091 100644
+--- a/crates/lingua/src/plan/contract_tests.rs
++++ b/crates/lingua/src/plan/contract_tests.rs
+@@ -1,15 +1,15 @@
+ //! The neutral contract of [`LanguagePort`], tested with an artificial adapter that knows no English:
+ //! `read`, `read_direct`, `read_turn` and `read_listener`, its refusals, and the listener it is given.
+ //!
+-//! First stage of packet L06. The default of `read_listener` still builds the old English `Analysis`
++//! Packets L06 (stage 1 and the non-breaking part of stage 2: `read_for_listener`). The default of `read_listener` still builds the old English `Analysis`
+ //! beside the neutral graph (a migration bridge for the town). Tests here pin what must hold in
+ //! every stage (the graph is the adapter's own, one read per call, no state shared between
+ //! listeners) and, separately, what the bridge does today, so that the stage that removes it has
+ //! one test to turn around (`neutral_read_listener_gives_no_english_analysis_for_a_foreign_refusal`).
+ 
+ use super::turn::{Scope, TurnReadings};
+-use super::{Candidate, Gap, LanguagePort, Readings, Wording};
+-use crate::english::{Analysis, Engine, LanguageContext, LanguageEngine};
++use super::{Candidate, Gap, LanguagePort, ListenerHints, Readings, Wording};
++use crate::english::{Engine, LanguageContext, LanguageEngine};
+ use crate::mcl::{Context, Manner, Message};
+ use std::cell::RefCell;
+ 
+@@ -155,15 +155,48 @@ fn read_listener_default_still_attaches_the_english_analysis_to_a_foreign_refusa
+     assert!(!analysis.readings.is_empty(), "English reads what the foreign adapter refused: {analysis:?}");
+ }
+ 
+-/// The contract once the bridge is gone: a refusal by a neutral adapter leaves no English reading behind.
++/// The neutral contract: a refusal by a neutral adapter leaves no English reading behind, whoever listens,
++/// and the adapter is asked once. The old `read_listener` bridge above is kept only until the town switches.
+ #[test]
+-#[ignore = "L06 stage 2: the default of read_listener still runs the English engine"]
+-fn neutral_read_listener_gives_no_english_analysis_for_a_foreign_refusal() {
++fn read_for_listener_gives_the_adapters_graph_and_no_english_hints_for_a_foreign_refusal() {
+     let (port, context) = (Foreign::new(), Context::default());
+-    let (knows_all, _) = listeners();
+-    for line in [ENGLISH_ONLY, SHRUG] {
+-        let (graph, analysis) = port.read_listener(line, &context, &knows_all);
+-        assert!(graph.turns.is_empty());
+-        assert_eq!(analysis, Analysis::default(), "{line:?}");
++    let (knows_all, knows_none) = listeners();
++    for line in [HAIL, ENGLISH_ONLY, SHRUG] {
++        for listener in [&knows_all, &knows_none] {
++            let before = port.reads();
++            let reading = port.read_for_listener(line, &context, listener);
++            assert_eq!(port.reads(), before + 1, "one read of the adapter for {line:?}");
++            assert_eq!(reading.turns, port.read_turn(line, &context), "{line:?}");
++            assert!(reading.hints.is_empty(), "no English interpretation hides behind {line:?}: {reading:?}");
++            assert_eq!(reading.hints, ListenerHints::default());
++        }
++    }
++}
++
++#[test]
++fn read_for_listener_does_not_leak_between_two_listeners() {
++    let (port, context) = (Foreign::new(), Context::default());
++    let (knows_all, knows_none) = listeners();
++    let first = port.read_for_listener(ENGLISH_ONLY, &context, &knows_all);
++    let other = port.read_for_listener(ENGLISH_ONLY, &context, &knows_none);
++    let again = port.read_for_listener(ENGLISH_ONLY, &context, &knows_all);
++    assert_eq!(first, other);
++    assert_eq!(first, again);
++}
++
++#[test]
++fn english_read_for_listener_keeps_its_graph_and_projects_its_analysis_to_hints() {
++    use crate::english::{compat, port::English};
++    let context = Context::default();
++    let (knows_all, knows_none) = listeners();
++    let adapter = English::without_settings();
++    for listener in [&knows_all, &knows_none] {
++        let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, listener);
++        let (turns, analysis) = adapter.read_listener(ENGLISH_ONLY, &context, listener);
++        assert_eq!(reading.turns, turns);
++        assert_eq!(reading.hints, compat::hints_of(&analysis));
+     }
++    // Same projection from the explicit compatibility adapter: a listener who knows nothing hears unknown words.
++    let hints = compat::hints_of(&compat::analysis_of(ENGLISH_ONLY, &knows_none));
++    assert!(!hints.unknown.is_empty() || !hints.class_only.is_empty() || !hints.missing.is_empty());
+ }
+diff --git a/crates/lingua/src/plan/mod.rs b/crates/lingua/src/plan/mod.rs
+index 5fc0c70..de8a73e 100644
+--- a/crates/lingua/src/plan/mod.rs
++++ b/crates/lingua/src/plan/mod.rs
+@@ -6,10 +6,12 @@
+ 
+ use crate::mcl::{Context, Manner, Message, Role};
+ 
++pub mod listener;
+ pub mod turn;
+ #[cfg(test)]
+ mod contract_tests;
+ 
++pub use listener::{ListenerHints, ListenerReading};
+ pub use turn::TurnReadings;
+ 
+ /// One grounded interpretation of a span. Alternatives can share a span.
+@@ -96,13 +98,25 @@ pub struct ClarificationWords {
+ /// The application-facing boundary. Language-specific clause plans stay
+ /// inside an adapter. Readers describe meaning without authorising actions.
+ pub trait LanguagePort {
+-    /// Supply the turn together with the contextual analysis used by Town during migration.
+-    /// A port with its own turn grammar retains control over the graph.
++    /// The turn together with the English analysis used by the town during the migration.
++    ///
++    /// Old bridge, kept as it is: the default still runs the English engine for any adapter, through
++    /// [`crate::english::compat::analysis_of`]. New callers use [`LanguagePort::read_for_listener`], which
++    /// carries no English type. (Not marked `#[deprecated]` so that the town call site stays warning-free
++    /// until it switches.)
+     fn read_listener(
+         &self, text: &str, context: &Context, listener: &crate::english::LanguageContext,
+     ) -> (TurnReadings, crate::english::Analysis) {
+-        use crate::english::{Engine, LanguageEngine};
+-        (self.read_turn(text, context), Engine.analyze(text, listener))
++        (self.read_turn(text, context), crate::english::compat::analysis_of(text, listener))
++    }
++
++    /// The line read for one listener: the adapter's own graph and neutral hints about what is unclear.
++    /// The default asks the adapter once (`read_turn`) and has no hints; it never runs another language's
++    /// engine, so a refusal by an adapter stays a refusal.
++    fn read_for_listener(
++        &self, text: &str, context: &Context, _listener: &crate::english::LanguageContext,
++    ) -> ListenerReading {
++        ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default() }
+     }
+ 
+     fn read(&self, text: &str, context: &Context) -> Readings;
+diff --git a/crates/lingua/src/plan/listener.rs b/crates/lingua/src/plan/listener.rs
+new file mode 100644
+index 0000000..e043273
+--- /dev/null
++++ b/crates/lingua/src/plan/listener.rs
+@@ -0,0 +1,34 @@
++//! What a listener's reading of a line gives besides the turn graph (packet L06, stage 2).
++//!
++//! [`ListenerReading`] is the neutral replacement for the pair `(TurnReadings, english::Analysis)` that
++//! `LanguagePort::read_listener` still hands over. The hints name only what is unclear about the line, in
++//! neutral terms (spans of the text and MCL roles); no language's own syntax crosses the port.
++
++use super::TurnReadings;
++use crate::mcl::Role;
++use std::ops::Range;
++
++/// What is unclear about a line for one listener: the notions the town needs to ask about it, with no
++/// reading attached.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct ListenerHints {
++    /// Spans of words the listener does not understand.
++    pub unknown: Vec<Range<usize>>,
++    /// Spans of words known only by their class, so that no reply commits to what rests on them.
++    pub class_only: Vec<Range<usize>>,
++    /// Roles the best reading needs and does not have.
++    pub missing: Vec<Role>,
++}
++
++impl ListenerHints {
++    pub fn is_empty(&self) -> bool {
++        self.unknown.is_empty() && self.class_only.is_empty() && self.missing.is_empty()
++    }
++}
++
++/// A line read for one listener: the graph of the adapter and the hints about what is unclear.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct ListenerReading {
++    pub turns: TurnReadings,
++    pub hints: ListenerHints,
++}
+diff --git a/crates/lingua/src/english/compat.rs b/crates/lingua/src/english/compat.rs
+new file mode 100644
+index 0000000..faed467
+--- /dev/null
++++ b/crates/lingua/src/english/compat.rs
+@@ -0,0 +1,22 @@
++//! The English analysis as an explicit compatibility adapter (packet L06, stage 2).
++//!
++//! The neutral port no longer builds an English [`Analysis`] by itself: whoever still needs one asks
++//! here, by name. [`hints_of`] projects an analysis onto the neutral hints of the port.
++
++use super::port::role;
++use super::{Analysis, Engine, LanguageContext, LanguageEngine};
++use crate::plan::ListenerHints;
++
++/// The older English analysis of a line for one listener.
++pub fn analysis_of(text: &str, listener: &LanguageContext) -> Analysis {
++    Engine.analyze(text, listener)
++}
++
++/// What is unclear in an analysis, in neutral terms.
++pub fn hints_of(analysis: &Analysis) -> ListenerHints {
++    ListenerHints {
++        unknown: analysis.unknown.iter().map(|&(start, end)| start..end).collect(),
++        class_only: analysis.class_only.iter().map(|&(start, end)| start..end).collect(),
++        missing: analysis.missing.iter().copied().map(role).collect(),
++    }
++}

@@ -1,0 +1,347 @@
+diff --git a/crates/town/src/concepts.rs b/crates/town/src/concepts.rs
+index 78ed9fda..011af32f 100644
+--- a/crates/town/src/concepts.rs
++++ b/crates/town/src/concepts.rs
+@@ -507,7 +507,11 @@ mod tests {
+                 trades += 1;
+             }
+         }
+-        assert_eq!(trades, 17);
++        // the core's seventeen are all mapped, and an add-on's trade only when its legend line says it is one
++        assert!(trades >= 17);
++        for &t in &worldgraph::TRADES[..17] {
++            assert!(mcl_of_trade(t).is_some(), "{t}");
++        }
+ 
+         // Every beast code of the world. Each beast must also sit under `Animal`, which is new.
+         for code in [beast::BOAR, beast::SQUIRREL] {
+diff --git a/crates/town/src/concepts_graph_tests.rs b/crates/town/src/concepts_graph_tests.rs
+index 9bf0b5ee..07ebb775 100644
+--- a/crates/town/src/concepts_graph_tests.rs
++++ b/crates/town/src/concepts_graph_tests.rs
+@@ -170,15 +170,20 @@ fn each_trade_is_the_entry_of_its_legend_concept_and_the_files_have_no_other() {
+     // trade is mapped when the legend has its line, and this test names the one that has none.
+     let g = graph();
+     let mut seen = 0;
+-    for &trade in world::social::TRADES.iter() {
+-        let c = mcl_of_trade(trade).unwrap_or_else(|| panic!("`trade {trade}` has no `legend` line of the class of trades: the trade has no MCL concept"));
++    for (i, &trade) in world::social::TRADES.iter().enumerate() {
++        // The core's seventeen have a legend line of the class of trades; a pack's trade may have none (decision 301),
++        // and then it has no MCL concept, but if it has one that is a trade.
++        let Some(c) = mcl_of_trade(trade) else {
++            assert!(i >= 17, "`trade {trade}` of the core has no `legend` line of the class of trades");
++            continue;
++        };
+         seen += 1;
+         assert_eq!(legend::entry(c).class, legend::Class::Trade, "{trade}");
+         assert!(trades_of_mcl(c).contains(&trade), "{trade}");
+         assert_eq!(entry("trade", trade), legend_entry(c), "{trade}: the trade and the legend's {} are not one entry", legend::name_of(c));
+     }
+-    assert_eq!(seen, world::social::TRADES.len());
+-    assert_eq!(g.names_in("trade").count(), seen, "game.txt has a trade the code has no more");
++    assert!(seen >= 17);
++    assert_eq!(g.names_in("trade").count(), world::social::TRADES.len(), "game.txt has a trade the code has no more");
+     for (name, to) in g.names_in("trade") {
+         assert!(matches!(to, Named::Concept(n) if g.node(n).dom == "person"), "trade {name}");
+     }
+diff --git a/crates/world/src/roster.rs b/crates/world/src/roster.rs
+index 143e37e8..80d7b434 100644
+--- a/crates/world/src/roster.rs
++++ b/crates/world/src/roster.rs
+@@ -73,6 +73,8 @@ mod tests {
+ 
+     #[test]
+     fn home_trades_are_the_five_in_the_old_order() {
+-        assert_eq!(home_trades(), &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
++        // the core's five in the old order; an add-on's homes (`home 6 = ...`) come after them
++        assert!(home_trades().len() >= 5);
++        assert_eq!(&home_trades()[..5], &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
+     }
+ }
+diff --git a/crates/world/src/social.rs b/crates/world/src/social.rs
+index 7d3007f7..7b79f6cb 100644
+--- a/crates/world/src/social.rs
++++ b/crates/world/src/social.rs
+@@ -424,7 +424,7 @@ mod tests {
+         ];
+         assert_eq!(&trades()[..16], &old[..]);
+         assert_eq!(trades()[16], "baker");
+-        assert_eq!(trades().len(), 17);
++        assert!(trades().len() >= 17, "an add-on's trades come after the core's seventeen");
+         for (k, want) in old.iter().enumerate() {
+             assert_eq!(kind_code(want), k as u8, "{want}");
+             assert_eq!(kind_word(k as u8), *want);
+@@ -442,7 +442,9 @@ mod tests {
+         }
+         assert_eq!(kind_code("juggler"), 0);
+         assert_eq!(kind_code(""), 0);
+-        assert_eq!(kind_word(200), "newcomer");
++        if trades().len() <= 200 {
++            assert_eq!(kind_word(200), "newcomer");
++        }
+         // the first code past the list is a newcomer; the list is the pack's, so the code is its length
+         if let Ok(past) = u8::try_from(trades().len()) {
+             assert_eq!(kind_word(past), "newcomer");
+diff --git a/crates/worldgraph/tests/pack_order.rs b/crates/worldgraph/tests/pack_order.rs
+index 06a14959..9dc4fb66 100644
+--- a/crates/worldgraph/tests/pack_order.rs
++++ b/crates/worldgraph/tests/pack_order.rs
+@@ -7,6 +7,12 @@
+ use worldgraph::source::Source;
+ use worldgraph::FILES;
+ 
++/// The files of the core alone: the world's own files and `packs/core/`, whatever other packs the build holds
++/// (the same choice as `load(Some(&["core"]))` in `packs.rs`).
++fn core_files() -> Vec<(&'static str, &'static str)> {
++    FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect()
++}
++
+ const CONCEPTS: &str = "{n}_role\n  is: craft_role\n\n{n}_act\n  is: craft_act\n  frame: make\n    agent: baker\n    material: flour\n    place: bakery\n    result: bread\n";
+ const WORDS: &str = "n {n} role = {n}_role\nv {n} act = {n}_act\n";
+ const GAME: &str = "trade {n}_role = {n}_role\nrecipe {n}_act = flour*1>loaf*2;minutes=30\n";
+@@ -18,7 +24,7 @@ fn tables_with(names: &[&str]) -> String {
+         .iter()
+         .map(|n| [format!("packs/{n}/concepts/a.txt"), format!("packs/{n}/en/words.txt"), format!("packs/{n}/game.txt")])
+         .collect();
+-    let mut files: Vec<(&str, &str)> = FILES.to_vec();
++    let mut files: Vec<(&str, &str)> = core_files();
+     for (p, t) in paths.iter().zip(&texts) {
+         for k in 0..3 {
+             files.push((p[k].as_str(), t[k].as_str()));
+diff --git a/crates/worldgraph/tests/trades_and_recipes.rs b/crates/worldgraph/tests/trades_and_recipes.rs
+index 88e3ae18..8f159c43 100644
+--- a/crates/worldgraph/tests/trades_and_recipes.rs
++++ b/crates/worldgraph/tests/trades_and_recipes.rs
+@@ -6,6 +6,12 @@
+ use worldgraph::source::Source;
+ use worldgraph::{COOK_ORDER, FILES, HOME_TRADES, RECIPES, TRADES, TRADE_CONCEPTS, WORKPLACES};
+ 
++/// The files of the core alone: the world's own files and `packs/core/`, whatever other packs the build holds
++/// (the same choice as `load(Some(&["core"]))` in `packs.rs`).
++fn core_files() -> Vec<(&'static str, &'static str)> {
++    FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect()
++}
++
+ const WORKSHOP: &str = "workplace Workshop = smith/smith,carpenter/carpenter";
+ const WORKSHOP_WITH_ROPEMAKER: &str = "workplace Workshop = smith/smith,carpenter/carpenter,ropemaker/ropemaker";
+ 
+@@ -39,19 +45,29 @@ fn the_core_trades_keep_their_codes() {
+         "newcomer", "host", "cook", "keeper", "clerk", "warden", "acolyte", "smith", "carpenter", "farmer",
+         "stallkeeper", "weaver", "potter", "tailor", "cooper", "basketmaker",
+     ];
++    // The active set may hold an add-on's trades after the core's: the prefix is exact, the rest is counted.
+     assert_eq!(&TRADES[..16], &OLD[..]);
+     assert_eq!(TRADES[16], "baker");
+-    assert_eq!(TRADES.len(), 17);
++    assert!(TRADES.len() >= 17);
+     assert_eq!(TRADE_CONCEPTS.len(), TRADES.len());
++    // The core alone has exactly seventeen.
++    let core = worldgraph::tables::generate(&Source::read(&core_files(), None).expect("the core reads"));
++    assert_eq!(names_of(&core, "TRADES:").len(), 17);
++    assert_eq!(names_of(&core, "TRADES:")[..], TRADES[..17]);
+ }
+ 
+ #[test]
+ fn every_trade_has_a_concept() {
+     let g = worldgraph::load(Some(&["core"])).unwrap();
+-    for &id in TRADE_CONCEPTS {
++    for &id in &TRADE_CONCEPTS[..17] {
+         let n = g.look(id).unwrap_or_else(|| panic!("the trade concept `{id}` is not a concept of the core pack"));
+         assert_eq!(g.node(n).id, id);
+     }
++    // An add-on's trades name concepts of the whole set.
++    let all = worldgraph::load(None).unwrap();
++    for &id in TRADE_CONCEPTS {
++        assert!(all.look(id).is_some(), "the trade concept `{id}` is in no pack");
++    }
+ }
+ 
+ #[test]
+@@ -64,7 +80,9 @@ fn every_workplace_pair_names_trades() {
+     }
+     let workshop = WORKPLACES.iter().find(|e| e.0 == "Workshop").expect("a Workshop is a workplace").1;
+     assert_eq!(workshop.to_vec(), vec![("smith", "smith"), ("carpenter", "carpenter")]);
+-    assert_eq!(HOME_TRADES, &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
++    // The core's five homes come first; an add-on may add more after them.
++    assert_eq!(&HOME_TRADES[..5], &["weaver", "potter", "tailor", "cooper", "basketmaker"]);
++    assert!(HOME_TRADES.len() >= 5);
+ }
+ 
+ #[test]
+@@ -77,7 +95,7 @@ fn the_core_recipes_keep_their_numbers() {
+     check_recipe(2, &[("flour", 1), ("wood", 1)], None, &[("loaf", 3)], 45, 0, true);
+     // stew: grain*1 and wood*1 -> stew*2, 30 minutes
+     check_recipe(3, &[("grain", 1), ("wood", 1)], None, &[("stew", 2)], 30, 0, false);
+-    assert_eq!(COOK_ORDER, &["bake", RECIPES[3].activity]);
++    assert_eq!(COOK_ORDER[..2], ["bake", RECIPES[3].activity]);
+ }
+ 
+ #[test]
+@@ -87,7 +105,7 @@ fn a_profession_and_a_recipe_come_from_data_alone() {
+     assert!(core_game.contains(WORKSHOP), "the core game.txt has the Workshop line");
+     let core_game = core_game.replacen(WORKSHOP, WORKSHOP_WITH_ROPEMAKER, 1);
+ 
+-    let mut files: Vec<(&str, &str)> = FILES.iter().copied().filter(|f| f.0 != "packs/core/game.txt").collect();
++    let mut files: Vec<(&str, &str)> = core_files().into_iter().filter(|f| f.0 != "packs/core/game.txt").collect();
+     files.push(("packs/core/game.txt", core_game.as_str()));
+     files.push(("packs/t/concepts/a.txt", CONCEPTS));
+     files.push(("packs/t/en/words.txt", WORDS));
+@@ -109,3 +127,26 @@ fn a_profession_and_a_recipe_come_from_data_alone() {
+     assert!(rows[4].contains("\"bake_rolls\""), "row 4 is bake_rolls: {}", rows[4]);
+     assert!(rows[..4].iter().all(|r| !r.contains("\"bake_rolls\"")));
+ }
++
++/// The sixth home is a trade given by data alone: `home 6 = ropemaker` after the core's five; the numbering must go on.
++#[test]
++fn a_sixth_home_comes_from_data_and_the_numbers_go_on_in_order() {
++    let build = |game: &str| {
++        let mut files = core_files();
++        files.push(("packs/t/concepts/a.txt", CONCEPTS));
++        files.push(("packs/t/en/words.txt", WORDS));
++        files.push(("packs/t/game.txt", game));
++        Source::read(&files, None).map_err(|e| e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n"))
++    };
++    let game = format!("{GAME}home 6 = ropemaker\n");
++    let text = worldgraph::tables::generate(&build(&game).expect("home 6 reads"));
++    let homes = names_of(&text, "HOME_TRADES:");
++    assert_eq!(homes.len(), 6, "{homes:?}");
++    assert_eq!(homes[..5], HOME_TRADES[..5]);
++    assert_eq!(homes[5], "ropemaker");
++    // Skipping a number, or a trade with no line, is refused with its line.
++    let err = build(&format!("{GAME}home 7 = ropemaker\n")).err().expect("home 7 first");
++    assert!(err.contains("numbered 1, 2, 3"), "{err}");
++    let err = build(&format!("{GAME}home 6 = nobody\n")).err().expect("no such trade");
++    assert!(err.contains("nobody"), "{err}");
++}
+diff --git a/crates/worldgraph/tests/addon_pack.rs b/crates/worldgraph/tests/addon_pack.rs
+new file mode 100644
+index 00000000..30fe6938
+--- /dev/null
++++ b/crates/worldgraph/tests/addon_pack.rs
+@@ -0,0 +1,92 @@
++//! A real add-on pack (W41): `fixtures/addon/` holds one trade (`ropemaker`, with no `legend` line, which decision
++//! 301 allows), one recipe (`bake_rolls`) and the sixth home. Two configurations are built from the same files: the
++//! core alone, and the core with the add-on mounted as `packs/addon/`. The core's codes (trades 0 to 16, recipes 0 to
++//! 3, homes 0 to 4) are exact in both; the add-on stands at trade 17, recipe 4 and home 5. The tables the library was
++//! built with (`worldgraph::TRADES` and the others) belong to whichever packs the build found, so the last test reads
++//! them for either case.
++
++use worldgraph::source::Source;
++use worldgraph::{FILES, HOME_TRADES, RECIPES, TRADES};
++
++const CONCEPTS: &str = include_str!("fixtures/addon/concepts/a.txt");
++const WORDS: &str = include_str!("fixtures/addon/en/words.txt");
++const GAME: &str = include_str!("fixtures/addon/game.txt");
++
++/// The files of the core alone, whatever other packs the build holds.
++fn core_files() -> Vec<(&'static str, &'static str)> {
++    FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect()
++}
++
++/// The generated tables of the core, with the add-on when `addon`.
++fn tables(addon: bool) -> String {
++    let mut files = core_files();
++    if addon {
++        files.push(("packs/addon/concepts/a.txt", CONCEPTS));
++        files.push(("packs/addon/en/words.txt", WORDS));
++        files.push(("packs/addon/game.txt", GAME));
++    }
++    let src = Source::read(&files, None).unwrap_or_else(|e| panic!("{}", e.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")));
++    worldgraph::tables::generate(&src)
++}
++
++/// The quoted names of a generated list, in order.
++fn names_of(text: &str, decl: &str) -> Vec<String> {
++    let at = text.find(decl).unwrap_or_else(|| panic!("no `{decl}`"));
++    let body = &text[at..];
++    let body = &body[..body.find("];").expect("the list ends")];
++    body.split('"').skip(1).step_by(2).map(str::to_string).collect()
++}
++
++fn activities(text: &str) -> Vec<String> {
++    let at = text.find("RECIPES:").expect("RECIPES");
++    let end = text.find("COOK_ORDER").expect("COOK_ORDER");
++    text[at..end].split("RecipeRow { activity: \"").skip(1).map(|r| r[..r.find('"').unwrap()].to_string()).collect()
++}
++
++fn data_id(text: &str) -> &str {
++    let at = text.find("DATA_ID: u64 = ").expect("DATA_ID");
++    text[at..].lines().next().unwrap()
++}
++
++#[test]
++fn the_addon_stands_after_the_core_and_moves_nothing_before_it() {
++    let (core, with) = (tables(false), tables(true));
++    let (ct, wt) = (names_of(&core, "TRADES:"), names_of(&with, "TRADES:"));
++    assert_eq!((ct.len(), wt.len()), (17, 18));
++    assert_eq!(wt[..17], ct[..], "the trades 0 to 16 are the core's");
++    assert_eq!(wt[17], "ropemaker");
++    let (ca, wa) = (activities(&core), activities(&with));
++    assert_eq!((ca.len(), wa.len()), (4, 5));
++    assert_eq!(wa[..4], ca[..], "the recipes 0 to 3 are the core's");
++    assert_eq!(wa[4], "bake_rolls");
++    let (ch, wh) = (names_of(&core, "HOME_TRADES:"), names_of(&with, "HOME_TRADES:"));
++    assert_eq!(ch.len(), 5);
++    assert_eq!(wh[..5], ch[..]);
++    assert_eq!(wh[5], "ropemaker", "home 6 is the sixth home, code 5");
++    assert_ne!(data_id(&core), data_id(&with), "a save of the core is refused by the build with the add-on");
++}
++
++#[test]
++fn a_trade_with_no_legend_line_is_legal_and_has_no_mcl_name() {
++    assert!(!GAME.contains("legend"), "the fixture gives the trade no legend line");
++    assert!(Source::read(&{
++        let mut files = core_files();
++        files.push(("packs/addon/concepts/a.txt", CONCEPTS));
++        files.push(("packs/addon/en/words.txt", WORDS));
++        files.push(("packs/addon/game.txt", GAME));
++        files
++    }, None).is_ok());
++}
++
++/// The tables this build holds are the core's, or the core's with the add-on, and nothing in between.
++#[test]
++fn the_active_set_is_the_core_with_or_without_the_addon() {
++    assert!(TRADES.len() >= 17 && RECIPES.len() >= 4 && HOME_TRADES.len() >= 5);
++    assert_eq!(TRADES[..17], names_of(&tables(false), "TRADES:")[..]);
++    if TRADES.len() > 17 && TRADES[17] == "ropemaker" {
++        assert_eq!((TRADES.len(), RECIPES.len(), HOME_TRADES.len()), (18, 5, 6));
++        assert_eq!((RECIPES[4].activity, HOME_TRADES[5]), ("bake_rolls", "ropemaker"));
++    } else {
++        assert_eq!((TRADES.len(), RECIPES.len(), HOME_TRADES.len()), (17, 4, 5));
++    }
++}
+diff --git a/crates/worldgraph/tests/fixtures/addon/game.txt b/crates/worldgraph/tests/fixtures/addon/game.txt
+new file mode 100644
+index 00000000..75c5541b
+--- /dev/null
++++ b/crates/worldgraph/tests/fixtures/addon/game.txt
+@@ -0,0 +1,4 @@
++# A test add-on: one trade with no legend line, one recipe, and the sixth home. Copy the folder to world/packs/addon/ to try it in the real build.
++trade ropemaker = ropemaker
++recipe bake_rolls = flour*1>loaf*2;minutes=30
++home 6 = ropemaker
+diff --git a/crates/worldgraph/tests/fixtures/addon/en/words.txt b/crates/worldgraph/tests/fixtures/addon/en/words.txt
+new file mode 100644
+index 00000000..0c0573fc
+--- /dev/null
++++ b/crates/worldgraph/tests/fixtures/addon/en/words.txt
+@@ -0,0 +1,2 @@
++n ropemaker = ropemaker
++v bake rolls = bake_rolls
+diff --git a/crates/worldgraph/tests/fixtures/addon/concepts/a.txt b/crates/worldgraph/tests/fixtures/addon/concepts/a.txt
+new file mode 100644
+index 00000000..0c79772b
+--- /dev/null
++++ b/crates/worldgraph/tests/fixtures/addon/concepts/a.txt
+@@ -0,0 +1,10 @@
++ropemaker
++  is: craft_role
++
++bake_rolls
++  is: craft_act
++  frame: make
++    agent: baker
++    material: flour
++    place: bakery
++    result: bread

@@ -1,0 +1,121 @@
+{
+ "id": "X15",
+ "kit": "X15",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "a2241e58a4e6796ea758c8459c2273afd285da2ae5a37dce47c3fd4bd3f2aed4",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref-e9795c0\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\e9795c0\\decisive-full\\full-s1\\X15.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.24,
+ "script": "X15.chat",
+ "transcript": "X15.txt",
+ "transcript_sha256": "3bb44c6895c0152488a996d2053c1a216799141ddb9202bc141e0b9ca85dffbe",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "If I bought it, would you deliver it?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I don't know."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 80",
+    "heard_text": "If I bought it, would you deliver it?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (3, 4), expected: [\"\\\"how\\\"\", \"ADV\", \"COP\", \"DO\", \"HAVE\", \"MOD\", \"NAME\", \"NOT\", \"PLEASE\", \"V\", \"V(fin)\"] }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown",
+    "families": "ways=declined",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "worded_text": "I don't know.",
+    "input_fingerprint": "e502ee1bf9ed0da4",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Assert None",
+    "stage.text": "I don't know."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown",
+   "turn_graph": "none",
+   "turns": "same: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown",
+   "families": "ways=declined",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "If: NAME",
+     "I: PRON",
+     "bought: V V",
+     "it: PRON",
+     "would: MOD",
+     "you: PRON",
+     "deliver: V",
+     "it: PRON",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "If: NAME",
+     "I: PRON",
+     "bought: V V",
+     "it: PRON",
+     "would: MOD",
+     "you: PRON",
+     "deliver: V",
+     "it: PRON",
+     "?: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

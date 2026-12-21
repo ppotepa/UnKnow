@@ -1,0 +1,44 @@
+{
+ "label": "M1-trusted-vs-liar",
+ "control_identical": true,
+ "n_common_blocks": 11,
+ "n_diff_blocks": 1,
+ "cmds_only_a": [
+  "/inject trust keeper smith 40"
+ ],
+ "cmds_only_b": [
+  "/inject liar smith keeper"
+ ],
+ "only_b_output": {
+  "/inject liar smith keeper": "  (info) known lie planted (liar, asker)"
+ },
+ "only_a_output": {
+  "/inject trust keeper smith 40": "  (info) trust adjusted"
+ },
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 7,
+  "cmd": "/who",
+  "fields": [],
+  "lines_a": [
+   "  (info) relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -2 trust 47; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15"
+  ],
+  "lines_b": [
+   "  (info) relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -17 trust -33; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 7,
+   "cmd": "/who",
+   "fields": [],
+   "lines_a": [
+    "  (info) relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -2 trust 47; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15"
+   ],
+   "lines_b": [
+    "  (info) relations: 17 people known: Fas Harlley (acolyte) familiarity 28 liking 35 trust 28; Kana Brantham (clerk) familiarity 40 liking 9 trust 32; Wiric Brantham (farmer) familiarity 16 liking 7 trust 7; Alta Garr (smith) familiarity 42 liking -17 trust -33; Jola Marler (stallkeeper) familiarity 40 liking 15 trust 38; Malin Marler (farmer) familiarity 34 liking -9 trust -8; Win Haskley (farmer) familiarity 22 liking 6 trust -1; Fana Haskley (clerk) familiarity 82 liking -12 trust -15"
+   ]
+  }
+ ]
+}

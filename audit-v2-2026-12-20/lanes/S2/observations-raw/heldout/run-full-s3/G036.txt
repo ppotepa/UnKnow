@@ -1,0 +1,56 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Ada borrow the cart at the mill?
+  (info) Did: DO V NAME
+  (info) Ada: NAME
+  (info) borrow: V
+  (info) the: DET
+  (info) cart: N
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did Ada borrow the cart at the mill?
+Rivin: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Ada borrow the cart at the mill?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Cart given | n3 En unknown | n4 En D Mill given | names Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Cart given | n3 En unknown | n4 En D Mill given | names Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Cart given | n3 En unknown | n4 En D Mill given | names Ada
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 3da052f764a14896
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Man(Ada)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Borrow agent:n1 theme:n2 source:n3 place:n4 t:past | n1 En name:0 | n2 En D Cart given | n3 En unknown | n4 En D Mill given | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

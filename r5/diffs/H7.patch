@@ -1,0 +1,137 @@
+diff --git a/crates/town/src/overhear.rs b/crates/town/src/overhear.rs
+index a4711e18..c43631d8 100644
+--- a/crates/town/src/overhear.rs
++++ b/crates/town/src/overhear.rs
+@@ -253,9 +253,10 @@ fn mishear(l: &Line) -> Option<String> {
+ }
+ 
+ /// What a listener keeps of a line that was not told to them (or came with words lost). `first` is the
+-/// reader's analysis of what they perceived; `read` reads another wording. None: nothing to keep (the
++/// reader's analysis of what they perceived; `read` reads another wording. Err: nothing to keep (the
+ /// line is no claim, or too little of it came through) and the reason is only worth a `Kept::Refused`.
+-pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis) -> Result<Heard, &'static str> {
++/// Ok: every claim kept, in the order said, never empty.
++pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis) -> Result<Vec<Heard>, &'static str> {
+     let words = l.heard.split_whitespace().count().max(1);
+     let gaps = l.heard.split_whitespace().filter(|w| *w == "...").count();
+     let lost = (gaps * 100 / words) as u8;
+@@ -297,13 +298,10 @@ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> An
+             }
+         }
+     }
+-    let mut kept = stored.into_iter();
+-    let Some(head) = kept.next() else { return Err(refused.unwrap_or("lost")) };
+-    // `keep` gives one claim; the others of the line are held with the listener (drained by `take_waiting`).
+-    for extra in kept {
+-        log.hold(l.listener, extra.held);
++    if stored.is_empty() {
++        return Err(refused.unwrap_or("lost"));
+     }
+-    Ok(head)
++    Ok(stored)
+ }
+ 
+ /// One clause of a line as the listener keeps it: its claim, under the line's loss and doubt, as a line of one
+diff --git a/crates/town/src/overhear/tests.rs b/crates/town/src/overhear/tests.rs
+index 6cfbd1c0..c04d6de3 100644
+--- a/crates/town/src/overhear/tests.rs
++++ b/crates/town/src/overhear/tests.rs
+@@ -266,7 +266,7 @@ fn a_blurred_line_keeps_the_facets_that_came_through_and_the_rest_unknown() {
+     let l = Line { id: 9, seed: 3, listener: b, speaker: s.player, heard: &text, clarity: Unit(20_000), trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+     let got = keep(&mut log, &l, &read(&text), &read);
+     println!("{text:?} -> {got:?}");
+-    let heard = got.expect("a partial claim");
++    let heard = got.expect("a partial claim").remove(0);
+     let g = *heard.held.claim.gist();
+     assert_eq!(g.agent, world::Who::Person(c));
+     assert_eq!(g.patient, world::Who::Person(s.d), "who was given to came through");
+@@ -297,11 +297,11 @@ fn a_name_half_heard_may_be_taken_for_one_that_sounds_alike() {
+     for id in 1..200u64 {
+         let mut log = Log::default();
+         let l = Line { id, seed: 3, listener: b, speaker: s.player, heard: text, clarity: Unit(16_000), trust: 0, now: s.sim.now(), people: &people, minds: &s.soc.minds };
+-        if let Ok(h) = keep(&mut log, &l, &read(text), &read) {
++        if let Ok(hs) = keep(&mut log, &l, &read(text), &read) {
+             if log.entries()[0].kind == Kind::Misheard {
+                 assert!(log.entries()[0].confidence.0 > 0);
+                 taken[0] += 1;
+-                let g = h.held.claim.gist();
++                let g = hs[0].held.claim.gist();
+                 // a rumour changed: the claim names two people but not the ones said
+                 assert!(matches!(g.agent, world::Who::Person(_)));
+             } else {
+@@ -353,11 +353,11 @@ fn says_some(c: &know::claim::Claim) -> bool {
+     matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if *concept == Concept::Have.mcl()) && !says_none(c)
+ }
+ 
+-/// What a listener keeps of one line: the claim `keep` returns, and the others of the line it held with them.
+-fn kept_of_line(got: Result<Heard, &'static str>, log: &mut Log) -> Vec<Held> {
+-    let mut out: Vec<Held> = got.map(|h| vec![h.held]).unwrap_or_default();
+-    out.extend(log.take_waiting().into_iter().map(|(_, h)| h));
+-    out
++/// What a listener keeps of one line: every claim `keep` returns, in the order said. The clauses of a line are
++/// returned, never held for `take_waiting` (asserted here: nothing of the line may wait there).
++fn kept_of_line(got: Result<Vec<Heard>, &'static str>, log: &mut Log) -> Vec<Held> {
++    assert!(log.take_waiting().is_empty(), "the clauses of a line are returned, not held for later");
++    got.unwrap_or_default().into_iter().map(|h| h.held).collect()
+ }
+ 
+ #[test]
+@@ -396,6 +396,7 @@ fn a_question_as_a_clause_asserts_nothing_and_takes_the_other_clause_with_it_not
+         let l = Line { id: 13, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+         let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
+         assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage beside the question is kept");
++        assert_eq!(kept.len(), 1, "{text}: the question clause is refused alone, so only the shortage is kept");
+         assert!(!kept.iter().any(|h| says_some(&h.claim)), "{text}: the question says no positive bread");
+     }
+ }
+@@ -413,3 +414,25 @@ fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
+     assert_eq!(log.entries().len(), 1, "one entry for it");
+     assert!(kept.iter().any(|h| says_none(&h.claim)));
+ }
++
++/// What a bystander (`b`) keeps of one line said by `c`, as a line in its own right.
++fn kept_by_bystander(s: &Scene, text: &str) -> Vec<Held> {
++    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
++    let mut log = Log::default();
++    let l = Line { id: 15, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
++    kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log)
++}
++
++#[test]
++fn both_clauses_of_a_two_clause_line_come_back_in_the_order_said() {
++    let s = Scene::new(3, true);
++    let bread = kept_by_bystander(&s, "I have no bread.");
++    let salt = kept_by_bystander(&s, "I have no salt.");
++    assert_eq!(bread.len(), 1, "the bread clause alone is one claim");
++    assert_eq!(salt.len(), 1, "the salt clause alone is one claim");
++    let claims = |v: &[Held]| v.iter().map(|h| h.claim.clone()).collect::<Vec<_>>();
++    let both = kept_by_bystander(&s, "I have no bread. I have no salt.");
++    assert_eq!(claims(&both), vec![bread[0].claim.clone(), salt[0].claim.clone()], "both claims, bread first");
++    let reversed = kept_by_bystander(&s, "I have no salt. I have no bread.");
++    assert_eq!(claims(&reversed), vec![salt[0].claim.clone(), bread[0].claim.clone()], "both claims, salt first");
++}
+diff --git a/crates/town/src/speech/route.rs b/crates/town/src/speech/route.rs
+index ce14affd..bbd64206 100644
+--- a/crates/town/src/speech/route.rs
++++ b/crates/town/src/speech/route.rs
+@@ -226,12 +226,14 @@ impl Chat {
+                     minds: &g.soc.minds,
+                 };
+                 match crate::overhear::keep(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx)) {
+-                    Ok(heard) => {
+-                        self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
+-                        if of_resident {
+-                            self.overheard.hold(s.who, heard.held);
+-                        } else {
+-                            self.heard.push((s.who, heard));
++                    Ok(claims) => {
++                        for heard in claims {
++                            self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
++                            if of_resident {
++                                self.overheard.hold(s.who, heard.held);
++                            } else {
++                                self.heard.push((s.who, heard));
++                            }
+                         }
+                     }
+                     Err(code) => self.kept.push((s.who, Kept::refused_by(code))),

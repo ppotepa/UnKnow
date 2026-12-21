@@ -1,0 +1,392 @@
+diff --git a/crates/town/src/motive/candidates.rs b/crates/town/src/motive/candidates.rs
+index ac770cc..2712da8 100644
+--- a/crates/town/src/motive/candidates.rs
++++ b/crates/town/src/motive/candidates.rs
+@@ -42,10 +42,36 @@ pub(super) fn customer_candidate(v: &InnView) -> Option<Candidate> {
+     })
+ }
+ 
++/// What every source reads of the moment: who is deciding, where, who stands within hearing
++/// (nearest first), and the two switches of the turn.
++pub(super) struct Gather {
++    pub who: PersonId,
++    pub me: Stand,
++    pub near: Vec<(i32, PersonId)>,
++    pub working: bool,
++    pub variants: bool,
++}
++
++/// A source of candidates: appends what it finds to the list (one source may append many).
++pub(super) type Source = fn(&mut Life, &Gather, &mut Ctx, &mut Vec<Candidate>);
++
++/// The sources in emission order. The order fixes the ids, and so the third key of the ranking; it
++/// is not the rank. The variants source reads what the others appended and stays last.
++pub(super) const SOURCES: [(&str, Source); 8] = [
++    ("keep_working", Life::src_keep_working),
++    ("needs", Life::src_needs),
++    ("customer", Life::src_customer),
++    ("volunteer", Life::src_volunteer),
++    ("greeting", Life::src_greeting),
++    ("murmur", Life::src_murmur),
++    ("player", Life::src_player),
++    ("variants", Life::src_variants),
++];
++
+ impl Life {
+     /// The view of the customer rule: none unless the resident stands in an inn that is not its own
+     /// workplace and has the coins for a meal.
+-    fn inn_view(&self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], cx: &Ctx) -> Option<InnView> {
++    pub(super) fn inn_view(&self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], cx: &Ctx) -> Option<InnView> {
+         let (l, here) = (self.living.as_ref()?, me.place?);
+         let world = cx.sim.world();
+         let work = world.person(who).work;
+@@ -59,14 +85,12 @@ impl Life {
+     }
+ 
+     /// Every legal thing the resident could say or do now. Silence is always among them.
++    ///
++    /// The sources run in the fixed order of [`SOURCES`]; each appends to the list, and a candidate's
++    /// id is its place in it. Ranking and saying are not here: they are `resident_turn`'s.
+     #[allow(clippy::too_many_arguments)]
+     pub(super) fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
+-        let now = cx.sim.now();
+         let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
+-        let push = |c: Candidate, out: &mut Vec<Candidate>| append(out, c);
+-        if cx.sim.bodies()[who.index()].activity == Activity::Work {
+-            push(Candidate { kind: CandKind::KeepWorking, ..out[0].clone() }, &mut out);
+-        }
+         // Who stands within hearing, nearest first, awake residents and visitors alike.
+         let mut near: Vec<(i32, PersonId)> = grid
+             .column(me)
+@@ -76,6 +100,24 @@ impl Life {
+             .map(|s| (tile_gap(me, s), s.who))
+             .collect();
+         near.sort();
++        let g = Gather { who, me: *me, near, working, variants };
++        for (_, source) in SOURCES {
++            source(self, &g, cx, &mut out);
++        }
++        out
++    }
++
++    fn src_keep_working(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        if cx.sim.bodies()[g.who.index()].activity == Activity::Work {
++            let keep = Candidate { kind: CandKind::KeepWorking, ..out[0].clone() };
++            append(out, keep);
++        }
++    }
++
++    /// A believed shortage at the workplace, for the one who cooks there; and hunger asking for food.
++    fn src_needs(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        let (who, near) = (g.who, &g.near);
++        let now = cx.sim.now();
+         let world = cx.sim.world();
+         let living = self.living.as_ref();
+         let work = world.person(who).work;
+@@ -100,7 +142,8 @@ impl Life {
+                         };
+                         // Evidence older than a day presses less.
+                         let stale = cx.soc.minds.evidence_age(who, key, now).is_some_and(|a| a.since_held > GameTime::DAY);
+-                        push(
++                        append(
++                            out,
+                             Candidate {
+                                 id: 0,
+                                 kind: CandKind::ExpressNeed,
+@@ -115,7 +158,6 @@ impl Life {
+                                 intent: Intent::Sincere,
+                                 alt_of: None,
+                             },
+-                            &mut out,
+                         );
+                     }
+                 }
+@@ -133,7 +175,8 @@ impl Life {
+                 }
+             }
+             if let (Some(&(_, to)), true) = (holder, hungry) {
+-                push(
++                append(
++                    out,
+                     Candidate {
+                         id: 0,
+                         kind: CandKind::ExpressNeed,
+@@ -148,16 +191,26 @@ impl Life {
+                         intent: Intent::Sincere,
+                         alt_of: None,
+                     },
+-                    &mut out,
+                 );
+             }
+         }
+-        // A customer at the inn asks the one who sells there for bread (packet M7).
+-        if let Some(c) = self.inn_view(who, me, &near, cx).as_ref().and_then(customer_candidate) {
+-            push(c, &mut out);
++    }
++
++    /// A customer at the inn asks the one who sells there for bread (packet M7).
++    fn src_customer(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        if let Some(c) = self.inn_view(g.who, &g.me, &g.near, cx).as_ref().and_then(customer_candidate) {
++            append(out, c);
+         }
+-        // A need heard lately from someone liked, and the thing in hand.
+-        self.volunteer_candidates(who, cx, &mut |c| push(c, &mut out));
++    }
++
++    /// A need heard lately from someone liked, and the thing in hand.
++    fn src_volunteer(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        self.volunteer_candidates(g.who, cx, &mut |c| append(out, c));
++    }
++
++    fn src_greeting(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        let (who, near) = (g.who, &g.near);
++        let now = cx.sim.now();
+         // Greet the person known and near, once a day for the pair; a pair that greeted yesterday
+         // takes it for granted on about half the days (packet M5).
+         let best = near
+@@ -172,7 +225,8 @@ impl Life {
+             .filter(|(r, _, _)| r.familiarity >= 20 && r.liking >= 0)
+             .max_by_key(|(r, gap, o)| (r.familiarity, std::cmp::Reverse(*gap), std::cmp::Reverse(o.0)));
+         if let Some((r, _, o)) = best {
+-            push(
++            append(
++                out,
+                 Candidate {
+                     id: 0,
+                     kind: CandKind::Greet,
+@@ -187,29 +241,37 @@ impl Life {
+                     intent: Intent::Sincere,
+                     alt_of: None,
+                 },
+-                &mut out,
+             );
+         }
+-        self.murmur_candidates(who, me, &near, working, cx, &mut |c| push(c, &mut out));
+-        // The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
+-        // the player as heard, and an open question to a player of whom nothing is held.
+-        self.player_candidates(who, &near, working, cx, &mut |c| push(c, &mut out));
+-        // With the decision heads on, the same need can be put to each of the nearest few people:
+-        // whom to ask is then for the recipient head, not for the order of standing.
+-        if variants {
+-            let first = near.first().map(|&(_, o)| o);
+-            let bases: Vec<Candidate> = out.iter().filter(|c| c.kind == CandKind::ExpressNeed && c.target == SpeechTarget::Person(first.unwrap_or(who))).cloned().collect();
++    }
++
++    fn src_murmur(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        self.murmur_candidates(g.who, &g.me, &g.near, g.working, cx, &mut |c| append(out, c));
++    }
++
++    /// The player's claims about themself (masterplan 4S7): passed on as heard to a liked townsman, said back to
++    /// the player as heard, and an open question to a player of whom nothing is held.
++    fn src_player(&mut self, g: &Gather, cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        self.player_candidates(g.who, &g.near, g.working, cx, &mut |c| append(out, c));
++    }
++
++    /// With the decision heads on, the same need can be put to each of the nearest few people:
++    /// whom to ask is then for the recipient head, not for the order of standing. Reads what the
++    /// sources before it appended, so it comes last.
++    fn src_variants(&mut self, g: &Gather, _cx: &mut Ctx, out: &mut Vec<Candidate>) {
++        if g.variants {
++            let first = g.near.first().map(|&(_, o)| o);
++            let bases: Vec<Candidate> = out.iter().filter(|c| c.kind == CandKind::ExpressNeed && c.target == SpeechTarget::Person(first.unwrap_or(g.who))).cloned().collect();
+             for b in bases {
+-                for &(_, o) in near.iter().skip(1).take(VARIANTS) {
+-                    push(Candidate { target: SpeechTarget::Person(o), alt_of: Some(b.id), ..b.clone() }, &mut out);
++                for &(_, o) in g.near.iter().skip(1).take(VARIANTS) {
++                    append(out, Candidate { target: SpeechTarget::Person(o), alt_of: Some(b.id), ..b.clone() });
+                 }
+             }
+         }
+-        out
+     }
+ 
+     /// Lines about the player (masterplan 4S7), in `murmur_candidates`' third and fourth place.
+-    fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
++    pub(super) fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
+         use crate::player_facts::{self as pf, Pending};
+         let now = cx.sim.now();
+         let day = now.day() as u32;
+@@ -282,7 +344,7 @@ impl Life {
+     }
+ 
+     /// Lines the resident heard lately that ask for a thing it holds, from someone it likes.
+-    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
++    pub(super) fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(Candidate)) {
+         let now = cx.sim.now();
+         // The log is in time order: read it from the newest back, as far as lines are recent.
+         let mut heard: Vec<(u64, PersonId, String)> = self
+diff --git a/crates/town/src/motive/tests.rs b/crates/town/src/motive/tests.rs
+index d333a0f..d657b80 100644
+--- a/crates/town/src/motive/tests.rs
++++ b/crates/town/src/motive/tests.rs
+@@ -201,4 +201,5 @@ fn candidates_beside(f: &mut Fix, who: PersonId, other: PersonId) -> Vec<Candida
+ mod heads;
+ mod murmur;
+ mod organic;
++mod registry;
+ mod snapshot;
+diff --git a/crates/town/src/motive/tests/registry.rs b/crates/town/src/motive/tests/registry.rs
+new file mode 100644
+index 0000000..f360039
+--- /dev/null
++++ b/crates/town/src/motive/tests/registry.rs
+@@ -0,0 +1,159 @@
++//! The candidate registry (A07): the ordered sources give exactly the list the one long function gave.
++//!
++//! The old direct path is kept here, only here, as it stood before the registry. Two towns built the
++//! same way stand for one frozen input: the old path runs on one, the registry on the other, so no
++//! effect is applied twice to the same state.
++
++use super::candidates::{append, customer_candidate, SOURCES};
++use super::*;
++
++/// The candidate list as one function built it before the registry: the same steps, in one body.
++#[allow(clippy::too_many_arguments)]
++fn direct(life: &mut Life, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, variants: bool, working: bool, cx: &mut Ctx) -> Vec<Candidate> {
++    let now = cx.sim.now();
++    let mut out = vec![Candidate { id: 0, kind: CandKind::Wait, target: SpeechTarget::SelfTalk, motive: Motive::Question, evidence: None, expected_cost: 0, urgency: 0, relevance: 0, plan: None, intent: Intent::Sincere, alt_of: None }];
++    if cx.sim.bodies()[who.index()].activity == Activity::Work {
++        let keep = Candidate { kind: CandKind::KeepWorking, ..out[0].clone() };
++        append(&mut out, keep);
++    }
++    let mut near: Vec<(i32, PersonId)> = grid
++        .column(me)
++        .map(|i| &stands[i])
++        .filter(|s| s.who != who && within(me, s))
++        .filter(|s| s.who.index() >= life.folk || !asleep(cx.sim, s.who))
++        .map(|s| (tile_gap(me, s), s.who))
++        .collect();
++    near.sort();
++    let world = cx.sim.world();
++    let living = life.living.as_ref();
++    let work = world.person(who).work;
++    if let Some(l) = living {
++        let cook = world.place(work).kind == PlaceKind::Tavern && {
++            let jobs: Vec<PlaceId> = world.people.iter().map(|p| p.work).collect();
++            cook_of(world, &jobs, work) == Some(who)
++        };
++        if cook {
++            if let Some(&(_, first)) = near.first() {
++                for (kind, lacking, key) in shortages(who, work, l, &cx.soc.minds, now) {
++                    let Some(word) = concept_of(kind) else { continue };
++                    let open = |o: PersonId| !life.chat.motives().blocked(who, o, kind, lacking, now);
++                    let pick = near.iter().find(|&&(_, o)| open(o) && knows_and_trusted(&cx.soc.minds, who, o, kind)).or_else(|| near.iter().find(|&&(_, o)| open(o)));
++                    let Some(&(_, to)) = pick else {
++                        life.chat.motives_mut().note_unmet(who, first, kind, now);
++                        continue;
++                    };
++                    let stale = cx.soc.minds.evidence_age(who, key, now).is_some_and(|a| a.since_held > GameTime::DAY);
++                    let c = Candidate { id: 0, kind: CandKind::ExpressNeed, target: SpeechTarget::Person(to), motive: Motive::Shortage(kind), evidence: Some(key), expected_cost: 5, urgency: if stale { 40 } else { 70 }, relevance: 80, plan: Some(need_plan(word, lacking)), intent: Intent::Sincere, alt_of: None };
++                    append(&mut out, c);
++                }
++            }
++        }
++        let hungry = l.hunger(who) >= HUNGRY;
++        let loaves = |o: PersonId| believed(&cx.soc.minds, who, person_key(Stuff::Loaf, o), now);
++        let open = |o: PersonId| !life.chat.motives().asked(who, o, Stuff::Loaf).is_some_and(|a| a.at.day() == now.day()) && loaves(o) != Some(0);
++        let holder = near.iter().find(|&&(_, o)| open(o) && loaves(o).is_some_and(|n| n > 0)).or_else(|| near.iter().find(|&&(_, o)| open(o)));
++        if hungry && holder.is_none() {
++            if let Some(&(_, first)) = near.first() {
++                life.chat.motives_mut().note_unmet(who, first, Stuff::Loaf, now);
++            }
++        }
++        if let (Some(&(_, to)), true) = (holder, hungry) {
++            let c = Candidate { id: 0, kind: CandKind::ExpressNeed, target: SpeechTarget::Person(to), motive: Motive::Hunger, evidence: None, expected_cost: 5, urgency: l.hunger(who), relevance: 80, plan: Some(need_plan(Concept::Bread, 1)), intent: Intent::Sincere, alt_of: None };
++            append(&mut out, c);
++        }
++    }
++    if let Some(c) = life.inn_view(who, me, &near, cx).as_ref().and_then(customer_candidate) {
++        append(&mut out, c);
++    }
++    life.volunteer_candidates(who, cx, &mut |c| append(&mut out, c));
++    let best = near
++        .iter()
++        .filter(|&&(_, o)| o.index() < life.folk && life.chat.motives().may_greet(who, o, now))
++        .filter(|&&(_, o)| {
++            let habit = life.chat.motives().greeted_yesterday(who, o, now);
++            let (a, b) = (who.0.min(o.0), who.0.max(o.0));
++            !habit || draw_below(life.seed, stream::TALK, u64::from(a), SALT ^ 0x4752 ^ u64::from(b) << 8, u64::from(now.day() as u32), 2) == 0
++        })
++        .map(|&(gap, o)| (cx.soc.minds.relation(who, o), gap, o))
++        .filter(|(r, _, _)| r.familiarity >= 20 && r.liking >= 0)
++        .max_by_key(|(r, gap, o)| (r.familiarity, std::cmp::Reverse(*gap), std::cmp::Reverse(o.0)));
++    if let Some((r, _, o)) = best {
++        let c = Candidate { id: 0, kind: CandKind::Greet, target: SpeechTarget::Person(o), motive: Motive::Greeting, evidence: None, expected_cost: 12, urgency: 30, relevance: 40 + r.familiarity / 2, plan: Some(Say::bare(Act::Greet).plan()), intent: Intent::Sincere, alt_of: None };
++        append(&mut out, c);
++    }
++    life.murmur_candidates(who, me, &near, working, cx, &mut |c| append(&mut out, c));
++    life.player_candidates(who, &near, working, cx, &mut |c| append(&mut out, c));
++    if variants {
++        let first = near.first().map(|&(_, o)| o);
++        let bases: Vec<Candidate> = out.iter().filter(|c| c.kind == CandKind::ExpressNeed && c.target == SpeechTarget::Person(first.unwrap_or(who))).cloned().collect();
++        for b in bases {
++            for &(_, o) in near.iter().skip(1).take(VARIANTS) {
++                append(&mut out, Candidate { target: SpeechTarget::Person(o), alt_of: Some(b.id), ..b.clone() });
++            }
++        }
++    }
++    out
++}
++
++/// What `resident_turn` decides from a list: the rule scores, the tie draws, the order and the winner.
++fn ranked(f: &Fix, who: PersonId, cands: &[Candidate]) -> (Vec<Fx>, Vec<u64>, Vec<usize>, usize) {
++    let (seed, now) = (f.sim.world().params.seed, f.sim.now());
++    let state = ScoreState { silent_for: RATE, working: true, ..ScoreState::default() };
++    let scores: Vec<Fx> = cands.iter().map(|c| score(c, &state)).collect();
++    let ties: Vec<u64> = cands.iter().map(|c| draw(seed, stream::TALK, who.0 as u64, SALT ^ u64::from(c.alt_of.unwrap_or(c.id)), now.0)).collect();
++    let order = scores_order(cands, &scores, &ties);
++    let win = chosen(cands, &order, &scores);
++    (scores, ties, order, win)
++}
++
++/// One frozen input: the cook with a stranger and an acquaintance near, after `minutes` of town life.
++fn frozen(minutes: u32) -> Fix {
++    let mut f = two_listeners(None);
++    f.run(minutes);
++    f
++}
++
++/// Runs one path on its own copy of the input: the candidates, the ranking, and what the sources left behind.
++fn run_path(minutes: u32, variants: bool, registry: bool) -> (Vec<Candidate>, (Vec<Fx>, Vec<u64>, Vec<usize>, usize), usize) {
++    let mut f = frozen(minutes);
++    let who = f.cook;
++    let stands = f.life.chat_stands(&f.sim);
++    let me = stands[who.index()];
++    let grid = Grid::build(&stands);
++    let cands = {
++        let mut cx = Ctx { sim: &mut f.sim, soc: &mut f.soc, board: &mut f.board };
++        if registry {
++            f.life.candidates(who, &me, &stands, &grid, variants, true, &mut cx)
++        } else {
++            direct(&mut f.life, who, &me, &stands, &grid, variants, true, &mut cx)
++        }
++    };
++    let rank = ranked(&f, who, &cands);
++    let unmet = f.life.chat().motives().outcomes().iter().count();
++    (cands, rank, unmet)
++}
++
++#[test]
++fn the_registry_gives_the_candidates_ranks_and_winner_of_the_direct_path() {
++    let mut longest = 0;
++    for minutes in [0, 45, 300] {
++        for variants in [false, true] {
++            let old = run_path(minutes, variants, false);
++            let new = run_path(minutes, variants, true);
++            assert_eq!(old.0, new.0, "candidates after {minutes} minutes, variants {variants}");
++            assert_eq!(old.1, new.1, "scores, tie draws, order and winner after {minutes} minutes, variants {variants}");
++            assert_eq!(old.2, new.2, "recorded unmet needs after {minutes} minutes, variants {variants}");
++            longest = longest.max(new.0.len());
++        }
++    }
++    assert!(longest > 1, "some scenario had more than silence to compare");
++}
++
++#[test]
++fn the_sources_run_in_one_fixed_order_and_silence_stays_first() {
++    let names: Vec<&str> = SOURCES.iter().map(|s| s.0).collect();
++    assert_eq!(names, ["keep_working", "needs", "customer", "volunteer", "greeting", "murmur", "player", "variants"]);
++    let (cands, ..) = run_path(0, true, true);
++    assert_eq!(cands[0].kind, CandKind::Wait);
++    assert!(cands.iter().enumerate().all(|(i, c)| usize::from(c.id) == i), "an id is the place in the list");
++}

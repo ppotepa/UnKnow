@@ -1,0 +1,58 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I did not sleep in the inn near the mill.
+  (info) I: PRON
+  (info) did: DO V
+  (info) not: NOT
+  (info) sleep: V
+  (info) in: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) near: PREP ADJ
+  (info) the: DET
+  (info) mill: N
+  (info) .: END
+  (info) construction: do-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 t:past neg | n1 En speaker | n2 En D Inn | n3 En D Mill given
+> I did not sleep in the inn near the mill.
+Sana: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: I did not sleep in the inn near the mill.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 neg | n1 En speaker | n2 En D Mill given
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 neg | n1 En speaker | n2 En D Mill given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 neg | n1 En speaker | n2 En D Mill given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: stored
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 55d1907fac3c22cc
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Sleep
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 neg | n1 En speaker | n2 En D Mill given
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

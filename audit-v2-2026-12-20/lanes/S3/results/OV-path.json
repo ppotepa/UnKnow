@@ -1,0 +1,134 @@
+[
+ {
+  "id": "OV-path-pos-s1",
+  "profile": "full",
+  "seed": 1,
+  "engine": "S3 copy bulk (needs /inject lower)",
+  "tasks": 4,
+  "food_tasks": 2,
+  "volunteered": 3,
+  "done": 4,
+  "accepted": 1,
+  "refused": 2,
+  "goods_in_errands": [
+   "None"
+  ],
+  "stores_first_last": [
+   "0",
+   "0"
+  ],
+  "trace": "runs/OV/OV-path-pos-s1.txt",
+  "sha256": "e0e1174018e381e42dfd4c4d6292c6ee1a2cf3c1fcbcb0d101b0e8083743c5ae",
+  "provenance": "reproduced"
+ },
+ {
+  "id": "OV-path-pos-s2",
+  "profile": "full",
+  "seed": 2,
+  "engine": "S3 copy bulk (needs /inject lower)",
+  "tasks": 4,
+  "food_tasks": 2,
+  "volunteered": 4,
+  "done": 4,
+  "accepted": 0,
+  "refused": 3,
+  "goods_in_errands": [
+   "None"
+  ],
+  "stores_first_last": [
+   "0",
+   "0"
+  ],
+  "trace": "runs/OV/OV-path-pos-s2.txt",
+  "sha256": "f44511cd49a1a2684b312def2a37fabdb5dd31be7c3dd29f3b927c32a0960d85",
+  "provenance": "reproduced"
+ },
+ {
+  "id": "OV-path-pos-s3",
+  "profile": "full",
+  "seed": 3,
+  "engine": "S3 copy bulk (needs /inject lower)",
+  "tasks": 4,
+  "food_tasks": 2,
+  "volunteered": 1,
+  "done": 3,
+  "accepted": 1,
+  "refused": 0,
+  "goods_in_errands": [
+   "None"
+  ],
+  "stores_first_last": [
+   "0",
+   "0"
+  ],
+  "trace": "runs/OV/OV-path-pos-s3.txt",
+  "sha256": "3e00dd528628fd11c52974021446bd3e5175f94e3e7dd59589c0abb7f94f937a",
+  "provenance": "reproduced"
+ },
+ {
+  "id": "OV-path-neg-s1",
+  "profile": "full",
+  "seed": 1,
+  "engine": "S3 copy bulk (needs /inject lower)",
+  "tasks": 2,
+  "food_tasks": 0,
+  "volunteered": 0,
+  "done": 2,
+  "accepted": 2,
+  "refused": 0,
+  "goods_in_errands": [
+   "None"
+  ],
+  "stores_first_last": [
+   "137",
+   "137"
+  ],
+  "trace": "runs/OV/OV-path-neg-s1.txt",
+  "sha256": "80e9edddbfbf03c84f76d214b19834e07a8cf7464844089d73449dfd9376e946",
+  "provenance": "reproduced"
+ },
+ {
+  "id": "OV-path-neg-s2",
+  "profile": "full",
+  "seed": 2,
+  "engine": "S3 copy bulk (needs /inject lower)",
+  "tasks": 2,
+  "food_tasks": 0,
+  "volunteered": 1,
+  "done": 2,
+  "accepted": 1,
+  "refused": 1,
+  "goods_in_errands": [
+   "None"
+  ],
+  "stores_first_last": [
+   "152",
+   "152"
+  ],
+  "trace": "runs/OV/OV-path-neg-s2.txt",
+  "sha256": "dad4b4894e7768142eac072fea001380b4aa53d32dd618e8a1fc3f1776d02f56",
+  "provenance": "reproduced"
+ },
+ {
+  "id": "OV-path-neg-s3",
+  "profile": "full",
+  "seed": 3,
+  "engine": "S3 copy bulk (needs /inject lower)",
+  "tasks": 2,
+  "food_tasks": 0,
+  "volunteered": 1,
+  "done": 1,
+  "accepted": 0,
+  "refused": 1,
+  "goods_in_errands": [
+   "None"
+  ],
+  "stores_first_last": [
+   "148",
+   "148"
+  ],
+  "trace": "runs/OV/OV-path-neg-s3.txt",
+  "sha256": "26e3cf2bda776df0acf59b979913f91c37f4c43c8077139ec8988e6105d9d0a0",
+  "provenance": "reproduced"
+ }
+]

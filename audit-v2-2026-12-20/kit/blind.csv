@@ -1,0 +1,1 @@
+pair_id,judge_id,actor_id,scenario_id,build,language,arm_order,guess_human_arm,confidence_0_100,goal_npc_0_1,goal_human_0_1,coherence_npc_1_5,coherence_human_1_5,reason_code,excluded_by_preregistered_rule

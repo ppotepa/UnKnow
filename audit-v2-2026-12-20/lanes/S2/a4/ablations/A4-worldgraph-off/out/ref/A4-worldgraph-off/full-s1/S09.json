@@ -1,0 +1,115 @@
+{
+ "id": "S09",
+ "kit": "S09",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch worldgraph off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A4-worldgraph-off\\out\\ref\\A4-worldgraph-off\\full-s1\\S09.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 0.85,
+ "script": "S09.chat",
+ "transcript": "S09.txt",
+ "transcript_sha256": "4c68d3d7e8d622d3af34ae3d04b016b49ea6b152f0426218690c3554082357ea",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I took a walk.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Sorry, what do you mean?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Exclaim, confidence 0",
+    "heard_text": "I took a walk.",
+    "reader": "legacy",
+    "chosen": "none",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 51, gap Some(Trouble { kind: Unexpected { span: (9, 13), expected: [\"ADJ\", \"N\", \"NUM\", \"SITESTART\"] }, certain: false }), prior question None, base -",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: ",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "not taken in",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "worded_text": "Sorry, what do you mean?",
+    "input_fingerprint": "57b0f8d7d40d12a6",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "51",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=0 unknown=0 class_only=0 unsupported=true",
+    "stage.construction": "none",
+    "stage.message": "none",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Clarify None",
+    "stage.text": "Sorry, what do you mean?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "none",
+   "turn_graph": "none",
+   "turns": "gap: ",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "took: V",
+     "a: DET",
+     "walk: V",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "took: V",
+     "a: DET",
+     "walk: V",
+     ".: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

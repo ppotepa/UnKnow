@@ -1,0 +1,226 @@
+diff --git a/crates/lingua/src/english/manner.rs b/crates/lingua/src/english/manner.rs
+index 4179bb29..5c33594b 100644
+--- a/crates/lingua/src/english/manner.rs
++++ b/crates/lingua/src/english/manner.rs
+@@ -18,7 +18,7 @@
+ use super::compose::{compose_in, Style};
+ use super::constructions::{construct_in, Gap, Piece, Who};
+ use super::order::subject_agreement;
+-use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person};
++use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person, Tense};
+ use super::verbgroup::verb_words;
+ use super::Register;
+ use crate::mcl::{Manner, Message};
+@@ -62,6 +62,13 @@ fn adjective_complement(c: &Clause) -> bool {
+     c.args.iter().any(|(f, a)| *f == Function::Complement && matches!(a, Arg::Adj(_)))
+ }
+ 
++/// Whether the verb group says no more than the present: the short rules drop a copula or a verb of feeling, and a dropped
++/// "was", "were" or "felt" would turn a past or a modal statement into a present one. Style may shorten, never change the tense.
++fn plain_present(c: &Clause) -> bool {
++    let v = &c.verb;
++    v.tense == Tense::Present && !v.perfect && !v.progressive && !v.passive && v.modal.is_none()
++}
++
+ /// Whether a word, in small letters, is an article.
+ pub fn is_article(w: &str) -> bool {
+     matches!(w, "the" | "a" | "an")
+@@ -100,7 +107,7 @@ fn starts_with_i(words: &[String]) -> bool {
+ /// feeling adjective. A verb of wanting keeps its subject: "I need bread." stays as it is, since the
+ /// bare "Need bread." reads back as a request. Only a statement whose subject is "I" is changed.
+ pub fn drop_speaker_before_feeling(c: &Clause, words: Vec<String>) -> Vec<String> {
+-    if c.kind != ClauseType::Statement || !speaker_subject(c) || !starts_with_i(&words) || words.len() != 3 {
++    if c.kind != ClauseType::Statement || !plain_present(c) || !speaker_subject(c) || !starts_with_i(&words) || words.len() != 3 {
+         return words;
+     }
+     let adjective = adjective_complement(c) && words.last().is_some_and(|w| c.verb.lemma == "feel" || FEELINGS.contains(&w.as_str()));
+@@ -117,6 +124,7 @@ pub fn drop_article_and_copula(c: &Clause, words: Vec<String>) -> Vec<String> {
+     let of_quality = matches!(c.kind, ClauseType::Statement | ClauseType::YesNo)
+         && c.verb.lemma == "be"
+         && !c.verb.negative
++        && plain_present(c)
+         && !speaker_subject(c)
+         && adjective_complement(c);
+     if !of_quality {
+@@ -201,3 +209,7 @@ fn english_register(r: crate::mcl::Register) -> Register {
+         crate::mcl::Register::Polite => Register::Polite,
+     }
+ }
++
++#[cfg(test)]
++#[path = "manner_tense_tests.rs"]
++mod tense_tests;
+diff --git a/crates/lingua/src/english/morph/tests.rs b/crates/lingua/src/english/morph/tests.rs
+index 45bd212f..0d1821d8 100644
+--- a/crates/lingua/src/english/morph/tests.rs
++++ b/crates/lingua/src/english/morph/tests.rs
+@@ -103,3 +103,30 @@ fn a_form_inflected_twice_reads_as_nothing() {
+         assert!(analyse(doubled).is_empty(), "{doubled} should have no reading, got {:?}", analyse(doubled));
+     }
+ }
++
++#[test]
++fn a_variant_spelling_reads_to_its_lemma_and_a_contraction_or_an_unlisted_word_reads_as_nothing() {
++    // Hand-written from English: the second spelling of a form is a reading of the same lemma and form.
++    let variants = [
++        ("gotten", "get", VForm::Participle),
++        ("lain", "lie", VForm::Participle),
++        ("learnt", "learn", VForm::Past),
++        ("learnt", "learn", VForm::Participle),
++        ("proven", "prove", VForm::Participle),
++        ("were", "be", VForm::Past),
++        ("am", "be", VForm::Base),
++    ];
++    let mut checked = 0;
++    for (spelling, lemma, form) in variants {
++        assert!(read(spelling, lemma, Cat::Verb, Features::Verb(form)), "{spelling} is a {form:?} of {lemma}");
++        checked += 1;
++    }
++    assert_eq!(checked, 7);
++    // A contraction is not a word form of the lexicon (the reader splits it before it asks), and a made-up word has no lemma.
++    for none in ["don't", "isn't", "gonna", "zzyzx", ""] {
++        assert!(analyse(none).is_empty(), "{none:?} should have no reading, got {:?}", analyse(none));
++    }
++    // "gave" is read once, as the past of "give": a reader that kept a second pass would offer a lemma "gave" too.
++    assert_eq!(analyse("gave").iter().filter(|a| a.lemma == "give").count(), 1);
++    assert!(analyse("gave").iter().all(|a| a.features != Features::Verb(VForm::Base)), "{:?}", analyse("gave"));
++}
+diff --git a/crates/lingua/src/english/say.rs b/crates/lingua/src/english/say.rs
+index 4db5b227..57f23561 100644
+--- a/crates/lingua/src/english/say.rs
++++ b/crates/lingua/src/english/say.rs
+@@ -111,6 +111,8 @@ pub struct Say {
+     place: Option<Np>,
+     /// The roles a clause carries beside its flat slots (a goal, a source, a beneficiary), in the order read.
+     participants: Vec<(Role, Np)>,
++    /// The clause names a role it could not place (`Content::open_participant`): the message cannot say it whole.
++    open_participant: bool,
+     owner: Option<Np>,
+     reason: Option<Box<Say>>,
+     source: Option<Np>,
+@@ -128,7 +130,7 @@ pub struct Say {
+ impl Say {
+     /// A line of this act about this event.
+     pub fn new(act: Act, event: EConcept) -> Say {
+-        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, inner_agent: None, patient: None, thing: None, place: None, participants: Vec::new(), owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, command: false, time: Time::None, quality: None }
++        Say { act, event: Some(event), certainty: Certainty::Sure, register: Register::Plain, agent: None, inner_agent: None, patient: None, thing: None, place: None, participants: Vec::new(), open_participant: false, owner: None, reason: None, source: None, link: None, frame: None, qty: None, coins: None, ongoing: false, neg: false, command: false, time: Time::None, quality: None }
+     }
+ 
+     /// A line of this act that says a clause the town holds as `Content` (a clause it copied from a reading or
+@@ -142,6 +144,7 @@ impl Say {
+         s.thing = np(&c.thing);
+         s.place = np(&c.place);
+         s.participants = c.participants.iter().filter_map(|(role, arg)| np(arg).map(|n| (*role, n))).collect();
++        s.open_participant = c.open_participant;
+         s.owner = np(&c.owner);
+         s.source = np(&c.source);
+         s.reason = c.reason.as_ref().map(|r| Box::new(Say::of_content(act, r)));
+@@ -343,6 +346,7 @@ impl Say {
+         c.owner = arg(&self.owner);
+         c.place = arg(&self.place);
+         c.participants = self.participants.iter().map(|(role, n)| (*role, n.arg())).collect();
++        c.open_participant = self.open_participant;
+         c.source = arg(&self.source);
+         c.coins = self.coins;
+         c.ongoing = self.ongoing;
+@@ -372,5 +376,7 @@ struct B {
+     main: Option<usize>,
+ }
+ 
++#[cfg(test)]
++mod open_tests;
+ #[cfg(test)]
+ mod tests;
+diff --git a/crates/lingua/src/english/say/builder.rs b/crates/lingua/src/english/say/builder.rs
+index af80a0fa..de9e4dde 100644
+--- a/crates/lingua/src/english/say/builder.rs
++++ b/crates/lingua/src/english/say/builder.rs
+@@ -300,6 +300,9 @@ impl B {
+             }
+             self.put(&mut roles, if be || cost { &[Role::Theme] } else { &[Role::Agent] }, &ok, id);
+         }
++        if s.open_participant {
++            self.lost = true;
++        }
+         for (role, participant) in &s.participants {
+             let id = self.np(participant, None, None);
+             self.put(&mut roles, &[*role], &ok, id);
+diff --git a/say/open_tests.rs b/say/open_tests.rs
+new file mode 100644
+index 0000000..468b93b
+--- /dev/null
++++ b/say/open_tests.rs
+@@ -0,0 +1,18 @@
++use super::*;
++
++/// A clause the reader marked with an unplaced participant role is not said whole by a message: the line must not claim it is.
++#[test]
++fn a_clause_with_an_unplaced_participant_is_not_lossless_while_the_same_clause_without_it_is() {
++    let mut c = Content::new(EConcept::Come);
++    c.agent = Arg::Speaker;
++    c.place = Arg::Thing { concept: EConcept::Farm, det: Det::The, referent: None };
++    let placed = Say::of_content(Act::Assert, &c);
++    assert!(placed.lossless(), "the control clause loses nothing");
++    c.open_participant = true;
++    let open = Say::of_content(Act::Assert, &c);
++    assert!(!open.lossless(), "the open role is a loss the message cannot hide");
++    let plan = open.plan();
++    let kept = plan.utt.content.as_ref().expect("the clause is kept in the plan");
++    assert!(kept.open_participant, "the plan still names the open role");
++    assert!(kept.frame.as_ref().map_or(true, |f| f.message.is_none()), "no native message is attached to a lossy line");
++}
+diff --git a/manner_tense_tests.rs b/manner_tense_tests.rs
+new file mode 100644
+index 0000000..3703f07
+--- /dev/null
++++ b/manner_tense_tests.rs
+@@ -0,0 +1,49 @@
++//! A short manner may drop words the listener can supply, never the tense: a past or modal statement keeps its verb.
++
++use crate::english::compose::{compose_in, Style};
++use crate::english::manner::WHOLE;
++use crate::english::plan::{Arg, Case, Clause, ClauseType, Det, Function, Modal, NounGroup, NounHead, Number, Person, Pronoun, Tense, VerbGroup};
++use crate::mcl::Manner;
++
++const ON: Style = Style { contract: true };
++const SHORT: Manner = Manner { brevity: 2, ..WHOLE };
++
++fn pronoun(person: Person) -> Arg {
++    Arg::Noun(NounGroup {
++        det: Det::None,
++        adjectives: Vec::new(),
++        head: NounHead::Pronoun(Pronoun { person, number: Number::Singular, case: Case::Subject, sex: Some(false) }),
++        number: Number::Singular,
++        quantity: None,
++        of: None,
++        relative: None,
++        and: None,
++    })
++}
++
++fn state(subject: Person, lemma: &'static str, adjective: &'static str, tense: Tense, modal: Option<Modal>) -> Clause {
++    Clause {
++        kind: ClauseType::Statement,
++        verb: VerbGroup { lemma, tense, perfect: false, progressive: false, passive: false, modal, negative: false },
++        args: vec![(Function::Subject, pronoun(subject)), (Function::Complement, Arg::Adj(adjective))],
++        adjuncts: Vec::new(),
++        joined: Vec::new(),
++    }
++}
++
++#[test]
++fn a_short_statement_in_the_past_keeps_its_verb_while_the_same_in_the_present_is_clipped() {
++    // the present controls: the clip still works, so the contrast below is the tense and nothing else
++    let present = state(Person::First, "be", "hungry", Tense::Present, None);
++    assert_eq!(compose_in(&present, ON, SHORT).unwrap(), "Hungry.");
++    let she_present = state(Person::Third, "be", "ready", Tense::Present, None);
++    assert_eq!(compose_in(&she_present, ON, SHORT).unwrap(), "She ready.");
++
++    let past = state(Person::First, "be", "hungry", Tense::Past, None);
++    assert_eq!(compose_in(&past, ON, SHORT).unwrap(), compose_in(&past, ON, WHOLE).unwrap());
++    assert!(compose_in(&past, ON, SHORT).unwrap().contains("was"), "the past is said");
++    let she_past = state(Person::Third, "be", "ready", Tense::Past, None);
++    assert_eq!(compose_in(&she_past, ON, SHORT).unwrap(), compose_in(&she_past, ON, WHOLE).unwrap());
++    let felt = state(Person::First, "feel", "calm", Tense::Past, None);
++    assert_eq!(compose_in(&felt, ON, SHORT).unwrap(), compose_in(&felt, ON, WHOLE).unwrap());
++}

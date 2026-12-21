@@ -1,0 +1,11 @@
+gate artifacts: 16 checks passed
+gate v4: 10 checks passed
+gate paths: 22 checks passed
+   run: python scripts/test_check_talk.py
+   run: python scripts/test_check_talk_run.py
+   run: python scripts/test_compare_gate.py
+   run: pwsh scripts/test-gate-artifacts.ps1
+   run: pwsh scripts/test-gate-paths.ps1
+   run: pwsh scripts/test-gate-v4.ps1
+   not run: scripts/validate-refactor.ps1 (no local test)
+   not run: 52 other paths outside crates/ (-Full covers the workspace)

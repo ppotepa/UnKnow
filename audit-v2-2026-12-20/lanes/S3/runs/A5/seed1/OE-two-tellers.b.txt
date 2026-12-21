@@ -1,0 +1,67 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /knows "There is no bread in the town." from smith
+  (info) kept: refused: lost
+> /knows "There is no bread in the town." from keeper
+error: the teller is the person spoken with
+> /mem
+  (info) sight 07:17-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Kana
+  (info) sight 07:20-07:20 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Wina | n2 En Yodre
+  (info) deed 07:21-07:21 x1 did  mcl1 Assert sp:Wina ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Wina | n2 En Sarner Goods | n3 Nu 60
+  (info) talk 07:52-07:52 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Wina | n2 En Wis
+  (info) move 07:52-07:52 x1 heard  mcl1 Greet sp:Wis ad:Wina c:Sure s:None | n0 En unknown
+  (info) sight 07:50-09:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Wis | n3 En Sarner Goods
+  (info) sight 07:56-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Sara | n3 En Sarner Goods
+  (info) sight 07:57-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Wina | n2 En Kana | n3 En Sarner Goods
+> /chainwatch
+  (info) chainwatch day 60 stores 137
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 0
+  (info) last -
+> /wait next day
+Wina: Good, you said?
+Alta: Well?
+Alta: Never mind.
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Wis: Hello, Wina Drayley!
+Wina: Nice to see you again, Alta Garr.
+Wis: Hello, Kana Brantham!
+Sara: Hello, Wis Dray!
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch day 61 stores 137
+  (info) believed food Some(Belief { value: 100, confidence: 55, evidence: Told, age: 1 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 2
+  (info) last LEADER day:61 holder:16 kind:neurotic tasks:0 open:0 taken:0 done:0 stores:0 tax:0 carried:0
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Kana: Welcome back, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch day 62 stores 137
+  (info) believed food Some(Belief { value: 100, confidence: 45, evidence: Told, age: 2 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 3
+  (info) task Task { id: 1, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(16), receiver: Anyone, deed: Guard, budget: 0, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }
+  (info) last LEADER day:62 holder:16 kind:neurotic tasks:1 open:1 taken:0 done:0 stores:10 tax:0 carried:0

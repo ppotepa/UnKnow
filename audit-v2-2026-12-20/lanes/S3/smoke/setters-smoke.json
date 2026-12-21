@@ -1,0 +1,11 @@
+{
+ "label": "setters-smoke",
+ "kind": "dev-smoke",
+ "engine_sha256": "07ecf55c4a415bc0c17a965527ae126295072b02416b73d9c19eaa8f0c4cd973",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/setters-smoke.chat",
+ "script_sha256": "f42211d702edbf909d188c9cf3dd497d30cdadd362734e0a0666a8ae4921fa37",
+ "exit": 0,
+ "wall_s": 14.4,
+ "stdout_sha256": "9e9969d58d01a4c3fbb430707573cbc1b653ecc7c266b9d571bff7dac74f868c",
+ "digest_lines": []
+}

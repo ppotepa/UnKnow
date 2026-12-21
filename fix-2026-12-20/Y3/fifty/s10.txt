@@ -1,0 +1,304 @@
+> /cast smith
+> How are you today?
+Alta: I am well.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: How are you today?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En addressee | n2 En D Today | n3 En asked
+  choice: construction, Condition(General), graph ask-condition-today, anchor None, attention 46, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  choice_schema: 1
+  turn_graph: ask-condition-today
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  worded_text: I am well.
+  input_fingerprint: b90dbfb1e452203d
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 46
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-condition-today
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En addressee | n2 En D Today | n3 En asked
+  stage.intention: none
+  stage.dialogue: Condition(General)
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I am well.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  limit: none
+> /parse How are you today?
+  (info) How: WH NAME
+  (info) are: COP
+  (info) you: PRON
+  (info) today: TIME N N ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-condition-today Condition { query: General, today: true } person=2..3 time=3..4
+> Are you well?
+Alta: Yes, I'm fine.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Are you well?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Good
+  choice: construction, Condition(Well), graph confirm-health, anchor None, attention 44, gap None, prior question Some(1541375684771490047), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  choice_schema: 1
+  turn_graph: confirm-health
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  worded_text: Yes, I'm fine.
+  input_fingerprint: 3c5f5ab0ec449a41
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: confirm-health
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Good
+  stage.intention: none
+  stage.dialogue: Condition(Well)
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Yes, I'm fine.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  limit: none
+> /parse Are you well?
+  (info) Are: COP NAME
+  (info) you: PRON
+  (info) well: ADV N ADJ
+  (info) ?: END
+  (info) construction: copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Feel agent:n1 quality:n2 | n1 En addressee | n2 En D Good
+  (info) turn: confirm-health Condition { query: Well, today: false } person=1..2 state=2..3
+> How are you feeling?
+Alta: Still feeling fine, thanks.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: How are you feeling?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En asked
+  choice: construction, Condition(Feeling), graph ask-condition-today, anchor None, attention 41, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  choice_schema: 1
+  turn_graph: ask-condition-today
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  worded_text: Still feeling fine, thanks.
+  input_fingerprint: 9132a10307d9e0b4
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 41
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-condition-today
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Condition(Feeling)
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: Still feeling fine, thanks.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Fine
+  limit: none
+> /parse How are you feeling?
+  (info) How: WH NAME
+  (info) are: COP
+  (info) you: PRON
+  (info) feeling: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-condition-today Condition { query: Feeling, today: false } person=2..3 state=3..4
+> Feeling better now?
+Alta: About the same. I feel well.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Feeling better now?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Better
+  choice: construction, Condition(Better), graph ask-condition, anchor None, attention 38, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: ask-condition
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Good
+  worded_text: About the same. I feel well.
+  input_fingerprint: 825fd2ab7de1f373
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 38
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-condition
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Better
+  stage.intention: none
+  stage.dialogue: Condition(Better)
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: About the same. I feel well.
+  chosen_moves: none
+  limit: unsupported
+> /parse Feeling better now?
+  (info) Feeling: V NAME
+  (info) better: ADJ
+  (info) now: TIME ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: ask-condition Condition { query: Better, today: false } comparison=1..2
+> Still tired today?
+Alta: I am not tired.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Still tired today?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Tired
+  choice: construction, Ordinary, graph tired, anchor None, attention 35, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Today
+  choice_schema: 1
+  turn_graph: tired
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En D Tired
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En D Tired
+  worded_text: I am not tired.
+  input_fingerprint: e2cf0a626d2ab4d6
+  deeds: none
+  open_question: none
+  delivered_parts: 70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En D Tired
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 35
+  focus: Be
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: tired
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En addressee | n2 En D Tired
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I am not tired.
+  chosen_moves: none
+  limit: none
+> /parse Still tired today?
+  (info) Still: ADV
+  (info) tired: ADJ
+  (info) today: TIME N N ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: tired Alias(Tired) 
+> Glad to hear it.
+Alta: Thank you.
+> /why
+  read: Exclaim, confidence 80
+  heard_text: Glad to hear it.
+  reader: legacy
+  chosen: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: construction, Personal(Glad, None), graph glad, anchor None, attention 33, gap None, prior question Some(12116635153988701836), base mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Good
+  choice_schema: 1
+  turn_graph: glad
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Good
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Thank you.
+  input_fingerprint: 69e2557d8ad58062
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Be
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: glad
+  stage.message: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Personal(Glad, None)
+  stage.source: basis=self by=arm
+  stage.plan: Thank None
+  stage.text: Thank you.
+  chosen_moves: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing given | n2 En D Good
+  limit: none
+> /parse Glad to hear it.
+  (info) Glad: ADJ
+  (info) to: PREP
+  (info) hear: V
+  (info) it: PRON
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: glad Personal(Glad) 

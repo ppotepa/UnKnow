@@ -1,0 +1,57 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Are you married, and do you have children?
+  (info) Are: COP NAME
+  (info) you: PRON
+  (info) married: V V
+  (info) and: 
+  (info) do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) children: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: coordinated-questions 0..15 "Are you married" / 21..41 "do you have children"
+> Are you married, and do you have children?
+Wina: I don't have a spouse. I don't have children.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Are you married, and do you have children?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  choice: coordinated-questions, earlier mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural, final construction, Kin(Children, Child), graph children, anchor None, attention 56, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  choice_schema: 1
+  turn_graph: children
+  composition: coordinated-questions
+  child_spans: 0..15,21..41
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  families: not-asked
+  earlier: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse q:Plural
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+  worded_text: I don't have a spouse. I don't have children.
+  input_fingerprint: 58c46ec33966b852
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Spouse | 62:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 56
+  focus: Have
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: children
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Child q:Plural
+  stage.intention: none
+  stage.dialogue: Kin(Children, Child)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have a spouse. I don't have children.

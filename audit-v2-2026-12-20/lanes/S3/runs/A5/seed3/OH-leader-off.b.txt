@@ -1,0 +1,54 @@
+> /seed 3
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /leader none
+> /inject lower 9999
+  (info) stores now 0
+> /chainwatch
+  (info) chainwatch: no leader chain
+> /wait next day
+Jolin: Well?
+Jolin: Never mind.
+Ild: Well?
+Ild: Never mind.
+Sara: Well?
+Sara: Never mind.
+Belin: Well?
+Belin: Never mind.
+Kan: Well?
+Kan: Never mind.
+Ormon: Well?
+Ormon: Never mind.
+Vamon: Well?
+Vamon: Never mind.
+Bes: Well?
+Bes: Never mind.
+Belin: Well?
+Belin: Never mind.
+Belin: I don't have timber.
+Ulric: I don't have timber.
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch: no leader chain
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Rivin: Hello.
+Kan: Hello.
+Vavin: Welcome back, Bes Nesk.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch: no leader chain
+> /wait next day
+Rivin: Well?
+Rivin: Never mind.
+Belin: Well?
+Belin: Never mind.
+Sara: Welcome back, Vavin Garrham.
+Vavin: Welcome back, Rivin Garrham.
+  (info) waited next day; now d4 10:00
+> /chainwatch
+  (info) chainwatch: no leader chain

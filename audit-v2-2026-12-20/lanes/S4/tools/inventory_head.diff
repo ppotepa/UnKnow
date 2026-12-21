@@ -1,0 +1,19 @@
+--- kit/inventory.py
++++ lanes/S4/tools/inventory_head.py
+@@ -1,4 +1,5 @@
+-"""Offline inspection of the UnKnow export format as of e861d90. Python 3.10+."""
++"""Offline inspection of the UnKnow export format as of e861d90. Python 3.10+.
++AUDIT S4 ADAPTATION (technical layer only): validate() accepts `predicts clears <relation> <roles>`; see inventory_head.diff."""
+ import argparse, re, json, zipfile, hashlib
+ from pathlib import Path
+ from collections import Counter
+@@ -100,7 +101,8 @@
+         for row in f['rules']:
+             x=row.split()
+             if x[0] in ('requires','predicts','view'):
+-                require(set(x[2:])<=set(f['roles']),k+' unknown role '+row)
++                words=x[3:] if x[:2]==['predicts','clears'] else x[2:]  # HEAD change: `clears <relation> <roles>`
++                require(set(words)<=set(f['roles']),k+' unknown role '+row)
+     print({k:len(d[k]) for k in ('activities','frames','events','views','attachments','enums')})
+     print('activity -> direct event -> view',sum(bool(a['events']) for a in d['activities'].values()),sum(bool(a['views']) for a in d['activities'].values()))
+     print('families',Counter(a['parent'] for a in d['activities'].values()))

@@ -1,0 +1,202 @@
+diff --git a/crates/town/src/reply/accounting.rs b/crates/town/src/reply/accounting.rs
+index 02f4e0c9..5f03bbc3 100644
+--- a/crates/town/src/reply/accounting.rs
++++ b/crates/town/src/reply/accounting.rs
+@@ -11,6 +11,8 @@
+ //! - `trim_all` decides which optional parts stay: the required parts (the main answer and the stock) always do; of the
+ //!   rest a greeting goes first, then plain detail; a part that carries a doubt or a report ("I think", "Tom told me") goes
+ //!   last, so that the uncertainty of an answer is not cut away while a certain part of it stays.
++//! - `arrival` reads what was worded back by those ids: which parts arrived whole, which short and which not at all, and
++//!   the one sentence the talk goes on under when a required part did not arrive whole (`Arrival::pending`).
+ //! - `breach` is the check over one part against what the resident holds: a statement with no ground, a doubt dropped, and
+ //!   a report said as the resident's own sight.
+ 
+@@ -256,3 +258,42 @@ pub fn breach(part: &ReplyPart, held: Option<Evidence>) -> Option<Breach> {
+         _ => None,
+     }
+ }
++
++/// What reached the listener of a turn, read back by the ids of the parts. The realizer words the parts of a turn by their
++/// place in it (`speech::wording::WordedPart::id`, an index into `Turn::parts`); this names each by the sentence it answers
++/// and its place there (`PartId`), so a part left unsaid or said short is a record of its sentence and never a silent loss.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Arrival {
++    /// Parts worded whole, in the order of the turn.
++    pub whole: Vec<PartId>,
++    /// Parts worded but not whole (cut off, or a price not stated in full).
++    pub partial: Vec<PartId>,
++    /// Parts not worded at all.
++    pub unsaid: Vec<PartId>,
++    /// The lowest sentence with a required part that did not arrive whole: the one the talk goes on under, as a bounded
++    /// pending question. `None` when every required part arrived whole.
++    pub pending: Option<u8>,
++}
++
++impl Arrival {
++    /// Whether the part arrived whole.
++    pub fn arrived(&self, id: PartId) -> bool {
++        self.whole.contains(&id)
++    }
++}
++
++/// The delivery of `parts`, given what was worded: the index of each part in `parts` and whether it was worded whole. An index
++/// out of range names no part and is ignored; a part named twice counts once, as its first.
++pub fn arrival(parts: &[ReplyPart], worded: impl IntoIterator<Item = (usize, bool)>) -> Arrival {
++    let worded: Vec<(usize, bool)> = worded.into_iter().collect();
++    let mut out = Arrival::default();
++    for (at, part) in parts.iter().enumerate() {
++        match worded.iter().find(|(index, _)| *index == at) {
++            Some((_, true)) => out.whole.push(part.id),
++            Some((_, false)) => out.partial.push(part.id),
++            None => out.unsaid.push(part.id),
++        }
++    }
++    out.pending = parts.iter().filter(|part| part.required() && !out.arrived(part.id)).map(|part| part.id.sentence).min();
++    out
++}
+diff --git a/crates/town/src/reply/accounting_tests.rs b/crates/town/src/reply/accounting_tests.rs
+index eac957bc..da506530 100644
+--- a/crates/town/src/reply/accounting_tests.rs
++++ b/crates/town/src/reply/accounting_tests.rs
+@@ -155,3 +155,56 @@ fn a_turn_names_the_parts_that_state_something_with_no_ground() {
+     let grounded = turn.with_basis(crate::basis::Basis::Held(7));
+     assert!(grounded.ungrounded().is_empty());
+ }
++
++/// A part of the answer to `sentence`, as the join leaves it: the main answer (required) or optional detail.
++fn part_at(sentence: u8, index: u8, act: Act, required: bool) -> ReplyPart {
++    let mut turn = Turn::of(vec![p(act), p(act)], 0, None, 0);
++    let mut part = turn.parts.remove(if required { 0 } else { 1 });
++    assert_eq!(part.required(), required, "the first part of a turn is its main one, the rest detail");
++    part.id = id(sentence, index);
++    part
++}
++
++#[test]
++fn arrival_is_read_back_by_the_ids_of_the_parts_and_names_the_sentence_to_go_on_under() {
++    // Three sentences answered: stock, price and who told; the price has an optional extra part.
++    let parts = vec![part_at(0, 0, Act::Assert, true), part_at(1, 0, Act::Assert, true), part_at(1, 1, Act::Offer, false), part_at(2, 0, Act::Assert, true)];
++    let all: Vec<PartId> = parts.iter().map(|part| part.id).collect();
++    assert_eq!(all, [id(0, 0), id(1, 0), id(1, 1), id(2, 0)]);
++
++    // Everything worded whole: nothing pending.
++    let whole = arrival(&parts, (0..4).map(|at| (at, true)));
++    assert_eq!(whole.whole, all);
++    assert!(whole.partial.is_empty() && whole.unsaid.is_empty());
++    assert_eq!(whole.pending, None);
++
++    // The optional detail left unsaid costs the line nothing: its sentence is still answered whole.
++    let no_detail = arrival(&parts, [(0, true), (1, true), (3, true)]);
++    assert_eq!(no_detail.unsaid, [id(1, 1)]);
++    assert_eq!(no_detail.pending, None);
++
++    // The last sentence said short is the one the talk goes on under, and the price part kept whole is still whole.
++    let short = arrival(&parts, [(0, true), (1, true), (2, true), (3, false)]);
++    assert_eq!((short.partial.clone(), short.pending), (vec![id(2, 0)], Some(2)));
++    assert!(short.arrived(id(1, 0)) && !short.arrived(id(2, 0)));
++
++    // Of two sentences that did not arrive, the earlier is the pending one; an index with no part names nothing.
++    let late = arrival(&parts, [(0, true), (9, true)]);
++    assert_eq!(late.unsaid, [id(1, 0), id(1, 1), id(2, 0)]);
++    assert_eq!(late.pending, Some(1));
++}
++
++#[test]
++fn what_was_worded_is_read_back_into_the_account_of_the_turn() {
++    // Sentence 1 had no room and 2 no answer; of those answered, the second was said short.
++    let turn = join_sentence_answers_of(
++        vec![(0, one(Act::Assert)), (3, one(Act::Refuse))],
++        vec![(1, Omitted::OverBudget), (2, Omitted::NoAnswer)],
++    ).expect("two answers");
++    let said = arrival(&turn.parts, [(0, true), (1, false)]);
++    assert_eq!(said.pending, Some(3), "the answered part of sentence 3 did not arrive whole");
++    // The left-over sentence of the coverage and the undelivered answer are both named, each by its own number.
++    assert_eq!(turn.pending(), Some(1));
++    let lost: Vec<u8> = said.partial.iter().chain(&said.unsaid).map(|part| part.sentence).collect();
++    assert_eq!(lost, [3]);
++}
+diff --git a/crates/town/src/speech/tests/settlement.rs b/crates/town/src/speech/tests/settlement.rs
+index 5c240851..9805ce1a 100644
+--- a/crates/town/src/speech/tests/settlement.rs
++++ b/crates/town/src/speech/tests/settlement.rs
+@@ -2,6 +2,8 @@ use super::*;
+ 
+ #[path = "partial_path.rs"]
+ mod partial_path;
++#[path = "settlement_flow.rs"]
++mod settlement_flow;
+ 
+ #[test]
+ fn a_promise_is_kept_or_broken_by_what_was_handed_over() {
+diff --git a/crates/town/src/speech/tests/settlement_flow.rs b/crates/town/src/speech/tests/settlement_flow.rs
+new file mode 100644
+index 00000000..c370a89a
+--- /dev/null
++++ b/crates/town/src/speech/tests/settlement_flow.rs
+@@ -0,0 +1,66 @@
++//! One line of three questions, answered part by part (card B05C): how each sentence is accounted for and delivered.
++
++use super::*;
++
++/// The three questions of one line, "How much bread is left, what does it cost and who told you?", as sentences.
++const HOW_MUCH_LEFT_WHAT_COST_WHO_TOLD: [&str; 3] = ["How much bread is left?", "What does the bread cost?", "Who told you?"];
++
++/// What the host answers, as one turn, to those questions asked in the order given (`order` indexes the sentences above),
++/// with the id of every part of the answer.
++fn three_questions_answered(order: [usize; 3]) -> (crate::reply::Turn, Vec<crate::reply::PartId>) {
++    use lingua::english::{Analysis, Engine, LanguageContext, LanguageEngine};
++    let f = at_the_counter(1);
++    let (host, visitor) = (f.host, f.visitor);
++    let cx = LanguageContext::everything();
++    // The sentences are read one by one, so that what is tested is the account of the answers and not how the reader cuts a
++    // line of three clauses; `sentences` is what the reader gives for a line of several sentences.
++    let readings: Vec<_> = order.iter().map(|&i| {
++        let line = HOW_MUCH_LEFT_WHAT_COST_WHO_TOLD[i];
++        Engine.analyze(line, &cx).readings.into_iter().next().unwrap_or_else(|| panic!("the reader gives no reading of {line:?}"))
++    }).collect();
++    let heard = Analysis { readings: readings.clone(), sentences: readings, ..Analysis::default() };
++    let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
++    let tr = crate::reply::Trade { organic: true, ..crate::reply::Trade::OLD };
++    let mut ctx = know::context::Context::new(1);
++    ctx.owner = Some(visitor);
++    let turn = crate::reply::respond(host, &heard, &mut ctx, &g, f.sim.now(), 0, &tr).expect("an answer");
++    let ids = turn.parts.iter().map(|part| part.id).collect();
++    (turn, ids)
++}
++
++#[test]
++fn how_much_bread_is_left_what_does_it_cost_and_who_told_you_is_answered_part_by_part_and_nothing_is_lost() {
++    use crate::reply::{arrival, Disposition, Settled};
++    for order in [[0, 1, 2], [2, 1, 0]] {
++        let (turn, ids) = three_questions_answered(order);
++        let accounts = turn.accounts();
++        // Every sentence of the line has an account, in the order said; none was dropped without a record.
++        assert_eq!(accounts.iter().map(|(sentence, _)| *sentence).collect::<Vec<_>>(), [0, 1, 2], "{order:?}: {accounts:?}");
++        assert!(turn.complete() && turn.pending().is_none(), "{order:?}: {:?}", turn.coverage);
++        // The stock and the price are answered, in whichever place they were asked.
++        let said = |question: usize| {
++            let sentence = order.iter().position(|&i| i == question).expect("asked") as u8;
++            accounts.iter().find(|(s, _)| *s == sentence).map(|(_, settled)| *settled)
++        };
++        assert_eq!(said(0), Some(Settled::Said(Disposition::Answered)), "{order:?}: the stock");
++        assert_eq!(said(1), Some(Settled::Said(Disposition::Answered)), "{order:?}: the price");
++        // Who told is said by the resident as what it is: never as the resident's own sight of the matter.
++        let who = order.iter().position(|&i| i == 2).expect("asked") as u8;
++        assert!(matches!(said(2), Some(Settled::Said(_))), "{order:?}: who told is accounted for as said");
++        let sight = turn.parts.iter().filter(|part| part.id.sentence == who)
++            .any(|part| part.said.plan.utt.content.as_ref().is_some_and(|c| c.pred == lingua::english::Concept::See));
++        assert!(!sight, "{order:?}: a report is not turned into sight");
++        // Each part keeps the sentence it answers, and two parts never share an id.
++        let mut distinct = ids.clone();
++        distinct.sort();
++        distinct.dedup();
++        assert_eq!(distinct.len(), ids.len(), "{order:?}: {ids:?}");
++        assert!(ids.iter().all(|id| id.sentence <= 2));
++        // Delivery is read back by those ids: all worded whole leaves nothing pending, the last answer cut leaves it pending.
++        let every = arrival(&turn.parts, (0..turn.parts.len()).map(|at| (at, true)));
++        assert_eq!((every.whole.len(), every.pending), (ids.len(), None), "{order:?}");
++        let last = turn.parts.iter().rposition(|part| part.id.sentence == 2).expect("a part for the last sentence");
++        let cut = arrival(&turn.parts, (0..turn.parts.len()).map(|at| (at, at != last)));
++        assert!(cut.partial.contains(&turn.parts[last].id) && !cut.arrived(turn.parts[last].id), "{order:?}");
++    }
++}

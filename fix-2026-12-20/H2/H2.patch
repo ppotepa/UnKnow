@@ -1,0 +1,161 @@
+diff -ru F:/ukfix/pristine/crates/town/src/chain.rs F:/ukfix/H2/crates/town/src/chain.rs
+--- F:/ukfix/pristine/crates/town/src/chain.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukfix/H2/crates/town/src/chain.rs	2026-12-20 12:10:45.701105200 +0100
+@@ -102,6 +102,15 @@
+     }
+ }
+ 
++/// What a measure lacks when nobody told of a particular want: food lacks grain at the tavern.
++/// None for the measures that have no goods.
++fn default_lack(world: &World, m: Measure) -> Option<(Kind, PlaceId, u16)> {
++    match m {
++        Measure::Food => world.places.iter().find(|p| p.kind == PlaceKind::Tavern).map(|t| (Kind::Grain, t.id, 8)),
++        _ => None,
++    }
++}
++
+ /// How willing a person is to take a task: duty (loyalty, empathy), the pull of a wage (ambition),
+ /// and for an order the lean against being told what to do (independence). 0 to 100.
+ pub fn willing(c: &world::Character, paid: bool, ordered: bool) -> i32 {
+@@ -194,11 +203,7 @@
+             let m = Measure::Food as usize;
+             let v = 100u8.saturating_sub(2 * share.min(50) as u8);
+             low[m] = Some(low[m].map_or(v, |x| x.min(v)));
+-            if self.lacks[m].is_none() {
+-                if let Some(t) = world.places.iter().find(|p| p.kind == PlaceKind::Tavern) {
+-                    self.lacks[m] = Some((Kind::Grain, t.id, 8));
+-                }
+-            }
++            self.lacks[m] = self.lacks[m].or_else(|| default_lack(world, Measure::Food));
+         }
+         for m in Measure::ALL {
+             let k = m as usize;
+@@ -283,7 +288,9 @@
+     /// The delivery is real (packet 6S11): after the due day the goods move from a place that can
+     /// spare them to the lacking place as a ledger move between owners, so the source is short by
+     /// what the place gains. No place with a surplus means no delivery and the errand waits. The
+-    /// walk is not drawn: the move is made in one step on the due day.
++    /// walk is not drawn: the move is made in one step on the due day. A `Bring` errand with no
++    /// lack recorded for its measure carries the default lack (`default_lack`), so a task made
++    /// from the stores notice moves goods too (audit v2, D-04).
+     fn run_errands(&mut self, world: &World, life: &mut Life, day: u32) {
+         let taken: Vec<(u32, PersonId, Deed, Measure)> = self.lead.leader.tasks().iter().filter_map(|t| match t.state {
+             TaskState::Taken(w) => Some((t.id, w, t.deed, t.cause.measure)),
+@@ -291,7 +298,11 @@
+         }).collect();
+         for (task, hand, deed, m) in taken {
+             if !self.errands.iter().any(|e| e.task == task) {
+-                let goods = if matches!(deed, Deed::Bring | Deed::Make | Deed::Repair) { self.lacks[m as usize] } else { None };
++                let goods = match deed {
++                    Deed::Bring => self.lacks[m as usize].or_else(|| default_lack(world, m)),
++                    Deed::Make | Deed::Repair => self.lacks[m as usize],
++                    Deed::Find | Deed::Guard => None,
++                };
+                 let later = self.postponed.iter().find(|p| p.0 == task).map_or(0, |p| p.1);
+                 self.errands.push(Errand { task, hand, goods, due: (day + if goods.is_some() { 2 } else { 1 }).max(later) });
+             }
+@@ -399,6 +410,7 @@
+     use kernel::Unit;
+     use overmind::Persona;
+     use sim::Sim;
++    use world::things::{At, Owner};
+     use world::{Params, Sheet, Skill, Temperament};
+ 
+     fn persona() -> Persona {
+@@ -593,4 +605,96 @@
+         assert_eq!(at(&l, Kind::Axe, &[homes[0]]), axe0);
+         l.reconcile().unwrap();
+     }
++
++    /// A Food task made from the stores notice alone (a told report, as `picture::board_reports`
++    /// gives it; no lack named by a villager), taken by `hand`.
++    fn food_task_taken(chain: &mut Chain, hand: PersonId) -> u32 {
++        chain.lead.report(Report { measure: Measure::Food, value: 10, evidence: Evidence::Told, day: 0 });
++        chain.lead.leader.act(0, 100);
++        let id = chain.lead.leader.tasks()[0].id;
++        assert!(chain.lead.leader.take(id, hand));
++        id
++    }
++
++    /// The grain in stacks whose room is `p`.
++    fn grain_in(l: &Living, p: PlaceId) -> u32 {
++        l.things.ids().into_iter().filter_map(|id| l.things.get(id)).filter(|t| t.kind == Kind::Grain && matches!(l.things.root(t.id), At::Room(q, _) if q == p)).map(|t| u32::from(t.qty)).sum()
++    }
++
++    /// Uses up the grain of every home and farm, so that no place can spare any.
++    fn no_spare_grain(world: &World, l: &mut Living) {
++        for id in l.things.ids() {
++            let Some(t) = l.things.get(id).copied() else { continue };
++            let in_home_or_farm = match l.things.root(id) {
++                At::Room(p, _) => world.places.get(p.index()).is_some_and(|pl| matches!(pl.kind, PlaceKind::Home | PlaceKind::Farm)),
++                _ => false,
++            };
++            if t.kind == Kind::Grain && in_home_or_farm {
++                let _ = l.things.consume(id, t.qty);
++            }
++        }
++    }
++
++    #[test]
++    fn a_task_from_the_stores_notice_carries_grain() {
++        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
++        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
++        let tavern = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).unwrap().id;
++        let id = food_task_taken(&mut chain, hand);
++        assert!(chain.lacks[Measure::Food as usize].is_none(), "nobody named a want");
++        chain.run_errands(&world, &mut life, 0);
++        assert_eq!(chain.errands.len(), 1);
++        assert_eq!(chain.errands[0].task, id);
++        assert_eq!(chain.errands[0].goods, Some((Kind::Grain, tavern, 8)));
++    }
++
++    #[test]
++    fn the_grain_lands_when_a_home_can_spare_it() {
++        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
++        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
++        let tavern = world.places.iter().find(|p| p.kind == PlaceKind::Tavern).unwrap().id;
++        let home = world.places.iter().find(|p| p.kind == PlaceKind::Home).unwrap().id;
++        let id = food_task_taken(&mut chain, hand);
++        {
++            let l = life.living_mut().unwrap();
++            let spots = world::rooms::lay(&world, home).spots;
++            l.ledger.import(&mut l.things, Kind::Grain, 20, At::Room(home, spots[0]), Owner::Place(home)).unwrap();
++        }
++        let before = grain_in(life.living().unwrap(), tavern);
++        chain.run_errands(&world, &mut life, 0);
++        chain.run_errands(&world, &mut life, 2);
++        assert!(chain.carried > 0, "a home had grain to spare");
++        assert!(grain_in(life.living().unwrap(), tavern) > before, "the tavern gained the grain");
++        assert!(chain.errands.is_empty(), "the errand is done");
++        assert!(chain.log.iter().any(|e| e.1 == Event::Done { task: id, who: hand }));
++    }
++
++    #[test]
++    fn no_spare_grain_keeps_the_errand_waiting() {
++        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
++        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
++        let id = food_task_taken(&mut chain, hand);
++        no_spare_grain(&world, life.living_mut().unwrap());
++        chain.run_errands(&world, &mut life, 0);
++        chain.run_errands(&world, &mut life, 2);
++        assert_eq!(chain.short, 1, "the hand found nothing to carry");
++        assert_eq!(chain.carried, 0);
++        assert_eq!(chain.errands.len(), 1, "the errand waits");
++        assert_eq!(chain.errands[0].task, id);
++        assert_eq!(chain.lead.leader.task(id).map(|t| t.state), Some(TaskState::Taken(hand)));
++    }
++
++    #[test]
++    fn a_safety_task_carries_nothing() {
++        let Run { mut chain, mut life, world, .. } = run(2, 0, false);
++        let hand = world.people.iter().map(|p| p.id).find(|&p| p != chain.lead.leader.who).unwrap();
++        chain.lead.report(Report { measure: Measure::Safety, value: 10, evidence: Evidence::Own, day: 0 });
++        chain.lead.leader.act(0, 100);
++        let id = chain.lead.leader.tasks()[0].id;
++        assert_eq!(chain.lead.leader.task(id).map(|t| t.deed), Some(Deed::Guard));
++        assert!(chain.lead.leader.take(id, hand));
++        chain.run_errands(&world, &mut life, 0);
++        assert_eq!(chain.errands.len(), 1);
++        assert_eq!(chain.errands[0].goods, None);
++    }
+ }

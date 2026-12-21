@@ -1,0 +1,737 @@
+{
+ "rows": 594,
+ "scored_rows": 0,
+ "status_counts": {
+  "UNVERIFIED": 594
+ },
+ "cause_counts": {
+  "no-trace": 594
+ },
+ "cells": {
+  "Care|hypothesis": {
+   "n": 8,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.3244156195108769
+   ],
+   "status": {
+    "UNVERIFIED": 8
+   }
+  },
+  "Care|negation": {
+   "n": 11,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    2.7755575615628914e-17,
+    0.2588400172488141
+   ],
+   "status": {
+    "UNVERIFIED": 11
+   }
+  },
+  "Care|question": {
+   "n": 11,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    2.7755575615628914e-17,
+    0.2588400172488141
+   ],
+   "status": {
+    "UNVERIFIED": 11
+   }
+  },
+  "Care|relation": {
+   "n": 10,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2775401687666166
+   ],
+   "status": {
+    "UNVERIFIED": 10
+   }
+  },
+  "Care|repair": {
+   "n": 7,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.35433884297520657
+   ],
+   "status": {
+    "UNVERIFIED": 7
+   }
+  },
+  "Conflict|hypothesis": {
+   "n": 9,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2991527535509594
+   ],
+   "status": {
+    "UNVERIFIED": 9
+   }
+  },
+  "Conflict|negation": {
+   "n": 34,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.10151790621961015
+   ],
+   "status": {
+    "UNVERIFIED": 34
+   }
+  },
+  "Conflict|question": {
+   "n": 35,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.09890426758938868
+   ],
+   "status": {
+    "UNVERIFIED": 35
+   }
+  },
+  "Conflict|relation": {
+   "n": 21,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.15464382326420195
+   ],
+   "status": {
+    "UNVERIFIED": 21
+   }
+  },
+  "Conflict|repair": {
+   "n": 9,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2991527535509594
+   ],
+   "status": {
+    "UNVERIFIED": 9
+   }
+  },
+  "Exchange|hypothesis": {
+   "n": 12,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2425007574992425
+   ],
+   "status": {
+    "UNVERIFIED": 12
+   }
+  },
+  "Exchange|negation": {
+   "n": 15,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.20388926630434784
+   ],
+   "status": {
+    "UNVERIFIED": 15
+   }
+  },
+  "Exchange|question": {
+   "n": 16,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.19361341827271994
+   ],
+   "status": {
+    "UNVERIFIED": 16
+   }
+  },
+  "Exchange|relation": {
+   "n": 14,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.21531701192718142
+   ],
+   "status": {
+    "UNVERIFIED": 14
+   }
+  },
+  "Exchange|repair": {
+   "n": 14,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.21531701192718142
+   ],
+   "status": {
+    "UNVERIFIED": 14
+   }
+  },
+  "Handling|hypothesis": {
+   "n": 11,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    2.7755575615628914e-17,
+    0.2588400172488141
+   ],
+   "status": {
+    "UNVERIFIED": 11
+   }
+  },
+  "Handling|negation": {
+   "n": 13,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.22810184305529166
+   ],
+   "status": {
+    "UNVERIFIED": 13
+   }
+  },
+  "Handling|question": {
+   "n": 16,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.19361341827271994
+   ],
+   "status": {
+    "UNVERIFIED": 16
+   }
+  },
+  "Handling|relation": {
+   "n": 15,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.20388926630434784
+   ],
+   "status": {
+    "UNVERIFIED": 15
+   }
+  },
+  "Handling|repair": {
+   "n": 12,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2425007574992425
+   ],
+   "status": {
+    "UNVERIFIED": 12
+   }
+  },
+  "Movement|hypothesis": {
+   "n": 6,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.3903430336530645
+   ],
+   "status": {
+    "UNVERIFIED": 6
+   }
+  },
+  "Movement|negation": {
+   "n": 9,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2991527535509594
+   ],
+   "status": {
+    "UNVERIFIED": 9
+   }
+  },
+  "Movement|question": {
+   "n": 10,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2775401687666166
+   ],
+   "status": {
+    "UNVERIFIED": 10
+   }
+  },
+  "Movement|relation": {
+   "n": 10,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2775401687666166
+   ],
+   "status": {
+    "UNVERIFIED": 10
+   }
+  },
+  "Movement|repair": {
+   "n": 8,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.3244156195108769
+   ],
+   "status": {
+    "UNVERIFIED": 8
+   }
+  },
+  "Owing|hypothesis": {
+   "n": 7,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.35433884297520657
+   ],
+   "status": {
+    "UNVERIFIED": 7
+   }
+  },
+  "Owing|negation": {
+   "n": 9,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2991527535509594
+   ],
+   "status": {
+    "UNVERIFIED": 9
+   }
+  },
+  "Owing|question": {
+   "n": 10,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2775401687666166
+   ],
+   "status": {
+    "UNVERIFIED": 10
+   }
+  },
+  "Owing|relation": {
+   "n": 11,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    2.7755575615628914e-17,
+    0.2588400172488141
+   ],
+   "status": {
+    "UNVERIFIED": 11
+   }
+  },
+  "Owing|repair": {
+   "n": 7,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.35433884297520657
+   ],
+   "status": {
+    "UNVERIFIED": 7
+   }
+  },
+  "Perception|hypothesis": {
+   "n": 12,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2425007574992425
+   ],
+   "status": {
+    "UNVERIFIED": 12
+   }
+  },
+  "Perception|negation": {
+   "n": 13,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.22810184305529166
+   ],
+   "status": {
+    "UNVERIFIED": 13
+   }
+  },
+  "Perception|question": {
+   "n": 16,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.19361341827271994
+   ],
+   "status": {
+    "UNVERIFIED": 16
+   }
+  },
+  "Perception|relation": {
+   "n": 13,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.22810184305529166
+   ],
+   "status": {
+    "UNVERIFIED": 13
+   }
+  },
+  "Perception|repair": {
+   "n": 11,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    2.7755575615628914e-17,
+    0.2588400172488141
+   ],
+   "status": {
+    "UNVERIFIED": 11
+   }
+  },
+  "Production|hypothesis": {
+   "n": 8,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.3244156195108769
+   ],
+   "status": {
+    "UNVERIFIED": 8
+   }
+  },
+  "Production|negation": {
+   "n": 10,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2775401687666166
+   ],
+   "status": {
+    "UNVERIFIED": 10
+   }
+  },
+  "Production|question": {
+   "n": 9,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2991527535509594
+   ],
+   "status": {
+    "UNVERIFIED": 9
+   }
+  },
+  "Production|relation": {
+   "n": 12,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2425007574992425
+   ],
+   "status": {
+    "UNVERIFIED": 12
+   }
+  },
+  "Production|repair": {
+   "n": 6,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.3903430336530645
+   ],
+   "status": {
+    "UNVERIFIED": 6
+   }
+  },
+  "Speech|hypothesis": {
+   "n": 7,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.35433884297520657
+   ],
+   "status": {
+    "UNVERIFIED": 7
+   }
+  },
+  "Speech|negation": {
+   "n": 8,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.3244156195108769
+   ],
+   "status": {
+    "UNVERIFIED": 8
+   }
+  },
+  "Speech|question": {
+   "n": 11,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    2.7755575615628914e-17,
+    0.2588400172488141
+   ],
+   "status": {
+    "UNVERIFIED": 11
+   }
+  },
+  "Speech|relation": {
+   "n": 12,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2425007574992425
+   ],
+   "status": {
+    "UNVERIFIED": 12
+   }
+  },
+  "Speech|repair": {
+   "n": 7,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.35433884297520657
+   ],
+   "status": {
+    "UNVERIFIED": 7
+   }
+  },
+  "Transfer|hypothesis": {
+   "n": 10,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2775401687666166
+   ],
+   "status": {
+    "UNVERIFIED": 10
+   }
+  },
+  "Transfer|negation": {
+   "n": 13,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.22810184305529166
+   ],
+   "status": {
+    "UNVERIFIED": 13
+   }
+  },
+  "Transfer|question": {
+   "n": 12,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2425007574992425
+   ],
+   "status": {
+    "UNVERIFIED": 12
+   }
+  },
+  "Transfer|relation": {
+   "n": 14,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.21531701192718142
+   ],
+   "status": {
+    "UNVERIFIED": 14
+   }
+  },
+  "Transfer|repair": {
+   "n": 10,
+   "pass_": 0,
+   "pass_rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2775401687666166
+   ],
+   "status": {
+    "UNVERIFIED": 10
+   }
+  }
+ },
+ "families": {
+  "Care": {
+   "n": 47,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    6.938893903907228e-18,
+    0.0755601711983887
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Conflict": {
+   "n": 108,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    3.469446951953614e-18,
+    0.03434857870416731
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Exchange": {
+   "n": 71,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    0.0,
+    0.05132974174790491
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Handling": {
+   "n": 67,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    0.0,
+    0.05422802421176257
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Movement": {
+   "n": 43,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    0.0,
+    0.08201257002322722
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Owing": {
+   "n": 44,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    6.938893903907228e-18,
+    0.08029831778201396
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Perception": {
+   "n": 65,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    0.0,
+    0.055803467670710726
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Production": {
+   "n": 45,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    0.0,
+    0.07865426194064076
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Speech": {
+   "n": 45,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    0.0,
+    0.07865426194064076
+   ],
+   "unweighted_mean_of_ops": 0.0
+  },
+  "Transfer": {
+   "n": 59,
+   "pass_": 0,
+   "pooled": 0.0,
+   "wilson95": [
+    0.0,
+    0.061131479784092065
+   ],
+   "unweighted_mean_of_ops": 0.0
+  }
+ },
+ "traffic_weights_from_kit": {
+  "Handling": 0.16666666666666666,
+  "Speech": 0.21666666666666667,
+  "(no family)": 0.35,
+  "Exchange": 0.08333333333333333,
+  "Conflict": 0.13333333333333333,
+  "Perception": 0.016666666666666666,
+  "Movement": 0.016666666666666666,
+  "Care": 0.016666666666666666
+ },
+ "traffic_weighted_share": 0.0,
+ "bootstrap_cluster": {
+  "clusters": 193,
+  "seed": 20261220,
+  "reps": 2000,
+  "point": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "known_vs_new_gap_pp": "NA: no expected meanings for matched known sentences and no known-matched run",
+ "conversations": "NA: no conversation traces (conversations.tsv is not run yet); goal share not computed"
+}

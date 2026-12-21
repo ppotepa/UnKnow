@@ -1,0 +1,4 @@
+Mode: CODE ONLY (nothing compiled or run). Test functions, before (HEAD) and after, in probe.rs, probe/tests.rs:
+before: probe.rs trade_rows=1, probe/tests.rs=22
+after:  probe.rs trade_rows=1, probe/tests.rs=22
+status: untested

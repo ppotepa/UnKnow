@@ -1,0 +1,61 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Where is the inn? And how far is it from here?
+  (info) Where: WH NAME
+  (info) is: COP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) And: NAME
+  (info) how: WH
+  (info) far: ADJ
+  (info) is: COP
+  (info) it: PRON
+  (info) from: PREP
+  (info) here: THERE ADV
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: coordinated-questions 0..16 "Where is the inn" / 22..45 "how far is it from here"
+> Where is the inn? And how far is it from here?
+Wina: The Ember Plow is west of here. The inn is nearby, to the west.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: Where is the inn? And how far is it from here?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Inn given | n3 En asked
+  choice: coordinated-questions, earlier mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked, final construction, Route { destination: Inn, query: Distance }, graph distance-to, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Inn given | n3 En asked
+  choice_schema: 1
+  turn_graph: distance-to
+  composition: coordinated-questions
+  child_spans: 0..16,22..45
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Foggy
+  families: not-asked
+  earlier: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  worded_text: The Ember Plow is west of here. The inn is nearby, to the west.
+  input_fingerprint: 3597b2b9eb95cb54
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near | 62:1 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Inn
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: distance-to
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance q:Plural | n2 En D Inn given | n3 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Inn, query: Distance }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: The Ember Plow is west of here. The inn is nearby, to the west.

@@ -1,0 +1,54 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Mara asks Tom about the harvest.
+  (info) Mara: NAME
+  (info) asks: V
+  (info) Tom: NAME
+  (info) about: PREP
+  (info) the: DET
+  (info) harvest: V N
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+> Mara asks Tom about the harvest.
+Rivin: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Mara asks Tom about the harvest.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 3602e07f4c04e8d0
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 33
+  focus: Man(Mara)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En name:0 | n2 En name:1 | n3 En D Harvest given | names Mara,Tom
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

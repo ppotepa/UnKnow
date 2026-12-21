@@ -1,0 +1,482 @@
+diff --git a/crates/app-headless/src/dialogs/g7_tests.rs b/crates/app-headless/src/dialogs/g7_tests.rs
+index 297db89a..aadf6fed 100644
+--- a/crates/app-headless/src/dialogs/g7_tests.rs
++++ b/crates/app-headless/src/dialogs/g7_tests.rs
+@@ -14,6 +14,7 @@
+ //! the telling is admitted and its effects are read. No test forces the wide hearing without also reading the narrow arm.
+ 
+ mod delta;
++mod full_effect;
+ mod oracle;
+ mod row;
+ mod trial;
+@@ -375,4 +376,63 @@ mod slow {
+         assert!(!matches!(class, Pair::Lost(_)), "the telling did not become a held claim at the clerk of the shipping profile: {class:?}, first absent stage {:?}", row::first_loss(&told));
+         assert!(!off.morning.office && off.morning.tasks.is_empty(), "the control has no office action");
+     }
++
++    /// The effect, not the admission: in the shipping profile at normal size, over seeds 1, 2 and 3 to 20 (declared in
++    /// `full_effect`, before any arm runs), the line "I have no bread." is set against silence and against "I have bread." with
++    /// the office as built, the same state, clock, target, clerk and place. Every arm's eligibility is read from the one oracle
++    /// (`pair`) before its decision is looked at; every eligible miss and every lost or masked seed is printed with the stage it
++    /// was lost at, and none is forced to differ. At least one seed must be eligible against both controls and differ against
++    /// both; for each such seed the office-off, distant and measured controls must also hold. Zero eligible pairs fail.
++    #[test]
++    fn the_shipping_profile_changes_one_decision_against_silence_and_bread_and_every_control() {
++        let full = |seed: u64, line: Line, office: Office| Spec::new(seed, line).profile("full", false).office(office);
++        let mut classes = Vec::new();
++        for seed in full_effect::seeds() {
++            let told = arm(full(seed, Line::NoBread, Office::AsBuilt));
++            let silence = arm(full(seed, Line::Silence, Office::AsBuilt));
++            let bread = arm(full(seed, Line::Bread, Office::AsBuilt));
++            for o in [&told, &silence, &bread] {
++                assert_built(o, Some("neurotic"));
++            }
++            for control in [&silence, &bread] {
++                if let Err(why) = full_effect::same_start(&told, control) {
++                    panic!("{why}");
++                }
++            }
++            let vs_silence = pair(summary(&told, Stock::Lacks), summary(&silence, Stock::Lacks));
++            let vs_bread = pair(summary(&told, Stock::Lacks), summary(&bread, Stock::Lacks));
++            let class = full_effect::classify(vs_silence, vs_bread);
++            println!("G7FULL\tseed={seed}\tclass={class:?}\tvs_silence={vs_silence:?}\tvs_bread={vs_bread:?}\tfirst_loss={:?}", row::first_loss(&told));
++            match class {
++                full_effect::Class::Positive => {
++                    assert_eq!((told.morning.selected.cause, told.morning.selected.told_outranked), (town::chain::cause::Cause::Told, false), "seed {seed}: {:?}", told.morning.selected);
++                    assert!(matches!(told.morning.decision, Some(town::chain::cause::Decision::Published { task, .. }) if told.morning.tasks.iter().any(|t| t.id == task)), "seed {seed}: {:?}", told.morning.decision);
++                    for control in [&silence, &bread] {
++                        assert!(control.morning.food_reports.is_empty() && control.morning.tasks.is_empty(), "seed {seed}: the control {} made a Food report or task: {:?}", control.spec.arm(), control.morning);
++                    }
++                    // The measured control: no measure of the town selected the report in either arm, and both saw the same hunger.
++                    assert_ne!(silence.morning.cause, trial::Cause::Measured, "seed {seed}: the quiet arm was measured");
++                    assert_eq!(told.morning.hungry_share, silence.morning.hungry_share, "seed {seed}: the arms saw different hunger");
++                    // The office-off control: the same line, the same clerk and clock, and no office action at all.
++                    let off = arm(full(seed, Line::NoBread, Office::Off));
++                    assert_built(&off, None);
++                    assert_eq!(full_effect::frozen(&off), full_effect::frozen(&told), "seed {seed}: the office-off arm has another clock or town");
++                    assert!(!off.morning.office && off.morning.tasks.is_empty() && off.morning.food_reports.is_empty(), "seed {seed}: office off, yet {:?}", off.morning);
++                    // The distant control: the same line said out of the clerk's hearing makes no telling and no task.
++                    let far = arm(full(seed, Line::NoBread, Office::AsBuilt).at(Where::Away(30)));
++                    assert_eq!(full_effect::frozen(&far), full_effect::frozen(&told), "seed {seed}: the distant arm has another clock or town");
++                    assert!(far.distance > 6 || !far.same_place, "seed {seed}: the speaker is within hearing: {} tiles", far.distance);
++                    assert!(!delivered(far.clerk()), "seed {seed}: the distant line reached the clerk: {:?}", far.clerk().delivery);
++                    assert!(far.morning.tasks.is_empty(), "seed {seed}: a distant line made a task: {:?}", far.morning);
++                }
++                full_effect::Class::Miss => println!("G7FULLMISS\tseed={seed}\ttold {:?} {:?} tasks {:?}; silence {:?} tasks {:?}; bread {:?} tasks {:?}", told.morning.cause, told.morning.food_reports, told.morning.tasks, silence.morning.cause, silence.morning.tasks, bread.morning.cause, bread.morning.tasks),
++                full_effect::Class::Masked | full_effect::Class::Lost(_) => println!("G7FULLSKIP\tseed={seed}\t{class:?}\tfirst_loss={:?}\tper_listener={:?}", row::first_loss(&told), row::first_losses(&told)),
++            }
++            classes.push((seed, class));
++        }
++        match full_effect::verdict(&classes) {
++            Ok(seeds) => println!("G7FULL\tpositive_seeds={seeds:?}"),
++            Err(why) => panic!("{why}"),
++        }
++    }
+ }
+diff --git a/crates/app-headless/src/dialogs/g7_tests/delta.rs b/crates/app-headless/src/dialogs/g7_tests/delta.rs
+index eb9c1557..72883510 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/delta.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/delta.rs
+@@ -85,6 +85,19 @@ mod tests {
+         assert_eq!((swapped.added.len(), swapped.removed.len()), (1, 1));
+     }
+ 
++    #[test]
++    fn a_replaced_key_is_one_removal_and_one_addition_whatever_the_lengths_say() {
++        // Same length before and after: a length test says "nothing changed"; by key a claim went and another came.
++        let d = diff_by(&[(1, 0), (2, 0)], &[(1, 0), (3, 0)], by_key);
++        assert_eq!((d.added.clone(), d.removed.clone()), (vec![(3, 0)], vec![(2, 0)]));
++        assert!(d.revised.is_empty() && !d.is_empty());
++        // Unchanged known claims are not arrivals, a longer list holds only the one new claim, and a shorter one only a removal.
++        let longer = diff_by(&[(1, 0), (2, 0)], &[(1, 0), (2, 0), (3, 0)], by_key);
++        assert_eq!((longer.added.clone(), longer.removed.len(), longer.revised.len()), (vec![(3, 0)], 0, 0));
++        let shorter = diff_by(&[(1, 0), (2, 0)], &[(1, 0)], by_key);
++        assert_eq!((shorter.removed.clone(), shorter.added.len(), shorter.arrived().count()), (vec![(2, 0)], 0, 0));
++    }
++
+     #[test]
+     fn nothing_changed_is_empty_and_an_unchanged_duplicate_is_not_an_addition() {
+         assert!(diff_by(&[(1, 0), (1, 0)], &[(1, 0), (1, 0)], by_key).is_empty());
+diff --git a/crates/app-headless/src/dialogs/g7_tests/oracle.rs b/crates/app-headless/src/dialogs/g7_tests/oracle.rs
+index 89a451de..837007c0 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/oracle.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/oracle.rs
+@@ -178,4 +178,17 @@ mod tests {
+         assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::Told, 1)), Pair::Eligible { differs: false });
+         assert_eq!(pair(arm(Ok(()), Cause::Told, 0), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: false });
+     }
++
++    #[test]
++    fn the_decision_differs_only_when_both_the_cause_and_the_task_delta_say_so() {
++        // A task with no told cause, a told cause with a control that also made a task, and a quiet cause with a task are no effect.
++        assert_eq!(pair(arm(Ok(()), Cause::NoReport, 1), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: false });
++        assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), Cause::NoReport, 1)), Pair::Eligible { differs: false });
++        assert_eq!(pair(arm(Ok(()), Cause::NoReport, 0), arm(Ok(()), Cause::NoReport, 0)), Pair::Eligible { differs: false });
++        // Whatever the task counts, a measured or recovered arm on either side stays masked, never eligible.
++        for (cause, tasks) in [(Cause::Measured, 0), (Cause::Measured, 2), (Cause::Recovery, 0), (Cause::Recovery, 1)] {
++            assert_eq!(pair(arm(Ok(()), cause, tasks), arm(Ok(()), Cause::NoReport, 0)), Pair::Masked, "{cause:?}/{tasks} in the telling arm");
++            assert_eq!(pair(arm(Ok(()), Cause::Told, 1), arm(Ok(()), cause, tasks)), Pair::Masked, "{cause:?}/{tasks} in the control");
++        }
++    }
+ }
+diff --git a/crates/app-headless/src/dialogs/g7_tests/row.rs b/crates/app-headless/src/dialogs/g7_tests/row.rs
+index cecd1e5d..a4c23fa5 100644
+--- a/crates/app-headless/src/dialogs/g7_tests/row.rs
++++ b/crates/app-headless/src/dialogs/g7_tests/row.rs
+@@ -7,7 +7,7 @@
+ //! speech mode and the real distance and place of the speaker.
+ 
+ use super::oracle::{delivered, learned_stock};
+-use super::trial::{Cause, KeptObs, Listener, Obs, Stock};
++use super::trial::{Cause, KeptObs, Later, Listener, Obs, Stock};
+ use know::Held;
+ use town::speech::Reach;
+ 
+@@ -76,6 +76,20 @@ fn listener_stages(o: &Obs, l: &Listener) -> Vec<(&'static str, (String, String)
+     vec![("delivery", delivery), ("heard", heard), ("reading", reading), ("claim", claim), ("held_delta", held)]
+ }
+ 
++/// The payment stage: present only when the ledger holds a wage paid to a hand (a receipt exists only after a ledger success).
++/// A wage still owed, or none paid, is absent with its reason and never a marker of success.
++fn payment_stage(office: bool, later: &Later, mornings: u32) -> (String, String) {
++    if !office {
++        absent("not_run")
++    } else if !later.wages.is_empty() {
++        present(format!("{:?}", later.wages))
++    } else if !later.owed.is_empty() {
++        absent("waits")
++    } else {
++        absent(if mornings > 1 { "no_wage" } else { "not_reached" })
++    }
++}
++
+ /// The stages after the clerk's memory: the leader's morning, its task, the move, the wage and the answer.
+ fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
+     let m = &o.morning;
+@@ -103,15 +117,7 @@ fn office_stages(o: &Obs) -> Vec<(&'static str, (String, String))> {
+         let tries: Vec<(u32, u16, u16)> = later.deliveries.iter().map(|d| (d.task, d.requested, d.moved)).collect();
+         present(format!("done={:?}/moved={:?}/carried={}/tries(task,asked,moved)={tries:?}/awaiting={:?}", later.done, later.moved, later.carried, later.awaiting))
+     };
+-    let payment = if !m.office {
+-        absent("not_run")
+-    } else if !later.wages.is_empty() {
+-        present(format!("{:?}", later.wages))
+-    } else if !later.owed.is_empty() {
+-        absent("waits")
+-    } else {
+-        absent(if o.spec.mornings > 1 { "no_wage" } else { "not_reached" })
+-    };
++    let payment = payment_stage(m.office, later, o.spec.mornings);
+     let answer = match o.answers.iter().find(|a| a.who == o.clerk) {
+         Some(a) => match a.replies.first() {
+             Some(r) => present(format!("{}:{:?}/{:?}/content={}", a.replies.len(), r.act, r.certainty, r.has_content)),
+@@ -144,8 +150,65 @@ pub(super) fn rows(o: &Obs) -> Vec<Row> {
+ 
+ /// The first stage of the clerk's rows that is absent, with its reason: where this arm's line was lost.
+ pub(super) fn first_loss(o: &Obs) -> Option<(&'static str, String)> {
++    first_loss_in(&rows(o), o.clerk.0)
++}
++
++/// The first absent stage of one listener's rows, in the order a line travels.
++fn first_loss_in(all: &[Row], who: u32) -> Option<(&'static str, String)> {
++    STAGES.iter().find_map(|stage| all.iter().find(|r| r.who == who && r.stage == *stage && r.value == "-").map(|r| (r.stage, r.reason.clone())))
++}
++
++/// The first lost transition of every listener that has rows, as (listener, stage, reason), the clerk first.
++pub(super) fn first_losses(o: &Obs) -> Vec<(u32, &'static str, String)> {
+     let all = rows(o);
+-    STAGES.iter().find_map(|stage| all.iter().find(|r| r.who == o.clerk.0 && r.stage == *stage && r.value == "-").map(|r| (r.stage, r.reason.clone())))
++    let mut who: Vec<u32> = Vec::new();
++    for r in &all {
++        if !who.contains(&r.who) {
++            who.push(r.who);
++        }
++    }
++    who.into_iter().filter_map(|w| first_loss_in(&all, w).map(|(stage, why)| (w, stage, why))).collect()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn row(who: u32, stage: &'static str, value: &str, reason: &str) -> Row {
++        Row { who, stage, value: value.to_string(), reason: reason.to_string() }
++    }
++
++    #[test]
++    fn an_absent_receipt_is_absent_with_its_reason_and_never_a_success_marker() {
++        let none = Later::default();
++        assert_eq!(payment_stage(true, &none, 1), ("-".to_string(), "not_reached".to_string()));
++        assert_eq!(payment_stage(true, &none, 6), ("-".to_string(), "no_wage".to_string()));
++        assert_eq!(payment_stage(false, &none, 6), ("-".to_string(), "not_run".to_string()));
++        // A wage still owed is not a receipt.
++        let owed = Later { owed: vec![(1, 2, 3)], ..Later::default() };
++        assert_eq!(payment_stage(true, &owed, 6), ("-".to_string(), "waits".to_string()));
++        // Only a wage the ledger paid is present, and with it the value is not the absent marker.
++        let paid = Later { wages: vec![(2, 3)], owed: vec![(1, 2, 3)], ..Later::default() };
++        let (value, reason) = payment_stage(true, &paid, 6);
++        assert_eq!((value.as_str() != "-", reason.as_str()), (true, "ok"));
++        assert!(value.contains('2') && value.contains('3'), "{value}");
++    }
++
++    #[test]
++    fn each_listeners_first_lost_transition_is_found_in_the_order_a_line_travels() {
++        let all = vec![
++            row(1, "delivery", "Heard", "ok"),
++            row(1, "claim", "-", "refused:concept"),
++            row(1, "heard", "-", "not_heard"),
++            row(2, "delivery", "-", "out_of_range"),
++            row(2, "claim", "-", "no_claim"),
++            row(3, "delivery", "Heard", "ok"),
++        ];
++        assert_eq!(first_loss_in(&all, 1), Some(("heard", "not_heard".to_string())), "heard comes before claim in the order of travel");
++        assert_eq!(first_loss_in(&all, 2), Some(("delivery", "out_of_range".to_string())));
++        assert_eq!(first_loss_in(&all, 3), None, "a listener with nothing absent lost nothing");
++        assert_eq!(first_loss_in(&all, 9), None, "a listener with no rows lost nothing here");
++    }
+ }
+ 
+ /// The line of C1 for one row.
+diff --git a/crates/app-headless/src/dialogs/organic.rs b/crates/app-headless/src/dialogs/organic.rs
+index e65d4ad4..940577e8 100644
+--- a/crates/app-headless/src/dialogs/organic.rs
++++ b/crates/app-headless/src/dialogs/organic.rs
+@@ -446,6 +446,10 @@ intent price group=commerce oracle=price\nt How much is {good}?\nt What does {go
+                 for p in &mut plays {
+                     judge::judge(p);
+                 }
++                // Every line the scenario has the player say is a turn the lab played through `Life::say`, the route a typed line
++                // takes in the game; setup steps (waits) are other turns and are not counted as speech.
++                let said: usize = plays.iter().map(|p| p.turns.iter().filter(|t| t.kind == Kind::Say).count()).sum();
++                assert!(lines_said(&g) > 0 && said >= lines_said(&g), "{said} player turns for {} generated lines", lines_said(&g));
+                 let t = report::transcript("organic", "dev-talk", &plays);
+                 let exs = evaluate(&g, &plays);
+                 (g.scenarios.iter().map(|s| format!("{:?}", s.scenario.steps)).collect::<Vec<_>>(), t, markdown(&g, &exs, "dev-talk", 5, 18))
+diff --git a/crates/app-headless/src/pairs.rs b/crates/app-headless/src/pairs.rs
+index 114f52d4..f4b77a68 100644
+--- a/crates/app-headless/src/pairs.rs
++++ b/crates/app-headless/src/pairs.rs
+@@ -411,6 +411,26 @@ mod tests {
+             assert!(!a.is_empty());
+         }
+ 
++        /// Two arms that differ only in the length of the run have different opportunity windows for the typed lines, but the
++        /// composer pairs of a day are the same: the window is diagnosis of where a typed line falls, not earned evidence.
++        #[test]
++        fn the_opportunity_window_moves_the_typed_lines_and_never_the_composer_pairs() {
++            let composer = |days: u32| -> Vec<String> {
++                String::from_utf8(bytes(3, days)).unwrap().lines().filter(|l| l.starts_with("composer\t")).take(PER_DAY).map(str::to_string).collect()
++            };
++            let (short, long) = (composer(2), composer(5));
++            assert_eq!(short.len(), PER_DAY, "the first day holds its composer lines");
++            assert_eq!(short, long, "the first day's composer pairs do not depend on the run's length");
++            let typed = |days: u32, day: u32| {
++                let mut out = Vec::new();
++                write_day(&mut out, 3, day, days, &typed_lines()).unwrap();
++                String::from_utf8(out).unwrap().lines().filter(|l| l.starts_with("typed\t")).count()
++            };
++            let (two, five) = (typed(2, 1), typed(5, 1));
++            assert!(two > 0 && five > 0, "both windows hold typed lines on day 1: {two} {five}");
++            assert!(two > five, "a shorter run puts more typed lines on each day: {two} against {five}");
++        }
++
+         #[test]
+         fn every_typed_line_is_written_once_over_the_run() {
+             let typed = typed_lines();
+diff --git a/crates/app-headless/tests/profile.rs b/crates/app-headless/tests/profile.rs
+index 0bf5eaee..8d36aa54 100644
+--- a/crates/app-headless/tests/profile.rs
++++ b/crates/app-headless/tests/profile.rs
+@@ -46,6 +46,48 @@ fn profile_dev_is_a_run_with_no_option_on_seeds_one_to_three() {
+     }
+ }
+ 
++/// The options a profile gives the headless binary, as pairs of name and value, before any run is compared.
++fn headless_flags(name: &str, given: &[&str]) -> Vec<(String, Option<String>)> {
++    let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
++    let args = town::profile::expand(&[vec!["--profile".to_string(), name.to_string()], given].concat(), "dev", town::profile::Binary::Headless).expect("a known profile");
++    let mut out: Vec<(String, Option<String>)> = Vec::new();
++    for a in args {
++        if a.starts_with("--") {
++            out.push((a, None));
++        } else if let Some(last) = out.last_mut() {
++            last.1 = Some(a);
++        }
++    }
++    out
++}
++
++/// What each profile switches on is asserted first, so that a changed profile is told apart from a parser or speech regression.
++#[test]
++fn each_profile_gives_the_headless_binary_exactly_its_effective_flags() {
++    let full = headless_flags("full", &[]);
++    let value = |flags: &[(String, Option<String>)], name: &str| flags.iter().find(|f| f.0 == name).map(|f| f.1.clone());
++    for (name, want) in [("--living", "on"), ("--speech", "organic"), ("--affect", "on"), ("--will", "net"), ("--learn", "bandit"), ("--memory", "on"), ("--nested", "on"), ("--leader", "neurotic"), ("--organic", "all")] {
++        assert_eq!(value(&full, name), Some(Some(want.to_string())), "full gives {name} {want}");
++    }
++    assert_eq!(value(&full, "--attention"), None, "--attention is the game's only: the headless run has no player");
++    assert!(headless_flags("dev", &[]).is_empty(), "dev adds nothing");
++    assert_eq!(value(&headless_flags("dev-talk", &[]), "--speech-metrics"), Some(None), "a switch without a value is given without one");
++    // Each profile lists its flags once, whatever the binary: no name twice, and every name is a long option.
++    for p in town::profile::PROFILES {
++        let flags = headless_flags(p.name, &[]);
++        let mut names: Vec<&str> = flags.iter().map(|f| f.0.as_str()).collect();
++        let before = names.len();
++        names.sort_unstable();
++        names.dedup();
++        assert_eq!(names.len(), before, "{} lists an option twice: {flags:?}", p.name);
++    }
++    // An option given by hand replaces the profile's own and is given once.
++    let by_hand = headless_flags("full", &["--will", "rules"]);
++    assert_eq!(by_hand.iter().filter(|f| f.0 == "--will").count(), 1);
++    assert_eq!(value(&by_hand, "--will"), Some(Some("rules".to_string())));
++    assert_eq!(value(&by_hand, "--memory"), Some(Some("on".to_string())), "the rest of the profile stays");
++}
++
+ #[test]
+ fn slow_full_is_pinned_deterministic_and_the_books_balance() {
+     let mut golden = String::from("--profile full, 10 days, seeds 1 to 3: state hash, lines said (organic), hungry median over the days\n");
+diff --git a/crates/app-headless/src/dialogs/g7_tests/full_effect.rs b/crates/app-headless/src/dialogs/g7_tests/full_effect.rs
+new file mode 100644
+index 00000000..4a40b37b
+--- /dev/null
++++ b/crates/app-headless/src/dialogs/g7_tests/full_effect.rs
+@@ -0,0 +1,137 @@
++//! The positive causal effect of one told line in the shipping profile (card F006), as pure classification over typed pairs.
++//!
++//! The admission test of the shipping profile only rejects a lost telling. It lets a masked pair and an eligible pair with no
++//! different decision through, so it proves nothing of the effect. This module holds the rule of the separate effect test:
++//! the seeds are declared here before any arm runs, a pair is classified from its two controls by the one oracle (`pair`), and a
++//! seed that is masked or lost is reported and never forced to differ. Success needs at least one pair that was eligible against
++//! both controls and differed in its decision against both; zero such pairs fails with every reason listed.
++
++use super::oracle::{Loss, Pair};
++use super::trial::Obs;
++
++/// The seeds declared before any arm is run: 1 and 2, then 3 to [`LAST_SEED`].
++pub(super) const FIRST_SEEDS: [u64; 2] = [1, 2];
++pub(super) const LAST_SEED: u64 = 20;
++
++pub(super) fn seeds() -> Vec<u64> {
++    FIRST_SEEDS.iter().copied().chain(3..=LAST_SEED).collect()
++}
++
++/// How one seed counts after its telling arm is set against both controls (silence and the line that says there is bread).
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum Class {
++    /// Eligible against both controls, and the decision differed against both: the telling alone made the task.
++    Positive,
++    /// Eligible against both controls, but the decision did not differ against at least one: an eligible miss.
++    Miss,
++    /// A measured or recovered cause selected the report in some arm: counted, never read as the effect.
++    Masked,
++    /// The telling did not become a held claim at the clerk.
++    Lost(Loss),
++}
++
++/// Classifies a seed from the two pairs; a lost telling comes first, then a masked pair, then the effect.
++pub(super) fn classify(vs_silence: Pair, vs_bread: Pair) -> Class {
++    for p in [vs_silence, vs_bread] {
++        if let Pair::Lost(loss) = p {
++            return Class::Lost(loss);
++        }
++    }
++    if vs_silence == Pair::Masked || vs_bread == Pair::Masked {
++        return Class::Masked;
++    }
++    match (vs_silence, vs_bread) {
++        (Pair::Eligible { differs: true }, Pair::Eligible { differs: true }) => Class::Positive,
++        _ => Class::Miss,
++    }
++}
++
++/// The seeds that showed the effect, or the reason there is none: how many seeds were eligible, and every miss, masked and lost
++/// seed by name. Zero eligible pairs is never a success.
++pub(super) fn verdict(classes: &[(u64, Class)]) -> Result<Vec<u64>, String> {
++    let of = |want: fn(&Class) -> bool| classes.iter().filter(|(_, c)| want(c)).map(|(s, c)| (*s, *c)).collect::<Vec<_>>();
++    let positive: Vec<u64> = of(|c| *c == Class::Positive).into_iter().map(|(s, _)| s).collect();
++    if !positive.is_empty() {
++        return Ok(positive);
++    }
++    let (miss, masked, lost) = (of(|c| *c == Class::Miss), of(|c| *c == Class::Masked), of(|c| matches!(c, Class::Lost(_))));
++    Err(format!(
++        "no matched eligible pair differed against both controls over {} seeds ({} eligible); eligible misses {miss:?}; masked {masked:?}; lost {lost:?}",
++        classes.len(),
++        miss.len()
++    ))
++}
++
++/// What the arms of one seed must share before the line is said: the same clock, people, clerk, visitor and switches.
++#[derive(Debug, PartialEq)]
++pub(super) struct Frozen<'a> {
++    tick: u64,
++    day: u32,
++    people: u32,
++    clerk: u32,
++    visitor: u32,
++    memory: bool,
++    organic: &'a town::features::Organic,
++    speech: &'a town::organic::SpeechMode,
++}
++
++pub(super) fn frozen(o: &Obs) -> Frozen<'_> {
++    Frozen { tick: o.tick, day: o.morning.day, people: o.people, clerk: o.clerk.0, visitor: o.visitor.0, memory: o.memory, organic: &o.organic, speech: &o.speech }
++}
++
++/// The arms that differ only in the line also share the whole state before it, and the speaker's place.
++pub(super) fn same_start(a: &Obs, b: &Obs) -> Result<(), String> {
++    let key = |o: &Obs| (o.hash_before, o.recipient, o.distance, o.same_place, o.leader);
++    if frozen(a) != frozen(b) || key(a) != key(b) {
++        return Err(format!("seed {}: {} and {} did not start alike: {:?} {:?} / {:?} {:?}", a.spec.seed, a.spec.arm(), b.spec.arm(), frozen(a), key(a), frozen(b), key(b)));
++    }
++    Ok(())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const HIT: Pair = Pair::Eligible { differs: true };
++    const NO_EFFECT: Pair = Pair::Eligible { differs: false };
++
++    #[test]
++    fn the_seeds_are_one_and_two_then_three_to_twenty_once_each() {
++        let all = seeds();
++        assert_eq!(all.len(), 20);
++        assert_eq!(all[..3], [1, 2, 3]);
++        assert_eq!(all.last(), Some(&20));
++        assert!(all.windows(2).all(|w| w[0] + 1 == w[1]), "{all:?}");
++    }
++
++    #[test]
++    fn only_a_pair_that_differs_against_both_controls_is_positive() {
++        assert_eq!(classify(HIT, HIT), Class::Positive);
++        assert_eq!(classify(HIT, NO_EFFECT), Class::Miss);
++        assert_eq!(classify(NO_EFFECT, HIT), Class::Miss);
++        assert_eq!(classify(NO_EFFECT, NO_EFFECT), Class::Miss);
++    }
++
++    #[test]
++    fn a_masked_or_lost_pair_is_never_read_as_the_effect() {
++        assert_eq!(classify(HIT, Pair::Masked), Class::Masked);
++        assert_eq!(classify(Pair::Masked, HIT), Class::Masked);
++        assert_eq!(classify(Pair::Lost(Loss::Route), Pair::Masked), Class::Lost(Loss::Route));
++        assert_eq!(classify(HIT, Pair::Lost(Loss::Admission)), Class::Lost(Loss::Admission));
++    }
++
++    #[test]
++    fn one_positive_seed_among_misses_masked_and_lost_is_enough() {
++        let classes = [(1, Class::Masked), (2, Class::Miss), (3, Class::Lost(Loss::Route)), (4, Class::Positive)];
++        assert_eq!(verdict(&classes), Ok(vec![4]));
++    }
++
++    #[test]
++    fn zero_eligible_pairs_fail_and_list_every_reason() {
++        let classes = [(1, Class::Masked), (2, Class::Lost(Loss::Refused("concept"))), (3, Class::Miss)];
++        let why = verdict(&classes).expect_err("no positive pair is a failure");
++        assert!(why.contains("Masked") && why.contains("Refused(\"concept\")") && why.contains("(3, Miss)"), "{why}");
++        let none = verdict(&[]).expect_err("an empty run is a failure too");
++        assert!(none.contains("over 0 seeds (0 eligible)"), "{none}");
++    }
++}

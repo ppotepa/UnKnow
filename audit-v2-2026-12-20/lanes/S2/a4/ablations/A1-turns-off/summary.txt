@@ -1,0 +1,14 @@
+{
+ "ablation": "A1-turns-off",
+ "source": "no read of organic.turns found (set only at app-headless save.rs:1248, 1279); not wired",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 0,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16
+ },
+ "reader_changed_cases": [],
+ "reply_changed_cases": []
+}

@@ -1,0 +1,61 @@
+08:00 goto inn
+08:02 say Hello.
+08:04 say I am tired.
+08:07 say Hello.
+08:09 say I'm hungry.
+08:12 say Hello.
+08:14 say I am thirsty.
+08:17 say Hello.
+08:19 say I'm cold.
+08:22 say Hello.
+08:24 say I'm happy to be here.
+08:27 say Hello.
+08:29 say I am glad to meet you.
+08:32 say Hello.
+08:34 say I'm fine.
+08:37 say Hello.
+08:39 say I am well, thank you.
+08:42 say Hello.
+08:44 say I'm not well.
+08:47 say Hello.
+08:49 say I feel sick.
+08:52 say Hello.
+08:54 say I'm sad.
+08:57 say Hello.
+08:59 say I am angry.
+09:02 say Hello.
+09:04 say I'm worried.
+09:07 say Hello.
+09:09 say I'm scared.
+09:12 say Hello.
+09:14 say I am bored.
+09:17 say Hello.
+09:19 say I'm busy.
+09:22 say Hello.
+09:24 say I'm in a hurry.
+09:27 say Hello.
+09:29 say I'm sorry.
+09:32 say Hello.
+09:34 say I'm sorry to bother you.
+09:37 say Hello.
+09:39 say I am grateful.
+09:42 say Hello.
+09:44 say I'm cold and hungry.
+09:47 say Hello.
+09:49 say I'm very tired after the road.
+09:52 say Hello.
+09:54 say I feel better now.
+09:57 say Hello.
+09:59 say I'm a little lost.
+10:02 say Hello.
+10:04 say I am ready.
+10:07 say Hello.
+10:09 say I'm not sure.
+10:12 say Hello.
+10:14 say I am old.
+10:17 say Hello.
+10:19 say I'm young.
+10:22 say Hello.
+10:24 say I am strong.
+10:27 say Hello.
+10:29 say I'm poor.

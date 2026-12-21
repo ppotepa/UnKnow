@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Tell me something.
+Wina: Fana Haskley said that Vad Venner helped Fana Haskley at Venn Joinery earlier.
+> /why
+  read: Request, confidence 92
+  heard_text: Tell me something.
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Thing
+  choice: direct, Ordinary, graph -, anchor None, attention 55, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Thing
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Thing
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery
+  decision_meaning: mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery
+  worded_text: Fana Haskley said that Vad Venner helped Fana Haskley at Venn Joinery earlier.
+  input_fingerprint: 5183669ed2d3979a
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 55
+  focus: Man(Vad Venner)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Thing
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(HelpV)
+  stage.text: Fana Haskley said that Vad Venner helped Fana Haskley at Venn Joinery earlier.

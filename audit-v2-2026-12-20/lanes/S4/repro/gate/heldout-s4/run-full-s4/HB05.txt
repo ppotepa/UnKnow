@@ -1,0 +1,52 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Mara gave the knife to Tom at the gate.
+  (info) Mara: NAME
+  (info) gave: V
+  (info) the: DET
+  (info) knife: N
+  (info) to: PREP
+  (info) Tom: NAME
+  (info) at: PREP
+  (info) the: DET
+  (info) gate: N
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:past | n1 En name:0 | n2 En name:1 | n3 En D Knife given | n4 En entry:gate | names Mara,Tom
+> Mara gave the knife to Tom at the gate.
+Sana: The what?
+> /why
+  read: Assert, confidence 74
+  heard_text: Mara gave the knife to Tom at the gate.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 | n1 En name:0 | n2 En D Knife given | n3 En name:1 | n4 En unknown | names Mara,Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 | n1 En name:0 | n2 En D Knife given | n3 En name:1 | n4 En unknown | names Mara,Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 | n1 En name:0 | n2 En D Knife given | n3 En name:1 | n4 En unknown | names Mara,Tom
+  families: not-asked
+  earlier: none
+  unknown: gate
+  verdict: correct
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: The what?
+  input_fingerprint: 587554dee0ac5795
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Man(Mara)
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: The what?

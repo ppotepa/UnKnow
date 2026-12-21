@@ -1,0 +1,121 @@
+control	required	card	kind	status	evidence	note
+O01.01	YES	B02A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O01.02	YES	B02A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O01.03	YES	B02A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O01.04	no	B02A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O01.05	no	B02A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O01.06	no	B02A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O01.07	no	B02A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O01.08	no	B02A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O01.09	no	B02A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O01.10	YES	B02B	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.01	YES	B02C	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.02	YES	B02D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.03	no	B02D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.04	no	B02E	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.05	no	B02E	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.06	no	B02E	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.07	YES	B02F	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.08	no	B02F	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.09	no	B00C	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O02.10	YES	B00C	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O03.01	YES	B05C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.02	YES	B05C	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O03.03	no	B05D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.04	no	B05D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.05	no	B05C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.06	no	B05D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.07	no	B05D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.08	no	B05D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.09	no	B05D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O03.10	YES	B05C	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O04.01	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.02	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.03	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.04	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.05	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.06	YES	B03C	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O04.07	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.08	no	B03B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.09	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O04.10	no	B03C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O05.01	YES	B01B	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O05.02	YES	B01B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O05.03	no	B01C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O05.04	no	B01D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O05.05	YES	B01D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O05.06	YES	B01B	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O05.07	no	B01D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O05.08	no	B01B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O05.09	YES	B01C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O05.10	no	B06B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O06.01	YES	B04A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O06.02	YES	B04A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O06.03	no	B04B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O06.04	no	B04C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O06.05	no	B04C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O06.06	no	B04A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O06.07	YES	B04A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O06.08	no	B04B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O06.09	no	B04A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O06.10	YES	B04B	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O07.01	YES	B03B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O07.02	no	B03B	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O07.03	no	B03B	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O07.04	no	B03B	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O07.05	no	B03B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O07.06	no	B03B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O07.07	YES	B03A	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O07.08	no	B03D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O07.09	no	B03A	S	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O07.10	no	B03D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O08.01	YES	B03E	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.02	YES	B03E	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.03	no	B03E	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.04	no	B03E	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.05	no	B03E	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.06	no	B03E	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.07	no	B03E	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.08	YES	B03D	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O08.09	YES	B03D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O08.10	YES	B03D	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O09.01	no	B05A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.02	no	B05A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.03	no	B04C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.04	no	B04C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.05	YES	B05A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O09.06	YES	B04C	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.07	YES	B05A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.08	no	B05B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.09	no	B05B	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O09.10	YES	B05A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O10.01	YES	B06A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O10.02	YES	B06A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O10.03	YES	B06A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O10.04	no	B06A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O10.05	no	B06A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O10.06	no	B06A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O10.07	no	B06A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O10.08	YES	B06A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O10.09	no	B06A	B	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O10.10	no	B06A	I	PATCHED_PENDING_VALIDATION		test written; not run since test-1
+O11.01	no	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.02	YES	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.03	YES	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.04	no	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.05	YES	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.06	no	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.07	no	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.08	no	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.09	YES	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O11.10	no	B06C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.01	YES	B07A	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.02	YES	B07B	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.03	YES	B07C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.04	YES	B07B	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.05	no	B07A	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.06	no	B07C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.07	no	B07C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.08	YES	B07C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.09	no	B07C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)
+O12.10	YES	B07C	P	UNMEASURED		needs >=100 scenarios/pairs (campaign)

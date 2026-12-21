@@ -1,0 +1,178 @@
+diff --git a/crates/town/src/episodes/tests.rs b/crates/town/src/episodes/tests.rs
+index 078eadc2..ee622c2a 100644
+--- a/crates/town/src/episodes/tests.rs
++++ b/crates/town/src/episodes/tests.rs
+@@ -105,11 +105,11 @@ fn two_partners_interleaved_keep_their_own_topics_and_each_lapses_at_its_own_day
+     let mut e = Episodes::default();
+     let ask = Act::AskWh(lingua::english::Wh::HowMuch);
+     let mention = |coins| Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(coins), plural: false, said: None, quality: None };
+-    let (other, ends_you, ends_other) = (PersonId(3), GameTime(200), GameTime(day(1) / 2 + 200));
++    let (other, sweep_one, sweep_two) = (PersonId(3), GameTime(200), GameTime(day(1) / 2 + 200)); // settle times only: a talk ends at its last turn (100, day/2 + 100)
+     e.turn(Turn { mentions: vec![mention(2)], ..turn(1, 100, ask, Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
+     e.turn(Turn { other, mentions: vec![mention(5)], ..turn(2, day(1) / 2 + 100, ask, Act::Assert, "how much is the bread", "The bread costs 5 coins.") });
+-    e.settle(&[], ends_you);
+-    e.settle(&[], ends_other);
++    e.settle(&[], sweep_one);
++    e.settle(&[], sweep_two);
+     let coins = |with: PersonId, now: GameTime| e.recent_topics(ME, with, now).map(|t| t.iter().map(|m| m.coins).collect::<Vec<_>>());
+     assert_eq!(coins(YOU, GameTime(300)), Some(vec![Some(2)]));
+     assert_eq!(coins(other, GameTime(300)), Some(vec![Some(5)]));
+diff --git a/crates/town/src/floor/permit.rs b/crates/town/src/floor/permit.rs
+index e0b14811..2af08b6a 100644
+--- a/crates/town/src/floor/permit.rs
++++ b/crates/town/src/floor/permit.rs
+@@ -88,7 +88,7 @@ impl Floor {
+                 }
+                 let gid = g.id;
+                 // One entry per wait of one person: the person's own last entry decides, whoever else was held back in between,
+-                // and a line said since (the member's `last`) ends the wait that entry recorded.
++                // and the person's own line, or a line addressed to them, since (the member's `last`) ends the wait that entry recorded.
+                 let spoke_since = |d: &Deferral| g.members.iter().find(|m| m.who == me.who).is_some_and(|m| m.last > d.at);
+                 let same_wait = self.deferrals.iter().rev().find(|d| d.who == me.who).is_some_and(|d| d.group == gid && d.why == why && !spoke_since(d));
+                 if !same_wait {
+diff --git a/crates/town/src/floor/tests.rs b/crates/town/src/floor/tests.rs
+index d03085ac..a115c280 100644
+--- a/crates/town/src/floor/tests.rs
++++ b/crates/town/src/floor/tests.rs
+@@ -362,3 +362,21 @@ fn two_people_held_back_in_turn_are_each_logged_once_per_wait() {
+     // The tally still counts every check: logging once is not counting once.
+     assert_eq!(f.tally().overlap, 4);
+ }
++
++#[test]
++fn a_wait_ends_when_its_person_speaks_or_is_spoken_to_and_not_when_it_only_hears() {
++    // B06A / F164: `Member.last` is the last time of speaking or being spoken to; a new line to a waiter is a new wait, so it is
++    // logged again, while a line only overheard leaves the same wait standing.
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 1);
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 1), Permit::Defer(Why::Overlap));
++    assert_eq!(f.deferrals().len(), 2);
++    // 1 answers 2: 2 is spoken to, 3 only hears.
++    say(&mut f, &st, 1, Some(2), 2, 2);
++    assert_eq!(ask(&mut f, &st, 2, Value::Normal, false, 3), Permit::Defer(Why::Overlap));
++    assert_eq!(ask(&mut f, &st, 3, Value::Normal, false, 3), Permit::Defer(Why::Overlap));
++    let log: Vec<(u32, GameTime)> = f.deferrals().iter().map(|d| (d.who.0, d.at)).collect();
++    assert_eq!(log, vec![(2, t(1)), (3, t(1)), (2, t(3))], "2 was spoken to: a fresh wait; 3 only heard: still the first wait");
++}
+diff --git a/crates/town/src/memory/layout_tests.rs b/crates/town/src/memory/layout_tests.rs
+index 75822a17..7a49f949 100644
+--- a/crates/town/src/memory/layout_tests.rs
++++ b/crates/town/src/memory/layout_tests.rs
+@@ -86,7 +86,8 @@ fn a_promise_settled_twice_or_both_ways_leaves_the_first_record_and_changes_no_o
+     assert_eq!((kept.ev, broken.ev), (Ev::Got, Ev::Saw));
+     // The source ids are the two people of the promise, in the right roles.
+     let text = kept.msg.spell();
+-    assert!(text.contains(&format!("En P{}", speaker.0)) && text.contains(&format!("En P{}", me.0)), "{text}");
++    let people: Vec<u32> = kept.msg.nodes.iter().filter_map(|n| if let Node::En(Ent::Person(id)) = n { Some(*id) } else { None }).collect();
++    assert!(people.contains(&speaker.0) && people.contains(&me.0), "both people of the promise are entity nodes: {text}");
+     assert!(matches!(kept.msg.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Agent && kept.msg.nodes.get(id.0 as usize) == Some(&Node::En(Ent::Person(speaker.0))))), "{text}");
+ 
+     let mut mem = Memory::new();
+diff --git a/crates/town/src/overhear/tests.rs b/crates/town/src/overhear/tests.rs
+index f2824c99..ac0278bf 100644
+--- a/crates/town/src/overhear/tests.rs
++++ b/crates/town/src/overhear/tests.rs
+@@ -457,10 +457,16 @@ fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was
+     let text = line(&s);
+     let first = s.resident_line(&text, Some(c), &[b, c]);
+     assert!(first.iter().any(|(w, _)| *w == b), "the bystander who was there kept it");
+-    // `d` joins before the reply: the next thing said asserts nothing, and `d` has no earlier claim to go with it.
+-    let next = s.resident_line("Do you have bread?", Some(c), &[b, c, d]);
+-    assert!(first.iter().chain(&next).all(|(w, _)| *w != d), "no claim for the late joiner");
+-    assert!(s.chat.overheard.entries().iter().all(|e| e.listener != d), "nothing of an earlier line is on record for the late joiner");
++    assert!(first.iter().all(|(w, _)| *w != d), "no claim for one who was not there");
++    let on_record = |s: &Scene, who: PersonId| s.chat.overheard.entries().iter().filter(|e| e.listener == who).count();
++    let of_b_first = on_record(&s, b);
++    assert!(of_b_first > 0, "the one who was there has the first line on record");
++    // `d` joins and the same kind of line is said again where `d` can hear it: `d` keeps this one, and only this one.
++    let second = s.resident_line(&text, Some(c), &[b, c, d]);
++    assert!(second.iter().any(|(w, _)| *w == d), "the late joiner keeps the line said in its hearing");
++    let of_b_second = on_record(&s, b) - of_b_first;
++    assert!(of_b_second > 0, "the earlier listener heard the second line too");
++    assert_eq!(on_record(&s, d), of_b_second, "the late joiner holds the second line alone, nothing of the first");
+ }
+ 
+ // --- Independent conversations in one room (R5 card B06A, O10.01 to O10.03, O10.08) ------------------------------
+diff --git a/crates/town/src/repertoire/dispute_tests.rs b/crates/town/src/repertoire/dispute_tests.rs
+index 8e14894d..306f9b30 100644
+--- a/crates/town/src/repertoire/dispute_tests.rs
++++ b/crates/town/src/repertoire/dispute_tests.rs
+@@ -20,10 +20,11 @@ fn hash_of(who: u32, r: &Repertoire) -> u64 {
+ fn a_second_sense_never_overwrites_the_first_and_a_correction_reaches_only_the_resident_it_was_made_to() {
+     let key = word_key("crossbow");
+     let (mut told, observer) = (Repertoire::new(), Repertoire::new());
+-    let (observer_hash, told_hash) = (hash_of(2, &observer), hash_of(1, &told));
++    let observer_hash = hash_of(2, &observer);
+     assert_eq!(told.teach("crossbow", taught(Bow, 7, 1, 10)), Coin::New);
+     assert!(told.ground_name(key, Grounding::Identified));
+     assert!(told.speaks_name(key));
++    let told_hash = hash_of(1, &told);
+     // The same words in other spelling, with another sense: a dispute. The first sense, teacher and grounding are all still there.
+     assert_eq!(told.teach("  CrossBow. ", taught(Spear, 8, 2, 11)), Coin::Disputed);
+     let c = told.coined_of(key).expect("kept");
+diff --git a/crates/town/src/speech/learning_order_tests.rs b/crates/town/src/speech/learning_order_tests.rs
+index 42d09e76..2cdbb2e5 100644
+--- a/crates/town/src/speech/learning_order_tests.rs
++++ b/crates/town/src/speech/learning_order_tests.rs
+@@ -238,6 +238,7 @@ fn d5_a_yes_after_the_guess_window_confirms_nothing_and_the_same_yes_in_time_doe
+         (d3_rules(&f), d3_guesses(&f))
+     };
+     assert_eq!(after(60), (1, 0), "in time: learnt, and the guess is spent");
++    assert_eq!(after(9 * 60), (1, 0), "a minute before the window ends the talk and the guess still stand, so only the window can refuse the 11-minute yes");
+     let (rules, guesses) = after(11 * 60);
+     assert_eq!((rules, guesses), (0, 0), "a late yes teaches nothing and leaves no guess standing");
+ }
+diff --git a/crates/town/src/speech/tests/memory.rs b/crates/town/src/speech/tests/memory.rs
+index 664c5355..acea5758 100644
+--- a/crates/town/src/speech/tests/memory.rs
++++ b/crates/town/src/speech/tests/memory.rs
+@@ -527,7 +527,11 @@ fn how_a_promise_ended_is_kept_by_the_one_promised_alone_and_not_by_the_promiser
+     // Nothing is handed over, so the promise is broken when its day has passed.
+     f.later(3);
+     assert_eq!(f.life.chat().counters().promises_broken, 1);
+-    let ended = |f: &Fix, who: PersonId| f.life.chat.memory.of(who).into_iter().filter(|m| m.kind == MemKind::Deed && m.msg.spell().contains("Ev BreakPromise")).count();
++    let broke = lingua::mcl::legend::concept("BreakPromise").expect("BreakPromise is in the legend");
++    let ended = |f: &Fix, who: PersonId| {
++        let is_break = |m: &&crate::memory::Mem| m.kind == MemKind::Deed && matches!(m.msg.nodes.first(), Some(lingua::mcl::Node::Ev { concept, .. }) if *concept == broke);
++        f.life.chat.memory.of(who).into_iter().filter(is_break).count()
++    };
+     assert_eq!(ended(&f, host), 1, "the one promised keeps how it ended");
+     assert_eq!(ended(&f, visitor), 0, "the one who promised is not given the outcome");
+     assert_eq!(ended(&f, bystander), 0, "nor is a person who was not there");
+diff --git a/crates/town/src/speech/tests/spread_cohorts.rs b/crates/town/src/speech/tests/spread_cohorts.rs
+index e386b3ea..670c9a05 100644
+--- a/crates/town/src/speech/tests/spread_cohorts.rs
++++ b/crates/town/src/speech/tests/spread_cohorts.rs
+@@ -393,8 +393,8 @@ fn forms_and_waiting_words_are_in_the_digest_and_the_old_mode_holds_none() {
+ 
+ /// Two populations of three: 0-2 hold "crossbow", 3-5 hold "bowgun", each coined by 0 and by 3 at day 0 and heard by the other two
+ /// of its own. Thirty days alone. Then, with `bridge`, one line from 0 to 3 (understood or lost on the way).
+-/// What it returns is the state, and how many lines were an opportunity (a listener reached) against how many of the second
+-/// population understand the first one's form.
++/// What it returns is the state, and how many lines were an opportunity (a listener reached, understood or not) against how
++/// many of the second population understand the first one's form.
+ fn arms(bridge: Option<bool>) -> (Variants, Measure) {
+     let (fx, fy) = (key(5, "crossbow"), key(5, "bowgun"));
+     let mut v = Variants::new(7, &[0; 6]);
+@@ -409,7 +409,9 @@ fn arms(bridge: Option<bool>) -> (Variants, Measure) {
+     v.lapse_forms(30);
+     let mut opportunities = 0;
+     if let Some(understood) = bridge {
+-        opportunities += u32::from(v.hear_form(PersonId(3), fx, PersonId(0), 300, Some(9), 30, understood));
++        // The listener was reached whether or not it understood: reaching is the opportunity, understanding is the outcome.
++        opportunities += 1;
++        v.hear_form(PersonId(3), fx, PersonId(0), 300, Some(9), 30, understood);
+     }
+     let adopted = (3..6).filter(|p| v.understands_form(PersonId(*p), fx)).count() as u32;
+     (v, measure(adopted, opportunities))
+@@ -441,7 +443,7 @@ fn two_populations_diverge_alone_and_one_bridge_crosses_once_and_leaves_the_rest
+     assert!(bridged.form_weight(PersonId(3), fy) > bridged.form_weight(PersonId(3), fx));
+     // The lost-word control: the same line, not understood, is the isolated twin to the last bit.
+     let (lost, share) = arms(Some(false));
+-    assert_eq!(share, Measure::Unmeasured, "nobody was reached");
++    assert_eq!(share, Measure::Share { adopted: 0, eligible: 1 }, "one listener was reached and understood nothing: measured, 0 of 1");
+     assert_eq!(lost, alone);
+ }
+ 

@@ -1,0 +1,20 @@
+dialogue view of v4-norms on full
+
+== boar-promise (boar) with Alta Garr (farmer)
+   [wait 22h]
+Win Haskley: Well?
+Win Haskley: Never mind.
+Kana Brantham: Well?
+Kana Brantham: Never mind.
+Alta Garr: Well?
+Alta Garr: Never mind.
+You: Do you have any jobs?
+Alta: Someone should kill the boar. The job pays 32 coins.
+   [basis unset]
+You: I will kill the boar.
+Alta: I will pay you 32 coins.
+   [basis world]
+You: I killed the boar.
+Alta: Do you have the meat?
+Alta: Well?
+   [basis world]

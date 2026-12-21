@@ -1,0 +1,201 @@
+diff --git a/crates/lingua/src/english/graph/mod.rs b/crates/lingua/src/english/graph/mod.rs
+index b5f1cdf..b4d363a 100644
+--- a/crates/lingua/src/english/graph/mod.rs
++++ b/crates/lingua/src/english/graph/mod.rs
+@@ -124,12 +124,12 @@ fn content_words(words: &[Word]) -> usize {
+ /// the first byte of content word number `MAX_WORDS + 1` and ends at the end of the text. The words are counted as
+ /// the guards count them ([`content_words`]), so the public entry and the guards agree on what is too long.
+ pub(crate) fn over_limit(text: &str) -> Option<(usize, usize)> {
+-    let words = classify(text);
+-    if content_words(&words) <= MAX_WORDS {
+-        return None;
+-    }
+-    let past = words.iter().filter(|w| !has(w, "END")).nth(MAX_WORDS)?;
+-    Some((past.span.0, text.len()))
++    // The content words of `classify` are exactly the word and number tokens (its end words come from the marks, which
++    // are not counted), so the tokens are counted without the lexical classes and the names of several words. A
++    // contraction is several tokens with one span, as it is several words for the guards.
++    use super::token::{tokenize, TK};
++    let past = tokenize(text).into_iter().filter(|t| matches!(t.k, TK::Word | TK::Num(_))).nth(MAX_WORDS)?;
++    Some((past.s, text.len()))
+ }
+ 
+ /// The words as written, without the end of the line.
+diff --git a/crates/lingua/src/english/limit_tests.rs b/crates/lingua/src/english/limit_tests.rs
+index 551a7c6..1ce4df6 100644
+--- a/crates/lingua/src/english/limit_tests.rs
++++ b/crates/lingua/src/english/limit_tests.rs
+@@ -52,3 +52,125 @@ fn function_words_count_as_the_guards_count_them() {
+     assert_eq!(over_limit(&line_of(&words[..24])), None);
+     assert_eq!(over_limit(&text), Some((start_after(&words, 24), text.len())));
+ }
++
++// One limit for every path (L01): the start of a long line that is valid by itself must not be read alone once the whole
++// is refused, on the turn path, the direct path and the plain reading.
++
++use super::turns::read_turn;
++use super::English;
++use crate::mcl::Context;
++use crate::plan::{Gap, LanguagePort};
++
++/// Lines whose first part is valid by itself and whose total is the given number of content words. The filler is
++/// `WORDS`, so the count is exact.
++fn long_lines(total: usize) -> Vec<(&'static str, String)> {
++    let fill = |used: usize| WORDS.iter().cycle().take(total - used).copied().collect::<Vec<_>>().join(" ");
++    vec![
++        ("question", format!("Do you have bread? {}.", fill(4))),
++        ("quote", format!("He said \"Do you have bread?\" {}.", fill(6))),
++        ("condition", format!("If you have bread, I will take two. {}.", fill(9))),
++        ("two sentences", format!("Do you have bread? Do you have water? {}.", fill(8))),
++    ]
++}
++
++/// On the old code the turn path read "Do you have bread?" of the first line and gave a turn although the analysis of the
++/// same text was refused.
++#[test]
++fn the_valid_start_of_a_twenty_five_word_line_does_not_make_a_turn_alone() {
++    let cx = cx();
++    for (name, line) in long_lines(25) {
++        let span = over_limit(&line).unwrap_or_else(|| panic!("{name}: the line is over the limit: {line:?}"));
++        assert_eq!(span.1, line.len(), "{name}");
++        let (read, analysis) = read_turn(&line, &cx);
++        // the whole is refused, with the range the analysis gives, and nothing of it is a turn
++        assert!(read.turns.is_empty(), "{name}: {:?}", read.turns);
++        assert_eq!(read.gaps, vec![Gap::Unsupported(span.0..span.1)], "{name}");
++        assert!(read.truncated && !read.declined, "{name}: {read:?}");
++        assert_eq!(analysis.unsupported, Some(span), "{name}");
++        assert!(analysis.readings.is_empty(), "{name}");
++        // the other ports agree
++        let english = English::without_settings();
++        let direct = english.read_direct(&line, &Context::default());
++        assert!(direct.candidates.is_empty(), "{name}: {direct:?}");
++        assert!(direct.gaps.iter().all(|g| matches!(g, Gap::Unsupported(r) if (r.start, r.end) == span)), "{name}: {direct:?}");
++    }
++}
++
++/// Up to the limit the line is still read part by part, as before.
++#[test]
++fn a_line_of_twenty_four_words_with_a_valid_start_is_still_read_in_parts() {
++    let cx = cx();
++    for (name, line) in long_lines(24).into_iter().filter(|(name, _)| matches!(*name, "question" | "two sentences")) {
++        assert_eq!(over_limit(&line), None, "{name}");
++        let (read, _) = read_turn(&line, &cx);
++        assert!(!read.turns.is_empty(), "{name}: {read:?}");
++    }
++}
++
++// The cost and the label of the gate (L02): the words are counted as tokens, with no lexical classes, and the lab names no
++// reader for a line that no reader reads.
++
++use super::graph::classes::{classify, has};
++use super::read::reader_of;
++
++/// The count the gate made before it counted tokens: the words of `classify` that are not the end of the line.
++fn by_classes(text: &str) -> Option<(usize, usize)> {
++    let words = classify(text);
++    let past = words.iter().filter(|w| !has(w, "END")).nth(super::graph::MAX_WORDS)?;
++    Some((past.span.0, text.len()))
++}
++
++#[test]
++fn counting_tokens_gives_the_span_the_classes_gave() {
++    let many = |n: usize, tail: &str| format!("{} {tail}", WORDS.iter().cycle().take(n).copied().collect::<Vec<_>>().join(" "));
++    let samples = [
++        line_of(&WORDS),
++        line_of(&WORDS[..24]),
++        many(22, "I'm here. I can't go, it's 7 o'clock!"),
++        many(23, "I'm here."),
++        many(24, "don't"),
++        many(20, "Café żółć 12 3.5 e-mail, you'll go? Yes! :) fine"),
++        many(30, "\u{1F600} done"),
++        "Alta, Nora Hill and Sam Brook went to Old Mill Road. ".repeat(4),
++        String::new(),
++    ];
++    for text in &samples {
++        assert_eq!(over_limit(text), by_classes(text), "{text:?}");
++    }
++}
++
++#[test]
++fn a_contraction_counts_as_its_words_and_the_span_is_the_contraction() {
++    // twenty-two words and "I'm" make twenty-four tokens; one more word is the twenty-fifth
++    let head = WORDS.iter().cycle().take(22).copied().collect::<Vec<_>>().join(" ");
++    assert_eq!(over_limit(&format!("{head} I'm.")), None);
++    let text = format!("{head} I'm here.");
++    let span = over_limit(&text).expect("twenty-five tokens");
++    assert_eq!(span.0, head.len() + 1 + "I'm".len() + 1, "the twenty-fifth token is the word after the contraction");
++    // a contraction on the edge: the second word of "I'm" is the twenty-fifth token and the span starts at the contraction
++    let head = WORDS.iter().cycle().take(23).copied().collect::<Vec<_>>().join(" ");
++    let text = format!("{head} I'm.");
++    assert_eq!(over_limit(&text), Some((head.len() + 1, text.len())));
++}
++
++#[test]
++fn multibyte_words_are_counted_once_and_the_span_is_on_a_boundary() {
++    let words: Vec<&str> = ["żółć", "café", "naïve", "日本語", "Ünal"].iter().cycle().take(25).copied().collect();
++    let text = line_of(&words);
++    let span = over_limit(&text).expect("twenty-five words");
++    assert!(text.is_char_boundary(span.0));
++    assert!(text[span.0..].starts_with(words[24]), "{:?}", &text[span.0..]);
++    assert_eq!(over_limit(&line_of(&words[..24])), None);
++}
++
++#[test]
++fn the_lab_names_no_reader_for_a_line_over_the_limit() {
++    let cx = cx();
++    let over = line_of(&WORDS);
++    assert_eq!(reader_of(&over, &cx), "limit");
++    // the label matches the real analysis: no reading, the span unsupported
++    let a = Engine.analyze(&over, &cx);
++    assert!(a.readings.is_empty() && a.unsupported.is_some());
++    // a line within the limit keeps the name of the reader that reads it
++    assert_ne!(reader_of(&line_of(&WORDS[..24]), &cx), "limit");
++}
+diff --git a/crates/lingua/src/english/port.rs b/crates/lingua/src/english/port.rs
+index 4682c3d..3826e29 100644
+--- a/crates/lingua/src/english/port.rs
++++ b/crates/lingua/src/english/port.rs
+@@ -324,6 +324,11 @@ impl LanguagePort for English<'_> {
+         let body = line.strip_suffix('?').unwrap_or(line);
+         let mut words = body.split_whitespace();
+         let mut result = Readings::default();
++        // The same limit as every other path: a line of more content words than the chart reads gives no direct reading.
++        if let Some((from, to)) = super::graph::over_limit(text) {
++            add_gap(&mut result, Gap::Unsupported(from..to));
++            return result;
++        }
+         if let Some(super::dialogue::Form::Courtesy(act)) = super::dialogue::construction(line) {
+             let analysis = super::moves::courtesy(act);
+             if let Some(reading) = analysis.readings.first() {
+diff --git a/crates/lingua/src/english/read.rs b/crates/lingua/src/english/read.rs
+index fc6f979..a1c1bf3 100644
+--- a/crates/lingua/src/english/read.rs
++++ b/crates/lingua/src/english/read.rs
+@@ -470,6 +470,10 @@ fn analyze_line(text: &str, cx: &LanguageContext) -> Analysis {
+ 
+ /// The name of the reader that gives the analysis of a line (for the lab: where lines get lost).
+ pub fn reader_of(text: &str, cx: &LanguageContext) -> &'static str {
++    // The same gate as [`analyze`]: a line over the limit is read by no reader, so none is named for it.
++    if super::graph::over_limit(text).is_some() {
++        return "limit";
++    }
+     read_line(with_names_written(text, cx).as_deref().unwrap_or(text), cx).1
+ }
+ 
+diff --git a/crates/lingua/src/english/turns.rs b/crates/lingua/src/english/turns.rs
+index 0fd9a1f..3ea82a4 100644
+--- a/crates/lingua/src/english/turns.rs
++++ b/crates/lingua/src/english/turns.rs
+@@ -948,6 +948,12 @@ const MAX_LEADS: u8 = 2;
+ 
+ fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
+     let analysis = Engine.analyze(text, settings);
++    // One limit for every path (docs/lingua.md 22.19): a turn of more content words than the chart reads is refused
++    // whole, as the analysis refuses it. No part of it is read by itself, however valid its start. The words past the
++    // limit are the unsupported span; this is a word budget, not a search that ran out, so it is no `SearchLimit`.
++    if let Some((from, to)) = graph::over_limit(text) {
++        return (TurnReadings { turns: Vec::new(), gaps: vec![Gap::Unsupported(from..to)], declined: false, truncated: true }, analysis);
++    }
+     let mut gaps: Vec<Gap> = Vec::new();
+     let sentences = sequence::sentences(text);
+     let mut truncated = stopped_at_limit(text, &sentences);

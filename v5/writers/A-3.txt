@@ -1,0 +1,247 @@
+sugar	a sweet white crystal stirred into tea and baked into cakes, boiled from beets or cane
+water	the clear liquid that falls as rain, fills rivers and wells, and everyone drinks
+beer	a bitter golden drink brewed from grain and hops that foams in the mug
+ale	a dark, strong drink brewed from malted grain without hops, served in taverns
+mead	a sweet golden drink made by fermenting honey with water
+cider	a drink pressed from apples that is fizzy, tart and sometimes strong
+wine	a red or white drink made from fermented grapes and poured at feasts
+spice.salt	white crystals that are sprinkled on food to make it taste sharper and keep it from rotting
+pepper	small black grains that are ground over food to make it hot and sharp
+herbs	green leaves and stems picked from the garden and chopped to flavour food
+tree.oak	a huge strong tree with acorns and lobed leaves that grows slowly and lives for ages
+tree.pine	a tall straight tree with needles and cones that stays green in winter
+tree.birch	a slender tree with white papery bark and small leaves that rustle in the wind
+tree.ash	a tall tree with grey bark and winged seeds that hang in bunches
+tree.willow	a tree with long drooping branches and thin leaves that grows by the water
+tree.yew	a dark evergreen tree with flat needles and red berries, old and poisonous
+elm	a big tree with rough leaves that was used for wagon parts and now often dies of disease
+apple_tree	a small tree in the orchard that blooms white in spring and bears round fruit in autumn
+pear_tree	a tree in the orchard that blooms white in spring and bears sweet juicy fruit
+crop.wheat	a tall plant with golden ears that fills the fields in summer and is ground into flour
+crop.rye	a tall hardy grain plant with slender grey-green stalks that grows in poor soil
+crop.barley	a plant with long whiskered ears that is grown for beer and soup
+crop.oats	a grain plant with loose hanging seeds, grown as feed and for porridge
+crop.flax	a slender plant with blue flowers grown in fields for its stalks that are spun into thread
+hops	a climbing plant with papery green cones that give beer its bitter taste
+crop.cabbage	a round leafy plant with tightly packed leaves growing low in the vegetable bed
+crop.turnip	a plant with a fat round white root that grows underground and has green leaves above
+mint	a small green plant with a fresh sharp smell used in tea and sauces
+sage	a grey-green leafy plant with soft velvet leaves used to flavour meat and heal throats
+thyme	a tiny low plant with little leaves and a strong smell, used in cooking and healing
+yarrow	a feathery plant with flat white flower clusters, used to stop bleeding
+nettle	a green plant with hairy leaves that sting your skin when you touch it
+chamomile	a small plant with white petals and a yellow centre, steeped to make a calming tea
+wild_garlic	a woodland plant with broad leaves and white flowers whose crushed leaves smell strongly of the kitchen
+nightshade	a dark plant with shiny black berries and purple flowers that is deadly to eat
+hemlock	a tall plant with spotted stems and white flower umbrellas that kills when eaten
+foxglove	a tall plant with bell-shaped purple flowers that is poison but used in heart medicine
+death_cap	a pale greenish toadstool that looks harmless but kills whoever eats it
+wild_plant.berries	small round juicy fruits that grow wild on bushes and are picked in summer
+bramble	a thorny wild bush with arching stems that bears dark fruits in late summer
+fern	a plant with feathery curled fronds that grows in shady woodland and spreads by spores
+moss	a soft green carpet that grows on damp stones and tree trunks
+wild_plant.reed	a tall hollow plant that grows in dense clumps along ponds and marshes
+grass	thin green blades that cover meadows and are eaten by cows and sheep
+heather	a low plant with tiny purple flowers that covers open hills and moors
+ivy	a climbing green plant with pointed leaves that clings to walls and trees
+bush	a thick low plant with many branches, smaller than a tree, that grows along fences
+flower	the coloured, sweet-smelling part of a plant that opens in spring and attracts bees
+mandrake	a legendary root shaped like a tiny person that screams when pulled from the earth
+silverleaf	a rare magical plant whose pale shiny leaves glow faintly in moonlight
+town	a large group of homes, shops and streets with a market, bigger than a village
+square	an open flat space in the middle of the town where people meet and markets are held
+well	a deep hole lined with stones from which water is drawn up with a bucket
+market	a place where sellers put out goods on tables and buyers come to bargain
+notice_board	a wooden board where news and orders are pinned for everyone to read
+inn	a house on the road where travellers pay to sleep and eat
+tavern	a room where people sit and drink ale and talk in the evening
+smithy	a workshop with a fire and anvil where iron is heated and shaped
+bakery	a building with ovens where loaves and rolls are made and sold in the morning
+mill	a building with a big turning wheel and stones that crush grain into flour
+chapel	a small church for prayers with an altar, a bell and a few benches
+graveyard	a fenced piece of ground beside the church where the dead are laid under stones
+town_hall	the main building where the leaders of the town meet to decide things
+jail	a locked building with cells where wrongdoers are held behind bars
+stable	a building where horses are kept in separate stalls and fed
+barn	a big wooden building where hay, grain and tools are stored and animals sleep
+granary	a raised building that keeps grain dry and safe from rats
+workshop	a room or building with benches and tools where a craftsman works
+tannery	a smelly place with pits and vats where hides are soaked and turned to leather
+brewery	a building with big vats and kettles where grain is boiled and fermented into ale
+pottery	a place with kilns and wheels where clay is shaped into jugs and bowls
+houses	buildings in which families live, with walls, roofs and chimneys
+garden	a fenced piece of ground near the home where flowers, herbs and vegetables are grown
+orchard	a plot of land where fruit trees grow in rows
+fields	large open stretches of land that are ploughed and sown with grain
+pasture	open grassy land where cows and sheep graze all day
+pen	a small fenced yard in which animals are kept together
+riverbank	the sloping ground at the edge of the water where reeds grow and children play
+dock	a landing place at the water's edge where ships tie up and cargo is unloaded
+gate	a big opening in a wall or fence that people and carts go through and that can be shut
+wall	a thick upright barrier of stone or logs that surrounds a town and keeps out enemies
+shop	a small building where one person sells goods across a counter
+shrine	a small holy spot with a statue or stone where people leave flowers and prayers
+room	a closed space inside a building with walls, a floor and a ceiling
+forest	a large area crowded with trees, where deer, boar and wolves live
+deep_forest	the darkest part of the woods, where the trees grow thick and few people go
+clearing	an open patch among the trees where grass grows and sunlight comes down
+hills	high rounded ground, lower than mountains, covered in grass and sheep
+mountains	enormous rocky heights with snowy tops and steep slopes
+pass	a narrow way through high mountains that travellers use to get across
+cave	a large hole in the rock where bats and bears sleep
+river	a wide band of flowing water that runs to the sea and carries boats
+stream	a small narrow flow of water that babbles over stones
+lake	a wide still stretch of water surrounded by land
+pond	a small still stretch of water where ducks and frogs live
+marsh	soft wet ground with reeds and mud that sucks at your boots
+meadow	a field of long grass and flowers where hay is cut and cows graze
+heath	open wild land with low purple shrubs and few trees
+road	a long worn track on which carts, horses and walkers travel from place to place
+crossroads	a spot where two or more roads cross each other
+bridge	a structure of stone or wood that lets people cross a river or gully
+ford	a shallow part of a river where you can wade or drive carts across
+quarry	a big open pit where stone is cut from the ground
+mine	a tunnel dug under the ground to get ore or coal
+ruins	broken old walls of a building that has fallen down and been abandoned
+old_tower	a tall crumbling stone building from long ago, standing alone and empty
+neighbour_village	a smaller settlement a few hours down the road, where other people live
+farmstead	a lone house with barns and fields where a farmer's family lives apart from others
+wayside_shrine	a tiny holy place beside the road, where travellers stop to pray
+hunting_lodge	a small cabin in the forest where nobles stay when they go after game
+kingdom	a whole land ruled by a king, with many towns and villages
+capital	the biggest city of a land, where the ruler lives and the council meets
+castle	a large stone building with towers and thick walls where a lord lives and fights off enemies
+palace	a grand house with many rooms and halls where a king or queen lives
+fortress	a strong, thick-walled building with towers meant to hold off attackers
+port	a harbour town where ships come to load and unload goods
+sea	the huge body of salt water beyond the shore, with waves and ships
+coast	the land along the edge of the water, with cliffs and beaches
+island	a piece of land with water all around it
+border	the line that divides one land from another
+foreign_land	a country far away where people speak differently and live differently
+monastery	a place where monks live, pray and work behind a wall
+cathedral	a huge church with towers and tall windows where a bishop sits
+university	a place where scholars gather to teach and learn many subjects
+old_battlefield	a field where a great fight was fought long ago, still scattered with rusty weapons
+great_road	a wide, long road that links the big cities of the land
+great_forest	an enormous woodland that goes on for days and that few have crossed
+desert	a dry empty land of sand with hardly any water or plants
+dragon_lair	a cave deep in the mountain where a fire-breathing beast sleeps on its treasure
+fairy_ring	a circle of pale mushrooms in the grass where fairies are said to dance
+haunted_ruins	crumbled walls where ghosts walk and strange noises are heard at night
+sacred_grove	a ring of old trees where people once worshipped and where no one cuts wood
+barrow	a mound of earth that covers the grave of an ancient chief
+sunken_city	a town that vanished beneath the waves long ago, whose towers still lie at the bottom
+otherworld	the hidden world beyond ours where spirits and fairies live
+forge	to heat a lump of metal in a fire and hammer it into a tool or blade
+smelt	to melt rock in a hot furnace so that the metal runs out of it
+carve	to cut a shape or picture out of wood or stone with a small blade
+build	to put up a house, wall or bridge piece by piece
+repair	to mend something that is broken or worn so it works again
+weave	to cross threads over and under each other on a frame to make cloth
+spin	to twist wool or flax into long thin thread
+sew	to join pieces of cloth together with a needle and thread
+tan	to soak animal skins in vats and treat them until they become leather
+brew	to boil grain and hops in a vat so that it becomes ale
+bake	to cook dough in a hot oven until it becomes loaves
+mill_grain	to crush grain between two big stones until it becomes flour
+craft_act.cook	to prepare food by heating it in a pot or over a fire
+craft_act.dye	to soak cloth or wool in a coloured liquid so it changes its colour
+make_pots	to shape wet clay on a wheel and fire it hard to produce jugs and bowls
+make_shoes	to cut leather and sew it together into boots and sandals
+make_barrels	to bend wooden staves and bind them with hoops into big round containers
+make_wheels	to shape round frames from wood and fit them with iron rims for carts
+make_candles	to pour melted wax into moulds around a wick to produce lights
+weave_baskets	to bend willow strips in and out to form containers for carrying
+burn_charcoal	to stack logs under earth and let them smoulder into black fuel
+thatch	to cover a roof with bundles of straw or reeds laid in layers
+plough_field	to turn over the soil of a large open ground with a blade pulled by oxen
+sow	to scatter seeds by hand across the turned soil
+plant_seed	to put a little seed into a hole in the ground and cover it up
+water_plants	to pour water on growing crops so they do not dry out
+weed	to pull unwanted plants out of the ground among the crops
+harvest	to bring in the ripe grain, fruit or vegetables when they are ready
+reap	to cut ripe stalks of grain close to the ground with a blade
+thresh	to beat harvested grain so the seeds fall out of their husks
+herd	to drive and watch a group of cows or sheep from place to place
+milk_cow	to squeeze the udder of a cow to get white drink into a pail
+shear	to cut off the wool of a sheep with big blades
+feed_animals	to give animals their hay, grain and water so they stay fat and healthy
+slaughter	to kill an animal for its meat
+keep_bees	to look after hives and collect the honey
+hunt	to chase and kill wild animals in the forest for food
+track	to follow the marks and smells an animal has left, in order to find it
+set_trap	to place a snare or pit where an animal will walk into it
+go_fishing	to sit by water with a rod or net to catch fish
+forage	to wander through woods and meadows looking for berries, nuts and mushrooms to eat
+chop_wood	to cut logs and split trunks with an axe for fuel and building
+gather_herbs	to pick leaves, roots and flowers from the meadow for medicine and tea
+dig_ore	to break rock underground with a pick to get at the metal inside
+cut_stone	to shape blocks of rock with chisels and hammers for walls
+dig	to make a hole in the ground with a spade
+buy	to hand over coins and take goods in return
+sell	to hand over goods and take coins in return
+barter	to swap one thing for another without using coins
+haggle	to argue back and forth over a price until both agree
+pay	to hand coins to someone for goods or work
+lend	to let someone have your coins or things for a while, expecting them back
+borrow	to take something from someone for a while, promising to give it back
+owe	to have to give back coins or goods that someone gave you
+hire	to give someone work and pay them for it
+work_for	to do tasks for someone in exchange for wages
+deliver	to take goods or a message to the person it is meant for
+carry	to hold something in your arms or on your back and move it from one place to another
+fetch	to go and bring something back
+run_inn	to look after a house for travellers, giving them beds and meals
+serve_drinks	to pour ale and wine for guests and bring it to their tables
+smuggle	to carry forbidden goods across a border secretly
+heal	to make a sick or wounded person well again
+tend	to look after someone or something with care, feeding and watching them
+give_birth	to bring a baby into the world from the mother's body
+bury	to lay a dead person in the ground and cover them with earth
+mourn	to feel and show deep sadness because someone has died
+keep_guard	to stand by a gate or door ready to stop trouble
+patrol	to walk round an area again and again to make sure all is calm
+arrest	to seize someone who did wrong and take them to be locked up
+judge_case	to hear both sides of a dispute and decide who is right
+punish	to make someone suffer for something wrong they did
+levy_tax	to make people hand over part of their earnings or crops to the lord
+pray	to speak quietly to a god and ask for help or give thanks
+bless	to ask a god to look kindly on someone or something
+lay_curse	to call down misfortune on someone with dark words
+confess	to tell a priest all the wrong things you have done
+wed	to join with another person in a ceremony to become a married couple
+greet	to say hello to someone you meet
+talk	to speak with someone in a friendly way
+ask	to put a question to someone to get an answer
+tell	to give someone news or information in words
+gossip	to chat about other people's private business behind their backs
+joke	to say something funny to make others laugh
+argue	to speak angrily with someone who disagrees with you
+apologise	to say you are sorry for something you did
+promise	to say firmly that you will do something later
+thank	to say that you are grateful for what someone did
+invite	to ask someone to come to your house or event
+visit	to go and spend time at someone's house
+drink_ale	to sit in the tavern and empty mugs of strong brown drink
+dine	to sit at the table and eat a proper meal
+dance	to move your body to music in steps and turns
+sing	to make music with your voice, with words or notes
+play	to take part in a game or make music for fun
+tell_story	to give an account of things that happened, real or invented, to listeners
+court	to pay special attention to someone you love, hoping they will marry you
+marry	to become husband and wife with another person
+betray	to break a promise and secretly turn against someone who trusted you
+lie	to say something you know is false
+help	to do something that makes another person's task easier
+advise	to tell someone what you think they should do
+beg	to ask people for coins or food because you are poor
+fight	to hit and struggle against an opponent with fists or weapons
+attack	to rush at someone with the aim of hurting them
+defend	to protect yourself or others against someone who is attacking
+threaten	to say you will hurt someone unless they do as you say
+steal	to take something that belongs to someone else without asking
+rob	to take things from a person by force or fear on the road
+flee	to run away from danger as fast as you can
+conflict_act.hide	to go where nobody can see you
+kill	to make a living thing die

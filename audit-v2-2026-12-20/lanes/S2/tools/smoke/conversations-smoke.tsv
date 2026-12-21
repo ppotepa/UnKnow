@@ -1,0 +1,3 @@
+conversation_id	family	scenario	opener	setup	turns_max
+SMK01	Exchange	justified refusal	Could I buy a kettle from you?	/stock Loaf 0	8
+SMK02	Speech	source conflict	Did Ada tell you about the bread?		8

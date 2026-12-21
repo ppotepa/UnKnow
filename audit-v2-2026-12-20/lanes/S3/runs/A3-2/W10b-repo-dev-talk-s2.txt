@@ -1,0 +1,145 @@
+> /seed 2
+> /profile dev-talk
+> I would like to buy something.
+Cara: I don't have things.
+> /why
+  read: Assert, confidence 92
+  heard_text: I would like to buy something.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Thing
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Thing
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: wish
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Thing q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Thing q:Plural
+  worded_text: I don't have things.
+  input_fingerprint: 205e4c4a6679148f
+  deeds: none
+  open_question: none
+  delivered_parts: 78:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Thing q:Plural
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Have
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Thing
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Have)
+  stage.text: I don't have things.
+> /parse I would like to buy something.
+  (info) I: PRON
+  (info) would: MOD
+  (info) like: V
+  (info) to: PREP
+  (info) buy: V
+  (info) something: PRON
+  (info) .: END
+  (info) construction: to-infinitive-statement
+  (info) verdict: correct
+  (info) message: none
+> Some flour.
+Cara: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Some flour.
+  reader: legacy
+  chosen: none
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 9474efbc3015d9bc
+  deeds: none
+  open_question: none
+  delivered_parts: 80:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Have
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?
+> /parse Some flour.
+  (info) Some: DET
+  (info) flour: N N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: nominal-fragment Nominal(Flour) fragment=1..2 item=1..2
+> Five bags.
+Cara: Say that again?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Five bags.
+  reader: legacy
+  chosen: none
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Say that again?
+  input_fingerprint: 734e4a1f3f0ab6a2
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Have
+  stage.read: reader=legacy readings=0 unknown=0 class_only=0 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Clarify None
+  stage.text: Say that again?
+> /parse Five bags.
+  (info) Five: NUM NAME
+  (info) bags: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

@@ -1,0 +1,645 @@
+hello	1
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Vana Dray id 2 trade farmer age 35
+info	temperament: openness 23 discipline 51 sociability 65 warmth 31 neuroticism 23 (percent)
+info	character: curiosity 55, patience 20, risk 55, honesty 62, empathy 53, ambition 42, loyalty 80, suspicion 57, independence 68, gossip 33, need for control 62
+info	mood: anxiety 19 irritability 22 suspicion 37 (percent)
+info	home: Dray house (Home); work: Venn Farm (Farm)
+info	needs: hunger 11 (0 fed, 100 starving)
+info	carries: spade x1; coins 36
+info	relations: 14 people known: Fana Dray (host) familiarity 95 liking 42 trust 57; Dad Woldham (warden) familiarity 28 liking 38 trust 48; Kadre Woldham (keeper) familiarity 14 liking 25 trust 35; Cad Vennley (cooper) familiarity 14 liking 15 trust 16; Almon Vennley (farmer) familiarity 87 liking 24 trust 24; Elric Vennley (smith) familiarity 12 liking 22 trust 32; Ulvin Cord (farmer) familiarity 72 liking 68 trust 73; Elna Tarnley (farmer) familiarity 14 liking 31 trust 43
+info	beliefs: 182 held, first 8: Frame { verb: Attack, agent: Person(PersonId(23)), patient: Person(PersonId(29)), thing: None, place: At(PlaceId(6)), time: Day(24), mode: Fact } at 67%; Frame { verb: Give, agent: Person(PersonId(23)), patient: Person(PersonId(2)), thing: Item(5), place: At(PlaceId(6)), time: Day(31), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(2)), patient: Person(PersonId(10)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(16)), patient: Person(PersonId(2)), thing: Coins(12), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(8)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(9)), patient: Unknown, thing: None, place: At(PlaceId(10)), time: Unknown, mode: Fact } at 88%; Frame { verb: Dwell, agent: Person(PersonId(16)), patient: Unknown, thing: None, place: At(PlaceId(14)), time: Unknown, mode: Fact } at 80%; Frame { verb: Dwell, agent: Person(PersonId(20)), patient: Unknown, thing: None, place: At(PlaceId(16)), time: Unknown, mode: Fact } at 79%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Plow (Tavern), Lorn Goods (Store), Shrine of Aelur (Shrine), Venn Forge (Workshop), Woldley Joinery (Workshop), Jorlley house (Home), Dray house (Home), Woldham house (Home), Vennley house (Home), Nesk house (Home), Yarr house (Home), Tarn house (Home), Cord house (Home), Tarnley house (Home), Jorl house (Home), Drayham house (Home), Pasker house (Home), Tarnham house (Home), Wold house (Home), Sarnham Farm (Farm), Venn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	bcb4ab16e088053f
+why	town_hash	8b7ad8cf4da60136
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Vana	Fala Tarn needs help.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Fala Tarn)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who needs help?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice	direct, Ordinary, graph -, anchor None, attention 42, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Fala Tarn
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Fala Tarn
+why	worded_text	Fala Tarn needs help.
+why	input_fingerprint	01949181853bb9ff
+why	deeds	none
+why	open_question	none
+why	delivered_parts	72:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Fala Tarn
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Man(Fala Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	Fala Tarn needs help.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Fala Tarn)
+done
+info	Who: WH NAME
+info	needs: V
+info	help: N N V
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	42
+status	focus	Man(Fala Tarn)
+done
+say	Vana	Um. Fala Tarn needs help.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	45
+status	focus	Man(Fala Tarn)
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Is anyone in trouble?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice	construction, Ordinary, graph need-help, anchor None, attention 45, gap None, prior question Some(1623977238786042000), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice_schema	1
+why	turn_graph	need-help
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Fala Tarn
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Fala Tarn
+why	worded_text	Um. Fala Tarn needs help.
+why	input_fingerprint	9a365059f671f6f3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	74:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Fala Tarn
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Man(Fala Tarn)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	need-help
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	Um. Fala Tarn needs help.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	45
+status	focus	Man(Fala Tarn)
+done
+info	Is: COP NAME
+info	anyone: PRON
+info	in: PREP
+info	trouble: N
+info	?: END
+info	construction: copula-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En D Trouble
+info	turn: need-help Alias(Help) person=1..2 state=2..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	45
+status	focus	Man(Fala Tarn)
+done
+say	Vana	I haven't heard of any new trouble.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	44
+status	focus	Help
+done
+why	read	AskWh(Who), confidence 80
+why	heard_text	Anyone else in trouble?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	choice	construction, Notice(OtherHelp), graph other-needs, anchor None, attention 44, gap None, prior question Some(1623977238786042000), base -
+why	choice_schema	1
+why	turn_graph	other-needs
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D Trouble q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D Trouble q:New
+why	worded_text	I haven't heard of any new trouble.
+why	input_fingerprint	5e5a5225fea75fab
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Help
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	other-needs
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Notice(OtherHelp)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard of any new trouble.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	44
+status	focus	Help
+done
+info	Anyone: PRON NAME
+info	else: ADV
+info	in: PREP
+info	trouble: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: other-needs Notice(OtherHelp) other=1..2 state=2..4
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	44
+status	focus	Help
+done
+say	Vana	No, thank you. I'm managing.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	42
+status	focus	Help
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you need a hand?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Help
+why	choice	construction, Personal(Help, None), graph ask-personal-help, anchor None, attention 42, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	choice_schema	1
+why	turn_graph	ask-personal-help
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Help
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Help
+why	worded_text	No, thank you. I'm managing.
+why	input_fingerprint	4c6142be2b72d664
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	42
+why	focus	Help
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-personal-help
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Help
+why	stage.intention	none
+why	stage.dialogue	Personal(Help, None)
+why	stage.source	basis=self by=arm
+why	stage.plan	Assert Some(Need)
+why	stage.text	No, thank you. I'm managing.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	42
+status	focus	Help
+done
+info	Do: DO V
+info	you: PRON
+info	need: V
+info	a: DET
+info	hand: V N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: ask-personal-help Personal(Help) agent=1..2 theme=3..5
+info	turn: ask-needed-goods Personal(Help) agent=1..2 goods=3..5 item=4..5
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	42
+status	focus	Help
+done
+say	Vana	I don't know of any jobs right now.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	35
+status	focus	Job
+done
+why	read	AskIf, confidence 80
+why	heard_text	Any jobs available?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+why	choice	construction, Notice(Jobs), graph job-opening, anchor None, attention 35, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+why	choice_schema	1
+why	turn_graph	job-opening
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+why	worded_text	I don't know of any jobs right now.
+why	input_fingerprint	2f7ed91e7adf8a82
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Job
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	job-opening
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+why	stage.intention	none
+why	stage.dialogue	Notice(Jobs)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I don't know of any jobs right now.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	35
+status	focus	Job
+done
+info	Any: DET
+info	jobs: N
+info	available: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: job-opening Notice(Jobs) subject=1..2
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	35
+status	focus	Job
+done
+say	Vana	I haven't heard of anyone hiring.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	35
+status	focus	Job
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is anyone hiring?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+why	choice	construction, Notice(Hiring), graph hiring, anchor None, attention 35, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	choice_schema	1
+why	turn_graph	hiring
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+why	worded_text	I haven't heard of anyone hiring.
+why	input_fingerprint	a07cb4b36762862d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Job
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	hiring
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+why	stage.intention	none
+why	stage.dialogue	Notice(Hiring)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Know)
+why	stage.text	I haven't heard of anyone hiring.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	35
+status	focus	Job
+done
+info	Is: COP NAME
+info	anyone: PRON
+info	hiring: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: hiring Notice(Hiring) agent=1..2
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	35
+status	focus	Job
+done
+say	Vana	I don't know.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	33
+status	focus	Job
+done
+why	read	AskWh(What), confidence 92
+why	heard_text	What exactly do they need?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En D Job given | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 33, gap Some(Trouble { kind: Unexpected { span: (13, 15), expected: ["ADJ", "ADV", "COP", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En D Job given | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En D Job given | n2 En asked
+why	families	common=declined
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know.
+why	input_fingerprint	1d1d265b46d65609
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	33
+why	focus	Job
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En D Job given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	33
+status	focus	Job
+done
+info	What: WH NAME
+info	exactly: 
+info	do: DO V
+info	they: PRON
+info	need: V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	open
+status	listening	33
+status	focus	Job
+done
+say	Vana	I see.
+say	Vana	I should get back to work.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	Am I offering to help, or did I say I'd already helped?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_posted
+why	choice	direct, Ordinary, graph -, anchor None, attention 30, gap Some(Trouble { kind: Unexpected { span: (26, 29), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_posted
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_posted
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	stored
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	c0c31bb65fdc832e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	86:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:job_posted
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Am: COP NAME
+info	I: PRON
+info	offering: V
+info	to: PREP
+info	help: N N V
+info	or: 
+info	did: DO V
+info	I: PRON
+info	say: V
+info	I: PRON
+info	would: MOD
+info	already: ADV
+info	helped: V V
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220018
+why	world_hash	bcb4ab16e088053f
+why	town_hash	3e609435d8ef23af
+status	seed	7
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Vana Dray, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

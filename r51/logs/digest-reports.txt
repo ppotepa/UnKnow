@@ -1,0 +1,13 @@
+### the_committed_reports_match
+thread 'the_committed_reports_match' (21412) panicked at crates\lingua-bench\tests\reports.rs:44:5:
+3 line(s) differ from docs/bench; re-write them with `cargo run --release -p lingua-bench`:
+docs/bench/read-corpus.txt:20
+  old: S020 | I come from a village in the north. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En D North given
+  new: S020 | I come from a village in the north. | read | Assert | mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 | n1 En speaker | n2 En D Town | n3 En unknown | n4 En D North given
+docs/bench/lexicon-forms.txt:1
+  old: # word forms of the lexicon (crates/lingua/src/english/entry.rs: 1025 entries, 1025 lemma and category pairs; irregular.rs)
+  new: # word forms of the lexicon (crates/lingua/src/english/entry.rs: 1028 entries, 1028 lemma and category pairs; irregular.rs)
+docs/bench/lexicon-forms.txt:5
+  old: written as listed 432 of 432 (100.0 percent) | at least 99.5 percent: yes | read back 3331 of 3331 (100.0 percent) | at least 99 percent: yes
+  new: written as listed 432 of 432 (100.0 percent) | at least 99.5 percent: yes | read back 3337 of 3337 (100.0 percent) | at least 99 percent: yes
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

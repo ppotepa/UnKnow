@@ -1,0 +1,61 @@
+08:00 goto inn
+08:02 say Hello.
+08:04 say I am a baker.
+08:07 say Hello.
+08:09 say I'm a baker.
+08:12 say Hello.
+08:14 say I am a carpenter.
+08:17 say Hello.
+08:19 say I'm a smith.
+08:22 say Hello.
+08:24 say I work as a miller.
+08:27 say Hello.
+08:29 say I work as a farmer.
+08:32 say Hello.
+08:34 say I'm a trader.
+08:37 say Hello.
+08:39 say I am a merchant.
+08:42 say Hello.
+08:44 say I am a hunter.
+08:47 say Hello.
+08:49 say I'm a fisherman.
+08:52 say Hello.
+08:54 say I am a weaver.
+08:57 say Hello.
+08:59 say I'm a healer.
+09:02 say Hello.
+09:04 say I'm a cook.
+09:07 say Hello.
+09:09 say I'm a woodcutter.
+09:12 say Hello.
+09:14 say I'm a shepherd.
+09:17 say Hello.
+09:19 say I bake bread.
+09:22 say Hello.
+09:24 say I make tools.
+09:27 say Hello.
+09:29 say I sell cloth.
+09:32 say Hello.
+09:34 say I trade in salt.
+09:37 say Hello.
+09:39 say I build houses.
+09:42 say Hello.
+09:44 say I grow wheat.
+09:47 say Hello.
+09:49 say I catch fish.
+09:52 say Hello.
+09:54 say I work with wood.
+09:57 say Hello.
+09:59 say I work at the mill.
+10:02 say Hello.
+10:04 say I used to be a soldier.
+10:07 say Hello.
+10:09 say I was a farmer before.
+10:12 say Hello.
+10:14 say I'm looking for work.
+10:17 say Hello.
+10:19 say I don't have a job.
+10:22 say Hello.
+10:24 say I'm a carpenter from the north.
+10:27 say Hello.
+10:29 say By trade I am a mason.

@@ -1,0 +1,307 @@
+diff --git a/crates/lingua/src/english/compat.rs b/crates/lingua/src/english/compat.rs
+index faed4678..dfdefbea 100644
+--- a/crates/lingua/src/english/compat.rs
++++ b/crates/lingua/src/english/compat.rs
+@@ -5,7 +5,7 @@
+ 
+ use super::port::role;
+ use super::{Analysis, Engine, LanguageContext, LanguageEngine};
+-use crate::plan::ListenerHints;
++use crate::plan::{Attachment, ListenerHints, ListenerReading, Standing};
+ 
+ /// The older English analysis of a line for one listener.
+ pub fn analysis_of(text: &str, listener: &LanguageContext) -> Analysis {
+@@ -20,3 +20,24 @@ pub fn hints_of(analysis: &Analysis) -> ListenerHints {
+         missing: analysis.missing.iter().copied().map(role).collect(),
+     }
+ }
++
++/// Keeps an analysis beside a reading, for the consumer that still wants it (the English adapter does).
++pub fn attach(analysis: Analysis) -> Attachment {
++    Attachment::of(analysis)
++}
++
++/// The analysis the English adapter kept in a reading, if the reading came from it.
++pub fn analysis_in(reading: &ListenerReading) -> Option<&Analysis> {
++    reading.attached.get()
++}
++
++/// The English analysis a consumer works with for one reading: the adapter's own when it kept one, an analysis made
++/// now when the adapter passed the line on (another reader may be asked, and is asked once), and none at all (an
++/// empty analysis) when the adapter refused the line: no English reading hides behind an explicit refusal.
++pub fn analysis_for(reading: &ListenerReading, text: &str, listener: &LanguageContext) -> Analysis {
++    match (analysis_in(reading), reading.standing()) {
++        (Some(kept), _) => kept.clone(),
++        (None, Standing::PassedOn) => analysis_of(text, listener),
++        (None, _) => Analysis::default(),
++    }
++}
+diff --git a/crates/lingua/src/english/port.rs b/crates/lingua/src/english/port.rs
+index 77a274bc..9d6d617c 100644
+--- a/crates/lingua/src/english/port.rs
++++ b/crates/lingua/src/english/port.rs
+@@ -414,7 +414,7 @@ impl LanguagePort for English<'_> {
+ 
+     fn read_for_listener(&self, text: &str, context: &Context, listener: &LanguageContext) -> ListenerReading {
+         let (turns, analysis) = self.read_listener(text, context, listener);
+-        ListenerReading { turns, hints: super::compat::hints_of(&analysis) }
++        ListenerReading { turns, hints: super::compat::hints_of(&analysis), attached: super::compat::attach(analysis) }
+     }
+ 
+     fn word_in_turn(&self, message: &Message, context: &Context, manner: Manner) -> Option<Wording> {
+diff --git a/crates/lingua/src/plan/contract_tests.rs b/crates/lingua/src/plan/contract_tests.rs
+index e286091e..868aab69 100644
+--- a/crates/lingua/src/plan/contract_tests.rs
++++ b/crates/lingua/src/plan/contract_tests.rs
+@@ -200,3 +200,36 @@ fn english_read_for_listener_keeps_its_graph_and_projects_its_analysis_to_hints(
+     let hints = compat::hints_of(&compat::analysis_of(ENGLISH_ONLY, &knows_none));
+     assert!(!hints.unknown.is_empty() || !hints.class_only.is_empty() || !hints.missing.is_empty());
+ }
++
++/// An adapter's refusal is told from a line it passes on, and the English analysis follows that: kept by the English
++/// adapter, made once for a line passed on, never made behind a refusal (card L41).
++#[test]
++fn a_refusal_is_told_from_a_pass_and_no_english_analysis_hides_behind_a_refusal() {
++    use crate::english::compat;
++    use crate::plan::Standing;
++    let (port, context) = (Foreign::new(), Context::default());
++    let (knows_all, _) = listeners();
++    let hail = port.read_for_listener(HAIL, &context, &knows_all);
++    let refused = port.read_for_listener(ENGLISH_ONLY, &context, &knows_all);
++    let passed = port.read_for_listener(SHRUG, &context, &knows_all);
++    assert_eq!((hail.standing(), refused.standing(), passed.standing()), (Standing::Read, Standing::Refused, Standing::PassedOn));
++    // The refusal gets an empty analysis, and the adapter was asked once for it.
++    assert_eq!(compat::analysis_for(&refused, ENGLISH_ONLY, &knows_all), crate::english::Analysis::default());
++    assert!(compat::analysis_in(&refused).is_none());
++    // A line passed on is read by English, once, by the consumer.
++    assert_eq!(compat::analysis_for(&passed, SHRUG, &knows_all), Engine.analyze(SHRUG, &knows_all));
++}
++
++#[test]
++fn the_english_adapter_keeps_its_own_analysis_and_it_is_the_one_read_listener_gives() {
++    use crate::english::{compat, port::English};
++    let context = Context::default();
++    let (knows_all, knows_none) = listeners();
++    let adapter = English::without_settings();
++    for listener in [&knows_all, &knows_none] {
++        let reading = adapter.read_for_listener(ENGLISH_ONLY, &context, listener);
++        let (_, analysis) = adapter.read_listener(ENGLISH_ONLY, &context, listener);
++        assert_eq!(compat::analysis_in(&reading), Some(&analysis));
++        assert_eq!(compat::analysis_for(&reading, ENGLISH_ONLY, listener), analysis);
++    }
++}
+diff --git a/crates/lingua/src/plan/listener.rs b/crates/lingua/src/plan/listener.rs
+index e043273a..aecfbe7e 100644
+--- a/crates/lingua/src/plan/listener.rs
++++ b/crates/lingua/src/plan/listener.rs
+@@ -26,9 +26,66 @@ impl ListenerHints {
+     }
+ }
+ 
++/// What the adapter did with a line, as far as another reader may be asked.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Standing {
++    /// The adapter gave at least one turn.
++    Read,
++    /// The adapter covers the line and gave no turn: a gap, or a search cut short, is its answer. No other reader
++    /// is asked in its place.
++    Refused,
++    /// The adapter does not cover this kind of line at all (no turn, no gap): another reader may be asked.
++    PassedOn,
++}
++
++/// What an adapter keeps beside its reading for its own consumers (the English adapter keeps its `Analysis`).
++/// It is no part of what a reading is: two readings are equal whatever they carry, and nothing neutral looks inside.
++#[derive(Clone, Default)]
++pub struct Attachment(Option<std::rc::Rc<dyn std::any::Any>>);
++
++impl Attachment {
++    pub fn of<T: std::any::Any>(value: T) -> Self {
++        Self(Some(std::rc::Rc::new(value)))
++    }
++
++    /// The attached value, when there is one of type `T`.
++    pub fn get<T: std::any::Any>(&self) -> Option<&T> {
++        self.0.as_deref()?.downcast_ref()
++    }
++}
++
++impl std::fmt::Debug for Attachment {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str(if self.0.is_some() { "Attachment(..)" } else { "Attachment(none)" })
++    }
++}
++
++impl PartialEq for Attachment {
++    fn eq(&self, _: &Self) -> bool {
++        true
++    }
++}
++
++impl Eq for Attachment {}
++
+ /// A line read for one listener: the graph of the adapter and the hints about what is unclear.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+ pub struct ListenerReading {
+     pub turns: TurnReadings,
+     pub hints: ListenerHints,
++    /// The adapter's own working, for its consumers; empty for an adapter that keeps none.
++    pub attached: Attachment,
++}
++
++impl ListenerReading {
++    /// Whether the adapter read the line, refused it, or passed it on.
++    pub fn standing(&self) -> Standing {
++        if !self.turns.turns.is_empty() {
++            Standing::Read
++        } else if !self.turns.gaps.is_empty() || self.turns.truncated {
++            Standing::Refused
++        } else {
++            Standing::PassedOn
++        }
++    }
+ }
+diff --git a/crates/lingua/src/plan/mod.rs b/crates/lingua/src/plan/mod.rs
+index de8a73eb..c2518c99 100644
+--- a/crates/lingua/src/plan/mod.rs
++++ b/crates/lingua/src/plan/mod.rs
+@@ -11,7 +11,7 @@ pub mod turn;
+ #[cfg(test)]
+ mod contract_tests;
+ 
+-pub use listener::{ListenerHints, ListenerReading};
++pub use listener::{Attachment, ListenerHints, ListenerReading, Standing};
+ pub use turn::TurnReadings;
+ 
+ /// One grounded interpretation of a span. Alternatives can share a span.
+@@ -102,8 +102,8 @@ pub trait LanguagePort {
+     ///
+     /// Old bridge, kept as it is: the default still runs the English engine for any adapter, through
+     /// [`crate::english::compat::analysis_of`]. New callers use [`LanguagePort::read_for_listener`], which
+-    /// carries no English type. (Not marked `#[deprecated]` so that the town call site stays warning-free
+-    /// until it switches.)
++    /// carries no English type. (Not marked `#[deprecated]` so that its remaining callers stay warning-free;
++    /// the town has switched.)
+     fn read_listener(
+         &self, text: &str, context: &Context, listener: &crate::english::LanguageContext,
+     ) -> (TurnReadings, crate::english::Analysis) {
+@@ -116,7 +116,7 @@ pub trait LanguagePort {
+     fn read_for_listener(
+         &self, text: &str, context: &Context, _listener: &crate::english::LanguageContext,
+     ) -> ListenerReading {
+-        ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default() }
++        ListenerReading { turns: self.read_turn(text, context), hints: ListenerHints::default(), attached: Attachment::default() }
+     }
+ 
+     fn read(&self, text: &str, context: &Context) -> Readings;
+diff --git a/crates/town/src/speech/interpret/select.rs b/crates/town/src/speech/interpret/select.rs
+index 4ea37fe9..22b13061 100644
+--- a/crates/town/src/speech/interpret/select.rs
++++ b/crates/town/src/speech/interpret/select.rs
+@@ -17,6 +17,7 @@ impl Chat {
+             return Choice { analysis, reading: Reading { dialogue, reader: Some("turn"),
+                 before: Before { information_only: true, ..Before::default() }, ..Reading::default() }, trace: None };
+         }
++        let base_was_empty = base == Analysis::default();
+         let mut base = Some(base);
+         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
+             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None })
+@@ -26,7 +27,11 @@ impl Chat {
+         ) {
+             return single(text, question, None, Some(projected.analysis), projected.form.as_ref());
+         }
+-        let turns = lingua::english::composition::parses(text);
++        // A line the port refused outright (a gap, nothing read, nothing English behind it) is not read again by the
++        // English composition reader: its refusal stands.
++        let refused = graph.turns.is_empty() && (!graph.gaps.is_empty() || graph.truncated)
++            && base_was_empty;
++        let turns = if refused { Vec::new() } else { lingua::english::composition::parses(text) };
+         let Some(best) = turns.first() else {
+             return single(text, question, None, None, None);
+         };
+diff --git a/crates/town/src/speech/route.rs b/crates/town/src/speech/route.rs
+index bfe1f6d8..927bd341 100644
+--- a/crates/town/src/speech/route.rs
++++ b/crates/town/src/speech/route.rs
+@@ -135,7 +135,11 @@ impl Chat {
+             let visitor = may_answer && !of_resident && u.to.is_none_or(|to| to == s.who);
+             let player = organic && visitor;
+             let repair = clarification.as_ref().filter(|q| q.listener == s.who && !blurred);
+-            let (graph, base) = self.language.read_listener(&text, &lingua::mcl::Context::default(), &cx);
++            // One read of the adapter. What English adds is its own analysis when the adapter is English, one made now
++            // when the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`).
++            let read = self.language.read_for_listener(&text, &lingua::mcl::Context::default(), &cx);
++            let base = lingua::english::compat::analysis_for(&read, &text, &cx);
++            let graph = read.turns;
+             let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
+                 s.who, &u, &text, &cx, &graph, base, repair, addressed || named, profile, g, now,
+                 player, visitor, attention, blurred,
+diff --git a/crates/town/src/speech/tests/language.rs b/crates/town/src/speech/tests/language.rs
+index d019a7a5..fad72832 100644
+--- a/crates/town/src/speech/tests/language.rs
++++ b/crates/town/src/speech/tests/language.rs
+@@ -518,3 +518,64 @@ fn projected_sleep_questions_deliver_the_same_place_without_a_deed() {
+     };
+     assert_eq!(run("Where can I sleep?"), run("Would you tell me where I can sleep?"));
+ }
++
++/// An adapter that covers no line: it refuses every one with a gap, or (with `gap` false) declines it with none, and
++/// counts the turns it was asked to read.
++struct Refusing {
++    gap: bool,
++    turns_read: std::rc::Rc<std::cell::Cell<usize>>,
++}
++
++impl lingua::plan::LanguagePort for Refusing {
++    fn read(&self, text: &str, _: &lingua::mcl::Context) -> lingua::plan::Readings {
++        let gaps = if self.gap { vec![lingua::plan::Gap::Unsupported(0..text.len())] } else { Vec::new() };
++        lingua::plan::Readings { candidates: Vec::new(), gaps }
++    }
++
++    fn read_turn(&self, text: &str, context: &lingua::mcl::Context) -> lingua::plan::TurnReadings {
++        self.turns_read.set(self.turns_read.get() + 1);
++        lingua::plan::TurnReadings::of(self.read(text, context))
++    }
++
++    fn word(&self, _: &lingua::mcl::Message, _: &lingua::mcl::Context, _: lingua::mcl::Manner)
++        -> Option<lingua::plan::Wording> { None }
++}
++
++/// What the host read of "Do you have bread?" with the given adapter (`None`: the English one): the readings the
++/// English analysis held, the number of lines the lab recorded for the line, and the adapter's turn reads.
++fn l41_read(language: Option<Refusing>) -> (usize, usize, usize) {
++    let mut f = at_the_counter(1);
++    f.life.set_organic(conversation_on());
++    f.life.set_lab(true);
++    let counter = language.as_ref().map(|l| l.turns_read.clone());
++    if let Some(language) = language { f.life.chat.language = Box::new(language); }
++    let _ = tell_host(&mut f, "Do you have bread?");
++    let reads = f.life.take_lab().into_iter().filter(|r| r.text == "Do you have bread?").collect::<Vec<_>>();
++    let host = reads.iter().find(|r| r.listener == f.host).expect("the host read the line");
++    (host.analysis.readings.len(), reads.len(), counter.map_or(0, |c| c.get()))
++}
++
++/// Card L41: a refusal with a gap reaches the NPC as a refusal: no English reading of the line is made for it, while
++/// a line the adapter only passes on is still read by English and English itself reacts as before.
++#[test]
++fn a_port_refusal_with_a_gap_leaves_no_english_reading_but_a_pass_and_english_still_read() {
++    let (english, _, _) = l41_read(None);
++    assert!(english > 0, "English reads the line");
++    let counter = || std::rc::Rc::new(std::cell::Cell::new(0));
++    let (refused, _, _) = l41_read(Some(Refusing { gap: true, turns_read: counter() }));
++    assert_eq!(refused, 0, "no English reading behind a refusal");
++    let (passed, _, _) = l41_read(Some(Refusing { gap: false, turns_read: counter() }));
++    assert!(passed > 0, "a line the adapter passes on is read by English");
++}
++
++/// The adapter is asked once for each listener of a line, whichever way it answers, and a second listener's refusal
++/// does not carry a reading over (each read is its own).
++#[test]
++fn the_adapter_is_asked_once_for_each_listener_and_nothing_leaks_between_them() {
++    for gap in [true, false] {
++        let turns_read = std::rc::Rc::new(std::cell::Cell::new(0));
++        let (_, listeners, asked) = l41_read(Some(Refusing { gap, turns_read: turns_read.clone() }));
++        assert!(listeners >= 1);
++        assert_eq!(asked, listeners, "gap {gap}: one read of the adapter for each listener's trace");
++    }
++}

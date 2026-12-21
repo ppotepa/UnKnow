@@ -1,0 +1,12 @@
+> Did you sleep at the inn?
+  reply: I am well.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:past | n1 En addressee | n2 En D Inn given
+> No, I meant the other one.
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+> The stew, at the inn.
+  reply: I see.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:ale

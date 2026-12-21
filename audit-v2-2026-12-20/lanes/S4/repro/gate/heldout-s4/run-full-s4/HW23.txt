@@ -1,0 +1,60 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse The miller is at the mill; I met him there this morning.
+  (info) The: DET
+  (info) miller: 
+  (info) is: COP
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) I: PRON
+  (info) met: V V
+  (info) him: PRON
+  (info) there: THERE ADV
+  (info) this: PRON DET
+  (info) morning: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> The miller is at the mill; I met him there this morning.
+Sana: Sorry, what do you mean?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: The miller is at the mill; I met him there this morning.
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 31, gap Some(Trouble { kind: Unexpected { span: (29, 32), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Person given | n2 En D Mill given // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Meet agent:n1 patient:n2 time:n3 t:now | n1 En speaker | n2 En D Person given | n3 En D Today
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Sorry, what do you mean?
+  input_fingerprint: 3094c0cd95e35161
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 31
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=0 class_only=1 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: Sorry, what do you mean?

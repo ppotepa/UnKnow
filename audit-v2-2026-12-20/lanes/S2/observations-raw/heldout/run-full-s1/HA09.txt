@@ -1,0 +1,58 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did Ada tell Tom about the price at the inn?
+  (info) Did: DO V NAME
+  (info) Ada: NAME
+  (info) tell: V
+  (info) Tom: NAME
+  (info) about: PREP
+  (info) the: DET
+  (info) price: N
+  (info) at: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 place:n3 topic:n4 t:past | n1 En name:0 | n2 En name:1 | n3 En D Inn given | n4 En D Price given | names Ada,Tom
+> Did Ada tell Tom about the price at the inn?
+Wina: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Ada tell Tom about the price at the inn?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 place:n3 topic:n4 t:past | n1 En name:0 | n2 En name:1 | n3 En D Inn given | n4 En D Price given | names Ada,Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 77, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 place:n3 topic:n4 t:past | n1 En name:0 | n2 En name:1 | n3 En D Inn given | n4 En D Price given | names Ada,Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: same: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 place:n3 topic:n4 t:past | n1 En name:0 | n2 En name:1 | n3 En D Inn given | n4 En D Price given | names Ada,Tom
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 172dc0b8c13950b0
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 77
+  focus: Man(Ada)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 place:n3 topic:n4 t:past | n1 En name:0 | n2 En name:1 | n3 En D Inn given | n4 En D Price given | names Ada,Tom
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

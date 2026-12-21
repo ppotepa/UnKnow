@@ -1,0 +1,629 @@
+hello	1
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Ildre Kellley id 1 trade farmer age 33
+info	temperament: openness 8 discipline 71 sociability 55 warmth 55 neuroticism 56 (percent)
+info	character: curiosity 84, patience 12, risk 91, honesty 75, empathy 37, ambition 55, loyalty 31, suspicion 16, independence 42, gossip 70, need for control 48
+info	mood: anxiety 30 irritability 31 suspicion 23 (percent)
+info	home: Kellley house (Home); work: Venner Farm (Farm)
+info	needs: hunger 19 (0 fed, 100 starving)
+info	carries: spade x1; coins 37
+info	relations: 9 people known: Todre Nesk (host) familiarity 40 liking 12 trust 25; Ris Kellley (farmer) familiarity 100 liking 8 trust 17; Aldre Fenner (keeper) familiarity 36 liking 20 trust 38; Sas Fenner (cook) familiarity 54 liking 14 trust 34; Ilna Rusk (warden) familiarity 44 liking 34 trust 33; Belin Tarnham (farmer) familiarity 64 liking -20 trust -30; Als Tarnham (farmer) familiarity 20 liking 24 trust 30; Wiric Haskham (farmer) familiarity 30 liking 13 trust 30
+info	beliefs: 110 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(22)), time: Day(57), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(15)), patient: Person(PersonId(18)), thing: Coins(9), place: At(PlaceId(23)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(1)), patient: Person(PersonId(4)), thing: Item(9), place: At(PlaceId(22)), time: Day(42), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(1)), patient: Person(PersonId(16)), thing: None, place: At(PlaceId(22)), time: Day(16), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(0)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(1)), patient: Person(PersonId(4)), thing: Coins(5), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(9)), patient: Person(PersonId(1)), thing: Coins(10), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Lantern (Tavern), Keller Goods (Store), Shrine of Ishis (Shrine), Branter Forge (Workshop), Jorlham Joinery (Workshop), Nesk house (Home), Kellley house (Home), Fenner house (Home), Rusk house (Home), Harlley house (Home), Tarnham house (Home), Venner house (Home), Quill house (Home), Haskham house (Home), Tarn house (Home), Harl house (Home), Yarrer house (Home), Garr house (Home), Pask house (Home), Drayer house (Home), Venner Farm (Farm), Rusker Farm (Farm), Quillley Farm (Farm), Harl Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	14cf9a639a69878f
+why	town_hash	1d47cd3a508efded
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Ildre	Ris Kellley attacked me at Venner Farm earlier.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	63
+status	focus	Man(Ris Kellley)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Any gossip around here?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(News), graph news-in-town, anchor None, attention 63, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+why	choice_schema	1
+why	turn_graph	news-in-town
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D News given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past | n1 En name:0 | n2 En speaker | n3 En name:1 | n4 En D Earlier | names Ris Kellley,Venner Farm
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past | n1 En name:0 | n2 En speaker | n3 En name:1 | n4 En D Earlier | names Ris Kellley,Venner Farm
+why	worded_text	Ris Kellley attacked me at Venner Farm earlier.
+why	input_fingerprint	ed229729c4624f5d
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 time:n4 t:past | n1 En name:0 | n2 En speaker | n3 En name:1 | n4 En D Earlier | names Ris Kellley,Venner Farm
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	63
+why	focus	Man(Ris Kellley)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	news-in-town
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(News)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Attack)
+why	stage.text	Ris Kellley attacked me at Venner Farm earlier.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	63
+status	focus	Man(Ris Kellley)
+done
+info	Any: DET
+info	gossip: 
+info	around: PREP ADV
+info	here: THERE ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: news-in-town Notice(News) topic=1..2
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	63
+status	focus	Man(Ris Kellley)
+done
+say	Ildre	I gave Sas Fenner hides at Venner Farm earlier.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	67
+status	focus	Man(Sas Fenner)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Tell me more.
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph continue-report, anchor News, attention 67, gap None, prior question Some(6051293294495591556), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+why	choice_schema	1
+why	turn_graph	continue-report
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En speaker | n2 En D Hide q:Plural | n3 En name:0 | n4 En name:1 | n5 En D Earlier | names Sas Fenner,Venner Farm
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En speaker | n2 En D Hide q:Plural | n3 En name:0 | n4 En name:1 | n5 En D Earlier | names Sas Fenner,Venner Farm
+why	worded_text	I gave Sas Fenner hides at Venner Farm earlier.
+why	input_fingerprint	4613c14e53b7df84
+why	deeds	none
+why	open_question	none
+why	delivered_parts	75:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 time:n5 t:past | n1 En speaker | n2 En D Hide q:Plural | n3 En name:0 | n4 En name:1 | n5 En D Earlier | names Sas Fenner,Venner Farm
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	67
+why	focus	Man(Sas Fenner)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	continue-report
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Give)
+why	stage.text	I gave Sas Fenner hides at Venner Farm earlier.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	67
+status	focus	Man(Sas Fenner)
+done
+info	Tell: V
+info	me: PRON
+info	more: 
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: continue-report Continue 
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	67
+status	focus	Man(Sas Fenner)
+done
+say	Ildre	Sad Haskham took Nota Tarn's coin at Rusker Farm earlier.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	66
+status	focus	Man(Sad Haskham)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	Anything else happening?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph repeat-news, anchor News, attention 66, gap None, prior question Some(6051293294495591556), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	choice_schema	1
+why	turn_graph	repeat-news
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n4 time:n5 t:past | n1 En name:1 | n2 En D Coin of:n3 | n3 En name:0 | n4 En name:2 | n5 En D Earlier | names Nota Tarn,Sad Haskham,Rusker Farm
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n4 time:n5 t:past | n1 En name:1 | n2 En D Coin of:n3 | n3 En name:0 | n4 En name:2 | n5 En D Earlier | names Nota Tarn,Sad Haskham,Rusker Farm
+why	worded_text	Sad Haskham took Nota Tarn's coin at Rusker Farm earlier.
+why	input_fingerprint	bad43a93846cb850
+why	deeds	none
+why	open_question	none
+why	delivered_parts	77:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 place:n4 time:n5 t:past | n1 En name:1 | n2 En D Coin of:n3 | n3 En name:0 | n4 En name:2 | n5 En D Earlier | names Nota Tarn,Sad Haskham,Rusker Farm
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	66
+why	focus	Man(Sad Haskham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	repeat-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Take)
+why	stage.text	Sad Haskham took Nota Tarn's coin at Rusker Farm earlier.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	66
+status	focus	Man(Sad Haskham)
+done
+info	Anything: PRON
+info	else: ADV
+info	happening: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: repeat-news Notice(More) 
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	66
+status	focus	Man(Sad Haskham)
+done
+say	Ildre	I haven't heard any news today.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	63
+status	focus	Man(Sad Haskham)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	What happened today?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	choice	construction, Notice(Today), graph daily-news, anchor News, attention 63, gap None, prior question Some(6051293294495591556), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 En asked
+why	choice_schema	1
+why	turn_graph	daily-news
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 time:n3 t:now neg | n1 En speaker | n2 En D News | n3 En D Today
+why	worded_text	I haven't heard any news today.
+why	input_fingerprint	f798c8712a0001a8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	63
+why	focus	Man(Sad Haskham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	daily-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:now | n1 En D Today | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(Today)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any news today.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	63
+status	focus	Man(Sad Haskham)
+done
+info	What: WH NAME
+info	happened: V V
+info	today: TIME N N ADV
+info	?: END
+info	construction: subject-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen time:n1 topic:n2 t:past | n1 En D Today | n2 En asked
+info	turn: daily-news Notice(Today) time=2..3
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	63
+status	focus	Man(Sad Haskham)
+done
+say	Ildre	I haven't heard any more news.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	59
+status	focus	Man(Sad Haskham)
+done
+why	read	AskWh(What), confidence 80
+why	heard_text	More news from town?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	choice	construction, Notice(More), graph local-news, anchor News, attention 59, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	local-news
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D News q:New
+why	worded_text	I haven't heard any more news.
+why	input_fingerprint	900de62370dd6090
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	59
+why	focus	Man(Sad Haskham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	local-news
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Happen topic:n1 | n1 En asked
+why	stage.intention	none
+why	stage.dialogue	Notice(More)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Hear)
+why	stage.text	I haven't heard any more news.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	59
+status	focus	Man(Sad Haskham)
+done
+info	More: NAME
+info	news: N N
+info	from: PREP
+info	town: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: local-news Notice(More) 
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	59
+status	focus	Man(Sad Haskham)
+done
+say	Ildre	You are very welcome.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	44
+status	focus	Man(Sad Haskham)
+done
+why	read	Thank, confidence 92
+why	heard_text	Thanks for the news.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor News, attention 44, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	94ca9c49f3bca5bb
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	44
+why	focus	Man(Sad Haskham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	44
+status	focus	Man(Sad Haskham)
+done
+info	Thanks: V N
+info	for: PREP
+info	the: DET
+info	news: N N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=1..4
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	44
+status	focus	Man(Sad Haskham)
+done
+say	Ildre	I see.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	41
+status	focus	Man(Sad Haskham)
+done
+why	read	Assert, confidence 60
+why	heard_text	Were you there yourself?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	cc48087260fdd8a0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Man(Sad Haskham)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Pride
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	41
+status	focus	Man(Sad Haskham)
+done
+info	Were: COP NAME
+info	you: PRON
+info	there: THERE ADV
+info	yourself: PRON
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	open
+status	listening	41
+status	focus	Man(Sad Haskham)
+done
+say	Ildre	Which one?
+say	Ildre	I should get back to work.
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskWh(Who), confidence 92
+why	heard_text	Who told you that?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En D Coin given
+why	choice	direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En D Coin given
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En asked | n2 En addressee | n3 En D Coin given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Which one?
+why	input_fingerprint	563857c67e9f9ef9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Which one?
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Who: WH NAME
+info	told: V V
+info	you: PRON
+info	that: PRON DET
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220013
+why	world_hash	14cf9a639a69878f
+why	town_hash	3818add8009e28eb
+status	seed	8
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Ildre Kellley, farmer
+status	thread	closed
+status	listening	-
+status	focus	-
+done

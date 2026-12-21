@@ -1,0 +1,9 @@
+### widgets::tests::t_slots::person_card_lists_unknown_as_unknown
+thread 'widgets::tests::t_slots::person_card_lists_unknown_as_unknown' (25412) panicked at crates\pane\src\widgets\tests\t_slots.rs:189:5:
+["Kan", "smith", "Usually at: the forge", "Hours: unknown", "Last met: unknown", "What you know:", "- pays fairly (told by", "- Mara)"]
+
+### widgets::tests::the_four_modules_keep_to_the_rules_of_the_crate
+thread 'widgets::tests::the_four_modules_keep_to_the_rules_of_the_crate' (23488) panicked at crates\pane\src\widgets\tests.rs:271:5:
+assertion `left == right` failed: the widgets, model, chat and hints sources
+  left: 14
+ right: 10

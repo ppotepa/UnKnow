@@ -1,0 +1,7 @@
+Card A04 (worker P3). CODE ONLY mode: nothing was built or run, so there is no before/after run. Status: untested.
+Before: not run. After: not run.
+Commands K should run: cargo test -p town / -p overmind / -p know / -p sim / -p mind (counts must equal the counts before the split; test function names are unchanged, only their module paths moved under new test child modules).
+New tests (town, crates/town/src/minds/outcome_tests.rs, both untested):
+ - two_people_one_observation_twice_and_a_finished_or_expired_outcome
+ - compare_mode_without_a_learner_decides_as_the_rules_and_learns_nothing
+They are regression guards (the code already refuses these cases by reading it: observe_masked returns None for a credited id, for a decision that is not pending for that person, and for now > expires), so they are expected to pass on the old and the new code.

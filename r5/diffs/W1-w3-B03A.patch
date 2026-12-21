@@ -1,0 +1,1011 @@
+diff --git a/crates/grammar/src/tests/compiler.rs b/crates/grammar/src/tests/compiler.rs
+index 51b1a5e8..b6ce1370 100644
+--- a/crates/grammar/src/tests/compiler.rs
++++ b/crates/grammar/src/tests/compiler.rs
+@@ -165,3 +165,42 @@ fn the_english_file_compiles() {
+         assert!(!c.examples.is_empty(), "{} has no example", c.name);
+     }
+ }
++
++#[test]
++fn fields_that_bind_a_construction_to_a_family_are_carried_and_the_template_instances_them() {
++    // The grammar stays free of any language: it keeps a field it does not know in the order read, and a template's
++    // field has its parameters replaced like the sequence (packet B03A). The binding rows themselves live in the language.
++    let g = compile(&text(&[
++        "classes PRON DO V",
++        "features base",
++        "template t<AUX, VF>",
++        "  seq PRON:S AUX:x V(VF):L",
++        "  means clause tell",
++        "  binds AUX S",
++        "construction c1 = t<DO, base>",
++        "  example I do go.",
++        "  stale L",
++    ]));
++    let c = &g.constructions()[0];
++    assert_eq!(c.fields, vec![("binds".to_string(), "DO S".to_string()), ("stale".to_string(), "L".to_string())]);
++    assert_eq!(c.seq, "PRON:S DO:x V(base):L");
++}
++
++#[test]
++fn the_templates_of_the_english_file_carry_the_clauses_the_family_bindings_key_on() {
++    let g = Grammar::compile(include_str!("../../../../languages/en/grammar.txt")).unwrap_or_else(|e| panic!("{e}"));
++    for (template, means) in [("statement", "clause tell"), ("aux-question", "clause ask")] {
++        let made: Vec<_> = g.constructions().iter().filter(|c| c.template.as_deref() == Some(template)).collect();
++        assert!(made.len() >= 4, "{template} makes only {} constructions", made.len());
++        for c in made {
++            assert_eq!(c.means, means, "{}", c.name);
++            assert!(c.seq.contains("Np:S") && c.seq.contains("V("), "{} has no subject or verb: {}", c.name, c.seq);
++        }
++    }
++    // The construction that tells where a stock is lacking has a shape and no message of its own in the grammar: the
++    // language gives it one by its symbol.
++    let there = g.constructions().iter().find(|c| c.name == "there-is").expect("there-is is a construction");
++    assert_eq!(there.means, "none");
++    assert!(there.template.is_none());
++    assert!(there.seq.contains("Np:S") && there.seq.contains("Rest*"), "{}", there.seq);
++}
+diff --git a/crates/lingua/src/english/attach.rs b/crates/lingua/src/english/attach.rs
+index 859ca6be..8fe47406 100644
+--- a/crates/lingua/src/english/attach.rs
++++ b/crates/lingua/src/english/attach.rs
+@@ -2,8 +2,8 @@
+ //!
+ //! Where a clause says `head preposition phrase`, the family table of `languages/en/families.txt`
+ //! says which role the phrase fills for the view the head names, by the preposition and the kind of
+-//! the phrase ([`Families::role_of`]). "Buy flour for three coins" has a price, "buy flour for
+-//! John" a beneficiary. This reads the table over the words of one clause
++//! the phrase (the parse index of the binding rows of `families/binding.rs`, derived from the same table).
++//! "Buy flour for three coins" has a price, "buy flour for John" a beneficiary. This reads the table over the words of one clause
+ //! and the message the clause was read as, and gives the messages it may mean:
+ //!
+ //! * a projectable attachment puts the phrase in the role the view carries it in, when the clause
+@@ -17,8 +17,6 @@
+ //! A head with no view, a preposition the table does not know for it and a phrase of no kind
+ //! change nothing. No phrase is matched whole: the kind comes from the word class of the head of
+ //! the phrase.
+-//!
+-//! [`Families::role_of`]: super::families::Families::role_of
+ 
+ use super::families::{self, Kind};
+ use super::{lexicon, sequence};
+@@ -78,11 +76,12 @@ pub(super) const OPEN: [(&str, [&str; 2]); 1] = [("with", ["against", "alongside
+ /// The explicit family relations licensed by an otherwise unspecified preposition.
+ pub(super) fn open_ways(view: families::ViewId, prep: &str, kind: Kind) -> Option<[&'static str; 2]> {
+     let table = table();
+-    if table.role_of(view, prep, kind).is_some() {
++    let binding = table.binding();
++    if binding.parse(view, prep, kind).is_some() {
+         return None;
+     }
+     let (_, ways) = OPEN.iter().find(|(p, _)| *p == prep)?;
+-    ways.iter().all(|way| table.role_of(view, way, kind).is_some()).then_some(*ways)
++    ways.iter().all(|way| binding.parse(view, way, kind).is_some()).then_some(*ways)
+ }
+ 
+ /// Prepositions that put a thing in a place: after a noun they may hang on the noun.
+@@ -226,6 +225,7 @@ fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attache
+         out.gaps.push(Gap::Unsupported(pair[0].1..pair[1].2));
+     }
+     let table = table();
++    let binding = table.binding();
+     let Some(view) = table.view_of_concept(*concept) else { return out };
+     for (i, w) in ws.iter().enumerate() {
+         let prep = w.0.as_str();
+@@ -238,7 +238,7 @@ fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attache
+         }
+         let range = ws[i + 1].1..ws[end - 1].2;
+         let Some(built) = build(words, at, &ws[i + 1..end]) else { continue };
+-        let wanted: Vec<&str> = if table.role_of(view, prep, built.kind).is_some() {
++        let wanted: Vec<&str> = if binding.parse(view, prep, built.kind).is_some() {
+             vec![prep]
+         } else {
+             match open_ways(view, prep, built.kind) {
+@@ -250,8 +250,9 @@ fn attach_with(meaning: &Message, words: &str, at: usize, near: bool) -> Attache
+         let mut next: Vec<Message> = Vec::new();
+         let mut unsaid = false;
+         for way in &wanted {
+-            let Some(attachment) = table.role_of(view, way, built.kind) else { continue };
+-            let role = if attachment.projectable { table.carrier(view, attachment.role) } else { None };
++            // The row of the binding gives the family role and, when the view can say it, the MCL role that carries it.
++            let Some(bound) = binding.parse(view, way, built.kind) else { continue };
++            let role = bound.mcl;
+             for v in &out.variants {
+                 let Some(role) = role else {
+                     unsaid = true;
+diff --git a/crates/lingua/src/english/families.rs b/crates/lingua/src/english/families.rs
+index f84c9c03..5aebdcf3 100644
+--- a/crates/lingua/src/english/families.rs
++++ b/crates/lingua/src/english/families.rs
+@@ -14,6 +14,8 @@
+ use std::fmt;
+ use std::sync::OnceLock;
+ 
++pub(super) mod binding;
++
+ use super::entry::{self, Register};
+ use super::morph::Cat;
+ use crate::mcl::legend::{self, Class};
+@@ -129,6 +131,8 @@ struct ViewDef {
+     /// The MCL role that carries each family role, in the order of MCL roles.
+     carriers: Vec<(Role, RoleId)>,
+     converse: Option<ViewId>,
++    /// The line of the file that declares the view.
++    line: usize,
+ }
+ 
+ impl ViewDef {
+@@ -147,6 +151,8 @@ pub struct Sense {
+     pub view: ViewId,
+     /// A register the file states; none means the lexicon's.
+     pub register: Option<Register>,
++    /// The line of the file that declares the sense.
++    pub line: usize,
+ }
+ 
+ /// What a preposition with a child of a kind fills in a view.
+@@ -159,6 +165,8 @@ pub struct Attachment {
+     /// False when the view has no MCL role for the family role: the attachment is declared and a
+     /// message cannot say it. It is never relabelled to another role.
+     pub projectable: bool,
++    /// The line of the file that declares the attachment.
++    pub line: usize,
+ }
+ 
+ /// The families of the file, read once.
+@@ -172,6 +180,8 @@ pub struct Families {
+     senses: Vec<Sense>,
+     /// Sorted by view, preposition, child type.
+     attachments: Vec<Attachment>,
++    /// The binding rows, derived from the tables above on first use (`binding.rs`).
++    binding: OnceLock<binding::Binding>,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -369,7 +379,7 @@ impl Families {
+             carriers.push((role, id));
+         }
+         carriers.sort_by_key(|(r, _)| *r);
+-        self.views.push(ViewDef { name: name.to_string(), family, concept, carriers, converse: None });
++        self.views.push(ViewDef { name: name.to_string(), family, concept, carriers, converse: None, line });
+         Ok(())
+     }
+ 
+@@ -410,7 +420,7 @@ impl Families {
+         if self.senses.iter().any(|s| s.lemma == lemma) {
+             return fail(line, Reason::Duplicate { what: "sense", name: lemma.to_string() });
+         }
+-        self.senses.push(Sense { lemma: lemma.to_string(), view, register });
++        self.senses.push(Sense { lemma: lemma.to_string(), view, register, line });
+         Ok(())
+     }
+ 
+@@ -441,7 +451,7 @@ impl Families {
+             return fail(line, reason);
+         }
+         let projectable = self.views[view.0 as usize].mcl_of_role(role).is_some();
+-        self.attachments.push(Attachment { view, prep: prep.to_string(), child, role, projectable });
++        self.attachments.push(Attachment { view, prep: prep.to_string(), child, role, projectable, line });
+         Ok(())
+     }
+ 
+@@ -495,6 +505,12 @@ impl Families {
+         self.views.iter().position(|v| v.concept == concept).map(|i| ViewId(i as u16))
+     }
+ 
++    /// The rows that bind the syntax slots of every view to its family roles and MCL carriers; both the
++    /// reading of a preposition and the wording of a clause ask them (`binding.rs`).
++    pub(super) fn binding(&self) -> &binding::Binding {
++        self.binding.get_or_init(|| binding::Binding::derive(self))
++    }
++
+     /// The senses, sorted by lemma.
+     pub fn senses(&self) -> &[Sense] {
+         &self.senses
+@@ -569,3 +585,7 @@ pub fn families() -> &'static Families {
+ 
+ #[cfg(test)]
+ mod tests;
++#[cfg(test)]
++mod binding_tests;
++#[cfg(test)]
++mod oracle_tests;
+diff --git a/crates/lingua/src/english/families/binding.rs b/crates/lingua/src/english/families/binding.rs
+new file mode 100644
+index 00000000..75e86a7a
+--- /dev/null
++++ b/crates/lingua/src/english/families/binding.rs
+@@ -0,0 +1,487 @@
++//! The binding of the families (docs/lingua.md 22, packet B03A): one set of rows says, for each view of a
++//! family, which syntax slot of a clause fills which typed family role and which MCL role carries it.
++//!
++//! The rows are derived from three tables and stand between them and the two directions of the language:
++//!
++//! * `families.txt` (views, carriers, converses, senses and attachments, as [`Families`] holds them),
++//! * the valency of the lemma each sense names (`frames.rs`), which gives the slots of a verb,
++//! * the MCL legend (`docs/mcl-legend.tsv`), which says which roles an event needs.
++//!
++//! A row is keyed by (template of the grammar, view, valency pattern, slot). The reading of a preposition
++//! ([`Binding::parse`], used by `attach.rs`) and the wording of a clause ([`Binding::realise`] and
++//! [`Binding::lost`], used by `constructions/simple/clauses.rs`) are both indexes over the same rows; there
++//! is no second table. The two templates of the grammar that carry a clause with a verb, `statement` and
++//! `aux-question`, differ in word order and not in binding, and [`validate`] says so for every row.
++//!
++//! A slot the view cannot say (a family role with no MCL carrier, a role the legend allows and the view
++//! does not carry) has a row with no carrier: it is declared and unsaid, never relabelled to another role.
++//! A view with no converse is legal. A refused set of rows names the file, the line and the keys.
++
++// The checks and the listing of the rows are used by tests and by the registration of a construction (B03F).
++#![cfg_attr(not(test), allow(dead_code))]
++
++use std::fmt;
++
++use super::{Families, Kind, RoleId, ViewId};
++use crate::english::entry;
++use crate::english::frames::{self, Comp};
++use crate::english::morph::Cat;
++use crate::mcl::legend;
++use crate::mcl::Role;
++
++/// The file the rows come from, for the errors.
++pub const FILE: &str = "languages/en/families.txt";
++
++/// The roles a clause says as a complement of their own, after a preposition. The wording of a clause checks that
++/// none of them is dropped. The recipient is left out: its slot is chosen by the dative alternation of the verb
++/// (`recipient_function`), and the oracle tests hold it.
++pub const COMPLEMENT_ROLES: [Role; 3] = [Role::Source, Role::Amount, Role::Beneficiary];
++
++/// The construction that tells a stock where a place holds it ("There is no bread at the inn."): its symbol in
++/// `grammar.txt`, the event it means, the word of the determiner that lacks, and the prepositions of its place.
++pub struct Existential {
++    pub construction: &'static str,
++    pub concept: &'static str,
++    pub lacks: &'static str,
++    pub places: [&'static str; 2],
++}
++
++/// The existential of English: the thing is the theme, the place the place, the holder not known.
++pub const EXISTENTIAL: Existential = Existential { construction: "there-is", concept: "Have", lacks: "no", places: ["at", "in"] };
++
++/// A template of the grammar that carries a clause with a verb.
++#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
++pub enum Template {
++    Statement,
++    AuxQuestion,
++}
++
++impl Template {
++    pub const ALL: [Template; 2] = [Template::Statement, Template::AuxQuestion];
++
++    /// The name of the template in `grammar.txt`.
++    pub fn symbol(self) -> &'static str {
++        match self {
++            Template::Statement => "statement",
++            Template::AuxQuestion => "aux-question",
++        }
++    }
++}
++
++/// A place of the clause that a role takes.
++#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
++pub enum Slot {
++    Subject,
++    /// The first noun phrase after the verb.
++    Object,
++    /// The second noun phrase after the verb ("give her bread": the bread).
++    SecondObject,
++    Prep(String),
++}
++
++impl Slot {
++    pub fn name(&self) -> String {
++        match self {
++            Slot::Subject => "subject".to_string(),
++            Slot::Object => "object".to_string(),
++            Slot::SecondObject => "second-object".to_string(),
++            Slot::Prep(p) => format!("prep {p}"),
++        }
++    }
++}
++
++/// Where a row comes from: one pattern of the valency of a lemma, or an attachment of the file.
++#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
++pub enum Pattern {
++    Valency { lemma: &'static str, index: u8 },
++    Attached,
++}
++
++impl Pattern {
++    pub fn name(self) -> String {
++        match self {
++            Pattern::Valency { lemma, index } => format!("{lemma}#{index}"),
++            Pattern::Attached => "attach".to_string(),
++        }
++    }
++}
++
++/// One binding: a slot of a view, the family role it fills and the MCL role that carries it.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub struct Row {
++    pub template: Template,
++    pub view: ViewId,
++    pub pattern: Pattern,
++    pub slot: Slot,
++    /// The kind of the phrase an attachment takes; none for a slot of the valency.
++    pub child: Option<Kind>,
++    /// The MCL role the slot fills; none when the view has no carrier for an attachment's family role.
++    pub mcl: Option<Role>,
++    /// The family role the view carries that MCL role as; none when the view does not carry it.
++    pub role: Option<RoleId>,
++    /// The legend needs the MCL role (or one of its alternatives).
++    pub required: bool,
++    /// The other slot the same role legally takes in the same view (the dative alternation: "give her bread",
++    /// "give bread to her").
++    pub inverse: Option<Slot>,
++    /// The line of `families.txt` the row stands for (the view, or the attachment).
++    pub line: usize,
++}
++
++impl Row {
++    fn key(&self) -> (Template, ViewId, Pattern, &Slot) {
++        (self.template, self.view, self.pattern, &self.slot)
++    }
++}
++
++/// What a row of the parse index gives.
++#[derive(Clone, Copy, Debug)]
++pub struct Bound<'a> {
++    pub role: RoleId,
++    /// None when the view cannot say the role: the attachment is declared and a message cannot hold it.
++    pub mcl: Option<Role>,
++    pub row: &'a Row,
++}
++
++/// A slot a clause used, as the wording sees it.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Said {
++    Subject,
++    /// A noun phrase with no preposition.
++    Bare,
++    Prep(&'static str),
++}
++
++fn fits(slot: &Slot, said: Said) -> bool {
++    match (slot, said) {
++        (Slot::Subject, Said::Subject) => true,
++        (Slot::Object | Slot::SecondObject, Said::Bare) => true,
++        (Slot::Prep(p), Said::Prep(q)) => p == q,
++        _ => false,
++    }
++}
++
++/// The rows of a table of families, and the two indexes both directions read.
++#[derive(Clone, Debug, Default)]
++pub struct Binding {
++    rows: Vec<Row>,
++    /// (view, preposition, kind of the phrase, row) of the attachments, sorted.
++    parse: Vec<(ViewId, String, Kind, usize)>,
++    /// (view, MCL role, row) of every row that has a carrier, sorted.
++    realise: Vec<(ViewId, Role, usize)>,
++}
++
++fn slot_of(comp: Comp) -> Option<Slot> {
++    let prep = |p: &str| Some(Slot::Prep(p.to_string()));
++    match comp {
++        Comp::Np => Some(Slot::Object),
++        Comp::Np2 => Some(Slot::SecondObject),
++        Comp::PpTo => prep("to"),
++        Comp::PpFor => prep("for"),
++        Comp::PpAbout => prep("about"),
++        Comp::PpFrom => prep("from"),
++        Comp::PpWith => prep("with"),
++        Comp::PpAgainst => prep("against"),
++        Comp::PpAlongside => prep("alongside"),
++        Comp::PpAt => prep("at"),
++        Comp::PpIn => prep("in"),
++        Comp::PpOn => prep("on"),
++        // A clause, an infinitive, an adjective or a particle fills no slot a family binds.
++        _ => None,
++    }
++}
++
++impl Binding {
++    /// The rows of a table of families, derived from its views, senses and attachments, the valency of the lemmas
++    /// the senses name and the legend.
++    pub fn derive(f: &Families) -> Binding {
++        let mut rows = Vec::new();
++        for template in Template::ALL {
++            for (v, view) in f.views.iter().enumerate() {
++                let id = ViewId(v as u16);
++                let required = |mcl: Role| {
++                    legend::signature(view.concept).needs.iter().any(|alt| alt.contains(&mcl))
++                };
++                let valency_row = |pattern: Pattern, slot: Slot, mcl: Role| Row {
++                    template,
++                    view: id,
++                    pattern,
++                    slot,
++                    child: None,
++                    mcl: Some(mcl),
++                    role: view.role_of_mcl(mcl),
++                    required: required(mcl),
++                    inverse: None,
++                    line: view.line,
++                };
++                for sense in f.senses.iter().filter(|s| s.view == id) {
++                    let Some(val) = frames::valency(&sense.lemma) else { continue };
++                    for (index, pattern) in val.patterns.iter().enumerate() {
++                        let key = Pattern::Valency { lemma: val.lemma, index: index as u8 };
++                        rows.push(valency_row(key, Slot::Subject, Role::Agent));
++                        for (comp, role) in pattern.comps.iter().zip(pattern.roles.iter()) {
++                            if let Some(slot) = slot_of(*comp) {
++                                rows.push(valency_row(key, slot, *role));
++                            }
++                        }
++                    }
++                }
++                for a in f.attachments.iter().filter(|a| a.view == id) {
++                    rows.push(Row {
++                        template,
++                        view: id,
++                        pattern: Pattern::Attached,
++                        slot: Slot::Prep(a.prep.clone()),
++                        child: Some(a.child),
++                        mcl: view.mcl_of_role(a.role),
++                        role: Some(a.role),
++                        required: false,
++                        inverse: None,
++                        line: a.line,
++                    });
++                }
++            }
++        }
++        link_inverses(&mut rows);
++        Binding::from_rows(rows)
++    }
++
++    /// The indexes over a set of rows (the rows are sorted by key). A test builds a mutated set this way.
++    pub fn from_rows(mut rows: Vec<Row>) -> Binding {
++        rows.sort_by(|a, b| a.key().cmp(&b.key()));
++        let mut parse = Vec::new();
++        let mut realise = Vec::new();
++        for (i, r) in rows.iter().enumerate().filter(|(_, r)| r.template == Template::Statement) {
++            if let (Slot::Prep(p), Some(child), Pattern::Attached) = (&r.slot, r.child, r.pattern) {
++                parse.push((r.view, p.clone(), child, i));
++            }
++            if let Some(mcl) = r.mcl {
++                realise.push((r.view, mcl, i));
++            }
++        }
++        parse.sort_by(|a, b| (a.0, a.1.as_str(), a.2).cmp(&(b.0, b.1.as_str(), b.2)));
++        realise.sort();
++        Binding { rows, parse, realise }
++    }
++
++    /// Every row, sorted by template, view, pattern and slot.
++    pub fn rows(&self) -> &[Row] {
++        &self.rows
++    }
++
++    /// What a preposition with a phrase of a kind fills in a view: the family role and the MCL role that carries
++    /// it. A person or an animal also takes the attachment of a being.
++    pub fn parse(&self, view: ViewId, prep: &str, child: Kind) -> Option<Bound<'_>> {
++        let exact = |kind: Kind| {
++            self.parse
++                .binary_search_by(|(v, p, k, _)| (*v, p.as_str(), *k).cmp(&(view, prep, kind)))
++                .ok()
++                .map(|i| &self.rows[self.parse[i].3])
++        };
++        let row = exact(child).or_else(|| match child {
++            Kind::Person | Kind::Animal => exact(Kind::Being),
++            _ => None,
++        })?;
++        Some(Bound { role: row.role?, mcl: row.mcl, row })
++    }
++
++    /// The rows that give an MCL role of a view a slot, from the valency and the attachments alike.
++    pub fn realise(&self, view: ViewId, mcl: Role) -> Vec<&Row> {
++        let start = self.realise.partition_point(|(v, r, _)| (*v, *r) < (view, mcl));
++        self.realise[start..]
++            .iter()
++            .take_while(|(v, r, _)| (*v, *r) == (view, mcl))
++            .map(|(_, _, i)| &self.rows[*i])
++            .collect()
++    }
++
++    /// The slots an MCL role of a view legally takes, sorted and without repeats.
++    pub fn slots(&self, view: ViewId, mcl: Role) -> Vec<&Slot> {
++        let mut slots: Vec<&Slot> = self.realise(view, mcl).into_iter().map(|r| &r.slot).collect();
++        slots.sort();
++        slots.dedup();
++        slots
++    }
++
++    /// The first of `present` (MCL roles of a message the clause has to say) that the view binds to a slot and
++    /// that no slot `said` fills: a dropped amount, a missing source. A role the view has no row for is not
++    /// checked, and one slot never says two roles.
++    pub fn lost(&self, view: ViewId, present: &[Role], said: &[Said]) -> Option<Role> {
++        let mut open = vec![true; said.len()];
++        for role in present {
++            let legal = self.realise(view, *role);
++            if legal.is_empty() {
++                continue;
++            }
++            let hit = said.iter().enumerate().position(|(i, s)| open[i] && legal.iter().any(|r| fits(&r.slot, *s)));
++            match hit {
++                Some(i) => open[i] = false,
++                None => return Some(*role),
++            }
++        }
++        None
++    }
++}
++
++/// Gives each valency row the other slot its role takes in the same view, if there is one.
++fn link_inverses(rows: &mut [Row]) {
++    let slots: Vec<(Template, ViewId, Role, Slot)> = rows
++        .iter()
++        .filter(|r| matches!(r.pattern, Pattern::Valency { .. }))
++        .filter_map(|r| r.mcl.map(|m| (r.template, r.view, m, r.slot.clone())))
++        .collect();
++    for r in rows.iter_mut() {
++        let (Some(m), Pattern::Valency { .. }) = (r.mcl, r.pattern) else { continue };
++        r.inverse = slots
++            .iter()
++            .filter(|(t, v, mm, s)| *t == r.template && *v == r.view && *mm == m && *s != r.slot)
++            .map(|(_, _, _, s)| s.clone())
++            .min();
++    }
++}
++
++/// Why a set of rows is refused.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub enum Fault {
++    /// A sense names a lemma the lexicon has no verb for.
++    UnknownLemma,
++    /// A sense names a lemma with no valency.
++    NoValency,
++    /// A role the legend needs, and no carrier of the view says it.
++    UnmappedRequired(Role),
++    /// The kind of the phrase is not the kind of the family role.
++    IncompatibleKind { role: Kind, child: Option<Kind> },
++    /// The valency and an attachment give one slot of a view two roles.
++    ConflictingRole,
++    /// The inverse of a row is no slot of the same role in the same view.
++    BrokenInverse,
++    /// A role of a view has no carrier in its converse.
++    BrokenConverse,
++    /// Two rows with one key.
++    DuplicateKey,
++    /// A row of one template has no equal in the other.
++    TemplatesDiverge,
++}
++
++/// A refused set of rows: the file, the line of the record, and the keys that conflict.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub struct Error {
++    pub file: &'static str,
++    pub row: usize,
++    pub keys: String,
++    pub fault: Fault,
++}
++
++impl fmt::Display for Error {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        write!(f, "{} line {}: ", self.file, self.row)?;
++        match &self.fault {
++            Fault::UnknownLemma => write!(f, "the lexicon has no verb for the sense")?,
++            Fault::NoValency => write!(f, "the sense has no valency")?,
++            Fault::UnmappedRequired(r) => write!(f, "the legend needs {} and no carrier says it", r.name())?,
++            Fault::IncompatibleKind { role, child } => match child {
++                Some(c) => write!(f, "a {} phrase cannot fill a {} role", c.name(), role.name())?,
++                None => write!(f, "a {} role cannot be the subject", role.name())?,
++            },
++            Fault::ConflictingRole => write!(f, "the valency and an attachment give the slot two roles")?,
++            Fault::BrokenInverse => write!(f, "the inverse is no other slot of the role")?,
++            Fault::BrokenConverse => write!(f, "a role has no carrier in the converse view")?,
++            Fault::DuplicateKey => write!(f, "two rows have the same keys")?,
++            Fault::TemplatesDiverge => write!(f, "the templates bind the slot differently")?,
++        }
++        write!(f, " [{}]", self.keys)
++    }
++}
++
++fn kind_fits(role: Kind, child: Kind) -> bool {
++    role == child || (role == Kind::Being && matches!(child, Kind::Person | Kind::Animal))
++}
++
++fn keys_of(f: &Families, r: &Row) -> String {
++    format!("{} {} {} {}", r.template.symbol(), f.view_name(r.view), r.pattern.name(), r.slot.name())
++}
++
++/// The rows as the other template must hold them.
++fn bound_as(r: &Row) -> (ViewId, Pattern, &Slot, Option<RoleId>, Option<Role>, Option<Kind>) {
++    (r.view, r.pattern, &r.slot, r.role, r.mcl, r.child)
++}
++
++/// Checks a set of rows against the table they were derived from: the lemmas of the senses, the roles the legend
++/// needs, the types of the phrases, the inverses, the converses, the keys and the two templates.
++pub fn validate(f: &Families, rows: &[Row]) -> Result<(), Error> {
++    let plain = |row: usize, keys: String, fault: Fault| Error { file: FILE, row, keys, fault };
++    for s in f.senses() {
++        if !entry::entries_for(&s.lemma).any(|e| e.cat == Cat::Verb) {
++            return Err(plain(s.line, format!("sense {}", s.lemma), Fault::UnknownLemma));
++        }
++        if frames::valency(&s.lemma).is_none() {
++            return Err(plain(s.line, format!("sense {}", s.lemma), Fault::NoValency));
++        }
++    }
++    for view in &f.views {
++        for alt in legend::signature(view.concept).needs {
++            if !alt.iter().any(|r| view.role_of_mcl(*r).is_some()) {
++                return Err(plain(view.line, format!("view {}", view.name), Fault::UnmappedRequired(alt[0])));
++            }
++        }
++        let Some(other) = view.converse else { continue };
++        let to = &f.views[other.0 as usize];
++        for (mcl, role) in &view.carriers {
++            if to.mcl_of_role(*role).is_none() {
++                let keys = format!("converse {} {} {}", view.name, to.name, mcl.name());
++                return Err(plain(view.line, keys, Fault::BrokenConverse));
++            }
++        }
++    }
++    let mut order: Vec<&Row> = rows.iter().collect();
++    order.sort_by(|a, b| a.key().cmp(&b.key()));
++    if let Some(w) = order.windows(2).find(|w| w[0].key() == w[1].key()) {
++        return Err(plain(w[1].line, keys_of(f, w[1]), Fault::DuplicateKey));
++    }
++    for r in rows {
++        let at = |fault: Fault| plain(r.line, keys_of(f, r), fault);
++        if let Some(role) = r.role {
++            let want = f.role_kind(role);
++            match (&r.slot, r.child) {
++                (_, Some(child)) if !kind_fits(want, child) => {
++                    return Err(at(Fault::IncompatibleKind { role: want, child: Some(child) }));
++                }
++                (Slot::Subject, _) if !matches!(want, Kind::Person | Kind::Being | Kind::Animal) => {
++                    return Err(at(Fault::IncompatibleKind { role: want, child: None }));
++                }
++                (Slot::Prep(p), None) => {
++                    let clash = f.attachments.iter().any(|a| a.view == r.view && a.prep == *p && kind_fits(want, a.child) && a.role != role);
++                    if clash {
++                        return Err(at(Fault::ConflictingRole));
++                    }
++                }
++                _ => {}
++            }
++        }
++        if let (true, None, Some(mcl)) = (r.required, r.role, r.mcl) {
++            let view = &f.views[r.view.0 as usize];
++            let carried = legend::signature(view.concept).needs.iter().any(|alt| alt.contains(&mcl) && alt.iter().any(|x| view.role_of_mcl(*x).is_some()));
++            if !carried {
++                return Err(at(Fault::UnmappedRequired(mcl)));
++            }
++        }
++        if let Some(inverse) = &r.inverse {
++            let other = rows.iter().any(|o| o.template == r.template && o.view == r.view && o.mcl == r.mcl && o.slot == *inverse && *inverse != r.slot);
++            if r.mcl.is_none() || !other {
++                return Err(at(Fault::BrokenInverse));
++            }
++        }
++        let twin = rows.iter().any(|o| o.template != r.template && bound_as(o) == bound_as(r));
++        if !twin {
++            return Err(at(Fault::TemplatesDiverge));
++        }
++    }
++    Ok(())
++}
++
++/// Derives the rows of a table and checks them.
++pub fn check(f: &Families) -> Result<Binding, Error> {
++    let binding = Binding::derive(f);
++    validate(f, binding.rows())?;
++    Ok(binding)
++}
+diff --git a/crates/lingua/src/english/families/binding_tests.rs b/crates/lingua/src/english/families/binding_tests.rs
+new file mode 100644
+index 00000000..6734508c
+--- /dev/null
++++ b/crates/lingua/src/english/families/binding_tests.rs
+@@ -0,0 +1,300 @@
++//! Tests of the binding rows (packet B03A; O07.07 and O07.09): both indexes come from the same rows, a mutated
++//! fixture is refused with its file, line and keys, and the five pilot families each have rows in both directions.
++//! Written by reading the source; not compiled or run.
++
++use super::binding::{check, validate, Binding, Fault, Pattern, Row, Said, Slot, Template, EXISTENTIAL, FILE};
++use super::*;
++
++const TEXT: &str = include_str!("../../../../../languages/en/families.txt");
++
++/// The pilot families of B03A with two views each.
++const PILOTS: [(&str, [&str; 2]); 5] = [
++    ("Exchange", ["Buy", "Sell"]),
++    ("Transfer", ["Give", "Borrow"]),
++    ("Movement", ["Go", "Come"]),
++    ("Handling", ["Take", "Bring"]),
++    ("Production", ["Make", "Build"]),
++];
++
++/// The line (from 1) of the file that starts with `prefix`.
++fn line_of(prefix: &str) -> usize {
++    TEXT.lines().position(|l| l.starts_with(prefix)).unwrap_or_else(|| panic!("no line starts with {prefix}")) + 1
++}
++
++/// The file with `from` (found once) written as `to`.
++fn edit(from: &str, to: &str) -> String {
++    assert_eq!(TEXT.matches(from).count(), 1, "{from} is not found once");
++    TEXT.replacen(from, to, 1)
++}
++
++/// What the two indexes say of a view: the reading of each of its attachments, and every slot the wording may use.
++fn indexes(f: &Families, view: &str) -> (Vec<String>, Vec<String>) {
++    let v = f.view_named(view).unwrap_or_else(|| panic!("no view {view}"));
++    let b = f.binding();
++    let parse: Vec<String> = f
++        .attachments()
++        .iter()
++        .filter(|a| a.view == v)
++        .map(|a| {
++            let x = b.parse(v, &a.prep, a.child).expect("an attachment is in the index");
++            format!("{} {} {} {:?}", a.prep, a.child.name(), f.role_name(x.role), x.mcl)
++        })
++        .collect();
++    let mut roles: Vec<Role> = b.rows().iter().filter(|r| r.view == v).filter_map(|r| r.mcl).collect();
++    roles.sort();
++    roles.dedup();
++    let mut realise = Vec::new();
++    for mcl in roles {
++        for r in b.realise(v, mcl) {
++            let role = r.role.map(|x| f.role_name(x)).unwrap_or("-");
++            realise.push(format!("{:?} {role} {} {}", mcl, r.slot.name(), r.pattern.name()));
++        }
++    }
++    realise.sort();
++    (parse, realise)
++}
++
++#[test]
++fn the_shipped_file_derives_rows_and_every_check_passes() {
++    let f = families();
++    let rows = f.binding().rows();
++    assert!(rows.len() > 300, "{} rows", rows.len());
++    check(f).unwrap_or_else(|e| panic!("{e}"));
++    for t in Template::ALL {
++        assert!(rows.iter().any(|r| r.template == t), "{} has no row", t.symbol());
++    }
++    // a view with no converse is legal
++    let take = f.view_named("Take").unwrap();
++    assert_eq!(f.converse(take), None);
++}
++
++#[test]
++fn the_parse_index_gives_what_the_attachments_say_and_the_wording_index_lists_the_same_rows() {
++    let f = families();
++    let b = f.binding();
++    for a in f.attachments() {
++        let bound = b.parse(a.view, &a.prep, a.child).unwrap_or_else(|| panic!("{} {} is not indexed", a.prep, a.child.name()));
++        assert_eq!(bound.role, a.role);
++        assert_eq!(bound.mcl, f.carrier(a.view, a.role));
++        assert_eq!(bound.mcl.is_some(), a.projectable);
++        assert_eq!(bound.row.line, a.line, "the row says where its attachment is written");
++        if let Some(mcl) = bound.mcl {
++            assert!(b.realise(a.view, mcl).iter().any(|r| std::ptr::eq(*r, bound.row)), "{} {} is not in the other index", a.prep, a.child.name());
++        }
++    }
++    assert!(f.attachments().len() > 50);
++}
++
++#[test]
++fn the_parse_index_agrees_with_the_attachment_table_for_every_view_preposition_and_kind() {
++    let f = families();
++    let b = f.binding();
++    let preps = ["to", "from", "for", "at", "in", "on", "with", "about", "against", "alongside", "over", "by"];
++    let mut hits = 0;
++    for v in 0..f.views.len() {
++        let view = ViewId(v as u16);
++        for prep in preps {
++            for kind in Kind::ALL {
++                let old = f.role_of(view, prep, kind).map(|a| (a.role, a.projectable));
++                let new = b.parse(view, prep, kind).map(|x| (x.role, x.mcl.is_some()));
++                assert_eq!(old, new, "{} {prep} {}", f.view_name(view), kind.name());
++                hits += usize::from(old.is_some());
++            }
++        }
++    }
++    assert!(hits > 50, "only {hits} hits");
++}
++
++#[test]
++fn each_pilot_family_has_rows_for_the_syntax_and_for_the_attachments_in_both_templates() {
++    let f = families();
++    let b = f.binding();
++    for (family, views) in PILOTS {
++        for name in views {
++            let v = f.view_named(name).unwrap();
++            assert_eq!(f.family_name(v), family);
++            for t in Template::ALL {
++                let rows: Vec<&Row> = b.rows().iter().filter(|r| r.view == v && r.template == t).collect();
++                assert!(rows.iter().any(|r| r.slot == Slot::Subject && r.mcl == Some(Role::Agent) && r.role.is_some()), "{name} has no subject");
++                assert!(rows.iter().any(|r| matches!(r.pattern, Pattern::Valency { .. }) && matches!(r.slot, Slot::Object | Slot::Prep(_))), "{name} has no complement");
++                assert!(rows.iter().any(|r| r.pattern == Pattern::Attached), "{name} has no attachment");
++            }
++        }
++    }
++}
++
++#[test]
++fn the_dative_alternation_is_the_legal_inverse_of_the_recipient() {
++    let f = families();
++    let b = f.binding();
++    let sell = f.view_named("Sell").unwrap();
++    assert_eq!(b.slots(sell, Role::Recipient), vec![&Slot::Object, &Slot::Prep("to".to_string())]);
++    let row = |slot: Slot| {
++        b.rows()
++            .iter()
++            .find(|r| r.template == Template::Statement && r.view == sell && r.mcl == Some(Role::Recipient) && r.slot == slot && matches!(r.pattern, Pattern::Valency { .. }))
++            .unwrap_or_else(|| panic!("no row for {slot:?}"))
++    };
++    assert_eq!(row(Slot::Object).inverse, Some(Slot::Prep("to".to_string())));
++    assert_eq!(row(Slot::Prep("to".to_string())).inverse, Some(Slot::Object));
++    // the theme moves with it
++    assert_eq!(b.slots(sell, Role::Theme), vec![&Slot::Object, &Slot::SecondObject]);
++    // a role with one slot has no inverse
++    let buy = f.view_named("Buy").unwrap();
++    let from = b.rows().iter().find(|r| r.view == buy && r.mcl == Some(Role::Source) && matches!(r.pattern, Pattern::Valency { .. })).unwrap();
++    assert_eq!(from.inverse, None);
++}
++
++#[test]
++fn mutating_a_required_role_of_a_pilot_fails_validation_with_the_line_of_the_view() {
++    for (view, carrier) in [("Buy", "agent=buyer"), ("Give", "agent=giver"), ("Go", "agent=mover"), ("Take", "agent=handler"), ("Make", "agent=maker")] {
++        // another view of the family still carries the family role, so the file itself is read
++        let f = Families::parse(&edit(&format!("event {view} {carrier} "), &format!("event {view} "))).unwrap_or_else(|e| panic!("{view}: {e}"));
++        let e = check(&f).expect_err("a view without its agent is refused");
++        assert_eq!(e.file, FILE, "{view} ({carrier})");
++        assert_eq!(e.row, line_of(&format!("view {view} family")), "{view}: {e}");
++        assert_eq!(e.fault, Fault::UnmappedRequired(Role::Agent), "{view}");
++        assert!(e.keys.contains(view), "{view}: {e}");
++    }
++}
++
++#[test]
++fn swapping_two_carriers_of_a_pilot_breaks_both_indexes_or_fails_validation() {
++    let base = Families::parse(TEXT).unwrap();
++    let mut refused = 0;
++    let mut changed = 0;
++    for (view, from, to) in [
++        ("Buy", "event Buy agent=buyer source=seller", "event Buy agent=seller source=buyer"),
++        ("Give", "event Give agent=giver recipient=receiver", "event Give agent=receiver recipient=giver"),
++        ("Go", "event Go agent=mover goal=destination source=origin", "event Go agent=mover goal=origin source=destination"),
++        ("Take", "event Take agent=handler theme=goods source=holder", "event Take agent=holder theme=goods source=handler"),
++        ("Make", "event Make agent=maker theme=thing source=material", "event Make agent=maker theme=material source=thing"),
++    ] {
++        let mutated = Families::parse(&edit(from, to)).unwrap_or_else(|e| panic!("{view}: {e}"));
++        match check(&mutated) {
++            Err(e) => {
++                assert_eq!(e.file, FILE, "{view}");
++                refused += 1;
++            }
++            Ok(_) => {
++                let ((p0, r0), (p1, r1)) = (indexes(&base, view), indexes(&mutated, view));
++                assert_ne!(p0, p1, "{view}: the parse index did not move");
++                assert_ne!(r0, r1, "{view}: the wording index did not move");
++                changed += 1;
++            }
++        }
++    }
++    assert_eq!(refused + changed, 5);
++}
++
++#[test]
++fn a_converse_that_cannot_say_a_role_of_its_view_is_refused_at_the_view_that_loses_it() {
++    let from = "recipient=buyer theme=goods amount=price place=site beneficiary=beneficiary";
++    let to = "recipient=buyer theme=goods amount=price place=site";
++    let f = Families::parse(&edit(from, to)).expect("the family role is still carried by Buy");
++    let e = check(&f).expect_err("Sell cannot say the beneficiary of Buy");
++    assert_eq!((e.file, e.row, e.fault.clone()), (FILE, line_of("view Buy family"), Fault::BrokenConverse), "{e}");
++    assert!(e.keys.contains("converse Buy Sell"), "{e}");
++}
++
++#[test]
++fn a_mutated_row_is_refused_with_its_file_its_line_and_its_keys() {
++    let f = families();
++    let rows: Vec<Row> = f.binding().rows().to_vec();
++    validate(f, &rows).unwrap_or_else(|e| panic!("the valid fixture is refused: {e}"));
++    let position = |keep: &dyn Fn(&Row) -> bool| rows.iter().position(|r| keep(r)).expect("the fixture has the row");
++
++    // the type of a role: the price of a purchase cannot be filled by a place
++    let at = position(&|r| r.template == Template::Statement && r.pattern == Pattern::Attached && r.child == Some(Kind::Money) && f.view_name(r.view) == "Buy");
++    let mut bad = rows.clone();
++    bad[at].child = Some(Kind::Place);
++    let e = validate(f, &bad).expect_err("a place is no price");
++    assert_eq!((e.file, e.row), (FILE, line_of("attach Buy for money price")));
++    assert!(matches!(e.fault, Fault::IncompatibleKind { .. }) && e.keys.contains("Buy"), "{e}");
++
++    // the inverse: the other slot of a recipient is a slot it does not have
++    let at = position(&|r| {
++        r.template == Template::Statement && f.view_name(r.view) == "Sell" && r.mcl == Some(Role::Recipient) && r.slot == Slot::Prep("to".to_string()) && matches!(r.pattern, Pattern::Valency { .. })
++    });
++    assert_eq!(rows[at].inverse, Some(Slot::Object));
++    for stale in [Slot::SecondObject, Slot::Prep("zzz".to_string()), Slot::Prep("to".to_string())] {
++        let mut bad = rows.clone();
++        bad[at].inverse = Some(stale.clone());
++        let e = validate(f, &bad).expect_err("a stale inverse is refused");
++        assert_eq!((e.file, e.row, e.fault.clone()), (FILE, line_of("view Sell family"), Fault::BrokenInverse), "{stale:?}: {e}");
++    }
++
++    // the key: two rows with the same template, view, pattern and slot
++    let mut bad = rows.clone();
++    bad.push(rows[at].clone());
++    let e = validate(f, &bad).expect_err("a repeated key is refused");
++    assert_eq!((e.file, e.row, e.fault.clone()), (FILE, rows[at].line, Fault::DuplicateKey), "{e}");
++    assert!(e.keys.contains("Sell") && e.keys.contains("statement"), "{e}");
++
++    // the two templates bind alike
++    let aux = position(&|r| r.template == Template::AuxQuestion && r.pattern == Pattern::Attached);
++    let mut bad = rows.clone();
++    bad[aux].mcl = Some(Role::Time);
++    let e = validate(f, &bad).expect_err("the templates diverge");
++    assert_eq!((e.file, e.fault.clone()), (FILE, Fault::TemplatesDiverge), "{e}");
++}
++
++#[test]
++fn a_mutated_set_of_rows_gives_different_indexes_and_the_derived_set_is_the_one_checked() {
++    let f = families();
++    let rows: Vec<Row> = f.binding().rows().to_vec();
++    let derived = Binding::derive(f);
++    assert_eq!(derived.rows(), &rows[..], "deriving twice gives the same rows");
++    let buy = f.view_named("Buy").unwrap();
++    let mut bad = rows.clone();
++    for r in bad.iter_mut().filter(|r| r.view == buy && r.pattern == Pattern::Attached && r.slot == Slot::Prep("from".to_string())) {
++        r.mcl = Some(Role::Agent);
++    }
++    let moved = Binding::from_rows(bad);
++    let (old, new) = (f.binding().parse(buy, "from", Kind::Person).unwrap(), moved.parse(buy, "from", Kind::Person).unwrap());
++    assert_eq!((old.mcl, new.mcl), (Some(Role::Source), Some(Role::Agent)));
++    assert!(moved.realise(buy, Role::Agent).iter().any(|r| r.pattern == Pattern::Attached), "the wording index moved with it");
++    assert!(!f.binding().realise(buy, Role::Agent).iter().any(|r| r.pattern == Pattern::Attached));
++}
++
++#[test]
++fn a_loose_role_is_declared_and_unsaid_so_the_reading_gives_a_gap() {
++    let text = "family Exchange buyer:person goods:goods hall:place:loose\n\
++        view Buy family Exchange event Buy agent=buyer theme=goods\n\
++        attach Buy at place hall\n";
++    let f = Families::parse(text).expect("a loose role needs no carrier");
++    check(&f).unwrap_or_else(|e| panic!("{e}"));
++    let buy = f.view_named("Buy").unwrap();
++    let bound = f.binding().parse(buy, "at", Kind::Place).expect("the attachment is declared");
++    assert_eq!(f.role_name(bound.role), "hall");
++    assert_eq!(bound.mcl, None, "no MCL role carries it: the reading is a gap and the role is never invented");
++    assert!(f.binding().realise(buy, Role::Place).is_empty());
++}
++
++#[test]
++fn a_clause_that_drops_a_bound_complement_is_lost_and_one_slot_says_one_role() {
++    let f = families();
++    let b = f.binding();
++    let buy = f.view_named("Buy").unwrap();
++    let give = f.view_named("Give").unwrap();
++    let said = [Said::Subject, Said::Bare];
++    assert_eq!(b.lost(buy, &[Role::Amount], &said), Some(Role::Amount), "a dropped amount");
++    assert_eq!(b.lost(buy, &[Role::Amount], &[Said::Subject, Said::Bare, Said::Prep("for")]), None);
++    assert_eq!(b.lost(buy, &[Role::Source], &said), Some(Role::Source), "a missing source");
++    assert_eq!(b.lost(buy, &[Role::Source], &[Said::Prep("from")]), None);
++    assert_eq!(b.lost(buy, &[Role::Amount, Role::Beneficiary], &[Said::Prep("for")]), Some(Role::Beneficiary), "one slot, one role");
++    assert_eq!(b.lost(buy, &[Role::Amount, Role::Beneficiary], &[Said::Prep("for"), Said::Prep("for")]), None);
++    // a role the view has no row for is not checked
++    assert!(b.realise(give, Role::Amount).is_empty());
++    assert_eq!(b.lost(give, &[Role::Amount], &[]), None);
++}
++
++#[test]
++fn the_templates_and_the_existential_of_the_rows_are_constructions_of_the_english_grammar() {
++    use crate::english::graph::with_grammar;
++    let counts = with_grammar(|g| Template::ALL.map(|t| g.constructions().iter().filter(|c| c.template.as_deref() == Some(t.symbol())).count()))
++        .expect("the English grammar compiles");
++    assert!(counts.iter().all(|n| *n >= 4), "{counts:?}");
++    let there = with_grammar(|g| g.constructions().iter().any(|c| c.name == EXISTENTIAL.construction && c.means == "none")).unwrap();
++    assert!(there, "the existential names no construction of the grammar");
++}

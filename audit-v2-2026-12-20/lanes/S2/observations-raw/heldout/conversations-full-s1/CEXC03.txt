@@ -1,0 +1,12 @@
+> Could I buy some flour from you?
+  reply: I don't have flour.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past m:can | n1 En speaker | n2 En D Flour | n3 En addressee
+> Why not?
+  reply: I haven't any flour to spare.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Have agent:n2 theme:n3 neg | n2 En addressee | n3 En D Flour given | n4 Ev Happen topic:n5 | n5 En asked
+> Where were we?
+  reply: Well, I don't know.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En asked

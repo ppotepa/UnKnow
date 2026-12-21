@@ -1,0 +1,1222 @@
+diff --git a/scripts/gate.ps1 b/scripts/gate.ps1
+index 1426e41..35ecba2 100644
+--- a/scripts/gate.ps1
++++ b/scripts/gate.ps1
+@@ -61,57 +61,140 @@ function Invoke-Step([string]$Name, [string[]]$CargoArgs) {
+     if ($code -ne 0) { $script:Failures.Add($Name) }
+ }
+ 
+-# The paths changed on this branch against $Base (main by default), committed or not. Status lines are "XY path".
++. (Join-Path $PSScriptRoot 'gate-plan.ps1')
++
++# The paths changed on this branch against $Base (main by default), committed or not, both ends of a rename.
+ function Get-ChangedPaths {
+-    $committed = @(& git -C $Repo diff --name-only "$Base...HEAD")
++    $committed = & git -C $Repo diff --name-only -z --no-renames "$Base...HEAD" | Out-String
+     if ($LASTEXITCODE -ne 0) { throw "git cannot diff against $Base" }
+-    $status = @(& git -C $Repo status --porcelain)
++    $status = & git -C $Repo status --porcelain=v1 -z --untracked-files=all | Out-String
+     if ($LASTEXITCODE -ne 0) { throw 'git status failed' }
+-    $paths = New-Object System.Collections.Generic.List[string]
+-    foreach ($p in $committed) { if ($p) { $paths.Add($p.Trim()) } }
+-    foreach ($s in $status) {
+-        if ($s.Length -lt 4) { continue }
+-        $p = $s.Substring(3).Trim('"')
+-        if ($p -match ' -> ') { $p = ($p -split ' -> ')[-1] }
+-        $paths.Add($p.Trim('"'))
+-    }
+-    return , $paths.ToArray()
++    return , @((ConvertFrom-DiffZ $committed) + (ConvertFrom-PorcelainZ $status))
++}
++
++# One command that is not cargo: its last lines go to the output, the whole to the log, a failure is recorded.
++function Invoke-Tool([string]$Name, [string]$Program, [string[]]$ToolArgs) {
++    Say "-- $Name"
++    Push-Location -LiteralPath $Repo
++    try { $out = @(& $Program @ToolArgs 2>&1 | ForEach-Object { $_.ToString() }); $code = $LASTEXITCODE }
++    finally { Pop-Location }
++    $out | Add-Content -LiteralPath $script:LogPath -Encoding utf8
++    if ($code -ne 0) { @($out | Select-Object -Last 12) | ForEach-Object { Say $_ }; $script:Failures.Add($Name) }
+ }
+ 
+ function Invoke-Fast {
+-    $paths = Get-ChangedPaths
+-    $names = @{}
+-    $linguaChanged = $false
+-    $outside = 0
+-    foreach ($p in $paths) {
+-        $n = $p -replace '\\', '/'
+-        if ($n -match '^languages/') {
+-            foreach ($package in 'grammar', 'lingua', 'town') { $names[$package] = $true }
+-            $linguaChanged = $true
+-        } elseif ($n -match '^crates/([^/]+)/') {
+-            $names[$matches[1]] = $true
+-            if ($matches[1] -in 'grammar', 'lingua') {
+-                $names['lingua'] = $true
+-                $names['town'] = $true
+-                $linguaChanged = $true
+-            }
+-        }
+-        else { $outside++ }
++    $plan = Get-FastPlan (Get-ChangedPaths) $Repo
++    Say "fast plan against ${Base}:"
++    Format-FastPlan $plan | ForEach-Object { Say $_ }
++    if ($plan.Crates.Count -gt 0) {
++        $pArgs = @(foreach ($c in $plan.Crates) { '-p'; $c })
++        Invoke-TestsParallel $pArgs ($plan.Crates -join ' ')
++        Invoke-Step ("clippy " + ($plan.Crates -join ' ')) (@('clippy') + $pArgs + '--tests')
+     }
+-    # A deleted crate has no Cargo.toml any more: nothing to test.
+-    $crates = @($names.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $Repo "crates/$_/Cargo.toml") } | Sort-Object)
+-    if ($crates.Count -eq 0 -and -not $linguaChanged) {
+-        Say "no crate changed against $Base or in the worktree: nothing to check"
++    if ($plan.Bench) {
++        Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+     }
+-    if ($crates.Count -gt 0) {
+-        $pArgs = @(foreach ($c in $crates) { '-p'; $c })
+-        Invoke-TestsParallel $pArgs ($crates -join ' ')
+-        Invoke-Step ("clippy " + ($crates -join ' ')) (@('clippy') + $pArgs + '--tests')
++    foreach ($t in $plan.Tools) { Invoke-Step "test tools/$t" @('test', '--manifest-path', "tools/$t/Cargo.toml") }
++    foreach ($t in $plan.Python) { Invoke-Tool "python $t" 'python' @('-I', '-B', "scripts/$t") }
++    # The 600-line rule, report only for now: its summary lines are shown, a violation does not fail the gate yet.
++    $lineReport = @(& python -I -B (Join-Path $PSScriptRoot 'line_gate.py') --root $Repo --source worktree --base $Base 2>&1 | ForEach-Object { $_.ToString() })
++    Say "-- line gate (report only, exit $LASTEXITCODE)"
++    $lineReport | Where-Object { $_ -match '^(line-gate|strict report|migration)' } | ForEach-Object { Say "   $_" }
++    $pwshPath = (Get-Process -Id $PID).Path
++    foreach ($t in $plan.Pwsh) { Invoke-Tool "pwsh $t" $pwshPath @('-NoProfile', '-File', "scripts/$t") }
++}
++
++# Cargo's --message-format=json output, read by parsing each line that looks like an object, never by a literal prefix:
++# the order of the keys is cargo's to change. Lines that are not objects or do not parse are kept for the log, not dropped.
++function Read-CargoJson([string[]]$Lines) {
++    $artifacts = New-Object System.Collections.Generic.List[object]
++    $messages = New-Object System.Collections.Generic.List[object]
++    $text = New-Object System.Collections.Generic.List[string]
++    $odd = New-Object System.Collections.Generic.List[string]
++    foreach ($l in $Lines) {
++        if (-not "$l".TrimStart().StartsWith('{')) { $text.Add($l); continue }
++        try { $o = $l | ConvertFrom-Json -ErrorAction Stop }
++        catch { $odd.Add($l); continue }
++        if ($o.reason -eq 'compiler-artifact') { $artifacts.Add($o) }
++        elseif ($o.reason -eq 'compiler-message') { $messages.Add($o) }
+     }
+-    if ($linguaChanged) {
+-        Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
++    [pscustomobject]@{ Artifacts = $artifacts.ToArray(); Messages = $messages.ToArray(); Text = $text.ToArray(); Odd = $odd.ToArray() }
++}
++
++# The planned test binaries: one entry per executable (cargo may name the same file twice).
++function Get-TestPlan([object[]]$Artifacts) {
++    $seen = @{}
++    foreach ($a in $Artifacts) {
++        if (-not ($a.profile.test -and $a.executable) -or $seen.ContainsKey("$($a.executable)".ToLowerInvariant())) { continue }
++        $seen["$($a.executable)".ToLowerInvariant()] = $true
++        $package = Split-Path -Leaf (Split-Path -Parent $a.manifest_path)
++        [pscustomobject]@{ Exe = $a.executable; Dir = Split-Path -Parent $a.manifest_path
++            Name = "$($a.target.name) ($package)"; Package = $package; Kind = @($a.target.kind)[0]; Target = $a.target.name }
+     }
+-    if ($outside -gt 0) { Say "note: $outside changed paths outside crates/ are not mapped to a crate; -Full covers them" }
++}
++
++# Runs one planned binary and returns one result object, also when the process cannot be started.
++# It is text because ForEach-Object -Parallel runs it in another runspace.
++$script:BinaryRunner = @'
++param($b, [string]$testArgs, [string]$progress)
++try {
++    $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, $testArgs)
++    $psi.WorkingDirectory = $b.Dir
++    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
++    $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
++    $p = [Diagnostics.Process]::Start($psi)
++    $err = $p.StandardError.ReadToEndAsync()
++    if ($progress) {
++        $live = [IO.StreamWriter]::new($progress, $true)
++        $live.AutoFlush = $true
++        $buffer = [Text.StringBuilder]::new()
++        try {
++            $live.WriteLine("== $($b.Name)")
++            while ($null -ne ($line = $p.StandardOutput.ReadLine())) {
++                [void]$buffer.AppendLine($line)
++                $live.WriteLine($line)
++            }
++            $out = $buffer.ToString()
++        } finally { $live.Dispose() }
++    } else {
++        $out = $p.StandardOutput.ReadToEnd()
++    }
++    $p.WaitForExit()
++    [pscustomobject]@{ Artifact = $b; Code = $p.ExitCode; Text = $out + $err.Result; Error = $null }
++}
++catch {
++    [pscustomobject]@{ Artifact = $b; Code = -1; Text = ''; Error = "cannot run $($b.Name) ($($b.Exe)): $($_.Exception.Message)" }
++}
++'@
++
++# Each planned binary runs, $Parallelism at a time (1 is sequential); results stream out as they finish.
++function Invoke-BinaryRuns([object[]]$Bins, [string]$TestArgs, [string]$LiveLog, [int]$Parallelism) {
++    $bins = @($Bins)
++    if ($bins.Count -eq 0) { return }
++    $runner = $script:BinaryRunner
++    $bins | ForEach-Object -Parallel {
++        & ([scriptblock]::Create($using:runner)) $_ $using:TestArgs $using:LiveLog
++    } -ThrottleLimit $Parallelism
++}
++
++# The problems of one run against its plan: every planned binary has exactly one result, and none ran that was not planned.
++function Get-RunProblems([object[]]$Bins, [object[]]$Results) {
++    $problems = New-Object System.Collections.Generic.List[string]
++    $planned = @{}
++    foreach ($b in @($Bins)) { $planned[$b.Exe.ToLowerInvariant()] = $b }
++    $count = @{}
++    foreach ($r in @($Results)) {
++        $key = "$($r.Artifact.Exe)".ToLowerInvariant()
++        $count[$key] = 1 + [int]$count[$key]
++        if (-not $planned.ContainsKey($key)) { $problems.Add("a result for an unplanned binary: $($r.Artifact.Exe)") }
++        if ($r.Error) { $problems.Add([string]$r.Error) }
++    }
++    foreach ($key in ($planned.Keys | Sort-Object)) {
++        $n = [int]$count[$key]
++        if ($n -eq 0) { $problems.Add("no result for $($planned[$key].Name)") }
++        elseif ($n -gt 1) { $problems.Add("$($planned[$key].Name) reported $n results") }
++    }
++    return $problems.ToArray()
+ }
+ 
+ # The workspace's test binaries, built once and run side by side (cargo runs them one after another:
+@@ -122,22 +205,17 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
+     $t0 = Get-Date
+     $raw = @(& cargo test @Scope --no-run --message-format=json 2>&1 | ForEach-Object { $_.ToString() })
+     $code = $LASTEXITCODE
+-    $raw | Where-Object { $_ -notmatch '^\{' } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
+-    $bins = @(foreach ($l in $raw) {
+-            if ($l -notmatch '^\{"reason":"compiler-artifact"') { continue }
+-            $a = $l | ConvertFrom-Json
+-            if ($a.profile.test -and $a.executable) {
+-                $package = Split-Path -Leaf (Split-Path -Parent $a.manifest_path)
+-                $kind = $a.target.kind[0]
+-                [pscustomobject]@{ Exe = $a.executable; Dir = Split-Path -Parent $a.manifest_path
+-                    Name = "$($a.target.name) ($package)"; Package = $package; Kind = $kind; Target = $a.target.name }
+-            }
+-        })
+-    $built = @($raw | Where-Object { $_ -match '"reason":"compiler-artifact"' -and $_ -match '"fresh":false' }).Count
++    $json = Read-CargoJson $raw
++    $json.Text | Add-Content -LiteralPath $script:LogPath -Encoding utf8
++    if ($json.Odd.Count -gt 0) {
++        Say "warning: $($json.Odd.Count) cargo lines looked like JSON and did not parse; they are in the log"
++        $json.Odd | ForEach-Object { "unparsed: $_" } | Add-Content -LiteralPath $script:LogPath -Encoding utf8
++    }
++    $bins = @(Get-TestPlan $json.Artifacts)
++    $built = @($json.Artifacts | Where-Object { $_.fresh -eq $false }).Count
+     if ($code -ne 0) {
+-        foreach ($l in $raw) {
+-            if ($l -notmatch '^\{"reason":"compiler-message"') { continue }
+-            $rendered = ($l | ConvertFrom-Json).message.rendered
++        foreach ($m in $json.Messages) {
++            $rendered = $m.message.rendered
+             if ($rendered) {
+                 Add-Content -LiteralPath $script:LogPath -Value $rendered -Encoding utf8
+                 if ($rendered -match '^error') { Say $rendered }
+@@ -145,38 +223,26 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
+         }
+         $script:Failures.Add("test $Label (build)"); return
+     }
++    Invoke-PlannedTests $bins $Label $Parallelism $t0 $built ($Label -eq 'workspace')
++    # The workspace has no doc tests today (2026-12-15: 0 in every crate); -Full still runs them, -Fast does not.
++    if ($Label -eq 'workspace') { Invoke-Step 'doc tests' (@('test') + $Scope + '--doc') }
++}
++
++# Runs the plan, records the evidence and the failures, and reconciles the results with the plan.
++# A scoped run may plan nothing; the whole workspace never may.
++function Invoke-PlannedTests([object[]]$Bins, [string]$Label, [int]$Parallelism, [datetime]$Started, [int]$Built, [bool]$RequireBinaries) {
++    $bins = @($Bins)
++    if ($RequireBinaries -and $bins.Count -eq 0) {
++        $script:Failures.Add("test $Label (the plan lists no test binaries)"); return
++    }
+     $testArgs = if ($Evidence) { '--format pretty' } else { '-q' }
+     $liveLog = if ($Sequential -and $Evidence) { "$Evidence.live" } else { '' }
+     if ($liveLog) { [IO.File]::WriteAllText($liveLog, '') }
+     $passed = 0; $failed = 0
+-    $bins | ForEach-Object -Parallel {
+-            $b = $_
+-            $psi = [Diagnostics.ProcessStartInfo]::new($b.Exe, $using:testArgs)
+-            $psi.WorkingDirectory = $b.Dir
+-            $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+-            $psi.Environment['CARGO_MANIFEST_DIR'] = $b.Dir
+-            $p = [Diagnostics.Process]::Start($psi)
+-            $err = $p.StandardError.ReadToEndAsync()
+-            $progress = $using:liveLog
+-            if ($progress) {
+-                $live = [IO.StreamWriter]::new($progress, $true)
+-                $live.AutoFlush = $true
+-                $buffer = [Text.StringBuilder]::new()
+-                try {
+-                    $live.WriteLine("== $($b.Name)")
+-                    while ($null -ne ($line = $p.StandardOutput.ReadLine())) {
+-                        [void]$buffer.AppendLine($line)
+-                        $live.WriteLine($line)
+-                    }
+-                    $out = $buffer.ToString()
+-                } finally { $live.Dispose() }
+-            } else {
+-                $out = $p.StandardOutput.ReadToEnd()
+-            }
+-            $p.WaitForExit()
+-            [pscustomobject]@{ Artifact = $b; Code = $p.ExitCode; Text = $out + $err.Result }
+-        } -ThrottleLimit $Parallelism | ForEach-Object {
++    $results = New-Object System.Collections.Generic.List[object]
++    Invoke-BinaryRuns $bins $testArgs $liveLog $Parallelism | ForEach-Object {
+         $r = $_
++        $results.Add($r)
+         $artifact = $r.Artifact
+         Add-Content -LiteralPath $script:LogPath -Value "== $($artifact.Name)`n$($r.Text)" -Encoding utf8
+         if ($Evidence) {
+@@ -186,17 +252,19 @@ function Invoke-TestsParallel([string[]]$Scope = @('--workspace'), [string]$Labe
+             }
+         }
+         foreach ($m in [regex]::Matches($r.Text, '(\d+) passed; (\d+) failed')) { $passed += [int]$m.Groups[1].Value; $failed += [int]$m.Groups[2].Value }
+-        if ($r.Code -ne 0) {
++        if (-not $r.Error -and $r.Code -ne 0) {
+             Say "FAILED: $($artifact.Name)"
+             foreach ($line in ($r.Text -split "`n")) { if ($line -match $Keep) { Say $line.TrimEnd() } }
+             $script:Failures.Add("test $($artifact.Name)")
+         }
+     }
+-    $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds)
+-    Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $built crates compiled)"
+-    Write-StepTiming "test $Label" $secs $built
+-    # The workspace has no doc tests today (2026-12-15: 0 in every crate); -Full still runs them, -Fast does not.
+-    if ($Label -eq 'workspace') { Invoke-Step 'doc tests' (@('test') + $Scope + '--doc') }
++    foreach ($problem in @(Get-RunProblems $bins $results.ToArray())) {
++        Say "FAILED: $problem"
++        $script:Failures.Add("test $Label ($problem)")
++    }
++    $secs = [math]::Round(((Get-Date) - $Started).TotalSeconds)
++    Say "   test result: $passed passed; $failed failed; $($bins.Count) binaries ($secs s, $Built crates compiled)"
++    Write-StepTiming "test $Label" $secs $Built
+ }
+ 
+ function Invoke-Full {
+@@ -205,28 +273,49 @@ function Invoke-Full {
+     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
+     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
+     Invoke-V4Suites
++    Say "   -Full does not run: $((Get-FullGaps) -join '; '); -Fast runs the ones a change calls for"
+ }
+ 
+ # The v4 dialogue suites (docs/dialogs/v4-*.txt, with their .expect.txt rows): REPORTING ONLY, they never fail the gate.
+ # Each is played by the headless binary and checked by scripts/check-owner.py; the counts go to the output for the coordinator.
++# Only this run's own files are read: a run directory of its own, the exit code of every command taken at once, and a
++# suite whose build or run failed is reported as not run, never from an older file.
+ function Invoke-V4Suites {
+     $files = @(Get-ChildItem -LiteralPath (Join-Path $Repo 'docs\dialogs') -Filter 'v4-*.txt' | Where-Object { $_.Name -notlike '*.expect.txt' })
+     if ($files.Count -eq 0) { return }
+     Say '-- v4 dialogue suites (reporting only)'
+-    & cargo build --release -p app-headless 2>&1 | Out-Null
++    $runDir = Join-Path $dir ('v4\run-{0:yyyyMMdd-HHmmss}-{1}' -f (Get-Date), $PID)
++    New-Item -ItemType Directory -Force -Path $runDir | Out-Null
++    & cargo build --release -p app-headless *> (Join-Path $runDir 'build.log')
++    $buildCode = $LASTEXITCODE
+     $exe = Join-Path $dir 'release\uknown-headless.exe'
+-    if (-not (Test-Path -LiteralPath $exe)) { Say '   note: uknown-headless was not built; the v4 suites were not run'; return }
+-    foreach ($f in $files) {
++    foreach ($line in (Get-V4Report $files $exe $runDir $buildCode (Join-Path $PSScriptRoot 'check-owner.py'))) { Say $line }
++}
++
++# One line per suite: its counts, or why it was not run. $BuildCode is the exit code of the build just made.
++function Get-V4Report([object[]]$Files, [string]$Exe, [string]$RunDir, [int]$BuildCode, [string]$Checker) {
++    if ($BuildCode -ne 0) { return @("   note: the build of uknown-headless failed (exit $BuildCode, see $RunDir\build.log); the v4 suites were not run") }
++    if (-not (Test-Path -LiteralPath $Exe)) { return @('   note: uknown-headless was not built; the v4 suites were not run') }
++    foreach ($f in $Files) {
+         $name = $f.BaseName
+-        $out = Join-Path $dir "v4\$name"
++        $out = Join-Path $RunDir $name
+         New-Item -ItemType Directory -Force -Path $out | Out-Null
+-        & $exe dialogs --suite $f.FullName --profile full --out $out 2>&1 | Out-Null
+-        $dialogue = Get-ChildItem -LiteralPath $out -Filter '*.dialogue.txt' | Select-Object -First 1
++        $errFile = Join-Path $out 'dialogs.stderr.txt'
++        & $Exe dialogs --suite $f.FullName --profile full --out $out > (Join-Path $out 'dialogs.stdout.txt') 2> $errFile
++        $runCode = $LASTEXITCODE
++        if ($runCode -ne 0) { "   ${name}: not run, dialogs exited $runCode (stderr kept in $errFile)"; continue }
++        $made = @(Get-ChildItem -LiteralPath $out -Filter '*.dialogue.txt')
++        $dialogue = @($made | Where-Object { $_.Name -eq "$name.full.dialogue.txt" })
++        if ($made.Count -ne 1 -or $dialogue.Count -ne 1) { "   ${name}: not read, $($made.Count) dialogue files made ($($made.Name -join ', '))"; continue }
+         $expect = Join-Path $Repo "docs\dialogs\$name.expect.txt"
+-        if ($dialogue -and (Test-Path -LiteralPath $expect)) {
+-            $line = (& python (Join-Path $PSScriptRoot 'check-owner.py') $dialogue.FullName $expect 2>&1 | Select-Object -Last 1)
+-            Say "   ${name}: $line"
+-        } else { Say "   ${name}: no dialogue made" }
++        if (-not (Test-Path -LiteralPath $expect)) { "   ${name}: no expectations file"; continue }
++        $checkErr = Join-Path $out 'check-owner.stderr.txt'
++        $checked = @(& python $Checker $dialogue[0].FullName $expect 2> $checkErr)
++        $checkCode = $LASTEXITCODE
++        $last = if ($checked.Count) { "$($checked[-1])" } else { '' }
++        # Exit 1 with a counts line is a finding about the dialogues; anything else is the tool failing.
++        if ($last -match '^expectations: \d+ rows, checks: \d+, failed: \d+$' -and $checkCode -in 0, 1) { "   ${name}: $last" }
++        else { "   ${name}: checker error (exit $checkCode, stderr kept in $checkErr)" }
+     }
+ }
+ 
+@@ -376,6 +465,9 @@ function Invoke-Measure {
+     }
+ }
+ 
++# Dot-sourced (by scripts/test-gate-*.ps1), the file defines its functions and stops here.
++if ($MyInvocation.InvocationName -eq '.') { return }
++
+ # --- main ---
+ $modes = @($Fast, $Full, $Measure) | Where-Object { $_ }
+ if (@($modes).Count -gt 1) { Stop-BadUse 'choose one of -Fast, -Full, -Measure' }
+diff --git a/scripts/line_gate.py b/scripts/line_gate.py
+new file mode 100644
+index 0000000..6ba9bc1
+--- /dev/null
++++ b/scripts/line_gate.py
+@@ -0,0 +1,243 @@
++#!/usr/bin/env python3
++"""The 600-line rule, one source of it for every gate: counts the lines of the plain text files of Git.
++
++  line_gate.py [--root DIR] [--source commit|index|worktree] [--rev REV] [--base REF] [--limit 600]
++               [--mode report|migration|strict]
++
++The files come from a commit (--rev, default HEAD), from the index, or from the working tree (the index plus new
++files that are not ignored, minus local deletions). A line is a run of text ended by LF (CRLF is the same) plus a
++last line without one; an empty file has 0. UTF-8 (with or without a BOM) and UTF-16 with a BOM are text; a file
++with NUL bytes and no UTF-16 BOM is binary and skipped; a file of a known text extension that does not decode is an
++error. The strict report (every text file over the limit) is always printed. With --base the migration verdict is
++printed too: a new path may have at most LIMIT lines, an existing one at most max(LIMIT, its lines in the base),
++a renamed path counts against the path it came from.
++
++--mode report exits 0 whatever the counts; migration exits 1 on a migration violation; strict exits 1 on any file
++over the limit. Exit 2 is a failure to read (bad base, unreadable file, undecodable text); exit 3 is BLOCKED, the
++checkout lacks what the check needs (not a Git checkout, a missing object). The base may not be the examined commit.
++"""
++
++import argparse
++import codecs
++import os
++import subprocess
++import sys
++
++LIMIT = 600
++TEXT_SUFFIXES = {".rs", ".py", ".ps1", ".md", ".toml", ".txt", ".json", ".yml", ".yaml", ".sh", ".cmd", ".csv", ".tsv",
++                 ".lock", ".cfg", ".ini", ".html", ".css", ".js", ".ts", ".gitattributes", ".gitignore"}
++
++
++class Failure(Exception):
++    """A file or a ref that cannot be read: exit 2."""
++
++
++class Blocked(Exception):
++    """The checkout lacks what the check needs: exit 3."""
++
++
++def git(root, *args, check=True):
++    try:
++        done = subprocess.run(["git", "-C", root, *args], capture_output=True)
++    except OSError as error:
++        raise Blocked(f"git cannot be run: {error}") from error
++    if check and done.returncode != 0:
++        raise Failure(f"git {' '.join(args)} failed: {done.stderr.decode('utf-8', 'replace').strip()}")
++    return done
++
++
++def resolve(root, ref):
++    done = git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False)
++    if done.returncode != 0:
++        raise Failure(f"'{ref}' is not a commit")
++    return done.stdout.decode().strip()
++
++
++def count_lines(text):
++    """LF-ended lines, plus a last line that has no LF. CRLF counts once, an empty text is 0."""
++    return text.count("\n") + (1 if text and not text.endswith("\n") else 0)
++
++
++def decode_text(path, data):
++    """(text, None) for text, (None, 'binary') for binary; Failure for declared text that does not decode."""
++    declared = os.path.splitext(path)[1].lower() in TEXT_SUFFIXES or os.path.basename(path) in (".gitattributes", ".gitignore")
++    for bom, codec in ((codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16")):
++        if data.startswith(bom):
++            try:
++                return data.decode(codec), None
++            except UnicodeDecodeError as error:
++                raise Failure(f"{path}: undecodable UTF-16 text: {error}") from error
++    if b"\0" in data:
++        if declared:
++            raise Failure(f"{path}: a text file with NUL bytes and no UTF-16 mark (unrecognised encoding)")
++        return None, "binary"
++    try:
++        return data.decode("utf-8-sig"), None
++    except UnicodeDecodeError as error:
++        if declared:
++            raise Failure(f"{path}: not UTF-8 or UTF-16 text (unrecognised encoding): {error}") from error
++        return None, "binary"
++
++
++class BlobReader:
++    """Objects of one repository through a single `git cat-file --batch`."""
++
++    def __init__(self, root):
++        try:
++            self.process = subprocess.Popen(["git", "-C", root, "cat-file", "--batch"], stdin=subprocess.PIPE,
++                                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
++        except OSError as error:
++            raise Blocked(f"git cannot be run: {error}") from error
++
++    def read(self, sha, path):
++        self.process.stdin.write(sha.encode() + b"\n")
++        self.process.stdin.flush()
++        header = self.process.stdout.readline().split()
++        if len(header) != 3 or header[1] != b"blob":
++            raise Blocked(f"{path}: object {sha} is missing from this checkout")
++        data = self.process.stdout.read(int(header[2]))
++        self.process.stdout.read(1)
++        return data
++
++    def close(self):
++        self.process.stdin.close()
++        self.process.stdout.close()
++        self.process.wait()
++
++
++def entries(root, source, rev):
++    """(path, sha or None, mode) of the regular files of the source; sha is None for files read from the disk."""
++    if source == "commit":
++        out = git(root, "ls-tree", "-r", "-z", rev).stdout
++        for record in filter(None, out.split(b"\0")):
++            meta, _, path = record.partition(b"\t")
++            mode, kind, sha = meta.decode().split()
++            if kind == "blob" and mode in ("100644", "100755"):
++                yield path.decode("utf-8", "surrogateescape"), sha, mode
++        return
++    out = git(root, "ls-files", "-s", "-z").stdout
++    for record in filter(None, out.split(b"\0")):
++        meta, _, path = record.partition(b"\t")
++        mode, sha, _stage = meta.decode().split()
++        if mode in ("100644", "100755"):
++            yield path.decode("utf-8", "surrogateescape"), sha, mode
++    if source == "worktree":
++        out = git(root, "ls-files", "-o", "--exclude-standard", "-z").stdout
++        for path in filter(None, out.split(b"\0")):
++            yield path.decode("utf-8", "surrogateescape"), None, "100644"
++
++
++def measure(root, source, rev):
++    """{path: lines} of the text files, and the list of binary paths."""
++    counts, binaries = {}, []
++    reader = BlobReader(root)
++    try:
++        for path, sha, _mode in entries(root, source, rev):
++            if source == "worktree":
++                full = os.path.join(root, path)
++                if os.path.islink(full) or not os.path.exists(full):
++                    continue  # a local deletion, or not a regular file
++                try:
++                    with open(full, "rb") as stream:
++                        data = stream.read()
++                except OSError as error:
++                    raise Failure(f"{path}: cannot be read: {error}") from error
++            else:
++                data = reader.read(sha, path)
++            text, kind = decode_text(path, data)
++            if kind == "binary":
++                binaries.append(path)
++            else:
++                counts[path] = count_lines(text)
++    finally:
++        reader.close()
++    return counts, sorted(binaries)
++
++
++def renames(root, base_sha, source, rev_sha):
++    """{new path: old path} of the renames from the base to the examined state."""
++    args = ["diff", "-z", "--name-status", "-M", base_sha]
++    if source == "commit":
++        args.append(rev_sha)
++    elif source == "index":
++        args.insert(1, "--cached")
++    parts = [p.decode("utf-8", "surrogateescape") for p in git(root, *args).stdout.split(b"\0") if p]
++    moved, i = {}, 0
++    while i < len(parts):
++        status = parts[i]
++        if status[0] in "RC":
++            if status[0] == "R":
++                moved[parts[i + 2]] = parts[i + 1]
++            i += 3
++        else:
++            i += 2
++    return moved
++
++
++def migration(counts, base_counts, moved, limit):
++    """Violations of the temporary rule: (path, lines, allowed, base lines or None)."""
++    found = []
++    for path in sorted(counts):
++        origin = moved.get(path, path)
++        base = base_counts.get(origin)
++        allowed = limit if base is None else max(limit, base)
++        if counts[path] > allowed:
++            found.append((path, counts[path], allowed, base))
++    return found
++
++
++def run(root, source, rev, base, limit):
++    """The report: a dict with the strict list, the binaries, and the migration verdict when there is a base."""
++    if source == "commit":
++        rev_sha = resolve(root, rev)
++    else:
++        rev_sha = resolve(root, "HEAD")
++    base_sha = resolve(root, base) if base else None
++    if base_sha and source == "commit" and base_sha == rev_sha:
++        raise Failure(f"the base '{base}' is the examined commit {rev_sha[:10]}: it would compare the code with itself")
++    counts, binaries = measure(root, source, rev_sha)
++    report = dict(files=len(counts), binaries=binaries, limit=limit, base=base, counts=counts,
++                  strict=[(p, n) for p, n in sorted(counts.items()) if n > limit], migration=None)
++    if base_sha:
++        base_counts, _ = measure(root, "commit", base_sha)
++        report["migration"] = migration(counts, base_counts, renames(root, base_sha, source, rev_sha), limit)
++    return report
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    parser.add_argument("--root", default=".")
++    parser.add_argument("--source", choices=("commit", "index", "worktree"), default="commit")
++    parser.add_argument("--rev", default="HEAD")
++    parser.add_argument("--base")
++    parser.add_argument("--limit", type=int, default=LIMIT)
++    parser.add_argument("--mode", choices=("report", "migration", "strict"), default="report")
++    args = parser.parse_args(argv)
++    if args.mode == "migration" and not args.base:
++        parser.error("--mode migration needs --base")
++    try:
++        report = run(os.path.abspath(args.root), args.source, args.rev, args.base, args.limit)
++    except Blocked as error:
++        print(f"line-gate: BLOCKED: {error}", file=sys.stderr)
++        return 3
++    except Failure as error:
++        print(f"line-gate: ERROR: {error}", file=sys.stderr)
++        return 2
++    origin = args.rev if args.source == "commit" else args.source
++    print(f"line-gate: {report['files']} text files of {origin}, {len(report['binaries'])} binary skipped, limit {args.limit}")
++    print(f"strict report: {len(report['strict'])} over the limit")
++    for path, lines in report["strict"]:
++        print(f"  {path}\t{lines}\tlimit {args.limit}")
++    if report["migration"] is not None:
++        print(f"migration against {args.base}: {len(report['migration'])} violations")
++        for path, lines, allowed, base in report["migration"]:
++            print(f"  {path}\t{lines}\tallowed {allowed}\tbase {'new' if base is None else base}")
++    if args.mode == "strict" and report["strict"]:
++        return 1
++    if args.mode == "migration" and report["migration"]:
++        return 1
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/test_line_gate.py b/scripts/test_line_gate.py
+new file mode 100644
+index 0000000..29256ef
+--- /dev/null
++++ b/scripts/test_line_gate.py
+@@ -0,0 +1,193 @@
++"""Controls for scripts/line_gate.py on throwaway repositories. Run with python -I scripts/test_line_gate.py."""
++
++import os
++import runpy
++import subprocess
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++SCRIPT = Path(__file__).with_name("line_gate.py")
++gate = runpy.run_path(str(SCRIPT))
++ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
++       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull,
++       "GIT_CONFIG_SYSTEM": os.devnull}
++
++
++def lines(n, ending="\n", last=True):
++    return (("x" + ending) * n if last else (("x" + ending) * (n - 1) + "x")).encode()
++
++
++class LineGate(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.tmp.cleanup)
++        self.root = self.tmp.name
++        self.git("init", "-q", "-b", "main")
++        self.git("config", "core.autocrlf", "false")
++
++    def git(self, *args):
++        done = subprocess.run(["git", "-C", self.root, *args], capture_output=True, env=ENV)
++        self.assertEqual(done.returncode, 0, done.stderr.decode())
++        return done.stdout.decode().strip()
++
++    def put(self, name, data):
++        path = Path(self.root, name)
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_bytes(data if isinstance(data, bytes) else data.encode())
++
++    def commit(self, message="c"):
++        self.git("add", "-A")
++        self.git("commit", "-q", "-m", message)
++        return self.git("rev-parse", "HEAD")
++
++    def counts(self, source="commit", rev="HEAD"):
++        return gate["measure"](self.root, source, rev if source != "commit" else self.git("rev-parse", rev))[0]
++
++    def report(self, **kw):
++        args = dict(root=self.root, source="commit", rev="HEAD", base=None, limit=600)
++        args.update(kw)
++        return gate["run"](**args)
++
++    def test_the_boundary_counts(self):
++        for name, n in (("zero.txt", 0), ("a599.txt", 599), ("a600.txt", 600), ("a601.txt", 601)):
++            self.put(name, lines(n))
++        self.commit()
++        found = self.counts()
++        self.assertEqual([found[k] for k in ("zero.txt", "a599.txt", "a600.txt", "a601.txt")], [0, 599, 600, 601])
++        self.assertEqual(self.report()["strict"], [("a601.txt", 601)])
++
++    def test_endings_and_the_last_line_without_lf(self):
++        self.put("lf.txt", lines(600))
++        self.put("crlf.txt", lines(600, "\r\n"))
++        self.put("nolf.txt", lines(601, last=False))
++        self.put("mixed.txt", b"a\r\nb\nc")
++        self.put("blank.txt", b"\n\n\n")
++        self.commit()
++        found = self.counts()
++        self.assertEqual((found["lf.txt"], found["crlf.txt"], found["nolf.txt"], found["mixed.txt"], found["blank.txt"]),
++                         (600, 600, 601, 3, 3))
++
++    def test_a_space_and_unicode_in_the_path_and_the_text(self):
++        self.put("dir with space/zażółć gęślą.md", ("żółć\n" * 601))
++        self.commit()
++        self.assertEqual(self.report()["strict"], [("dir with space/zażółć gęślą.md", 601)])
++
++    def test_utf16_is_text_and_other_binary_is_skipped(self):
++        self.put("u16.txt", ("a\n" * 602).encode("utf-16"))
++        self.put("bom8.md", b"\xef\xbb\xbf" + lines(2))
++        self.put("pic.png", b"\x89PNG\0\0\0" + b"\n" * 900)
++        self.commit()
++        report = self.report()
++        self.assertEqual((report["counts"]["u16.txt"], report["counts"]["bom8.md"]), (602, 2))
++        self.assertEqual(report["binaries"], ["pic.png"])
++
++    def test_declared_text_that_does_not_decode_is_an_error(self):
++        self.put("bad.rs", b"fn main() {}\n\xff\xfe\xfa\n")
++        self.commit()
++        with self.assertRaises(gate["Failure"]) as caught:
++            self.report()
++        self.assertIn("bad.rs", str(caught.exception))
++        self.put("bad.rs", b"fn main() {\0}\n")
++        self.commit()
++        with self.assertRaises(gate["Failure"]):
++            self.report()
++
++    def test_the_index_and_the_worktree_are_different_sources(self):
++        self.put("f.txt", lines(10))
++        self.commit()
++        self.put("f.txt", lines(700))
++        self.git("add", "f.txt")
++        self.put("f.txt", lines(5))  # the working tree differs from the index again
++        self.put("new.txt", lines(650))  # untracked
++        self.assertEqual(self.counts("index")["f.txt"], 700)
++        self.assertNotIn("new.txt", self.counts("index"))
++        self.assertEqual(self.counts("worktree")["f.txt"], 5)
++        self.assertEqual(self.counts("worktree")["new.txt"], 650)
++        self.assertEqual(self.counts("commit")["f.txt"], 10)
++
++    def test_ignored_files_and_local_deletions_in_the_worktree(self):
++        self.put(".gitignore", "skip.txt\n")
++        self.put("gone.txt", lines(700))
++        self.commit()
++        self.put("skip.txt", lines(900))
++        Path(self.root, "gone.txt").unlink()
++        found = self.counts("worktree")
++        self.assertNotIn("skip.txt", found)
++        self.assertNotIn("gone.txt", found)
++        self.assertIn("gone.txt", self.counts("commit"))
++
++    def test_migration_new_and_existing_paths(self):
++        self.put("old.txt", lines(700))
++        self.put("ok.txt", lines(10))
++        base = self.commit("base")
++        self.put("old.txt", lines(700))
++        self.put("ok.txt", lines(601))
++        self.put("fresh.txt", lines(601))
++        self.put("fresh600.txt", lines(600))
++        self.commit("work")
++        verdict = self.report(base=base)["migration"]
++        self.assertEqual([(p, n, a) for p, n, a, _ in verdict], [("fresh.txt", 601, 600), ("ok.txt", 601, 600)])
++        self.put("old.txt", lines(701))
++        self.commit("grow")
++        self.assertIn(("old.txt", 701, 700, 700), self.report(base=base)["migration"])
++
++    def test_a_rename_counts_against_its_origin(self):
++        self.put("big old name.txt", "".join(f"line {i}\n" for i in range(700)))
++        base = self.commit("base")
++        self.git("mv", "big old name.txt", "ünïcode new name.txt")
++        self.commit("rename")
++        self.assertEqual(self.report(base=base)["migration"], [])
++        self.put("ünïcode new name.txt", "".join(f"line {i}\n" for i in range(701)))
++        self.commit("grow")
++        self.assertEqual([(p, n, a) for p, n, a, _ in self.report(base=base)["migration"]],
++                         [("ünïcode new name.txt", 701, 700)])
++
++    def test_a_bad_base_and_a_base_equal_to_the_commit_are_errors(self):
++        head = self.commit_one()
++        with self.assertRaises(gate["Failure"]) as caught:
++            self.report(base="no-such-ref")
++        self.assertIn("not a commit", str(caught.exception))
++        with self.assertRaises(gate["Failure"]) as caught:
++            self.report(base=head)
++        self.assertIn("examined commit", str(caught.exception))
++        self.report(base=head, source="worktree")  # the working tree against its own HEAD is a real comparison
++
++    def commit_one(self):
++        self.put("a.txt", lines(1))
++        return self.commit()
++
++    def test_a_directory_that_is_not_a_checkout_is_blocked_or_an_error(self):
++        with tempfile.TemporaryDirectory() as empty:
++            with self.assertRaises((gate["Failure"], gate["Blocked"])):
++                gate["run"](empty, "commit", "HEAD", None, 600)
++
++    def test_a_missing_object_is_blocked(self):
++        self.put("a.txt", lines(3))
++        self.commit()
++        blob = self.git("rev-parse", "HEAD:a.txt")
++        loose = Path(self.root, ".git", "objects", blob[:2], blob[2:])
++        os.chmod(loose, 0o666)
++        loose.unlink()
++        with self.assertRaises(gate["Blocked"]):
++            self.report()
++
++    def test_exit_codes_of_the_command_line(self):
++        base = self.commit_one()
++        self.put("a601.txt", lines(601))
++        self.commit()
++
++        def code(*args):
++            return subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), "--root", self.root, *args],
++                                  capture_output=True, text=True, env=ENV)
++        self.assertEqual(code().returncode, 0)
++        self.assertEqual(code("--mode", "strict").returncode, 1)
++        self.assertIn("a601.txt\t601", code().stdout)
++        self.assertEqual(code("--mode", "migration", "--base", base).returncode, 1)
++        self.assertEqual(code("--mode", "migration").returncode, 2)  # argparse: needs --base
++        self.assertEqual(code("--base", "nope").returncode, 2)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/scripts/gate-plan.ps1 b/scripts/gate-plan.ps1
+new file mode 100644
+index 0000000..ad01153
+--- /dev/null
++++ b/scripts/gate-plan.ps1
+@@ -0,0 +1,112 @@
++# The plan of gate.ps1 -Fast: which checks the changed paths call for. Pure functions, no builds: dot-sourced by
++# gate.ps1 and by scripts/test-gate-paths.ps1. Reads the folder $Root only to see which crates, tests and manifests exist.
++
++# Names in one fixed order, whatever the culture of the machine.
++function Sort-Ordinal([string[]]$Names) {
++    $list = [string[]]@($Names)
++    [Array]::Sort($list, [StringComparer]::Ordinal)
++    $list
++}
++
++# Paths of `git status --porcelain=v1 -z --untracked-files=all`: "XY path", a rename or copy followed by its origin.
++# Both ends of a rename are paths of the change.
++function ConvertFrom-PorcelainZ([string]$Raw) {
++    $entries = @($Raw.TrimEnd("`r", "`n") -split "`0" | Where-Object { $_ })
++    for ($i = 0; $i -lt $entries.Count; $i++) {
++        $e = $entries[$i]
++        if ($e.Length -lt 4) { continue }
++        $e.Substring(3)
++        if ($e[0] -in 'R', 'C' -or $e[1] -in 'R', 'C') { $i++; if ($i -lt $entries.Count) { $entries[$i] } }
++    }
++}
++
++# Paths of `git diff --name-only -z --no-renames`.
++function ConvertFrom-DiffZ([string]$Raw) {
++    @($Raw.TrimEnd("`r", "`n") -split "`0" | Where-Object { $_ })
++}
++
++# The crates that depend, directly or through others, on any of $Seeds (crates/<name>/Cargo.toml names them).
++function Get-ReverseDependents([string]$Root, [string[]]$Seeds) {
++    $manifests = @{}
++    foreach ($m in (Get-ChildItem -LiteralPath (Join-Path $Root 'crates') -Directory -ErrorAction SilentlyContinue | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter 'Cargo.toml' -File })) {
++        $manifests[$m.Directory.Name] = Get-Content -LiteralPath $m.FullName -Raw
++    }
++    $found = @{}
++    foreach ($s in $Seeds) { $found[$s] = $true }
++    do {
++        $grew = $false
++        foreach ($name in @($manifests.Keys)) {
++            if ($found.ContainsKey($name)) { continue }
++            foreach ($dep in @($found.Keys)) {
++                if ($manifests[$name] -match "(?m)^\s*$([regex]::Escape($dep))\s*[=.]") { $found[$name] = $true; $grew = $true; break }
++            }
++        }
++    } while ($grew)
++    @(Sort-Ordinal @($found.Keys))
++}
++
++# The checks the paths call for, and what they leave unchecked. Python and PowerShell tests of a script are the files
++# test_<name>*.py and test-<name>*.ps1 beside it.
++function Get-FastPlan([string[]]$Paths, [string]$Root) {
++    $crates = @{}; $tools = @{}; $python = @{}; $pwsh = @{}
++    $bench = $false; $world = $false; $docs = 0; $outside = 0
++    $skipped = New-Object System.Collections.Generic.List[string]
++    foreach ($p in $Paths) {
++        $n = $p -replace '\\', '/'
++        if ($n -match '^languages/') {
++            foreach ($c in 'grammar', 'lingua', 'town') { $crates[$c] = $true }
++            $bench = $true
++        } elseif ($n -match '^crates/([^/]+)/') {
++            $crates[$matches[1]] = $true
++            if ($matches[1] -in 'grammar', 'lingua') { $crates['lingua'] = $true; $crates['town'] = $true; $bench = $true }
++        } elseif ($n -match '^world/') {
++            $world = $true
++        } elseif ($n -match '^tools/([^/]+)/') {
++            $tools[$matches[1]] = $true
++        } elseif ($n -match '^scripts/([^/]+)\.(py|ps1)$') {
++            $base = $matches[1]; $ext = $matches[2]
++            $dashed = if ($ext -eq 'py') { $base -replace '-', '_' } else { $base }
++            $stem = if ($ext -eq 'py') { $dashed -replace '^test_', '' } else { $dashed -replace '^test-', '' }
++            $glob = if ($ext -eq 'py') { "test_$stem*.py" } else { "test-$stem*.ps1" }
++            $tests = @(Get-ChildItem -LiteralPath (Join-Path $Root 'scripts') -Filter $glob -File -ErrorAction SilentlyContinue)
++            # A helper of a family (gate-plan.ps1) runs the tests of the family (test-gate-*.ps1).
++            if ($tests.Count -eq 0 -and $ext -eq 'ps1' -and $stem -match '^([^-]+)-') {
++                $tests = @(Get-ChildItem -LiteralPath (Join-Path $Root 'scripts') -Filter "test-$($matches[1])-*.ps1" -File -ErrorAction SilentlyContinue)
++            }
++            if ($tests.Count -eq 0) { $skipped.Add("scripts/$base.$ext (no local test)") }
++            foreach ($t in $tests) { if ($ext -eq 'py') { $python[$t.Name] = $true } else { $pwsh[$t.Name] = $true } }
++        } elseif ($n -match '^docs/|^[^/]+\.md$') {
++            $docs++
++        } else {
++            $outside++
++        }
++    }
++    if ($world) { foreach ($c in (Get-ReverseDependents $Root @('worldgraph'))) { $crates[$c] = $true } }
++    # A deleted crate or tool has no Cargo.toml any more: nothing to test. Both ends of a move are kept when both exist.
++    $liveCrates = @(Sort-Ordinal @($crates.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $Root "crates/$_/Cargo.toml") }))
++    $liveTools = @(Sort-Ordinal @($tools.Keys | Where-Object { Test-Path -LiteralPath (Join-Path $Root "tools/$_/Cargo.toml") }))
++    foreach ($t in (Sort-Ordinal @($tools.Keys | Where-Object { $_ -notin $liveTools }))) { $skipped.Add("tools/$t (no Cargo.toml)") }
++    if ($docs -gt 0) { $skipped.Add("$docs documentation paths (nothing to run)") }
++    if ($outside -gt 0) { $skipped.Add("$outside other paths outside crates/ (-Full covers the workspace)") }
++    [pscustomobject]@{
++        Crates = $liveCrates; Bench = $bench; World = $world; Tools = $liveTools
++        Python = @(Sort-Ordinal @($python.Keys)); Pwsh = @(Sort-Ordinal @($pwsh.Keys)); Skipped = $skipped.ToArray()
++    }
++}
++
++# What -Fast says it will run and what it leaves out, one line each.
++function Format-FastPlan($Plan) {
++    $run = New-Object System.Collections.Generic.List[string]
++    if ($Plan.Crates.Count) { $run.Add("cargo test + clippy: $($Plan.Crates -join ' ')" + $(if ($Plan.World) { ' (world data changed: worldgraph and its dependents)' } else { '' })) }
++    if ($Plan.Bench) { $run.Add('lingua-bench --check') }
++    foreach ($t in $Plan.Tools) { $run.Add("cargo test tools/$t") }
++    foreach ($t in $Plan.Python) { $run.Add("python scripts/$t") }
++    foreach ($t in $Plan.Pwsh) { $run.Add("pwsh scripts/$t") }
++    if ($run.Count -eq 0) { $run.Add('nothing') }
++    @($run | ForEach-Object { "   run: $_" }) + @($Plan.Skipped | ForEach-Object { "   not run: $_" })
++}
++
++# The checks -Full does not contain, so that its result is never read as covering them.
++function Get-FullGaps {
++    @('talk-tui and the other tools/ tests', 'the Python tests of scripts/', 'the PowerShell tests of scripts/ (test-*.ps1)')
++}
+diff --git a/scripts/test-gate-artifacts.ps1 b/scripts/test-gate-artifacts.ps1
+new file mode 100644
+index 0000000..b11fca3
+--- /dev/null
++++ b/scripts/test-gate-artifacts.ps1
+@@ -0,0 +1,86 @@
++#Requires -Version 7.0
++# Controls for the test plan of scripts/gate.ps1: reading cargo's JSON, the plan, the runs and their reconciliation.
++# No cargo and no build: the binaries are small .cmd files. Run with: pwsh -NoProfile -File scripts/test-gate-artifacts.ps1
++$ErrorActionPreference = 'Stop'
++. (Join-Path $PSScriptRoot 'gate.ps1')
++
++$work = Join-Path ([IO.Path]::GetTempPath()) ("gate-artifacts-" + [Guid]::NewGuid().ToString('N'))
++New-Item -ItemType Directory -Path $work | Out-Null
++$script:LogPath = Join-Path $work 'gate.log'
++$dir = $work
++[IO.File]::WriteAllText($script:LogPath, '')
++$checks = 0
++
++function Assert-True($Condition, [string]$Message) {
++    if (-not $Condition) { throw "FAILED: $Message" }
++    $script:checks++
++}
++function New-Failures { $script:Failures = New-Object System.Collections.Generic.List[string] }
++function New-FakeBinary([string]$Name, [int]$Code, [string[]]$Lines) {
++    $dir = Join-Path $work "pkg $Name"
++    New-Item -ItemType Directory -Force -Path $dir | Out-Null
++    $exe = Join-Path $dir "$Name.cmd"
++    $body = @('@echo off') + ($Lines | ForEach-Object { "echo $_" }) + "exit /b $Code"
++    [IO.File]::WriteAllLines($exe, $body)
++    [pscustomobject]@{ Exe = $exe; Dir = $dir; Name = "$Name (pkg-$Name)"; Package = "pkg-$Name"; Kind = 'lib'; Target = $Name }
++}
++$passing = @('test a::one ... ok', 'test a::two ... ignored', 'test result: ok. 1 passed; 0 failed; 1 ignored;')
++$empty = @('running 0 tests', 'test result: ok. 0 passed; 0 failed; 0 ignored;')
++
++try {
++    # 1. JSON read by object: the order of the keys does not matter, odd lines are kept.
++    $artifact = '{"reason":"compiler-artifact","package_id":"x","manifest_path":"C:/w/crates/sim/Cargo.toml","target":{"kind":["lib"],"name":"sim"},"profile":{"test":true},"executable":"C:/b/sim.exe","fresh":false}'
++    $shuffled = '{"executable":"C:/b/sim2.exe","fresh":true,"profile":{"test":true},"target":{"name":"sim2","kind":["bin"]},"manifest_path":"C:/w/crates/sim2/Cargo.toml","reason":"compiler-artifact"}'
++    $notTest = '{"reason":"compiler-artifact","manifest_path":"C:/w/crates/dep/Cargo.toml","target":{"kind":["lib"],"name":"dep"},"profile":{"test":false},"executable":null,"fresh":true}'
++    $message = '{"reason":"compiler-message","message":{"rendered":"error: boom"}}'
++    $json = Read-CargoJson @($artifact, $shuffled, $notTest, $message, '   Compiling sim', '{"reason": broken', '{"reason":"build-finished","success":true}')
++    $plan = @(Get-TestPlan $json.Artifacts)
++    Assert-True ($plan.Count -eq 2) 'two test binaries planned from both key orders'
++    Assert-True ($plan[1].Kind -eq 'bin' -and $plan[1].Package -eq 'sim2') 'the reordered object is read by its fields'
++    Assert-True ($json.Odd.Count -eq 1 -and $json.Text.Count -eq 1 -and $json.Messages.Count -eq 1) 'odd, plain and message lines are kept apart'
++    Assert-True (@(Get-TestPlan @($json.Artifacts + $json.Artifacts)).Count -eq 2) 'a repeated artifact is planned once'
++
++    # 2. Reconciliation of results with the plan.
++    $a = New-FakeBinary 'a' 0 $passing; $b = New-FakeBinary 'b' 0 $passing
++    $ok = { param($x) [pscustomobject]@{ Artifact = $x; Code = 0; Text = ''; Error = $null } }
++    Assert-True (@(Get-RunProblems @($a, $b) @((& $ok $a), (& $ok $b))).Count -eq 0) 'one result each is clean'
++    Assert-True (@(Get-RunProblems @($a, $b) @(, (& $ok $a)))[0] -like 'no result for b*') 'a lost result is named'
++    Assert-True (@(Get-RunProblems @($a) @((& $ok $a), (& $ok $a)))[0] -like '*reported 2 results') 'a repeated result is named'
++    Assert-True (@(Get-RunProblems @($a) @((& $ok $a), (& $ok $b)))[0] -like 'a result for an unplanned binary*') 'an unplanned result is named'
++
++    # 3. Runs, in both modes: complete results, evidence and codes.
++    foreach ($parallelism in 1, 4) {
++        New-Failures
++        $script:Evidence = Join-Path $work "evidence-$parallelism.tsv"
++        [IO.File]::WriteAllText($script:Evidence, "package`tkind`ttarget`ttest`toutcome`n")
++        $zero = New-FakeBinary 'zero' 0 $empty
++        Invoke-PlannedTests @($a, $b, $zero) 'fixture' $parallelism (Get-Date) 0 $true
++        Assert-True ($script:Failures.Count -eq 0) "a clean plan, parallelism $parallelism, adds no failure: $($script:Failures -join '; ')"
++        $rows = @(Get-Content -LiteralPath $script:Evidence | Select-Object -Skip 1)
++        Assert-True ($rows.Count -eq 4 -and ($rows -contains "pkg-a`tlib`ta`ta::two`tignored")) "evidence rows, parallelism $parallelism"
++    }
++    $script:Evidence = ''
++
++    # 4. A failing binary, a missing executable, no plan at all.
++    New-Failures
++    $bad = New-FakeBinary 'bad' 101 @('test x::y ... FAILED', 'test result: FAILED. 0 passed; 1 failed;')
++    Invoke-PlannedTests @($a, $bad) 'fixture' 4 (Get-Date) 0 $true
++    Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -eq 'test bad (pkg-bad)') 'a failing binary is one failure'
++
++    New-Failures
++    $gone = [pscustomobject]@{ Exe = (Join-Path $work 'absent\gone.exe'); Dir = $work; Name = 'gone (pkg-gone)'; Package = 'pkg-gone'; Kind = 'lib'; Target = 'gone' }
++    Invoke-PlannedTests @($a, $gone) 'fixture' 1 (Get-Date) 0 $true
++    Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -like '*cannot run gone (pkg-gone)*') "a missing executable names its target: $($script:Failures -join '; ')"
++
++    New-Failures
++    Invoke-PlannedTests @() 'workspace' 8 (Get-Date) 0 $true
++    Assert-True ($script:Failures.Count -eq 1 -and $script:Failures[0] -like '*lists no test binaries*') 'an empty workspace plan is a failure'
++    New-Failures
++    Invoke-PlannedTests @() 'sim' 8 (Get-Date) 0 $false
++    Assert-True ($script:Failures.Count -eq 0) 'a scoped run may plan nothing'
++
++    Write-Host "gate artifacts: $checks checks passed"
++}
++finally {
++    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
++}
+diff --git a/scripts/test-gate-v4.ps1 b/scripts/test-gate-v4.ps1
+new file mode 100644
+index 0000000..d386808
+--- /dev/null
++++ b/scripts/test-gate-v4.ps1
+@@ -0,0 +1,93 @@
++#Requires -Version 7.0
++# Controls for the v4 report of scripts/gate.ps1: it reads this run's files only. No cargo, no game binary:
++# the headless engine and the checker are small fakes. Run with: pwsh -NoProfile -File scripts/test-gate-v4.ps1
++$ErrorActionPreference = 'Stop'
++. (Join-Path $PSScriptRoot 'gate.ps1')
++
++$work = Join-Path ([IO.Path]::GetTempPath()) ("gate-v4-" + [Guid]::NewGuid().ToString('N'))
++$dir = Join-Path $work 'target'
++New-Item -ItemType Directory -Path $dir | Out-Null
++$checks = 0
++function Assert-True($Condition, [string]$Message) {
++    if (-not $Condition) { throw "FAILED: $Message" }
++    $script:checks++
++}
++
++# The fake engine: `dialogs --suite F --profile full --out D`. FAKE_MODE: ok | crash | partial | none.
++$engine = Join-Path $work 'fake-engine.cmd'
++[IO.File]::WriteAllLines($engine, @(
++        '@echo off',
++        'set NAME=%~n3',
++        'if "%FAKE_MODE%"=="crash" (echo engine blew up 1>&2 & exit /b 3)',
++        'if "%FAKE_MODE%"=="none" exit /b 0',
++        'echo dialogue made> "%~7\%NAME%.full.dialogue.txt"',
++        'if "%FAKE_MODE%"=="partial" (echo half 1>&2 & exit /b 4)',
++        'exit /b 0'))
++$exeDir = Join-Path $dir 'release'
++New-Item -ItemType Directory -Path $exeDir | Out-Null
++$exe = Join-Path $exeDir 'uknown-headless.exe'
++Copy-Item -LiteralPath $engine -Destination (Join-Path $exeDir 'uknown-headless.cmd')
++
++# The report function starts $Exe directly; a .cmd cannot be named .exe, so the fake is reached through $Exe being the .cmd.
++$cmdExe = Join-Path $exeDir 'uknown-headless.cmd'
++$suite = Get-Item -LiteralPath (Get-ChildItem -LiteralPath (Join-Path $Repo 'docs\dialogs') -Filter 'v4-*.txt' |
++        Where-Object { $_.Name -notlike '*.expect.txt' } | Select-Object -First 1).FullName
++$name = $suite.BaseName
++$goodChecker = Join-Path $work 'checker-ok.py'
++[IO.File]::WriteAllText($goodChecker, "print('expectations: 5 rows, checks: 7, failed: 1')`nraise SystemExit(1)`n")
++$brokenChecker = Join-Path $work 'checker-broken.py'
++[IO.File]::WriteAllText($brokenChecker, "raise RuntimeError('boom')`n")
++
++function New-StaleReport([string]$RunDir) {
++    # An old report from an earlier run, in the old fixed layout and in an older run directory.
++    foreach ($old in (Join-Path $dir "v4\$name"), (Join-Path $dir "v4\run-old\$name")) {
++        New-Item -ItemType Directory -Force -Path $old | Out-Null
++        Set-Content -LiteralPath (Join-Path $old "$name.full.dialogue.txt") -Value 'STALE dialogue'
++    }
++}
++
++try {
++    New-StaleReport
++    $run = Join-Path $dir 'v4\run-now'
++
++    # 1. A failed build: nothing from the old file may appear.
++    $lines = @(Get-V4Report @($suite) $cmdExe $run 101 $goodChecker)
++    Assert-True ($lines.Count -eq 1 -and $lines[0] -like '*build of uknown-headless failed (exit 101*') "a failed build reports no suite: $lines"
++    Assert-True (-not ($lines -match 'checks:')) 'no count from a stale file after a failed build'
++
++    # 2. A crashing dialogs run: not run, stderr kept; the stale file stays unread.
++    $env:FAKE_MODE = 'crash'
++    $lines = @(Get-V4Report @($suite) $cmdExe $run 0 $goodChecker)
++    Assert-True ($lines.Count -eq 1 -and $lines[0] -like "*${name}: not run, dialogs exited 3*") "a crash is reported as not run: $lines"
++    Assert-True ((Get-Content -LiteralPath (Join-Path $run "$name\dialogs.stderr.txt") -Raw) -like '*engine blew up*') 'stderr of the crash is kept'
++
++    # 3. A run that wrote a file and then failed: still not read.
++    $env:FAKE_MODE = 'partial'
++    $lines = @(Get-V4Report @($suite) $cmdExe (Join-Path $dir 'v4\run-partial') 0 $goodChecker)
++    Assert-True ($lines[0] -like '*not run, dialogs exited 4*') "a failing run's partial file is not read: $lines"
++
++    # 4. A run that made no dialogue: the stale file is not found by name or by pattern.
++    $env:FAKE_MODE = 'none'
++    $lines = @(Get-V4Report @($suite) $cmdExe (Join-Path $dir 'v4\run-none') 0 $goodChecker)
++    Assert-True ($lines[0] -like "*${name}: not read, 0 dialogue files made*") "no dialogue made is said: $lines"
++
++    # 5. A good run: the checker's counts, a finding (exit 1) being a result and not a tool error.
++    $env:FAKE_MODE = 'ok'
++    $lines = @(Get-V4Report @($suite) $cmdExe (Join-Path $dir 'v4\run-ok') 0 $goodChecker)
++    Assert-True ($lines[0] -eq "   ${name}: expectations: 5 rows, checks: 7, failed: 1") "the counts of this run: $lines"
++
++    # 6. A broken checker is a tool error, not a result.
++    $lines = @(Get-V4Report @($suite) $cmdExe (Join-Path $dir 'v4\run-tool') 0 $brokenChecker)
++    Assert-True ($lines[0] -like "*${name}: checker error (exit 1*") "a checker traceback is a tool error: $lines"
++    Assert-True ((Get-Content -LiteralPath (Join-Path $dir "v4\run-tool\$name\check-owner.stderr.txt") -Raw) -like '*boom*') 'the checker stderr is kept'
++
++    # 7. A missing binary after a good build.
++    $lines = @(Get-V4Report @($suite) (Join-Path $dir 'release\absent.exe') $run 0 $goodChecker)
++    Assert-True ($lines[0] -like '*was not built*') 'a missing binary is said'
++
++    Write-Host "gate v4: $checks checks passed"
++}
++finally {
++    $env:FAKE_MODE = $null
++    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
++}
+diff --git a/scripts/test-gate-paths.ps1 b/scripts/test-gate-paths.ps1
+new file mode 100644
+index 0000000..3306a2e
+--- /dev/null
++++ b/scripts/test-gate-paths.ps1
+@@ -0,0 +1,90 @@
++#Requires -Version 7.0
++# Controls for the plan of gate.ps1 -Fast (scripts/gate-plan.ps1): paths in, checks out, on a synthetic checkout.
++# No git, no cargo. Run with: pwsh -NoProfile -File scripts/test-gate-paths.ps1
++$ErrorActionPreference = 'Stop'
++. (Join-Path $PSScriptRoot 'gate-plan.ps1')
++
++$root = Join-Path ([IO.Path]::GetTempPath()) ("gate paths " + [Guid]::NewGuid().ToString('N'))
++$checks = 0
++function Assert-True($Condition, [string]$Message) {
++    if (-not $Condition) { throw "FAILED: $Message" }
++    $script:checks++
++}
++function New-File([string]$Relative, [string]$Text = '') {
++    $full = Join-Path $root $Relative
++    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
++    [IO.File]::WriteAllText($full, $Text)
++}
++function Plan([string[]]$Paths) { Get-FastPlan $Paths $root }
++function Text($Plan) { (Format-FastPlan $Plan) -join "`n" }
++
++try {
++    foreach ($c in 'sim', 'a', 'b', 'grammar', 'lingua', 'town') { New-File "crates/$c/Cargo.toml" "[package]`nname = `"$c`"`n" }
++    New-File 'crates/worldgraph/Cargo.toml' "[package]`nname = `"worldgraph`"`n"
++    New-File 'crates/world/Cargo.toml' "[package]`nname = `"world`"`n[dependencies]`nworldgraph = { path = `"../worldgraph`" }`n"
++    New-File 'crates/consumer/Cargo.toml' "[package]`nname = `"consumer`"`n[dependencies]`nworld = { path = `"../world`" }`n"
++    New-File 'tools/talk-tui/Cargo.toml'
++    New-File 'tools/loose/readme.txt'
++    foreach ($f in 'check-talk.py', 'test_check_talk.py', 'test_check_talk_run.py', 'compare-gate.py', 'test_compare_gate.py', 'lone-script.py',
++        'gate.ps1', 'test-gate-artifacts.ps1', 'test-gate-v4.ps1', 'test-gate-paths.ps1', 'validate-refactor.ps1') { New-File "scripts/$f" }
++
++    # Only world data: worldgraph and everything that depends on it, through others too.
++    $p = Plan @('world/packs/town/new.txt')
++    Assert-True (($p.Crates -join ',') -eq 'consumer,world,worldgraph') "world selects worldgraph and dependents: $($p.Crates -join ',')"
++    Assert-True ((Text $p) -match 'world data changed') 'the line says why'
++
++    # Only talk-tui.
++    $p = Plan @('tools/talk-tui/src/main.rs')
++    Assert-True ($p.Crates.Count -eq 0 -and ($p.Tools -join ',') -eq 'talk-tui') 'talk-tui runs its own manifest'
++    Assert-True ((Text $p) -match 'run: cargo test tools/talk-tui') 'and says so'
++    $p = Plan @('tools/loose/readme.txt', 'tools/gone/x.rs')
++    Assert-True ($p.Tools.Count -eq 0 -and ($p.Skipped -join '|') -match 'tools/loose \(no Cargo.toml\)') 'a tool without a manifest is skipped by name'
++
++    # Only check-talk.py, and its tests changed alone.
++    $p = Plan @('scripts/check-talk.py')
++    Assert-True (($p.Python -join ',') -eq 'test_check_talk.py,test_check_talk_run.py') "check-talk.py runs both Python tests: $($p.Python -join ',')"
++    $p = Plan @('scripts/test_check_talk_run.py')
++    Assert-True (($p.Python -join ',') -eq 'test_check_talk_run.py') 'a test file runs itself'
++    $p = Plan @('scripts/compare-gate.py')
++    Assert-True (($p.Python -join ',') -eq 'test_compare_gate.py') 'a dash in the script name becomes an underscore'
++    $p = Plan @('scripts/lone-script.py', 'scripts/validate-refactor.ps1')
++    Assert-True ($p.Python.Count -eq 0 -and $p.Pwsh.Count -eq 0 -and $p.Skipped.Count -eq 2) 'scripts without a local test are listed as not run'
++    Assert-True ((Text $p) -match 'not run: scripts/lone-script.py \(no local test\)') 'the printout says it'
++
++    # gate.ps1 runs the three PowerShell tests.
++    $p = Plan @('scripts/gate.ps1')
++    Assert-True (($p.Pwsh -join ',') -eq 'test-gate-artifacts.ps1,test-gate-paths.ps1,test-gate-v4.ps1') "gate.ps1 runs its tests: $($p.Pwsh -join ',')"
++
++    $p = Plan @('scripts/gate-plan.ps1')
++    Assert-True ($p.Pwsh.Count -eq 3) 'the plan helper runs the tests of its family'
++
++    # A move between two crates, a deletion, and a crate with a space in a path.
++    $p = Plan @('crates/a/src/x.rs', 'crates/b/src/x.rs', 'crates/old/src/x.rs', 'crates/sim/src/with space.rs')
++    Assert-True (($p.Crates -join ',') -eq 'a,b,sim') "both live ends of a move; the deleted crate is dropped: $($p.Crates -join ',')"
++    $p = Plan @('crates/lingua/src/lib.rs')
++    Assert-True ($p.Bench -and ($p.Crates -join ',') -eq 'lingua,town') 'lingua selects town and the bench'
++
++    # Documentation only, and nothing at all.
++    $p = Plan @('docs/lingua.md', 'LOG.md')
++    Assert-True ($p.Crates.Count -eq 0 -and (Text $p) -match 'run: nothing' -and (Text $p) -match 'not run: 2 documentation paths') 'docs run nothing and say so'
++    Assert-True ((Text (Plan @())) -match 'run: nothing') 'no change runs nothing'
++    $p = Plan @('Cargo.toml', 'golden/x.txt')
++    Assert-True ((Text $p) -match 'not run: 2 other paths') 'unmapped paths are counted as not run'
++
++    # git output: spaces, renames across packages, untracked files.
++    $porcelain = " M crates/sim/src/a b.rs`0R  crates/b/src/new.rs`0crates/a/src/old.rs`0?? scripts/new one.py`0D  crates/old/src/x.rs`0"
++    $paths = @(ConvertFrom-PorcelainZ $porcelain)
++    Assert-True ($paths.Count -eq 5) "five paths, both ends of the rename: $($paths -join '|')"
++    Assert-True ($paths -contains 'crates/a/src/old.rs' -and $paths -contains 'crates/b/src/new.rs' -and $paths -contains 'crates/sim/src/a b.rs') 'rename ends and a space survive'
++    Assert-True (@(ConvertFrom-DiffZ "scripts/a b.py`0docs/x.md`0`r`n").Count -eq 2) 'diff -z paths are split on NUL'
++    $p = Plan $paths
++    Assert-True (($p.Crates -join ',') -eq 'a,b,sim') 'the rename across packages selects both'
++
++    # -Full says what it does not contain.
++    Assert-True ((Get-FullGaps) -join ';' -match 'talk-tui' -and (Get-FullGaps) -join ';' -match 'Python') 'Full lists its gaps'
++
++    Write-Host "gate paths: $checks checks passed"
++}
++finally {
++    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
++}

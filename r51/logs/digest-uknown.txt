@@ -1,0 +1,77 @@
+### converse::live_tests::every_baseline_row_that_never_talks_keeps_its_digest
+thread 'converse::live_tests::every_baseline_row_that_never_talks_keeps_its_digest' (20052) panicked at crates\app-game\src\live_tests.rs:39:13:
+assertion `left == right` failed: 1 evening choose:Wait,choose:Dawn,choose:Finish
+  left: "seed:1 phase:Finished outcome:Bench place:- worker:unknown hash:703169dd88d43c98"
+ right: "seed:1 phase:Finished outcome:Bench place:- worker:unknown hash:81d2c98daff54875"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+### converse::live_tests::the_live_table_keeps_the_baseline_and_its_talks_give_their_digest_twice
+thread 'converse::live_tests::the_live_table_keeps_the_baseline_and_its_talks_give_their_digest_twice' (29896) panicked at crates\app-game\src\live_tests.rs:232:9:
+assertion `left == right` failed: the talk rows of digests-live.csv:
+"1","evening","choose:Walk,Z,Z,Z,Z,Z,Wait:600,X,X,Tab,choose:Wait,choose:Dawn,choose:Finish","seed:1 phase:Finished outcome:Bench place:- worker:unknown hash:765d6880900be540"
+"2","evening","choose:Walk,Z,Z,Z,Z,Z,Wait:600,X,X,Tab,choose:Wait,choose:Dawn,choose:Finish","seed:2 phase:Finished outcome:Bench place:- worker:unknown hash:ddd6b6e1a304631a"
+"127","evening","choose:Walk,Z,Z,Z,Z,Z,Wait:600,X,X,Tab,choose:Wait,choose:Dawn,choose:Finish","seed:127 phase:Finished outcome:Bench place:- worker:unknown hash:c27cef0674246118"
+  left: ["\"1\",\"evening\",\"choose:Walk,Z,Z,Z,Z,Z,Wait:600,X,X,Tab,choose:Wait,choose:Dawn,choose:Finish\",\"seed:1 phase:Finished outcome:Bench place:- worker:unknown hash:c7b14e32bff952f0\"", "\"2\",\"evening\",\"choose:Walk,Z,Z,Z,Z,Z,Wait:600,X,X,Tab,choose:Wait,choose:Dawn,choose:Finish\",\"seed:2 phase:Finished outcome:Bench place:- worker:unknown hash:beed289664e92a37\"", "\"127\",\"evening\",\"choose:Walk,Z,Z,Z,Z,Z,Wait:600,X,X,Tab,choose:Wait,choose:Dawn,choose:Finish\",\"seed:127 phase:Finished outcome:Bench place:- worker:unknown hash:3eb0a7c523bd3006\""]
+ right: ["\"1\",\"evening\",\"choose:Walk,Z,Z,Z,Z,Z,Wait:600,
+
+### mouse_tests::choosing_trade_opens_the_trade_window
+thread 'mouse_tests::choosing_trade_opens_the_trade_window' (46148) panicked at crates\app-game\src\mouse_tests.rs:539:5:
+the trade is open with them
+
+### qa_tests::every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swapped_table
+thread 'qa_tests::every_row_of_both_digest_tables_gives_its_line_at_two_sizes_and_with_the_swapped_table' (33596) panicked at crates\app-game\src\qa_tests.rs:93:13:
+assertion `left == right` failed: default 960x540: 1 evening choose:Wait,choose:Dawn,choose:Finish
+  left: "seed:1 phase:Finished outcome:Bench place:- worker:unknown hash:703169dd88d43c98"
+ right: "seed:1 phase:Finished outcome:Bench place:- worker:unknown hash:81d2c98daff54875"
+
+### qa_tests::gameplay::a_job_taken_by_sentence_shows_on_the_board_as_taken_by_the_player
+thread 'qa_tests::gameplay::a_job_taken_by_sentence_shows_on_the_board_as_taken_by_the_player' (49900) panicked at crates\app-game\src\qa_tests\gameplay.rs:85:9:
+assertion failed: g.typed_work_line(Some(keeper), "Do you have any jobs for me?")
+
+### qa_tests::gameplay::no_trade_or_job_act_exists_only_in_the_interface
+thread 'qa_tests::gameplay::no_trade_or_job_act_exists_only_in_the_interface' (4060) panicked at crates\app-game\src\qa_tests\gameplay.rs:156:9:
+Inspect has no typed form
+
+### pin::the_recorded_behaviour_of_app_game_holds
+thread 'pin::the_recorded_behaviour_of_app_game_holds' (12656) panicked at crates\golden\src\lib.rs:84:5:
+golden/app-game-pin-lines.txt differs:
+line 484:
+  expected: # tavern s1 hash=ed4ae33ce27a70d2
+  actual:   # tavern s1 hash=c6e761978e3cb668
+line 1048:
+  expected: # tavern s2 hash=0e7c0c2eb981aa60
+  actual:   # tavern s2 hash=71b72d28220c6103
+line 1112:
+  expected: # tavern s3 hash=347940675d489017
+  actual:   # tavern s3 hash=a14348e58f6deef3
+run with UPDATE_GOLDEN=1 to re-record
+
+### shop::tests::a_friend_is_asked_less_than_a_stranger
+thread 'shop::tests::a_friend_is_asked_less_than_a_stranger' (44824) panicked at crates\app-game\src\shop.rs:387:9:
+Some(2) Some(2)
+
+### side::say::tests::a_pending_reply_shows_three_dots_over_the_villager_until_one_speaks
+thread 'side::say::tests::a_pending_reply_shows_three_dots_over_the_villager_until_one_speaks' (51012) panicked at crates\app-game\src\side\say\tests.rs:412:5:
+no reply was due to the line
+
+### side::say::tests::a_resident_the_leader_told_names_the_leader_who_gave_the_order_after_the_office_changes_hands
+thread 'side::say::tests::a_resident_the_leader_told_names_the_leader_who_gave_the_order_after_the_office_changes_hands' (23324) panicked at crates\app-game\src\side\say\tests.rs:515:5:
+the resident answered the typed line
+
+### speeds_tests::defaults_are_todays_behaviour
+thread 'speeds_tests::defaults_are_todays_behaviour' (2880) panicked at crates\app-game\src\speeds_tests.rs:27:5:
+assertion `left == right` failed: the default run's state hash moved (actual 0xf7efd444ec9b7b9e)
+  left: 17865731639294524318
+ right: 5058675144088714455
+
+### vocative_tests::a_known_name_at_the_start_or_end_addresses_the_line
+thread 'vocative_tests::a_known_name_at_the_start_or_end_addresses_the_line' (42412) panicked at crates\app-game\src\vocative_tests.rs:39:5:
+assertion `left == right` failed
+  left: Person(PersonId(13))
+ right: Person(PersonId(0))
+
+### vocative_tests::a_description_of_someone_in_reach_addresses_the_line
+thread 'vocative_tests::a_description_of_someone_in_reach_addresses_the_line' (20244) panicked at crates\app-game\src\vocative_tests.rs:52:5:
+assertion `left == right` failed
+  left: Person(PersonId(13))
+ right: Person(PersonId(0))

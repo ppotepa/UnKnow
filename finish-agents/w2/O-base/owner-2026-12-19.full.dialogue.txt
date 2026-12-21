@@ -1,0 +1,107 @@
+dialogue view of owner-2026-12-19 on full
+
+== name-refusal (name) with Yora Harlley (farmer)
+You: Hi, what is your name?
+Yora: Hi. My name is Yora Harlley.
+You: I am Tom.
+Yora: Hi, Tom.
+You: What is your name?
+Yora: As I said, my name is Yora Harlley.
+Yora: I am busy right now.
+
+== just-asked (just) with Yora Harlley (farmer)
+You: What do you do?
+Yora: I am a farmer.
+You: What did I just ask?
+Yora: I do not know.
+You: What did I ask you just now?
+Yora: I don't remember that.
+Yora: I am busy right now.
+You: What did I ask you a moment ago?
+Yora: (says nothing)
+
+== nothing-asked (nothing) with Yora Harlley (farmer)
+You: Hello.
+Yora: Hi.
+You: What did I ask you?
+Yora: I don't remember.
+
+== calendar (calendar) with Yora Harlley (farmer)
+You: What day is today?
+Yora: It is day 61.
+You: What day of the week is it?
+Yora: As I said, it is day 61.
+You: What season is it?
+Yora: It is autumn.
+Yora: I am busy right now.
+You: What year is it?
+Yora: (says nothing)
+
+== tomorrow (tomorrow) with Yora Harlley (farmer)
+You: What do you do tomorrow?
+Yora: I do not know.
+You: What will you do tomorrow?
+Yora: As I said, I do not know.
+You: Where will you be tomorrow morning?
+Yora: I do not know.
+Yora: I am busy right now.
+You: Do you work tomorrow?
+Yora: Another time, perhaps.
+
+== jobs-author (jobs) with Alta Garr (farmer)
+   [wait 22h]
+Win Haskley: Well?
+Win Haskley: Never mind.
+Kana Brantham: Well?
+Kana Brantham: Never mind.
+Alta Garr: Well?
+Alta Garr: Never mind.
+You: Do you have any jobs?
+Alta: I don't have jobs.
+You: Did you post a notice?
+Alta: Do you want the notice?
+Alta: Well?
+You: What is the reward?
+Alta: I don't know.
+Alta: Anyway, about the notice, do you want the notice?
+
+== take-up (take) with Alta Garr (farmer)
+   [wait 22h]
+Win Haskley: Well?
+Win Haskley: Never mind.
+Kana Brantham: Well?
+Kana Brantham: Never mind.
+Alta Garr: Well?
+Alta Garr: Never mind.
+You: Do you have any jobs?
+Alta: I don't have jobs.
+You: I will kill the boar.
+Alta: Sorry, what do you mean?
+
+== take-up-price (take) with Alta Garr (farmer)
+   [wait 22h]
+Win Haskley: Well?
+Win Haskley: Never mind.
+Kana Brantham: Well?
+Kana Brantham: Never mind.
+Alta Garr: Well?
+Alta Garr: Never mind.
+You: I can kill the boar for 15 coins.
+Alta: Sorry, what do you mean?
+You: Yes.
+Alta: I see.
+
+== boar-told (boar) with Kana Brantham (farmer)
+   [wait 22h]
+Alta Garr: Well?
+Alta Garr: Never mind.
+Win Haskley: Well?
+Win Haskley: Never mind.
+Kana Brantham: Well?
+Kana Brantham: Never mind.
+You: I will kill the boar.
+Kana: Sorry, what do you mean?
+You: I killed the boar.
+Kana: I see.
+You: Do you want the meat?
+Kana: Ask the host.

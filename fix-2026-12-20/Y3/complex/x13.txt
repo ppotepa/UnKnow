@@ -1,0 +1,55 @@
+> /cast keeper
+> Do you know where the well is?
+Wina: The well is east of here.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: Do you know where the well is?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  choice: indirect-question, final construction, Route { destination: Well, query: Location }, graph locate-place, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  choice_schema: 1
+  turn_graph: locate-place
+  composition: indirect-question
+  child_spans: 12..29
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  worded_text: The well is east of here.
+  input_fingerprint: 3c4c8a95105b7d07
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Well given | n2 En L1 | n3 En D Near
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Well
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: locate-place
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  stage.intention: none
+  stage.dialogue: Route { destination: Well, query: Location }
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: The well is east of here.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Well given | n2 En asked
+  limit: none
+> /parse Do you know where the well is?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) know: V
+  (info) where: WH
+  (info) the: DET
+  (info) well: ADV N ADJ
+  (info) is: COP
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 12..29 "where the well is"

@@ -1,0 +1,2 @@
+case	turn	profile	seed	player	reader	chosen	turn_graph	construction	verdict	message	replies	deeds	exit
+S01	1	full	1	He took it.	legacy	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 | n1 En unknown | n2 En unknown	none	simple-statement	correct	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Take agent:n1 theme:n2 t:past | n1 En unknown | n2 En unknown	Who?	none	0

@@ -1,0 +1,142 @@
+diff --git a/scripts/gate.ps1 b/scripts/gate.ps1
+index caeea8c2..0802cb56 100644
+--- a/scripts/gate.ps1
++++ b/scripts/gate.ps1
+@@ -83,6 +83,15 @@ function Invoke-Tool([string]$Name, [string]$Program, [string[]]$ToolArgs) {
+     if ($code -ne 0) { @($out | Select-Object -Last 12) | ForEach-Object { Say $_ }; $script:Failures.Add($Name) }
+ }
+ 
++# The 600-line rule (scripts/line_gate.py) and the crate layers (scripts/check_layers.py): exit 1 or 2 of either fails the gate.
++# A Rust file over the limit fails; the all-text migration verdict (given a -Base) is its own check and never waives Rust.
++function Invoke-LineAndLayerChecks([string[]]$BaseArgs) {
++    $line = @('-I', '-B', 'scripts/line_gate.py', '--source', 'worktree')
++    Invoke-Tool 'line gate (Rust)' 'python' ($line + @('--mode', 'rust') + $BaseArgs)
++    if ($BaseArgs.Count -gt 0) { Invoke-Tool 'line gate (migration)' 'python' ($line + @('--mode', 'migration') + $BaseArgs) }
++    Invoke-Tool 'layer check' 'python' @('-I', '-B', 'scripts/check_layers.py', '--cargo', '.')
++}
++
+ function Invoke-Fast {
+     $plan = Get-FastPlan (Get-ChangedPaths) $Repo
+     Say "fast plan against ${Base}:"
+@@ -97,15 +106,7 @@ function Invoke-Fast {
+     }
+     foreach ($t in $plan.Tools) { Invoke-Step "test tools/$t" @('test', '--manifest-path', "tools/$t/Cargo.toml") }
+     foreach ($t in $plan.Python) { Invoke-Tool "python $t" 'python' @('-I', '-B', "scripts/$t") }
+-    # The 600-line rule, report only for now: its summary lines are shown, a violation does not fail the gate yet.
+-    $lineReport = @(& python -I -B (Join-Path $PSScriptRoot 'line_gate.py') --root $Repo --source worktree --base $Base 2>&1 | ForEach-Object { $_.ToString() })
+-    $lineCode = $LASTEXITCODE
+-    Say "-- line gate (report only, exit $lineCode)"
+-    $lineReport | Where-Object { $_ -match '^(line-gate|strict report|migration)' } | ForEach-Object { Say "   $_" }
+-    # Report mode tolerates a line count over the limit (exit 0) but never hides the tool: exit 2 is BLOCKED (an
+-    # unresolved conflict, an unreadable file, a bad base) and always fails the gate.
+-    if ($lineCode -eq 2) { $script:Failures.Add('line gate (BLOCKED or tool error, exit 2)') }
+-    elseif ($lineCode -ne 0) { $script:Failures.Add("line gate (unexpected exit $lineCode)") }
++    Invoke-LineAndLayerChecks @('--base', $Base)
+     $pwshPath = (Get-Process -Id $PID).Path
+     foreach ($t in $plan.Pwsh) { Invoke-Tool "pwsh $t" $pwshPath @('-NoProfile', '-File', "scripts/$t") }
+ }
+@@ -337,6 +338,7 @@ function Invoke-Full {
+     Invoke-TestsParallel -Parallelism $parallelism
+     Invoke-Step 'clippy workspace' @('clippy', '--workspace', '--tests')
+     Invoke-Step 'lingua-bench --check' @('run', '--release', '-p', 'lingua-bench', '--', '--check')
++    Invoke-LineAndLayerChecks @()
+     Invoke-V4Suites
+     Say "   -Full does not run: $((Get-FullGaps) -join '; '); -Fast runs the ones a change calls for"
+ }
+diff --git a/scripts/line_gate.py b/scripts/line_gate.py
+index 6d37ebdb..20100442 100644
+--- a/scripts/line_gate.py
++++ b/scripts/line_gate.py
+@@ -2,7 +2,7 @@
+ """The 600-line rule, one source of it for every gate: counts the lines of the plain text files of Git.
+ 
+   line_gate.py [--root DIR] [--source commit|index|worktree] [--rev REV] [--base REF] [--limit 600]
+-               [--mode report|migration|strict]
++               [--mode report|migration|strict|rust]
+ 
+ The files come from a commit (--rev, default HEAD), from the index, or from the working tree (the index plus new
+ files that are not ignored, minus local deletions). A line is a run of text ended by LF (CRLF is the same) plus a
+@@ -13,7 +13,10 @@ printed too: a new path may have at most LIMIT lines, an existing one at most ma
+ a renamed path counts against the path it came from.
+ 
+ --mode report exits 0 whatever the counts; migration exits 1 on a migration violation; strict exits 1 on any file
+-over the limit. Exit 2 is a failure to read or a BLOCKED check, in every mode (report mode included): a bad base, an
++over the limit; rust exits 1 when a Rust file (.rs) is over the limit, read from the strict rows of the same run (no
++second counter), and is blocked (exit 2) when the examined state holds no .rs file at all, because a verdict over zero
++files proves nothing. The rust verdict is independent of --base: a migration allowance never waives a Rust file. The
++per-file report is printed in every mode. Exit 2 is a failure to read or a BLOCKED check, in every mode (report mode included): a bad base, an
+ unreadable file, undecodable text, a checkout that lacks what the check needs (not a Git checkout, a missing object),
+ or an unresolved conflict. The base may not be the examined commit.
+ 
+@@ -220,6 +223,16 @@ def migration(counts, base_counts, moved, limit):
+     return found
+ 
+ 
++def rust_rows(report):
++    """The Rust part of the strict rows of a run() result: [(path, lines)] of the .rs files over the limit."""
++    return [(path, lines) for path, lines in report["strict"] if path.lower().endswith(".rs")]
++
++
++def rust_files(report):
++    """How many .rs files the run enumerated, so that a verdict over none can be refused."""
++    return sum(1 for path in report["counts"] if path.lower().endswith(".rs"))
++
++
+ def run(root, source, rev, base, limit):
+     """The report: a dict with the strict list, the binaries, and the migration verdict when there is a base."""
+     if source == "commit":
+@@ -249,7 +262,7 @@ def main(argv=None):
+     parser.add_argument("--rev", default="HEAD")
+     parser.add_argument("--base")
+     parser.add_argument("--limit", type=int, default=LIMIT)
+-    parser.add_argument("--mode", choices=("report", "migration", "strict"), default="report")
++    parser.add_argument("--mode", choices=("report", "migration", "strict", "rust"), default="report")
+     args = parser.parse_args(argv)
+     if args.mode == "migration" and not args.base:
+         parser.error("--mode migration needs --base")
+@@ -274,6 +287,15 @@ def main(argv=None):
+         print(f"migration against {args.base}: {len(report['migration'])} violations")
+         for path, lines, allowed, base in report["migration"]:
+             print(f"  {path}\t{lines}\tallowed {allowed}\tbase {'new' if base is None else base}")
++    over = rust_rows(report)
++    print(f"rust verdict: {rust_files(report)} .rs files, {len(over)} over {args.limit} lines")
++    for path, lines in over:
++        print(f"  RUST OVER LIMIT {path}\t{lines}\tlimit {args.limit}")
++    if args.mode == "rust" and rust_files(report) == 0:
++        print("line-gate: BLOCKED: no .rs file was enumerated, so there is no Rust verdict", file=sys.stderr)
++        return 2
++    if args.mode == "rust" and over:
++        return 1
+     if args.mode == "strict" and report["strict"]:
+         return 1
+     if args.mode == "migration" and report["migration"]:
+diff --git a/scripts/validate-refactor.ps1 b/scripts/validate-refactor.ps1
+index 553c678d..72ae95f8 100644
+--- a/scripts/validate-refactor.ps1
++++ b/scripts/validate-refactor.ps1
+@@ -3,7 +3,7 @@
+  Runs the coordinated Windows validation window, one step at a time.
+  Build output and evidence go to separate directories outside the checkout.
+  Order: the rules registry check first (read-only, never syncs; a failure stops the window before anything is generated or
+- compiled), the line report, the PowerShell tests, the gate, the builds, then the whole Python discovery with
++ compiled), the line gate (Rust verdict, then migration), the PowerShell tests, the gate, the builds, then the whole Python discovery with
+  UKNOWN_TEST_BIN set to the release folder. Every step logs to its own file <step>.log with its exit code in run.log.
+ #>
+ param(
+@@ -103,10 +103,13 @@ try {
+         # index is repaired by K (`rules.py register`), not here, so a failure ends the window with the tree untouched.
+         $rules = Invoke-ValidationStep 'rules-validate' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/rules.py', 'validate')
+         if ($rules -ne 0) { throw "Validation stopped before generation and compilation: rules.py validate failed (exit $rules). Evidence: $runPath" }
+-        # The 600-line report (report mode): its exit code, the files over the limit and the difference from -Base are in the log.
++        # The 600-line rule: a Rust file over the limit or a tool error (exit 1 or 2) is a failure; the all-text migration
++        # verdict is a separate step, so a migration allowance never waives a Rust file. Both logs hold the per-file report.
+         $line = Invoke-ValidationStep 'line-gate' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/line_gate.py', '--source', 'worktree',
+-            '--base', $Base, '--mode', 'report')
+-        Write-Host "line gate exit $line (0 = report printed, 2 = BLOCKED or tool error and a failure); the files and the difference from $Base are in line-gate.log"
++            '--base', $Base, '--mode', 'rust')
++        Write-Host "line gate exit $line (0 = no Rust file over the limit, 1 = a Rust file over it, 2 = BLOCKED or tool error; 1 and 2 are failures); the files and the difference from $Base are in line-gate.log"
++        $null = Invoke-ValidationStep 'line-gate-migration' 'rtk' @('proxy', 'python', '-I', '-B', 'scripts/line_gate.py', '--source', 'worktree',
++            '--base', $Base, '--mode', 'migration')
+         $null = Invoke-ValidationStep 'worker-checkout' $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'test-worker-checkout.ps1'))
+         foreach ($t in 'artifacts', 'paths', 'v4') {
+             $null = Invoke-ValidationStep "gate-test-$t" $pwsh @('-NoProfile', '-File', (Join-Path $PSScriptRoot "test-gate-$t.ps1"))

@@ -1,0 +1,45 @@
+> /seed 1
+> /profile dev-talk
+> /time +1 02:30
+> Do you have any bread?
+  (info) no reply
+> /why
+  read: none
+  heard_text: unobserved
+  reader: unobserved
+  chosen: none
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: none
+  families: unobserved
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: not taken in
+  reply: none
+  decision_meaning: unobserved
+  worded_text: unobserved
+  input_fingerprint: 9c815605ae00894f
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: none
+  listening: -
+  focus: -
+> /parse Do you have any bread?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) have: HAVE V
+  (info) any: DET
+  (info) bread: N N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  (info) turn: stock-available Goods { action: Available, item: Some(Bread), count: None } quantity=3..4 goods=4..5 item=4..5

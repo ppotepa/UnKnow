@@ -1,0 +1,114 @@
+{
+ "id": "MP11",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\runs\\ref\\decisive-full-dev\\full-s1\\MP11.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.57,
+ "script": "MP11.chat",
+ "transcript": "MP11.txt",
+ "transcript_sha256": "369f49cafbd8a499aa9a98d9f88350191b8183f6359594ef81386fa89a47928b",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "What do I need to bake bread?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "You need flour and you need wood."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskWh(What), confidence 74",
+    "heard_text": "What do I need to bake bread?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 29, gap Some(Trouble { kind: Unexpected { span: (18, 22), expected: [\"ADJ\", \"DET\", \"END\", \"N\", \"NAME\", \"NUM\", \"POSS\", \"PRON\", \"SITESTART\"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "bake",
+    "verdict": "broken: unexpected word",
+    "kept": "not taken in",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood",
+    "worded_text": "You need flour and you need wood.",
+    "input_fingerprint": "2c45454995a88cc0",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op And n1 n4 | n1 Ev Need agent:n2 theme:n3 | n2 En addressee | n3 En D Flour | n4 Ev Need agent:n5 theme:n6 | n5 En addressee | n6 En D Wood",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "29",
+    "focus": "Flour",
+    "stage.read": "reader=legacy readings=1 unknown=1 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "You need flour and you need wood."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+   "turn_graph": "none",
+   "turns": "gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En asked | n3 En D Bread",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "bake",
+   "parse": {
+    "words": [
+     "What: WH NAME",
+     "do: DO V",
+     "I: PRON",
+     "need: V",
+     "to: PREP",
+     "bake: V",
+     "bread: N N",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "What: WH NAME",
+     "do: DO V",
+     "I: PRON",
+     "need: V",
+     "to: PREP",
+     "bake: V",
+     "bread: N N",
+     "?: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

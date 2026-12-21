@@ -1,0 +1,127 @@
+> /seed 1
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /inject lower 9999
+  (info) stores now 0
+> /chainwatch
+  (info) chainwatch day 60 stores 0
+  (info) believed food None
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety None
+  (info) believed wellbeing None
+  (info) picture reports 0
+  (info) last -
+> /wait next day
+Alta: Well?
+Alta: Never mind.
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Wis: Hello, Wina Drayley!
+Wina: Hello.
+Wis: Hello, Kana Brantham!
+Sara: Hello, Wis Dray!
+  (info) waited next day; now d2 10:00
+> /chainwatch
+  (info) chainwatch day 61 stores 0
+  (info) believed food Some(Belief { value: 0, confidence: 65, evidence: Told, age: 0 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 2
+  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(16), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Open }
+  (info) last LEADER day:61 holder:16 kind:neurotic tasks:1 open:1 taken:0 done:0 stores:10 tax:2 carried:0
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Alta: Well?
+Alta: Never mind.
+Kana: Welcome back, Wina Drayley.
+Wina: Nice to see you again, Alta Garr.
+Wis: Welcome back, Kana Brantham.
+  (info) waited next day; now d3 10:00
+> /chainwatch
+  (info) chainwatch day 62 stores 0
+  (info) believed food Some(Belief { value: 0, confidence: 55, evidence: Told, age: 1 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 3
+  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(16), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Taken(PersonId(9)) }
+  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(16), receiver: Anyone, deed: Guard, budget: 3, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Open }
+  (info) errand Errand { task: 1, hand: PersonId(9), goods: None, due: 63 }
+  (info) log day 62 Volunteered { task: 1, who: PersonId(9) }
+  (info) last LEADER day:62 holder:16 kind:neurotic tasks:2 open:1 taken:1 done:0 stores:25 tax:4 carried:0
+> /wait next day
+Wina: Well?
+Wina: Never mind.
+Yodre: Hey.
+Alta: Well?
+Alta: Never mind.
+Wis: Nice to see you again, Wina Drayley.
+Wina: Hello, you said?
+Wis: Good to see you again, Kana Brantham.
+  (info) waited next day; now d4 10:00
+> /chainwatch
+  (info) chainwatch day 63 stores 0
+  (info) believed food Some(Belief { value: 0, confidence: 45, evidence: Told, age: 2 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 60, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 4
+  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(16), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Taken(PersonId(9)) }
+  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(16), receiver: Anyone, deed: Guard, budget: 3, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Taken(PersonId(5)) }
+  (info) errand Errand { task: 2, hand: PersonId(5), goods: None, due: 64 }
+  (info) log day 62 Volunteered { task: 1, who: PersonId(9) }
+  (info) log day 63 Answered { task: 2, who: PersonId(5), reply: Accept }
+  (info) log day 63 Done { task: 1, who: PersonId(9) }
+  (info) last LEADER day:63 holder:16 kind:neurotic tasks:2 open:0 taken:2 done:0 stores:52 tax:6 carried:0
+> /wait next day
+Sara: Well?
+Sara: Never mind.
+Wiric: Well?
+Wiric: ... mind.
+Alta: Hello, Kas Yarr!
+Kana: Well?
+Kana: Never mind.
+Wis: Well?
+Wis: ... ...
+Fana: ...
+Mad: Well?
+Mad: Never ...
+Elna: Well?
+Elna: Never mind.
+Vad: Well?
+Vad: Never ...
+Kas: Well?
+Kas: ... ...
+Orna: Well?
+Heta: Well?
+Heta: Never mind.
+Cadre: Well?
+Cadre: ... mind.
+Alta: Well?
+Alta: Never mind.
+  (info) waited next day; now d5 10:00
+> /chainwatch
+  (info) chainwatch day 64 stores 0
+  (info) believed food Some(Belief { value: 0, confidence: 35, evidence: Told, age: 3 })
+  (info) believed economy None
+  (info) believed trust None
+  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })
+  (info) believed wellbeing None
+  (info) picture reports 5
+  (info) task Task { id: 1, cause: Cause { measure: Food, believed: 0, confidence: 65, reported_on: 61 }, author: PersonId(16), receiver: Anyone, deed: Bring, budget: 0, deadline: 64, made_on: 61, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Done }
+  (info) task Task { id: 2, cause: Cause { measure: Safety, believed: 45, confidence: 65, reported_on: 62 }, author: PersonId(16), receiver: Anyone, deed: Guard, budget: 3, deadline: 65, made_on: 62, if_done: Effect { measure: Safety, points: 10 }, if_not: Effect { measure: Safety, points: -5 }, state: Taken(PersonId(5)) }
+  (info) task Task { id: 3, cause: Cause { measure: Food, believed: 0, confidence: 35, reported_on: 61 }, author: PersonId(16), receiver: Anyone, deed: Bring, budget: 48, deadline: 67, made_on: 64, if_done: Effect { measure: Food, points: 10 }, if_not: Effect { measure: Food, points: -5 }, state: Open }
+  (info) log day 62 Volunteered { task: 1, who: PersonId(9) }
+  (info) log day 63 Answered { task: 2, who: PersonId(5), reply: Accept }
+  (info) log day 63 Done { task: 1, who: PersonId(9) }
+  (info) log day 64 Done { task: 2, who: PersonId(5) }
+  (info) last LEADER day:64 holder:16 kind:neurotic tasks:3 open:1 taken:1 done:1 stores:94 tax:8 carried:0

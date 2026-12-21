@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> What is being built?
+Wina: I can't say.
+> /why
+  read: AskWh(What), confidence 80
+  heard_text: What is being built?
+  reader: family
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En asked
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (8, 13), expected: ["ADJ", "ADV", "DET", "N", "NAME", "NOT", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En asked
+  families: common=answered
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 m:can neg | n1 En speaker | n2 Nx 0+0
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 m:can neg | n1 En speaker | n2 Nx 0+0
+  worded_text: I can't say.
+  input_fingerprint: 16ae3fe4febb497e
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 m:can neg | n1 En speaker | n2 Nx 0+0
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Say
+  stage.read: reader=family readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Build agent:n1 theme:n2 t:now a:ong | n1 En unknown | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert Some(Say)
+  stage.text: I can't say.

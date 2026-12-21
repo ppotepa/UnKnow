@@ -1,0 +1,163 @@
+diff --git a/crates/lingua/src/english/about_me.rs b/crates/lingua/src/english/about_me.rs
+index de1cb63d..37508546 100644
+--- a/crates/lingua/src/english/about_me.rs
++++ b/crates/lingua/src/english/about_me.rs
+@@ -411,4 +411,24 @@ mod tests {
+         assert_eq!(name_after_intro(&["i", "am", "a", "trader"]), None);
+         assert_eq!(name_after_intro(&["varn", "is", "nice"]), None);
+     }
++
++    #[test]
++    fn identity_condition_and_profession_of_a_joined_introduction_are_read_apart() {
++        // identity is a name the introduction gives, never a fact of the joined list
++        let said = ["I", "am", "Anna", "and", "I", "work", "as", "a", "baker"];
++        assert_eq!(name_after_intro(&said), Some("Anna".to_string()));
++        assert!(read(&said).is_none(), "a clause that gives only a name is no fact: nothing is taken from part of the line");
++        // condition and profession are two facts, in the order said, each with its own typed field
++        let facts = read(&["I", "feel", "sick", "and", "I", "work", "as", "a", "baker"]).expect("two facts");
++        assert_eq!(facts.len(), 2);
++        let (first, second) = (facts[0].utt.content.as_ref().unwrap(), facts[1].utt.content.as_ref().unwrap());
++        assert_eq!(first.quality, Some(Quality::Ill));
++        assert_eq!(first.thing, Arg::None);
++        assert_eq!(second.quality, None);
++        assert_eq!(second.thing, thing(Concept::Baker, Det::A));
++        // the reverse order keeps the reverse order
++        let back = read(&["I", "work", "as", "a", "baker", "and", "I", "feel", "sick"]).expect("two facts");
++        assert_eq!(back[0].utt.content.as_ref().unwrap().thing, thing(Concept::Baker, Det::A));
++        assert_eq!(back[1].utt.content.as_ref().unwrap().quality, Some(Quality::Ill));
++    }
+ }
+diff --git a/crates/lingua/src/english/analyze/sentences/names.rs b/crates/lingua/src/english/analyze/sentences/names.rs
+index 4cb3d010..9c4bc827 100644
+--- a/crates/lingua/src/english/analyze/sentences/names.rs
++++ b/crates/lingua/src/english/analyze/sentences/names.rs
+@@ -104,3 +104,23 @@ impl<'a> P<'a> {
+         None
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use crate::english::{Arg, Concept, Content, Engine, LanguageContext, LanguageEngine};
++
++    fn content(line: &str) -> Content {
++        let a = Engine.analyze(line, &LanguageContext::everything());
++        a.readings.into_iter().next().and_then(|r| r.utt.content).unwrap_or_else(|| panic!("{line}: no clause"))
++    }
++
++    #[test]
++    fn an_unknown_proper_name_after_i_am_is_the_speakers_name_and_a_known_adjective_is_not() {
++        let said = content("I am Anna.");
++        assert_eq!((said.pred, said.owner.clone(), said.thing.clone()), (Concept::Name, Arg::Speaker, Arg::Name("Anna".into())));
++        // the same words with a word the lexicon knows state a condition: no name is taken from it
++        let state = content("I am tired.");
++        assert_ne!(state.pred, Concept::Name, "{state:?}");
++        assert!(!matches!(state.thing, Arg::Name(_)) && !matches!(state.owner, Arg::Speaker), "{state:?}");
++    }
++}
+diff --git a/crates/lingua/src/english/attach_tests.rs b/crates/lingua/src/english/attach_tests.rs
+index 7d863f87..489abb0f 100644
+--- a/crates/lingua/src/english/attach_tests.rs
++++ b/crates/lingua/src/english/attach_tests.rs
+@@ -353,3 +353,15 @@ fn a_person_after_to_or_from_is_not_a_movement_end_and_the_flat_place_stays() {
+     assert_eq!(content.place, Arg::Thing { concept: Concept::Farm, det: Det::The, referent: None });
+     assert_eq!(content.participants.len(), 1, "one typed role: {:?}", content.participants);
+ }
++
++#[test]
++fn for_mira_is_a_beneficiary_and_for_two_coins_is_a_price_never_the_other_role() {
++    // the minimal pair: only the phrase after "for" changes, so only the role it fills changes
++    let person = message_of("I buy bread for Mira.");
++    assert_eq!(named(&person, Role::Beneficiary).as_deref(), Some("Mira"), "{}", person.spell());
++    assert_eq!(count_role(&person, Role::Amount), 0, "a person is no price: {}", person.spell());
++    let money = message_of("I buy bread for two coins.");
++    check_priced_buy(&money, Some(2), "for two coins");
++    assert_eq!(count_role(&money, Role::Beneficiary), 0, "a price is no beneficiary: {}", money.spell());
++    assert_eq!(count_role(&money, Role::Amount), 1, "{}", money.spell());
++}
+diff --git a/crates/lingua/src/english/chunk/tests.rs b/crates/lingua/src/english/chunk/tests.rs
+index 5e4a4329..135530e7 100644
+--- a/crates/lingua/src/english/chunk/tests.rs
++++ b/crates/lingua/src/english/chunk/tests.rs
+@@ -212,3 +212,26 @@ fn every_noun_group_reads_back() {
+     }
+     assert_eq!(read_back, composed);
+ }
++
++/// A noun group cut short (a lone determiner or quantity, a dangling "of") and a group with a multibyte word
++/// read as nothing or as the one thing they are, and never panic on a byte offset.
++#[test]
++fn a_cut_noun_group_is_no_reading_and_a_multibyte_name_is_read_whole() {
++    let cut: [&[&str]; 9] = [
++        &[],
++        &["the"],
++        &["two"],
++        &["of"],
++        &["of", "bread"],
++        &["bread", "of"],
++        &["bread", "of", "the"],
++        &["the", "Zo\u{eb}"],
++        &["the", "caf\u{e9}"],
++    ];
++    for words in cut {
++        assert!(read_noun_group(words).is_empty(), "{words:?} is read as {:?}", read_noun_group(words));
++    }
++    let read = read_noun_group(&["Zo\u{eb}"]);
++    assert_eq!(read.len(), 1, "{read:?}");
++    assert_eq!(read[0].head, NounHead::Name("Zo\u{eb}".to_string()));
++}
+diff --git a/crates/lingua/src/english/formula.rs b/crates/lingua/src/english/formula.rs
+index bf3fec5b..3028de64 100644
+--- a/crates/lingua/src/english/formula.rs
++++ b/crates/lingua/src/english/formula.rs
+@@ -486,3 +486,6 @@ fn key(text: &str) -> String {
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(test)]
++mod request_tests;
+diff --git a/crates/lingua/src/english/frame/heads.rs b/crates/lingua/src/english/frame/heads.rs
+index 28b3c84f..4586216f 100644
+--- a/crates/lingua/src/english/frame/heads.rs
++++ b/crates/lingua/src/english/frame/heads.rs
+@@ -203,3 +203,16 @@ mod tests {
+         assert_eq!(group(&["4000000000", "bread"]), None);
+     }
+ }
++
++#[cfg(test)]
++mod count_tests {
++    use super::*;
++
++    #[test]
++    fn a_count_that_does_not_fit_sixteen_bits_is_refused_and_never_narrowed() {
++        assert_eq!(count_of(0), Ok(0));
++        assert_eq!(count_of(65535), Ok(65535));
++        assert_eq!(count_of(65536), Err(CountOverflow));
++        assert_eq!(count_of(u32::MAX), Err(CountOverflow));
++    }
++}
+diff --git a/crates/lingua/src/english/formula/request_tests.rs b/crates/lingua/src/english/formula/request_tests.rs
+new file mode 100644
+index 00000000..c5b66dfe
+--- /dev/null
++++ b/crates/lingua/src/english/formula/request_tests.rs
+@@ -0,0 +1,17 @@
++//! A greeting is a formula only when it is the whole line; a request that contains one is no formula (F077).
++
++use super::*;
++
++#[test]
++fn a_greeting_alone_is_a_formula_and_an_action_request_that_contains_one_is_not() {
++    for greeting in ["Hello", "Hello!", "Good morning.", "hello there"] {
++        let found = formula(greeting).unwrap_or_else(|| panic!("{greeting}: the table lists it"));
++        assert_eq!(found.kind, Kind::Greeting, "{greeting}");
++    }
++    let requests = ["Hello, bring me bread.", "Good morning, sell me two loaves.", "Hello there, I want to buy bread.", "Bring me bread, hello."];
++    for line in requests {
++        assert!(formula(line).is_none(), "{line}: a line with an act after the greeting is not read whole as the greeting");
++    }
++    // the first words of a request are a formula of their own, which is why the line must be looked up whole
++    assert!(formula("Hello").is_some() && formula("Hello, bring me bread").is_none());
++}

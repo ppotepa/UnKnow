@@ -1,0 +1,8 @@
+> Did you quarrel with the miller?
+  reply: What is a miller?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Quarrel agent:n1 patient:n2 t:past | n1 En addressee | n2 En unknown
+> The miller, in the forest.
+  reply: Do you mean a charcoal burner or an outlaw?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:charcoal_burner

@@ -1,0 +1,362 @@
+===== gout full
+A {'content': 28, 'silence': 1, 'clarify': 1}
+B {'content': 22, 'silence': 1, 'clarify': 7}
+C {'content': 14, 'bare': 7, 'clarify': 7, 'silence': 2}
+D {'content': 6, 'bare': 17, 'clarify': 5, 'silence': 2}
+E {'content': 14, 'clarify': 7, 'silence': 4, 'bare': 5}
+F {'content': 7, 'clarify': 10, 'bare': 10, 'silence': 3}
+G {'bare': 13, 'content': 9, 'clarify': 7, 'silence': 1}
+H {'clarify': 14, 'bare': 9, 'silence': 2, 'content': 5}
+I {'clarify': 15, 'content': 10, 'silence': 3, 'bare': 2}
+J {'content': 18, 'clarify': 6, 'silence': 5, 'bare': 1}
+--- bare
+C | I work as a miller. | I see.
+C | I make tools. | I see.
+C | I build houses. | I see.
+C | I grow wheat. | I see.
+C | I work with wood. | I see.
+C | I work at the mill. | I see.
+C | I don't have a job. | I see.
+D | I'm from Varn. | I see.
+D | I am from the north. | I see.
+D | I come from the south. | I see.
+D | I'm from a village far away. | I see.
+D | I'm from the coast. | I see.
+D | I grew up by the river. | I see.
+D | I'm from around here. | I see.
+D | I came from the east road. | I see.
+D | I came over the mountains. | I see.
+D | I've come a long way. | I see.
+D | I come from a small town. | I see.
+D | I am from Ostrel. | I see.
+D | I lived in the forest. | I see.
+D | I came by the road. | I see.
+D | I'm from the next town. | I see.
+D | My family is from Varn. | I see.
+D | I came here from the north with my cart. | I see.
+E | I'm looking for a room. | I see.
+E | I'm looking for my brother. | I see.
+E | I want to settle here. | I see.
+E | I want to live here. | I see.
+E | I'm on my way to Varn. | I see.
+F | I'm happy to be here. | I see.
+F | I'm fine. | I see.
+F | I am well, thank you. | I see.
+F | I'm not well. | I see.
+F | I'm sad. | I see.
+F | I am angry. | I see.
+F | I'm busy. | I see.
+F | I am ready. | I see.
+F | I am old. | I see.
+F | I'm young. | I see.
+G | I have bread. | I see.
+G | I have a cart. | I see.
+G | I have a horse. | I see.
+G | I've got tools. | I see.
+G | I don't have any food. | I see.
+G | I need a hammer. | I see.
+G | I want to sell salt. | I see.
+G | I would like some water. | I see.
+G | I'd like a room. | I see.
+G | I owe you two coins. | I see.
+G | I have a letter for the smith. | I see.
+G | I have news from Varn. | I see.
+G | My cart is broken. | I see.
+H | I'm twenty. | I see.
+H | My brother lives here. | I see.
+H | I live with my family. | I see.
+H | I don't like fish. | I see.
+H | I met Tomas yesterday. | I see.
+H | Tomas told me about you. | I see.
+H | I am Mira's brother. | I see.
+H | I was here last year. | I see.
+H | I remember you. | I see.
+I | I am Anna, I come from Varn and I bake bread. | I see.
+I | I just arrived and I'm looking for a room. | I see.
+J | new in town | I see.
+--- clarify
+A | Hi, can I sit here? | What do you mean?
+B | My surname is Vale. | What is a surname?
+B | Everyone calls me Mira. | What?
+B | Let me introduce myself: I'm Mira. | What?
+B | Allow me to introduce myself. I am Mira. | What?
+B | I should introduce myself. My name is Kael. | What?
+B | I'm Kael, and you? | What?
+B | This is Kael speaking. | What?
+C | I am a hunter. | What is a hunter?
+C | I'm a fisherman. | What is a fisherman?
+C | I'm a shepherd. | What is a shepherd?
+C | I bake bread. | Do you mean bread or flour?
+C | I sell cloth. | What?
+C | I trade in salt. | Do you mean ham?
+C | I catch fish. | Do you mean a trout or a perch?
+D | I came from the city. | The what?
+D | My village is two days away. | What?
+D | I left my home last month. | What?
+D | Where I come from, there is no bread. | What?
+D | I come from far away. | Do you mean pepper or a letter?
+E | I got here yesterday. | What?
+E | I'm only passing through. | Through what?
+E | I came to sell my goods. | Do you mean a shop or a market?
+E | I came to find work. | Do you mean a ladder?
+E | I plan to stay. | Do you mean a map?
+E | I came to see the market. | Do you mean a tunic?
+E | I will leave tomorrow. | What do you mean?
+F | I am thirsty. | What is a thirsty?
+F | I feel sick. | What?
+F | I'm worried. | What do you mean, worried?
+F | I'm scared. | Which word?
+F | I am bored. | Which part?
+F | I'm cold and hungry. | Do you mean a famine?
+F | I'm very tired after the road. | What?
+F | I feel better now. | What?
+F | I'm a little lost. | Do you mean having lost a husband or a wife or not knowing where you are or which way to go?
+F | I am strong. | What do you mean, strong?
+G | I can pay. | What?
+G | I can't pay now. | What?
+G | I can work. | What?
+G | I can carry things. | What?
+G | I can build. | What?
+G | I know how to bake. | Do you mean a secret?
+G | I can read. | What?
+H | I am thirty years old. | What?
+H | I have two children. | Sorry, what do you mean?
+H | I'm married. | What do you mean, married?
+H | I'm not married. | Which word?
+H | My wife is a weaver. | Which word?
+H | My mother is ill. | What is a mother?
+H | I have a sister in Varn. | What is a sister?
+H | I live alone. | What do you mean, alone?
+H | I love this town. | Do you mean a brooch or a butterfly?
+H | I like music. | Say it another way?
+H | I don't drink. | What?
+H | I can't swim. | What?
+H | Mira sent me. | Do you mean sent away and spoken to by nobody or a letter?
+H | I'm the one who called. | Do you mean a horn or a raven?
+I | My name is Anna, I am a baker. | What do you mean, anna?
+I | My name is Pawel, I am a trader. | Say it another way?
+I | I'm Anna and I'm a baker. | Which word?
+I | Good morning, my name is Oren and I come from the north. | What?
+I | Hi, I'm Kael. I just arrived. | What do you mean?
+I | My name is Oren, and I have only just arrived in town. | Which part?
+I | I'm Kael, a hunter. I'm hungry. | What is a hunter?
+I | I'm new here and I need work. | What?
+I | I'm Anna. I have bread to sell. | What?
+I | I'm Oren, I'm thirty and I'm a farmer. | What do you mean, oren?
+I | Good evening, I'm Kael, I'll stay one night. | What?
+I | Hello, I'm Mira, what's your name? | What?
+I | My name is Anna. What's yours? | What? What?
+I | I am Tomas. And you are? | What do you mean?
+I | I'm a carpenter, my name is Brann. | What?
+J | i am anna | What do you mean, anna?
+J | my name is anna | I lost you there.
+J | my names anna | What do you mean by that?
+J | im called wren, nice to meet you | What?
+J | im from varn | What do you mean, varn?
+J | hi im tomas the smith | What do you mean by that?
+--- silence
+A | Good morning to you all. | None
+B | My first name is Oren. | None
+C | I'm a healer. | None
+C | I'm a woodcutter. | None
+D | I was born in Varn. | None
+D | My home is in the hills. | None
+E | This is my first day here. | None
+E | I'm here to trade. | None
+E | I don't know this town. | None
+E | I'm traveling north. | None
+F | I'm in a hurry. | None
+F | I'm sorry to bother you. | None
+F | I'm not sure. | None
+G | I sold my horse. | None
+H | I have a wife. | None
+H | My father was a smith. | None
+I | Hello, I'm Mira, I'm new here. | None
+I | My name is Ilka, I'm tired from the road. | None
+I | My name is Brann and I'm a friend of Mira. | None
+J | just got here | None
+J | hello im mira | None
+J | hellow | None
+J | hey, i'm kael, whats up | None
+J | im hungry lol | None
+===== out full
+A {'content': 28, 'clarify': 2}
+B {'content': 22, 'clarify': 8}
+C {'content': 14, 'bare': 7, 'clarify': 9}
+D {'content': 6, 'bare': 17, 'silence': 2, 'clarify': 5}
+E {'content': 14, 'clarify': 10, 'bare': 6}
+F {'content': 8, 'clarify': 11, 'bare': 11}
+G {'bare': 13, 'content': 9, 'clarify': 8}
+H {'clarify': 15, 'bare': 10, 'content': 5}
+I {'silence': 3, 'content': 10, 'clarify': 15, 'bare': 2}
+J {'content': 17, 'clarify': 12, 'bare': 1}
+--- bare
+C | I work as a miller. | I see.
+C | I make tools. | I see.
+C | I build houses. | I see.
+C | I grow wheat. | I see.
+C | I work with wood. | I see.
+C | I work at the mill. | I see.
+C | I don't have a job. | I see.
+D | I'm from Varn. | I see.
+D | I am from the north. | I see.
+D | I come from the south. | I see.
+D | I'm from a village far away. | I see.
+D | I'm from the coast. | I see.
+D | I grew up by the river. | I see.
+D | I'm from around here. | I see.
+D | I came from the east road. | I see.
+D | I came over the mountains. | I see.
+D | I've come a long way. | I see.
+D | I come from a small town. | I see.
+D | I am from Ostrel. | I see.
+D | I lived in the forest. | I see.
+D | I came by the road. | I see.
+D | I'm from the next town. | I see.
+D | My family is from Varn. | I see.
+D | I came here from the north with my cart. | I see.
+E | I'm looking for a room. | I see.
+E | I'm looking for my brother. | I see.
+E | I want to settle here. | I see.
+E | I want to live here. | I see.
+E | I don't know this town. | I see.
+E | I'm on my way to Varn. | I see.
+F | I'm happy to be here. | I see.
+F | I'm fine. | I see.
+F | I am well, thank you. | I see.
+F | I'm not well. | I see.
+F | I'm sad. | I see.
+F | I am angry. | I see.
+F | I'm busy. | I see.
+F | I am ready. | I see.
+F | I'm not sure. | I see.
+F | I am old. | I see.
+F | I'm young. | I see.
+G | I have bread. | I see.
+G | I have a cart. | I see.
+G | I have a horse. | I see.
+G | I've got tools. | I see.
+G | I don't have any food. | I see.
+G | I need a hammer. | I see.
+G | I want to sell salt. | I see.
+G | I would like some water. | I see.
+G | I'd like a room. | I see.
+G | I owe you two coins. | I see.
+G | I have a letter for the smith. | I see.
+G | I have news from Varn. | I see.
+G | My cart is broken. | I see.
+H | I'm twenty. | I see.
+H | I have a wife. | I see.
+H | My brother lives here. | I see.
+H | I live with my family. | I see.
+H | I don't like fish. | I see.
+H | I met Tomas yesterday. | I see.
+H | Tomas told me about you. | I see.
+H | I am Mira's brother. | I see.
+H | I was here last year. | I see.
+H | I remember you. | I see.
+I | I am Anna, I come from Varn and I bake bread. | I see.
+I | I just arrived and I'm looking for a room. | I see.
+J | new in town | I see.
+--- clarify
+A | Good morning to you all. | What?
+A | Hi, can I sit here? | Which word?
+B | My first name is Oren. | What do you mean, first?
+B | My surname is Vale. | What is a surname?
+B | Everyone calls me Mira. | What?
+B | Let me introduce myself: I'm Mira. | Say it another way?
+B | Allow me to introduce myself. I am Mira. | Which word?
+B | I should introduce myself. My name is Kael. | Which word?
+B | I'm Kael, and you? | Which part?
+B | This is Kael speaking. | What?
+C | I am a hunter. | What is a hunter?
+C | I'm a fisherman. | What is a fisherman?
+C | I'm a healer. | What is a healer?
+C | I'm a woodcutter. | What is a woodcutter?
+C | I'm a shepherd. | What is a shepherd?
+C | I bake bread. | Do you mean bread or flour?
+C | I sell cloth. | What?
+C | I trade in salt. | Do you mean ham?
+C | I catch fish. | Do you mean a trout or a perch?
+D | I was born in Varn. | What do you mean, born?
+D | My home is in the hills. | What do you mean by that?
+D | I left my home last month. | What?
+D | Where I come from, there is no bread. | What?
+D | I come from far away. | Do you mean pepper or a letter?
+E | I got here yesterday. | What?
+E | This is my first day here. | What do you mean, first?
+E | I'm only passing through. | Through what?
+E | I'm here to trade. | What do you mean, trade?
+E | I came to sell my goods. | Do you mean a shop or a market?
+E | I came to find work. | Do you mean a ladder?
+E | I plan to stay. | Do you mean a map?
+E | I came to see the market. | Do you mean a tunic?
+E | I'm traveling north. | What do you mean, traveling?
+E | I will leave tomorrow. | What do you mean?
+F | I am thirsty. | What is a thirsty?
+F | I feel sick. | What?
+F | I'm worried. | What do you mean, worried?
+F | I'm scared. | What do you mean by that?
+F | I am bored. | Which word?
+F | I'm in a hurry. | Which part?
+F | I'm cold and hungry. | Do you mean a famine?
+F | I'm very tired after the road. | Sorry, what do you mean?
+F | I feel better now. | What do you mean by that?
+F | I'm a little lost. | Do you mean having lost a husband or a wife or not knowing where you are or which way to go?
+F | I am strong. | What do you mean, strong?
+G | I can pay. | What?
+G | I can't pay now. | Which word?
+G | I can work. | What?
+G | I can carry things. | Say it another way?
+G | I can build. | Say it another way?
+G | I know how to bake. | Do you mean a secret?
+G | I can read. | What?
+G | I sold my horse. | What do you mean, horse?
+H | I am thirty years old. | What?
+H | I have two children. | What?
+H | I'm married. | What do you mean, married?
+H | I'm not married. | Say it another way?
+H | My wife is a weaver. | What do you mean by that?
+H | My father was a smith. | What is a father?
+H | My mother is ill. | What is a mother?
+H | I have a sister in Varn. | What is a sister?
+H | I live alone. | Which word?
+H | I love this town. | Do you mean a brooch or a butterfly?
+H | I like music. | What do you mean, music?
+H | I don't drink. | What?
+H | I can't swim. | Which part?
+H | Mira sent me. | Do you mean sent away and spoken to by nobody or a letter?
+H | I'm the one who called. | Do you mean a horn or a raven?
+I | Hello, I'm Mira, I'm new here. | What?
+I | Good morning, my name is Oren and I come from the north. | I lost you there.
+I | Hello! My name is Tomas. Nice to meet you. | What do you mean?
+I | My name is Oren, and I have only just arrived in town. | What do you mean, oren?
+I | I'm Kael, a hunter. I'm hungry. | What is a hunter?
+I | I'm new here and I need work. | What?
+I | My name is Ilka, I'm tired from the road. | Which word?
+I | I'm Anna. I have bread to sell. | What?
+I | My name is Brann and I'm a friend of Mira. | What do you mean?
+I | I'm Oren, I'm thirty and I'm a farmer. | Say it another way?
+I | Good evening, I'm Kael, I'll stay one night. | What?
+I | Hello, I'm Mira, what's your name? | Which part?
+I | My name is Anna. What's yours? | What? What?
+I | I am Tomas. And you are? | What do you mean?
+I | I'm a carpenter, my name is Brann. | Say it another way?
+J | i am anna | What do you mean, anna?
+J | my name is anna | Which part?
+J | my names anna | Which word?
+J | im called wren, nice to meet you | What?
+J | im from varn | I lost you there.
+J | just got here | What?
+J | hello im mira | Say it another way?
+J | hi im tomas the smith | Say it another way?
+J | hellow | What do you mean, hellow?
+J | Hi, I'm Mira :) | What do you mean?
+J | hey, i'm kael, whats up | Which part?
+J | im hungry lol | What do you mean, lol?
+--- silence
+D | I came from the city. | None
+D | My village is two days away. | None
+I | My name is Anna, I am a baker. | None
+I | My name is Pawel, I am a trader. | None
+I | I'm Anna and I'm a baker. | None

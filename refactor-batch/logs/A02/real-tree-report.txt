@@ -1,0 +1,42 @@
+line-gate: 1143 text files of worktree, 171 binary skipped, limit 600
+strict report: 161 over the limit
+  LOG.md	1553	limit 600
+  crates/app-game/src/board_screen.rs	849	limit 600
+  crates/app-game/src/bubbles.rs	1535	limit 600
+  crates/app-game/src/converse.rs	1042	limit 600
+  crates/app-game/src/figures.rs	716	limit 600
+  crates/app-game/src/game.rs	1674	limit 600
+  crates/app-game/src/hints.rs	968	limit 600
+  crates/app-game/src/jot.rs	697	limit 600
+  crates/app-game/src/journal.rs	670	limit 600
+  crates/app-game/src/main.rs	1211	limit 600
+  crates/app-game/src/objects.rs	692	limit 600
+  crates/app-game/src/pin.rs	631	limit 600
+  crates/app-game/src/pointer.rs	746	limit 600
+  crates/app-game/src/probe.rs	2052	limit 600
+  crates/app-game/src/qa_tests.rs	939	limit 600
+  crates/app-game/src/side/book.rs	1258	limit 600
+  crates/app-game/src/side/chat.rs	856	limit 600
+  crates/app-game/src/side/composer.rs	602	limit 600
+  crates/app-game/src/side/mod.rs	901	limit 600
+  crates/app-game/src/side/say.rs	1434	limit 600
+  crates/app-game/src/view.rs	1502	limit 600
+  crates/app-headless/src/chatlab/command.rs	647	limit 600
+  crates/app-headless/src/chatlab/inspect.rs	768	limit 600
+  crates/app-headless/src/chatlab/session.rs	1442	limit 600
+  crates/app-headless/src/dialogs/gen.rs	645	limit 600
+  crates/app-headless/src/dialogs/oracle.rs	645	limit 600
+  crates/app-headless/src/dialogs/play.rs	755	limit 600
+  crates/app-headless/src/main.rs	1150	limit 600
+  crates/app-headless/src/player_script.rs	659	limit 600
+  crates/app-headless/src/save.rs	1303	limit 600
+  crates/app-headless/src/verify.rs	803	limit 600
+  crates/art/examples/studio.rs	782	limit 600
+  crates/art/src/people/figure.rs	868	limit 600
+  crates/audio/src/music.rs	1302	limit 600
+  crates/audio/src/synth.rs	938	limit 600
+  crates/audio/src/themes/day.rs	690	limit 600
+  crates/grammar/src/chart.rs	778	limit 600
+  crates/grammar/src/spec.rs	715	limit 600
+  crates/grammar/src/tests.rs	677	limit 600
+  crates/know/src/claim.

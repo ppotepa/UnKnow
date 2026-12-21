@@ -1,0 +1,55 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Tell me who runs this shop.
+  (info) Tell: V
+  (info) me: PRON
+  (info) who: WH
+  (info) runs: V
+  (info) this: PRON DET
+  (info) shop: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-question 8..26 "who runs this shop"
+> Tell me who runs this shop.
+Wina: I'm the shopkeeper at Sarner Goods.
+> /why
+  read: AskWh(Who), confidence 80
+  heard_text: Tell me who runs this shop.
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given
+  choice: indirect-question, final construction, Work(Manager(Shop), None), graph manage-workplace, anchor None, attention 59, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given
+  choice_schema: 1
+  turn_graph: manage-workplace
+  composition: indirect-question
+  child_spans: 8..26
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Keeper given | n3 En name:0 | names Sarner Goods
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Keeper given | n3 En name:0 | names Sarner Goods
+  worded_text: I'm the shopkeeper at Sarner Goods.
+  input_fingerprint: a053fad207346f2a
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 59
+  focus: Shop
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: manage-workplace
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 place:n2 | n1 En asked | n2 En D Shop given
+  stage.intention: none
+  stage.dialogue: Work(Manager(Shop), None)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(WorkV)
+  stage.text: I'm the shopkeeper at Sarner Goods.

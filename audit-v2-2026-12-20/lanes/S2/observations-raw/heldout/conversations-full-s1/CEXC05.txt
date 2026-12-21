@@ -1,0 +1,12 @@
+> Did you buy the milk from Ada?
+  reply: I don't remember that.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 t:past | n1 En addressee | n2 En D Milk given | n3 En name:0 | names Ada
+> Why not?
+  reply: Why what?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Refuse agent:n1 cause:n2 t:past | n1 En addressee | n2 En asked
+> The bread, for two coins.
+  reply: Sorry, what do you mean?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 amount:n3 | n1 En speaker | n2 En D Bread given | n3 Nu 2c

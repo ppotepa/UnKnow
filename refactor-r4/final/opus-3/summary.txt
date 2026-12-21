@@ -1,0 +1,4 @@
+lingua-attach exit 0
+lingua-chart-pinned exit 0
+app-game-qa-list exit 0
+app-game-probe exit 101

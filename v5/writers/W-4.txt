@@ -1,0 +1,246 @@
+insult	offend mock abuse swear curse slur rude mean words shout taunt tease sneer hurt anger quarrel
+frighten	scare terrify startle spook alarm threaten boo shock fear shout menace dread monster ghost jump trembling
+trespass	enter uninvited forbidden land field fence gate poach intrude wander crime owner private border illegal sneak steal property
+walk	step stroll foot feet stride pace march wander hike road path slow legs go journey amble
+ride	horse saddle mount gallop trot reins cart carriage donkey travel sit fast hooves rider stirrup mule glide
+sail	boat ship wind sea river water mast canvas cloth voyage sailor navigate deck oar harbour travel
+travel	journey trip road far wander pilgrim traveller move roam distance wagon inn adventure explore voyage go
+cross	bridge river ford road street other side pass over span stream border gap step swim
+arrive	come reach gate door land get here destination end journey finally appear enter welcome stranger coming
+leave	go depart exit quit abandon farewell goodbye away gone door part flee walk out stop staying
+return	come back home again homecoming revisit repeat go reappear journey end restore give bring
+get_lost	wander confused path map forest fog stray wrong turn way unknown search find far strange missing
+sleep	bed rest dream night snore eyes closed pillow blanket nap slumber dark tired quiet lie
+wake	rise open eyes morning stir cock crow dawn alarm sunrise bed shake yawn stand awaken up
+rest	pause stop sit lie break tired relax calm quiet halt ease nap breath stool
+wash	water soap clean bath scrub rinse river tub basin dirt sponge towel laundry cloth wet
+daily_act.dress	clothes shirt coat robe gown wear cloth put garment boots belt sleeve button morning cover
+eat	food meal mouth chew swallow hungry bread meat bite table spoon feast dinner supper fork
+work	labour job toil task busy sweat hands craft tools field forge wage effort hard farm
+idle	lazy loaf nothing laze lounge doze useless waste dawdle bored still rest slack drift
+learn	study school know understand teacher pupil lesson book discover master new apprentice knowledge listen practice
+teach	master tutor lesson school pupil show explain instruct train knowledge book scholar apprentice class guide speak
+read	book letter page words eyes text scroll scholar literate learn story lines study print
+write	pen ink quill letter paper words scribe hand scroll book note scratch record sign
+remember	memory mind recall past think recollect keep bring back old mind brain story reminisce
+forget	lose memory mind blank gone slip lapse old absent unremembered vanish lapse neglect fade
+birth	baby born mother midwife child newborn cry labour cradle begin life arrive womb family
+death	end die grave dead body last breath life funeral grief mourn corpse reaper cold final
+wedding	marry bride groom ring vow church feast dance celebration couple priest husband wife cake flowers
+funeral	burial grave coffin mourn priest black dead cry tomb wake cemetery grief farewell procession buried
+betrothal	engaged promise marry future couple ring bride groom pledge fiancee suitor family agreement soon vow
+coming_of_age	adult grown youth boy girl man woman turning rite ceremony become childhood sixteen trial full
+market_day	stalls sell buy trade merchants crowd square goods bargain shout farmers coins stand noise fair
+feast_day	holiday saint church celebrate bells eat festival rest holy prayer rejoice special calendar bread song
+harvest_festival	crops grain thanks gathering fields reapers sheaves autumn bread cider dance barn celebration corn bounty
+midwinter	longest night cold snow candle fire yule dark solstice feast frozen cheer hearth gifts
+spring_fair	flowers stalls games sheep lambs warm thaw green crowd merchants dance sell festival blossom ribbons
+midsummer_night	bonfire short sunlight dance fairies shortest sleepless flowers warm solstice song glow wild love
+storm	thunder lightning wind rain gale dark clouds tempest roar rage sky flash wave hail
+flood	water river rise overflow drown wet mud wave deluge swamp banks ruin torrent rain sink
+drought	dry dust no rain thirst scorching cracked parched sun barren wells crops withered heat sand
+frost	cold ice white freeze morning crystal chill grass icy breath winter shiver sparkle crunch
+snowfall	white flakes cold soft winter fall blanket drift sky powder flurry frozen deep quiet
+fire	flame burn blaze heat smoke ash hearth glow torch spark hot embers light warm
+earthquake	ground shake tremble quake crack collapse rumble tremor ruins fall wall earth split disaster rubble
+comet	star sky tail bright night light omen streak heaven fire strange blaze travel glow
+eclipse	sun moon dark shadow sky cover black blot day covered omen strange cold hide
+rain	water drops wet clouds fall drizzle puddle umbrella grey sky shower mud pour soak
+famine	hunger starve no food empty bellies grain shortage thin death poor dying bread beg crops
+sickness	ill fever disease cough sick bed pain ache weak cure healer fever illness plague
+plague	disease deadly death spread rats sick dying fever boils epidemic black quarantine bodies fear village
+poor_harvest	little grain fields failed blight hunger crops rot thin barn empty bad season farmers
+cattle_sickness	cows ill animals dying herd disease farmer fields barn calves milk dead beasts sheep
+shortage	lack scarce not enough few little want need empty run out missing low famine
+theft	steal stole thief take stolen purse pocket crime pinch rob hands loss night burglar
+brawl	fight punch tavern fists scuffle riot noise drunk bruises chairs shouting wrestle quarrel mob blows
+beast_attack	wolf bear teeth claws bite animal wild monster flesh blood savage growl danger fangs hunt
+raid	attack surprise bandits plunder raiders sudden burn loot night swords horsemen village steal fast
+robbery	rob steal highway bandit knife purse threat money gold victim hold crime thief road
+disappearance	vanish gone missing lost nobody find search no trace empty absent searchers mystery fear
+murder	kill dead knife blood crime victim slay death killer corpse gallows assassin dagger blow
+arson	fire burn crime torch barn flames set house ash smoke thatch blaze night villain
+war	armies fight soldiers king swords blood kingdoms enemy battle conflict kill death banner siege fields
+battle	clash fight armies swords fields soldiers blood shields shout arrows charge killing victory dead
+peace_treaty	agreement sign paper end war kings truce oath pact parchment stop fight seal ambassadors
+coronation	crown king throne queen ceremony new ruler royal gold jewels bishop kneel crowd cheering
+royal_death	king dies queen passed throne bell mourning black prince heir crown palace grief land
+royal_wedding	prince princess king queen marry crown palace feast bells grand union noble banquet procession
+tax_levy	collector coins pay king demand gold tithe burden grain money village count seize grumble
+conscription	soldiers draft call recruit young men army forced boys fight sergeant levy musters taken
+rebellion	revolt rise against king peasants rebels fight uprising crowd pitchforks angry crown refuse overthrow
+stranger_arrives	newcomer unknown visitor traveller foreign face gate unfamiliar road dust cloak whispers outsider inn
+merchant_comes	trader wares cart goods sell coins pack horse buy bargain foreign cloth spices road bells
+soldiers_pass	march troops column armour boots banner drum dust spears road horses captain village watch
+pilgrims_pass	holy walkers shrine robes staffs prayer road shells faithful songs journey chapel monks believers devout
+job_posted	notice board paper offer work wanted pay announcement nailed task sign hire request tavern
+job_taken	accepted agreed hired sign took task begin volunteer promise deal handshake start worker contract employed
+job_done	finished complete task over ended success worker report fulfilled completed accomplished achieved result return
+reward_paid	coins handed gold payment pay thanks purse earned settled given debt money prize wage
+promise_broken	lie oath betrayed failed word cheat untrue disappointed liar false vow trust angry violate
+dragon_sighting	wings scales fire flying huge mountain beast seen monster shadow breath cave treasure terrible sky
+ghost_seen	spirit pale haunt night dead white figure fog phantom cold graveyard whisper fright spook
+fairy_theft	little folk take stolen child changeling woods tiny wings magic sprite mischief missing wee vanish
+cursed_well	water bad poison old stone dark spell hex stones deep bucket evil drink dread
+miracle	wonder holy impossible saint healed god marvel unexplained blessed amazing heaven cure sign divine
+prophecy	foretell future vision seer oracle predict words doom fate warning prophet coming told dream
+hungry	food stomach empty starved eat belly growl want meal craving bread thin starving famished
+thirsty	water drink dry mouth ale parched tongue cup well wine desert crave gulp dehydrated
+tired	weary sleepy exhausted yawn worn spent rest bed heavy slow drained eyes limp fatigued
+sick	ill ailing fever unwell cough pale bed healer vomit weak nausea pain diseased unhealthy
+wounded	hurt injured bleeding cut gash bandage sword scar blood battle pain limp injury bandaged
+healthy	well fit strong hearty fine fresh robust vigorous good ruddy hale sound cured thriving
+pregnant	child expecting belly baby carrying swollen mother womb birth round midwife woman due expectant
+drunk	ale wine tipsy stagger sozzled sloppy slur beer cup tavern stumbling reeling merry intoxicated
+old	aged ancient grey wrinkled elder worn years grandfather cane long wise past frail elderly
+young	youth child boy girl fresh few years new little tender kid early green juvenile
+strong	mighty muscle power lift hardy tough sturdy brawny able firm beef heavy stout vigorous
+weak	feeble frail faint thin shaky powerless puny soft sick fragile limp tender delicate frailty
+dead	lifeless gone corpse cold buried grave no breath still departed deceased stiff late perished
+alive	living breathing live breath moving pulse awake warm life exist here walking lively vital
+safe	secure protected sound guarded shelter unharmed fort harm free calm sure locked home sheltered
+lost	missing wander stray astray confused gone misplaced unfound forest no way directionless alone find
+happy	glad joyful cheerful smile laugh merry pleased delighted content bright sunny cheer grin joy
+sad	unhappy tears cry sorrow gloomy blue down miserable weep heavy mournful low grief frown
+angry	furious mad rage cross fury shout red fume wrath temper livid scowl yell hate
+afraid	scared frightened fear terror trembling timid coward shaking panic dread nervous pale hide cower
+lonely	alone solitary isolated friendless empty nobody abandoned apart forsaken single companionless quiet sad hermit miss
+proud	pride vain boasting head high chest honour arrogant satisfied haughty swagger accomplished glory strut puffed
+ashamed	shame blush red face hide embarrassed humble sorry guilty head low disgrace mortified bow
+jealous	envy envious green rival covet want resent possessive lover bitter spite begrudge watch greedy
+bored	dull weary yawn nothing idle tedious tired restless uninterested slow long sigh fidget wait
+curious	nosy wonder question peek ask pry eager wants know interest explore stare inquisitive snoop
+worried	anxious fret trouble nervous uneasy concern fear brow wring hands care doubt sleepless uncertain
+grieving	mourning loss tears widow weeping lament black dead sorrow bereaved heartbroken cry funeral miss
+relieved	ease sigh thank over calm finally lighter freed breath safe worry gone glad unburdened
+hopeful	hope wish optimistic expect trust bright future dream believe chance look forward eager faith
+grateful	thanks thankful gratitude owe kind appreciate indebted bless grace kindness repay obliged glad pleased
+suspicious	doubt wary distrust mistrust squint eyes watch suspect sly doubtful uneasy cautious guarded shifty
+surprised	shock startled gasp amazed sudden unexpected wide eyes jump astonished stunned unforeseen speechless jolt
+frustrated	annoyed stuck thwarted irritated fed up sigh angry blocked fail vexed exasperated rage stuck
+guilty	blame fault crime wrong sorry conscience ashamed confess offender sin regret culprit caught remorse
+interested	keen attention curious eager listen engaged care fascinated look lean ear attract mind hooked
+fond	love like dear affection tender care warm cherish kind attached friend liking sweet devoted
+scornful	sneer contempt despise mock disdain look down proud haughty snub derision laugh bitter spit
+rich	wealthy gold coins noble fortune money lord treasure silk purse owns lavish fat comfortable
+poor	beggar penniless needy rags hungry broke humble coin lack misery destitute thin bare cottage
+in_debt	owe loan lender money borrow pay owing creditor burden bound moneylender behind ruin bad
+married	wed husband wife spouse couple ring bond together union pair vow home partner family
+widowed	spouse dead husband wife lost alone black mourning left survive grieve single bereaved lone remarried
+single	alone unmarried bachelor spinster solo free lone one unwed unattached lonely maiden only free
+outcast	exile shunned banished rejected pariah outsider hated alone driven out loner unwanted leper excluded avoid
+respected	honoured esteemed admired valued revered regard honour elder worthy noble looked up reputation admired
+trusted	reliable faithful loyal believed honest confided depended sure dependable true friend secure counted relied
+suspected	doubted accused blamed watched guilty maybe distrusted whispers eyed rumour crime looked whispered doubted
+missing	gone absent lost vanished unfound away searched disappeared nowhere empty lacking want void gone
+jailed	prison locked cell bars captive caged held guard dungeon chained arrested key sentence confined
+busy	occupied active hurry work bustle tasks no time engaged swamped hands full rushing hustle
+broken	smashed cracked snapped shattered damaged split ruined useless pieces torn fix repair bust busted
+new	fresh unused recent young novel modern shiny just made latest clean first original unworn
+worn	old used frayed tattered faded threadbare ragged shabby rubbed thin patched weathered tired scuffed
+sharp	edge blade keen pointed cutting knife pointy fine thorn needle razor cut pierce stabbing
+blunt	dull edge flat round thick no point rounded useless worn fat plain unsharpened unsharp
+full	filled brimming packed loaded stuffed crammed overflowing complete topped heavy all whole bulging loaded
+empty	hollow vacant void bare unfilled nothing blank drained clear space barren cavity vacuous deserted
+fresh	new crisp raw clean green recent young cool bright lively just picked sweet untainted
+rotten	spoiled decay foul stink mouldy bad rancid putrid maggots festering gone off ruined black smelly
+cooked	baked boiled roasted prepared heated hot fire kitchen done stew ready meal oven fried
+raw	uncooked bloody fresh bare natural rough red unripe crude untouched unprocessed green unripe fresh
+open	ajar unlocked wide gate door free unshut exposed clear gaping available welcome yawn unbarred
+shut	closed locked barred sealed fastened bolted tight latched blocked door gate stopped lid sealed
+clean	spotless washed pure tidy fresh neat clear scrubbed bright stainless white soap sweet unsoiled
+dirty	filthy muddy soiled grimy stained dust mud unwashed grubby foul dust smeared black greasy
+stale	old dry hard bread off musty flat dull tasteless days dried crusty spoiled tired
+peace	calm quiet harmony truce tranquil rest still quiet dove content safe friendship together serene
+war_time	conflict soldiers fighting battle hard rationing fear enemy siege bloodshed drums kingdom fighting weapons
+plenty	abundance lots much many enough rich full heaps bounty ample generous feast overflow harvest
+cold	chill freezing icy frosty winter shiver snow chilly cool bitter frozen brisk numb nippy
+hot	warm heat fire boiling burning sweat sun scorching blazing summer flame fever steaming sizzling
+wet	damp soaked moist dripping drenched water rain soggy wring sodden puddle slick dewy saturated
+dry	parched arid dusty thirsty barren desiccated no water drought crisp withered sand bone brittle
+cloudy	overcast grey clouds dim gloomy sky dull murky shaded sunless heavy rain close murky
+foggy	mist hazy murky blurred thick grey damp unclear dim cloud visibility lost veil moor
+rainy	wet drizzle showers pour damp grey puddle soaked storm clouds umbrella dreary mud dripping
+snowy	white flakes frosty winter cold drift blanket icy fluffy powder frozen deep sleigh sleet
+price	cost coins pay worth charge sum amount fee money buy sell bargain expensive cheap
+value	worth merit cost price important precious dear use benefit valuable weigh treasure esteem usefulness
+debt	owe loan borrowed money pay burden credit lender bound interest due creditor deficit unpaid
+wage	pay earnings salary coins work paid labour hire income hours day money week pocket
+reward	prize bounty gift pay prize earn payment thanks recompense treat gold deserved bonus recompense
+tax	tithe levy toll collector duty king pay coins burden demand dues rent payment shilling
+law	rule judge court order crime legal command justice king forbidden code punish statute edict
+right	just fair entitled claim freedom allowed deserve proper moral due permitted liberty correct privilege
+duty	obligation task bound oath must owe responsibility honour service role charge burden loyal task
+promise_idea	vow oath pledge word swear bind assure commit swearing agree guarantee trust keep faith
+honour	respect pride reputation noble worthy glory integrity name virtue knight dignity esteem good respect
+shame	disgrace humiliation blush guilt scandal dishonour embarrassed hide stain mock face red regret dishonour
+trust	faith belief rely confidence depend loyal honest believe friend count sure reliable lean faith
+luck	chance fortune dice lucky happenstance fate random charm gamble coin odds fluke good lottery
+fate	destiny doom future ordained inevitable written stars unavoidable predetermined lot end gods weave course
+fortune	wealth luck riches destiny gold fate chance treasure future telling money fat prosperity hoard
+curse	hex spell evil doom malediction bad luck witch swear damn cast blight wish jinx
+blessing	bless prayer holy grace favour boon priest good gift benediction thanks luck divine prayer
+god	deity lord creator heaven divine worship almighty pray holy church above maker temple deity
+saint	holy blessed martyr shrine pious relic church halo miracle virtuous good devout statue patron
+devil	satan demon evil horns hell fiend wicked tempter fire pitchfork damned dark tail imp
+heaven	paradise sky afterlife angels clouds bliss above glory god rest eternal gates harp afterlife
+hell	underworld damned fire torment demons devil pit below flames punishment suffer sinners brimstone inferno
+soul	spirit inner essence breath ghost afterlife immortal life heart being invisible within eternal life
+magic	sorcery wizard spell enchantment witch wand mystic charm mage supernatural wonder power arcane trick
+spell	incantation charm enchant hex magic words wizard cast chant bewitch curse formula ritual wizardry
+omen	sign portent warning augury foretell bad crow raven comet doom signal premonition hint portent
+dream	sleep vision night imagine fancy nightmare wish hope slumber hallucination asleep mind visions snooze
+secret	hidden private unknown whisper concealed mystery quiet confidential tell lock covert shush cache mum
+rumour	gossip hearsay whisper talk tale spread unverified chatter mouth ear buzz tavern say hearsay
+story	tale narrative fable yarn account telling plot hero once upon myth book sing history
+legend	myth tale old hero saga folklore ancient famed epic fable wonder deed passed hero
+truth	fact real honest true reality actual correct sincere genuine reliable plain fair honesty verity
+falsehood	lie untruth fib deceit fake false pretend deception invention cheat liar swindle trick lying
+name	call title label known word called speak identity christened tag baptised person surname title
+craft_skill	ability trade talent expertise training apprentice hands master art practice tools make knack knack
+news	report word tidings message announcement herald fresh latest tell town crier paper heard report
+freedom	liberty free release unbound loose independence escape chains choice open wild unshackled liberty free unchained
+weather	sky rain sun wind clouds snow storm climate cold warm today forecast air skies
+danger	peril risk threat harm hazard unsafe beware menace trouble warning fear deadly doom risk
+mistake	error blunder fault wrong slip oops flaw accident fail miss bad regret sorry slip
+job	work trade task occupation labour post employment duty craft career wage hire position post
+belonging	owned property possession mine own fit home place member part kin yours stuff goods
+charm	grace appeal allure pleasant winning smile magnetic delight attractive sweet pleasing talisman amulet lure
+guile	cunning trick sly deceit craft wily scheme fox cheat sneaky clever deception plot tactics
+grit	courage nerve pluck determination stubborn spine tough resolve sand gravel endure brave resilience spunk
+lore	knowledge learning old wisdom tradition teaching tales sage books elders legend scholar secrets history
+north	up cold compass top pole direction winter star icy opposite cardinal mountains snow far
+south	down warm compass bottom direction sun heat opposite cardinal summer far sea hot equator
+east	sunrise dawn compass direction cardinal morning rising orient opposite far side begins light sunrise
+west	sunset dusk compass direction cardinal evening setting opposite far side ends dying sinking sunset
+dawn	sunrise daybreak first light morning cockcrow early east grey birds waking beginning rose pink
+morning	early sun breakfast rise cockcrow bright dew start wake fresh day birds cows milk
+noon	midday sun high twelve highest hot lunch middle overhead bright shadows bell short twelve
+afternoon	after lunch midday later warm sun drowsy tea hours working slow shadow long teatime
+evening	dusk supper sunset twilight after work end fire dim candles rest quiet dinner home
+dusk	twilight gloaming sunset dim fading lamps shadows end evening dark almost grey bats lighting
+night	dark moon stars bed sleep black owl candle quiet lamp sleepy bats dim shadows
+midnight	twelve deep dark witching bell middle black late ghosts owl stroke hush silent deep
+moment	instant second blink flash short brief while tick quick little time wink beat jiffy
+day	sun daylight twenty-four hours morning night light sunrise sunset period work dawn daytime sunlight
+week	seven days sunday monday saturday span market period church time cycle count sabbath sevenday
+month	moon thirty days four weeks calendar cycle period season span lunar count name lunar
+year	twelve months seasons spring winter calendar age annual cycle birthday harvest time twelvemonth anniversary
+monday	week first start work after sunday labour day beginning dreaded washday market dawn start
+tuesday	week second after monday before wednesday middle early work ordinary plain weekday tiresome chore
+wednesday	week third middle midweek halfway between tuesday thursday ordinary plain weekday hump centre market chore
+thursday	week fourth before friday after wednesday ordinary weekday thunder norse market near end work chore
+friday	week fifth fish before saturday after thursday holy end working weekday last relief eve nearly weekend
+saturday	week sixth before sunday after friday rest weekend market bath wash holiday end half toil
+sunday	week seventh church rest holy prayer bells priest worship quiet end before monday after saturday sabbath
+spring	flowers blossom thaw green warm lambs rain sowing birds budding season growth planting equinox
+summer	hot sun warm long days harvest light sweat season haymaking green swim bright holiday
+autumn	fall leaves harvest golden cooling apples red brown season mist reaping pumpkin chill rust
+winter	cold snow ice frost dark season hearth freezing short days fire white wool hibernate
+today	now present current this daylight here immediately instant ongoing existing living nowadays present currently
+yesterday	before past previous gone earlier recent behind prior last ago back finished gone back
+tomorrow	next future after coming later following ahead soon morrow dawn yet wait morrow soon
+last_week	seven days ago before past previous recent earlier gone back gone-by sunday finished ago
+next_week	seven days coming future ahead soon later following after upcoming sunday monday yet coming
+long_ago	past old ancient distant history once bygone earlier remote years forgotten far former yore
+grandfathers_time	old days past ancestors elders ancient history gone forebears years before youth memory tales

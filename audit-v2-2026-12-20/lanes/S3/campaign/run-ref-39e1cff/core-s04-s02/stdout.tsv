@@ -1,0 +1,618 @@
+hello	1
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Pamon Jorl id 4 trade host age 71
+info	temperament: openness 32 discipline 62 sociability 36 warmth 58 neuroticism 29 (percent)
+info	character: curiosity 34, patience 20, risk 29, honesty 43, empathy 21, ambition 40, loyalty 31, suspicion 25, independence 48, gossip 56, need for control 62
+info	mood: anxiety 29 irritability 17 suspicion 36 (percent)
+info	home: Jorl house (Home); work: The Ember Barrel (Tavern)
+info	needs: hunger 14 (0 fed, 100 starving)
+info	carries: nothing; coins 18
+info	relations: 16 people known: Yodre Rusk (warden) familiarity 40 liking 14 trust 13; Hera Rusk (farmer) familiarity 42 liking 9 trust 36; Mamon Rusk (farmer) familiarity 42 liking 28 trust 47; Cara Jorl (keeper) familiarity 100 liking 87 trust 100; Riric Harler (cook) familiarity 97 liking 8 trust 11; Tolin Harler (carpenter) familiarity 39 liking -14 trust -17; Sana Dray (carpenter) familiarity 40 liking 15 trust 33; Paric Venner (smith) familiarity 35 liking -53 trust -41
+info	beliefs: 231 held, first 8: Frame { verb: Steal, agent: Person(PersonId(19)), patient: Person(PersonId(13)), thing: Coins(8), place: At(PlaceId(25)), time: Day(34), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(4)), patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(2)), time: Day(18), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(28)), patient: Person(PersonId(4)), thing: Item(5), place: At(PlaceId(5)), time: Day(38), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(4)), patient: Person(PersonId(25)), thing: None, place: At(PlaceId(2)), time: Day(21), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(20)), patient: Person(PersonId(4)), thing: Coins(7), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(1)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Ember Barrel (Tavern), Jorl Goods (Store), Shrine of Vaela (Shrine), Harler Forge (Workshop), Kellham Joinery (Workshop), Rusk house (Home), Jorl house (Home), Harler house (Home), Dray house (Home), Venner house (Home), Marlham house (Home), Ruskham house (Home), Marl house (Home), Pask house (Home), Drayham house (Home), Kellham house (Home), Nesk house (Home), Lornham house (Home), Hask house (Home), Tarn house (Home), Sarnley house (Home), Sarn Farm (Farm), Venner Farm (Farm), Jorlley Farm (Farm), Sarn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	0bee34af79ca4588
+why	town_hash	d319eda147831efb
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Pamon	I don't know when the shop is open.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	31
+status	focus	Shop
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is the shop open now?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now neg | n1 En D Shop given | n2 En D Shut
+why	choice	construction, Work(Hours { place: Some(Shop), when: Now }, None), graph opening, anchor None, attention 31, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	opening
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+why	worded_text	I don't know when the shop is open.
+why	input_fingerprint	60e481bbd4de55b0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	31
+why	focus	Shop
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	opening
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now neg | n1 En D Shop given | n2 En D Shut
+why	stage.intention	none
+why	stage.dialogue	Work(Hours { place: Some(Shop), when: Now }, None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert None
+why	stage.text	I don't know when the shop is open.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	31
+status	focus	Shop
+done
+info	Is: COP NAME
+info	the: DET
+info	shop: N
+info	open: V
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: opening Work(Hours { place: Some(Shop), when: Now }) workplace=1..3 place=2..3 time=4..5 now=4..5
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	31
+status	focus	Shop
+done
+say	Pamon	I can't open the shop for you.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	34
+status	focus	Shop
+done
+why	read	Request, confidence 80
+why	heard_text	Can you open up?
+why	reader	legacy
+why	chosen	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+why	choice	construction, Work(Open(Some(Shop)), None), graph open-up, anchor Work(Hours { place: Some(Shop), when: Now }, None), attention 34, gap None, prior question None, base mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+why	choice_schema	1
+why	turn_graph	open-up
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En speaker | n2 En D Shop given
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En speaker | n2 En D Shop given
+why	worded_text	I can't open the shop for you.
+why	input_fingerprint	dfbe92aecf90d30e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Shop
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	open-up
+why	stage.message	mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Open agent:n1 theme:n2 | n1 En addressee | n2 En D Shop given
+why	stage.intention	none
+why	stage.dialogue	Work(Open(Some(Shop)), None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse Some(Open)
+why	stage.text	I can't open the shop for you.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	34
+status	focus	Shop
+done
+info	Can: MOD NAME
+info	you: PRON
+info	open: V
+info	up: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: open-up Work(Open(None)) worker=1..2
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	34
+status	focus	Shop
+done
+say	Pamon	Yes, The Ember Barrel is open at night until 23:00.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	29
+status	focus	Be
+done
+why	read	AskIf, confidence 80
+why	heard_text	Are you open at night too?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 neg | n1 En D Work given | n2 En D Night | n3 En D Shut
+why	choice	construction, Work(Hours { place: Some(Work), when: Night }, None), graph personal-hours, anchor None, attention 29, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	personal-hours
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 until:n4 neg | n1 En L2 | n2 En D Night | n3 En D Shut | n4 En D ClockHour x23
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 until:n4 neg | n1 En L2 | n2 En D Night | n3 En D Shut | n4 En D ClockHour x23
+why	worded_text	Yes, The Ember Barrel is open at night until 23:00.
+why	input_fingerprint	b2c7ee0482759400
+why	deeds	none
+why	open_question	none
+why	delivered_parts	80:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 until:n4 neg | n1 En L2 | n2 En D Night | n3 En D Shut | n4 En D ClockHour x23
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Be
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	personal-hours
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 neg | n1 En D Work given | n2 En D Night | n3 En D Shut
+why	stage.intention	none
+why	stage.dialogue	Work(Hours { place: Some(Work), when: Night }, None)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	Yes, The Ember Barrel is open at night until 23:00.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	29
+status	focus	Be
+done
+info	Are: COP NAME
+info	you: PRON
+info	open: V
+info	at: PREP
+info	night: N
+info	too: ADV
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: personal-hours Work(Hours { place: None, when: Night }) worker=1..2 time=3..6 night=4..5
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	29
+status	focus	Be
+done
+say	Pamon	It is the morning.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	26
+status	focus	Morning
+done
+why	read	AskWh(When), confidence 80
+why	heard_text	What time is it?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+why	choice	direct, Ordinary, graph -, anchor Work(Hours { place: Some(Work), when: Night }, None), attention 26, gap None, prior question Some(15892611662636252662), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En D Thing given | n2 En asked | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	worded_text	It is the morning.
+why	input_fingerprint	9dede2f7f2414ed6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	82:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	26
+why	focus	Morning
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 time:n2 quality:n3 | n1 En unknown | n2 En asked | n3 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	It is the morning.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	26
+status	focus	Morning
+done
+info	What: WH NAME
+info	time: N
+info	is: COP
+info	it: PRON
+info	?: END
+info	construction: what-noun-is-it
+info	verdict: correct
+info	message: none
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	open
+status	listening	26
+status	focus	Morning
+done
+say	Pamon	As I said, it is the morning.
+say	Pamon	I am busy right now.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is it evening yet?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Evening
+why	choice	construction, Ordinary, graph time-of-day, anchor None, attention 24, gap None, prior question Some(17568220077732025052), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En unknown | n2 En unknown | n3 En D Evening
+why	choice_schema	1
+why	turn_graph	time-of-day
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Thing given | n2 En unknown | n3 En D Evening
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: What do you mean, yet?
+why	kept	refused: act
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	worded_text	As I said, it is the morning.
+why	input_fingerprint	66dca073915cbfde
+why	deeds	none
+why	open_question	none
+why	delivered_parts	84:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Thing x1 given | n2 En D Morning given
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	time-of-day
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En D Evening
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	It is the morning.
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	it: PRON
+info	evening: N
+info	yet: 
+info	?: END
+info	construction: none
+info	verdict: broken: What do you mean, yet?
+info	message: none
+info	turn: time-of-day Daypart(Evening) part=2..3
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	And tomorrow morning?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 40, gap Some(Trouble { kind: Unexpected { span: (13, 20), expected: ["V", "V(fin)"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	4b8e515c3bc90783
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	And: NAME
+info	tomorrow: TIME N N ADV
+info	morning: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	Is it open right now, though?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap Some(Trouble { kind: Unexpected { span: (11, 16), expected: ["\"to\""] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	465fe7d6d8b730f5
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	it: PRON
+info	open: V
+info	right: ADJ
+info	now: TIME ADV
+info	though: 
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Assert, confidence 60
+why	heard_text	What time did you say it was?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Busy
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap Some(Trouble { kind: Unexpected { span: (10, 13), expected: ["COP"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Busy
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Busy
+why	families	unobserved
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	c3f409975efdb6e6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	time: N
+info	did: DO V
+info	you: PRON
+info	say: V
+info	it: PRON
+info	was: COP
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220011
+why	world_hash	0bee34af79ca4588
+why	town_hash	94729228a00dd518
+status	seed	2
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pamon Jorl, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

@@ -1,0 +1,26 @@
+[
+ {
+  "id": "SYN1",
+  "meaning": "Future(Buy(P,Bread,Amount=3coin))",
+  "buyer": "P",
+  "theme": "Bread",
+  "price_specified": true,
+  "search_inferred": false,
+  "knowledge_inferred": false,
+  "inherited_bread": false,
+  "moves_covered": 1,
+  "material": 1,
+  "binding_offer": true,
+  "applied": true,
+  "inventory_change": true,
+  "buyer_coins_delta": -3,
+  "goods_delta": 1,
+  "owner_change": true,
+  "holder_change": false,
+  "completed_payment": true,
+  "completed_transfer": true,
+  "recipient_account": "Person",
+  "new_duties": 0,
+  "trace": "lanes/S4/logs/adapter-synth/SYN1.json"
+ }
+]

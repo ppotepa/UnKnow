@@ -1,0 +1,49 @@
+> /seed 3
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Later, the miller eats the soup.
+  (info) Later: ADJ NAME
+  (info) the: DET
+  (info) miller: 
+  (info) eats: V
+  (info) the: DET
+  (info) soup: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Later, the miller eats the soup.
+Rivin: The what?
+> /why
+  read: Assert, confidence 74
+  heard_text: Later, the miller eats the soup.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:fut | n1 En D Person given | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 28, gap Some(Trouble { kind: Unexpected { span: (7, 10), expected: ["\"how\"", "ADJ", "ADV", "COP", "DO", "HAVE", "MOD", "N", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:fut | n1 En D Person given | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 | n1 En D Person given | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: soup
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: The what?
+  input_fingerprint: 4d506c4366df5d20
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 28
+  focus: Person
+  stage.read: reader=legacy readings=1 unknown=1 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: The what?

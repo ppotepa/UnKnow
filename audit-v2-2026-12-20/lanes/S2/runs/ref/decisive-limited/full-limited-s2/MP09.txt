@@ -1,0 +1,57 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /switch native-vocab off
+> If I bought it, would you deliver it?
+Cara: Well, I don't know.
+> /why
+  read: AskIf, confidence 80
+  heard_text: If I bought it, would you deliver it?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 39, gap Some(Trouble { kind: Unexpected { span: (3, 4), expected: ["\"how\"", "ADV", "COP", "DO", "HAVE", "MOD", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown
+  families: ways=declined
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: Well, I don't know.
+  input_fingerprint: ac864f15277091ea
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 39
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Op If.unlikely n1 n4 | n1 Ev Buy agent:n2 theme:n3 | n2 En speaker | n3 En unknown | n4 Ev Bring agent:n5 theme:n3 goal:n6 | n5 En addressee | n6 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: Well, I don't know.
+> /parse If I bought it, would you deliver it?
+  (info) If: NAME
+  (info) I: PRON
+  (info) bought: V V
+  (info) it: PRON
+  (info) would: MOD
+  (info) you: PRON
+  (info) deliver: V
+  (info) it: PRON
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

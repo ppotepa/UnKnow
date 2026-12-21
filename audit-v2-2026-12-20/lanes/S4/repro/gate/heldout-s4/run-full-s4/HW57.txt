@@ -1,0 +1,53 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Is the woman at the counter the baker's sister?
+  (info) Is: COP NAME
+  (info) the: DET
+  (info) woman: N
+  (info) at: PREP
+  (info) the: DET
+  (info) counter: N
+  (info) the: DET
+  (info) baker: N
+  (info) 's: 
+  (info) sister: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Is the woman at the counter the baker's sister?
+Sana: What is a sister?
+> /why
+  read: AskIf, confidence 74
+  heard_text: Is the woman at the counter the baker's sister?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Woman given | n2 En D Counter given | n3 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 32, gap Some(Trouble { kind: Unexpected { span: (32, 39), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Woman given | n2 En D Counter given | n3 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Woman given | n2 En D Counter given | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: sister
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a sister?
+  input_fingerprint: 88258de096f36c94
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 32
+  focus: Woman
+  stage.read: reader=legacy readings=1 unknown=1 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: What is a sister?

@@ -1,0 +1,11 @@
+{
+ "label": "long50-C-s2",
+ "kind": "measure",
+ "engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/long-s2/long50-C.chat",
+ "script_sha256": "c51eb8dbac4a9c60a35be2e22f8d2dabcdde05e1c9d0839582893a95e34b6f66",
+ "exit": 0,
+ "wall_s": 11.37,
+ "stdout_sha256": "e3e419696aac430d64458023ac2851120959e80d08daf9cccaeeb5fbe842e35e",
+ "digest_lines": []
+}

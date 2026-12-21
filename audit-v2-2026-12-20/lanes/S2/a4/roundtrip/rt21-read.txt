@@ -1,0 +1,43 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Who came in this morning with Alta?
+Wina: I believe Alta Garr is at Sarner Goods on day 41.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Who came in this morning with Alta?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En asked | n2 En unknown | n3 En D Today | names Alta
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En asked | n2 En unknown | n3 En D Today | names Alta
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 place:n2 time:n3 | n1 En name:0 | n2 En name:1 | n3 Nu 40 | names Alta Garr,Sarner Goods
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 place:n2 time:n3 | n1 En name:0 | n2 En name:1 | n3 Nu 40 | names Alta Garr,Sarner Goods
+  worded_text: I believe Alta Garr is at Sarner Goods on day 41.
+  input_fingerprint: b34406bd1e9353ed
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 place:n2 time:n3 | n1 En name:0 | n2 En name:1 | n3 Nu 40 | names Alta Garr,Sarner Goods
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Man(Alta Garr)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 time:n3 t:now | n1 En asked | n2 En unknown | n3 En D Today | names Alta
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert Some(Be)
+  stage.text: I believe Alta Garr is at Sarner Goods on day 41.

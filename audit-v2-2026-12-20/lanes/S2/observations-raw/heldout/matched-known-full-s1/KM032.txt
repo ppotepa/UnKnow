@@ -1,0 +1,54 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Could you come with me, please?
+  (info) Could: MOD NAME
+  (info) you: PRON
+  (info) come: V V
+  (info) with: PREP
+  (info) me: PRON
+  (info) please: PLEASE V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Could you come with me, please?
+Wina: I won't come because I am working.
+> /why
+  read: Request, confidence 92
+  heard_text: Could you come with me, please?
+  reader: legacy
+  chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En addressee | n2 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap Some(Trouble { kind: Unexpected { span: (24, 30), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En addressee | n2 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En speaker | n3 En unknown | n4 Ev Labour agent:n5 a:ong | n5 En speaker
+  decision_meaning: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En speaker | n3 En unknown | n4 Ev Labour agent:n5 a:ong | n5 En speaker
+  worded_text: I won't come because I am working.
+  input_fingerprint: 9dc6da0f13a7b11c
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Come agent:n2 goal:n3 | n2 En speaker | n3 En unknown | n4 Ev Labour agent:n5 a:ong | n5 En speaker
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Come
+  stage.read: reader=legacy readings=2 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 | n1 En addressee | n2 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Refuse Some(Come)
+  stage.text: I won't come because I am working.

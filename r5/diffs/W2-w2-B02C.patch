@@ -1,0 +1,31 @@
+diff --git a/crates/town/src/speech/route.rs b/crates/town/src/speech/route.rs
+index 927bd341..ce14affd 100644
+--- a/crates/town/src/speech/route.rs
++++ b/crates/town/src/speech/route.rs
+@@ -135,9 +135,14 @@ impl Chat {
+             let visitor = may_answer && !of_resident && u.to.is_none_or(|to| to == s.who);
+             let player = organic && visitor;
+             let repair = clarification.as_ref().filter(|q| q.listener == s.who && !blurred);
+-            // One read of the adapter. What English adds is its own analysis when the adapter is English, one made now
+-            // when the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`).
+-            let read = self.language.read_for_listener(&text, &lingua::mcl::Context::default(), &cx);
++            // One read of the adapter, handed the neutral view of this listener alone (contract C2), made from the same
++            // `cx`: what it knows and says, whom it heard of, who speaks, when and where. No English type crosses the
++            // port. `cx` itself stays for the English readers further down (interpret, overhearing, the lab's trace).
++            let facts = lingua::english::listener_facts(&cx);
++            let read = self.language.read_for_listener(&text, &lingua::mcl::Context::default(), &facts.view());
++            // Compatibility only: what English adds is its own analysis when the adapter is English, one made now when
++            // the adapter passed the line on, and none when the adapter refused it (`compat::analysis_for`). It asks the
++            // adapter nothing.
+             let base = lingua::english::compat::analysis_for(&read, &text, &cx);
+             let graph = read.turns;
+             let interpret::Choice { analysis: a, mut reading, trace } = self.interpret(
+@@ -229,7 +234,7 @@ impl Chat {
+                             self.heard.push((s.who, heard));
+                         }
+                     }
+-                    Err(reason) => self.kept.push((s.who, Kept::Refused(reason))),
++                    Err(code) => self.kept.push((s.who, Kept::refused_by(code))),
+                 }
+             }
+             if attention && !blurred {

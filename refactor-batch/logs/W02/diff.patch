@@ -1,0 +1,567 @@
+diff --git a/crates/worldgraph/build.rs b/crates/worldgraph/build.rs
+index 7323ba8..5cb271b 100644
+--- a/crates/worldgraph/build.rs
++++ b/crates/worldgraph/build.rs
+@@ -10,6 +10,9 @@ use std::{env, fs};
+ #[path = "src/forms.rs"]
+ mod forms;
+ #[allow(dead_code)]
++#[path = "src/recipe.rs"]
++mod recipe;
++#[allow(dead_code)]
+ #[path = "src/source.rs"]
+ mod source;
+ #[allow(dead_code)]
+@@ -32,6 +35,7 @@ fn main() {
+     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+     let world = manifest.parent().and_then(Path::parent).expect("the crate is two folders below the world").join("world");
+     println!("cargo:rerun-if-changed={}", world.display());
++    println!("cargo:rerun-if-changed=src/recipe.rs");
+     println!("cargo:rerun-if-changed=src/source.rs");
+     println!("cargo:rerun-if-changed=src/forms.rs");
+     println!("cargo:rerun-if-changed=src/tables.rs");
+diff --git a/crates/worldgraph/src/lib.rs b/crates/worldgraph/src/lib.rs
+index a6b9c31..dd622bf 100644
+--- a/crates/worldgraph/src/lib.rs
++++ b/crates/worldgraph/src/lib.rs
+@@ -19,6 +19,7 @@ macro_rules! world {
+ }
+ 
+ pub mod forms;
++pub mod recipe;
+ pub mod source;
+ pub mod tables;
+ pub mod lexicon;
+diff --git a/crates/worldgraph/src/source.rs b/crates/worldgraph/src/source.rs
+index 6ab6da3..0b419c8 100644
+--- a/crates/worldgraph/src/source.rs
++++ b/crates/worldgraph/src/source.rs
+@@ -413,6 +413,8 @@ pub const MARKS: [&str; 5] = ["mass", "plural", "double", "local", "old"];
+ pub const REALITIES: [&str; 4] = ["sim", "canon", "belief", "story"];
+ /// Dimensions the reader makes itself from the roles of an activity; `has:` may not use them.
+ pub const DERIVED: [&str; 5] = ["frame", "agent", "needs", "target", "theme"];
++/// The most `trade` lines of a game: the code of a trade is one byte (0 to 255).
++pub const MAX_TRADES: usize = 256;
+ /// The lists of `game.txt` whose lines have a shape of their own, checked by `Source::check_shapes`:
+ /// a workplace, a home trade, a recipe and the order in which a cook makes the recipes. They are
+ /// known to the reader without a line of `schema.txt`, and their values are not concepts.
+@@ -909,7 +911,7 @@ impl Source {
+ 
+     /// The values of the four shapes of `game.txt`: `workplace` (a place kind, and pairs of trades
+     /// `first/later`), `home` (1, 2, 3 ... in order, each a trade), `recipe` (an activity, and the
+-    /// items and options of `recipe_wrong`) and `cook` (1, 2, 3 ... in order, each a recipe).
++    /// items and options of `recipe::parse`) and `cook` (1, 2, 3 ... in order, each a recipe).
+     fn check_shapes(&self, index: &BTreeMap<&str, usize>, errs: &mut Vec<Problem>) {
+         let places = names_in(&self.game, "place");
+         let trades = names_in(&self.game, "trade");
+@@ -917,7 +919,11 @@ impl Source {
+         let concepts: Vec<&str> = self.concepts.iter().map(|c| c.id.as_str()).collect();
+         let kinds: Vec<String> = self.game.iter().filter(|g| g.list == "thing").map(|g| g.name.to_lowercase()).collect();
+         let kind_names: Vec<&str> = kinds.iter().map(String::as_str).collect();
+-        let (mut homes, mut cooks) = (0usize, 0usize);
++        let (mut homes, mut cooks, mut n_recipes) = (0usize, 0usize, 0usize);
++        // a trade is saved and told as one byte, so a game has at most 256 of them (codes 0 to 255)
++        if let Some(g) = self.game.iter().filter(|g| g.list == "trade").nth(MAX_TRADES) {
++            errs.push(self.problem(g.at, format!("a game has at most {MAX_TRADES} trades: the code of a trade is one byte")));
++        }
+         for g in self.game.iter().filter(|g| SHAPED_LISTS.contains(&g.list.as_str())) {
+             let Some(to) = g.target.as_deref() else {
+                 errs.push(self.problem(g.at, format!("`{} {}` needs a value: `{} {} = ...`", g.list, g.name, g.list, g.name)));
+@@ -956,7 +962,11 @@ impl Source {
+                     } else if !self.under(index, &g.name, "activity") {
+                         errs.push(self.problem(g.at, format!("`{}` is no activity, and a recipe is written on one", g.name)));
+                     }
+-                    if let Some(why) = recipe_wrong(to, &kind_names) {
++                    n_recipes += 1;
++                    if n_recipes == crate::recipe::MAX_RECIPES + 1 {
++                        errs.push(self.problem(g.at, format!("a game has at most {} recipes: a save names a recipe by one byte", crate::recipe::MAX_RECIPES)));
++                    }
++                    if let Err(why) = crate::recipe::parse(to, &kind_names) {
+                         errs.push(self.problem(g.at, why));
+                     }
+                 }
+@@ -1535,69 +1545,13 @@ fn names_in<'a>(game: &'a [GameName], list: &str) -> Vec<&'a str> {
+ }
+ 
+ /// The message for a name that is none of `known`: the nearest of them, or else all of them.
+-fn not_known(what: &str, name: &str, known: &[&str]) -> String {
++pub(crate) fn not_known(what: &str, name: &str, known: &[&str]) -> String {
+     match nearest(name, known) {
+         Some(n) => format!("there is no {what} `{name}`; did you mean `{n}`?"),
+         None => format!("there is no {what} `{name}`; they are: {}", known.join(", ")),
+     }
+ }
+ 
+-/// What is wrong with a recipe's value, or `None` when it is right. The value is
+-/// `in*n,in*n>out*n[;tool=KIND][;minutes=M][;wear=W][;oven]`: the items in (none is allowed), `>`,
+-/// the items out (at least one), then options, each at most once. Each kind is one of `kinds`.
+-fn recipe_wrong(value: &str, kinds: &[&str]) -> Option<String> {
+-    let mut parts = value.split(';');
+-    let Some((ins, outs)) = parts.next().unwrap_or("").split_once('>') else {
+-        return Some("a recipe is written `recipe bake = flour*1,wood*1>loaf*3;minutes=45;oven`: the items in, `>`, the items out, then options".into());
+-    };
+-    if outs.is_empty() {
+-        return Some("a recipe makes something: write the items it makes after `>`".into());
+-    }
+-    for item in ins.split(',').filter(|s| !s.is_empty()).chain(outs.split(',')) {
+-        if let Some(why) = item_wrong(item, kinds) {
+-            return Some(why);
+-        }
+-    }
+-    let mut seen: Vec<&str> = vec![];
+-    for opt in parts {
+-        let (key, val) = match opt.split_once('=') {
+-            Some((k, v)) => (k, Some(v)),
+-            None => (opt, None),
+-        };
+-        if seen.contains(&key) {
+-            return Some(format!("`{key}` is written twice in one recipe"));
+-        }
+-        seen.push(key);
+-        let wrong = match (key, val) {
+-            ("tool", Some(k)) if kinds.contains(&k) => None,
+-            ("tool", Some(k)) => Some(not_known("item kind", k, kinds)),
+-            ("minutes", Some(m)) if m.parse::<u16>().is_ok() => None,
+-            ("wear", Some(w)) if w.parse::<u8>().is_ok() => None,
+-            ("oven", None) => None,
+-            _ => Some(format!("`{opt}` is no option of a recipe; they are `tool=KIND`, `minutes=M`, `wear=W` and `oven`")),
+-        };
+-        if wrong.is_some() {
+-            return wrong;
+-        }
+-    }
+-    None
+-}
+-
+-/// What is wrong with one item of a recipe, `wood*2`: a kind of `kinds` and a number from 1.
+-fn item_wrong(item: &str, kinds: &[&str]) -> Option<String> {
+-    let Some((kind, n)) = item.split_once('*') else {
+-        return Some(format!("`{item}` is no item of a recipe; write `kind*number`, as `wood*2`"));
+-    };
+-    if !n.parse::<u16>().is_ok_and(|n| n > 0) {
+-        return Some(format!("the number of `{item}` is a whole number from 1"));
+-    }
+-    if kinds.contains(&kind) {
+-        None
+-    } else {
+-        Some(not_known("item kind", kind, kinds))
+-    }
+-}
+-
+ /// The known name closest to a mistyped one, if one is close enough to be meant.
+ pub fn nearest<'a>(name: &str, known: &[&'a str]) -> Option<&'a str> {
+     let limit = if name.len() <= 4 { 1 } else { 2 };
+diff --git a/crates/worldgraph/src/tables.rs b/crates/worldgraph/src/tables.rs
+index eaae0c0..ca0ed7f 100644
+--- a/crates/worldgraph/src/tables.rs
++++ b/crates/worldgraph/src/tables.rs
+@@ -6,7 +6,11 @@
+ //! as a module of the build script (`build.rs`, by `#[path]`). So it refers only to `crate::source`,
+ //! which exists in both places. It is pure: no floating point, no hash map, no file, no clock.
+ 
+-use crate::source::{GameName, Source};
++use crate::recipe;
++use crate::source::{GameName, Source, MAX_TRADES};
++
++/// The recipes the code names by their numbers (`ledger::Recipe::Saw` to `Stew`): 0 to 3.
++const CORE_RECIPES: usize = 4;
+ 
+ /// A `trade` line: the name the code keeps and the concept it targets.
+ struct Trade<'a> {
+@@ -32,9 +36,18 @@ struct Recipe<'a> {
+ /// the file, the line and the line's text; the build script stops with it.
+ pub fn generate(src: &Source) -> String {
+     let trades = trades(src);
++    if trades.is_empty() || trades.len() > MAX_TRADES {
++        panic!("world: {} `trade` lines; a game has from 1 to {MAX_TRADES}, the first one the newcomer (code 0)", trades.len());
++    }
+     let workplaces = workplaces(src, &trades);
+     let home = home(src, &trades);
+     let recipes = recipes(src);
++    if home.is_empty() {
++        panic!("world: no `home` line; the households of a town take their trade from this list");
++    }
++    if recipes.len() < CORE_RECIPES {
++        panic!("world: {} `recipe` lines; the code names the first {CORE_RECIPES} by number (saw, mill, bake, stew)", recipes.len());
++    }
+     let cook = cooks(src, &recipes);
+ 
+     let names: Vec<&str> = trades.iter().map(|t| t.name).collect();
+@@ -67,9 +80,18 @@ pub fn generate(src: &Source) -> String {
+     }
+     out.push_str("];\n");
+     out += &format!("pub const COOK_ORDER: &[&str] = &[{}];\n", quoted(&cook));
++    let id = fnv(out.as_bytes());
++    out += &format!(
++        "/// FNV-1a 64 over the tables above, as written: a save that keeps it can tell that a pack was added or moved, which gives a trade or a recipe another number.\npub const DATA_ID: u64 = {id:#018x};\n"
++    );
+     out
+ }
+ 
++/// FNV-1a, 64 bits.
++fn fnv(bytes: &[u8]) -> u64 {
++    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
++}
++
+ /// A Rust list of string literals, `"a", "b"`.
+ fn quoted(items: &[&str]) -> String {
+     items.iter().map(|s| format!("{s:?}")).collect::<Vec<_>>().join(", ")
+@@ -101,11 +123,6 @@ fn target<'a>(src: &Source, g: &'a GameName) -> &'a str {
+     }
+ }
+ 
+-/// A kind of thing in a recipe: lower-case letters and `_`, as the names of `world::things::Kind`.
+-fn kind_ok(s: &str) -> bool {
+-    !s.is_empty() && s.bytes().all(|c| c.is_ascii_lowercase() || c == b'_')
+-}
+-
+ fn is_trade(trades: &[Trade], name: &str) -> bool {
+     trades.iter().any(|t| t.name == name)
+ }
+@@ -161,56 +178,29 @@ fn home<'a>(src: &'a Source, trades: &[Trade]) -> Vec<&'a str> {
+     out
+ }
+ 
+-/// `in*n,in*n>out*n[;tool=KIND][;minutes=M][;wear=W][;oven]`, one per activity.
++/// `in*n,in*n>out*n[;tool=KIND][;minutes=M][;wear=W][;oven]`, one per activity, read by
++/// `recipe::parse`, the same reading that `Source::read` checks the line with.
+ fn recipes(src: &Source) -> Vec<Recipe<'_>> {
++    let kinds: Vec<String> = src.game.iter().filter(|g| g.list == "thing").map(|g| g.name.to_lowercase()).collect();
++    let kinds: Vec<&str> = kinds.iter().map(String::as_str).collect();
+     let mut out: Vec<Recipe> = vec![];
+     for g in game_lines(src, "recipe") {
+         let activity = g.name.as_str();
+         if out.iter().any(|r| r.activity == activity) {
+             fail(src, g, "the activity has two recipe lines");
+         }
+-        let text = target(src, g);
+-        let mut parts = text.split(';');
+-        let io = parts.next().unwrap_or("");
+-        let Some((takes, makes)) = io.split_once('>') else {
+-            fail(src, g, "a recipe is written `in*n,in*n>out*n`");
+-        };
+-        let mut r = Recipe { activity, inputs: items(src, g, takes), tool: None, outputs: items(src, g, makes), minutes: 0, wear: 0, oven: false };
+-        let mut seen: Vec<&str> = vec![];
+-        for opt in parts {
+-            let key = opt.split_once('=').map_or(opt, |(k, _)| k);
+-            if seen.contains(&key) {
+-                fail(src, g, "an option of the recipe is given twice");
+-            }
+-            seen.push(key);
+-            match opt.split_once('=') {
+-                None if opt == "oven" => r.oven = true,
+-                Some(("tool", kind)) if kind_ok(kind) => r.tool = Some(kind),
+-                Some(("minutes", m)) => r.minutes = m.parse().unwrap_or_else(|_| fail(src, g, "minutes is a whole number")),
+-                Some(("wear", w)) => r.wear = w.parse().unwrap_or_else(|_| fail(src, g, "wear is a whole number up to 255")),
+-                _ => fail(src, g, "an option is `tool=KIND`, `minutes=M`, `wear=W` or `oven`"),
+-            }
++        if out.len() >= recipe::MAX_RECIPES {
++            fail(src, g, "a game has at most 256 recipes");
+         }
+-        out.push(r);
++        let spec = match recipe::parse(target(src, g), &kinds) {
++            Ok(spec) => spec,
++            Err(why) => fail(src, g, &why),
++        };
++        out.push(Recipe { activity, inputs: spec.inputs, tool: spec.tool, outputs: spec.outputs, minutes: spec.minutes, wear: spec.wear, oven: spec.oven });
+     }
+     out
+ }
+ 
+-/// `kind*n,kind*n`: the kinds of things a recipe takes or makes, with their counts above 0.
+-fn items<'a>(src: &Source, g: &GameName, text: &'a str) -> Vec<(&'a str, u16)> {
+-    text.split(',')
+-        .map(|item| {
+-            let Some((kind, n)) = item.split_once('*') else {
+-                fail(src, g, "a kind of thing is written `kind*n`");
+-            };
+-            match n.parse::<u16>() {
+-                Ok(n) if kind_ok(kind) && n > 0 => (kind, n),
+-                _ => fail(src, g, "a kind of thing is written `kind*n`: a lower-case kind and a count above 0"),
+-            }
+-        })
+-        .collect()
+-}
+-
+ /// `cook N = ACTIVITY`: the activities in the order cooks try them, N written 1, 2, ...
+ fn cooks<'a>(src: &'a Source, recipes: &[Recipe]) -> Vec<&'a str> {
+     let mut out: Vec<&str> = vec![];
+diff --git a/crates/worldgraph/src/recipe.rs b/crates/worldgraph/src/recipe.rs
+new file mode 100644
+index 0000000..6eb1f58
+--- /dev/null
++++ b/crates/worldgraph/src/recipe.rs
+@@ -0,0 +1,121 @@
++//! The value of a `recipe` line, read once into a typed [`Spec`]: the check of `source.rs` and the
++//! generator of `tables.rs` both go through [`parse`], so the file that is accepted is the file
++//! that is emitted. The line is `in*n,in*n>out*n[;tool=KIND][;minutes=M][;wear=W][;oven]`
++//! (`world/FORMAT.md`, "Professions and recipes").
++//!
++//! The rules, each with the reason the game's code has for it:
++//! - at least one item goes in: the ledger gives what a recipe makes the owner and the spot of its
++//!   first input, and nothing is made from nothing;
++//! - at least one item comes out; a list has at most 255 items (`MAX_ITEMS`): a saved game writes the
++//!   length of a list as one byte;
++//! - a kind is taken once (`wood*2`, not `wood*1,wood*1`); a kind that is the tool is not taken;
++//! - every count is a whole number from 1 up to 65535, written in digits only; `minutes` up to
++//!   65535, `wear` up to 255; an option is written at most once.
++//!
++//! This file is compiled twice, as a module of the crate and as a module of the build script, so it
++//! refers only to `crate::source`. It is pure: no floating point, no hash map, no file, no clock.
++
++use crate::source::not_known;
++
++/// The most items on one side of a recipe: a save keeps the length of the list in one byte.
++pub const MAX_ITEMS: usize = 255;
++/// The most recipes: a save names a recipe by one byte, so its codes are 0 to 255.
++pub const MAX_RECIPES: usize = 256;
++
++/// A recipe line as it is written, with its kinds borrowed from the line.
++#[derive(Debug, PartialEq, Eq)]
++pub struct Spec<'a> {
++    pub inputs: Vec<(&'a str, u16)>,
++    pub tool: Option<&'a str>,
++    pub outputs: Vec<(&'a str, u16)>,
++    pub minutes: u16,
++    pub wear: u8,
++    pub oven: bool,
++}
++
++/// What is wrong with the value of a recipe line, or the recipe it says. Each kind is one of `kinds`.
++pub fn parse<'a>(value: &'a str, kinds: &[&str]) -> Result<Spec<'a>, String> {
++    let mut parts = value.split(';');
++    let head = parts.next().unwrap_or("");
++    let Some((ins, outs)) = head.split_once('>') else {
++        return Err("a recipe is written `recipe bake = flour*1,wood*1>loaf*3;minutes=45;oven`: the items in, `>`, the items out, then options".into());
++    };
++    if outs.contains('>') {
++        return Err("a recipe has one `>`: the items in before it, the items out after it".into());
++    }
++    let inputs = items(ins, "takes", "before", kinds)?;
++    let outputs = items(outs, "makes", "after", kinds)?;
++    for (i, (kind, _)) in inputs.iter().enumerate() {
++        if inputs[..i].iter().any(|(k, _)| k == kind) {
++            return Err(format!("`{kind}` is taken twice; write it once, as `{kind}*2`"));
++        }
++    }
++    let mut spec = Spec { inputs, tool: None, outputs, minutes: 0, wear: 0, oven: false };
++    let mut seen: Vec<&str> = vec![];
++    for opt in parts {
++        let (key, val) = match opt.split_once('=') {
++            Some((k, v)) => (k, Some(v)),
++            None => (opt, None),
++        };
++        if seen.contains(&key) {
++            return Err(format!("`{key}` is written twice in one recipe"));
++        }
++        seen.push(key);
++        match (key, val) {
++            ("tool", Some(k)) if kinds.contains(&k) => spec.tool = Some(k),
++            ("tool", Some(k)) => return Err(not_known("item kind", k, kinds)),
++            ("minutes", Some(m)) => spec.minutes = whole(m).ok_or("`minutes` is a whole number from 0 to 65535")?,
++            ("wear", Some(w)) => spec.wear = whole(w).ok_or("`wear` is a whole number from 0 to 255")?,
++            ("oven", None) => spec.oven = true,
++            _ => return Err(format!("`{opt}` is no option of a recipe; they are `tool=KIND`, `minutes=M`, `wear=W` and `oven`")),
++        }
++    }
++    if let Some(tool) = spec.tool {
++        if spec.inputs.iter().any(|(k, _)| *k == tool) {
++            return Err(format!("`{tool}` is both the tool and an item that goes in; a tool is not used up, so name another kind for one of them"));
++        }
++    }
++    Ok(spec)
++}
++
++/// A whole number written in digits only (`+3` and ` 3` are not), if it fits the type.
++fn whole<T: std::str::FromStr>(s: &str) -> Option<T> {
++    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
++        return None;
++    }
++    s.parse().ok()
++}
++
++/// One side of a recipe, `kind*n,kind*n`: at least one item, none empty, at most `MAX_ITEMS`.
++/// `verb` and `side` only word the message.
++fn items<'a>(text: &'a str, verb: &str, side: &str, kinds: &[&str]) -> Result<Vec<(&'a str, u16)>, String> {
++    if text.is_empty() {
++        return Err(format!("a recipe {verb} something: write the items it {verb} {side} `>`, as `wood*2`"));
++    }
++    let mut out = vec![];
++    for item in text.split(',') {
++        if item.is_empty() {
++            return Err(format!("the items {side} `>` have an empty place: a comma at the start, at the end or twice in a row"));
++        }
++        out.push(one(item, kinds)?);
++    }
++    if out.len() > MAX_ITEMS {
++        return Err(format!("a recipe has at most {MAX_ITEMS} items on one side: a save keeps the length of the list in one byte"));
++    }
++    Ok(out)
++}
++
++/// One item, `wood*2`: a kind of `kinds` and a whole number from 1 to 65535.
++fn one<'a>(item: &'a str, kinds: &[&str]) -> Result<(&'a str, u16), String> {
++    let Some((kind, n)) = item.split_once('*') else {
++        return Err(format!("`{item}` is no item of a recipe; write `kind*number`, as `wood*2`"));
++    };
++    let Some(n) = whole::<u16>(n).filter(|n| *n > 0) else {
++        return Err(format!("the number of `{item}` is a whole number from 1 to 65535"));
++    };
++    if kinds.contains(&kind) {
++        Ok((kind, n))
++    } else {
++        Err(not_known("item kind", kind, kinds))
++    }
++}
+diff --git a/crates/worldgraph/tests/recipe_lines.rs b/crates/worldgraph/tests/recipe_lines.rs
+new file mode 100644
+index 0000000..05d8c00
+--- /dev/null
++++ b/crates/worldgraph/tests/recipe_lines.rs
+@@ -0,0 +1,146 @@
++//! The `recipe`, `trade` lines of `game.txt` are checked at the boundary of the format, before the
++//! tables are generated: a recipe takes at least one item (nothing is made from nothing, and the
++//! ledger gives a product the owner and the spot of its first input), a list has at most 255 items,
++//! a game at most 256 recipes and 256 trades (a save names them by one byte). A mistake is named with
++//! its file and line. Cards W02 and W03.
++//!
++//! The tests read a small world in memory (`packs/t`), as `diagnostics.rs` does, and look only at the
++//! problems of its `game.txt`.
++
++use worldgraph::source::{Problem, Source};
++
++const SCHEMA: &str = "list thing trade\n";
++const FRAMES: &str = "";
++const GAME_FILE: &str = "packs/t/game.txt";
++/// Five kinds of thing on lines 1 to 5 of the game file; the lines under test follow.
++const THINGS: &str = "thing Wood = wood\nthing Plank = plank\nthing Saw = saw\nthing Flour = flour\nthing Loaf = bread\n";
++const FIRST_FREE_LINE: u32 = 6;
++const BASE: &str = "thing\n  reality: sim\n\nperson\n  is: thing\n\nactivity\n  is: thing\n\nbake\n  is: activity\n\nwood\n  is: thing\n\nplank\n  is: thing\n\nsaw\n  is: thing\n\nflour\n  is: thing\n\nbread\n  is: thing\n";
++
++/// The problems of the game file `THINGS` + `lines`, with the extra concepts `extra`.
++fn problems(lines: &str, extra: &str) -> Vec<Problem> {
++    let concepts = format!("{BASE}{extra}");
++    let game = format!("{THINGS}{lines}");
++    let files = [("schema.txt", SCHEMA), ("packs/t/frames.txt", FRAMES), ("packs/t/concepts/a.txt", concepts.as_str()), (GAME_FILE, game.as_str())];
++    match Source::read(&files, None) {
++        Ok(_) => vec![],
++        Err(all) => all.into_iter().filter(|p| p.file == GAME_FILE).collect(),
++    }
++}
++
++/// The problems of one recipe line for the activity `bake`, which stands on `FIRST_FREE_LINE`.
++fn recipe(value: &str) -> Vec<Problem> {
++    problems(&format!("recipe bake = {value}\n"), "")
++}
++
++#[test]
++fn good_recipes_of_the_core_shape_are_read() {
++    for value in [
++        "flour*1,wood*1>loaf*3;minutes=45;oven",
++        "wood*2>plank*3;tool=saw;minutes=60;wear=2",
++        "flour*1>loaf*2",
++        "flour*1>loaf*2;wear=255;minutes=65535",
++        "wood*65535>plank*65535",
++    ] {
++        assert_eq!(recipe(value), vec![], "{value}");
++    }
++}
++
++#[test]
++fn a_recipe_with_no_item_in_is_refused_and_so_is_every_stray_comma() {
++    // The decision of W03 and S01: at least one item goes in (FORMAT.md said "may be none").
++    for (value, key) in [
++        (">loaf*1", "takes something"),
++        ("flour*1>", "makes something"),
++        (">", "takes something"),
++        ("wood*1,,wood*1>plank*1", "empty place"),
++        (",wood*1>plank*1", "empty place"),
++        ("wood*1,>plank*1", "empty place"),
++        ("wood*1>plank*1,", "empty place"),
++        ("wood*1>,plank*1", "empty place"),
++    ] {
++        let found = recipe(value);
++        assert_eq!(found.len(), 1, "{value}: {found:?}");
++        assert_eq!((found[0].line, found[0].file.as_str()), (FIRST_FREE_LINE, GAME_FILE), "{value}");
++        assert!(found[0].text.contains(key), "{value}: {}", found[0].text);
++    }
++}
++
++#[test]
++fn the_other_mistakes_of_a_recipe_are_named() {
++    for (value, key) in [
++        ("wood*1,wood*1>plank*1", "taken twice"),
++        ("wood*1>plank*1;oven;oven", "written twice"),
++        ("wood*1>plank*1;minutes=1;minutes=2", "written twice"),
++        ("wood*0>plank*1", "from 1"),
++        ("wood*65536>plank*1", "from 1"),
++        ("wood*+1>plank*1", "from 1"),
++        ("wood*1>plank*0", "from 1"),
++        ("wood*1>plank*1;minutes=65536", "minutes"),
++        ("wood*1>plank*1;minutes=-1", "minutes"),
++        ("wood*1>plank*1;wear=256", "wear"),
++        ("wood*1>plank*1;wear=+1", "wear"),
++        ("wood*1>plank*1;tool=wood", "both the tool and an item"),
++        ("wood*1>plank*1;tool=hammer", "item kind"),
++        ("wood*1>plank*1>flour*1", "one `>`"),
++        ("wood>plank*1", "no item of a recipe"),
++        ("wood*1>plank*1;oven=1", "no option"),
++        ("wood*1>plank*1;", "no option"),
++        ("wood*1", "a recipe is written"),
++    ] {
++        let found = recipe(value);
++        assert_eq!(found.len(), 1, "{value}: {found:?}");
++        assert_eq!(found[0].line, FIRST_FREE_LINE, "{value}");
++        assert!(found[0].text.contains(key), "{value}: {}", found[0].text);
++    }
++}
++
++#[test]
++fn a_side_of_a_recipe_holds_255_items_and_not_256() {
++    // A list is saved with its length in one byte. The outputs may repeat a kind, so they can be counted.
++    let side = |n: usize| vec!["plank*1"; n].join(",");
++    assert_eq!(recipe(&format!("wood*1>{}", side(255))), vec![]);
++    let found = recipe(&format!("wood*1>{}", side(256)));
++    assert_eq!(found.len(), 1, "{found:?}");
++    assert!(found[0].text.contains("at most 255 items"), "{}", found[0].text);
++    assert_eq!(found[0].line, FIRST_FREE_LINE);
++}
++
++/// The concepts and the lines of `n` activities `act_0` ... `act_{n-1}`, each with a recipe.
++fn many_recipes(n: usize) -> Vec<Problem> {
++    let extra: String = (0..n).map(|i| format!("\nact_{i}\n  is: activity\n")).collect();
++    let lines: String = (0..n).map(|i| format!("recipe act_{i} = wood*1>plank*1\n")).collect();
++    problems(&lines, &extra)
++}
++
++#[test]
++fn a_game_has_256_recipes_and_not_257() {
++    let limit = |all: Vec<Problem>| all.into_iter().filter(|p| p.text.contains("at most 256 recipes")).collect::<Vec<_>>();
++    assert_eq!(limit(many_recipes(256)), vec![]);
++    let found = limit(many_recipes(257));
++    assert_eq!(found.len(), 1, "{found:?}");
++    assert_eq!(found[0].line, FIRST_FREE_LINE + 256, "the problem stands at the 257th recipe line");
++}
++
++#[test]
++fn a_game_has_256_trades_and_not_257() {
++    let lines = |n: usize| (0..n).map(|i| format!("trade t{i} = person\n")).collect::<String>();
++    let limit = |all: Vec<Problem>| all.into_iter().filter(|p| p.text.contains("at most 256 trades")).collect::<Vec<_>>();
++    assert_eq!(limit(problems(&lines(256), "")), vec![]);
++    let found = limit(problems(&lines(257), ""));
++    assert_eq!(found.len(), 1, "{found:?}");
++    assert_eq!(found[0].line, FIRST_FREE_LINE + 256);
++}
++
++#[test]
++#[should_panic(expected = "0 `trade` lines")]
++fn tables_are_not_made_of_a_world_without_trades() {
++    let _ = worldgraph::tables::generate(&Source::default());
++}
++
++#[test]
++fn the_shipped_tables_name_a_trade_a_home_and_the_four_core_recipes() {
++    assert!(!worldgraph::TRADES.is_empty() && !worldgraph::HOME_TRADES.is_empty());
++    assert!(worldgraph::RECIPES.len() >= 4 && worldgraph::RECIPES.len() <= 256);
++    assert!(worldgraph::RECIPES.iter().all(|r| !r.inputs.is_empty() && !r.outputs.is_empty()), "every shipped recipe takes and makes something");
++}

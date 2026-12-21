@@ -1,0 +1,38 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> A crossbow is a kind of bow.
+Wina: I did not know that. I will remember it.
+> /why
+  read: Exclaim, confidence 0
+  heard_text: A crossbow is a kind of bow.
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor None, attention 36, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: I did not know that. I will remember it.
+  input_fingerprint: 9de2fff0092778d6
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 36
+  focus: -
+  stage.read: reader=legacy readings=0 unknown=0 class_only=1 unsupported=true
+  stage.construction: none
+  stage.text: I did not know that. I will remember it.

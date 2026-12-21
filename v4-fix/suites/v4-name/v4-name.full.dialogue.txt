@@ -1,0 +1,20 @@
+dialogue view of v4-name on full
+
+== name-refused (name) with Yora Harlley (farmer)
+You: Hi, what is your name?
+Yora: Good morning. I don't know you.
+   [basis self]
+You: Why did you refuse?
+Yora: Because I don't know you.
+   [basis mem]
+You: I am Tom.
+Yora: Hi, Tom. My name is Yora Harlley.
+Yora: I am busy right now.
+   [basis formula]
+You: What is your name?
+Yora: Another time, perhaps.
+
+== why-nothing (why) with Yora Harlley (farmer)
+You: Why?
+Yora: Why what?
+   [basis formula]

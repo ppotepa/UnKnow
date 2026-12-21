@@ -1,0 +1,624 @@
+hello	1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Pavin Wold id 23 trade keeper age 38
+info	temperament: openness 11 discipline 65 sociability 38 warmth 25 neuroticism 46 (percent)
+info	character: curiosity 49, patience 59, risk 52, honesty 51, empathy 64, ambition 90, loyalty 29, suspicion 50, independence 46, gossip 77, need for control 28
+info	mood: anxiety 33 irritability 20 suspicion 30 (percent)
+info	home: Wold house (Home); work: Neskley Goods (Store)
+info	needs: hunger 15 (0 fed, 100 starving)
+info	carries: nothing; coins 38
+info	relations: 14 people known: Jona Ruskham (farmer) familiarity 91 liking 58 trust 46; Bevin Ruskham (farmer) familiarity 25 liking 6 trust 23; Mamon Garr (farmer) familiarity 26 liking -9 trust -4; Elna Garrer (farmer) familiarity 18 liking 7 trust 14; Orra Marl (host) familiarity 36 liking 18 trust 30; Tora Jorl (farmer) familiarity 81 liking 28 trust 6; Ild Keller (farmer) familiarity 36 liking -43 trust -26; Kad Keller (clerk) familiarity 100 liking 60 trust 62
+info	beliefs: 165 held, first 8: Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(23)), thing: None, place: At(PlaceId(26)), time: Day(36), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(25)), patient: Person(PersonId(23)), thing: None, place: At(PlaceId(20)), time: Day(46), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(4)), patient: Person(PersonId(8)), thing: Item(8), place: At(PlaceId(23)), time: Day(20), mode: Fact } at 79%; Frame { verb: Rescue, agent: Person(PersonId(23)), patient: Person(PersonId(21)), thing: None, place: At(PlaceId(3)), time: Day(33), mode: Fact } at 100%; Frame { verb: BreakPromise, agent: Person(PersonId(3)), patient: Person(PersonId(24)), thing: None, place: At(PlaceId(26)), time: Day(31), mode: Fact } at 79%; Frame { verb: Owe, agent: Person(PersonId(21)), patient: Person(PersonId(23)), thing: Coins(3), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(9)), time: Unknown, mode: Fact } at 90%; Frame { verb: Dwell, agent: Person(PersonId(7)), patient: Unknown, thing: None, place: At(PlaceId(12)), time: Unknown, mode: Fact } at 62%
+info	places in town: Market Square (Square), The Well (Well), The Quiet Plow (Tavern), Neskley Goods (Store), Shrine of Oruur (Shrine), Brant Forge (Workshop), Fennham Joinery (Workshop), Tarn house (Home), Marler house (Home), Ruskham house (Home), Garr house (Home), Garrer house (Home), Marl house (Home), Woldley house (Home), Jorl house (Home), Garrham house (Home), Keller house (Home), Fenn house (Home), Vennham house (Home), Wold house (Home), Brantley house (Home), Rusk house (Home), Nesk house (Home), Cordley Farm (Farm), Venn Farm (Farm), Wolder Farm (Farm), Lornley Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	406de82be22b1d15
+why	town_hash	78f681a61103b422
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Pavin	I have nothing to sell right now.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+why	read	AskIf, confidence 80
+why	heard_text	Would you like to trade?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	choice	construction, Invite { barter: false }, graph invite-trade, anchor None, attention 34, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	invite-trade
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	worded_text	I have nothing to sell right now.
+why	input_fingerprint	811103b7490cda1e
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	invite-trade
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	stage.intention	none
+why	stage.dialogue	Invite { barter: false }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I have nothing to sell right now.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+info	Would: MOD NAME
+info	you: PRON
+info	like: V
+info	to: PREP
+info	trade: V
+info	?: END
+info	construction: to-infinitive-question
+info	verdict: correct
+info	message: none
+info	turn: invite-trade Trade { barter: false } agent=0..4 action=4..5
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	-
+done
+say	Pavin	I see.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Grain
+done
+why	read	Assert, confidence 92
+why	heard_text	I have some grain.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+why	choice	direct, Ordinary, graph -, anchor NoWares, attention 32, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	e579c70273be22a3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	78:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Grain
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Grain
+done
+info	I: PRON
+info	have: HAVE V
+info	some: DET
+info	grain: N N
+info	.: END
+info	construction: simple-statement
+info	verdict: correct
+info	message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Grain
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Grain
+done
+say	Pavin	No, I'm not buying grain right now.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	Grain
+done
+why	read	AskIf, confidence 80
+why	heard_text	Do you want to buy it?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+why	choice	construction, Ordinary, graph ask-buyer-pronoun, anchor None, attention 34, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Grain given
+why	choice_schema	1
+why	turn_graph	ask-buyer-pronoun
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Grain given
+why	families	exchange=answered
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 neg | n1 En speaker | n2 En D Grain
+why	worded_text	No, I'm not buying grain right now.
+why	input_fingerprint	05f3ad8e989daf43
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	34
+why	focus	Grain
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	ask-buyer-pronoun
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Grain given | n3 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=unset by=arm
+why	stage.plan	Assert Some(Buy)
+why	stage.text	No, I'm not buying grain right now.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	Grain
+done
+info	Do: DO V
+info	you: PRON
+info	want: V
+info	to: PREP
+info	buy: V
+info	it: PRON
+info	?: END
+info	construction: to-infinitive-question
+info	verdict: correct
+info	message: none
+info	turn: ask-buyer-pronoun Goods { action: Bid, item: None, count: None } buyer=0..4 pronoun=5..6
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	34
+status	focus	Grain
+done
+say	Pavin	I'd pay 5 coins for flour.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	35
+status	focus	Flour
+done
+why	read	AskIf, confidence 80
+why	heard_text	What about flour?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+why	choice	construction, Ordinary, graph change-topic, anchor Buyer { item: Grain, qty: None, interested: false }, attention 35, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour | n3 En speaker
+why	choice_schema	1
+why	turn_graph	change-topic
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour | n3 En speaker
+why	families	exchange=answered
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+why	worded_text	I'd pay 5 coins for flour.
+why	input_fingerprint	6b4115e8b4d25ea3
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	35
+why	focus	Flour
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	change-topic
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Offer Some(Buy)
+why	stage.text	I'd pay 5 coins for flour.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	35
+status	focus	Flour
+done
+info	What: WH NAME
+info	about: PREP
+info	flour: N N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: change-topic Topic(Flour) link=0..2 topic=2..3
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	35
+status	focus	Flour
+done
+say	Pavin	I have nothing to barter.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	29
+status	focus	Flour
+done
+why	read	AskIf, confidence 80
+why	heard_text	Barter?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	choice	construction, Invite { barter: true }, graph joint-trade, anchor Buyer { item: Flour, qty: None, interested: true }, attention 29, gap None, prior question None, base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+why	choice_schema	1
+why	turn_graph	joint-trade
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural
+why	worded_text	I have nothing to barter.
+why	input_fingerprint	872059f8600f222f
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Flour
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	joint-trade
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 topic:n2 | n1 En addressee | n2 Ev Sell agent:n3 theme:n4 | n3 En unknown | n4 En unknown
+why	stage.intention	none
+why	stage.dialogue	Invite { barter: true }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Sell)
+why	stage.text	I have nothing to barter.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	29
+status	focus	Flour
+done
+info	Barter: NAME
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: joint-trade Trade { barter: true } action=0..1
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	29
+status	focus	Flour
+done
+say	Pavin	Do you mean to swap one thing for another without coin?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Flour
+done
+why	read	Assert, confidence 60
+why	heard_text	I meant swapping goods.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:barter
+why	choice	direct, Ordinary, graph -, anchor NoWares, attention 32, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:barter
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:barter
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+why	worded_text	Do you mean to swap one thing for another without coin?
+why	input_fingerprint	2157d8499c994917
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Flour
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	Do you mean to swap one thing for another without coin?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Flour
+done
+info	I: PRON
+info	meant: V V
+info	swapping: 
+info	goods: 
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	open
+status	listening	32
+status	focus	Flour
+done
+say	Pavin	What?
+say	Pavin	I am busy right now.
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did I offer you flour or grain?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor Words, attention 23, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	offer
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	5162350d9a22d3c1
+why	deeds	none
+why	open_question	none
+why	delivered_parts	88:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	I: PRON
+info	offer: V
+info	you: PRON
+info	flour: N N
+info	or: 
+info	grain: N N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	no reply
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	Did anything change hands?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	unobserved
+why	earlier	none
+why	unknown	hands
+why	verdict	unread
+why	kept	not taken in
+why	reply	none
+why	decision_meaning	unobserved
+why	worded_text	unobserved
+why	input_fingerprint	e9d23ebaaa22ceed
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Did: DO V NAME
+info	anything: PRON
+info	change: V
+info	hands: V N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220016
+why	world_hash	406de82be22b1d15
+why	town_hash	9a4cf452ef06396f
+status	seed	5
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Pavin Wold, keeper
+status	thread	closed
+status	listening	-
+status	focus	-
+done

@@ -1,0 +1,51 @@
+> /seed 2
+> /profile full
+> /leader neurotic
+> /add smith at 3
+> /add farmer at 4
+> The keeper usually sells bread.
+Cara: I see.
+> /mem
+  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house
+  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60
+  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown
+  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod
+  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods
+  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Cara c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 a:hab | n1 En D Keeper given | n2 En D Bread
+  (info) talk 10:00-10:00 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 topic:n3 t:past a:done | n1 En Cara | n2 En P30 | n3 En D Bread
+  (info) move 10:00-10:00 x1 did  mcl1 Exclaim sp:Cara ad:P30 c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En Cara | n2 En unknown
+> /who
+  (info) person: Cara Jorl id 3 trade keeper age 67
+  (info) temperament: openness 85 discipline 74 sociability 75 warmth 43 neuroticism 31 (percent)
+  (info) character: curiosity 51, patience 61, risk 96, honesty 29, empathy 49, ambition 25, loyalty 55, suspicion 62, independence 63, gossip 55, need for control 81
+  (info) mood: anxiety 29 irritability 17 suspicion 34 (percent)
+  (info) home: Jorl house (Home); work: Jorl Goods (Store)
+  (info) needs: hunger 19 (0 fed, 100 starving)
+  (info) carries: nothing; coins 21
+  (info) relations: 17 people known: Yodre Rusk (warden) familiarity 38 liking 19 trust 22; Hera Rusk (farmer) familiarity 38 liking 2 trust 13; Mamon Rusk (farmer) familiarity 38 liking 10 trust 17; Pamon Jorl (host) familiarity 100 liking 100 trust 100; Tolin Harler (carpenter) familiarity 32 liking -41 trust -45; San Dray (smith) familiarity 14 liking 0 trust 18; Sana Dray (carpenter) familiarity 38 liking 22 trust 23; Paric Venner (smith) familiarity 38 liking 11 trust 14
+  (info) beliefs: 247 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(20)), thing: None, place: At(PlaceId(24)), time: Day(43), mode: Fact } at 60%; Frame { verb: Attack, agent: Person(PersonId(7)), patient: Person(PersonId(24)), thing: None, place: At(PlaceId(6)), time: Day(56), mode: Fact } at 67%; Frame { verb: Attack, agent: Person(PersonId(24)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(6)), time: Day(42), mode: Fact } at 60%; Frame { verb: Steal, agent: Person(PersonId(19)), patient: Person(PersonId(13)), thing: Coins(8), place: At(PlaceId(25)), time: Day(34), mode: Fact } at 85%; Frame { verb: Give, agent: Person(PersonId(3)), patient: Person(PersonId(0)), thing: Item(7), place: At(PlaceId(3)), time: Day(28), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(10)), patient: Person(PersonId(3)), thing: Item(5), place: At(PlaceId(5)), time: Day(29), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(27)), patient: Person(PersonId(3)), thing: Item(8), place: At(PlaceId(24)), time: Day(43), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(25)), patient: Person(PersonId(1)), thing: None, place: At(PlaceId(5)), time: Day(26), mode: Fact } at 60%
+  (info) places in town: Market Square (Square), The Well (Well), The Ember Barrel (Tavern), Jorl Goods (Store), Shrine of Vaela (Shrine), Harler Forge (Workshop), Kellham Joinery (Workshop), Rusk house (Home), Jorl house (Home), Harler house (Home), Dray house (Home), Venner house (Home), Marlham house (Home), Ruskham house (Home), Marl house (Home), Pask house (Home), Drayham house (Home), Kellham house (Home), Nesk house (Home), Lornham house (Home), Hask house (Home), Tarn house (Home), Sarnley house (Home), Sarn Farm (Farm), Venner Farm (Farm), Jorlley Farm (Farm), Sarn Farm (Farm)
+  (info) of the player: familiarity 0 liking 0 trust 0
+  (info) standing by: San Dray (smith)
+  (info) standing by: Hera Rusk (farmer)
+> /mem San
+  (info) sight 06:21-07:24 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Sana | n3 En Dray house
+  (info) deed 07:33-07:33 x1 did  mcl1 Assert sp:San ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En San | n2 En Harler Forge | n3 Nu 60
+  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Paric | n3 En Harler Forge
+  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Levin | n3 En Harler Forge
+  (info) sight 07:39-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Ild | n3 En Harler Forge
+  (info) sight 07:41-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Salin | n3 En Harler Forge
+> /mem Hera
+  (info) move 06:36-06:36 x1 heard  mcl1 Greet sp:Yodre ad:Hera c:Sure s:None | n0 En unknown
+  (info) talk 06:36-06:36 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Hera | n2 En Yodre
+  (info) move 06:44-06:44 x1 heard  mcl1 Greet sp:Mamon ad:Hera c:Sure s:None | n0 En unknown
+  (info) talk 06:44-06:44 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Hera | n2 En Mamon
+  (info) sight 06:59-07:01 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Ilvin | n3 En Rusk house
+  (info) sight 06:19-07:08 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Yodre | n3 En Rusk house
+  (info) sight 06:19-07:08 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Mamon | n3 En Rusk house
+  (info) sight 07:09-07:09 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Levin
+  (info) deed 07:32-07:32 x1 did  mcl1 Assert sp:Hera ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Hera | n2 En Jorlley Farm | n3 Nu 60
+  (info) sight 07:27-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Ulmon
+  (info) sight 07:30-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Pavin
+  (info) sight 07:39-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Ilvin
+  (info) sight 07:54-10:00 x2 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 t:past a:done | n1 En Hera | n2 En Fala

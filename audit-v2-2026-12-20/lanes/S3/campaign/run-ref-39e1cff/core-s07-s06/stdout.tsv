@@ -1,0 +1,636 @@
+hello	1
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Faric Drayham id 22 trade host age 19
+info	temperament: openness 56 discipline 7 sociability 31 warmth 37 neuroticism 85 (percent)
+info	character: curiosity 88, patience 31, risk 61, honesty 72, empathy 49, ambition 27, loyalty 30, suspicion 34, independence 57, gossip 65, need for control 53
+info	mood: anxiety 20 irritability 21 suspicion 20 (percent)
+info	home: Drayham house (Home); work: The Pale Kettle (Tavern)
+info	needs: hunger 20 (0 fed, 100 starving)
+info	carries: nothing; coins 14
+info	relations: 19 people known: Rina Yarr (farmer) familiarity 31 liking 28 trust 32; Varic Yarr (farmer) familiarity 32 liking 11 trust -3; Kamon Yarr (clerk) familiarity 10 liking -20 trust -25; Wimon Garrham (farmer) familiarity 67 liking -52 trust -46; Damon Lornham (farmer) familiarity 22 liking 1 trust 10; Jomon Harl (clerk) familiarity 29 liking 47 trust 28; Sana Fenn (farmer) familiarity 32 liking 8 trust 23; Orvin Hask (cook) familiarity 100 liking 48 trust 45
+info	beliefs: 189 held, first 8: Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(2)), time: Day(50), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(13)), patient: Person(PersonId(15)), thing: Coins(7), place: At(PlaceId(21)), time: Day(51), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(2)), patient: Person(PersonId(22)), thing: Item(9), place: At(PlaceId(21)), time: Day(28), mode: Fact } at 100%; Frame { verb: Give, agent: Person(PersonId(22)), patient: Person(PersonId(28)), thing: Item(9), place: At(PlaceId(2)), time: Day(40), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(21)), patient: Person(PersonId(28)), thing: None, place: At(PlaceId(17)), time: Day(16), mode: Fact } at 94%; Frame { verb: Rescue, agent: Person(PersonId(27)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(2)), time: Day(29), mode: Fact } at 60%; Frame { verb: Insult, agent: Person(PersonId(3)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(3)), time: Day(24), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(25)), patient: Person(PersonId(21)), thing: None, place: At(PlaceId(4)), time: Day(41), mode: Fact } at 67%
+info	places in town: Market Square (Square), The Well (Well), The Pale Kettle (Tavern), Haskham Goods (Store), Shrine of Thaur (Shrine), Paskley Forge (Workshop), Cordham Joinery (Workshop), Yarr house (Home), Garrham house (Home), Wold house (Home), Jorlham house (Home), Lornham house (Home), Harl house (Home), Fenn house (Home), Hask house (Home), Paskley house (Home), Fenner house (Home), Drayham house (Home), Fennham house (Home), Woldham house (Home), Garrley house (Home), Hask Farm (Farm), Sarnham Farm (Farm), Jorlley Farm (Farm), Marlham Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	2b728ae7a1496d11
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Faric	The Pale Kettle is right here.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	70
+status	focus	Inn
+done
+why	read	AskIf, confidence 80
+why	heard_text	Is there an inn nearby?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	choice	construction, Route { destination: Inn, query: Near }, graph near-place, anchor None, attention 70, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	choice_schema	1
+why	turn_graph	near-place
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn | n2 En D Near
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	worded_text	The Pale Kettle is right here.
+why	input_fingerprint	9243676c81bca41c
+why	deeds	none
+why	open_question	none
+why	delivered_parts	58:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	70
+why	focus	Inn
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	near-place
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Inn given | n2 En D Near
+why	stage.intention	none
+why	stage.dialogue	Route { destination: Inn, query: Near }
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Be)
+why	stage.text	The Pale Kettle is right here.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	70
+status	focus	Inn
+done
+info	Is: COP NAME
+info	there: THERE ADV
+info	an: DET
+info	inn: N
+info	nearby: ADV
+info	?: END
+info	construction: is-there
+info	verdict: correct
+info	message: none
+info	turn: near-place Route { query: Near, destination: Some(Inn) } destination=2..4 place=3..4 distance=4..5
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	70
+status	focus	Inn
+done
+say	Faric	You can sleep at The Pale Kettle.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	58
+status	focus	Place(The Pale Kettle)
+done
+why	read	AskWh(Where), confidence 92
+why	heard_text	Where can I sleep?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor Place { destination: Inn, query: Near, id: Some(2) }, attention 58, gap None, prior question Some(11332616540450991425), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Pale Kettle
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Pale Kettle
+why	worded_text	You can sleep at The Pale Kettle.
+why	input_fingerprint	7c2b55e15b0f6af0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	60:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Pale Kettle
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	58
+why	focus	Place(The Pale Kettle)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Pale Kettle.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	58
+status	focus	Place(The Pale Kettle)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	sleep: V
+info	?: END
+info	construction: modal-question
+info	verdict: correct
+info	message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	58
+status	focus	Place(The Pale Kettle)
+done
+say	Faric	You can sleep at The Pale Kettle tonight.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	52
+status	focus	Place(The Pale Kettle)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	A bed tonight?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	choice	construction, Ordinary, graph room, anchor None, attention 52, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	choice_schema	1
+why	turn_graph	room
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Bed
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Pale Kettle
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Pale Kettle
+why	worded_text	You can sleep at The Pale Kettle tonight.
+why	input_fingerprint	b96da0bf605adda0
+why	deeds	none
+why	open_question	none
+why	delivered_parts	62:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En addressee | n2 En name:0 | n3 En D Night x1 given | names The Pale Kettle
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	52
+why	focus	Place(The Pale Kettle)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	room
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 time:n3 | n1 En speaker | n2 En asked | n3 En D Night x1 given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Sleep)
+why	stage.text	You can sleep at The Pale Kettle tonight.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	52
+status	focus	Place(The Pale Kettle)
+done
+info	A: DET
+info	bed: N V
+info	tonight: TIME
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: room SleepTonight facility=1..2 time=2..3
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	52
+status	focus	Place(The Pale Kettle)
+done
+say	Faric	You can eat at The Pale Kettle.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	53
+status	focus	Place(The Pale Kettle)
+done
+why	read	AskWh(Where), confidence 80
+why	heard_text	Where can I eat?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	choice	construction, Ordinary, graph meal-place, anchor None, attention 53, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	choice_schema	1
+why	turn_graph	meal-place
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En unknown | n3 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Pale Kettle
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Pale Kettle
+why	worded_text	You can eat at The Pale Kettle.
+why	input_fingerprint	8fd06f90c5cc6214
+why	deeds	none
+why	open_question	none
+why	delivered_parts	64:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Pale Kettle
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	53
+why	focus	Place(The Pale Kettle)
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-place
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat at The Pale Kettle.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	53
+status	focus	Place(The Pale Kettle)
+done
+info	Where: WH NAME
+info	can: MOD
+info	I: PRON
+info	eat: V
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: meal-place Meal(None) place=0..1 visitor=1..3
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	53
+status	focus	Place(The Pale Kettle)
+done
+say	Faric	You can eat a meal at The Pale Kettle.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	56
+status	focus	Meal
+done
+why	read	AskIf, confidence 80
+why	heard_text	Food at the inn?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	choice	construction, Ordinary, graph meal-at, anchor None, attention 56, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	choice_schema	1
+why	turn_graph	meal-at
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Food
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	broken: unexpected word
+why	kept	refused: act
+why	reply	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Pale Kettle
+why	decision_meaning	mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Pale Kettle
+why	worded_text	You can eat a meal at The Pale Kettle.
+why	input_fingerprint	b64bbff3a15995c8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	66:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En D Meal | n3 En name:0 | names The Pale Kettle
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	56
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	meal-at
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En D Inn given
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=inferred by=arm
+why	stage.plan	Offer Some(Eat)
+why	stage.text	You can eat a meal at The Pale Kettle.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	56
+status	focus	Meal
+done
+info	Food: N N
+info	at: PREP
+info	the: DET
+info	inn: N
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+info	turn: meal-at Meal(Some(Inn)) theme=0..1 site=2..4 place=3..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	56
+status	focus	Meal
+done
+say	Faric	You are very welcome.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	45
+status	focus	Meal
+done
+why	read	Thank, confidence 92
+why	heard_text	Thanks for your time.
+why	reader	legacy
+why	chosen	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Ordinary, graph thank-for, anchor None, attention 45, gap None, prior question None, base mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	thank-for
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	worded_text	You are very welcome.
+why	input_fingerprint	8cac03a84730cb21
+why	deeds	none
+why	open_question	none
+why	delivered_parts	68:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2 | n1 En speaker | n2 En addressee
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	45
+why	focus	Meal
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	thank-for
+why	stage.message	mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(HelpV)
+why	stage.text	You are very welcome.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	45
+status	focus	Meal
+done
+info	Thanks: V N
+info	for: PREP
+info	your: POSS
+info	time: N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: thank-for Alias(Thanks) reason=1..4
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	45
+status	focus	Meal
+done
+say	Faric	I don't have beds.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	41
+status	focus	Have
+done
+why	read	AskWh(HowMuch), confidence 92
+why	heard_text	How much would a bed cost?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	worded_text	I don't have beds.
+why	input_fingerprint	1aaf15be2add8cc2
+why	deeds	none
+why	open_question	none
+why	delivered_parts	70:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bed q:Plural
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	41
+why	focus	Have
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bed | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Have)
+why	stage.text	I don't have beds.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	41
+status	focus	Have
+done
+info	How: WH NAME
+info	much: QUANT
+info	would: MOD
+info	a: DET
+info	bed: N V
+info	cost: V V V
+info	?: END
+info	construction: how-many-do
+info	verdict: correct
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	open
+status	listening	41
+status	focus	Have
+done
+say	Faric	What do you mean, available?
+say	Faric	I should get back to work.
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	AskIf, confidence 56
+why	heard_text	Is food available at the same place?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice	direct, Ordinary, graph -, anchor None, attention 33, gap None, prior question Some(3147301803099835455), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Food | n2 En D Place given | n3 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	available, same
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What do you mean, available?
+why	input_fingerprint	e6edc76c115c2c8b
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=1 unknown=2 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.text	What do you mean, available?
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	Is: COP NAME
+info	food: N N
+info	available: 
+info	at: PREP
+info	the: DET
+info	same: ADJ
+info	place: N
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220022
+why	world_hash	9bfe4eb15f7879f9
+why	town_hash	5bd480343cd8af9a
+status	seed	6
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Faric Drayham, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

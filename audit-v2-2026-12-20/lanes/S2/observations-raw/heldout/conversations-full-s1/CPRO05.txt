@@ -1,0 +1,8 @@
+> Did Ada make the hinge from the wood?
+  reply: The what?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 place:n3 t:past | n1 En name:0 | n2 En D Door given | n3 En D Wood given | names Ada
+> The hinge, for the gate.
+  reply: Do you mean a gate?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:gate

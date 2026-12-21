@@ -1,0 +1,950 @@
+diff --git a/crates/lingua/src/english/graph/mod.rs b/crates/lingua/src/english/graph/mod.rs
+index 1bd64355..7443d1c3 100644
+--- a/crates/lingua/src/english/graph/mod.rs
++++ b/crates/lingua/src/english/graph/mod.rs
+@@ -5,20 +5,30 @@
+ use std::cell::{Cell, RefCell};
+ use std::sync::OnceLock;
+ 
+-use grammar::{Grammar, Lex, Outcome, Token};
++use grammar::{Grammar, Lex, Outcome, Parse, ParseAlternatives, Searched, Token};
+ 
+ use super::{Analysis, LanguageContext, Reading};
++use crate::mcl::Message;
++use crate::plan::{Standing, TurnReadings};
+ use classes::{classify, has, Word};
+ use verdict::{Kind, Slot, Trouble, Verdict};
+ 
++pub use grammar::{Exhausted, SearchBudget, SearchWork};
++
+ pub mod classes;
+ pub mod verdict;
+ 
+ mod complete;
+ mod meaning;
++mod search;
+ 
+ pub use complete::complete;
+ pub(super) use complete::near;
++pub use search::{Alt, Note, Tie, Touch};
++pub(super) use search::{tie_of, Watching};
++#[cfg(test)]
++pub(super) use search::with_budget;
++use search::{budget, note, watched};
+ 
+ #[cfg(test)]
+ mod inventory;
+@@ -143,40 +153,152 @@ pub fn read(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+     read_with_gaps(text, cx, &[])
+ }
+ 
+-/// Keep meanings at the best successful sentence rank for a composed child.
+-/// A rewrite stays with the compatibility reader.
+-pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<super::Reading>> {
+-    if !enabled() || !super::frame::enabled() { return Some(Vec::new()); }
+-    let words = classify(text);
+-    if content_words(&words) > MAX_WORDS { return Some(Vec::new()); }
+-    with_grammar(|g| {
+-        let out = g.parse_alternatives(&tokens(g, &words));
+-        if out.incomplete { return None; }
+-        let mut rank = None;
+-        let mut rewrite = false;
+-        let mut readings = Vec::new();
+-        for parse in &out.parses {
+-            if rank.is_some_and(|rank| rank != parse.penalty) { break; }
+-            let mut alternatives = Vec::new();
+-            match meaning::of_with_alternatives(g, parse, &words, text, cx, Some(&mut alternatives)) {
+-                Ok(meaning::Meaning::Reading(reading, message)) => {
+-                    rank = Some(parse.penalty);
+-                    for (reading, message) in std::iter::once((reading, message)).chain(alternatives) {
+-                        if !readings.iter().any(|(_, known)| known == &message) {
+-                            readings.push((reading, message));
+-                        }
+-                    }
++/// The first-only parse of a line under this thread's budget. A search that was cut is noted and gives no parses.
++fn run(g: &Grammar, text: &str, words: &[Word]) -> Searched {
++    let found = g.parse_searched(&tokens(g, words), &budget());
++    if let Some(cause) = found.cause {
++        note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
++    }
++    found
++}
++
++/// Every minimum-cost derivation of a line under this thread's budget; a search that was cut is noted.
++fn run_alternatives(g: &Grammar, text: &str, words: &[Word]) -> ParseAlternatives {
++    let found = g.parse_alternatives_within(&tokens(g, words), &budget());
++    if let Some(cause) = found.cause {
++        note(Note::Incomplete { line: text.to_string(), cause, work: found.work });
++    }
++    found
++}
++
++/// The bytes of the words a parse covers (the whole text when its tree does not say).
++fn span_of(p: &Parse, words: &[Word], text: &str) -> (usize, usize) {
++    let root = p.tree.nodes.first();
++    let from = root.and_then(|n| words.get(n.from)).map(|w| w.span.0);
++    let to = root.and_then(|n| words.get(n.to.checked_sub(1)?)).map(|w| w.span.1);
++    match (from, to) {
++        (Some(a), Some(b)) if a <= b => (a, b),
++        _ => (0, text.len()),
++    }
++}
++
++/// The readings of the parses at the best rank, with the construction, cost and span of each, merged only where the
++/// messages are equal. `rewrite` says a parse at that rank is a rewrite, which stays with the compatibility reader.
++/// With `unsaid` a reading that carries a phrase the table gives no role is left out, as `read_with_gaps` leaves it out.
++fn collect(g: &Grammar, parses: &[Parse], words: &[Word], text: &str, cx: &LanguageContext, unsaid: bool) -> (Vec<Alt>, bool) {
++    let mut rank = None;
++    let mut rewrite = false;
++    let mut alts: Vec<Alt> = Vec::new();
++    for parse in parses {
++        if rank.is_some_and(|rank| rank != parse.penalty) {
++            break;
++        }
++        let mut more = Vec::new();
++        match meaning::of_with_alternatives(g, parse, words, text, cx, Some(&mut more)) {
++            Ok(meaning::Meaning::Reading(reading, message)) => {
++                if unsaid && super::attach::declared_unsaid(&message, text, 0).is_some() {
++                    continue;
+                 }
+-                Ok(meaning::Meaning::Line(_)) => {
+-                    rewrite = true;
+-                    rank = Some(parse.penalty);
++                rank = Some(parse.penalty);
++                for (reading, message) in std::iter::once((reading, message)).chain(more) {
++                    if !alts.iter().any(|known| known.message == message) {
++                        let construction = g.constructions()[parse.construction].name.clone();
++                        alts.push(Alt { construction, cost: parse.penalty, span: span_of(parse, words, text), reading, message });
++                    }
+                 }
+-                Ok(meaning::Meaning::Nothing) | Err(_) => {}
+             }
++            Ok(meaning::Meaning::Line(_)) => {
++                rewrite = true;
++                rank = Some(parse.penalty);
++            }
++            Ok(meaning::Meaning::Nothing) | Err(_) => {}
+         }
+-        if rewrite && !readings.is_empty() { return None; }
+-        Some(readings.into_iter().map(|(reading, _)| reading).collect())
+-    }).unwrap_or_else(|| Some(Vec::new()))
++    }
++    (alts, rewrite)
++}
++
++/// What the readings of a composed child are, and whether the search that gave them was complete.
++#[derive(Default)]
++pub(super) struct Children {
++    pub readings: Vec<Alt>,
++    /// Why the search was cut short, with the work it did; none when it finished.
++    pub incomplete: Option<(Exhausted, SearchWork)>,
++    /// A rewrite stood at the best rank.
++    pub rewrite: bool,
++}
++
++/// The readings at the best rank of a composed child, with the cause when the search was cut short. Equal messages are
++/// merged and nothing else is: the construction, cost and span of each reading stay.
++pub(super) fn child_search(text: &str, cx: &LanguageContext) -> Children {
++    if !enabled() || !super::frame::enabled() {
++        return Children::default();
++    }
++    let words = classify(text);
++    if content_words(&words) > MAX_WORDS {
++        return Children::default();
++    }
++    with_grammar(|g| {
++        let out = run_alternatives(g, text, &words);
++        if out.incomplete {
++            return Children { incomplete: out.cause.map(|c| (c, out.work)), ..Children::default() };
++        }
++        let (readings, rewrite) = collect(g, &out.parses, &words, text, cx, false);
++        Children { readings, incomplete: None, rewrite }
++    })
++    .unwrap_or_default()
++}
++
++/// Keep meanings at the best successful sentence rank for a composed child.
++/// A rewrite stays with the compatibility reader. None when the search was cut short.
++pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<super::Reading>> {
++    let found = child_search(text, cx);
++    if found.incomplete.is_some() || (found.rewrite && !found.readings.is_empty()) {
++        return None;
++    }
++    Some(found.readings.into_iter().map(|alt| alt.reading).collect())
++}
++
++/// Notes the other readings the chart gives at the cost of the reading `read_with_gaps` takes, and the cause when it
++/// cannot list them all. The reading taken stays the same: only what stood beside it is no longer lost.
++fn note_ties(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winner: &Parse, reading: &Reading, message: &Message) {
++    let out = run_alternatives(g, text, words);
++    let (mut alts, _) = collect(g, &out.parses, words, text, cx, true);
++    alts.retain(|alt| alt.cost == winner.penalty);
++    if !alts.iter().any(|alt| alt.message == *message) {
++        let construction = g.constructions()[winner.construction].name.clone();
++        let first = Alt { construction, cost: winner.penalty, span: span_of(winner, words, text), reading: reading.clone(), message: message.clone() };
++        alts.insert(0, first);
++    }
++    if let Some(tie) = tie_of(text, alts) {
++        note(Note::Tie(tie));
++    }
++}
++
++/// The port's standing on a whole line: it read it when a turn has the shape of a turn; it refused it when it answered
++/// with turns none of which is one, with a gap, or with a search cut short; it passed it on only when it answered nothing
++/// at all. The same rule as `ListenerReading::standing`, on the turns alone, so that a caller that holds only the turns
++/// (the town's choice of a reading) need not keep its own copy of it.
++pub fn standing(reading: &TurnReadings) -> Standing {
++    if reading.turns.iter().any(|turn| turn.validate().is_ok()) {
++        Standing::Read
++    } else if !reading.turns.is_empty() || !reading.gaps.is_empty() || reading.truncated {
++        Standing::Refused
++    } else {
++        Standing::PassedOn
++    }
++}
++
++/// The work of the chart on a line, first-only and then with its alternatives, under this thread's budget: what the
++/// budgets are measured against (B03D). None for a line over the word limit, which the chart is never asked about.
++pub fn measure(text: &str) -> Option<(SearchWork, SearchWork)> {
++    let words = classify(text);
++    if content_words(&words) > MAX_WORDS {
++        return None;
++    }
++    with_grammar(|g| {
++        let t = tokens(g, &words);
++        (g.parse_searched(&t, &budget()).work, g.parse_alternatives_within(&t, &budget()).work)
++    })
+ }
+ 
+ /// A relational noun has no stand-alone concept. Its lexical entry is
+@@ -196,7 +318,7 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
+         return None;
+     }
+     with_grammar(|g| {
+-        let out = g.parse(&tokens(g, &words));
++        let out = run(g, text, &words).outcome;
+         for p in &out.parses {
+             match meaning::of(g, p, &words, text, cx) {
+                 Ok(meaning::Meaning::Reading(r, m)) => {
+@@ -208,6 +330,11 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
+                         if !crate::mcl::legend::name_of(*concept).eq_ignore_ascii_case(rel.event)
+                             || !roles.iter().any(|r| r.0 == rel.head_role)
+                             || !roles.iter().any(|r| r.0 == rel.complement_role) { continue; }
++                    } else {
++                        // The reading taken is the first the chart gives; the others at its cost are noted, not erased.
++                        if watched() {
++                            note_ties(g, text, &words, cx, p, &r, &m);
++                        }
+                     }
+                     return Some(Analysis::from_reading(r));
+                 }
+@@ -239,7 +366,12 @@ pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
+     }
+     let cx = LanguageContext::everything();
+     with_grammar(|g| {
+-        let out = g.parse(&tokens(g, &words));
++        let found = run(g, text, &words);
++        // A search that was cut short says nothing about the line: it is not blamed for it.
++        if found.cause.is_some() {
++            return None;
++        }
++        let out = found.outcome;
+         if out.parses.is_empty() {
+             return unfinished(&words, &out);
+         }
+@@ -333,7 +465,7 @@ pub fn view(text: &str, cx: &LanguageContext) -> View {
+         return View { verdict: Verdict::Unread, construction: None, message: None, expected: Vec::new(), classes };
+     }
+     let (hit, expected) = with_grammar(|g| {
+-        let out = g.parse(&tokens(g, &words));
++        let out = run(g, text, &words).outcome;
+         // A shape with "means none" can vouch for syntax without a message.
+         // Keep looking for a reading, just as read() does.
+         let mut shape = None;
+@@ -379,9 +511,14 @@ fn speech_message(r: &Reading) -> String {
+ /// last word, else none.
+ pub fn expect(prefix: &str) -> Vec<String> {
+     let words: Vec<Word> = classify(prefix).into_iter().filter(|w| !(w.text.is_empty() && has(w, "END"))).collect();
++    // One limit for every entry: a prefix over it is not given to the chart either.
++    if content_words(&words) > MAX_WORDS {
++        return Vec::new();
++    }
+     with_grammar(|g| {
+-        let out = g.parse(&tokens(g, &words));
+-        if out.furthest == words.len() {
++        let found = run(g, prefix, &words);
++        let out = found.outcome;
++        if found.cause.is_none() && out.furthest == words.len() {
+             out.expected
+         } else {
+             Vec::new()
+diff --git a/crates/lingua/src/english/limit_tests.rs b/crates/lingua/src/english/limit_tests.rs
+index 307ff2de..a1614583 100644
+--- a/crates/lingua/src/english/limit_tests.rs
++++ b/crates/lingua/src/english/limit_tests.rs
+@@ -174,3 +174,276 @@ fn the_lab_names_no_reader_for_a_line_over_the_limit() {
+     // a line within the limit keeps the name of the reader that reads it
+     assert_ne!(reader_of(&line_of(&WORDS[..24]), &cx), "limit");
+ }
++
++// Bounded search, ties and the limit at every entry (B03D). A search that ran out of budget is incomplete with its cause
++// and is no input overflow; readings at one cost are not erased before the listener; the word limit is the same for
++// every entry.
++
++use super::graph::verdict::Verdict;
++use super::graph::{self, Alt, Exhausted, Note, SearchBudget, Touch};
++use crate::mcl::Message;
++use crate::plan::turn::Turn;
++use crate::plan::{Attachment, ListenerReading, ListenerView, Standing, TurnReadings};
++
++/// The default budgets with one counter set to `n`.
++fn with(cause: Exhausted, n: u64) -> SearchBudget {
++    let d = SearchBudget::DEFAULT;
++    match cause {
++        Exhausted::Insertions => SearchBudget { insertions: n, ..d },
++        Exhausted::EdgeVisits => SearchBudget { edge_visits: n, ..d },
++        Exhausted::Derivations => SearchBudget { derivations: n, ..d },
++        Exhausted::PeakItems => SearchBudget { peak_items: n, ..d },
++        other => panic!("{other:?} is an old cap, not a budget"),
++    }
++}
++
++/// Lines of the grammar's own examples that only the chart reads, checked and not assumed (at most six).
++fn chart_only_lines(cx: &LanguageContext) -> Vec<String> {
++    let file = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv")).expect("languages/en/examples.tsv");
++    let rows = file.lines().skip(1).filter_map(|l| {
++        let f: Vec<&str> = l.splitn(7, '\t').collect();
++        (f.len() >= 5 && f[0] == "grammar" && f[4] == "read").then(|| f[3].to_string())
++    });
++    rows.filter(|l| !l.is_empty() && l.trim() == l && over_limit(l).is_none() && reader_of(l, cx) == "graph").take(6).collect()
++}
++
++/// The notes that say a search was cut short, by their cause.
++fn causes(notes: &[Note]) -> Vec<Exhausted> {
++    notes.iter().filter_map(|n| if let Note::Incomplete { cause, .. } = n { Some(*cause) } else { None }).collect()
++}
++
++#[test]
++fn a_budget_one_below_the_work_cuts_the_chart_with_its_cause_and_the_work_itself_does_not() {
++    let cx = cx();
++    let lines = chart_only_lines(&cx);
++    assert!(!lines.is_empty(), "the grammar's examples have lines that only the chart reads");
++    let line = &lines[0];
++    let (first, alternatives) = graph::measure(line).expect("a line within the limit");
++    let reads = |b: SearchBudget| {
++        let watch = graph::Watching::open();
++        let got = graph::with_budget(b, || graph::read(line, &cx));
++        (got, watch.notes())
++    };
++    let (full, _) = reads(SearchBudget::DEFAULT);
++    assert!(full.is_some(), "{line}: the chart reads it at the default budget");
++    for (cause, n) in [(Exhausted::Insertions, first.insertions), (Exhausted::EdgeVisits, first.edge_visits), (Exhausted::PeakItems, first.peak_items)] {
++        assert!(n > 0, "{cause:?}: a chart that read a line did some work: {first:?}");
++        let (got, notes) = reads(with(cause, n - 1));
++        assert!(got.is_none(), "{cause:?}: a cut chart names no winner");
++        assert_eq!(causes(&notes), vec![cause], "{cause:?}: {notes:?}");
++        for allowed in [n, n + 1] {
++            assert_eq!(reads(with(cause, allowed)).0, full, "{cause:?} at {allowed}: the very same reading");
++        }
++    }
++    // the enumeration of the alternatives has its own counter
++    let n = alternatives.derivations;
++    assert!(n > 0, "{alternatives:?}");
++    let all = graph::child_search(line, &cx);
++    assert_eq!(all.incomplete, None);
++    let cut = graph::with_budget(with(Exhausted::Derivations, n - 1), || graph::child_search(line, &cx));
++    assert_eq!(cut.incomplete.map(|c| c.0), Some(Exhausted::Derivations));
++    assert!(cut.readings.is_empty(), "a cut enumeration gives no winner");
++    assert_eq!(graph::with_budget(with(Exhausted::Derivations, n - 1), || graph::child_readings(line, &cx)), None);
++    for allowed in [n, n + 1] {
++        let again = graph::with_budget(with(Exhausted::Derivations, allowed), || graph::child_search(line, &cx));
++        assert_eq!((again.incomplete, again.readings), (None, all.readings.clone()), "derivations at {allowed}");
++    }
++}
++
++#[test]
++fn a_cut_search_leaves_no_unique_winner_on_the_turn_path_and_is_no_input_overflow() {
++    let cx = cx();
++    let lines = chart_only_lines(&cx);
++    assert!(!lines.is_empty());
++    for line in &lines {
++        let (whole, _) = read_turn(line, &cx);
++        assert!(!whole.gaps.iter().any(|g| matches!(g, Gap::SearchLimit(_))), "{line}: {whole:?}");
++        let (read, _) = graph::with_budget(with(Exhausted::Insertions, 0), || read_turn(line, &cx));
++        assert!(read.gaps.contains(&Gap::SearchLimit(0..line.len())), "{line}: {read:?}");
++        assert!(read.truncated && !read.declined, "{line}: {read:?}");
++        assert!(read.only().is_none() && read.protects_deeds(), "{line}: nothing is a unique, actionable winner");
++        assert_ne!(graph::standing(&read), Standing::PassedOn, "{line}: a search cut short is an answer, not an invitation");
++        assert_eq!(over_limit(line), None, "{line}: the line is within the limit");
++    }
++}
++
++#[test]
++fn a_watch_keeps_what_nested_reads_noted_until_the_outermost_one_closes() {
++    let cx = cx();
++    let line = chart_only_lines(&cx).into_iter().next().expect("a line only the chart reads");
++    let cut = SearchBudget { insertions: 0, ..SearchBudget::DEFAULT };
++    graph::with_budget(cut, || graph::read(&line, &cx));
++    let outer = graph::Watching::open();
++    assert!(outer.notes().is_empty(), "a read with no watch noted nothing");
++    {
++        let inner = graph::Watching::open();
++        graph::with_budget(cut, || graph::read(&line, &cx));
++        assert_eq!(causes(&inner.notes()), vec![Exhausted::Insertions]);
++    }
++    assert_eq!(causes(&outer.notes()), vec![Exhausted::Insertions], "the outer watch sees what the inner one saw");
++    drop(outer);
++    assert!(graph::Watching::open().notes().is_empty(), "closing the outermost clears the list");
++}
++
++fn message(text: &str) -> Message {
++    Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"))
++}
++
++/// A request to buy with the given roles and extra nodes, the speaker being `n1`.
++fn buy(act: &str, roles: &str, nodes: &str) -> Message {
++    message(&format!("mcl1 {act} sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 {roles} | n1 En speaker{nodes}"))
++}
++
++fn alt(message: Message) -> Alt {
++    let reading = Engine.analyze("I buy bread.", &cx()).readings.first().cloned().expect("a reading");
++    Alt { construction: "test".into(), cost: 3, span: (0, 4), reading, message }
++}
++
++/// What a tie of the two messages asks about: none when they are one reading.
++fn touches(a: Message, b: Message) -> Option<Vec<Touch>> {
++    graph::tie_of("line", vec![alt(a), alt(b)]).map(|tie| tie.touches)
++}
++
++#[test]
++fn readings_at_one_cost_are_merged_only_when_equal_and_a_difference_that_matters_is_asked_about() {
++    let (bread, flour, three) = (
++        buy("Request", "theme:n2", " | n2 En D Bread x2"),
++        buy("Request", "theme:n2", " | n2 En D Flour x2"),
++        buy("Request", "theme:n2", " | n2 En D Bread x3"),
++    );
++    assert_eq!(touches(bread.clone(), bread.clone()), None, "equal messages are one reading");
++    assert_eq!(touches(bread.clone(), flour), Some(vec![Touch::Target]));
++    assert_eq!(touches(bread.clone(), three), Some(vec![Touch::Quantity]));
++    let mine = buy("Request", "theme:n2", " | n2 En D Axe of:n1");
++    let yours = buy("Request", "theme:n2", " | n2 En D Axe of:n3 | n3 En addressee");
++    assert_eq!(touches(mine, yours), Some(vec![Touch::Ownership]), "whose axe");
++    let from_anyone = buy("Request", "theme:n2 source:n3", " | n2 En D Bread x2 | n3 En unknown");
++    let from_you = buy("Request", "theme:n2 source:n3", " | n2 En D Bread x2 | n3 En addressee");
++    assert_eq!(touches(from_anyone, from_you), Some(vec![Touch::Ownership]), "from whom");
++    let asked = buy("AskIf", "theme:n2", " | n2 En D Bread x2");
++    assert_eq!(touches(bread.clone(), asked), Some(vec![Touch::Action]), "a request or a question");
++    let at_well = buy("Request", "theme:n2 place:n3", " | n2 En D Bread x2 | n3 En D Well");
++    let at_shop = buy("Request", "theme:n2 place:n3", " | n2 En D Bread x2 | n3 En D Shop");
++    let tie = graph::tie_of("line", vec![alt(at_well), alt(at_shop)]).expect("two readings");
++    assert!(tie.touches.is_empty() && !tie.asks(), "a difference of place alone is not asked about: {tie:?}");
++    assert_eq!(tie.alts.iter().map(|a| (a.construction.as_str(), a.cost, a.span)).collect::<Vec<_>>(), vec![("test", 3, (0, 4)); 2]);
++}
++
++#[test]
++fn the_standing_of_turns_alone_is_the_standing_of_the_listener_reading() {
++    let cx = cx();
++    let (valid, _) = read_turn("Do you have bread?", &cx);
++    assert!(valid.turns.iter().any(|t| t.validate().is_ok()), "{valid:?}");
++    let broken = TurnReadings { turns: vec![Turn { moves: Vec::new(), links: Vec::new(), confidence: 50 }], ..TurnReadings::default() };
++    let samples = [
++        (TurnReadings::default(), Standing::PassedOn),
++        (TurnReadings::declined(), Standing::PassedOn),
++        (TurnReadings { truncated: true, ..TurnReadings::default() }, Standing::Refused),
++        (TurnReadings { gaps: vec![Gap::SearchLimit(0..3)], ..TurnReadings::default() }, Standing::Refused),
++        (broken, Standing::Refused),
++        (valid, Standing::Read),
++    ];
++    for (read, want) in samples {
++        let listener = ListenerReading { turns: read.clone(), ..ListenerReading::default() };
++        assert_eq!(graph::standing(&read), want, "{read:?}");
++        assert_eq!(listener.standing(), want, "the helper and the listener reading agree: {read:?}");
++    }
++}
++
++/// The openers with the number of tokens each has: a command, a request and a question.
++const OPENERS: [(&str, usize); 3] = [("Give me bread.", 3), ("Sell me two loaves.", 4), ("Do you have bread?", 4)];
++
++fn opened(opener: &str, used: usize, total: usize) -> String {
++    format!("{opener} {}.", WORDS.iter().cycle().take(total - used).copied().collect::<Vec<_>>().join(" "))
++}
++
++/// Every public entry gives no reading of a line over the limit and says so with the span of the words past it, and
++/// none of them calls that a search that ran out.
++fn every_entry_refuses(line: &str, span: (usize, usize)) {
++    let cx = cx();
++    let a = Engine.analyze(line, &cx);
++    assert!(a.readings.is_empty() && a.unsupported == Some(span), "{line}: {a:?}");
++    let (read, _) = read_turn(line, &cx);
++    assert!(read.turns.is_empty() && read.truncated && !read.declined, "{line}: {read:?}");
++    assert_eq!(read.gaps, vec![Gap::Unsupported(span.0..span.1)], "{line}: an overflow is `Unsupported`, never `SearchLimit`");
++    assert_eq!(graph::standing(&read), Standing::Refused, "{line}");
++    let (english, context) = (English::without_settings(), Context::default());
++    assert!(english.read_direct(line, &context).candidates.is_empty(), "{line}");
++    assert!(english.read(line, &context).candidates.is_empty(), "{line}");
++    let turn = english.read_turn(line, &context);
++    assert!(turn.turns.is_empty() && turn.truncated, "{line}: {turn:?}");
++    let taught = Attachment::default();
++    let listener = english.read_for_listener(line, &context, &ListenerView::bare(&taught));
++    assert!(listener.turns.turns.is_empty() && listener.standing() == Standing::Refused, "{line}: {listener:?}");
++    assert!(graph::read(line, &cx).is_none(), "{line}");
++    assert_eq!(graph::view(line, &cx).verdict, Verdict::Unread, "{line}");
++    assert!(graph::expect(line).is_empty(), "{line}");
++    assert_eq!(graph::child_readings(line, &cx), Some(Vec::new()), "{line}");
++    assert_eq!(graph::measure(line), None, "{line}: the chart is not asked");
++}
++
++#[test]
++fn twenty_three_and_twenty_four_tokens_after_a_command_are_in_and_twenty_five_are_out_at_every_entry() {
++    let cx = cx();
++    let mut refused = 0;
++    for (opener, used) in OPENERS {
++        for total in [23usize, 24, 25] {
++            let line = opened(opener, used, total);
++            if total < 25 {
++                assert_eq!(over_limit(&line), None, "{line}");
++                assert!(graph::measure(&line).is_some(), "{line}: the chart is asked");
++                if opener.starts_with("Do you") {
++                    let (read, _) = read_turn(&line, &cx);
++                    assert!(!read.turns.is_empty(), "{line}: {read:?}");
++                }
++                continue;
++            }
++            let span = over_limit(&line).unwrap_or_else(|| panic!("{line}: twenty-five tokens are over the limit"));
++            assert_eq!(span.1, line.len(), "{line}");
++            let last = WORDS[(total - used - 1) % WORDS.len()];
++            assert!(line[span.0..].starts_with(last), "{line}: {:?}", &line[span.0..]);
++            every_entry_refuses(&line, span);
++            refused += 1;
++        }
++    }
++    assert_eq!(refused, OPENERS.len());
++}
++
++#[test]
++fn numbers_punctuation_and_adjacent_sentences_count_at_the_limit_as_the_classes_count_them() {
++    let head = |n: usize| WORDS.iter().cycle().take(n).copied().collect::<Vec<_>>().join(" ");
++    // (line, over the limit): the tokens are words and numbers, marks and the end of a sentence are not
++    let samples = [
++        (format!("{} 7.", head(23)), false),
++        (format!("{} 7 8.", head(23)), true),
++        (format!("{}, {}; {}!", head(8), head(8), head(8)), false),
++        (format!("{}, {}; {}!", head(8), head(8), head(9)), true),
++        (format!("{}. {}.", head(12), head(12)), false),
++        (format!("{}. {}. {}?", head(8), head(8), head(9)), true),
++        (format!("{} don't.", head(23)), true),
++        (format!("{} café.", head(23)), false),
++        (format!("{} café żółć.", head(23)), true),
++    ];
++    for (text, over) in &samples {
++        assert_eq!(over_limit(text), by_classes(text), "{text:?}");
++        assert_eq!(over_limit(text).is_some(), *over, "{text:?}");
++    }
++    assert!(samples.iter().any(|s| s.1) && samples.iter().any(|s| !s.1));
++}
++
++#[test]
++fn the_work_of_the_longest_accepted_lines_is_counted_and_stays_under_the_default_budgets() {
++    let natural = "Good morning, I would like to buy two loaves of bread and a bag of flour for the baker at the market in town.";
++    let salad = line_of(&WORDS[..24]);
++    let d = SearchBudget::DEFAULT;
++    for line in [natural, salad.as_str()] {
++        assert_eq!(over_limit(line), None, "{line}");
++        let (first, all) = graph::measure(line).expect("within the limit");
++        println!("B03D work of {line:?}: first-only {first:?}, with alternatives {all:?}");
++        for work in [first, all] {
++            assert!(work.insertions < d.insertions && work.edge_visits < d.edge_visits, "{line}: {work:?}");
++            assert!(work.derivations < d.derivations && work.peak_items < d.peak_items, "{line}: {work:?}");
++        }
++        assert_eq!(graph::measure(line), Some((first, all)), "the same line, the same work");
++    }
++}
+diff --git a/crates/lingua/src/english/turns/parts.rs b/crates/lingua/src/english/turns/parts.rs
+index 7a0898b7..4890b9e3 100644
+--- a/crates/lingua/src/english/turns/parts.rs
++++ b/crates/lingua/src/english/turns/parts.rs
+@@ -216,13 +216,75 @@ pub(super) fn stopped_at_limit(text: &str, sentences: &[(usize, usize)]) -> bool
+ 
+ /// The graph and its source analysis for one listener.
+ pub(in super::super) fn read_turn(text: &str, settings: &LanguageContext) -> (TurnReadings, Analysis) {
+-    read_turn_at(text, settings, 0)
++    let (read, analysis, _) = read_turn_noted(text, settings);
++    (read, analysis)
+ }
+ 
+ /// The most leads a sentence is read through: "No, but ...".
+ pub(super) const MAX_LEADS: u8 = 2;
+ 
+ pub(super) fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
++    let (read, analysis, _) = read_turn_noted_at(text, settings, leads);
++    (read, analysis)
++}
++
++/// [`read_turn`], and what the searches of the chart noted while the line was read: the cause of a search that was cut
++/// short (a budget or an old cap, never the word limit) and the ties that were found, each with the construction, the
++/// integer cost and the span of its readings (B03D).
++pub(in super::super) fn read_turn_noted(text: &str, settings: &LanguageContext) -> (TurnReadings, Analysis, Vec<graph::Note>) {
++    read_turn_noted_at(text, settings, 0)
++}
++
++fn read_turn_noted_at(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis, Vec<graph::Note>) {
++    let watch = graph::Watching::open();
++    let (read, analysis) = read_turn_unnoted(text, settings, leads);
++    let notes = watch.notes();
++    (noted(read, &notes, text), analysis, notes)
++}
++
++/// The turns of a line as the notes of its chart searches change them. A search cut short leaves no unique winner: the
++/// line gets a `SearchLimit` gap over its words and is `truncated`, which is no input overflow (that is `Unsupported`, by
++/// `over_limit`). A tie that touches the action, the target, the quantity or an owner is a gap to ask about, and each of
++/// its readings that is not a turn already is a turn of its own, so that no equal alternative is erased before the listener.
++fn noted(mut read: TurnReadings, notes: &[graph::Note], text: &str) -> TurnReadings {
++    let whole = (text.len() - text.trim_start().len())..text.trim_end().len();
++    for note in notes {
++        match note {
++            graph::Note::Incomplete { .. } => {
++                add_gap(&mut read.gaps, Gap::SearchLimit(whole.clone()));
++                read.truncated = true;
++                read.declined = false;
++            }
++            graph::Note::Tie(tie) if tie.asks() => {
++                read.declined = false;
++                if tie.line != text {
++                    add_gap(&mut read.gaps, Gap::AmbiguousReading(whole.clone()));
++                    continue;
++                }
++                let from = tie.alts.iter().map(|alt| alt.span.0).min().unwrap_or(whole.start);
++                let to = tie.alts.iter().map(|alt| alt.span.1).max().unwrap_or(whole.end);
++                add_gap(&mut read.gaps, Gap::AmbiguousReading(from..to));
++                for alt in &tie.alts {
++                    let source = alt.span.0..alt.span.1;
++                    let Ok(mv) = move_of(&alt.reading, source.clone(), Scope::Direct, &[], text.get(source).unwrap_or("")) else { continue };
++                    if read.turns.iter().any(|turn| turn.moves.len() == 1 && turn.moves[0].meaning == mv.meaning) {
++                        continue;
++                    }
++                    if read.turns.len() >= MAX_TURNS {
++                        read.truncated = true;
++                        break;
++                    }
++                    read.turns.push(Turn { moves: vec![mv], links: Vec::new(), confidence: alt.reading.confidence.min(100) });
++                }
++                read.turns.sort_by_key(|turn| Reverse(turn.confidence));
++            }
++            graph::Note::Tie(_) => {}
++        }
++    }
++    read
++}
++
++fn read_turn_unnoted(text: &str, settings: &LanguageContext, leads: u8) -> (TurnReadings, Analysis) {
+     let analysis = Engine.analyze(text, settings);
+     // One limit for every path (docs/lingua.md 22.19): a turn of more content words than the chart reads is refused
+     // whole, as the analysis refuses it. No part of it is read by itself, however valid its start. The words past the
+@@ -303,3 +365,74 @@ pub(super) fn read_turn_at(text: &str, settings: &LanguageContext, leads: u8) ->
+     let declined = turns.is_empty() && gaps.is_empty() && !truncated && flat.candidates.is_empty();
+     (TurnReadings { turns, gaps, declined, truncated }, analysis)
+ }
++
++#[cfg(test)]
++mod noted_tests {
++    use super::*;
++    use crate::english::graph::{Alt, Exhausted, Note, SearchWork, Tie, Touch};
++    use crate::plan::Standing;
++
++    const TEXT: &str = "Do you have bread?";
++
++    /// A reading of a line of the same shape as [`TEXT`], covering all of it, as one alternative of a tie.
++    fn alt_of(line: &str) -> Alt {
++        let reading = Engine.analyze(line, &LanguageContext::everything()).readings.into_iter().next().expect("a reading");
++        let message = crate::english::speech::heard(&reading).0;
++        Alt { construction: "test".into(), cost: 2, span: (0, TEXT.len()), reading, message }
++    }
++
++    fn tie(touches: Vec<Touch>, line: &str) -> Note {
++        Note::Tie(Tie { line: line.into(), alts: vec![alt_of(TEXT), alt_of("Do you have flour?")], touches })
++    }
++
++    fn read_of(line: &str) -> TurnReadings {
++        read_turn(line, &LanguageContext::everything()).0
++    }
++
++    #[test]
++    fn a_tie_that_touches_the_target_is_asked_about_and_each_reading_is_a_turn_of_its_own() {
++        // a turn whose message speaks of flour
++        let of_flour = |read: &TurnReadings| {
++            read.turns.iter().flat_map(|t| &t.moves).any(|m| {
++                m.meaning.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { concept, .. }) if legend::name_of(*concept) == "Flour"))
++            })
++        };
++        let read = read_of(TEXT);
++        assert!(!read.turns.is_empty() && !of_flour(&read), "the other reading is not there yet: {read:?}");
++        let out = noted(read.clone(), &[tie(vec![Touch::Target], TEXT)], TEXT);
++        assert!(out.gaps.contains(&Gap::AmbiguousReading(0..TEXT.len())), "{out:?}");
++        assert!(of_flour(&out), "the other reading is a turn of its own: {out:?}");
++        assert!(out.turns.len() > read.turns.len() && out.turns.iter().all(|t| t.validate_in(TEXT).is_ok()));
++        assert!(out.only().is_none() && out.protects_deeds(), "a tie that touches the target leaves no unique winner");
++        assert_eq!(graph::standing(&out), Standing::Read);
++    }
++
++    #[test]
++    fn a_tie_that_touches_nothing_that_matters_changes_nothing() {
++        let read = read_of(TEXT);
++        assert_eq!(noted(read.clone(), &[tie(Vec::new(), TEXT)], TEXT), read);
++        assert_eq!(noted(read.clone(), &[], TEXT), read);
++    }
++
++    #[test]
++    fn a_tie_of_another_text_is_asked_about_over_the_whole_line_and_adds_no_turn() {
++        let read = read_of(TEXT);
++        let out = noted(read.clone(), &[tie(vec![Touch::Quantity], "Do you have flour?")], TEXT);
++        assert_eq!(out.turns, read.turns, "its spans are not the spans of this line");
++        assert!(out.gaps.contains(&Gap::AmbiguousReading(0..TEXT.len())), "{out:?}");
++        assert!(out.only().is_none());
++    }
++
++    #[test]
++    fn a_search_cut_short_is_a_search_limit_over_the_line_and_never_an_input_overflow() {
++        let cut = Note::Incomplete { line: TEXT.into(), cause: Exhausted::EdgeVisits, work: SearchWork::default() };
++        for read in [read_of(TEXT), TurnReadings::declined()] {
++            let out = noted(read.clone(), std::slice::from_ref(&cut), TEXT);
++            assert!(out.gaps.contains(&Gap::SearchLimit(0..TEXT.len())), "{out:?}");
++            assert!(out.truncated && !out.declined, "{out:?}");
++            assert!(out.only().is_none() && out.protects_deeds());
++            assert_ne!(graph::standing(&out), Standing::PassedOn, "a search cut short is an answer");
++            assert_eq!(out.gaps.iter().filter(|g| matches!(g, Gap::Unsupported(_))).count(), read.gaps.iter().filter(|g| matches!(g, Gap::Unsupported(_))).count());
++        }
++    }
++}
+diff --git a/crates/lingua/src/english/graph/search.rs b/crates/lingua/src/english/graph/search.rs
+new file mode 100644
+index 00000000..6aaac8fd
+--- /dev/null
++++ b/crates/lingua/src/english/graph/search.rs
+@@ -0,0 +1,227 @@
++//! What a search of the chart notes beyond its reading (B03D): the budgets it runs under, the cause when it was cut
++//! short, and the readings that stood at the same cost. The reader is `graph/mod.rs`; nothing here reads a line.
++
++use std::cell::{Cell, RefCell};
++
++use grammar::{Exhausted, SearchBudget, SearchWork};
++
++use crate::english::Reading;
++use crate::mcl::{legend, Ent, Message, Node, NodeId};
++
++thread_local! {
++    /// The budgets this thread searches with (tests inject smaller ones through [`with_budget`]).
++    static BUDGET: Cell<SearchBudget> = const { Cell::new(SearchBudget::DEFAULT) };
++    /// What the searches of this thread noted while a [`Watching`] is open.
++    static WATCH: RefCell<Watch> = const { RefCell::new(Watch { depth: 0, notes: Vec::new() }) };
++}
++
++/// The most notes a watch keeps.
++const MAX_NOTES: usize = 32;
++
++/// What a search of the chart found beyond its reading. The input overflow of `over_limit` is no search and never a
++/// note: the grammar is not asked about a line over the limit.
++#[derive(Clone, Debug, PartialEq)]
++pub enum Note {
++    /// The search was cut short by a budget or an old cap (`cause`, counted in `work`): nothing it found is a unique winner.
++    Incomplete { line: String, cause: Exhausted, work: SearchWork },
++    /// Two or more distinct readings stood at the best cost.
++    Tie(Tie),
++}
++
++/// Readings of one line that the chart gives at the same best cost, merged only where their messages are equal.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Tie {
++    /// The text the chart read (the spans of the alternatives are bytes of it).
++    pub line: String,
++    pub alts: Vec<Alt>,
++    /// What the readings differ in, among what must be asked. Empty: they differ only in place, time, manner and the like.
++    pub touches: Vec<Touch>,
++}
++
++impl Tie {
++    /// A tie that touches the action, the target, the quantity or an owner is asked about, never settled by the order.
++    pub fn asks(&self) -> bool {
++        !self.touches.is_empty()
++    }
++}
++
++/// One reading of a tie: the construction that gave it, its integer cost, the bytes of the words it covers, and its meaning.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Alt {
++    pub construction: String,
++    pub cost: u32,
++    pub span: (usize, usize),
++    pub reading: Reading,
++    pub message: Message,
++}
++
++/// What a difference between two readings is about.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
++pub enum Touch {
++    Action,
++    Target,
++    Quantity,
++    Ownership,
++}
++
++struct Watch {
++    depth: usize,
++    notes: Vec<Note>,
++}
++
++/// Collects the notes of the searches made while it is alive; nested watches share one list, and the list is cleared
++/// when the outermost is dropped. A search with no watch open notes nothing.
++pub(in crate::english) struct Watching {
++    mark: usize,
++}
++
++impl Watching {
++    pub(in crate::english) fn open() -> Watching {
++        WATCH.with(|w| {
++            let mut w = w.borrow_mut();
++            w.depth += 1;
++            Watching { mark: w.notes.len() }
++        })
++    }
++
++    /// The notes made since this watch opened, in the order made.
++    pub(in crate::english) fn notes(&self) -> Vec<Note> {
++        WATCH.with(|w| w.borrow().notes.iter().skip(self.mark).cloned().collect())
++    }
++}
++
++impl Drop for Watching {
++    fn drop(&mut self) {
++        WATCH.with(|w| {
++            let mut w = w.borrow_mut();
++            w.depth = w.depth.saturating_sub(1);
++            if w.depth == 0 {
++                w.notes.clear();
++            }
++        });
++    }
++}
++
++/// Whether a watch is open: a search that nobody listens to need not enumerate the readings beside its own.
++pub(super) fn watched() -> bool {
++    WATCH.with(|w| w.borrow().depth > 0)
++}
++
++pub(super) fn note(n: Note) {
++    WATCH.with(|w| {
++        let mut w = w.borrow_mut();
++        if w.depth > 0 && w.notes.len() < MAX_NOTES && !w.notes.contains(&n) {
++            w.notes.push(n);
++        }
++    });
++}
++
++/// The budgets of this thread's searches.
++pub(super) fn budget() -> SearchBudget {
++    BUDGET.with(Cell::get)
++}
++
++/// Runs `f` with the chart searching under `b` on this thread (a test injects a limit this way).
++#[cfg(test)]
++pub(in crate::english) fn with_budget<R>(b: SearchBudget, f: impl FnOnce() -> R) -> R {
++    struct Restore(SearchBudget);
++    impl Drop for Restore {
++        fn drop(&mut self) {
++            BUDGET.with(|c| c.set(self.0));
++        }
++    }
++    let _restore = Restore(BUDGET.with(|c| c.replace(b)));
++    f()
++}
++
++/// What the readings of one line differ in. Differences of place, time, manner and the like are not listed.
++fn touched(a: &Message, b: &Message) -> Vec<Touch> {
++    use std::collections::{BTreeMap, BTreeSet};
++    type Facts = BTreeMap<(&'static str, &'static str), Vec<[String; 3]>>;
++    fn show(m: &Message, id: NodeId, counts: bool, holders: bool, depth: u8) -> String {
++        let Some(node) = m.nodes.get(usize::from(id.0)).filter(|_| depth > 0) else { return String::new() };
++        let below = |n: &NodeId| show(m, *n, counts, holders, depth - 1);
++        match node {
++            Node::En(Ent::Desc { concept, count, qualities, of, .. }) => format!(
++                "{}/{}/{:?}/{}",
++                legend::name_of(*concept),
++                if counts { format!("{count:?}") } else { String::new() },
++                qualities.iter().map(|q| legend::name_of(*q)).collect::<Vec<_>>(),
++                of.as_ref().filter(|_| holders).map(below).unwrap_or_default(),
++            ),
++            Node::En(Ent::Name(k)) => m.names.get(usize::from(*k)).cloned().unwrap_or_default(),
++            Node::Ev { concept, roles, .. } => format!(
++                "{}({})",
++                legend::name_of(*concept),
++                roles.iter().map(|(r, n)| format!("{}={}", r.name(), below(n))).collect::<Vec<_>>().join(",")
++            ),
++            Node::Op { op, args } => format!("{op:?}({})", args.iter().map(below).collect::<Vec<_>>().join(",")),
++            other => format!("{other:?}"),
++        }
++    }
++    // The roles of every event with the fillers at three depths (plain, with counts, with holders), and the shape: the
++    // events and operators, with their denial.
++    fn facts(m: &Message) -> (Facts, Vec<String>) {
++        let mut facts = Facts::new();
++        let mut shape = Vec::new();
++        for node in &m.nodes {
++            match node {
++                Node::Ev { concept, roles, attrs } => {
++                    shape.push(format!("{}{}", legend::name_of(*concept), if attrs.negative { "!" } else { "" }));
++                    for (role, id) in roles {
++                        let row = [show(m, *id, false, false, 4), show(m, *id, true, false, 4), show(m, *id, true, true, 4)];
++                        facts.entry((legend::name_of(*concept), role.name())).or_default().push(row);
++                    }
++                }
++                Node::Op { op, .. } => shape.push(format!("{op:?}")),
++                _ => {}
++            }
++        }
++        facts.values_mut().for_each(|rows| rows.sort());
++        shape.sort();
++        (facts, shape)
++    }
++    let ((fa, sa), (fb, sb)) = (facts(a), facts(b));
++    let mut out = Vec::new();
++    if a.act != b.act || sa != sb {
++        out.push(Touch::Action);
++    }
++    let level = |rows: Option<&Vec<[String; 3]>>, at: usize| rows.map(|r| r.iter().map(|x| x[at].clone()).collect::<Vec<_>>()).unwrap_or_default();
++    let keys: BTreeSet<_> = fa.keys().chain(fb.keys()).copied().collect();
++    for key in keys {
++        let (x, y) = (fa.get(&key), fb.get(&key));
++        if level(x, 0) != level(y, 0) {
++            match key.1 {
++                "agent" | "recipient" | "source" | "beneficiary" | "side" => out.push(Touch::Ownership),
++                "amount" => out.push(Touch::Quantity),
++                "patient" | "theme" | "goal" | "topic" => out.push(Touch::Target),
++                _ => {}
++            }
++        } else if level(x, 1) != level(y, 1) {
++            out.push(Touch::Quantity);
++        } else if level(x, 2) != level(y, 2) {
++            out.push(Touch::Ownership);
++        }
++    }
++    out.sort();
++    out.dedup();
++    out
++}
++
++/// The tie of readings given at one cost: equal messages are one reading, and none stands for another. None when one
++/// reading is left.
++pub(in crate::english) fn tie_of(line: &str, alts: Vec<Alt>) -> Option<Tie> {
++    let mut distinct: Vec<Alt> = Vec::new();
++    for alt in alts {
++        if !distinct.iter().any(|known| known.message == alt.message) {
++            distinct.push(alt);
++        }
++    }
++    if distinct.len() < 2 {
++        return None;
++    }
++    let mut touches: Vec<Touch> = distinct[1..].iter().flat_map(|alt| touched(&distinct[0].message, &alt.message)).collect();
++    touches.sort();
++    touches.dedup();
++    Some(Tie { line: line.to_string(), alts: distinct, touches })
++}

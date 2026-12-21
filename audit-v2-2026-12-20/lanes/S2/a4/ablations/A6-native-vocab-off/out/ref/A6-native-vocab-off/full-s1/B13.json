@@ -1,0 +1,119 @@
+{
+ "id": "B13",
+ "kit": "B13",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch native-vocab off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A6-native-vocab-off\\out\\ref\\A6-native-vocab-off\\full-s1\\B13.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.4,
+ "script": "B13.chat",
+ "transcript": "B13.txt",
+ "transcript_sha256": "c125537958dec05585dd58dd1808fe9953899da17da0c8439288a2cb6ef65de1",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "Do you want to buy something?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I want to buy flour."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskIf, confidence 92",
+    "heard_text": "Do you want to buy something?",
+    "reader": "turn",
+    "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "choice": "none",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "families": "exchange=answered",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour",
+    "worded_text": "I want to buy flour.",
+    "input_fingerprint": "68912c6fec33a01d",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En speaker | n2 Ev Buy agent:n3 theme:n4 | n3 En speaker | n4 En D Flour",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "55",
+    "focus": "Flour",
+    "stage.read": "reader=turn readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+    "stage.intention": "none",
+    "stage.dialogue": "AskedToBuy",
+    "stage.source": "basis=world by=family",
+    "stage.plan": "Assert Some(Want)",
+    "stage.text": "I want to buy flour."
+   },
+   "why_duplicate_keys": [],
+   "reader": "turn",
+   "chosen": "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+   "turn_graph": "none",
+   "turns": "unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Op Wants n1 n2 | n1 En addressee | n2 Ev Buy agent:n3 theme:n4 | n3 En addressee | n4 En D Thing",
+   "families": "exchange=answered",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "to: PREP",
+     "buy: V",
+     "something: PRON",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "to-infinitive-question",
+     "verdict": "correct",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "Do: DO V",
+     "you: PRON",
+     "want: V",
+     "to: PREP",
+     "buy: V",
+     "something: PRON",
+     "?: END",
+     "construction: to-infinitive-question",
+     "verdict: correct",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

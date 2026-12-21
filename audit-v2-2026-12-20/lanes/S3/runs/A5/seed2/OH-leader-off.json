@@ -1,0 +1,104 @@
+{
+ "label": "OH-leader-off",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "32e31aec142f90e1b09d5dbb439ae589d8adf1bc07c4fcb9d00389bbf8440b63",
+ "b_script_sha256": "d274a72aaae3aec647a5328960c6301ec9f769ae3d639613a2a622ec8cbc9561",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  4.5,
+  7.1
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/leader none"
+ ],
+ "aligned": true,
+ "n_blocks_a": 12,
+ "n_diff_blocks": 4,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/chainwatch",
+  "fields": [],
+  "lines_a": [
+   "  (info) chainwatch day 60 stores 0",
+   "  (info) believed food None",
+   "  (info) believed economy None",
+   "  (info) believed trust None",
+   "  (info) believed safety None",
+   "  (info) believed wellbeing None"
+  ],
+  "lines_b": [
+   "  (info) chainwatch: no leader chain"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 60 stores 0",
+    "  (info) believed food None",
+    "  (info) believed economy None",
+    "  (info) believed trust None",
+    "  (info) believed safety None",
+    "  (info) believed wellbeing None"
+   ],
+   "lines_b": [
+    "  (info) chainwatch: no leader chain"
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 61 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 65, evidence: Told, age: 0 })",
+    "  (info) believed economy None",
+    "  (info) believed trust None",
+    "  (info) believed safety Some(Belief { value: 90, confidence: 65, evidence: Told, age: 0 })",
+    "  (info) believed wellbeing None"
+   ],
+   "lines_b": [
+    "  (info) chainwatch: no leader chain"
+   ]
+  },
+  {
+   "i": 9,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 62 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 55, evidence: Told, age: 1 })",
+    "  (info) believed economy None",
+    "  (info) believed trust None",
+    "  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })",
+    "  (info) believed wellbeing None"
+   ],
+   "lines_b": [
+    "  (info) chainwatch: no leader chain"
+   ]
+  },
+  {
+   "i": 11,
+   "cmd": "/chainwatch",
+   "fields": [],
+   "lines_a": [
+    "  (info) chainwatch day 63 stores 0",
+    "  (info) believed food Some(Belief { value: 0, confidence: 45, evidence: Told, age: 2 })",
+    "  (info) believed economy None",
+    "  (info) believed trust None",
+    "  (info) believed safety Some(Belief { value: 45, confidence: 65, evidence: Told, age: 0 })",
+    "  (info) believed wellbeing None"
+   ],
+   "lines_b": [
+    "  (info) chainwatch: no leader chain"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

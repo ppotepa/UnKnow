@@ -1,0 +1,9 @@
+g7-chatlab-test-s1 exit=0
+g7-chatlab-control-s1 exit=0
+g7-chatlab-test-s2 exit=0
+g7-chatlab-control-s2 exit=0
+ob-a-nochainwatch-s1 exit=0
+ob-b-nochainwatch-s1 exit=0
+ob-a-nochainwatch-s2 exit=0
+ob-b-nochainwatch-s2 exit=0
+done

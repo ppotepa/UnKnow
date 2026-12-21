@@ -1,0 +1,51 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did you see the miller with the saw?
+  (info) Did: DO V NAME
+  (info) you: PRON
+  (info) see: V
+  (info) the: DET
+  (info) miller: 
+  (info) with: PREP
+  (info) the: DET
+  (info) saw: N V V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did you see the miller with the saw?
+Sana: What is a miller?
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did you see the miller with the saw?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Saw given
+  choice: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 t:past | n1 En addressee | n2 En D Saw given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a miller?
+  input_fingerprint: 29376cdc88d77431
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Person
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What is a miller?

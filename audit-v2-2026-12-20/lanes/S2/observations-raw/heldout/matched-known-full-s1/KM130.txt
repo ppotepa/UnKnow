@@ -1,0 +1,62 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Could you tell me where I can eat and where I can sleep?
+  (info) Could: MOD NAME
+  (info) you: PRON
+  (info) tell: V
+  (info) me: PRON
+  (info) where: WH
+  (info) I: PRON
+  (info) can: MOD
+  (info) eat: V
+  (info) and: 
+  (info) where: WH
+  (info) I: PRON
+  (info) can: MOD
+  (info) sleep: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: indirect-questions 18..33 "where I can eat" / 38..55 "where I can sleep"
+> Could you tell me where I can eat and where I can sleep?
+Wina: You can eat at The Ember Plow. You can sleep at The Ember Plow.
+> /why
+  read: AskWh(Where), confidence 92
+  heard_text: Could you tell me where I can eat and where I can sleep?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  choice: indirect-questions, earlier mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked, final direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  choice_schema: 1
+  turn_graph: none
+  composition: indirect-questions
+  child_spans: 18..33,38..55
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  families: not-asked
+  earlier: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En speaker | n2 En D Food | n3 En asked
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  worded_text: You can eat at The Ember Plow. You can sleep at The Ember Plow.
+  input_fingerprint: 32104e29cec5b567
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 place:n3 | n1 En addressee | n2 En unknown | n3 En name:0 | names The Ember Plow | 62:1 mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Place(The Ember Plow)
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 t:now m:can | n1 En speaker | n2 En asked
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=inferred by=arm
+  stage.plan: Offer Some(Sleep)
+  stage.text: You can eat at The Ember Plow. You can sleep at The Ember Plow.

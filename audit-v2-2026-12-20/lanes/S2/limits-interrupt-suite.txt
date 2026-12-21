@@ -1,0 +1,64 @@
+# S2 interruption probe (limits.md). Not held-out. Not run until the lead's go.
+suite s2-interrupt-probe
+seed 1
+profile full
+time 10:00
+resident role keeper
+bystander smith at 2
+bystander jola at 3
+bystander mara at 3
+
+scenario gap01
+say Do you have any apples?
+wait 4m
+say What did you say about the apples?
+wait 1m
+say Do you have any apples?
+
+scenario gap02
+say Do you have any apples?
+wait 9m
+say What did you say about the apples?
+wait 1m
+say Do you have any apples?
+
+scenario gap03
+say Do you have any apples?
+wait 10m
+say What did you say about the apples?
+wait 1m
+say Do you have any apples?
+
+scenario gap04
+say Do you have any apples?
+wait 11m
+say What did you say about the apples?
+wait 1m
+say Do you have any apples?
+
+scenario gap05
+say Do you have any apples?
+wait 21m
+say What did you say about the apples?
+wait 1m
+say Do you have any apples?
+
+scenario queue8
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+wait 20s
+say Do you have any apples?
+

@@ -1,0 +1,30 @@
+{
+ "source": "lanes/S3/campaign/manifest.json (1000 sessions, 9386 player lines), keyword rule of tools/traffic_weights.py; manifest sha256 e01fb1b8f12662e3abc6b3832287bef850293e55eec079d200e386535a217f65",
+ "total_lines": 9386,
+ "unclassified_lines": 5492,
+ "unclassified_share": 0.5851,
+ "lines": {
+  "Care": 91,
+  "Exchange": 644,
+  "Handling": 435,
+  "Movement": 189,
+  "Owing": 349,
+  "Perception": 327,
+  "Production": 398,
+  "Speech": 1303,
+  "Transfer": 158,
+  "unclassified": 5492
+ },
+ "weights": {
+  "Care": 0.023369,
+  "Exchange": 0.165383,
+  "Handling": 0.11171,
+  "Movement": 0.048536,
+  "Owing": 0.089625,
+  "Perception": 0.083975,
+  "Production": 0.102209,
+  "Speech": 0.334617,
+  "Transfer": 0.040575
+ },
+ "limits": "verb keywords only; nouns (bread, flour) and pronoun-only lines are unclassified; greetings are unclassified; weights are shares of classified lines"
+}

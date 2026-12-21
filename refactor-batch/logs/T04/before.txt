@@ -1,0 +1,6 @@
+Old Invoke-V4Suites (HEAD), static facts:
+build result discarded (| Out-Null, no LASTEXITCODE read): True
+fixed shared directory v4\<name>, no per-run directory: True
+first matching dialogue taken: True
+dialogs stderr and exit code dropped: True
+=> a failed build or crash leaves the previous binary/dialogue to be read as this run's result

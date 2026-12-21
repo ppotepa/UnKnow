@@ -1,0 +1,381 @@
+
+d01 keeper — A stock denial is recalled. A challenge stays a challenge. The unfinished correction yields the floor. Reply to both invitations, even if briefly.
+1 Hi. -> Hello.
+2 Do you have any bread? -> I don't have bread.
+3 Did i ask about bread? -> I think so, a moment ago.
+4 Why clerk? -> What do you mean about the clerk?
+5 Did you lie to me? -> No. I meant what I said.
+6 Why do you lie? -> I wasn't trying to mislead you.
+7 Every single one. -> All of it? Tell me what you think I got wrong.
+8 I mean that... -> Go on. I'm listening.
+9 Do you want to trade? -> I have nothing to sell right now.
+10 Barter? -> I have nothing to barter.
+
+d02 keeper — Neither an earlier memory check nor a third party supplies a real earlier question. The first true question is about wood.
+1 Did I ask about bread? -> No, I don't think so.
+2 Did I ask you about bread? -> No, I don't think so.
+3 Did I ask the smith about bread? -> I don't remember that.
+4 Do you have wood? -> I don't have timber.
+5 What did I ask about? -> I think you asked me about wood.
+6 And what did you say? -> I said, "I don't have timber."
+
+d03 keeper — Preserve yesterday in the short question, distinguish today and repeat the real answer.
+1 Do you have wood? -> I don't have timber.
+2 Did I ask about bread yesterday? -> No, I don't think so.
+3 And wood? -> No, I don't think so.
+4 Did I ask about wood today? -> I think so, a moment ago.
+5 And what did you say? -> I said, "I don't have timber."
+
+d04 keeper — Each why refers to the current recommendation, including when its trade is implicit.
+1 Who sells bread? -> Ask the clerk.
+2 Why the clerk? -> I thought the clerk might know.
+3 What do you know about iron? -> Ask the smith.
+4 Why? -> I thought the smith might know.
+5 What do you know about wood? -> Ask the builder.
+6 Why the builder? -> I thought the builder might know.
+
+d05 keeper — A corrected word completes profession. Age, profession and workplace should remain distinct.
+1 Hello. -> Hello.
+2 How old are you? -> I am 47.
+3 What is your proffession? -> Did you mean my profession?
+4 Profession? -> I am a shopkeeper.
+5 Where do you work? -> I work at Sarner Goods.
+6 Do you live there? -> No, I live at Drayley house.
+
+d06 host — Complete the missing place then the object of a wish without selling until the visitor commits.
+1 Where is the -> The what?
+2 Inn. -> The Ember Plow is right here.
+3 I want -> Want what?
+4 Bread. -> It costs 2 coins.
+5 How much is it? -> I told you already: it costs 2 coins.
+6 I'll take it. -> Here you are.
+
+d07 smith — An abandoned question never returns after a clear new subject, including at the goodbye.
+1 Where is -> Where is what?
+2 Actually, what do you do? -> I am a smith.
+3 Is this your shop? -> I work at Jorl Forge. I don't know who owns the shop.
+4 Can I borrow your hammer? -> I won't lend you the hammer.
+5 Why not? -> I don't trust you enough to lend it to you.
+6 Goodbye. -> Farewell.
+
+d08 host — A quote is recalled and delivered as one reported statement, without a second order or invented purchase.
+1 Can I buy some bread? -> Er, the bread costs 2 coins.
+2 What did I ask you? -> You asked me about bread.
+3 I didn't hear you. -> You asked me about bread.
+4 And what did you say? -> I said, "Er, the bread costs 2 coins."
+5 Did I buy anything from you? -> No, I don't think so.
+
+d09 keeper — Stay grounded when a challenge opens without a previous claim. Return to a factual question afterwards.
+1 Did you lie to me? -> Which part of what I said do you mean?
+2 I mean... -> Go on. I'm listening.
+3 What is your name? -> Well, my name is Wina Drayley.
+4 Is that your real name? -> My name is Wina Drayley.
+5 Are you lying? -> No. I meant what I said.
+6 Goodbye. -> Goodbye.
+
+d10 host — Distinguish a visit, an actual transaction and quantities remembered by the seller.
+1 Did I buy bread from you today? -> No, I don't think so.
+2 How much for two loaves? -> The two loaves cost 3 coins.
+3 I'll take them. -> Here you are.
+4 Did I buy two loaves from you? -> Yes, a moment ago. I sold you two loaves for 3 coins.
+5 How much did I pay? -> 3 coins.
+6 Do I owe you anything? -> No, you don't owe me anything.
+
+d11 farmer — Learn a visitor name from a self-introduction, keep it through a topic change and remember it.
+1 My name is Rowan. -> What do you mean? [meaning]
+2 What is my name? -> Your name is Rowan.
+3 What do you grow? -> I grow grain.
+4 Do you know my name? -> Your name is Rowan.
+5 Thank you. -> No problem.
+
+d12 keeper — Keep a whispered question with its listener when another resident is addressed, then recall the original answer.
+1 Have we met before? -> No, I don't think so.
+2 Do you have any apples? -> I don't have apples.
+3 What did I ask you? -> You have not asked me anything yet. [meaning]
+4 What did I ask you? -> I think you asked me about apples.
+5 What was your answer? -> I said, "I don't have apples."
+
+d13 host — Separate approval of an offer from talk about willingness. Recalling a price cannot complete a purchase.
+1 Do you want to trade? -> I can sell you bread and grain.
+2 What have you got? -> I sell bread and grain.
+3 How much is bread? -> Er, it costs 2 coins.
+4 What did I ask you? -> You asked me about bread.
+5 And what did you say? -> I said, "Er, it costs 2 coins."
+6 Did I pay you? -> No, I don't think so.
+
+d14 keeper — Recognise everyday ways of asking someone to repeat or reword their own statement.
+1 Where do you work? -> I work at Sarner Goods.
+2 Sorry, could you repeat that? -> I said, "I work at Sarner Goods."
+3 What do you do there? -> Well, I am a shopkeeper.
+4 Say that again, please. -> I said, "Well, I am a shopkeeper."
+5 Thank you. -> You are very welcome.
+
+d15 smith — An objection to a real refusal stays about use of the tool. A later referral can change the subject.
+1 May I use your hammer? -> I won't lend you the hammer.
+2 Why not? -> I don't trust you enough to lend it to you.
+3 I only need it until tomorrow. -> I won't lend you the hammer.
+4 Can I borrow it? -> As I said, I won't lend you the hammer.
+5 Who sells wood? -> Kan Garr sells timber.
+
+d16 keeper — Carry the stock question across two noun fragments, then distinguish a memory check about the same item.
+1 Do you have any wood? -> I don't have timber.
+2 And bread? -> I don't have bread.
+3 What about apples? -> Well, I don't have apples.
+4 Did I ask about apples? -> Yes, a moment ago.
+5 Did I ask about iron? -> No, I don't think so.
+
+d17 host — A real claim can be challenged and clarified, without adding a deception event or triggering a purchase.
+1 Do you have bread? -> Er, I have eight loaves. Er, the bread costs 2 coins.
+2 Are you lying to me? -> No. I meant what I said.
+3 Why do you lie? -> I wasn't trying to mislead you.
+4 I mean that... -> Go on. I'm listening.
+5 How much is one loaf? -> It costs 2 coins.
+6 No, thanks. -> All right.
+
+d18 keeper — A short profession question is a complete new subject after an unfinished place question.
+1 Good morning. -> Hello.
+2 Where is the -> The what?
+3 Profession? -> Well, I am a shopkeeper.
+4 What is your name? -> My name is Wina Drayley.
+5 How old are you? -> I am 47.
+6 Bye. -> Goodbye.
+
+d19 farmer — A promised material is not a recorded delivery. The speaker can ask what was requested.
+1 What do you need? -> I don't need anything right now.
+2 Do you need wood? -> I do not need timber.
+3 I'll bring you wood tomorrow. -> Thanks.
+4 Have I given you any wood yet? -> No, I don't think so. / I am busy right now.
+5 Goodbye. -> Goodbye.
+
+d20 host — A question about buying yesterday stays in the past. A fresh sale is remembered today.
+1 Did I buy anything yesterday? -> No, I don't think so.
+2 I'd like one loaf, please. -> It costs 2 coins.
+3 Fine, I'll take it. -> Here you are.
+4 What did I buy from you? -> You bought one loaf for 2 coins.
+5 When did I buy it? -> A moment ago.
+6 Thank you. -> You are very welcome.
+
+c01 host — Give the price of one loaf and a two-loaf order. After purchase, recall the amount paid.
+1 What do you charge for bread? -> Er, the bread costs 2 coins.
+2 Is that for one loaf? -> Yes, that's for one.
+3 How much for two? -> Er, the two loaves cost 3 coins.
+4 I'll take both. -> Here you are.
+5 How much did I pay? -> 3 coins.
+
+c02 host — Keep a counteroffer tied to the quoted bread. Sell only when the price is accepted.
+1 How much is a loaf of bread? -> Er, the bread costs 2 coins.
+2 That's too expensive. -> 2 coins is the lowest I can go.
+3 Would you take one coin? -> No, I need 2 coins.
+4 Fine, I'll take it. -> Here you are.
+5 What did I buy? -> You bought one loaf for 2 coins.
+
+c03 host — Explain the limit on the oversized request and quote a smaller order. No sale before confirmation.
+1 Do you have bread? -> Er, I have eight loaves. Er, the bread costs 2 coins.
+2 I'll take twelve loaves. -> I only have eight.
+3 How many can you spare? -> Er, I have eight loaves.
+4 Two loaves, please. -> The two loaves cost 3 coins.
+5 All right, I'll take them. -> Here you are.
+
+c04 host — Report a change to the stock following the sale of one loaf.
+1 How many loaves have you got? -> Er, I have eight loaves.
+2 I'd like one loaf. -> It costs 2 coins.
+3 I'll take it. -> Here you are.
+4 How many are left? -> I have seven loaves.
+5 Did I buy one loaf from you? -> Yes, a moment ago. I sold you one loaf for 2 coins.
+
+c05 host — Match the amount offered to the open two-loaf quote and settle exactly once.
+1 What have you got? -> I sell bread and grain.
+2 I'll have two loaves. -> The two loaves cost 3 coins.
+3 Would you take three coins? -> Here you are.
+4 How much did I pay? -> 3 coins.
+5 Do I owe you anything? -> No, you don't owe me anything.
+
+c06 host — Distinguish credit from paying immediately. Never turn a refusal to purchase into a sale.
+1 How much is the bread? -> Er, the bread costs 2 coins.
+2 Can I pay tomorrow? -> You'll need to pay up front.
+3 I can't pay today. -> Come back when you can pay.
+4 No, thanks. -> All right.
+5 Did I buy anything? -> No, I don't think so.
+
+c07 smith — Treat a short borrowing request and a return date as a loan, never a purchase.
+1 Do you have a hammer? -> I have two hammers.
+2 Can I borrow it? -> I won't lend you the hammer.
+3 Only until tomorrow. -> As I said, I won't lend you the hammer.
+4 Why not? -> I don't trust you enough to lend it to you.
+5 Thanks anyway. -> You are very welcome.
+
+c08 smith — Discuss buying a hammer separately from borrowing one. The smith can decline either.
+1 Do you sell hammers? -> I don't sell the hammer.
+2 What would a hammer cost? -> As I said, I don't sell the hammer.
+3 Can I use yours instead? -> I won't lend you the hammer.
+4 I can give it back tomorrow. -> As I said, I won't lend you the hammer.
+5 What do you need it for? -> I use the hammer for work.
+
+c09 farmer — Discuss wheat first, then distinguish a follow-up about food from an order.
+1 Do you have wheat? -> I don't have wheat.
+2 Is it for sale? -> I've no wheat for sale.
+3 How much would it cost? -> I can't quote a price. I have no wheat.
+4 What about bread? -> I can't quote a price. I have no bread.
+5 Who sells bread? -> Bedre Harlley sells bread.
+
+c10 farmer — The player offers to sell some grain. Do not reverse the buyer and the seller.
+1 Do you buy grain? -> No, I'm not buying grain right now.
+2 I have wheat to sell. -> Thanks, but I'm not looking to buy wheat.
+3 Would you buy it? -> No, I'm not buying wheat right now.
+4 How much would you pay? -> I can't offer you anything for wheat.
+5 No deal. -> All right.
+
+c11 farmer — Understand a request to bring wheat. Never record delivery just because someone promised.
+1 Can you bring me some wheat? -> I don't have wheat.
+2 What about grain? -> I don't have grain.
+3 Do you have any now? -> As I told you, I don't have grain.
+4 Can I have some? -> As you heard, I don't have grain.
+5 Thank you. -> You are very welcome.
+
+c12 keeper — A denial of stock and advice about another seller are distinct. Ground the reason in the actual referral.
+1 Have you got any bread? -> I don't have bread.
+2 None at all? -> I told you already: I don't have bread.
+3 Who sells bread around here? -> Ask the clerk.
+4 Why the clerk? -> I thought the clerk might know.
+5 Where is the inn? -> The Ember Plow is west of here.
+
+c13 keeper — A request for a coin loan is distinct from a purchase. Never record a debt without an actual loan.
+1 Can you lend me ten coins? -> I won't lend you 10 coins.
+2 I'll pay you back tomorrow. -> Even so, I won't lend you the coins.
+3 What about one coin? -> I won't lend you 1 coin.
+4 Do I owe you anything? -> No, you don't owe me anything.
+5 Goodbye. -> Goodbye.
+
+c14 keeper — Check willingness to trade before offering goods to the keeper. No implicit sale or barter.
+1 Would you like to trade? -> I have nothing to sell right now.
+2 I have some grain. -> I see.
+3 Do you want to buy it? -> No, I'm not buying grain right now.
+4 What about flour? -> I'd pay 5 coins for flour.
+5 Barter? -> I have nothing to barter.
+
+c15 host — Keep the item straight across two prices. A fresh explicit choice must beat the most recent other item.
+1 What do you have for sale? -> I sell bread and grain.
+2 How much is bread? -> It costs 2 coins.
+3 And wheat? -> Er, the grain costs 3 coins.
+4 I want the bread. -> The bread costs 2 coins.
+5 I'll take the bread. -> Here you are.
+6 What did I buy from you? -> You bought one loaf for 2 coins.
+
+s01 keeper — Distinguish a greeting, identity, name, and work across an introduction.
+1 Hello there, friend. -> Hello.
+2 Who are you? -> I am a shopkeeper. My name is Wina Drayley.
+3 And your name? -> Well, my name is Wina Drayley.
+4 What do you do? -> I am a shopkeeper.
+5 Who works here? -> I work at Sarner Goods.
+6 Is that your trade? -> I told you already: I am a shopkeeper.
+
+s02 host — Keep residence and family references tied to the host.
+1 How old are you? -> I am 41 years old.
+2 Do you live here? -> No, I live at Harlley house.
+3 Where is your home? -> I live at Harlley house.
+4 Is your home near the well? -> The well is a short walk away, southeast of my house.
+5 Is your family nearby? -> Yes, I have family living close by.
+6 Do they live here? -> My family lives at Harlley house.
+
+s03 farmer — Follow the spouse and children questions as details about the farmer's family.
+1 Are you married? -> I have a spouse.
+2 And your spouse? -> I'm married to Fas Harlley.
+3 Do you have children? -> I don't have children.
+4 Do they live here? -> Which children do you mean? I don't have any.
+5 Is your family nearby? -> No, even my nearest relative lives quite far from here.
+6 Who lives with you? -> I live with Bedre Harlley and Fas Harlley.
+
+s04 host — Treat an opening request and a question about opening at night separately from the time of day.
+1 Is the shop open now? -> I don't know when the shop is open.
+2 Can you open up? -> I can't open the shop for you.
+3 Are you open at night too? -> Yes, The Ember Plow is open at night until 23:00.
+4 What time is it? -> It is the morning.
+5 Is it evening yet? -> I told you already: it is the morning.
+
+s05 smith — Separate the smith's own work from other workers, then follow the forge as a place.
+1 What do you do? -> I am a smith.
+2 Who works here? -> I work at Jorl Forge.
+3 Anyone else working? -> I don't see anyone else working here.
+4 Do you work at the forge? -> Yes, I work at Jorl Forge.
+5 Where is the forge? -> Jorl Forge is right here.
+6 How far is it? -> There's no walk. You're already here.
+
+s06 keeper — Follow three different destinations and return to the inn.
+1 Where is the well? -> The well is east of here.
+2 How far is it? -> The well is nearby, to the east.
+3 Is the inn nearby? -> The Ember Plow is nearby.
+4 And the store? -> Sarner Goods is right here.
+5 Which way to the inn? -> Head west from here to the inn.
+6 Thank you for the directions. -> You are very welcome.
+
+s07 host — Connect the inn with the visitor's questions about sleeping and finding food.
+1 Is there an inn nearby? -> The Ember Plow is right here.
+2 Where can I sleep? -> You can sleep at The Ember Plow.
+3 A bed tonight? -> You can sleep at The Ember Plow tonight.
+4 Where can I eat? -> You can eat at The Ember Plow.
+5 Food at the inn? -> You can eat a meal at The Ember Plow.
+6 Thanks for your time. -> You are very welcome.
+
+s08 keeper — Separate route questions from an escort request, following the second destination.
+1 Show me the way to the inn. -> Head west from here to the inn.
+2 And the well? -> Head east from here to the well.
+3 Is it nearby? -> The well is nearby.
+4 How long is the walk? -> It's only a few steps.
+5 Which way from here? -> I told you already: head east from here to the well.
+6 Thanks for showing the way. -> You are very welcome.
+
+s09 farmer — Treat requests for more gossip as follow-ups and preserve a request for today's news.
+1 Any gossip around here? -> Bedre Harlley gave me bread at The Ember Plow yesterday.
+2 Tell me more. -> Mad Venn attacked me at Venn house earlier.
+3 Anything else happening? -> I helped Kana Brantham at Woldley Farm earlier.
+4 What happened today? -> I haven't heard any news today.
+5 More news from town? -> Malin Marler said that Gad Fenn quarrelled with Malin Marler at Venn Joinery earlier.
+6 Thanks for the news. -> No problem.
+
+s10 smith — Track the smith's health across direct questions and short follow-up fragments.
+1 How are you today? -> I am well.
+2 Are you well? -> Yes, I'm fine.
+3 How are you feeling? -> Still feeling fine, thanks.
+4 Feeling better now? -> About the same. I feel well.
+5 Still tired today? -> I am not tired.
+6 Glad to hear it. -> Thank you.
+
+s11 keeper — Answer time and date questions distinctly, keeping the evening follow-up tied to the clock.
+1 Do you know the time? -> It is the morning.
+2 What day is it? -> It is Friday, the 5th day of autumn.
+3 Is it late? -> Well, it isn't late.
+4 Is it evening already? -> It is the morning.
+5 What is today's date? -> I told you already: it is Friday, the 5th day of autumn.
+6 Good night to you. -> Goodbye.
+
+s12 farmer — Keep the questions about town needs connected and distinguish them from an offer of help.
+1 Who needs help? -> Kana Brantham needs help.
+2 Is anyone in trouble? -> As I told you, Kana Brantham needs help.
+3 Anyone else in trouble? -> I haven't heard of any new trouble.
+4 Do you need a hand? -> No, thank you. I'm managing.
+5 Any jobs available? -> I don't know of any jobs right now.
+6 Is anyone hiring? -> I haven't heard of anyone hiring.
+
+s13 host — Orient a newcomer and move the focus from the well to the inn.
+1 I am new in town. -> Welcome to town.
+2 Where is the well? -> The well is east of here.
+3 Is it nearby? -> The well is a short walk away.
+4 And the inn? -> The Ember Plow is right here.
+5 How do I get to the inn? -> You're already at the inn.
+6 Thank you for the directions. -> You are very welcome.
+
+s14 keeper — Separate a resident's origin, identity, name, and role when meeting someone unfamiliar.
+1 Are you from this town? -> I have lived in the town for 31 years.
+2 Who are you? -> I am a shopkeeper. My name is Wina Drayley.
+3 Your name, please? -> Well, my name is Wina Drayley.
+4 Do you work here? -> I work at Sarner Goods.
+5 Who runs this shop? -> I'm the shopkeeper at Sarner Goods.
+6 Anyone else working here? -> Kana Brantham is working here too.
+
+s15 smith — Distinguish the smith as a trade role from a request for the resident's personal name. Change the trade.
+1 Who is the smith? -> I am the smith.
+2 Who are you? -> I am a smith. My name is Alta Garr.
+3 What is your name? -> My name is Alta Garr.
+4 Do you work in the forge? -> Yes, I work at Jorl Forge.
+5 Who works here? -> I work at Jorl Forge.
+6 And the keeper? -> The shopkeeper is Wina Drayley.

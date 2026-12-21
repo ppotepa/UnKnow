@@ -1,0 +1,91 @@
+KindOf	Fire	Thing	fire is an event in the files
+KindOf	Wall	Thing	the town wall is a place in the files
+KindOf	Name	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Price	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Work	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Help	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Place	Thing	a place is not an object in the files
+KindOf	Joy	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Relief	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Hope	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Gratitude	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Pride	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Fear	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Anxiety	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Suspicion	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Surprise	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Sadness	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Frustration	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Anger	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Shame	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Guilt	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Interest	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Boredom	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Liking	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Trust	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Contempt	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Safety	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Hunger	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Belonging	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Regard	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Curiosity	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	ReadSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	SpeakSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	CharmSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	GuileSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	GritSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	LoreSkill	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	News	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Illness	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Mistake	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Weather	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Trouble	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Danger	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Shortage	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Rest	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Season	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Family	Thing	kin are people-relations in the files, not objects
+KindOf	NoticeBoard	Thing	a notice board is a town place in the files
+KindOf	Harvest	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Year	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Reward	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Animal	Thing	a creature is a being in the files, not an object
+KindOf	Legend	Thing	a state, idea, event, activity or time of the files; the legend's Thing is the code's catch-all kind, the files do not put it under `object`
+KindOf	Rain	Weather	rain is an event and weather an idea in the files; the code files rain under weather
+KindOf	Job	Work	a job is an idea and work an activity in the files
+KindOf	North	Place	a direction is an idea in the files, not a place
+KindOf	East	Place	a direction is an idea in the files, not a place
+KindOf	South	Place	a direction is an idea in the files, not a place
+KindOf	West	Place	a direction is an idea in the files, not a place
+KindOf	Spear	Tool	a spear is a weapon in the files (it fights and hunts); making it a tool would change its danger and attack
+KindOf	Bow	Tool	a bow is a weapon in the files; making it a tool would change its danger and attack
+KindOf	Draught	Food	a draught is a medicine (an item) in the files, not a food
+KindOf	Tonic	Food	a tonic is a medicine (an item) in the files, not a food
+KindOf	Salt	Food	Salt names the material salt in the files; the food is the spice `spice.salt`
+KindOf	Purse	Bag	a purse is a valuable in the files (it holds coin); under bag it would get a house, a strap and a different price
+SoldBy	Wall	Carpenter	a wall is a place in the files; a trade sells items, materials and food only
+SoldBy	Price	Keeper	a price is an idea; a shopkeeper names it, does not sell it
+SoldBy	Coin	Keeper	a shopkeeper takes coin, does not sell it
+SoldBy	Stone	Smith	a smith does not sell stone (mason and quarryman work it)
+SoldBy	Bow	Smith	a smith makes crossbows and bolts, not bows (carpenter makes the bow)
+SoldBy	Hide	Tailor	hide comes from the tanner and the hunter, a tailor works cloth
+SoldBy	Spade	Farmer	a farmer uses a spade, the smith sells it
+MadeFrom	Jerkin	Hide	stated in two steps (jerkin of leather, leather from hide); the test follows one link
+MadeFrom	Purse	Hide	stated in two steps (purse of leather, leather from hide); the test follows one link
+MadeFrom	Coin	Iron	the files make a coin of silver, iron is no coin metal
+MadeFrom	Rope	Cloth	a rope is made of hemp in the files, not of cloth
+MadeAt	Bread	Workshop	bread is baked at the bakery, which the files file under town_place, not under workshop
+KindOf	Morning	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Evening	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Night	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Noon	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Today	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Tomorrow	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Yesterday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Monday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Tuesday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Wednesday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Thursday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Friday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Saturday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time
+KindOf	Sunday	Day	the legend's Day is the daylight span (opposite of night) in the files; this is a part of the day, a day of the week or a relative day, filed under another kind of time

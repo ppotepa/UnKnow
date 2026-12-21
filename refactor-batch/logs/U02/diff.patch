@@ -1,0 +1,55 @@
+diff --git a/crates/app-game/src/side/say.rs b/crates/app-game/src/side/say.rs
+index 71aa2da..65272d9 100644
+--- a/crates/app-game/src/side/say.rs
++++ b/crates/app-game/src/side/say.rs
+@@ -176,9 +176,17 @@ impl Editor {
+         }
+         self.text.insert(self.at, c);
+         self.at += c.len_utf8();
++        self.settle();
+         true
+     }
+ 
++    /// Moves the cursor out of a cluster the last edit made around it: the character put in or the text taken out may join
++    /// its neighbours (a joiner between two emoji, a mark after a letter, the letter between two regional indicators), and
++    /// the cursor then stands between clusters, on the right boundary as the drawn line takes it ([`Input::of`]).
++    fn settle(&mut self) {
++        self.at = boundaries(&self.text).into_iter().find(|&b| b >= self.at).unwrap_or(self.text.len());
++    }
++
+     /// Puts pasted text in at the cursor: control characters are dropped, and the text is
+     /// cut at a cluster boundary where the line would pass its most. Returns how many
+     /// characters went in.
+@@ -198,6 +206,7 @@ impl Editor {
+         }
+         self.text.insert_str(self.at, &s[..end]);
+         self.at += end;
++        self.settle();
+         taken
+     }
+ 
+@@ -232,12 +241,14 @@ impl Editor {
+         let from = self.before();
+         self.text.replace_range(from..self.at, "");
+         self.at = from;
++        self.settle();
+     }
+ 
+     /// Removes the whole cluster after the cursor.
+     pub(crate) fn delete(&mut self) {
+         let to = self.after();
+         self.text.replace_range(self.at..to, "");
++        self.settle();
+     }
+ 
+     /// Replaces the text, the cursor at its end.
+@@ -951,6 +962,9 @@ pub(crate) fn draw_note(ui: &mut Ui, r: Rect, text: &str) {
+     ui.p.set_clip(old);
+ }
+ 
++#[cfg(test)]
++mod cursor_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;

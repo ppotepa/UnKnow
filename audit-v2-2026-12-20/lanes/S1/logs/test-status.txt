@@ -1,0 +1,5 @@
+sale_execution 0
+loan 0
+packs 0
+t36 0
+finished

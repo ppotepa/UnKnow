@@ -1,0 +1,247 @@
+awl	tool pierce hole poke pointed sharp spike needle leather cobbler shoemaker stitch punch handle small metal prick sew
+fishing_rod	pole stick line hook bait angler river lake pond catch reel float worm tool patient dangle cast bank string wand
+net	mesh cord knotted string rope fisherman catch fish trawl haul sea river weave holes snare butterfly trap hunter cast drag
+trap	snare pitfall cage jaws spring bait hunter catch animal prey hidden fox rat mouse snap ambush trick pit lure
+snare	noose loop wire cord trap rabbit hare poacher catch animal leg tighten hidden string hunter cage pull knot
+rope	cord line cable string twisted hemp strands fibre knot tie pull hang climb well bucket ship tether lasso thick
+chain	links metal iron rings linked prisoner shackle fetter clink heavy anchor bind lock gate dog drawbridge necklace secure rattle
+bucket	pail pot vessel container handle well water carry pour milk wooden tin metal farmer fill splash mop empty swill
+ladder	rungs steps climb up rails wooden reach roof wall height fall siege loft barn lean rise orchard thatch
+lantern	lamp light glass flame candle oil carry handle night dark glow lit shine guide watchman cage horn street dim
+torch	flame fire burning light brand stick wood pitch wall dungeon cave night dark carry smoke glow rag hold blaze
+candle	wax wick flame light tallow melt drip small night dark church holder glow flicker burn taper birthday prayer dim
+flint	stone spark strike steel fire tinder hard sharp chip arrowhead knife grey nodule chalk quartz kindle edge old rock
+key	lock open metal teeth turn door chest gaoler jailer ring keyhole unlock secret bunch iron small steward cellar
+lock	bolt latch keyhole door chest padlock secure fasten key iron bar shut safe gaol guard thief pick tumbler cell
+whetstone	stone sharpen blade knife sword scythe edge grind hone rub smith soldier farmer rough gritty oil water flat honing
+millstone	stone grind grain wheat flour mill wheel heavy round miller flat pair turn water wind crush granite weight
+lamp	light oil wick flame glass lantern shade glow dark room table bright burn bedside candle evening reading
+sword	blade steel sharp weapon knight soldier fight duel hilt scabbard sheath edge point long cut slash war swing hero iron
+dagger	knife blade short stab weapon sharp assassin thief sheath hidden point steel cut poison belt hilt murder cloak stealth
+spear	pole shaft point tip long weapon throw thrust hunter soldier javelin lance boar spike stab wooden iron phalanx guard reach
+halberd	pole axe spear blade guardsman polearm weapon long soldier watch hook spike shaft heavy reach captain gate parade
+bow	wood string arrow archer shoot hunter curved bent weapon aim fire yew range pull draw war distance quiver target
+crossbow	bolt weapon trigger stock string crank shoot aim archer mercenary siege armour pierce heavy latch soldier hunter loaded load
+arrow	shaft feather point tip fletching shoot archer bow quiver fly flight hunt tipped sharp flint wood straight pierce string target
+bolt	crossbow quarrel short missile shot bar door latch lock slide metal iron thunder flash screw nut fasten dart steel
+sling	strap leather pocket stone throw whirl shepherd giant hurl missile pebble swing cord weapon child cheap range arm boy
+club	cudgel stick bat heavy wood weapon bludgeon knobbed brute cave caveman hit thump bash thick truncheon blow cheap smash
+mace	club head spiked flanged heavy metal weapon knight priest bash crush armour iron ball handle cleric bludgeon smash spike
+war_axe	battle blade chop heavy weapon raider viking cleave handle double hew soldier warrior head iron haft smash swing fierce hatchet
+shield	guard protect defend knight soldier arm wood round board block blow arrow boss crest emblem rim iron strap buckler
+helmet	head guard iron steel soldier knight protect cap metal visor plume crest dent skull helm battle brim nose war
+mail	chain links rings metal armour knight coat hauberk shirt steel iron protect soldier heavy rust clink body sleeve
+leather_armour	hide jerkin protection tough boiled light jacket soldier ranger scout cheap hardened stitched vest studded brown body guard thief flexible
+gauntlet	glove armour metal hand knight fist plated challenge throw steel fingers wrist mailed protect war cuff iron
+jerkin	vest jacket sleeveless short tunic leather coat garment waist buttons doublet laced worn peasant archer outer cheap tight
+shirt	garment linen cotton cloth sleeves collar buttons body torso worn under wear clothes tunic top cuffs laundry wash white
+tunic	garment long shirt belt knee sleeves cloth wool peasant worn jerkin robe linen belted simple clothes soldier page
+dress	gown skirt woman garment frock lady girl bodice sleeves hem long wedding silk wool wear clothes ball fabric petticoat maid
+apron	cloth front tie waist baker smith cook cover protect stains kitchen butcher worn leather strings pocket garment clean flour dirt
+cloak	cape mantle coat cloth hooded shoulders clasp rain cold travel traveller hide stranger wizard thief warm long fastened brooch wrap
+hood	cowl cover head cap cloak monk thief assassin hidden face shade rain attached pointed peasant executioner shadow disguise garment
+hat	cap head brim felt straw sun rain wide farmer wizard pointed feather topper worn lord crown cover wool
+boots	footwear leather high ankle knee stomp mud tall soles heels traveller soldier tramp march worn laces shoes rider muddy
+shoes	footwear feet soles leather laces slippers pair heel toes walk worn cobbler boots sandal buckle cheap light step
+belt	strap waist leather buckle hold trousers sword purse loop hips girdle sash fasten tight tunic notch dagger wide
+gloves	hands fingers pair wool leather warm cold winter fist cover knit mittens protect work falconer thumb cuffs garment
+trousers	legs pants breeches garment waist hose britches pair knees thighs cloth wool belt worn man hem ankles tight loose
+scarf	neck wool warm cold winter wrap cloth long knit fringe collar muffler shawl worn throat stripe silk colourful
+coat	jacket overcoat warm heavy winter wool long buttons sleeves outer garment cold fur lined pockets worn lord rain cloak
+pot	vessel cook cooking pan iron stew boil kitchen fire handle lid hearth clay metal soup round hang belly cauldron cooks
+cauldron	pot huge iron boil witch brew potion stew fire hang large kettle bubble bubbling round black soup magic hearth cook
+pan	skillet flat fry frying handle iron cook kitchen egg meat sizzle shallow heat fire grease baker pot bacon metal
+kettle	boil water tea pot spout handle steam whistle hearth iron hot copper pour lid drink warm kitchen cook
+cup	drink vessel mug goblet handle sip tea wine water ale small tankard table pour thirst clay pewter wooden empty glass
+mug	tankard cup beer ale drink handle pewter wooden inn tavern thirst pint foam clay large pour barkeep jug stein
+bowl	dish round hollow soup stew porridge wooden clay eat spoon table deep cup basin food serve rim empty fruit
+plate	dish flat round eat food table pewter clay wood meal supper dinner serve clean platter wash cutlery stack saucer
+spoon	cutlery stir eat soup porridge bowl handle scoop ladle wooden silver metal small fork knife stew mouth sup tea
+ladle	scoop spoon soup stew pot big long handle cauldron pour dip bowl serve cook kitchen wooden iron dipper deep
+jug	pitcher ewer vessel water milk ale wine handle spout pour clay pottery jar bottle neck carry drink table earthenware
+barrel	cask keg vessel container round wooden hoops staves ale beer wine store roll cellar tap tavern pickle bung brewer
+cask	barrel keg tun vessel container round wooden hoops staves wine ale brandy store roll cellar tap bung vintner
+sack	bag burlap coarse grain flour potatoes carry large cloth load shoulder tied rough miller porter farmer hessian heavy
+basket	wicker woven willow reeds container carry handle bread fruit eggs market picnic lid weave straw hamper shopping gather
+chest	box trunk coffer lid lock wood treasure hinge storage pirate iron clothes heavy hold bound gold key torso ribs lungs
+box	container crate case chest lid square wooden cube store pack parcel corner small hinge tin gift shape empty
+bed	sleep rest mattress pillow blanket straw bunk night dream tired inn cot frame sheets lie snore wake hay chamber
+blanket	cover wool warm sleep bed cloth night cold wrap thick sheets quilt rug soft fleece pillow tuck tent horse
+table	furniture flat top legs wood eat dine meal board supper desk four stand feast work chairs cloth tavern
+chair	seat furniture back legs arms sit wooden throne table rocking comfortable cushion stool elder kitchen carved bench lounge
+stool	seat three legs small wooden backless milking sit low bar tavern bench chair furniture round cobbler perch cheap pedestal
+broom	sweep brush bristles handle stick witch floor dust clean straw twigs besom fly housemaid dirt tidy chimney sweeper
+cradle	baby crib bed rock infant sleep lullaby wooden mother rocking newborn nursery swing child small tiny cot basket sleeping
+mirror	glass reflection reflect looking silver vanity polished face image shiny vain wall hand glimmer frame fairest self see
+bag	sack pouch satchel carry cloth leather strap handle travel pack contents purse shoulder hold bundle sling hand pocket
+shelf	board plank wall ledge books jars store rack wooden mounted display pantry above hold cupboard bracket row
+counter	bench table shop top merchant shopkeeper trade tavern bar goods serve buy sell flat wooden coins measure innkeeper bakery
+bench	seat long wooden plank sit park church pew tavern legs several people carpenter workbench court judge row rest
+hearth	fireplace fire chimney stone floor home kitchen cook warm ashes embers grate mantel flames logs cosy heat family house
+crate	box wooden slats packing shipping cargo stack nailed dock port warehouse container goods merchant pine lid heavy transport
+door	entrance opening hinges handle latch lock knock wood house open shut gate frame threshold enter exit wall room bolt wooden
+roof	thatch tiles slate top house rain cover ceiling chimney rafters beams shelter eaves gable sky climb above building straw peak
+cart	wheels two horse ox pull load goods farmer market wooden handcart barrow haul transport axle driver hay cargo vehicle
+wagon	wheels four horses oxen load goods heavy cart vehicle merchant canvas covered travel caravan haul driver axle road trader
+wheel	round spokes hub axle rim turn roll cart wagon circle rotate wooden mill spin carriage rolling potter fortune
+saddle	horse seat rider leather ride stirrups girth cavalry back strap sit knight buckle mount cowboy gallop stable pommel
+bridle	horse head reins bit strap leather steer rider halter mouth cheek guide control harness stable mule tack
+boat	vessel water river lake oars sail row fisherman hull float small wooden fishing dock paddle canoe skiff voyage ferry
+raft	logs float tied river water drift crude flat poles paddle cross boat simple planks lashed escape current
+ship	vessel sea ocean sail masts crew captain sailor hull deck anchor large voyage wind harbour port boat pirate navy crossing
+coin	money metal round small currency pay buy sell flip heads tail stamp mint purse trade cash value change
+copper_coin	penny money cheap small brown low value farthing pay bread beggar change worthless reddish round metal mint pocket
+silver_coin	money shilling white shiny pay wages metal valuable mint bright round pocket merchant worth currency bargain
+gold_coin	money rich yellow shiny valuable crown ducat florin treasure wealth merchant precious pirate pay purse heavy bright mint worth
+purse	pouch money coins bag drawstring leather belt wallet pocket cutpurse thief merchant carry small silver gold string wealth hang
+ring	band finger circle jewel gold silver wedding marry gem hoop round engagement jewellery hand bride magic promise bind loop
+necklace	neck chain jewel pendant beads pearls gem worn jewellery collar string lady gold silver locket adorn throat clasp bride
+brooch	pin clasp jewel cloak fasten decoration ornament cloth dress silver gold gem badge lady shoulder chest pinned fancy shiny
+gem	stone jewel precious sparkle ruby emerald diamond cut gleam crystal shiny valuable ring rare mine treasure colourful polished sapphire
+pearl	round white shiny gem oyster sea diver necklace jewel smooth pale lustrous shell treasure small precious milky ocean bead
+jewel	gem stone precious sparkle treasure ring crown valuable ruby diamond rich shiny rare costly jeweller set adorn glitter noble pendant
+crown	king queen royal head gold circlet monarch ruler throne jewels rule kingdom sovereign emperor coronation heavy regal prince authority
+sceptre	staff rod king queen royal ruler power authority hold hand gold orb symbol monarch throne wand ornate jewelled coronation
+treasure	riches gold jewels hoard loot booty chest pirate dragon buried wealth gems coins valuable fortune map cache plunder secret precious
+letter	message mail paper write post written envelope seal ink sender courier messenger note send read address words dear parchment
+notice	sign poster board announcement public nailed wall posted paper crier warning proclamation news bill order square read mayor
+map	chart paper drawing land roads rivers towns lost directions explore route travel navigate treasure compass atlas coast guide plan
+book	pages cover read written story leaves bound text library scholar monk volume paper words print author tale learn spine
+scroll	parchment rolled paper writing document ancient wizard spell message unroll rod sealed text old tube read scribe roll
+contract	agreement deal paper signed bargain terms promise oath legal seal merchant sign clause pact written treaty binding deed lawyer
+will	testament inheritance death dead heir paper legacy estate written bequeath last property family lawyer gift wish relatives probate reading
+ledger	accounts book sums records money merchant clerk debts figures columns tally entries writing tax steward account keep trade pages numbers
+writing.seal	wax stamp signet mark letter press ring imprint official sign proof closed document emblem king authority melt envelope crest
+notebook	book pages jot notes small pencil scribble write diary scholar journal paper pocket record thoughts leaves ink sketch memo
+bandage	wound cloth strip linen wrap bleed cut injury healer dressing gauze heal bind blood arm tie clean medicine bruise
+salve	ointment cream balm rub skin wound healer herbs grease soothe burn sore cure jar apply cut fat paste medicine
+poultice	paste herbs wrapped cloth wound heal warm swelling damp compress plaster medicine healer boil poison draw pressed leaves infection
+tonic	medicine drink bottle healer strengthen restore weak tired cure elixir remedy bitter herbs health sick tincture spirits energy
+herbs_bundle	plants tied leaves dried bunch sprigs healer cook hanging kitchen thyme sage garden aroma picked medicine string fragrant green
+potion	drink brew liquid magic bottle vial witch wizard alchemist elixir philtre cure poison bubbling flask glass cauldron mix colour
+draught	drink gulp swallow potion dose liquid medicine ale cup measure sip mouthful tonic cold wind breeze air pull bitter
+holy_symbol	cross sign priest faith god pendant worship pray temple sacred blessed emblem medallion cleric charm church religion belief wear
+amulet	charm talisman pendant luck protect ward magic evil trinket necklace superstition curse blessed lucky wear stone token neck
+relic	ancient old holy saint bone remains sacred artefact shrine church treasure pilgrim keepsake legacy antique reverence heirloom blessed
+prayer_beads	rosary string faith monk finger count chant devotion knot circle loop religion church priest murmur hang worship cord
+altar	table stone church temple sacrifice priest god worship offering shrine candles holy sacred ritual kneel prayer chapel front
+lute	string instrument bard minstrel music pluck strum neck songs wooden round belly tavern troubadour play serenade guitar frets
+flute	pipe instrument wind music blow tune holes thin shepherd piper whistle melody breath reed wooden silver high notes play fife
+drum	beat bang boom skin instrument percussion sticks rhythm march war loud thump hollow round tap band hit drummer parade signal
+fiddle	violin string bow instrument music dance jig folk tavern play scrape squeal tune fiddler chin wooden country reel catgut
+horn	instrument blow trumpet hunt call loud signal bugle brass bull cow antler curved war sound hunter blast announce herald
+dice	cubes gamble roll throw spots luck cast game tavern gambler six bones pips chance bet wager craps toss
+cards	deck pack game playing suits kings queens aces shuffle deal gamble hand tricks paper tavern gambler bluff fortune
+doll	toy girl child figure puppet play small rag cloth stuffed baby dress pretend wooden miniature plaything clothes cuddle hair
+ball	round sphere toy bounce kick throw game child play catch roll leather sport rubber dance party fling
+tusk	long pointed tooth boar elephant ivory curved mouth horn trophy animal walrus hunter white sharp gore bone hunt
+antler	stag deer horns branching head bone elk moose buck trophy forest hunt velvet fork mounted wall prong
+pelt	skin fur animal hunter trapper trade hide fox rabbit beaver soft dried cured wolf coat rug hair
+hide	skin leather animal tanner tough raw cow tan stretch rawhide bull covering cure scraped pelt thick conceal hair
+claw	nail talon sharp curved animal bear cat eagle paw scratch rake rip tear beast hook toe fierce dragon wolf
+feather	bird wing light plume quill soft down fluffy goose arrow hat float white fly preen tickle pen fletching airy
+skull	head bone skeleton death dead grave cranium eyes sockets teeth pirate danger poison grim jaw human remains haunted crypt
+dragon_scale	plate armour hard beast lizard shiny hide flake reptile fire monster treasure rare hoard tough armoured overlapping shield trophy magical
+iron	metal grey hard heavy smith forge rust ore anvil magnet dark tool strong blade nail horseshoe cast bar black
+steel	metal alloy hard strong sharp blade smith forge tempered shiny sword armour gleaming bright knife carbon cold tough edge
+copper	metal reddish brown orange soft pennies green wire pots kettle bright coin ore mine verdigris pipe cheap smith
+tin	metal soft grey shiny white bronze alloy plate cheap lightweight mug ore mine plated pewter cup smith pot bucket cornish
+bronze	metal alloy brown golden copper tin statue ancient bell medal cast ore smith third dull bright gong heavy
+lead	metal soft grey heavy dull poison sinking pipe weight bullet sling plumb toxic roof dense melts pewter ore sink
+silver	metal white shiny precious bright grey coins cutlery jewellery moon mirror worth werewolf polished tarnish mine ore gleam valuable
+gold	metal yellow shiny precious rich heavy treasure ring crown coins wealth glitter nugget mine dig bright soft valuable king fortune
+star_iron	meteor sky fallen metal rare magic space black sparkle heavenly blade smith meteorite hard strange glowing dark shooting precious ore
+oak	tree wood hard acorn timber strong forest leaves tall old massive tough furniture ship beams barrel mighty bark trunk lumber
+pine	tree wood needles cones evergreen resin soft sap forest tall conifer timber fir green christmas planks scent cold trunk
+ash	wood tree grey dust fire burnt embers remains cinders hearth powder pale spear shaft tough pole smoke soot flames charred
+birch	tree wood white bark silver papery slender thin forest peel light pale leaves tall twigs rod broom branches north slim
+yew	tree wood bow archer evergreen churchyard poisonous dark needles ancient graveyard red berries longbow springy hedge tough old toxic
+willow	tree wood river water bank weeping drooping branches baskets slender bendy wicker pond leaves supple osier hang green flexible switch
+timber	wood beams logs planks lumber build trunk cut house sawn framing roof sawmill carpenter oak ship rafters construction forest
+plank	wood board flat long thin sawn floor timber wide bridge deck ship carpenter nail wall walk lumber table
+firewood	logs sticks fuel wood burn hearth chop split axe stack kindling winter heat fireplace pile cut woodcutter shed branches
+rock	stone boulder hard mountain cliff heavy grey big hill throw crag rough solid gravel pebble ground cave quarry granite
+granite	stone rock hard grey speckled mountain quarry tough building wall foundation cliff coarse heavy durable crystals pink black polished
+stone.flint	stone hard sharp grey spark strike steel fire tinder chip arrowhead knife nodule chalk quartz kindle edge rock ancient
+marble	stone white polished smooth statue veined sculpture floor pillar palace cold rich temple carve tomb gleaming hard expensive quarry carving
+slate	stone grey roof tiles thin flat layers split writing schoolchild chalk board dark blue tablet quarry shingles layered smooth
+sand	beach grains desert dune yellow dry fine tiny shore sea grit castle hourglass glass dust loose soft gritty hot ground
+clay	earth mud soft wet moulded pottery bricks potter dig river sticky clod grey red fired pot soil shape bank kiln
+chalk	white soft stone cliffs write board teacher draw powder rock limestone dust school marks line slate crumbly lime sketch
+leather	hide skin tanned animal cow belt boots saddle tough brown tanner strap worn supple jerkin cured shoes bag cobbler stitched
+fur	hair pelt coat animal soft warm thick winter bear wolf fox hunter trapper trim cloak furry silky stole fluffy beast
+wool	sheep fleece yarn spin knit warm shear soft cloth weave curly fibre shepherd sweater blanket carded scratchy thread winter
+bone	skeleton white hard animal dog marrow skull rib joint dead dry grave remains broken carve leg arm butcher soup
+animal_stuff.horn	bull cow goat ram curved hard animal head tough carve cup comb drinking trophy spiral pointed ox stag cattle button
+wax	bees candle honey yellow melt soft polish beeswax hive sticky mould seal paste fat comb smooth ear heat
+tallow	fat animal candle rendered grease suet melt cow sheep greasy cheap smelly soap lamp white lard boiled candlemaker waxy
+flax	plant blue flowers fibre linen thread spin stem seed field crop weave oil slender harvest retted stalks cloth tall
+linen	cloth fabric flax woven white shirt sheets thin cool light bed table napkin smooth fine tablecloth underclothes bandage summer
+hemp	plant rope fibre cord tall green sack coarse canvas sail weed cannabis field crop twine rough stalks cloth strong smoke
+straw	dry stalks hay yellow grain thatch bedding roof barn animals hat bale cut harvest wheat golden stubble field stable mattress
+reed	plant tall river water marsh pond grass hollow stem thatch bank rushes basket pipe bend swamp cane green flute stalk
+cloth	fabric textile woven material wool linen cotton weave rag cut tailor shirt dress sheet piece cover roll merchant bolt thread
+seed	grain plant sow soil grow tiny farmer garden spring crop kernel pip bird scatter germinate field harvest fruit
+paper	sheet white write ink thin letter parchment pages book scribe pulp rag scroll draw note flat fold tear burn
+coal	black rock fuel mine burn miner dig carbon dirty soot furnace smith forge dust heat fire shiny lump seam hearth
+charcoal	black burnt wood fuel fire burn forge smith draw sketch embers light carbon kiln burner stick grill lumps soot
+peat	bog fuel turf earth brown dug moor swamp damp burn dry marsh soil cut fire hearth slabs smoky heath
+oil	liquid slippery fat lamp cook olives press grease fuel burn lubricant bottle thick golden flask pour smooth smear fry lantern
+salt	white crystals sea cook season taste preserve mine grain shaker sprinkle meat food savoury water briny cure dry spice pinch
+glass	transparent window clear see brittle shatter bottle sand fragile pane shiny melt blower mirror cup lens sharp smooth shard
+dye	colour tint cloth stain pigment dyer wool red blue vat soak berries madder woad plants fabric colouring paint bath
+pitch	tar black sticky resin pine seal ship hull boat roof waterproof torch boil gum goo thick melt bitumen caulk smell
+lime	white powder burnt chalk mortar plaster wall whitewash quicklime builder soil limestone mason caustic kiln stone fruit green citrus sour
+stores	supplies food provisions granary cellar larder pantry stock reserves winter hoard barrels sacks town warehouse keep ration famine grain depot
+wheat	grain cereal crop field golden bread flour harvest farm stalk ears bake mill sickle sow wind sheaf yellow ripe straw
+rye	grain cereal crop dark bread flour field harvest farm cold northern bitter whisky stalk ears sow sheaf coarse black sour
+barley	grain cereal crop beer ale brew malt field harvest farm stalks soup bread whisky ears pearl sow awns sheaf
+oats	grain cereal crop porridge horse feed field farm harvest scots hay stalks sow bran husk cattle breakfast groats
+flour	powder white ground grain wheat bread bake mill miller dust sack dough cake baker pastry fine soft sift pie
+meal	ground grain rough flour porridge mill milled grit crushed poor hearty bran gritty oat feed fodder baking crumbly peasant husks
+bread	loaf baked flour dough baker oven crust slice crumb yeast toast butter staple wheat rye food bake eat sandwich soft
+roll	bun bread small round baked soft bakery loaf breakfast crust fresh warm bap butter dough baker sandwich piece bake
+pie	pastry crust baked filling meat apple fruit oven tart dish bake slice savoury steak kidney pudding baker plate
+cake	sweet baked dessert sugar flour egg birthday icing frosting slice bake oven fruit sponge celebration party treat cream honey layer
+biscuit	cracker small dry hard baked flat crisp crunchy tea snack ration soldier sailor crumbs flour sweet dunk cookie travel hardtack
+pastry	dough flaky baked butter flour pie tart crust bakery sweet buttery crisp light rolled cake oven filling baker puff turnover
+boar_meat	wild pig hunted tusked game flesh roast spit feast forest dark strong gamey tough hunter bristly pork haunch lord bacon
+venison	deer meat game hunted stag forest lord roast red lean noble hunter haunch dark stew buck royal flesh
+pork	pig meat hog swine pink flesh roast chop ham bacon farm sausage fat trotter belly slaughter butcher sty crackling oink
+beef	cow meat cattle ox bull steak red flesh roast butcher farm stew joint rib slaughter tough heavy grill fat sirloin
+mutton	sheep meat lamb ram flesh stew mature fat greasy tough roast shepherd wool farm leg chop strong butcher cheap goat
+meat.chicken	bird hen poultry rooster fowl feathers eggs farm coop roast cluck white breast wings legs drumstick stew pale yard coward
+meat.goose	bird poultry fowl feathers honk wings waterfowl farm roast fat feast white grey lake pond swim gander down quill stuffed
+sausage	meat minced stuffed casing links pork spiced tube smoked fried grilled butcher fat herbs tavern breakfast sizzle hot bratwurst cured
+ham	pork leg pig cured smoked salted meat pink hock slice cold sandwich butcher hung cellar festival roast joint fat rind
+bacon	pork pig streaky fat strips rashers fried breakfast smoked salty cured crispy sizzle belly slice meat grease eggs sandwich crisp
+jerky	dried meat strips tough chewy leathery salted cured preserved travel ration soldier hunter smoked beef chew snack trail venison jaw
+smoked_fish	kipper herring salmon trout cured preserved golden flavoured wood river sea angler oily coastal dried hung ration eel mackerel haddock
+salted_fish	cod herring preserved cured barrel brine dried hung winter ration sailor coast market haddock curing stockfish pickled fast lent
+milk	white drink cow goat dairy udder pail calf cream butter cheese farm fresh pour sour baby mother breast warm
+cream	thick rich white milk dairy butter fat skim top whipped dessert sauce smooth soft pour berries cow churn coffee lotion
+butter	dairy fat yellow churn cow milk cream spread bread soft melt cook golden salty greasy slab pat farm cheese
+cheese	dairy milk curd rind wheel hard soft smelly mouse yellow ripened mould cow goat sheep aged slice farm cellar crumbly
+egg	oval shell hen chicken white yolk yellow laid hatch nest breakfast boil fry crack bird fragile fowl omelette bake peck
+apple	fruit red green round tree orchard crisp juicy sweet core pip cider pie bite tart autumn pick sour worm teacher
+pear	fruit green yellow tree orchard soft juicy sweet shaped narrow top core ripe brown autumn pick perry grainy gourd
+plum	fruit purple tree stone sweet juicy prune dark soft sour jam round small orchard damson ripe pick summer red
+cherry	fruit red small round stem tree stone sweet sour pair pit blossom orchard bright dark ripe summer pie tart pick
+berries	fruit small wild bush forest red black blue sweet juicy picked bramble hedge summer jam raspberry strawberry stain purple tiny
+nuts	shell hard kernel hazel walnut chestnut acorn squirrel crack cracked tree forest crunchy brown oily food dried almond snack hull
+cabbage	vegetable green leafy round head leaves heavy garden boiled sour kraut cheap peasant stew pale crunchy soup patch layers
+turnip	root vegetable white purple round garden peasant cheap field winter stew bulb soil buried bitter swede dug fodder lantern pale
+onion	vegetable bulb layers cry tears pungent skin papery round garden stew strong smell peel slice cook fry brown flavour sharp
+carrot	root vegetable orange long pointed garden rabbit horse crunchy sweet dug soil green top stew peel donkey tapered crisp
+leek	vegetable green white long stalk onion soup garden thick layers mild stew national wales stem bulb leaves cook
+garlic	bulb cloves pungent smell strong white paper skin cook flavour vampire crush breath herb vegetable garden bite stew hanging braid
+beans	legume pods seeds green broad dried stew soup garden pole climb protein farmer cheap peasant boil rattle kidney haricot hearty
+peas	green small round pods legume garden soup pod seeds sweet spring boil field dried split bean vine climb porridge
+mushroom	fungus cap stem forest damp toadstool spore gills wild pick autumn soil poison edible brown white fry earthy rot dark
+porridge	oats gruel thick breakfast bowl hot boiled milk salt spoon peasant cheap mush meal soft cereal pot hearth warm bland
+stew	pot boil meat vegetables simmer thick gravy soup hearty bowl cauldron slow supper dish broth potatoes cook meal warm tavern
+soup	liquid hot bowl spoon broth boil vegetables stew thin pot ladle watery starter meal salt warm cabbage onion simmer cheap
+broth	liquid thin stock soup boiled bones meat clear bowl ladle warm sick invalid simmer vegetables fat salt weak pot savoury
+roast	cooked oven spit meat joint browned fire crisp fat sunday dinner baked beef pork lamb crackling juicy gravy
+honey	sweet golden sticky bees hive comb nectar spread jar syrup bear sugar flowers amber thick dripping beekeeper pot tea
+jam	fruit preserve sweet sticky jar spread bread boiled sugar berries strawberry toast scones pot jelly marmalade breakfast set squashed stuck

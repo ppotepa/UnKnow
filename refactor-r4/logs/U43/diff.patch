@@ -1,0 +1,313 @@
+diff --git a/crates/app-game/src/journal.rs b/crates/app-game/src/journal.rs
+index e43bc6d5..47f4a847 100644
+--- a/crates/app-game/src/journal.rs
++++ b/crates/app-game/src/journal.rs
+@@ -325,18 +325,63 @@ pub struct LogFile {
+     pub retain: bool,
+ }
+ 
++/// The place a path names, for comparing two of them: the file itself when it exists, else its folder (as it is) with the
++/// file name, and `.` and `..` folded away; a relative path is taken from the current folder. An error here is a path that
++/// cannot be told (an empty one, say), which is not a collision.
++fn resolve(path: &str) -> std::io::Result<std::path::PathBuf> {
++    use std::path::Component;
++    let context = |e: std::io::Error| std::io::Error::new(e.kind(), format!("cannot tell where {path:?} is: {e}"));
++    match std::fs::canonicalize(path) {
++        Ok(p) => return Ok(p),
++        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(context(e)),
++        Err(_) => {}
++    }
++    let full = std::path::absolute(path).map_err(context)?;
++    let mut out = std::path::PathBuf::new();
++    for part in full.components() {
++        match part {
++            Component::CurDir => {}
++            Component::ParentDir => {
++                out.pop();
++            }
++            other => out.push(other.as_os_str()),
++        }
++    }
++    // Through a folder that exists the same file may be named another way (a link, another case): use its true name.
++    match (out.parent().map(std::fs::canonicalize), out.file_name()) {
++        (Some(Ok(dir)), Some(name)) => Ok(dir.join(name)),
++        _ => Ok(out),
++    }
++}
++
++/// Whether two paths name one file; an error when either cannot be told.
++fn same_file(a: &str, b: &str) -> std::io::Result<bool> {
++    let (a, b) = (resolve(a)?, resolve(b)?);
++    Ok(a == b || (cfg!(windows) && a.as_os_str().eq_ignore_ascii_case(b.as_os_str())))
++}
++
+ /// Reject a shared output before opening the chronicle for truncation.
+ pub fn separate_outputs(log: Option<&str>, record: Option<&str>) -> std::io::Result<()> {
+     let (Some(log), Some(record)) = (log, record) else { return Ok(()) };
+-    let resolve = |path: &str| std::fs::canonicalize(path).or_else(|_| std::path::absolute(path));
+-    let a = resolve(log)?;
+-    let b = resolve(record)?;
+-    if a == b || (cfg!(windows) && a.as_os_str().eq_ignore_ascii_case(b.as_os_str())) {
++    if same_file(log, record)? {
+         return Err(std::io::Error::other("use separate chronicle and decision paths"));
+     }
+     Ok(())
+ }
+ 
++/// Rejects any two of the named outputs (label, path) that are one file, before any of them is opened. A path that
++/// cannot be told is its own error, naming the path, and is not reported as a collision.
++pub fn separate_all(outputs: &[(&str, &str)]) -> std::io::Result<()> {
++    for (i, (la, a)) in outputs.iter().enumerate() {
++        for (lb, b) in &outputs[i + 1..] {
++            if same_file(a, b)? {
++                return Err(std::io::Error::other(format!("the {la} and the {lb} are one file ({a}); use separate paths")));
++            }
++        }
++    }
++    Ok(())
++}
++
+ /// The most names tried for one default chronicle name.
+ const MAX_NAMES: u32 = 1000;
+ 
+@@ -367,12 +412,22 @@ impl LogFile {
+     /// (a path that cannot be written) is the error of the call, with nothing left behind. A candidate that is the
+     /// decision file `record` is skipped like a taken one.
+     pub fn create_unique(base: &str, record: Option<&str>) -> std::io::Result<LogFile> {
++        LogFile::create_unique_among(base, record.as_slice())
++    }
++
++    /// As `create_unique`, with every other active output of the run (the decision file, the probe's log) skipped like a
++    /// taken name at each suffix, so two streams never end on one file. A path that cannot be told is an error, not a skip.
++    pub fn create_unique_among(base: &str, others: &[&str]) -> std::io::Result<LogFile> {
+         if let Some(dir) = std::path::Path::new(base).parent().filter(|d| !d.as_os_str().is_empty()) {
+             std::fs::create_dir_all(dir)?;
+         }
+         for n in 0..MAX_NAMES {
+             let path = numbered(base, n);
+-            if separate_outputs(Some(&path), record).is_err() {
++            let mut shared = false;
++            for other in others {
++                shared |= same_file(&path, other)?;
++            }
++            if shared {
+                 continue;
+             }
+             match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+diff --git a/crates/app-game/src/journal_tests.rs b/crates/app-game/src/journal_tests.rs
+index aaac685e..c9194e6e 100644
+--- a/crates/app-game/src/journal_tests.rs
++++ b/crates/app-game/src/journal_tests.rs
+@@ -96,3 +96,100 @@ fn a_name_without_the_log_extension_gets_the_suffix_last() {
+     assert!(second.path.ends_with("plain-2"), "{}", second.path);
+     let _ = std::fs::remove_dir_all(&dir);
+ }
++
++// ---- U43: every output of the run against the others, before the first is opened ----
++
++use crate::journal::separate_all;
++use crate::session::check_outputs;
++
++fn text(dir: &std::path::Path, name: &str) -> String {
++    dir.join(name).to_string_lossy().into_owned()
++}
++
++#[test]
++fn each_pair_of_the_three_outputs_is_refused_and_nothing_is_touched() {
++    let dir = scratch("pairs");
++    let (log, rec, probe) = (text(&dir, "a.log"), text(&dir, "a.rec"), text(&dir, "a.probe"));
++    std::fs::write(&log, "chronicle").unwrap();
++    std::fs::write(&rec, "decisions").unwrap();
++    std::fs::write(&probe, "probe").unwrap();
++    let named = |p: &str| Some((p.to_string(), false));
++    // distinct outputs are fine
++    check_outputs(named(&log).as_ref(), Some(&rec), Some(&probe)).unwrap();
++    for (l, r, p, pair) in [(&log, &log, &probe, "chronicle and the decision file"), (&log, &rec, &log, "chronicle and the probe"), (&log, &rec, &rec, "decision file and the probe")] {
++        let e = check_outputs(named(l).as_ref(), Some(r), Some(p)).unwrap_err().to_string();
++        assert!(e.contains(pair), "{pair}: {e}");
++        assert!(e.contains("one file"), "{e}");
++    }
++    assert_eq!(std::fs::read_to_string(&log).unwrap(), "chronicle");
++    assert_eq!(std::fs::read_to_string(&rec).unwrap(), "decisions");
++    assert_eq!(std::fs::read_to_string(&probe).unwrap(), "probe");
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
++#[test]
++fn the_same_file_named_another_way_is_still_the_same_file_even_when_it_does_not_exist() {
++    // Relative paths, spelled three ways, none of them created.
++    let base = format!("uk-rel-{}-x.log", std::process::id());
++    for other in [format!("./{base}"), format!("sub/../{base}"), format!("./sub/./../{base}")] {
++        let e = separate_all(&[("chronicle", &base), ("probe log", &other)]).unwrap_err().to_string();
++        assert!(e.contains("one file"), "{other}: {e}");
++    }
++    assert!(separate_all(&[("chronicle", &base), ("probe log", &format!("sub/{base}"))]).is_ok());
++    assert!(!std::path::Path::new(&base).exists(), "checking creates nothing");
++    if cfg!(windows) {
++        assert!(separate_all(&[("a", &base), ("b", &base.to_uppercase())]).is_err(), "case does not tell files apart on Windows");
++    }
++}
++
++#[test]
++fn a_path_that_cannot_be_told_is_its_own_error_and_not_a_collision() {
++    let e = separate_all(&[("chronicle", ""), ("probe log", "x.log")]).unwrap_err().to_string();
++    assert!(e.contains("cannot tell where"), "{e}");
++    assert!(!e.contains("one file"), "{e}");
++}
++
++#[test]
++fn explicit_names_in_conflict_leave_the_earlier_content_alone() {
++    let dir = scratch("explicit");
++    let shared = text(&dir, "shared.log");
++    std::fs::write(&shared, "earlier content").unwrap();
++    let log = Some((shared.clone(), false));
++    assert!(check_outputs(log.as_ref(), Some(&shared), None).is_err());
++    assert!(crate::session::open_log(log.as_ref(), &[shared.as_str()]).is_err());
++    assert_eq!(std::fs::read_to_string(&shared).unwrap(), "earlier content", "never truncated");
++    let _ = std::fs::remove_dir_all(&dir);
++}
++
++#[test]
++fn a_taken_base_and_a_suffix_reserved_by_another_stream_give_the_third_name() {
++    let dir = scratch("third");
++    let base = text(&dir, "b.log");
++    std::fs::write(&base, "taken").unwrap();
++    // b.log exists, b-2.log is the other stream's (a decision file and a probe log both asked for it, once each)
++    let second = text(&dir, "b-2.log");
++    let file = LogFile::create_unique_among(&base, &[second.as_str()]).unwrap();
++    assert!(file.path.ends_with("b-3.log"), "{}", file.path);
++    assert!(!dir.join("b-2.log").exists(), "the other stream's name is not created by this one");
++    assert_eq!(std::fs::read_to_string(&base).unwrap(), "taken");
++    // both other streams hold names of the sequence at once
++    let third = text(&dir, "b-3.log");
++    let file = LogFile::create_unique_among(&base, &[second.as_str(), third.as_str()]).unwrap();
++    assert!(file.path.ends_with("b-4.log"), "{}", file.path);
++    // the base itself free but reserved by one stream
++    let dir2 = scratch("third-free");
++    let free = text(&dir2, "c.log");
++    let file = LogFile::create_unique_among(&free, &[free.as_str()]).unwrap();
++    assert!(file.path.ends_with("c-2.log"), "{}", file.path);
++    let _ = std::fs::remove_dir_all(&dir);
++    let _ = std::fs::remove_dir_all(&dir2);
++}
++
++#[test]
++fn a_path_that_cannot_be_told_stops_the_reservation_instead_of_being_skipped() {
++    let dir = scratch("untold");
++    let base = text(&dir, "d.log");
++    assert!(LogFile::create_unique_among(&base, &[""]).is_err());
++    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "nothing was created");
++    let _ = std::fs::remove_dir_all(&dir);
++}
+diff --git a/crates/app-game/src/main.rs b/crates/app-game/src/main.rs
+index ceaec8be..ef1d729b 100644
+--- a/crates/app-game/src/main.rs
++++ b/crates/app-game/src/main.rs
+@@ -294,7 +294,7 @@ fn try_play_in(o: &Options, screen: screen::Screen) -> std::io::Result<Game> {
+     if o.scenario.is_some() && (o.demo.is_none() || !o.keys.is_empty() || !o.at.is_empty() || o.warp != 0 || o.frames != 0) {
+         return Err(std::io::Error::other("Use --scenario with --demo and no --at, --warp, --keys or --frames"));
+     }
+-    let mut file = open_log(log_path(o, false).as_ref(), o.record.as_deref())?;
++    let mut file = open_log(log_path(o, false).as_ref(), &session::other_outputs(o.record.as_deref(), None))?;
+     let mut game = session(o, file.is_some());
+     game.screen = screen;
+     game.fold = screen.layout != screen::Layout::Side;
+@@ -365,6 +365,17 @@ fn close_log(game: &mut Game, file: &mut Option<journal::LogFile>) -> std::io::R
+     Ok(())
+ }
+ 
++/// The path `--probe-log` names, if the probe is in the build and asked for.
++#[cfg(feature = "probe")]
++fn probe_log_of() -> std::io::Result<Option<String>> {
++    Ok(probe::Args::read(&args()).map_err(std::io::Error::other)?.log)
++}
++
++#[cfg(not(feature = "probe"))]
++fn probe_log_of() -> std::io::Result<Option<String>> {
++    Ok(None)
++}
++
+ /// The frame loop. It knows the ports only, never the adapter behind them.
+ #[cfg_attr(not(windows), allow(dead_code))]
+ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn AudioSink>, o: &Options) -> std::io::Result<()> {
+@@ -372,9 +383,9 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
+     let mut frame = Frame::new(w, h);
+     let mut setting = o.palette;
+     let path = log_path(o, true);
+-    if let Some((named, false)) = &path {
+-        journal::separate_outputs(Some(named), o.record.as_deref())?;
+-    }
++    // Every output of the run is checked against the others before the first is opened.
++    let probe_log = probe_log_of()?;
++    session::check_outputs(path.as_ref(), o.record.as_deref(), probe_log.as_deref())?;
+     let mut chosen = layout_of(&args(), (w, h)).map_err(std::io::Error::other)?;
+     let mut game = session(o, path.is_some());
+     game.screen = chosen;
+@@ -383,7 +394,7 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
+     game.fold = chosen.layout != screen::Layout::Side;
+     feed(&mut game, &o.keys);
+     paint_palette(setting, &game, &mut frame);
+-    let mut file = open_log(path.as_ref(), o.record.as_deref())?;
++    let mut file = open_log(path.as_ref(), &session::other_outputs(o.record.as_deref(), probe_log.as_deref()))?;
+     let mut events = Vec::new();
+     let mut sounds = Sound::new(&game);
+     #[cfg(feature = "probe")]
+@@ -424,7 +435,12 @@ fn run(window: &mut dyn Window, clock: &dyn Clock, mut sound: Option<&mut dyn Au
+         if game.winter_finished() { return close_log(&mut game, &mut file); }
+         #[cfg(feature = "probe")]
+         if let Some(p) = probe.as_mut() {
+-            if p.poll(&mut game) { return close_log(&mut game, &mut file); }
++            if p.poll(&mut game) {
++                if let Some(e) = p.take_error() {
++                    eprintln!("{e}");
++                }
++                return close_log(&mut game, &mut file);
++            }
+         }
+         let stepped_from = clock.micros();
+         game.step();
+diff --git a/crates/app-game/src/main_session.rs b/crates/app-game/src/main_session.rs
+index 7b427453..da7f87fa 100644
+--- a/crates/app-game/src/main_session.rs
++++ b/crates/app-game/src/main_session.rs
+@@ -21,17 +21,37 @@ pub(super) fn log_path(o: &Options, windowed: bool) -> Option<(String, bool)> {
+ 
+ /// Opens the chronicle file chosen by [`log_path`]. A named file must not be the decision file and is written over as
+ /// asked; a default name is reserved without truncating a file that exists, with a numbered suffix when it is taken.
+-pub(super) fn open_log(target: Option<&(String, bool)>, record: Option<&str>) -> std::io::Result<Option<journal::LogFile>> {
++/// `others` are the other outputs of the run (the decision file, the probe's log).
++pub(super) fn open_log(target: Option<&(String, bool)>, others: &[&str]) -> std::io::Result<Option<journal::LogFile>> {
+     match target {
+         None => Ok(None),
+         Some((path, false)) => {
+-            journal::separate_outputs(Some(path), record)?;
++            for other in others {
++                journal::separate_outputs(Some(path), Some(other))?;
++            }
+             journal::LogFile::create(path).map(Some)
+         }
+-        Some((base, true)) => journal::LogFile::create_unique(base, record).map(Some),
++        Some((base, true)) => journal::LogFile::create_unique_among(base, others).map(Some),
+     }
+ }
+ 
++/// Checks every explicit output of the run against the others before the first of them is opened: the named chronicle,
++/// the decision file and the probe's log. A default chronicle name is not here: it is reserved by [`open_log`] around them.
++pub(super) fn check_outputs(log: Option<&(String, bool)>, record: Option<&str>, probe_log: Option<&str>) -> std::io::Result<()> {
++    let mut named: Vec<(&str, &str)> = Vec::new();
++    if let Some((path, false)) = log {
++        named.push(("chronicle", path));
++    }
++    named.extend(record.map(|p| ("decision file", p)));
++    named.extend(probe_log.map(|p| ("probe log", p)));
++    journal::separate_all(&named)
++}
++
++/// The outputs other than the chronicle that are in use, as paths.
++pub(super) fn other_outputs<'a>(record: Option<&'a str>, probe_log: Option<&'a str>) -> Vec<&'a str> {
++    record.into_iter().chain(probe_log).collect()
++}
++
+ /// The options that shape a run, for its `RUN` line.
+ pub(super) fn run_options(o: &Options) -> String {
+     let mode = o.demo.map(|span| format!("demo:{} trial:{} ", span.days(), u8::from(!o.no_trial && span == town::demo::Span::Week))).unwrap_or_default();

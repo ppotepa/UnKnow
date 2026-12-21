@@ -1,0 +1,1603 @@
+dialogue view of matrix on full
+
+== mx-exchange-tell (mx) with Yora Harlley (farmer)
+You: I bought bread.
+Yora: No, I don't think so.
+   [basis formula]
+   [wait 16m]
+You: You bought bread.
+Yora: No, I don't think so.
+   [basis formula]
+   [wait 16m]
+You: Kana bought bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody bought bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am buying bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are buying bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is buying bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is buying bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will buy bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: You will buy bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will buy bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will buy bread.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I buy bread every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You buy bread every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana buys bread every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody buys bread every day.
+Yora: I see.
+   [basis formula]
+
+== mx-exchange-ask (mx) with Yora Harlley (farmer)
+You: Did I buy bread?
+Yora: No, I don't think so.
+   [basis formula]
+   [wait 16m]
+You: Did you buy bread?
+Yora: No, I don't think so.
+   [basis formula]
+   [wait 16m]
+You: Did Kana buy bread?
+Yora: I don't remember that.
+   [basis formula]
+   [wait 16m]
+You: Did somebody buy bread?
+Yora: I don't remember that.
+   [basis formula]
+   [wait 16m]
+You: Am I buying bread?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Are you buying bread?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana buying bread?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody buying bread?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will I buy bread?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you buy bread?
+Yora: No, I'm not buying bread right now.
+   [basis unset]
+   [wait 16m]
+You: Will Kana buy bread?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody buy bread?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I buy bread every day?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do you buy bread every day?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Does Kana buy bread every day?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody buy bread every day?
+Yora: As I said, I don't know.
+   [basis formula]
+
+== mx-transfer-tell (mx) with Yora Harlley (farmer)
+You: I gave a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You gave a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana gave a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody gave a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am giving a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are giving a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is giving a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is giving a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will give a loaf.
+Yora: What do you mean?
+   [basis world]
+   [wait 16m]
+You: You will give a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will give a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will give a loaf.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I give a loaf every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You give a loaf every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana gives a loaf every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody gives a loaf every day.
+Yora: I see.
+   [basis formula]
+
+== mx-transfer-ask (mx) with Yora Harlley (farmer)
+You: Did I give a loaf?
+Yora: I don't remember that.
+   [basis formula]
+   [wait 16m]
+You: Did you give a loaf?
+Yora: I don't remember that.
+   [basis formula]
+   [wait 16m]
+You: Did Kana give a loaf?
+Yora: I don't remember that.
+   [basis formula]
+   [wait 16m]
+You: Did somebody give a loaf?
+Yora: I don't remember that.
+   [basis formula]
+   [wait 16m]
+You: Am I giving a loaf?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Are you giving a loaf?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana giving a loaf?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody giving a loaf?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will I give a loaf?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you give a loaf?
+Yora: I don't have bread.
+   [basis world]
+   [wait 16m]
+You: Will Kana give a loaf?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody give a loaf?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I give a loaf every day?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do you give a loaf every day?
+Yora: I work at Woldley Farm.
+   [basis self]
+   [wait 16m]
+You: Does Kana give a loaf every day?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody give a loaf every day?
+Yora: As I said, I don't know.
+   [basis formula]
+
+== mx-conflict-tell (mx) with Yora Harlley (farmer)
+You: I fought the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You fought the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana fought the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody fought the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am fighting the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are fighting the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is fighting the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is fighting the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will fight the boar.
+Yora: I see.
+   [basis world]
+   [wait 16m]
+You: You will fight the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will fight the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will fight the boar.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I fight the boar every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You fight the boar every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana fights the boar every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody fights the boar every day.
+Yora: I see.
+   [basis formula]
+
+== mx-conflict-ask (mx) with Yora Harlley (farmer)
+You: Did I fight the boar?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did you fight the boar?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did Kana fight the boar?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did somebody fight the boar?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Am I fighting the boar?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you fighting the boar?
+Yora: As I told you, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana fighting the boar?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody fighting the boar?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Will I fight the boar?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you fight the boar?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will Kana fight the boar?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody fight the boar?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I fight the boar every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you fight the boar every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does Kana fight the boar every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody fight the boar every day?
+Yora: I do not know.
+   [basis formula]
+
+== mx-movement-tell (mx) with Yora Harlley (farmer)
+You: I went to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You went to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana went to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody went to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am going to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are going to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is going to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is going to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will go to the mill.
+Yora: I see.
+   [basis world]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: You will go to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will go to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will go to the mill.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I go to the mill every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You go to the mill every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana goes to the mill every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody goes to the mill every day.
+Yora: I see.
+   [basis formula]
+
+== mx-movement-ask (mx) with Yora Harlley (farmer)
+You: Did I go to the mill?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did you go to the mill?
+Yora: I am not going.
+   [basis unset]
+   [wait 16m]
+You: Did Kana go to the mill?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did somebody go to the mill?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Am I going to the mill?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you going to the mill?
+Yora: As I told you, I am not going.
+   [basis unset]
+   [wait 16m]
+You: Is Kana going to the mill?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody going to the mill?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Will I go to the mill?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you go to the mill?
+Yora: I am not going.
+   [basis unset]
+   [wait 16m]
+You: Will Kana go to the mill?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody go to the mill?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I go to the mill every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you go to the mill every day?
+Yora: I do not go to the mill every day. I work at Woldley Farm.
+   [basis self]
+   [wait 16m]
+You: Does Kana go to the mill every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody go to the mill every day?
+Yora: I do not know.
+   [basis formula]
+
+== mx-perception-tell (mx) with Yora Harlley (farmer)
+You: I saw the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You saw the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana saw the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody saw the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I see the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You see the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana sees the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody sees the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will see the river.
+Yora: I see.
+   [basis world]
+   [wait 16m]
+You: You will see the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will see the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will see the river.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I see the river every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You see the river every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana sees the river every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody sees the river every day.
+Yora: I see.
+   [basis formula]
+
+== mx-perception-ask (mx) with Yora Harlley (farmer)
+You: Did I see the river?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did you see the river?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did Kana see the river?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did somebody see the river?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do I see the river?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you see the river?
+Yora: As I told you, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does Kana see the river?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody see the river?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Will I see the river?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you see the river?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will Kana see the river?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody see the river?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I see the river every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you see the river every day?
+Yora: I work at Woldley Farm.
+   [basis self]
+   [wait 16m]
+You: Does Kana see the river every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody see the river every day?
+Yora: I do not know.
+   [basis formula]
+
+== mx-handling-tell (mx) with Yora Harlley (farmer)
+You: I carried the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You carried the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana carried the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody carried the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am carrying the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are carrying the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is carrying the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is carrying the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will carry the wood.
+Yora: Thanks.
+   [basis world]
+   [wait 16m]
+You: You will carry the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will carry the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will carry the wood.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I carry the wood every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You carry the wood every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana carries the wood every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody carries the wood every day.
+Yora: I see.
+   [basis formula]
+
+== mx-handling-ask (mx) with Yora Harlley (farmer)
+You: Did I carry the wood?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did you carry the wood?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did Kana carry the wood?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did somebody carry the wood?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Am I carrying the wood?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you carrying the wood?
+Yora: As I told you, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana carrying the wood?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody carrying the wood?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will I carry the wood?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you carry the wood?
+Yora: Sorry, what do you mean?
+   [basis formula]
+   [wait 16m]
+You: Will Kana carry the wood?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody carry the wood?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I carry the wood every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you carry the wood every day?
+Yora: I do not have timber.
+   [basis world]
+   [wait 16m]
+You: Does Kana carry the wood every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody carry the wood every day?
+Yora: As I said, I don't know.
+   [basis formula]
+
+== mx-production-tell (mx) with Yora Harlley (farmer)
+You: I made a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You made a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana made a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody made a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am making a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are making a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is making a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is making a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will make a bowl.
+Yora: I see.
+   [basis world]
+   [wait 16m]
+You: You will make a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will make a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will make a bowl.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I make a bowl every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You make a bowl every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana makes a bowl every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody makes a bowl every day.
+Yora: I see.
+   [basis formula]
+
+== mx-production-ask (mx) with Yora Harlley (farmer)
+You: Did I make a bowl?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did you make a bowl?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did Kana make a bowl?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did somebody make a bowl?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Am I making a bowl?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you making a bowl?
+Yora: As I told you, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana making a bowl?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody making a bowl?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Will I make a bowl?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you make a bowl?
+Yora: Sorry, what do you mean?
+   [basis formula]
+   [wait 16m]
+You: Will Kana make a bowl?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody make a bowl?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I make a bowl every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you make a bowl every day?
+Yora: I do not make bowls every day. They make a bowl.
+   [basis world]
+   [wait 16m]
+You: Does Kana make a bowl every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody make a bowl every day?
+Yora: I do not know.
+   [basis formula]
+
+== mx-care-tell (mx) with Yora Harlley (farmer)
+You: I fed the hens.
+Yora: Do you mean chicken?
+Yora: Well?
+   [wait 16m]
+Yora Harlley: Never mind.
+You: You fed the hens.
+Yora: Do you mean chicken?
+Yora: Well?
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Kana fed the hens.
+Yora: Do you mean chicken?
+Yora: Well?
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Somebody fed the hens.
+Yora: Do you mean a farmer?
+Yora: Well?
+   [wait 16m]
+Yora Harlley: Never mind.
+You: I am feeding the hens.
+Yora: What do you mean, feeding?
+   [wait 16m]
+You: You are feeding the hens.
+Yora: Which word?
+   [wait 16m]
+You: Kana is feeding the hens.
+Yora: What do you mean by that?
+   [wait 16m]
+You: Somebody is feeding the hens.
+Yora: Which word?
+   [wait 16m]
+You: I will feed the hens.
+Yora: Which part?
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: You will feed the hens.
+Yora: Which part?
+   [wait 16m]
+You: Kana will feed the hens.
+Yora: I lost you there.
+   [wait 16m]
+You: Somebody will feed the hens.
+Yora: What do you mean by that?
+   [wait 16m]
+You: I feed the hens every day.
+Yora: Do you mean chicken?
+Yora: Well?
+   [wait 16m]
+Yora Harlley: Never mind.
+You: You feed the hens every day.
+Yora: Do you mean chicken?
+Yora: Well?
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Kana feeds the hens every day.
+Yora: Do you mean chicken?
+Yora: Well?
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Somebody feeds the hens every day.
+Yora: Do you mean a mother?
+Yora: Well?
+
+== mx-care-ask (mx) with Yora Harlley (farmer)
+You: Did I feed the hens?
+Yora: What?
+   [basis formula]
+   [wait 16m]
+You: Did you feed the hens?
+Yora: What?
+   [basis formula]
+   [wait 16m]
+You: Did Kana feed the hens?
+Yora: What?
+   [basis formula]
+   [wait 16m]
+You: Did somebody feed the hens?
+Yora: What?
+   [basis formula]
+   [wait 16m]
+You: Am I feeding the hens?
+Yora: What do you mean, feeding?
+   [wait 16m]
+You: Are you feeding the hens?
+Yora: Which part?
+   [wait 16m]
+You: Is Kana feeding the hens?
+Yora: Which part?
+   [wait 16m]
+You: Is somebody feeding the hens?
+Yora: Which word?
+   [wait 16m]
+You: Will I feed the hens?
+Yora: Which word?
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you feed the hens?
+Yora: I lost you there.
+   [wait 16m]
+You: Will Kana feed the hens?
+Yora: Which word?
+   [wait 16m]
+You: Will somebody feed the hens?
+Yora: Which part?
+   [wait 16m]
+You: Do I feed the hens every day?
+Yora: What?
+   [basis formula]
+   [wait 16m]
+You: Do you feed the hens every day?
+Yora: What?
+   [basis formula]
+   [wait 16m]
+You: Does Kana feed the hens every day?
+Yora: What?
+   [basis formula]
+   [wait 16m]
+You: Does somebody feed the hens every day?
+Yora: What?
+   [basis formula]
+
+== mx-time-tell (mx) with Yora Harlley (farmer)
+You: I arrived at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You arrived at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana arrived at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody arrived at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am arriving at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are arriving at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is arriving at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is arriving at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will arrive at noon.
+Yora: What do you mean?
+   [basis world]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: You will arrive at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will arrive at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will arrive at noon.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I arrive at noon every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You arrive at noon every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana arrives at noon every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody arrives at noon every day.
+Yora: I see.
+   [basis formula]
+
+== mx-time-ask (mx) with Yora Harlley (farmer)
+You: Did I arrive at noon?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did you arrive at noon?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did Kana arrive at noon?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did somebody arrive at noon?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Am I arriving at noon?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you arriving at noon?
+Yora: As I told you, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana arriving at noon?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody arriving at noon?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will I arrive at noon?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you arrive at noon?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will Kana arrive at noon?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will somebody arrive at noon?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Do I arrive at noon every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you arrive at noon every day?
+Yora: I work at Woldley Farm.
+   [basis self]
+   [wait 16m]
+You: Does Kana arrive at noon every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody arrive at noon every day?
+Yora: As I said, I don't know.
+   [basis formula]
+
+== mx-request-tell (mx) with Yora Harlley (farmer)
+You: I needed help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You needed help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana needed help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody needed help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I need help.
+Yora: What do you need?
+Yora: Well?
+   [basis world]
+   [wait 16m]
+Yora Harlley: Never mind.
+You: You need help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana needs help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody needs help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will need help.
+Yora: I see.
+   [basis world]
+   [wait 16m]
+You: You will need help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will need help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will need help.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I need help every day.
+Yora: What do you need?
+Yora: Well?
+   [basis world]
+   [wait 16m]
+Yora Harlley: Never mind.
+You: You need help every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana needs help every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody needs help every day.
+Yora: I see.
+   [basis formula]
+
+== mx-request-ask (mx) with Yora Harlley (farmer)
+You: Did I need help?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did you need help?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Did Kana need help?
+Yora: I think Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Did somebody need help?
+Yora: Kana Brantham needs help.
+   [basis world]
+   [wait 16m]
+You: Do I need help?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you need help?
+Yora: No, thank you. I'm managing.
+   [basis self]
+   [wait 16m]
+You: Does Kana need help?
+Yora: As I said, I think Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Does somebody need help?
+Yora: As I said, Kana Brantham needs help.
+   [basis world]
+   [wait 16m]
+You: Will I need help?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you need help?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will Kana need help?
+Yora: I believe Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Will somebody need help?
+Yora: As I said, Kana Brantham needs help.
+   [basis world]
+   [wait 16m]
+You: Do I need help every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Do you need help every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does Kana need help every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Does somebody need help every day?
+Yora: I do not know.
+   [basis formula]
+
+== mx-identity-tell (mx) with Yora Harlley (farmer)
+You: I was a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You were a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana was a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody was a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will be a baker.
+Yora: I see.
+   [basis world]
+   [wait 16m]
+You: You will be a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will be a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will be a baker.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am a baker every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are a baker every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is a baker every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is a baker every day.
+Yora: I see.
+   [basis formula]
+
+== mx-identity-ask (mx) with Yora Harlley (farmer)
+You: Was I a baker?
+Yora: Do you want the baker?
+Yora: Well?
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Were you a baker?
+Yora: I am not a baker.
+   [basis self]
+   [wait 16m]
+You: Was Kana a baker?
+Yora: I think Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Was somebody a baker?
+Yora: Do you want the baker?
+Yora: Well?
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Am I a baker?
+Yora: Do you want the baker?
+Yora: Well?
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Are you a baker?
+Yora: As I told you, I am not a baker.
+   [basis self]
+   [wait 16m]
+You: Is Kana a baker?
+Yora: As I said, I think Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Is somebody a baker?
+Yora: Do you want the baker?
+Yora: Well?
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Will I be a baker?
+Yora: Do you want the baker?
+Yora: Well?
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Never mind.
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you be a baker?
+Yora: As I said, I am not a baker.
+   [basis self]
+   [wait 16m]
+You: Will Kana be a baker?
+Yora: I believe Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Will somebody be a baker?
+Yora: Do you want the baker?
+Yora: Well?
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Never mind.
+You: Am I a baker every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you a baker every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana a baker every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody a baker every day?
+Yora: Do you want the baker?
+Yora: Well?
+   [basis formula]
+
+== mx-state-tell (mx) with Yora Harlley (farmer)
+You: I was tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You were tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana was tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody was tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I will be tired.
+Yora: I see.
+   [basis world]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: You will be tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana will be tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody will be tired.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: I am tired every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: You are tired every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Kana is tired every day.
+Yora: I see.
+   [basis formula]
+   [wait 16m]
+You: Somebody is tired every day.
+Yora: I see.
+   [basis formula]
+
+== mx-state-ask (mx) with Yora Harlley (farmer)
+You: Was I tired?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Were you tired?
+Yora: I am not tired.
+   [basis self]
+   [wait 16m]
+You: Was Kana tired?
+Yora: I think Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Was somebody tired?
+Yora: I don't know.
+   [basis formula]
+   [wait 16m]
+You: Am I tired?
+Yora: I told you already: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you tired?
+Yora: As I told you, I am not tired.
+   [basis self]
+   [wait 16m]
+You: Is Kana tired?
+Yora: As I said, I think Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Is somebody tired?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Will I be tired?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+Yora Harlley: Well?
+Yora Harlley: Never mind.
+You: Will you be tired?
+Yora: As I said, I am not tired.
+   [basis self]
+   [wait 16m]
+You: Will Kana be tired?
+Yora: I believe Kana Brantham is at Woldley Farm on day 52.
+   [basis formula]
+   [wait 16m]
+You: Will somebody be tired?
+Yora: As I said, I don't know.
+   [basis formula]
+   [wait 16m]
+You: Am I tired every day?
+Yora: As I said, I do not know.
+   [basis formula]
+   [wait 16m]
+You: Are you tired every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is Kana tired every day?
+Yora: I do not know.
+   [basis formula]
+   [wait 16m]
+You: Is somebody tired every day?
+Yora: As I said, I don't know.
+   [basis formula]

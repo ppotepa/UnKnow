@@ -1,0 +1,917 @@
+./act.rs|give_up|Cause|1|-|    fn give_up(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) {
+./act.rs|give_up|Act|1|-|    fn give_up(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) {
+./act.rs|give_up|What|1|-|    fn give_up(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) {
+./act.rs|meet|Goal|1|-|    fn meet(&mut self, who: PersonId, to: PersonId, plan: &Plan, cx: &mut Ctx) -> bool {
+./act.rs|set_out|Cause|1|-|    fn set_out(&mut self, who: PersonId, goal: Goal, plan: &Plan, cx: &mut Ctx) {
+./act.rs|set_out|Goal|2|-|    fn set_out(&mut self, who: PersonId, goal: Goal, plan: &Plan, cx: &mut Ctx) {
+./act.rs|set_out|Act|2|-|    fn set_out(&mut self, who: PersonId, goal: Goal, plan: &Plan, cx: &mut Ctx) {
+./act.rs|set_out|What|1|-|    fn set_out(&mut self, who: PersonId, goal: Goal, plan: &Plan, cx: &mut Ctx) {
+./act.rs|warn|Cause|1|-|    fn warn(&mut self, who: PersonId, claim: &Claim, plan: &Plan, cx: &mut Ctx) -> bool {
+./act.rs|warn|Goal|1|-|    fn warn(&mut self, who: PersonId, claim: &Claim, plan: &Plan, cx: &mut Ctx) -> bool {
+./act.rs|at_board|Kind|1|-|    fn at_board(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) -> bool {
+./act.rs|at_board|PlaceKind|1|-|    fn at_board(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) -> bool {
+./act.rs|at_board|Goal|1|-|    fn at_board(&mut self, who: PersonId, plan: &Plan, cx: &mut Ctx) -> bool {
+./acts/mod.rs|bare|Act|1|-|fn bare(act: Act, register: Register) -> Line {
+./acts/mod.rs|reply|Row|16|CATCHALL|pub fn reply(heard: &Message, st: &Stance, register: Register) -> Option<Line> {
+./acts/mod.rs|reply|Holds|11|CATCHALL|pub fn reply(heard: &Message, st: &Stance, register: Register) -> Option<Line> {
+./acts/mod.rs|reply|Act|29|CATCHALL|pub fn reply(heard: &Message, st: &Stance, register: Register) -> Option<Line> {
+./admit.rs|start|Row|23|-|pub fn start(row: Row, t: &Topic, register: Register) -> Line {
+./admit.rs|start|Act|2|-|pub fn start(row: Row, t: &Topic, register: Register) -> Line {
+./admit.rs|claim_of_plan|Act|1|CATCHALL|pub fn claim_of_plan(plan: Option<&SpeechPlan>, key: Option<StateKey>) -> Option<Claim> {
+./admit.rs|asserts|Act|1|-|pub fn asserts(plan: &SpeechPlan, intent: &Intent) -> bool {
+./admit.rs|admit|Reason|7|CATCHALL|pub fn admit(plan: &SpeechPlan, claim: Option<Claim>, view: &SpeakerView, intent: &Intent)
+./admit.rs|held_certainty|Domain|1|-|pub fn held_certainty(plan: &SpeechPlan, admission: &Admission, minds: &Minds, who: Person
+./admit.rs|t06_deliberate_falsehood_is_tagged_privately|Motive|2|-|    fn t06_deliberate_falsehood_is_tagged_privately() {
+./admit.rs|t06_deliberate_falsehood_is_tagged_privately|Act|1|-|    fn t06_deliberate_falsehood_is_tagged_privately() {
+./admit.rs|t06_deliberate_falsehood_is_tagged_privately|Reason|1|-|    fn t06_deliberate_falsehood_is_tagged_privately() {
+./admit.rs|told_by_source_keeps_the_chain|Reason|1|-|    fn told_by_source_keeps_the_chain() {
+./answer.rs|low_trust_source_is_held_uncertain|Domain|6|-|    fn low_trust_source_is_held_uncertain() {
+./answer.rs|exact_age|Act|1|-|pub(crate) fn exact_age(years: u8, brief: bool, register: English) -> SpeechPlan {
+./answer.rs|of|Operation|1|-|    pub fn of(plan: SpeechPlan, to: Option<u8>) -> Said {
+./answer.rs|mannered|Operation|1|-|    pub fn mannered(&self) -> Option<String> {
+./answers/asked_tests.rs|passed_kinds_are_the_listed_ones|Act|4|-|    fn passed_kinds_are_the_listed_ones() {
+./answers/asked_tests.rs|fx|Skill|1|-|fn fx() -> Fx {
+./answers/asked_tests.rs|family_is_the_household_and_origin_uses_recorded_residence|Kin|4|CATCHALL|fn family_is_the_household_and_origin_uses_recorded_residence() {
+./answers/asked_tests.rs|family_is_the_household_and_origin_uses_recorded_residence|Act|1|CATCHALL|fn family_is_the_household_and_origin_uses_recorded_residence() {
+./answers/asked_tests.rs|because_text|Act|1|-|fn because_text(c: requests::Cause, me: &Me) -> Option<String> {
+./answers/asked_tests.rs|the_causes_of_each_request_are_in_a_fixed_order|Req|3|-|fn the_causes_of_each_request_are_in_a_fixed_order() {
+./answers/asked_tests.rs|the_causes_of_each_request_are_in_a_fixed_order|Cause|1|-|fn the_causes_of_each_request_are_in_a_fixed_order() {
+./answers/asked_tests.rs|repeat_says_the_last_line_again_and_the_reasoned_one_shorter|Act|1|-|fn repeat_says_the_last_line_again_and_the_reasoned_one_shorter() {
+./answers/asked_tests.rs|sure_is_answered_from_how_firm_the_last_line_was|Act|2|-|fn sure_is_answered_from_how_firm_the_last_line_was() {
+./answers/buying.rs|asked|Offered|5|CATCHALL|pub(crate) fn asked(m: &Message, unread: bool) -> Option<Offered> {
+./answers/buying.rs|asked|Act|2|CATCHALL|pub(crate) fn asked(m: &Message, unread: bool) -> Option<Offered> {
+./answers/caring.rs|answer|Act|1|-|pub(crate) fn answer(me: PersonId, g: &Ground, now: GameTime, reg: Register, willing: bool
+./answers/caring.rs|not_making|Act|1|-|fn not_making(a: &Ask) -> Say {
+./answers/combine.rs|reply_told_about_asker|Act|12|CATCHALL|fn reply_told_about_asker(
+./answers/combine.rs|resolve_target_place|Kind|4|CATCHALL|fn resolve_target_place(
+./answers/combine.rs|reply_who_works_at|Act|3|-|fn reply_who_works_at(
+./answers/combine.rs|parse_supply_query|Kind|3|CATCHALL|fn parse_supply_query(
+./answers/combine.rs|parse_supply_query|Act|4|CATCHALL|fn parse_supply_query(
+./answers/combine.rs|reply_where_to_rest|Kind|1|-|fn reply_where_to_rest(
+./answers/combine.rs|reply_where_to_rest|PlaceKind|1|-|fn reply_where_to_rest(
+./answers/combine.rs|reply_where_to_rest|Act|2|-|fn reply_where_to_rest(
+./answers/combine.rs|reply_supply_join|Kind|6|CATCHALL|fn reply_supply_join(
+./answers/combine.rs|reply_supply_join|Act|6|CATCHALL|fn reply_supply_join(
+./answers/combine.rs|parse_question|Act|1|-|    fn parse_question(line: &str) -> Reading {
+./answers/common.rs|my_part|Act|1|CATCHALL|fn my_part(a: &Ask, job: Option<&Job>) -> Say {
+./answers/common.rs|my_part|Mine|2|CATCHALL|fn my_part(a: &Ask, job: Option<&Job>) -> Say {
+./answers/conflict.rs|deadline|Kind|1|-|fn deadline(a: &Ask) -> Option<Reply> {
+./answers/conflict.rs|deadline|How|1|-|fn deadline(a: &Ask) -> Option<Reply> {
+./answers/conflict.rs|deadline|Act|1|-|fn deadline(a: &Ask) -> Option<Reply> {
+./answers/conflict.rs|clash_kind|Kind|2|CATCHALL|fn clash_kind(m: &Message) -> Option<ClashKind> {
+./answers/conflict.rs|clash_kind|ClashKind|2|CATCHALL|fn clash_kind(m: &Message) -> Option<ClashKind> {
+./answers/day.rs|request|Act|1|CATCHALL|pub(crate) fn request(message: &mcl::Message) -> Option<Day> {
+./answers/day.rs|withheld|PlaceKind|1|CATCHALL|pub(crate) fn withheld(a: &Ask<'_>, m: &Mem) -> Option<Withheld> {
+./answers/day.rs|withheld|Kind|2|CATCHALL|pub(crate) fn withheld(a: &Ask<'_>, m: &Mem) -> Option<Withheld> {
+./answers/day.rs|event_row|PlaceKind|1|CATCHALL|fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), SpeechPlan)
+./answers/day.rs|event_row|Kind|2|CATCHALL|fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), SpeechPlan)
+./answers/day.rs|event_row|Act|1|CATCHALL|fn event_row(a: &Ask<'_>, m: &Mem, time: &Time) -> Option<((String, Vec<u32>), SpeechPlan)
+./answers/day.rs|arrival_records|Kind|1|-|fn arrival_records<'a>(
+./answers/day.rs|arrival_records|PlaceKind|1|-|fn arrival_records<'a>(
+./answers/day.rs|recorded_goal|Kind|1|CATCHALL|fn recorded_goal(m: &Mem, who: PersonId, arrive: lingua::mcl::Concept) -> Option<u32> {
+./answers/day.rs|arrived|Act|1|-|fn arrived(place: &Place, register: Register, time: Time) -> SpeechPlan {
+./answers/fallback.rs|dont_know|Act|1|CATCHALL|fn dont_know(a: &Lad) -> SpeechPlan {
+./answers/fallback.rs|ladder|Act|7|CATCHALL|pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
+./answers/fallback.rs|nobody_needs|Act|1|-|pub fn nobody_needs(reg: Register) -> SpeechPlan {
+./answers/fallback.rs|rung_two_names_a_trade_that_lives_in_the_town_and_not_one_that_does_not|Act|4|-|    fn rung_two_names_a_trade_that_lives_in_the_town_and_not_one_that_does_not() {
+./answers/fallback.rs|rung_three_asks_back_once_then_rung_four|Act|5|-|    fn rung_three_asks_back_once_then_rung_four() {
+./answers/fallback.rs|rung_one_is_what_is_held_of_a_named_person|Kind|1|-|    fn rung_one_is_what_is_held_of_a_named_person() {
+./answers/fallback.rs|rung_one_is_what_is_held_of_a_named_person|PlaceKind|1|-|    fn rung_one_is_what_is_held_of_a_named_person() {
+./answers/fallback.rs|rung_one_is_what_is_held_of_a_named_person|Act|2|-|    fn rung_one_is_what_is_held_of_a_named_person() {
+./answers/fallback.rs|asked_question_back|Act|1|-|pub fn asked_question_back(again: Option<&SpeechPlan>) -> bool {
+./answers/fallback.rs|answer_back|Act|4|-|pub fn answer_back(a: &Lad, yes: bool) -> Option<SpeechPlan> {
+./answers/families.rs|held_price|Kind|2|-|fn held_price(a: &Lad, concept: Concept) -> Option<SpeechPlan> {
+./answers/families.rs|held_price|Act|2|-|fn held_price(a: &Lad, concept: Concept) -> Option<SpeechPlan> {
+./answers/families.rs|cannot_say|Act|1|-|pub(crate) fn cannot_say(a: &Ask) -> Option<Reply> {
+./answers/going.rs|answer_negated|Act|2|-|pub(super) fn answer_negated(a: &Ask, e: &Event) -> Option<Reply> {
+./answers/going.rs|unsure|Act|1|-|fn unsure(a: &Ask, pred: C, thing: Option<Np>) -> Option<Reply> {
+./answers/going.rs|going|Act|1|CATCHALL|fn going(a: &Ask, e: &Event) -> Option<Reply> {
+./answers/going.rs|heading|Act|1|-|fn heading(a: &Ask, to: Np) -> Say {
+./answers/going.rs|last_seen|Act|2|CATCHALL|fn last_seen(a: &Ask, e: &Event) -> Option<Reply> {
+./answers/holdings.rs|here_place|Owner|2|-|fn here_place(e: &Event) -> bool {
+./answers/holdings.rs|here_place|At|5|-|fn here_place(e: &Event) -> bool {
+./answers/making.rs|now_making|Recipe|11|-|pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work> {
+./answers/making.rs|now_making|Kind|11|-|pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work> {
+./answers/making.rs|now_making|PlaceKind|1|-|pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work> {
+./answers/making.rs|now_making|Task|10|-|pub(crate) fn now_making(me: PersonId, g: &Ground, now: GameTime) -> Option<Work> {
+./answers/news.rs|remembered|Kind|1|-|pub(crate) fn remembered(me: PersonId, whom: PersonId, memory: &Memory, now: GameTime) -> 
+./answers/news.rs|want|Want|9|CATCHALL|pub fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/news.rs|want|Act|8|CATCHALL|pub fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/news.rs|event|Act|6|CATCHALL|fn event(a: &Ask, f: &Gist) -> Option<Say> {
+./answers/news.rs|need|Act|1|-|fn need(a: &Ask, f: &Gist) -> Option<Say> {
+./answers/news.rs|job|Act|1|CATCHALL|fn job(a: &Ask, f: &Gist) -> Option<Say> {
+./answers/news.rs|nothing|Act|1|-|fn nothing(reg: Register) -> SpeechPlan {
+./answers/news.rs|nothing_much|Act|1|-|fn nothing_much(reg: Register) -> SpeechPlan {
+./answers/news.rs|tell|Want|4|-|pub fn tell(a: &Ask, w: Want) -> SpeechPlan {
+./answers/news.rs|what_happened_is_the_newest_most_confident_thing_held|Want|6|-|    fn what_happened_is_the_newest_most_confident_thing_held() {
+./answers/news.rs|the_board_is_what_was_read_there|Want|4|-|    fn the_board_is_what_was_read_there() {
+./answers/owing.rs|must_give|Act|1|-|fn must_give(a: &Ask, owed: &[&Debt], giver: Np, to: Np) -> Say {
+./answers/own.rs|acquaintance|Act|1|-|pub(super) fn acquaintance(a: &Ask, whom: kernel::PersonId) -> Option<Reply> {
+./answers/own.rs|want|Want|26|CATCHALL|fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/own.rs|want|Act|24|CATCHALL|fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/own.rs|at|Act|1|-|fn at(a: &Ask, pred: Concept, place: Np) -> SpeechPlan {
+./answers/own.rs|trade|Act|1|-|fn trade(a: &Ask) -> SpeechPlan {
+./answers/own.rs|doing|Activity|5|CATCHALL|fn doing(a: &Ask) -> Option<SpeechPlan> {
+./answers/own.rs|doing|Act|1|CATCHALL|fn doing(a: &Ask) -> Option<SpeechPlan> {
+./answers/own.rs|going_to_work|Act|1|-|pub(crate) fn going_to_work(reg: Register) -> SpeechPlan {
+./answers/own.rs|refuse_kin|Act|1|-|fn refuse_kin(_a: &Ask) -> SpeechPlan {
+./answers/own.rs|is_trade|Act|1|-|fn is_trade(a: &Ask, asked: Concept) -> SpeechPlan {
+./answers/own.rs|age|Act|1|-|fn age(a: &Ask, asked: Option<Quality>) -> Option<SpeechPlan> {
+./answers/own.rs|liking_concept|Liking|6|-|fn liking_concept(l: Liking) -> Concept {
+./answers/own.rs|likes|Act|1|-|fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
+./answers/own.rs|no_family|Act|1|-|fn no_family(reg: Register) -> Option<SpeechPlan> {
+./answers/own.rs|years|Act|1|-|fn years(a: &Ask) -> Option<SpeechPlan> {
+./answers/own.rs|household|Kin|6|-|pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
+./answers/own.rs|household|Act|1|-|pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
+./answers/own.rs|household|Household|3|-|pub fn household(a: &Ask, q: Household) -> Option<SpeechPlan> {
+./answers/own.rs|feel|Act|4|-|fn feel(a: &Ask, f: Feel, why: bool) -> Option<SpeechPlan> {
+./answers/own.rs|reply|Want|16|-|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+./answers/own.rs|reply|Act|2|-|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+./answers/own.rs|reply|Household|1|-|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+./answers/own.rs|kin_is_not_invented|Kin|1|-|    fn kin_is_not_invented() {
+./answers/own.rs|household_queries_are_scoped_to_kin_and_their_actual_homes|Kin|1|-|    fn household_queries_are_scoped_to_kin_and_their_actual_homes() {
+./answers/own.rs|household_queries_are_scoped_to_kin_and_their_actual_homes|Household|9|-|    fn household_queries_are_scoped_to_kin_and_their_actual_homes() {
+./answers/people.rs|want|Want|10|CATCHALL|fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/people.rs|want|Act|8|CATCHALL|fn want(act: Act, c: &Content) -> Option<Want> {
+./answers/people.rs|item_concept|Item|1|CATCHALL|fn item_concept(t: Stuff) -> Option<Concept> {
+./answers/people.rs|assert|Act|1|-|fn assert(content: Content, reg: Register) -> SpeechPlan {
+./answers/people.rs|strange|Act|1|-|fn strange(a: &Ask, name: &str) -> SpeechPlan {
+./answers/people.rs|who_is|Act|2|-|fn who_is(a: &Ask, name: &str) -> SpeechPlan {
+./answers/people.rs|do_you_know_trade|Act|1|-|fn do_you_know_trade(a: &Ask, c: Concept) -> SpeechPlan {
+./answers/people.rs|who_has_trade|Act|2|-|fn who_has_trade(a: &Ask, c: Concept) -> SpeechPlan {
+./answers/people.rs|lives_here|Act|1|-|fn lives_here(a: &Ask) -> SpeechPlan {
+./answers/people.rs|do_you_know|Act|1|-|fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
+./answers/people.rs|deed_held|Act|1|CATCHALL|fn deed_held(a: &Ask, who: PersonId) -> Option<(&'static str, Option<Say>)> {
+./answers/people.rs|opinion|Act|3|-|fn opinion(a: &Ask, name: &str) -> SpeechPlan {
+./answers/people.rs|reply_with|Want|8|-|pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechPlan>>) -> 
+./answers/people.rs|the_same_question_at_two_levels_of_trust|Item|1|-|    fn the_same_question_at_two_levels_of_trust() {
+./answers/people.rs|an_opinion_comes_from_what_is_held|Item|2|-|    fn an_opinion_comes_from_what_is_held() {
+./answers/place.rs|target|Act|6|CATCHALL|fn target(act: Act, c: &Content) -> Option<Target> {
+./answers/place.rs|where_content|Act|1|-|fn where_content(subject: Np, place: &Place) -> Say {
+./answers/place.rs|named|Act|1|-|fn named(subject: Np, place: &Place) -> Say {
+./answers/place.rs|doing|Act|1|-|fn doing(pred: Concept, place: &Place) -> Say {
+./answers/place.rs|person|Act|1|CATCHALL|pub(super) fn person(a: &Ask, name: &str) -> Told {
+./answers/place.rs|told|Kind|3|CATCHALL|fn told(a: &Ask, t: Target, ladder: bool) -> Told {
+./answers/place.rs|told|PlaceKind|3|CATCHALL|fn told(a: &Ask, t: Target, ladder: bool) -> Told {
+./answers/place.rs|told|Act|6|CATCHALL|fn told(a: &Ask, t: Target, ladder: bool) -> Told {
+./answers/place.rs|by_name|Act|1|-|fn by_name(a: &Ask, name: &str, distance: bool) -> Told {
+./answers/place.rs|trade_where|Act|1|-|pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechPlan {
+./answers/place.rs|reply_with|Act|1|-|pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: bool) -> Option<SpeechPlan> {
+./answers/place.rs|a_kind_is_answered_by_its_name|Kind|1|-|    fn a_kind_is_answered_by_its_name() {
+./answers/place.rs|a_kind_is_answered_by_its_name|PlaceKind|1|-|    fn a_kind_is_answered_by_its_name() {
+./answers/place.rs|where_am_i_and_what_is_this_place_called|Kind|1|-|    fn where_am_i_and_what_is_this_place_called() {
+./answers/place.rs|where_am_i_and_what_is_this_place_called|PlaceKind|1|-|    fn where_am_i_and_what_is_this_place_called() {
+./answers/place.rs|answers_come_from_knowledge_not_the_world|Kind|1|-|    fn answers_come_from_knowledge_not_the_world() {
+./answers/place.rs|answers_come_from_knowledge_not_the_world|PlaceKind|1|-|    fn answers_come_from_knowledge_not_the_world() {
+./answers/place.rs|how_far_is_told_from_the_map_in_three_steps|Kind|1|-|    fn how_far_is_told_from_the_map_in_three_steps() {
+./answers/place.rs|how_far_is_told_from_the_map_in_three_steps|PlaceKind|1|-|    fn how_far_is_told_from_the_map_in_three_steps() {
+./answers/place.rs|a_place_called_and_a_place_nearby|Kind|2|-|    fn a_place_called_and_a_place_nearby() {
+./answers/place.rs|a_place_called_and_a_place_nearby|PlaceKind|2|-|    fn a_place_called_and_a_place_nearby() {
+./answers/place.rs|route_reports_the_bearing_to_the_place_door|Kind|1|-|    fn route_reports_the_bearing_to_the_place_door() {
+./answers/place.rs|route_reports_the_bearing_to_the_place_door|PlaceKind|1|-|    fn route_reports_the_bearing_to_the_place_door() {
+./answers/place.rs|route_from_home_uses_the_residents_home_door|Kind|1|-|    fn route_from_home_uses_the_residents_home_door() {
+./answers/place.rs|route_from_home_uses_the_residents_home_door|PlaceKind|1|-|    fn route_from_home_uses_the_residents_home_door() {
+./answers/presence.rs|mill_does_not_resolve_to_an_unrelated_workshop|Goal|1|-|    fn mill_does_not_resolve_to_an_unrelated_workshop() {
+./answers/presence.rs|mill_does_not_resolve_to_an_unrelated_workshop|Activity|2|-|    fn mill_does_not_resolve_to_an_unrelated_workshop() {
+./answers/recall.rs|age_question|Act|1|-|fn age_question(m: &Message) -> bool {
+./answers/recall.rs|want|Act|11|CATCHALL|fn want(who: Pair, m: &Message) -> Option<Want> {
+./answers/recall.rs|past_deal|Act|1|-|pub fn past_deal(m: &Message) -> bool {
+./answers/recall.rs|kind_of|Kind|8|CATCHALL|fn kind_of(c: MConcept) -> Option<PlaceKind> {
+./answers/recall.rs|kind_of|PlaceKind|8|CATCHALL|fn kind_of(c: MConcept) -> Option<PlaceKind> {
+./answers/recall.rs|cue_of|Kind|9|CATCHALL|fn cue_of(a: &Ask, w: &Want) -> Cue {
+./answers/recall.rs|remembered_event|Act|1|CATCHALL|fn remembered_event(a: &Ask, msg: &Message) -> Option<SpeechPlan> {
+./answers/recall.rs|payment_plan|Act|1|-|fn payment_plan(asker_paid: bool, coins: u32) -> SpeechPlan {
+./answers/recall.rs|topic_plan|Act|1|CATCHALL|fn topic_plan(rec: &memory::Mem, event: &str) -> Option<SpeechPlan> {
+./answers/recall.rs|place_sentence|Kind|1|-|fn place_sentence(name: &str, kind: PlaceKind) -> String {
+./answers/recall.rs|place_sentence|PlaceKind|1|-|fn place_sentence(name: &str, kind: PlaceKind) -> String {
+./answers/recall.rs|days_seen|Kind|1|-|fn days_seen(a: &Ask, l: u32) -> u32 {
+./answers/recall.rs|answer|Act|12|CATCHALL|pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
+./answers/recall.rs|a_place_stands_in_a_sentence_and_coins_and_debts_are_said_whole|Kind|3|-|    fn a_place_stands_in_a_sentence_and_coins_and_debts_are_said_whole() {
+./answers/recall.rs|a_place_stands_in_a_sentence_and_coins_and_debts_are_said_whole|PlaceKind|3|-|    fn a_place_stands_in_a_sentence_and_coins_and_debts_are_said_whole() {
+./answers/requests.rs|want|Req|12|CATCHALL|pub fn want(act: Act, c: &Content) -> Option<Req> {
+./answers/requests.rs|want|Act|1|CATCHALL|pub fn want(act: Act, c: &Content) -> Option<Req> {
+./answers/requests.rs|because|Cause|7|CATCHALL|pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
+./answers/requests.rs|because|Activity|3|CATCHALL|pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
+./answers/requests.rs|because|Act|2|CATCHALL|pub(crate) fn because(cause: Cause, me: &Me, work: &str) -> Option<Say> {
+./answers/requests.rs|refusal|Act|1|-|fn refusal(a: &Ask, req: Req, pred: Concept, me: &Me) -> Option<SpeechPlan> {
+./answers/requests.rs|generic_refusal|Cause|1|-|pub fn generic_refusal(a: &Ask, c: &Content) -> Option<SpeechPlan> {
+./answers/requests.rs|generic_refusal|Act|1|-|pub fn generic_refusal(a: &Ask, c: &Content) -> Option<SpeechPlan> {
+./answers/site.rs|reply|Req|10|CATCHALL|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>)> {
+./answers/site.rs|reply|Deed|1|CATCHALL|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>)> {
+./answers/site.rs|reply|Act|12|CATCHALL|pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<(SpeechPlan, Option<Deed>)> {
+./answers/site.rs|key|Kind|1|-|fn key(name: &str) -> Vec<String> {
+./answers/site.rs|key|PlaceKind|1|-|fn key(name: &str) -> Vec<String> {
+./answers/social.rs|named|Kind|1|CATCHALL|pub(crate) fn named(a: &Ask, name: &str) -> Named {
+./answers/social.rs|named|PlaceKind|1|CATCHALL|pub(crate) fn named(a: &Ask, name: &str) -> Named {
+./answers/talk.rs|why_left|Act|2|CATCHALL|pub(super) fn why_left(a: &Ask) -> Option<Reply> {
+./answers/talk.rs|why_left|Ending|1|CATCHALL|pub(super) fn why_left(a: &Ask) -> Option<Reply> {
+./answers/talk.rs|want|Act|8|CATCHALL|pub fn want(act: Act, c: Option<&Content>) -> Option<Meta> {
+./answers/talk.rs|reply_with|Act|9|CATCHALL|pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Option<SpeechPl
+./answers/tasks.rs|acknowledge|Decree|1|CATCHALL|pub fn acknowledge(a: &Ask, refused: bool) -> Option<SpeechPlan> {
+./answers/tasks.rs|acknowledge|Event|5|CATCHALL|pub fn acknowledge(a: &Ask, refused: bool) -> Option<SpeechPlan> {
+./answers/tasks.rs|acknowledge|Receiver|1|CATCHALL|pub fn acknowledge(a: &Ask, refused: bool) -> Option<SpeechPlan> {
+./answers/tasks.rs|acknowledge|Act|2|CATCHALL|pub fn acknowledge(a: &Ask, refused: bool) -> Option<SpeechPlan> {
+./answers/tasks.rs|record|Event|5|CATCHALL|fn record(log: &[(u32, Event)], task: u32, who: PersonId) -> Record {
+./answers/tasks.rs|recipient|Decree|5|-|fn recipient(t: &LeaderTask) -> Option<PersonId> {
+./answers/tasks.rs|recipient|Receiver|2|-|fn recipient(t: &LeaderTask) -> Option<PersonId> {
+./answers/telling.rs|paid|Paid|1|-|pub(crate) fn paid(_me: PersonId, _task: &Task) -> Paid {
+./answers/telling.rs|it_was|Act|1|-|fn it_was(a: &Ask<'_>) -> Say {
+./answers/time.rs|season_word|Season|4|-|fn season_word(s: Season) -> &'static str {
+./answers/time.rs|target|Act|4|CATCHALL|fn target(act: Act, c: &Content) -> Option<Target> {
+./answers/time.rs|the|Act|1|-|fn the(concept: Concept) -> Say {
+./answers/time.rs|reply_in|Act|4|-|pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+./answers/time.rs|the_season_is_modelled_and_told|Act|2|-|    fn the_season_is_modelled_and_told() {
+./answers/time.rs|the_weather_is_told_from_the_day|Act|2|-|    fn the_weather_is_told_from_the_day() {
+./answers/wellbeing.rs|supposition|Kind|1|-|pub(super) fn supposition(a: &Ask, m: &Message) -> Option<Reply> {
+./answers/wellbeing.rs|supposition|Event|1|-|pub(super) fn supposition(a: &Ask, m: &Message) -> Option<Reply> {
+./answers/wellbeing.rs|supposition|Act|4|-|pub(super) fn supposition(a: &Ask, m: &Message) -> Option<Reply> {
+./answers/wellbeing.rs|supposition|What|1|-|pub(super) fn supposition(a: &Ask, m: &Message) -> Option<Reply> {
+./answers/works.rs|answer|Kind|1|CATCHALL|pub fn answer(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Response> {
+./answers/works.rs|answer|PlaceKind|1|CATCHALL|pub fn answer(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Response> {
+./answers/works.rs|answer|Activity|1|CATCHALL|pub fn answer(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Response> {
+./answers_native_tests.rs|shapes|Act|29|-|fn shapes() -> Vec<Say> {
+./approach.rs|expiry_and_local_warning_knowledge_are_checked_without_inventing_subjects|Claim|2|-|    fn expiry_and_local_warning_knowledge_are_checked_without_inventing_subjects() {
+./attention.rs|weak_future_and_nonlocal_claims_do_not_interrupt_and_state_is_bounded|Claim|1|-|    fn weak_future_and_nonlocal_claims_do_not_interrupt_and_state_is_bounded() {
+./attention.rs|town|Kind|1|-|    pub fn town(seed: u64, days: u32, on: Option<Config>, poke: &mut dyn FnMut(&mut Life, 
+./attention.rs|town|PlaceKind|1|-|    pub fn town(seed: u64, days: u32, on: Option<Config>, poke: &mut dyn FnMut(&mut Life, 
+./board.rs|plain|Cause|1|-|    pub fn plain(section: Section, source: Source, claim: Option<Claim>, text: String, aut
+./board.rs|covered|Cause|1|-|    pub fn covered(&mut self, job: crate::shift::Job, cause: Cause, cx: &mut Ctx) -> Vec<c
+./board.rs|covered|What|1|-|    pub fn covered(&mut self, job: crate::shift::Job, cause: Cause, cx: &mut Ctx) -> Vec<c
+./board.rs|close_absence|Cause|1|-|    pub(super) fn close_absence(&mut self, worker: PersonId, work: PlaceId, mark: u32, cx:
+./board.rs|close_absence|What|1|-|    pub(super) fn close_absence(&mut self, worker: PersonId, work: PlaceId, mark: u32, cx:
+./board.rs|why_down|Cause|9|-|    fn why_down(&self, n: &Note, cx: &Ctx) -> (&'static str, Cause) {
+./board.rs|board_of_twelve|Item|1|-|    fn board_of_twelve() -> Board {
+./board.rs|board_of_twelve|Section|1|-|    fn board_of_twelve() -> Board {
+./board.rs|the_first_six_are_todays|Section|3|-|    fn the_first_six_are_todays() {
+./chain.rs|run|Without|1|-|    fn run(seed: u64, days: u32, remove_cutter: bool) -> Run {
+./chain.rs|the_woodcutters_chain_happens_from_a_removed_person_with_a_real_delivery|Event|2|-|    fn the_woodcutters_chain_happens_from_a_removed_person_with_a_real_delivery() {
+./chain.rs|the_woodcutters_chain_happens_from_a_removed_person_with_a_real_delivery|TaskState|3|-|    fn the_woodcutters_chain_happens_from_a_removed_person_with_a_real_delivery() {
+./chain.rs|a_failed_or_lapsed_task_leaves_no_wage_reserved|TaskState|2|-|    fn a_failed_or_lapsed_task_leaves_no_wage_reserved() {
+./claims.rs|a_transfer_moves_goods_between_places_and_spares_shops_and_tools|Kind|13|-|    fn a_transfer_moves_goods_between_places_and_spares_shops_and_tools() {
+./claims.rs|a_transfer_moves_goods_between_places_and_spares_shops_and_tools|PlaceKind|2|-|    fn a_transfer_moves_goods_between_places_and_spares_shops_and_tools() {
+./claims.rs|a_transfer_moves_goods_between_places_and_spares_shops_and_tools|Owner|1|-|    fn a_transfer_moves_goods_between_places_and_spares_shops_and_tools() {
+./claims.rs|a_transfer_moves_goods_between_places_and_spares_shops_and_tools|At|2|-|    fn a_transfer_moves_goods_between_places_and_spares_shops_and_tools() {
+./commitment.rs|a_kept_promise_builds_trust_and_with_affect_off_nothing_happens|Resolution|1|-|    fn a_kept_promise_builds_trust_and_with_affect_off_nothing_happens() {
+./commitment.rs|lend|Kind|1|-|        fn lend(&mut self, due_day: u32) -> (world::things::ThingId, u32) {
+./commitment.rs|lend|Owner|1|-|        fn lend(&mut self, due_day: u32) -> (world::things::ThingId, u32) {
+./commitment.rs|lend|At|1|-|        fn lend(&mut self, due_day: u32) -> (world::things::ThingId, u32) {
+./commitment.rs|promise_said_becomes_a_commitment_with_deadline|Kind|1|-|    fn promise_said_becomes_a_commitment_with_deadline() {
+./commitment.rs|promise_said_becomes_a_commitment_with_deadline|Fate|1|-|    fn promise_said_becomes_a_commitment_with_deadline() {
+./commitment.rs|broken_promise_after_deadline_resolves_failure|Kind|2|-|    fn broken_promise_after_deadline_resolves_failure() {
+./commitment.rs|broken_promise_after_deadline_resolves_failure|Fate|2|-|    fn broken_promise_after_deadline_resolves_failure() {
+./commitment.rs|unobserved_outcome_is_censored|Kind|2|-|    fn unobserved_outcome_is_censored() {
+./concepts.rs|mcl_of_thing|Kind|22|-|pub fn mcl_of_thing(k: ThingKind) -> mcl::Concept {
+./concepts.rs|eng_of_thing|Kind|22|-|pub fn eng_of_thing(k: ThingKind) -> EngConcept {
+./concepts.rs|things_of_mcl|Kind|25|CATCHALL|pub fn things_of_mcl(c: mcl::Concept) -> &'static [ThingKind] {
+./concepts.rs|mcl_of_item|Item|10|-|pub fn mcl_of_item(item: Item) -> mcl::Concept {
+./concepts.rs|item_of_mcl|Item|10|CATCHALL|pub fn item_of_mcl(c: mcl::Concept) -> Option<Item> {
+./concepts.rs|mcl_of_place_kind|Kind|8|-|pub fn mcl_of_place_kind(pk: PlaceKind) -> mcl::Concept {
+./concepts.rs|mcl_of_place_kind|PlaceKind|8|-|pub fn mcl_of_place_kind(pk: PlaceKind) -> mcl::Concept {
+./concepts.rs|eng_of_place_kind|Kind|8|-|pub fn eng_of_place_kind(pk: PlaceKind) -> EngConcept {
+./concepts.rs|eng_of_place_kind|PlaceKind|8|-|pub fn eng_of_place_kind(pk: PlaceKind) -> EngConcept {
+./concepts.rs|place_kinds_of_mcl|Kind|9|CATCHALL|pub fn place_kinds_of_mcl(c: mcl::Concept) -> &'static [PlaceKind] {
+./concepts.rs|place_kinds_of_mcl|PlaceKind|9|CATCHALL|pub fn place_kinds_of_mcl(c: mcl::Concept) -> &'static [PlaceKind] {
+./concepts.rs|mcl_of_kin|Kin|4|-|pub fn mcl_of_kin(k: Kin) -> mcl::Concept {
+./concepts.rs|mcl_of_liking|Kind|22|-|pub fn mcl_of_liking(l: Liking) -> mcl::Concept {
+./concepts.rs|mcl_of_liking|Liking|6|-|pub fn mcl_of_liking(l: Liking) -> mcl::Concept {
+./concepts.rs|every_thing_kind_maps_to_valid_legend_and_roundtrips|Kind|3|-|    fn every_thing_kind_maps_to_valid_legend_and_roundtrips() {
+./concepts.rs|every_item_maps_to_valid_legend_and_roundtrips|Item|12|-|    fn every_item_maps_to_valid_legend_and_roundtrips() {
+./concepts.rs|every_place_kind_maps_to_valid_legend_and_roundtrips|Kind|12|-|    fn every_place_kind_maps_to_valid_legend_and_roundtrips() {
+./concepts.rs|every_place_kind_maps_to_valid_legend_and_roundtrips|PlaceKind|12|-|    fn every_place_kind_maps_to_valid_legend_and_roundtrips() {
+./context.rs|kin_and_liking_map_to_expected_legend_names|Kin|4|-|    fn kin_and_liking_map_to_expected_legend_names() {
+./context.rs|kin_and_liking_map_to_expected_legend_names|Liking|6|-|    fn kin_and_liking_map_to_expected_legend_names() {
+./context.rs|kind_name|Kind|25|-|fn kind_name(k: Kind) -> &'static str {
+./context.rs|build_with|Kind|14|CATCHALL|fn build_with(i: &Input) -> (Context, u64) {
+./context.rs|build_with|PlaceKind|8|CATCHALL|fn build_with(i: &Input) -> (Context, u64) {
+./context.rs|build_with|Fate|1|CATCHALL|fn build_with(i: &Input) -> (Context, u64) {
+./context.rs|build_with|Activity|1|CATCHALL|fn build_with(i: &Input) -> (Context, u64) {
+./context.rs|build_with|Act|4|CATCHALL|fn build_with(i: &Input) -> (Context, u64) {
+./context.rs|build_with|At|2|CATCHALL|fn build_with(i: &Input) -> (Context, u64) {
+./context.rs|at_most_64_records_and_the_drop_rule|Kind|1|CATCHALL|    fn at_most_64_records_and_the_drop_rule() {
+./deceit.rs|lie|How|7|-|pub fn lie(me: PersonId, asker: PersonId, now: GameTime, g: &Ground, og: &Og, kind: Kind, 
+./deceit.rs|lie|Act|3|-|pub fn lie(me: PersonId, asker: PersonId, now: GameTime, g: &Ground, og: &Og, kind: Kind, 
+./drive.rs|word|Kind|1|-|    pub fn word(self) -> &'static str {
+./drive.rs|needs_line|Need|1|-|pub fn needs_line(levels: [u8; 8]) -> String {
+./episodes.rs|word|Act|6|CATCHALL|    pub fn word(&mut self, t: Turn) -> (String, PendingAnswer) {
+./episodes.rs|promise_said|Act|1|-|pub fn promise_said(p: &Promise) -> Option<String> {
+./episodes.rs|promise_in|Act|1|CATCHALL|pub fn promise_in(u: &lingua::english::Utterance) -> Option<(Concept, Concept, Time)> {
+./episodes.rs|a_pair_keeps_a_bounded_list_and_the_oldest_goes|Act|1|-|    fn a_pair_keeps_a_bounded_list_and_the_oldest_goes() {
+./episodes.rs|an_episode_fades_by_the_day_topics_first_then_questions_then_all|Kind|1|-|    fn an_episode_fades_by_the_day_topics_first_then_questions_then_all() {
+./episodes.rs|an_episode_fades_by_the_day_topics_first_then_questions_then_all|Act|1|-|    fn an_episode_fades_by_the_day_topics_first_then_questions_then_all() {
+./episodes.rs|a_question_answered_the_same_is_as_said_and_a_changed_answer_is_not|Act|5|-|    fn a_question_answered_the_same_is_as_said_and_a_changed_answer_is_not() {
+./episodes.rs|a_refusal_ends_the_talk_as_refused_or_a_quarrel|Act|2|-|    fn a_refusal_ends_the_talk_as_refused_or_a_quarrel() {
+./episodes.rs|a_refusal_ends_the_talk_as_refused_or_a_quarrel|Ending|1|-|    fn a_refusal_ends_the_talk_as_refused_or_a_quarrel() {
+./episodes_tests.rs|a_talk_the_resident_ended_is_left_and_one_it_never_spoke_in_is_kept|Act|1|-|    fn a_talk_the_resident_ended_is_left_and_one_it_never_spoke_in_is_kept() {
+./episodes_tests.rs|a_talk_the_resident_ended_is_left_and_one_it_never_spoke_in_is_kept|Ending|2|-|    fn a_talk_the_resident_ended_is_left_and_one_it_never_spoke_in_is_kept() {
+./episodes_tests.rs|counter|Kind|1|-|fn counter(on: bool) -> Town {
+./episodes_tests.rs|counter|PlaceKind|1|-|fn counter(on: bool) -> Town {
+./episodes_tests.rs|counter|Skill|1|-|fn counter(on: bool) -> Town {
+./episodes_tests.rs|an_episode_is_kept_when_the_talk_ends|Ending|1|-|fn an_episode_is_kept_when_the_talk_ends() {
+./fixtures.rs|nothing_is_on_without_the_option|Kind|2|-|    fn nothing_is_on_without_the_option() {
+./fixtures.rs|flour_scene|Kind|8|-|pub fn flour_scene(far: bool) -> (World, Where) {
+./fixtures.rs|flour_scene|PlaceKind|8|-|pub fn flour_scene(far: bool) -> (World, Where) {
+./fixtures.rs|flour_scene|Activity|6|-|pub fn flour_scene(far: bool) -> (World, Where) {
+./fixtures.rs|flour_fixture_beliefs_come_from_observation|Kind|2|-|    fn flour_fixture_beliefs_come_from_observation() {
+./floor.rs|word|Reason|3|-|    pub fn word(self) -> &'static str {
+./floor.rs|join|Reason|2|-|    pub fn join(&mut self, who: PersonId, near: PersonId, topic: Concept, now: GameTime) -
+./floor.rs|joining_records_its_reason|Reason|1|-|    fn joining_records_its_reason() {
+./floor.rs|leaving_has_a_reason|Reason|4|-|    fn leaving_has_a_reason() {
+./floor.rs|new|Kind|1|-|        fn new() -> Fix {
+./floor.rs|new|PlaceKind|1|-|        fn new() -> Fix {
+./floor.rs|new|Skill|1|-|        fn new() -> Fix {
+./floor.rs|new|Activity|1|-|        fn new() -> Fix {
+./floor.rs|new|Without|1|-|        fn new() -> Fix {
+./floor.rs|t38_one_audible_turn_per_group_with_fair_credit|CandKind|1|-|    fn t38_one_audible_turn_per_group_with_fair_credit() {
+./floor.rs|t38_one_audible_turn_per_group_with_fair_credit|Kind|1|-|    fn t38_one_audible_turn_per_group_with_fair_credit() {
+./floor.rs|t38_one_audible_turn_per_group_with_fair_credit|Goal|1|-|    fn t38_one_audible_turn_per_group_with_fair_credit() {
+./floor.rs|t38_one_audible_turn_per_group_with_fair_credit|Act|1|-|    fn t38_one_audible_turn_per_group_with_fair_credit() {
+./h3_tests.rs|overhearing_a_cared_topic_makes_a_resident_join|Reason|1|-|    fn overhearing_a_cared_topic_makes_a_resident_join() {
+./handle.rs|taking_splits_and_respects_owners|Kind|1|-|    fn taking_splits_and_respects_owners() {
+./handle.rs|taking_splits_and_respects_owners|Done|1|-|    fn taking_splits_and_respects_owners() {
+./handle.rs|taking_splits_and_respects_owners|Deed|3|-|    fn taking_splits_and_respects_owners() {
+./handle.rs|taking_splits_and_respects_owners|Owner|1|-|    fn taking_splits_and_respects_owners() {
+./handle.rs|taking_splits_and_respects_owners|At|1|-|    fn taking_splits_and_respects_owners() {
+./happen.rs|attacked|Cause|4|-|    fn attacked(&mut self, who: PersonId, beast: u8, at: Pos, hurt: u8, event: Option<Even
+./happen.rs|attacked|Deed|1|-|    fn attacked(&mut self, who: PersonId, beast: u8, at: Pos, hurt: u8, event: Option<Even
+./happen.rs|attacked|What|3|-|    fn attacked(&mut self, who: PersonId, beast: u8, at: Pos, hurt: u8, event: Option<Even
+./hear.rs|arrival_memory_uses_the_occurrence_instead_of_the_drain_time_or_journal|Claim|1|-|    fn arrival_memory_uses_the_occurrence_instead_of_the_drain_time_or_journal() {
+./hear.rs|arrival_memory_uses_the_occurrence_instead_of_the_drain_time_or_journal|Happening|1|-|    fn arrival_memory_uses_the_occurrence_instead_of_the_drain_time_or_journal() {
+./hear.rs|normalise_message|Act|11|CATCHALL|fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Message,
+./hear.rs|normalise_message|Claim|2|CATCHALL|fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Message,
+./hear.rs|schedule_roots|Act|2|CATCHALL|fn schedule_roots(message: &Message) -> Option<Vec<usize>> {
+./hear.rs|recall_plan|Act|2|CATCHALL|pub fn recall_plan(r: &Reading, h: &Hearing, minds: &Minds) -> Option<(Content, Certainty)
+./hear.rs|counter|Kind|1|-|    fn counter(seed: u64) -> (Sim, Society, Board, Life, PersonId, PersonId) {
+./hear.rs|counter|PlaceKind|1|-|    fn counter(seed: u64) -> (Sim, Society, Board, Life, PersonId, PersonId) {
+./hear.rs|counter|Skill|1|-|    fn counter(seed: u64) -> (Sim, Society, Board, Life, PersonId, PersonId) {
+./hear.rs|a_fact_told_to_a_villager_comes_back|Act|1|-|    fn a_fact_told_to_a_villager_comes_back() {
+./hear.rs|message_never_stored|Act|1|-|    fn message_never_stored() {
+./household.rs|ended_arrangements_are_felt_once_by_the_host_and_only_with_affect_on|Item|1|-|    fn ended_arrangements_are_felt_once_by_the_host_and_only_with_affect_on() {
+./hunt.rs|hunt_step|Cause|2|-|    fn hunt_step(&mut self, k: usize, cx: &mut Ctx) {
+./hunt.rs|hunt_step|Goal|2|-|    fn hunt_step(&mut self, k: usize, cx: &mut Ctx) {
+./hunt.rs|hunt_step|Act|1|-|    fn hunt_step(&mut self, k: usize, cx: &mut Ctx) {
+./hunt.rs|hunt_step|What|2|-|    fn hunt_step(&mut self, k: usize, cx: &mut Ctx) {
+./hunt.rs|strike_once|Blow|7|-|    fn strike_once(&mut self, k: usize, place: kernel::PlaceId, cx: &mut Ctx) {
+./hunt.rs|strike_once|Beast|1|-|    fn strike_once(&mut self, k: usize, place: kernel::PlaceId, cx: &mut Ctx) {
+./hunt.rs|strike_once|Cause|2|-|    fn strike_once(&mut self, k: usize, place: kernel::PlaceId, cx: &mut Ctx) {
+./hunt.rs|strike_once|Attribute|1|-|    fn strike_once(&mut self, k: usize, place: kernel::PlaceId, cx: &mut Ctx) {
+./hunt.rs|strike_once|What|2|-|    fn strike_once(&mut self, k: usize, place: kernel::PlaceId, cx: &mut Ctx) {
+./hunt.rs|give_up_hunt|Cause|1|-|    fn give_up_hunt(&mut self, h: Hunt, cx: &Ctx) {
+./hunt.rs|give_up_hunt|Act|1|-|    fn give_up_hunt(&mut self, h: Hunt, cx: &Ctx) {
+./hunt.rs|give_up_hunt|What|1|-|    fn give_up_hunt(&mut self, h: Hunt, cx: &Ctx) {
+./infer.rs|a_short_mood_words_it_shortly_then_the_calm_returns|Act|2|-|    fn a_short_mood_words_it_shortly_then_the_calm_returns() {
+./infer.rs|place_of|Act|1|-|fn place_of(ask: &answers::place::Ask, k: &Content) -> Option<SpeechPlan> {
+./infer.rs|sympathise|Act|1|-|fn sympathise(reg: Register) -> SpeechPlan {
+./infer.rs|who_is_who|Act|2|-|fn who_is_who(me: PersonId, asker: PersonId, g: &Ground, reg: Register) -> Option<SpeechPl
+./infer.rs|a_resident_who_knows_offers_and_one_who_does_not_sympathises|Kind|2|-|    fn a_resident_who_knows_offers_and_one_who_does_not_sympathises() {
+./infer.rs|a_resident_who_knows_offers_and_one_who_does_not_sympathises|PlaceKind|2|-|    fn a_resident_who_knows_offers_and_one_who_does_not_sympathises() {
+./intent.rs|word|Drive|1|-|    pub fn word(self) -> &'static str {
+./intent.rs|constructors_equal_the_literals|Claim|1|-|    fn constructors_equal_the_literals() {
+./intention.rs|spelling_is_the_frame_spelling|Act|1|-|    fn spelling_is_the_frame_spelling() {
+./intention.rs|spelling_is_the_frame_spelling|Claim|1|-|    fn spelling_is_the_frame_spelling() {
+./intention.rs|act|Act|1|-|fn act(word: &str, n: usize) -> Result<Act, String> {
+./intention.rs|the_rules_file_parses|Act|2|-|    fn the_rules_file_parses() {
+./interest.rs|direct_interest_without_floor|Activity|1|-|fn direct_interest_without_floor(who: PersonId, c: mcl::Concept, g: &Ground) -> i32 {
+./interest.rs|smith_cares_more_about_axes_and_iron_than_bread|Kind|1|-|    fn smith_cares_more_about_axes_and_iron_than_bread() {
+./interest.rs|smith_cares_more_about_axes_and_iron_than_bread|PlaceKind|1|-|    fn smith_cares_more_about_axes_and_iron_than_bread() {
+./interest.rs|hungry_villager_gains_high_interest_in_food_and_bread_via_dictionary|Kind|1|-|    fn hungry_villager_gains_high_interest_in_food_and_bread_via_dictionary() {
+./interest.rs|hungry_villager_gains_high_interest_in_food_and_bread_via_dictionary|PlaceKind|1|-|    fn hungry_villager_gains_high_interest_in_food_and_bread_via_dictionary() {
+./interest.rs|personal_likes_and_gossip_trait_raise_topic_interest|Kind|2|-|    fn personal_likes_and_gossip_trait_raise_topic_interest() {
+./interest.rs|personal_likes_and_gossip_trait_raise_topic_interest|PlaceKind|2|-|    fn personal_likes_and_gossip_trait_raise_topic_interest() {
+./interest.rs|personal_likes_and_gossip_trait_raise_topic_interest|Act|2|-|    fn personal_likes_and_gossip_trait_raise_topic_interest() {
+./interest.rs|personal_likes_and_gossip_trait_raise_topic_interest|Liking|1|-|    fn personal_likes_and_gossip_trait_raise_topic_interest() {
+./interest.rs|one_hop_spread_reaches_related_concepts_at_half_strength|Kind|1|-|    fn one_hop_spread_reaches_related_concepts_at_half_strength() {
+./interest.rs|one_hop_spread_reaches_related_concepts_at_half_strength|PlaceKind|1|-|    fn one_hop_spread_reaches_related_concepts_at_half_strength() {
+./interest.rs|one_hop_spread_reaches_related_concepts_at_half_strength|Liking|1|-|    fn one_hop_spread_reaches_related_concepts_at_half_strength() {
+./item_words.rs|rest_safety_and_kin_raise_matching_concepts|Kind|2|-|    fn rest_safety_and_kin_raise_matching_concepts() {
+./item_words.rs|rest_safety_and_kin_raise_matching_concepts|PlaceKind|1|-|    fn rest_safety_and_kin_raise_matching_concepts() {
+./item_words.rs|rest_safety_and_kin_raise_matching_concepts|Kin|1|-|    fn rest_safety_and_kin_raise_matching_concepts() {
+./item_words.rs|rest_safety_and_kin_raise_matching_concepts|ShockKind|1|-|    fn rest_safety_and_kin_raise_matching_concepts() {
+./item_words.rs|name|Item|10|-|    fn name(self) -> &'static str {
+./item_words.rs|category|Kind|5|-|    fn category(self) -> &'static str {
+./item_words.rs|use_word|Item|6|-|    fn use_word(self) -> &'static str {
+./item_words.rs|name|Kind|1|-|    fn name(self) -> &'static str {
+./leader.rs|inventory_wording_preserves_the_existing_names_and_irregular_counts|Item|5|-|    fn inventory_wording_preserves_the_existing_names_and_irregular_counts() {
+./leader.rs|inventory_wording_preserves_the_existing_names_and_irregular_counts|Kind|1|-|    fn inventory_wording_preserves_the_existing_names_and_irregular_counts() {
+./leader.rs|deed_word|Deed|5|-|fn deed_word(d: Deed) -> &'static str {
+./leader.rs|a_hidden_shortage_gets_no_response_until_a_report_arrives|Section|1|-|    fn a_hidden_shortage_gets_no_response_until_a_report_arrives() {
+./leader.rs|a_hidden_shortage_gets_no_response_until_a_report_arrives|Without|1|-|    fn a_hidden_shortage_gets_no_response_until_a_report_arrives() {
+./ledger.rs|the_task_comes_down_when_the_cause_is_gone|Recipe|2|-|    fn the_task_comes_down_when_the_cause_is_gone() {
+./ledger.rs|the_task_comes_down_when_the_cause_is_gone|Section|1|-|    fn the_task_comes_down_when_the_cause_is_gone() {
+./ledger.rs|the_task_comes_down_when_the_cause_is_gone|Lapse|1|-|    fn the_task_comes_down_when_the_cause_is_gone() {
+./ledger.rs|the_task_comes_down_when_the_cause_is_gone|TaskState|1|-|    fn the_task_comes_down_when_the_cause_is_gone() {
+./lib.rs|round_trip_and_digest|Recipe|1|-|    fn round_trip_and_digest() {
+./lib.rs|round_trip_and_digest|Kind|3|-|    fn round_trip_and_digest() {
+./lib.rs|round_trip_and_digest|Owner|3|-|    fn round_trip_and_digest() {
+./lib.rs|round_trip_and_digest|At|3|-|    fn round_trip_and_digest() {
+./lib.rs|hash|Goal|2|-|    pub fn hash(&self) -> u64 {
+./lib.rs|weigh|Cause|1|CATCHALL|    pub(crate) fn weigh(&mut self, who: PersonId, c: &Claim, cx: &mut Ctx) {
+./lib.rs|weigh|What|1|CATCHALL|    pub(crate) fn weigh(&mut self, who: PersonId, c: &Claim, cx: &mut Ctx) {
+./listening.rs|context_bonus|Kind|2|-|fn context_bonus(
+./listening.rs|plan_for_contrary_held|Act|3|CATCHALL|fn plan_for_contrary_held(
+./listening.rs|doubt_reply|Activity|1|-|pub fn doubt_reply(
+./listening.rs|doubt_reply|Act|4|-|pub fn doubt_reply(
+./listening.rs|listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_trade_interest|Kind|1|-|    fn listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_trade_i
+./listening.rs|listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_trade_interest|PlaceKind|1|-|    fn listening_falls_with_fatigue_hunger_and_uninteresting_topics_and_rises_with_trade_i
+./living.rs|attentive_host_doubts_you_have_no_bread_when_holding_loaves|Kind|1|-|    fn attentive_host_doubts_you_have_no_bread_when_holding_loaves() {
+./living.rs|attentive_host_doubts_you_have_no_bread_when_holding_loaves|PlaceKind|1|-|    fn attentive_host_doubts_you_have_no_bread_when_holding_loaves() {
+./living.rs|name|Without|4|-|    pub fn name(self) -> &'static str {
+./living.rs|parse|Without|1|-|    pub fn parse(word: &str) -> Option<Without> {
+./living.rs|seed|Kind|4|CATCHALL|    pub fn seed(world: &World, seed: u64) -> Living {
+./living.rs|seed|Owner|2|CATCHALL|    pub fn seed(world: &World, seed: u64) -> Living {
+./living.rs|seed|At|2|CATCHALL|    pub fn seed(world: &World, seed: u64) -> Living {
+./living.rs|furnish|Kind|28|CATCHALL|    fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
+./living.rs|furnish|PlaceKind|6|CATCHALL|    fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
+./living.rs|furnish|Owner|4|CATCHALL|    fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
+./living.rs|furnish|Furn|6|CATCHALL|    fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
+./living.rs|furnish|At|16|CATCHALL|    fn furnish(&mut self, world: &World, seed: u64, id: PlaceId, kind: PlaceKind) {
+./living.rs|trace|Kind|5|CATCHALL|    pub fn trace(&self, world: &World) -> String {
+./living.rs|trace|PlaceKind|1|CATCHALL|    pub fn trace(&self, world: &World) -> String {
+./living.rs|trace|Owner|1|CATCHALL|    pub fn trace(&self, world: &World) -> String {
+./living.rs|trace|At|5|CATCHALL|    pub fn trace(&self, world: &World) -> String {
+./living.rs|harvest|Kind|6|-|    fn harvest(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+./living.rs|harvest|Owner|3|-|    fn harvest(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+./living.rs|harvest|At|3|-|    fn harvest(&mut self, world: &World, day: u32, rep: &mut LivingReport) {
+./living.rs|supply_grain|Kind|4|-|    fn supply_grain(&mut self, world: &World) {
+./living.rs|supply_grain|Owner|1|-|    fn supply_grain(&mut self, world: &World) {
+./living.rs|supply_grain|At|1|-|    fn supply_grain(&mut self, world: &World) {
+./living.rs|fell_one|PlaceKind|1|-|    fn fell_one(&mut self, world: &World, who: PersonId, axe: ThingId, day: u32, rep: &mut
+./living.rs|fell_one|Kind|2|-|    fn fell_one(&mut self, world: &World, who: PersonId, axe: ThingId, day: u32, rep: &mut
+./living.rs|fell_one|Owner|2|-|    fn fell_one(&mut self, world: &World, who: PersonId, axe: ThingId, day: u32, rep: &mut
+./living.rs|fell_one|Edit|1|-|    fn fell_one(&mut self, world: &World, who: PersonId, axe: ThingId, day: u32, rep: &mut
+./living.rs|fell_one|At|2|-|    fn fell_one(&mut self, world: &World, who: PersonId, axe: ThingId, day: u32, rep: &mut
+./living.rs|saw_planks|Recipe|2|-|    fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
+./living.rs|saw_planks|Kind|4|-|    fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
+./living.rs|saw_planks|Owner|1|-|    fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
+./living.rs|saw_planks|At|2|-|    fn saw_planks(&mut self, world: &World, rep: &mut LivingReport) {
+./living.rs|seeding_furnishes_every_tavern_and_reconciles|Kind|3|-|    fn seeding_furnishes_every_tavern_and_reconciles() {
+./living.rs|seeding_furnishes_every_tavern_and_reconciles|PlaceKind|1|-|    fn seeding_furnishes_every_tavern_and_reconciles() {
+./living.rs|seeding_furnishes_every_tavern_and_reconciles|Owner|1|-|    fn seeding_furnishes_every_tavern_and_reconciles() {
+./living.rs|seeding_furnishes_every_tavern_and_reconciles|At|1|-|    fn seeding_furnishes_every_tavern_and_reconciles() {
+./living.rs|every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things|Kind|4|CATCHALL|    fn every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things() {
+./living.rs|every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things|Furn|4|CATCHALL|    fn every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things() {
+./living.rs|every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things|At|3|CATCHALL|    fn every_surface_stands_where_the_room_has_furniture_and_holds_its_own_things() {
+./living.rs|without_an_axe_nothing_is_felled_and_the_saw_runs_dry|Recipe|1|-|    fn without_an_axe_nothing_is_felled_and_the_saw_runs_dry() {
+./living.rs|without_an_axe_nothing_is_felled_and_the_saw_runs_dry|Kind|2|-|    fn without_an_axe_nothing_is_felled_and_the_saw_runs_dry() {
+./living.rs|a_person_without_food_or_coins_stays_hungry_and_hunger_falls_only_by_eating|At|1|-|    fn a_person_without_food_or_coins_stays_hungry_and_hunger_falls_only_by_eating() {
+./living.rs|home_bread_is_eaten|Kind|4|-|    fn home_bread_is_eaten() {
+./living.rs|home_bread_is_eaten|Owner|1|-|    fn home_bread_is_eaten() {
+./living.rs|home_bread_is_eaten|At|1|-|    fn home_bread_is_eaten() {
+./living.rs|takings_survive_a_save|Kind|1|-|    fn takings_survive_a_save() {
+./living.rs|takings_survive_a_save|Owner|1|-|    fn takings_survive_a_save() {
+./living.rs|wages_between_hosts_are_not_takings|Kind|1|-|    fn wages_between_hosts_are_not_takings() {
+./living.rs|wages_between_hosts_are_not_takings|PlaceKind|1|-|    fn wages_between_hosts_are_not_takings() {
+./living.rs|baked_bread_reaches_the_counter|Recipe|2|-|    fn baked_bread_reaches_the_counter() {
+./living.rs|baked_bread_reaches_the_counter|Kind|2|-|    fn baked_bread_reaches_the_counter() {
+./living.rs|baked_bread_reaches_the_counter|At|1|-|    fn baked_bread_reaches_the_counter() {
+./lore_seed.rs|claim_of|Act|1|-|fn claim_of(ev_name: &str, roles_ents: &[(Role, Ent)]) -> Option<Claim> {
+./lore_seed.rs|claim_of|Claim|1|-|fn claim_of(ev_name: &str, roles_ents: &[(Role, Ent)]) -> Option<Claim> {
+./memory.rs|seed_residents_records_only_self_and_met_neighbours|Kind|1|-|    fn seed_residents_records_only_self_and_met_neighbours() {
+./memory.rs|parse_line|Kind|1|-|    pub fn parse_line(line: &str) -> Result<Mem, String> {
+./memory.rs|of|Kind|5|-|    pub fn of(p: &world::Person) -> Profile {
+./memory.rs|of|Attribute|2|-|    pub fn of(p: &world::Person) -> Profile {
+./memory.rs|trade|Kind|1|-|pub fn trade(holder: PersonId, other: PersonId, sold_by_holder: bool, item: &str, qty: u16
+./memory.rs|loan|Kind|1|-|pub fn loan(holder: PersonId, other: PersonId, lent: bool, item: &str, when: When, p: &Pro
+./memory.rs|note_arrival|Kind|2|-|    pub(crate) fn note_arrival(&mut self, who: PersonId, place: PlaceId, at: GameTime, pro
+./memory.rs|note_arrival|Act|1|-|    pub(crate) fn note_arrival(&mut self, who: PersonId, place: PlaceId, at: GameTime, pro
+./memory.rs|note_work|Kind|1|-|    pub(crate) fn note_work(&mut self, who: PersonId, verb: &str, item: &str, qty: u16, wh
+./memory.rs|note|Kind|5|CATCHALL|    pub fn note(&mut self, who: PersonId, mut m: Mem) {
+./memory.rs|own_work|Kind|1|-|pub(crate) fn own_work(m: &Mem) -> bool {
+./memory.rs|admits|Kind|3|CATCHALL|    fn admits(&self, m: &Mem) -> bool {
+./memory.rs|admits|Act|2|CATCHALL|    fn admits(&self, m: &Mem) -> bool {
+./memory.rs|person|Skill|1|-|    fn person(trade: &str, wits: u8) -> world::Person {
+./memory.rs|samples|Kind|1|-|    fn samples() -> Vec<Mem> {
+./memory.rs|a_profile_keeps_longer_with_wits_and_a_keeper_notes_trade_more|Kind|2|-|    fn a_profile_keeps_longer_with_wits_and_a_keeper_notes_trade_more() {
+./memory.rs|matching_lists_the_records_a_cue_admits_and_no_soft_cue_misses_newest_first|Kind|1|-|    fn matching_lists_the_records_a_cue_admits_and_no_soft_cue_misses_newest_first() {
+./memory.rs|a_request_heard_is_something_asked|Kind|2|-|    fn a_request_heard_is_something_asked() {
+./methods/how.rs|runs_for_me|Recipe|1|CATCHALL|    fn runs_for_me(&self, recipe: Recipe) -> bool {
+./minds.rs|the_check_refuses_idleness_against_a_strong_rule_and_a_worthless_choice|Kind|2|-|    fn the_check_refuses_idleness_against_a_strong_rule_and_a_worthless_choice() {
+./minds.rs|run_town|Event|1|-|    fn run_town(seed: u64, cfg: Option<Config>, days: u32, feel: Feel, groups: bool) -> (u
+./minds.rs|run_town|What|1|-|    fn run_town(seed: u64, cfg: Option<Config>, days: u32, feel: Feel, groups: bool) -> (u
+./motive.rs|kind_name|Motive|1|-|pub fn kind_name(ctx: &Context, id: u8) -> &'static str {
+./motive.rs|word|Motive|6|-|    pub fn word(self) -> &'static str {
+./motive.rs|label|Motive|1|-|    pub fn label(self) -> String {
+./motive.rs|tag|Motive|1|CATCHALL|pub(crate) fn tag(c: &Candidate) -> u8 {
+./motive.rs|tag|CandKind|8|CATCHALL|pub(crate) fn tag(c: &Candidate) -> u8 {
+./motive.rs|tag|Kind|8|CATCHALL|pub(crate) fn tag(c: &Candidate) -> u8 {
+./motive.rs|tag|Act|1|CATCHALL|pub(crate) fn tag(c: &Candidate) -> u8 {
+./motive.rs|place_concept|Kind|5|CATCHALL|fn place_concept(kind: PlaceKind) -> Option<Concept> {
+./motive.rs|place_concept|PlaceKind|5|CATCHALL|fn place_concept(kind: PlaceKind) -> Option<Concept> {
+./motive.rs|note_heard|Act|2|CATCHALL|    pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, to: Option<
+./motive.rs|note_heard|Ending|1|CATCHALL|    pub(crate) fn note_heard(&mut self, listener: PersonId, speaker: PersonId, to: Option<
+./motive.rs|note_declined|Ending|1|-|    pub(crate) fn note_declined(&mut self, who: PersonId, to: PersonId, concept: Concept, 
+./motive.rs|content_key|CandKind|2|CATCHALL|    fn content_key(who: PersonId, c: &Candidate) -> Option<(u32, u32, String)> {
+./motive.rs|content_key|Kind|2|CATCHALL|    fn content_key(who: PersonId, c: &Candidate) -> Option<(u32, u32, String)> {
+./motive.rs|need_plan|Act|1|-|pub fn need_plan(c: Concept, qty: u32) -> SpeechPlan {
+./motive.rs|have_plan|Act|1|-|pub fn have_plan(c: Concept, qty: u32) -> SpeechPlan {
+./motive.rs|hungry_for|Kind|1|-|pub(crate) fn hungry_for(me: PersonId, concept: Concept, g: &Ground) -> Option<Stuff> {
+./motive.rs|hungry_for|PlaceKind|1|-|pub(crate) fn hungry_for(me: PersonId, concept: Concept, g: &Ground) -> Option<Stuff> {
+./motive.rs|resident_turn|CandKind|1|-|    fn resident_turn(&mut self, who: PersonId, stands: &[Stand], grid: &Grid, stock: Optio
+./motive.rs|resident_turn|Kind|1|-|    fn resident_turn(&mut self, who: PersonId, stands: &[Stand], grid: &Grid, stock: Optio
+./motive.rs|candidates|CandKind|7|-|    fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, var
+./motive.rs|candidates|Motive|5|-|    fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, var
+./motive.rs|candidates|PlaceKind|2|-|    fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, var
+./motive.rs|candidates|Kind|9|-|    fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, var
+./motive.rs|candidates|Activity|1|-|    fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, var
+./motive.rs|candidates|Act|1|-|    fn candidates(&mut self, who: PersonId, me: &Stand, stands: &[Stand], grid: &Grid, var
+./motive.rs|murmur_candidates|CandKind|11|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], w
+./motive.rs|murmur_candidates|Motive|10|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], w
+./motive.rs|murmur_candidates|Kind|13|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], w
+./motive.rs|murmur_candidates|PlaceKind|2|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], w
+./motive.rs|murmur_candidates|Domain|1|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], w
+./motive.rs|murmur_candidates|Act|16|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], w
+./motive.rs|murmur_candidates|Ending|4|CATCHALL|    fn murmur_candidates(&mut self, who: PersonId, me: &Stand, near: &[(i32, PersonId)], w
+./motive.rs|player_candidates|CandKind|3|-|    fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool
+./motive.rs|player_candidates|Motive|1|-|    fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool
+./motive.rs|player_candidates|Kind|4|-|    fn player_candidates(&mut self, who: PersonId, near: &[(i32, PersonId)], working: bool
+./motive.rs|volunteer_candidates|Motive|1|CATCHALL|    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(C
+./motive.rs|volunteer_candidates|CandKind|1|CATCHALL|    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(C
+./motive.rs|volunteer_candidates|Kind|1|CATCHALL|    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(C
+./motive.rs|volunteer_candidates|Act|2|CATCHALL|    fn volunteer_candidates(&mut self, who: PersonId, cx: &mut Ctx, push: &mut dyn FnMut(C
+./motive.rs|cared_topic|Act|2|CATCHALL|    pub(crate) fn cared_topic(&self, who: PersonId, from: PersonId, text: &str, cx: &Ctx) 
+./motive.rs|with_minds|Kind|1|-|        fn with_minds(without: &[crate::living::Without], minds: Option<crate::minds::Conf
+./motive.rs|with_minds|PlaceKind|1|-|        fn with_minds(without: &[crate::living::Without], minds: Option<crate::minds::Conf
+./motive.rs|with_minds|Activity|1|-|        fn with_minds(without: &[crate::living::Without], minds: Option<crate::minds::Conf
+./motive.rs|t14_shortage_motivates_a_request_stock_does_not|Motive|2|-|    fn t14_shortage_motivates_a_request_stock_does_not() {
+./motive.rs|t14_shortage_motivates_a_request_stock_does_not|Without|1|-|    fn t14_shortage_motivates_a_request_stock_does_not() {
+./motive.rs|a_shortage_is_felt_and_spoken_of|Motive|1|-|    fn a_shortage_is_felt_and_spoken_of() {
+./motive.rs|a_shortage_is_felt_and_spoken_of|Without|1|-|    fn a_shortage_is_felt_and_spoken_of() {
+./motive.rs|t16_busy_resident_may_decline_or_defer|Motive|1|-|    fn t16_busy_resident_may_decline_or_defer() {
+./motive.rs|t16_busy_resident_may_decline_or_defer|Goal|1|-|    fn t16_busy_resident_may_decline_or_defer() {
+./motive.rs|t16_busy_resident_may_decline_or_defer|Without|1|-|    fn t16_busy_resident_may_decline_or_defer() {
+./motive.rs|every_organic_line_has_a_motive|Motive|1|-|    fn every_organic_line_has_a_motive() {
+./motive.rs|every_organic_line_has_a_motive|Without|1|-|    fn every_organic_line_has_a_motive() {
+./motive.rs|a_self_started_line_carries_a_said|CandKind|1|-|    fn a_self_started_line_carries_a_said() {
+./motive.rs|a_self_started_line_carries_a_said|Motive|1|-|    fn a_self_started_line_carries_a_said() {
+./motive.rs|a_self_started_line_carries_a_said|Kind|1|-|    fn a_self_started_line_carries_a_said() {
+./motive.rs|a_self_started_line_carries_a_said|Operation|1|-|    fn a_self_started_line_carries_a_said() {
+./motive.rs|the_held_plan_is_the_one_converted|Operation|1|-|    fn the_held_plan_is_the_one_converted() {
+./motive.rs|refused_assertion_is_not_spoken|CandKind|1|-|    fn refused_assertion_is_not_spoken() {
+./motive.rs|refused_assertion_is_not_spoken|Motive|2|-|    fn refused_assertion_is_not_spoken() {
+./motive.rs|refused_assertion_is_not_spoken|Kind|1|-|    fn refused_assertion_is_not_spoken() {
+./motive.rs|an_organic_run_is_deterministic_and_a_request_is_made_once_an_hour|Motive|1|-|    fn an_organic_run_is_deterministic_and_a_request_is_made_once_an_hour() {
+./motive.rs|an_organic_run_is_deterministic_and_a_request_is_made_once_an_hour|Without|2|-|    fn an_organic_run_is_deterministic_and_a_request_is_made_once_an_hour() {
+./motive.rs|recipient_prefers_believed_knower|Domain|1|-|    fn recipient_prefers_believed_knower() {
+./motive.rs|recipient_prefers_believed_knower|Claim|1|-|    fn recipient_prefers_believed_knower() {
+./motive.rs|recipient_prefers_believed_knower|Without|3|-|    fn recipient_prefers_believed_knower() {
+./motive.rs|t19_greeting_to_goodbye_releases|Motive|1|-|    fn t19_greeting_to_goodbye_releases() {
+./motive.rs|t19_greeting_to_goodbye_releases|Activity|1|-|    fn t19_greeting_to_goodbye_releases() {
+./motive.rs|ask_of|Motive|1|-|    fn ask_of(_f: &Fix, kind: CandKind, to: PersonId) -> Candidate {
+./motive.rs|attention_to_a_request_survives_a_detour_and_matters_before_the_reply_closes_it|Motive|1|-|    fn attention_to_a_request_survives_a_detour_and_matters_before_the_reply_closes_it() {
+./motive.rs|attention_to_a_request_survives_a_detour_and_matters_before_the_reply_closes_it|CandKind|1|-|    fn attention_to_a_request_survives_a_detour_and_matters_before_the_reply_closes_it() {
+./motive.rs|attention_to_a_request_survives_a_detour_and_matters_before_the_reply_closes_it|Kind|1|-|    fn attention_to_a_request_survives_a_detour_and_matters_before_the_reply_closes_it() {
+./motive.rs|attention_to_a_category_requires_a_single_recent_compatible_request|Motive|1|-|    fn attention_to_a_category_requires_a_single_recent_compatible_request() {
+./motive.rs|attention_to_a_category_requires_a_single_recent_compatible_request|CandKind|1|-|    fn attention_to_a_category_requires_a_single_recent_compatible_request() {
+./motive.rs|attention_to_a_category_requires_a_single_recent_compatible_request|Kind|1|-|    fn attention_to_a_category_requires_a_single_recent_compatible_request() {
+./motive.rs|t20_scheduled_answer_cancelled_when_speaker_leaves|CandKind|2|-|    fn t20_scheduled_answer_cancelled_when_speaker_leaves() {
+./motive.rs|t20_scheduled_answer_cancelled_when_speaker_leaves|Kind|2|-|    fn t20_scheduled_answer_cancelled_when_speaker_leaves() {
+./motive.rs|t20_scheduled_answer_cancelled_when_speaker_leaves|Reason|2|-|    fn t20_scheduled_answer_cancelled_when_speaker_leaves() {
+./motive.rs|t20_scheduled_answer_cancelled_when_speaker_leaves|Without|1|-|    fn t20_scheduled_answer_cancelled_when_speaker_leaves() {
+./motive.rs|ablation_share_per_head|Motive|1|-|    fn ablation_share_per_head() {
+./motive.rs|one_snapshot_feeds_policy_will_and_motives|Act|1|-|    fn one_snapshot_feeds_policy_will_and_motives() {
+./motive.rs|one_snapshot_feeds_policy_will_and_motives|Claim|1|-|    fn one_snapshot_feeds_policy_will_and_motives() {
+./motive.rs|organic_tell_is_given_up_not_done|Claim|1|-|    fn organic_tell_is_given_up_not_done() {
+./motive.rs|hunger_asks_each_person_once_a_day|CandKind|1|-|    fn hunger_asks_each_person_once_a_day() {
+./motive.rs|hunger_asks_each_person_once_a_day|Motive|1|-|    fn hunger_asks_each_person_once_a_day() {
+./motive.rs|hunger_asks_each_person_once_a_day|Kind|1|-|    fn hunger_asks_each_person_once_a_day() {
+./motive.rs|hunger_asks_each_person_once_a_day|Ending|1|-|    fn hunger_asks_each_person_once_a_day() {
+./motive.rs|hunger_asks_each_person_once_a_day|Without|1|-|    fn hunger_asks_each_person_once_a_day() {
+./motive.rs|hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty|CandKind|1|-|    fn hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty() {
+./motive.rs|hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty|Motive|1|-|    fn hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty() {
+./motive.rs|hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty|Kind|1|-|    fn hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty() {
+./motive.rs|hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty|Without|1|-|    fn hunger_ask_goes_to_one_believed_to_hold_bread_and_skips_one_believed_empty() {
+./motive.rs|mutter_is_voiced_once_per_need|Motive|3|-|    fn mutter_is_voiced_once_per_need() {
+./motive.rs|mutter_is_voiced_once_per_need|Without|1|-|    fn mutter_is_voiced_once_per_need() {
+./motive.rs|news_goes_to_who_does_not_know|CandKind|1|-|    fn news_goes_to_who_does_not_know() {
+./motive.rs|news_goes_to_who_does_not_know|Kind|1|-|    fn news_goes_to_who_does_not_know() {
+./motive.rs|hearsay_is_marked_heard|Motive|1|-|    fn hearsay_is_marked_heard() {
+./motive.rs|hearsay_is_marked_heard|CandKind|1|-|    fn hearsay_is_marked_heard() {
+./motive.rs|hearsay_is_marked_heard|Kind|2|-|    fn hearsay_is_marked_heard() {
+./motive.rs|hearsay_is_marked_heard|PlaceKind|1|-|    fn hearsay_is_marked_heard() {
+./motive.rs|hearsay_is_marked_heard|Domain|1|-|    fn hearsay_is_marked_heard() {
+./motive.rs|a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day|CandKind|2|-|    fn a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day()
+./motive.rs|a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day|Motive|1|-|    fn a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day()
+./motive.rs|a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day|Kind|2|-|    fn a_fact_is_not_told_twice_to_one_listener_in_a_day_and_a_remark_not_twice_in_a_day()
+./motive.rs|flour_fixture_follow_through|Motive|2|CATCHALL|    fn flour_fixture_follow_through() {
+./motive.rs|flour_fixture_follow_through|Ending|2|CATCHALL|    fn flour_fixture_follow_through() {
+./motive.rs|answered_motive_does_not_repeat|Motive|1|-|    fn answered_motive_does_not_repeat() {
+./motive.rs|answered_motive_does_not_repeat|Owner|1|-|    fn answered_motive_does_not_repeat() {
+./motive.rs|answered_motive_does_not_repeat|Ending|2|-|    fn answered_motive_does_not_repeat() {
+./motive.rs|answered_motive_does_not_repeat|At|1|-|    fn answered_motive_does_not_repeat() {
+./motive.rs|gift_with_pending_request_raises_suspicion_in_town|CandKind|1|-|    fn gift_with_pending_request_raises_suspicion_in_town() {
+./motive.rs|gift_with_pending_request_raises_suspicion_in_town|Motive|1|-|    fn gift_with_pending_request_raises_suspicion_in_town() {
+./motive.rs|gift_with_pending_request_raises_suspicion_in_town|Kind|1|-|    fn gift_with_pending_request_raises_suspicion_in_town() {
+./motive.rs|a_line_with_no_state_is_admitted_as_before|CandKind|1|-|    fn a_line_with_no_state_is_admitted_as_before() {
+./motive.rs|a_line_with_no_state_is_admitted_as_before|Motive|1|-|    fn a_line_with_no_state_is_admitted_as_before() {
+./motive.rs|a_line_with_no_state_is_admitted_as_before|Kind|1|-|    fn a_line_with_no_state_is_admitted_as_before() {
+./motive.rs|a_line_with_no_state_is_admitted_as_before|Operation|1|-|    fn a_line_with_no_state_is_admitted_as_before() {
+./motive.rs|a_line_with_no_state_is_admitted_as_before|Act|1|-|    fn a_line_with_no_state_is_admitted_as_before() {
+./motive.rs|a_line_with_no_state_is_admitted_as_before|Reason|1|-|    fn a_line_with_no_state_is_admitted_as_before() {
+./names.rs|a_mutters_claim_is_the_shelf_not_the_need|Operation|1|-|    fn a_mutters_claim_is_the_shelf_not_the_need() {
+./names.rs|a_mutters_claim_is_the_shelf_not_the_need|Act|1|-|    fn a_mutters_claim_is_the_shelf_not_the_need() {
+./names.rs|item|Item|1|-|    fn item(&self, i: u8) -> String {
+./og_tests.rs|feeling|Feeling|1|-|    fn feeling(&self, f: u8) -> String {
+./og_tests.rs|scene_of|Skill|1|-|fn scene_of(kind: Kind, honesty: u8, held: u16) -> Scene {
+./og_tests.rs|scene_of|Owner|1|-|fn scene_of(kind: Kind, honesty: u8, held: u16) -> Scene {
+./og_tests.rs|scene_of|At|1|-|fn scene_of(kind: Kind, honesty: u8, held: u16) -> Scene {
+./og_tests.rs|a_thing_held_for_another_is_denied_more|Kind|2|-|fn a_thing_held_for_another_is_denied_more() {
+./og_tests.rs|a_thing_held_for_another_is_denied_more|Owner|1|-|fn a_thing_held_for_another_is_denied_more() {
+./og_tests.rs|a_thing_in_the_open_of_the_trade_is_not_challenged|Kind|2|-|fn a_thing_in_the_open_of_the_trade_is_not_challenged() {
+./og_tests.rs|a_thing_in_the_open_of_the_trade_is_not_challenged|Owner|1|-|fn a_thing_in_the_open_of_the_trade_is_not_challenged() {
+./og_tests.rs|a_thing_in_the_open_of_the_trade_is_not_challenged|At|1|-|fn a_thing_in_the_open_of_the_trade_is_not_challenged() {
+./orders.rs|what_is_in_sight_is_never_denied_only_put_off|How|1|-|fn what_is_in_sight_is_never_denied_only_put_off() {
+./orders.rs|word|Reason|3|-|    pub fn word(self) -> &'static str {
+./orders.rs|order_message|Kind|2|-|pub fn order_message(deed: Deed, kind: Option<Kind>) -> Message {
+./orders.rs|order_message|Row|1|-|pub fn order_message(deed: Deed, kind: Option<Kind>) -> Message {
+./orders.rs|order_message|Deed|5|-|pub fn order_message(deed: Deed, kind: Option<Kind>) -> Message {
+./orders.rs|order_message|Act|1|-|pub fn order_message(deed: Deed, kind: Option<Kind>) -> Message {
+./orders.rs|answer|Holds|1|-|pub fn answer(order: &Message, st: &Stand, ordered: bool, deed: Deed, wage: u32) -> (Messa
+./orders.rs|answer|Deed|1|-|pub fn answer(order: &Message, st: &Stand, ordered: bool, deed: Deed, wage: u32) -> (Messa
+./orders.rs|answer|Act|3|-|pub fn answer(order: &Message, st: &Stand, ordered: bool, deed: Deed, wage: u32) -> (Messa
+./orders.rs|verb_of|Deed|5|-|fn verb_of(deed: Deed) -> Concept {
+./overhear.rs|keep|Kind|3|-|pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis) ->
+./overhear.rs|new|Activity|1|-|        fn new(seed: u64, on: bool) -> Scene {
+./overhear.rs|a_group_member_who_is_not_the_addressee_overhears_in_organic_mode|Kind|1|-|    fn a_group_member_who_is_not_the_addressee_overhears_in_organic_mode() {
+./overhear.rs|a_line_heard_whole_by_a_bystander_keeps_its_claim_below_a_telling|Kind|1|-|    fn a_line_heard_whole_by_a_bystander_keeps_its_claim_below_a_telling() {
+./overhear.rs|a_line_from_afar_keeps_a_partial_claim_and_the_same_seed_loses_the_same_words|Kind|1|-|    fn a_line_from_afar_keeps_a_partial_claim_and_the_same_seed_loses_the_same_words() {
+./overhear.rs|a_blurred_line_keeps_the_facets_that_came_through_and_the_rest_unknown|Kind|1|-|    fn a_blurred_line_keeps_the_facets_that_came_through_and_the_rest_unknown() {
+./pin.rs|a_hidden_shortage_is_absent_from_the_leaders_picture|Without|1|-|    fn a_hidden_shortage_is_absent_from_the_leaders_picture() {
+./pin.rs|thing_for|Item|1|CATCHALL|fn thing_for(verb: &'static str, n: u32) -> Stuff {
+./pin.rs|request_scene|Cause|1|-|fn request_scene(out: &mut String, seed: u64) {
+./pin.rs|dispute_scene|Item|1|-|fn dispute_scene(out: &mut String, seed: u64) {
+./pin.rs|dispute_scene|Cause|4|-|fn dispute_scene(out: &mut String, seed: u64) {
+./pin.rs|group_scene|Cause|2|-|fn group_scene(out: &mut String, seed: u64) {
+./pin.rs|group_scene|Act|2|-|fn group_scene(out: &mut String, seed: u64) {
+./pin.rs|group_scene|Claim|3|-|fn group_scene(out: &mut String, seed: u64) {
+./pin.rs|weigh_scene|Item|2|-|fn weigh_scene(out: &mut String, seed: u64) {
+./pin.rs|weigh_scene|Feeling|1|-|fn weigh_scene(out: &mut String, seed: u64) {
+./pin.rs|weigh_scene|Claim|1|-|fn weigh_scene(out: &mut String, seed: u64) {
+./pin.rs|spell_scene|Act|14|-|fn spell_scene(out: &mut String) {
+./pin.rs|spell_scene|Claim|1|-|fn spell_scene(out: &mut String) {
+./pin_said.rs|new|Kind|1|-|    fn new() -> Scene {
+./pin_said.rs|new|PlaceKind|1|-|    fn new() -> Scene {
+./pin_said.rs|the_family_reply_agrees_with_the_hosts_kinship_record|Kin|2|-|fn the_family_reply_agrees_with_the_hosts_kinship_record() {
+./player_facts.rs|a_statement_is_never_accepted_like_a_request|Claim|1|-|fn a_statement_is_never_accepted_like_a_request() {
+./player_facts.rs|read|Kind|6|CATCHALL|pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
+./player_facts.rs|read|Act|5|CATCHALL|pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
+./player_facts.rs|heard_plan|Kind|5|-|pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
+./player_facts.rs|heard_plan|Act|1|-|pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
+./player_facts.rs|question_plan|Kind|4|CATCHALL|pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
+./player_facts.rs|question_plan|Act|1|CATCHALL|pub fn question_plan(kind: Kind) -> Option<SpeechPlan> {
+./player_facts.rs|counter|Kind|1|-|    fn counter(seed: u64) -> Town {
+./player_facts.rs|counter|PlaceKind|1|-|    fn counter(seed: u64) -> Town {
+./player_facts.rs|counter|Skill|1|-|    fn counter(seed: u64) -> Town {
+./player_facts.rs|the_reader_reads_each_kind|Kind|5|-|    fn the_reader_reads_each_kind() {
+./player_facts.rs|a_claim_told_to_a_villager_is_held|Kind|1|-|    fn a_claim_told_to_a_villager_is_held() {
+./player_facts.rs|pair_near|Activity|1|-|    fn pair_near(t: &mut Town, idle: bool) -> (PersonId, PersonId) {
+./presume.rs|of_trade|Kind|1|CATCHALL|fn of_trade(trade: &str, kind: Kind) -> bool {
+./profile.rs|challenge|Act|3|-|pub fn challenge(me: PersonId, asker: PersonId, now: GameTime, g: &Ground, og: &Og, id: Th
+./project.rs|lend|Event|1|-|fn lend(p: &mut Project, living: &mut Living, ppl: &[PersonId], ties: &[(PersonId, PersonI
+./project.rs|lend|Owner|1|-|fn lend(p: &mut Project, living: &mut Living, ppl: &[PersonId], ties: &[(PersonId, PersonI
+./project.rs|lend|At|1|-|fn lend(p: &mut Project, living: &mut Living, ppl: &[PersonId], ties: &[(PersonId, PersonI
+./record.rs|claim_of|Claim|1|-|fn claim_of(t: &str) -> Option<Claim> {
+./record.rs|read|Claim|1|CATCHALL|    fn read(line: &str) -> Option<Self> {
+./record.rs|read|Drive|1|CATCHALL|    fn read(line: &str) -> Option<Self> {
+./reply.rs|concept_of|Kind|16|CATCHALL|pub fn concept_of(k: Kind) -> Option<Concept> {
+./reply.rs|kind_for|Kind|2|-|pub fn kind_for(c: Concept, _me: PersonId, _g: &Ground, _organic: bool) -> Option<Kind> {
+./reply.rs|kind_of|Kind|1|-|pub fn kind_of(c: Concept) -> Option<Kind> {
+./reply.rs|item_of|Item|1|CATCHALL|pub(crate) fn item_of(k: Kind) -> Option<Item> {
+./reply.rs|item_of|Kind|1|CATCHALL|pub(crate) fn item_of(k: Kind) -> Option<Item> {
+./reply.rs|plan|Act|1|-|fn plan(act: Act, content: Option<Content>, certainty: Certainty, register: Register) -> S
+./reply.rs|trade_response|Act|14|CATCHALL|fn trade_response(dialogue: Dialogue, heard: &Analysis, plan: &SpeechPlan, g: &Ground, tr:
+./reply.rs|conversation|Want|1|CATCHALL|fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTi
+./reply.rs|conversation|Kind|1|CATCHALL|fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTi
+./reply.rs|conversation|Kin|4|CATCHALL|fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTi
+./reply.rs|conversation|Act|8|CATCHALL|fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTi
+./reply.rs|conversation|Household|3|CATCHALL|fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, g: &Ground, now: GameTi
+./reply.rs|reply_to|Act|2|CATCHALL|fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bool, ctx: &
+./reply.rs|price_after_stock|Act|3|-|fn price_after_stock(
+./reply.rs|respond_one|Want|1|CATCHALL|fn respond_one(
+./reply.rs|respond_one|Offered|2|CATCHALL|fn respond_one(
+./reply.rs|respond_one|Kind|1|CATCHALL|fn respond_one(
+./reply.rs|respond_one|Deed|2|CATCHALL|fn respond_one(
+./reply.rs|respond_one|Act|69|CATCHALL|fn respond_one(
+./reply.rs|whose|Kind|1|CATCHALL|fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u3
+./reply.rs|whose|Owner|2|CATCHALL|fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u3
+./reply.rs|whose|Act|2|CATCHALL|fn whose(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, slow: u3
+./reply.rs|have|Kind|1|-|fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &
+./reply.rs|have|Act|3|-|fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ctx: &mut Context, g: &
+./reply.rs|priced|Kind|4|CATCHALL|fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool, focus_on: b
+./reply.rs|is_thing_in_focus|Kind|6|-|fn is_thing_in_focus(c: &Content, id: ThingId, concept: Concept, ctx: &Context) -> bool {
+./reply.rs|price|Kind|1|-|fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: R
+./reply.rs|price|Act|2|-|fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: R
+./reply.rs|cost_plan_with|Act|1|-|fn cost_plan_with(concept: Concept, thing: ThingId, qty: u16, coins: u32, reg: Register, a
+./reply.rs|come_down|Kind|1|-|fn come_down(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, 
+./reply.rs|come_down|Act|1|-|fn come_down(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, 
+./reply.rs|counter|Kind|1|-|fn counter(me: PersonId, asker: PersonId, offered: u32, ctx: &mut Context, g: &Ground, reg
+./reply.rs|counter|Deed|1|-|fn counter(me: PersonId, asker: PersonId, offered: u32, ctx: &mut Context, g: &Ground, reg
+./reply.rs|counter|Act|4|-|fn counter(me: PersonId, asker: PersonId, offered: u32, ctx: &mut Context, g: &Ground, reg
+./reply.rs|wares|Act|1|-|fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &Ground, reg: Register,
+./reply.rs|wares|Wares|4|-|fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &Ground, reg: Register,
+./reply.rs|stock_answer|Kind|1|-|fn stock_answer(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, now: GameTime, r
+./reply.rs|stock_answer|Act|2|-|fn stock_answer(me: PersonId, c: &Content, ctx: &mut Context, g: &Ground, now: GameTime, r
+./reply.rs|unquoted|Act|1|-|fn unquoted(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg
+./reply.rs|buy|Kind|1|-|fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut Context, g: &Ground, 
+./reply.rs|buy|Deed|2|-|fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut Context, g: &Ground, 
+./reply.rs|buy|Act|6|-|fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut Context, g: &Ground, 
+./reply.rs|borrow|Kind|1|-|fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: 
+./reply.rs|borrow|Deed|1|-|fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: 
+./reply.rs|borrow|Act|4|-|fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: 
+./reply.rs|borrow|At|1|-|fn borrow(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: 
+./reply.rs|coin_lend_refusal|Act|2|-|fn coin_lend_refusal(requested: u32, held: u32, reg: Register) -> SpeechPlan {
+./reply.rs|refused_loan|Act|1|-|fn refused_loan(plan: &SpeechPlan) -> Option<&Content> {
+./reply.rs|loan_ground|At|1|-|fn loan_ground(plan: &SpeechPlan, me: PersonId, asker: PersonId, g: &Ground) -> Option<Loa
+./reply.rs|no_have|Act|1|-|fn no_have(concept: Concept, reg: Register) -> SpeechPlan {
+./reply.rs|status|Stall|1|CATCHALL|fn status(me: PersonId, c: &Content, g: &Ground, reg: Register) -> SpeechPlan {
+./reply.rs|status|Act|5|CATCHALL|fn status(me: PersonId, c: &Content, g: &Ground, reg: Register) -> SpeechPlan {
+./reply.rs|road|Kind|1|-|fn road(me: PersonId, c: &Content, g: &Ground, reg: Register, slow: u32, player: bool) -> 
+./reply.rs|road|Deed|1|-|fn road(me: PersonId, c: &Content, g: &Ground, reg: Register, slow: u32, player: bool) -> 
+./reply.rs|road|Act|5|-|fn road(me: PersonId, c: &Content, g: &Ground, reg: Register, slow: u32, player: bool) -> 
+./reply.rs|bring|Kind|1|-|fn bring(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: R
+./reply.rs|bring|Deed|1|-|fn bring(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: R
+./reply.rs|bring|Act|2|-|fn bring(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: R
+./reply.rs|weigh_price|Act|3|-|fn weigh_price(me: PersonId, c: &Content, g: &Ground, now: GameTime, reg: Register, slow: 
+./reply.rs|ask_price|Act|1|-|fn ask_price(me: PersonId, c: &Content, g: &Ground, now: GameTime, reg: Register, slow: u3
+./reply.rs|welcome|Act|1|-|fn welcome(reg: Register) -> SpeechPlan {
+./reply.rs|forgive|Act|1|-|fn forgive(reg: Register) -> SpeechPlan {
+./reply.rs|told_name|Kind|1|-|fn told_name(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> 
+./reply.rs|told_name|Act|1|-|fn told_name(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> 
+./reply.rs|told_trade|Kind|1|-|fn told_trade(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) ->
+./reply.rs|told_trade|Act|1|-|fn told_trade(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) ->
+./reply.rs|how_i_am|Act|3|-|fn how_i_am(me: PersonId, g: &Ground, now: GameTime, reg: Register) -> SpeechPlan {
+./reply.rs|work_step|Act|3|-|pub(crate) fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Regist
+./reply.rs|food_step|Kind|3|-|fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, 
+./reply.rs|food_step|PlaceKind|1|-|fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, 
+./reply.rs|food_step|Act|1|-|fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, 
+./reply.rs|food_step|At|1|-|fn food_step(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Ground, reg: Register, 
+./reply.rs|acknowledge|Act|1|-|fn acknowledge(quality: lingua::english::Quality, reg: Register) -> SpeechPlan {
+./reply.rs|understood|Act|1|-|fn understood(reg: Register) -> SpeechPlan {
+./reply.rs|react|Act|2|CATCHALL|fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mut Context, g: &Ground
+./reply.rs|ask_need|Act|1|-|pub(crate) fn ask_need(reg: Register) -> SpeechPlan {
+./reply.rs|budget|Kind|1|-|fn budget(me: PersonId, asker: PersonId, coins: u32, g: &Ground, reg: Register, tr: &Trade
+./reply.rs|meet_wish|Want|1|-|fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, re
+./reply.rs|meet_wish|Act|2|-|fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, re
+./reply.rs|sentence_composition_accounts_for_prefixes_and_keeps_the_deeds_main|Deed|3|-|    fn sentence_composition_accounts_for_prefixes_and_keeps_the_deeds_main() {
+./reply.rs|sentence_composition_accounts_for_prefixes_and_keeps_the_deeds_main|Act|7|-|    fn sentence_composition_accounts_for_prefixes_and_keeps_the_deeds_main() {
+./reply.rs|to_is_the_facing_record|Operation|1|-|    fn to_is_the_facing_record() {
+./reply.rs|a_coin_purse_is_a_reason_only_when_it_is_short_of_the_request|Act|1|-|    fn a_coin_purse_is_a_reason_only_when_it_is_short_of_the_request() {
+./reply.rs|why_not_reuses_a_stated_cause_of_the_live_lend_refusal|Act|4|-|    fn why_not_reuses_a_stated_cause_of_the_live_lend_refusal() {
+./reply.rs|a_bare_refusal_without_evidence_does_not_invent_a_reason|Act|1|-|    fn a_bare_refusal_without_evidence_does_not_invent_a_reason() {
+./reply.rs|why_not_does_not_reuse_an_unrelated_refusal_or_statement|Act|2|-|    fn why_not_does_not_reuse_an_unrelated_refusal_or_statement() {
+./reply.rs|a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim|Kind|2|-|    fn a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim() {
+./reply.rs|a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim|Skill|1|-|    fn a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim() {
+./reply.rs|a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim|Act|1|-|    fn a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim() {
+./reply.rs|a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim|At|1|-|    fn a_newcomers_smith_refusal_is_explained_by_unfamiliarity_not_a_false_tool_claim() {
+./reply.rs|plans|Act|1|-|    fn plans() -> Vec<SpeechPlan> {
+./reply.rs|the_same_answer_from_a_calm_and_a_rattled_person_differs_in_manner_only|Operation|1|-|    fn the_same_answer_from_a_calm_and_a_rattled_person_differs_in_manner_only() {
+./report.rs|bid_for|Act|2|-|fn bid_for(me: PersonId, c: &Content, g: &Ground, now: GameTime, reg: Register, slow: u32)
+./report.rs|spell|Act|14|CATCHALL|    pub fn spell(&self, n: &dyn Namer) -> String {
+./said_record.rs|reasons_hash_and_review_equal_the_old_over_400_changes|Reason|1|CATCHALL|    fn reasons_hash_and_review_equal_the_old_over_400_changes() {
+./scheduler.rs|word|Reason|4|-|    pub fn word(self) -> &'static str {
+./scheduler.rs|revalidate|Reason|4|-|    pub fn revalidate(&mut self, id: u32, f: &Facts, now: GameTime) -> Option<Verdict> {
+./scheduler.rs|a_line_unchanged_goes_out_through_every_state|CandKind|1|-|    fn a_line_unchanged_goes_out_through_every_state() {
+./scheduler.rs|a_line_unchanged_goes_out_through_every_state|Kind|1|-|    fn a_line_unchanged_goes_out_through_every_state() {
+./scheduler.rs|each_change_cancels_with_its_reason|CandKind|2|-|    fn each_change_cancels_with_its_reason() {
+./scheduler.rs|each_change_cancels_with_its_reason|Kind|2|-|    fn each_change_cancels_with_its_reason() {
+./scheduler.rs|each_change_cancels_with_its_reason|Reason|6|-|    fn each_change_cancels_with_its_reason() {
+./scheduler.rs|a_line_goes_to_another_listener_once|CandKind|2|-|    fn a_line_goes_to_another_listener_once() {
+./scheduler.rs|a_line_goes_to_another_listener_once|Kind|2|-|    fn a_line_goes_to_another_listener_once() {
+./scheduler.rs|a_line_goes_to_another_listener_once|Reason|2|-|    fn a_line_goes_to_another_listener_once() {
+./shift.rs|open_absence|Cause|1|-|    fn open_absence<'a>(
+./speech.rs|apology|Operation|1|CATCHALL|fn apology(plan: &SpeechPlan, was: Option<&answer::Said>) -> answer::Said {
+./speech.rs|looking_plan|Act|1|-|fn looking_plan() -> SpeechPlan {
+./speech.rs|vary|Domain|2|-|    pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Varia
+./speech.rs|vary|Act|1|-|    pub(crate) fn vary(&self, who: PersonId, plan: &SpeechPlan) -> (lingua::english::Varia
+./speech.rs|lang|PlaceKind|8|-|    fn lang(&mut self, listener: PersonId, speaker: PersonId, g: &Ground) -> LanguageConte
+./speech.rs|lang|Kind|11|-|    fn lang(&mut self, listener: PersonId, speaker: PersonId, g: &Ground) -> LanguageConte
+./speech.rs|route|Act|7|CATCHALL|    fn route(&mut self, u: Utter, now: GameTime, g: &Ground, may_answer: bool, mut minds: 
+./speech.rs|player_listening|Act|1|-|    fn player_listening(&self, listener: PersonId, u: &Utter, a: &Analysis, addressed: boo
+./speech.rs|speak|Motive|1|CATCHALL|    fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, 
+./speech.rs|speak|Kind|1|CATCHALL|    fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, 
+./speech.rs|speak|Operation|6|CATCHALL|    fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, 
+./speech.rs|speak|Deed|2|CATCHALL|    fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, 
+./speech.rs|speak|Act|26|CATCHALL|    fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, 
+./speech.rs|speak|DeedOutcome|2|CATCHALL|    fn speak(&mut self, p: Pending, now: GameTime, gm: &mut GroundMut) -> Option<(Spoken, 
+./speech.rs|turns_replied|Act|3|-|    fn turns_replied(&mut self, p: &Pending, line: &Utter, plan: &SpeechPlan, now: GameTim
+./speech.rs|remember_work|Kind|1|CATCHALL|    pub(crate) fn remember_work(&mut self, rows: &[crate::ledger::Entry], now: GameTime, w
+./speech.rs|apply|Kind|2|-|    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, gm: &mut GroundMut) -> bo
+./speech.rs|apply|Deed|6|-|    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, gm: &mut GroundMut) -> bo
+./speech.rs|apply|Owner|1|-|    fn apply(&mut self, d: &Deed, me: PersonId, asker: PersonId, gm: &mut GroundMut) -> bo
+./speech.rs|trade_line|Act|4|CATCHALL|fn trade_line(p: &SpeechPlan) -> bool {
+./speech.rs|quote_of|Act|1|-|fn quote_of(plan: &SpeechPlan, me: PersonId, asker: PersonId) -> Option<Quote> {
+./speech.rs|given_name|Act|1|-|fn given_name(r: Option<&Utterance>) -> Option<String> {
+./speech.rs|news_after_a_witnessed_deed_requires_the_residents_evidence|Kind|3|-|    fn news_after_a_witnessed_deed_requires_the_residents_evidence() {
+./speech.rs|news_after_a_witnessed_deed_requires_the_residents_evidence|Deed|1|-|    fn news_after_a_witnessed_deed_requires_the_residents_evidence() {
+./speech.rs|news_after_a_witnessed_deed_requires_the_residents_evidence|Act|1|-|    fn news_after_a_witnessed_deed_requires_the_residents_evidence() {
+./speech.rs|seeded|Kind|1|-|        fn seeded(seed: u64) -> Fix {
+./speech.rs|seeded|PlaceKind|1|-|        fn seeded(seed: u64) -> Fix {
+./speech.rs|the_eight_lines_at_the_inn_get_grounded_answers|Item|1|-|    fn the_eight_lines_at_the_inn_get_grounded_answers() {
+./speech.rs|the_eight_lines_at_the_inn_get_grounded_answers|Kind|5|-|    fn the_eight_lines_at_the_inn_get_grounded_answers() {
+./speech.rs|the_eight_lines_at_the_inn_get_grounded_answers|Owner|5|-|    fn the_eight_lines_at_the_inn_get_grounded_answers() {
+./speech.rs|the_eight_lines_at_the_inn_get_grounded_answers|Act|10|-|    fn the_eight_lines_at_the_inn_get_grounded_answers() {
+./speech.rs|the_eight_lines_at_the_inn_get_grounded_answers|At|3|-|    fn the_eight_lines_at_the_inn_get_grounded_answers() {
+./speech.rs|a_promise_is_kept_or_broken_by_what_was_handed_over|Kind|1|-|    fn a_promise_is_kept_or_broken_by_what_was_handed_over() {
+./speech.rs|a_promise_is_kept_or_broken_by_what_was_handed_over|Owner|1|-|    fn a_promise_is_kept_or_broken_by_what_was_handed_over() {
+./speech.rs|a_promise_is_kept_or_broken_by_what_was_handed_over|Act|1|-|    fn a_promise_is_kept_or_broken_by_what_was_handed_over() {
+./speech.rs|a_promise_is_kept_or_broken_by_what_was_handed_over|At|1|-|    fn a_promise_is_kept_or_broken_by_what_was_handed_over() {
+./speech.rs|promise_run|Kind|1|-|    fn promise_run(keep: bool, mode: crate::minds::Mode, learner: mind::Learner) -> (mind:
+./speech.rs|promise_run|Owner|1|-|    fn promise_run(keep: bool, mode: crate::minds::Mode, learner: mind::Learner) -> (mind:
+./speech.rs|promise_run|Act|1|-|    fn promise_run(keep: bool, mode: crate::minds::Mode, learner: mind::Learner) -> (mind:
+./speech.rs|promise_run|At|1|-|    fn promise_run(keep: bool, mode: crate::minds::Mode, learner: mind::Learner) -> (mind:
+./speech.rs|two_listeners_with_different_words_understand_one_line_differently|Activity|1|-|    fn two_listeners_with_different_words_understand_one_line_differently() {
+./speech.rs|two_listeners_with_different_words_understand_one_line_differently|Act|2|-|    fn two_listeners_with_different_words_understand_one_line_differently() {
+./speech.rs|can_i_have_bread_is_the_price_not_a_refusal|Act|1|-|    fn can_i_have_bread_is_the_price_not_a_refusal() {
+./speech.rs|only_a_short_purse_can_explain_a_loan_refusal|Act|1|-|    fn only_a_short_purse_can_explain_a_loan_refusal() {
+./speech.rs|cost_of|Act|1|-|    fn cost_of(s: &Spoken) -> Option<u32> {
+./speech.rs|the_cheaper_one_is_the_bread_not_the_newest_quote|Act|1|-|    fn the_cheaper_one_is_the_bread_not_the_newest_quote() {
+./speech.rs|too_much_lowers_by_a_bounded_step_then_holds|Act|1|-|    fn too_much_lowers_by_a_bounded_step_then_holds() {
+./speech.rs|quantity_answer_is_admitted_belief|Kind|1|-|    fn quantity_answer_is_admitted_belief() {
+./speech.rs|quantity_answer_is_admitted_belief|Act|1|-|    fn quantity_answer_is_admitted_belief() {
+./speech.rs|the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn|Kind|1|-|    fn the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn() {
+./speech.rs|the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn|Deed|1|-|    fn the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn() {
+./speech.rs|the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn|Owner|1|-|    fn the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn() {
+./speech.rs|the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn|DeedOutcome|1|-|    fn the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn() {
+./speech.rs|the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn|At|1|-|    fn the_same_stock_belief_cannot_sell_a_lot_that_left_the_inn() {
+./speech.rs|variant_chat|Activity|1|-|    fn variant_chat(f: &mut Fix) -> (Chat, [PersonId; 3], Stand, Vec<Stand>) {
+./speech.rs|someone_in_a_group_may_ask_whether_they_are_the_one_looked_for|Act|1|-|    fn someone_in_a_group_may_ask_whether_they_are_the_one_looked_for() {
+./speech.rs|s4_how_are_you_is_answered_from_need_or_mood_and_thanks_and_apology_rightly|Act|3|-|    fn s4_how_are_you_is_answered_from_need_or_mood_and_thanks_and_apology_rightly() {
+./speech.rs|s5_a_statement_of_need_gets_a_reaction_with_a_next_step|Act|1|-|    fn s5_a_statement_of_need_gets_a_reaction_with_a_next_step() {
+./speech.rs|an_unwilling_listener_answers_a_statement_curtly|Act|1|-|    fn an_unwilling_listener_answers_a_statement_curtly() {
+./speech.rs|in_focus_price_followup_says_it_costs_and_keeps_open_quote|Act|1|-|    fn in_focus_price_followup_says_it_costs_and_keeps_open_quote() {
+./speech.rs|a_private_aside_does_not_settle_another_listeners_question|Kind|1|-|    fn a_private_aside_does_not_settle_another_listeners_question() {
+./speech.rs|a_sale_is_a_trade_record_did_for_the_seller_and_got_for_the_buyer|Kind|4|-|    fn a_sale_is_a_trade_record_did_for_the_seller_and_got_for_the_buyer() {
+./speech.rs|the_deed_trace_keeps_a_suppressed_sale_and_an_applied_sale|Deed|1|-|    fn the_deed_trace_keeps_a_suppressed_sale_and_an_applied_sale() {
+./speech.rs|the_deed_trace_keeps_a_suppressed_sale_and_an_applied_sale|DeedOutcome|3|-|    fn the_deed_trace_keeps_a_suppressed_sale_and_an_applied_sale() {
+./speech.rs|leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase|Kind|2|-|    fn leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase() {
+./speech.rs|leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase|Deed|1|-|    fn leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase() {
+./speech.rs|leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase|DeedOutcome|1|-|    fn leaving_before_the_quote_is_delivered_cannot_authorize_a_purchase() {
+./speech.rs|accepting_a_price_after_the_conversation_expires_moves_nothing|Kind|2|-|    fn accepting_a_price_after_the_conversation_expires_moves_nothing() {
+./speech.rs|accepting_a_price_after_the_conversation_expires_moves_nothing|Deed|1|-|    fn accepting_a_price_after_the_conversation_expires_moves_nothing() {
+./speech.rs|accepting_a_price_after_the_conversation_expires_moves_nothing|DeedOutcome|1|-|    fn accepting_a_price_after_the_conversation_expires_moves_nothing() {
+./speech.rs|a_combined_stock_reply_says_both_prices|Kind|1|-|    fn a_combined_stock_reply_says_both_prices() {
+./speech.rs|word|Act|2|CATCHALL|            fn word(&self, message: &Message, _: &Context, _: Manner) -> Option<Wording> {
+./speech.rs|clarify|Act|1|-|            fn clarify(&self, line: &str, request: Clarification<'_>, _: ClarificationStyl
+./speech.rs|word|Deed|1|-|            fn word(&self, meaning: &Message, _: &Context, _: Manner) -> Option<Wording> {
+./speech.rs|word|Act|2|-|            fn word(&self, meaning: &Message, _: &Context, _: Manner) -> Option<Wording> {
+./speech.rs|word|DeedOutcome|1|-|            fn word(&self, meaning: &Message, _: &Context, _: Manner) -> Option<Wording> {
+./speech.rs|projected_locations_use_the_same_route_policy_under_an_opening_or_request|Act|1|-|    fn projected_locations_use_the_same_route_policy_under_an_opening_or_request() {
+./speech.rs|word|Kind|2|-|            fn word(&self, message: &Message, context: &Context, manner: Manner) -> Option
+./speech.rs|a_quote_cannot_follow_a_lot_to_another_owner_or_spend_a_different_lot|Kind|1|-|    fn a_quote_cannot_follow_a_lot_to_another_owner_or_spend_a_different_lot() {
+./speech.rs|a_quote_cannot_follow_a_lot_to_another_owner_or_spend_a_different_lot|Owner|2|-|    fn a_quote_cannot_follow_a_lot_to_another_owner_or_spend_a_different_lot() {
+./speech.rs|a_quote_cannot_follow_a_lot_to_another_owner_or_spend_a_different_lot|At|2|-|    fn a_quote_cannot_follow_a_lot_to_another_owner_or_spend_a_different_lot() {
+./speech.rs|a_recall_check_is_not_the_event_it_asks_about|Kind|1|-|    fn a_recall_check_is_not_the_event_it_asks_about() {
+./speech.rs|where_binds_an_addressed_work_destination_and_spends_it|Activity|1|-|    fn where_binds_an_addressed_work_destination_and_spends_it() {
+./speech.rs|a_referral_requires_the_trade_of_the_delivered_suggestion|Act|1|-|    fn a_referral_requires_the_trade_of_the_delivered_suggestion() {
+./speech.rs|a_negative_kin_answer_cannot_supply_a_group_to_a_residence_question|Kin|1|-|    fn a_negative_kin_answer_cannot_supply_a_group_to_a_residence_question() {
+./speech.rs|a_negative_kin_answer_cannot_supply_a_group_to_a_residence_question|Act|1|-|    fn a_negative_kin_answer_cannot_supply_a_group_to_a_residence_question() {
+./speech.rs|word|Act|1|-|            fn word(
+./speech.rs|opening_hours_need_the_place_being_discussed|Kind|1|-|    fn opening_hours_need_the_place_being_discussed() {
+./speech.rs|opening_hours_need_the_place_being_discussed|PlaceKind|1|-|    fn opening_hours_need_the_place_being_discussed() {
+./speech.rs|focus_helps_the_next_turn_and_memory_keeps_that_turns_attention|Kind|1|-|    fn focus_helps_the_next_turn_and_memory_keeps_that_turns_attention() {
+./speech.rs|a_recent_understood_topic_returns_to_attention_after_an_interruption|Kind|1|-|    fn a_recent_understood_topic_returns_to_attention_after_an_interruption() {
+./speech.rs|attention_to_a_promise_tracks_delivery_then_the_personal_outcome|Kind|1|-|    fn attention_to_a_promise_tracks_delivery_then_the_personal_outcome() {
+./speech.rs|attention_to_a_promise_tracks_delivery_then_the_personal_outcome|Owner|1|-|    fn attention_to_a_promise_tracks_delivery_then_the_personal_outcome() {
+./speech.rs|attention_to_a_promise_tracks_delivery_then_the_personal_outcome|At|1|-|    fn attention_to_a_promise_tracks_delivery_then_the_personal_outcome() {
+./speech.rs|who_was_seen_and_where_a_named_person_was_are_said_from_the_sights_and_a_person_never_seen_is_a_no|Kind|1|-|    fn who_was_seen_and_where_a_named_person_was_are_said_from_the_sights_and_a_person_nev
+./speech/interpret.rs|delivered|Activity|1|-|    pub(super) fn delivered(message: &lingua::mcl::Message, person: &world::Person, at: Ga
+./speech/interpret.rs|delivered|Act|1|-|    pub(super) fn delivered(message: &lingua::mcl::Message, person: &world::Person, at: Ga
+./speech/interpret.rs|delivered|Kin|1|CATCHALL|    pub(super) fn delivered(previous: Self, dialogue: Dialogue, plan: &SpeechPlan, lied: b
+./speech/interpret.rs|delivered|Act|18|CATCHALL|    pub(super) fn delivered(previous: Self, dialogue: Dialogue, plan: &SpeechPlan, lied: b
+./speech/interpret.rs|follow_topic|Act|1|CATCHALL|pub(super) fn follow_topic(a: &Analysis, reminder: bool) -> Option<(Concept, lingua::mcl::
+./speech/interpret.rs|subject|Kind|2|-|    fn subject(&self) -> Option<Concept> {
+./speech/obligations.rs|interpret_one|Offered|1|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContex
+./speech/obligations.rs|interpret_one|Kind|1|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContex
+./speech/obligations.rs|interpret_one|PlaceKind|1|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContex
+./speech/obligations.rs|interpret_one|Kin|5|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContex
+./speech/obligations.rs|interpret_one|Act|1|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContex
+./speech/obligations.rs|interpret_one|Sought|2|CATCHALL|    fn interpret_one(&self, listener: PersonId, u: &Utter, text: &str, cx: &LanguageContex
+./speech/wording.rs|the_caps_hold_at_the_limit_and_one_over|Kind|1|-|    fn the_caps_hold_at_the_limit_and_one_over() {
+./speech/wording.rs|word_in_turn|Act|2|CATCHALL|fn word_in_turn(
+./state.rs|realised_parts_keep_ids_and_distinguish_opaque_words|Act|2|-|    fn realised_parts_keep_ids_and_distinguish_opaque_words() {
+./talk.rs|organic_mode_no_fact_without_delivery|Cause|1|-|    fn organic_mode_no_fact_without_delivery() {
+./talk.rs|organic_mode_no_fact_without_delivery|What|1|-|    fn organic_mode_no_fact_without_delivery() {
+./talk.rs|organic_mode_no_fact_without_delivery|Happening|1|-|    fn organic_mode_no_fact_without_delivery() {
+./treasury.rs|rule_text|Kind|2|-|fn rule_text(k: RuleKind) -> &'static str {
+./treasury.rs|rule_text|RuleKind|2|-|fn rule_text(k: RuleKind) -> &'static str {
+./treasury.rs|note|Section|1|-|    fn note(board: &mut Board, mark: u32, text: String, who: PersonId, day: u32) {
+./treasury.rs|day|Decree|7|-|    pub fn day(&mut self, lead: &mut Leadership, life: &mut Life, soc: &mut Society, board
+./treasury.rs|day|Deed|1|-|    pub fn day(&mut self, lead: &mut Leadership, life: &mut Life, soc: &mut Society, board
+./treasury.rs|day|Act|1|-|    pub fn day(&mut self, lead: &mut Leadership, life: &mut Life, soc: &mut Society, board
+./treasury.rs|day|Power|11|-|    pub fn day(&mut self, lead: &mut Leadership, life: &mut Life, soc: &mut Society, board
+./turns.rs|more|Act|2|-|pub fn more(me: PersonId, said: &lingua::english::Utterance, g: &Ground) -> Option<(Concep
+./turns.rs|plan_of|Kind|7|-|pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
+./turns.rs|plan_of|Act|7|-|pub fn plan_of(kind: Kind) -> lingua::english::SpeechPlan {
+./turns.rs|asked|Kind|3|-|    pub fn asked(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, text:
+./turns.rs|plan_stock|Kind|1|-|    pub fn plan_stock(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, 
+./turns.rs|an_answer_settles_the_question_and_a_question_back_cuts_it_off_once|Kind|2|-|    fn an_answer_settles_the_question_and_a_question_back_cuts_it_off_once() {
+./turns.rs|a_pending_afterthought_is_queued_once_and_only_by_the_talkative|Kind|1|-|    fn a_pending_afterthought_is_queued_once_and_only_by_the_talkative() {
+./turns_tests.rs|counter|Kind|1|-|fn counter(turns: bool) -> Town {
+./turns_tests.rs|counter|PlaceKind|1|-|fn counter(turns: bool) -> Town {
+./turns_tests.rs|counter|Skill|1|-|fn counter(turns: bool) -> Town {
+./turns_tests.rs|a_resident_with_work_waiting_ends_a_talk_it_has_had_enough_of_and_walks_on|Ending|1|-|fn a_resident_with_work_waiting_ends_a_talk_it_has_had_enough_of_and_walks_on() {
+./turns_tests.rs|a_resident_who_says_it_must_go_is_sent_to_work_and_not_before|Goal|1|-|fn a_resident_who_says_it_must_go_is_sent_to_work_and_not_before() {
+./turns_tests.rs|a_resident_woken_at_night_answers_once_curtly|Activity|2|-|fn a_resident_woken_at_night_answers_once_curtly() {
+./turns_tests.rs|two_residents_never_talk_over_one_another|Activity|1|-|fn two_residents_never_talk_over_one_another() {
+./turns_tests.rs|a_talk_where_the_resident_never_spoke_still_leaves_an_episode|Ending|1|-|fn a_talk_where_the_resident_never_spoke_still_leaves_an_episode() {
+./weigh.rs|could_fill_claim|Attribute|1|CATCHALL|pub fn could_fill_claim(who: PersonId, c: &Claim, soc: &Society) -> bool {
+./weigh.rs|could_fill_old|Attribute|1|CATCHALL|    pub fn could_fill_old(who: PersonId, want: &Gist, soc: &Society) -> bool {
+./weigh.rs|the_boar_brings_five_reactions_by_neuroticism|Kind|3|-|    fn the_boar_brings_five_reactions_by_neuroticism() {

@@ -1,0 +1,286 @@
+diff --git a/crates/town/src/idiolect.rs b/crates/town/src/idiolect.rs
+index 89d6dd37..b9697f58 100644
+--- a/crates/town/src/idiolect.rs
++++ b/crates/town/src/idiolect.rs
+@@ -10,6 +10,7 @@
+ use crate::reply::Mood;
+ use kernel::{draw_below, stream, PersonId};
+ use lingua::english::constructions::{Idiom, IDIOM_SIZES};
++use lingua::english::Register;
+ use world::Person;
+ 
+ const SALT: u64 = 0x1D10_1EC7;
+@@ -134,13 +135,34 @@ pub fn opener_now(seed: u64, line: u64, who: PersonId, p: &Person) -> bool {
+     on(line) && !(line > 0 && on(line - 1))
+ }
+ 
+-/// The same person in a mood: a short, sharp or low speaker drops the fillers and the courtesies; calm
+-/// gives the profile as it is.
++/// The same person toward one other: the register the relation gives (`reply::register_for`, a plan's own register) leaves a
++/// courteous or familiar speaker as the profile is, and a curt one, who owes this listener nothing, drops the filler and the
++/// long thanks and farewells. Yes and no, and the hedge, are the speaker's own and stay.
++pub fn toward(base: Idiom, register: Register) -> Idiom {
++    match register {
++        Register::Curt => Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), ..base },
++        Register::Plain | Register::Warm | Register::Polite => base,
++    }
++}
++
++/// The same person in a mood: a short, sharp or low speaker drops the fillers and the courtesies; calm gives the profile as
++/// it is. Which word the person says for yes and for no, and the hedge, are the voice and stay in every mood: they are as
++/// short as the plain words.
+ pub fn in_mood(base: Idiom, mood: &Mood) -> Idiom {
+     if mood.manner(lingua::english::Register::Plain).brevity == 0 {
+         return base;
+     }
+-    Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), yes: 0, no: 0, ..base }
++    Idiom { opener: 0, thanks: base.thanks.min(1), farewell: base.farewell.min(1), ..base }
++}
++
++/// The style of one person toward one other in one mood: the stable profile, then the directed relation, then the mood.
++pub fn style(profile: Idiom, register: Register, mood: &Mood) -> Idiom {
++    in_mood(toward(profile, register), mood)
++}
++
++/// What no relation and no mood changes in a person's idiom: the word for yes, the word for no, and the hedge.
++pub fn voice(i: &Idiom) -> (u8, u8, u8) {
++    (i.yes, i.no, i.hedge)
+ }
+ 
+ #[cfg(test)]
+@@ -230,4 +252,39 @@ mod tests {
+         assert_ne!(said(calm, Act::Thank, None), said(sharp, Act::Thank, None));
+         assert_eq!(said(in_mood(calm, &Mood::CALM), Act::Thank, None), said(calm, Act::Thank, None));
+     }
++
++    #[test]
++    fn two_speakers_keep_their_own_voice_toward_two_relations_calm_or_upset() {
++        use lingua::english::Register;
++        let people = folk(1);
++        let profiles: Vec<Idiom> = people.iter().map(|p| profile(1, p.id, p)).collect();
++        let (a, b) = (profiles[0], *profiles.iter().find(|i| voice(i) != voice(&profiles[0])).expect("a second voice in the town"));
++        let upset = Mood { anger: 90, ..Mood::CALM };
++        for (speaker, other) in [(a, b), (b, a)] {
++            for register in [Register::Warm, Register::Curt] {
++                for mood in [&Mood::CALM, &upset] {
++                    let styled = style(speaker, register, mood);
++                    assert_eq!(voice(&styled), voice(&speaker), "{register:?}: no relation and no mood takes the voice away");
++                    assert_ne!(voice(&styled), voice(&other), "the other speaker is not mistaken for this one");
++                    assert_eq!(styled, style(speaker, register, mood), "the same person toward the same one in the same mood is the same");
++                }
++            }
++        }
++    }
++
++    #[test]
++    fn the_relation_shortens_the_courtesies_and_the_mood_decides_over_it_then_the_calm_returns() {
++        use lingua::english::Register;
++        let people = folk(1);
++        let wordy = people.iter().map(|p| profile(1, p.id, p)).find(|i| i.opener > 0 || i.thanks > 1 || i.farewell > 1).expect("someone with courtesies");
++        let curt = style(wordy, Register::Curt, &Mood::CALM);
++        assert_eq!((curt.opener, curt.thanks <= 1, curt.farewell <= 1), (0, true, true));
++        assert_ne!(curt, wordy, "a curt answer to one it owes nothing is not the whole of the profile");
++        for register in [Register::Warm, Register::Polite, Register::Plain] {
++            assert_eq!(style(wordy, register, &Mood::CALM), wordy);
++        }
++        let upset = Mood { anger: 90, ..Mood::CALM };
++        assert_eq!(style(wordy, Register::Warm, &upset), style(wordy, Register::Curt, &upset), "a short mood is short toward a friend too");
++        assert_eq!(style(wordy, Register::Warm, &Mood::CALM), wordy, "the calm gives the profile back");
++    }
+ }
+diff --git a/crates/town/src/speech/access.rs b/crates/town/src/speech/access.rs
+index 32cc0add..ec1232c2 100644
+--- a/crates/town/src/speech/access.rs
++++ b/crates/town/src/speech/access.rs
+@@ -42,7 +42,8 @@ impl Chat {
+             }
+             profile.vocabulary = 0;
+         }
+-        let idiom = if self.organic.idiolect { self.idioms.get(&who.0).copied().unwrap_or_default() } else { Default::default() };
++        // The stable profile with the mood (`vocab_of`), then toward this listener: the register of the plan is the relation.
++        let idiom = if self.organic.idiolect { crate::idiolect::toward(self.idioms.get(&who.0).copied().unwrap_or_default(), plan.register) } else { Default::default() };
+         if !self.variants.is_on() {
+             return (lingua::english::Variation { idiom, profile, ..Default::default() }, lv);
+         }
+diff --git a/crates/town/src/speech/realize.rs b/crates/town/src/speech/realize.rs
+index e4d3a422..36d48240 100644
+--- a/crates/town/src/speech/realize.rs
++++ b/crates/town/src/speech/realize.rs
+@@ -52,19 +52,23 @@ impl Chat {
+         let at = main.min(parts.len() - 1);
+         // How the speaker says it (packet 4S10): a rattled or low speaker says the same message
+         // shortly or broken. The message, the plan and the deed are not touched; the whole manner
+-        // (a calm speaker, or the affect model off) leaves the text exactly as it was.
+-        if self.mode == SpeechMode::Organic && said.is_none() && parts.len() == 1 {
++        // (a calm speaker, or the affect model off) leaves the text exactly as it was. Every part of
++        // the reply carries the manner (a reply of several parts is the same speaker in the same
++        // state); the words of the main part are set in it when it is worded by itself.
++        if self.mode == SpeechMode::Organic && said.is_none() {
+             let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
+-            let mut part = parts.pop().expect("single reply part");
+-            part.said = part.said.in_manner(manner);
+-            parts.push(part);
++            for part in parts.iter_mut() {
++                part.said = part.said.clone().in_manner(manner);
++            }
+         }
+         let sources: Vec<_> = parts.iter().map(|part| {
+             let usual = part.said.wording_source();
+             if said.is_some() || part.response.is_some() { answer::Via::Text } else { usual }
+         }).collect();
+-        let kept_parts: Vec<crate::said_record::Part> = if self.keep_said {
+-            parts.iter().zip(&sources).filter_map(|(part, &source)| crate::said_record::Part::of(&part.said, source)).collect()
++        // The parts for the lab's record, each with its place among the parts; those not delivered whole are left out below.
++        let fixed_words = said.is_some();
++        let recorded: Vec<(usize, crate::said_record::Part)> = if self.keep_said {
++            parts.iter().zip(&sources).enumerate().filter_map(|(id, (part, &source))| crate::said_record::Part::of(&part.said, source).map(|row| (id, row))).collect()
+         } else {
+             Vec::new()
+         };
+@@ -123,15 +127,17 @@ impl Chat {
+                     link: part.link,
+                 }
+             });
+-            let mannered = if parts.len() == 1 {
+-                parts[0].said.mannered()
+-            } else {
+-                None
+-            };
++            let mannered = parts.get(at).and_then(|part| part.said.mannered()).map(|text| (at, text));
+             let language = lingua::english::port::English::new(&cx).with_variation(var);
+             wording::realise(prepared, &*self.language, &language, &cx, var, (p.me, p.speaker), mannered)
+         };
+         let wording::Wording { mut text, parts: worded_parts } = output;
++        // What was recorded as said is what was delivered whole: a part left out of the text, cut short or worded as opaque
++        // words that do not carry its meaning is not a part of the reply that was said. A line of fixed words keeps its parts.
++        let kept_parts: Vec<crate::said_record::Part> = recorded.into_iter()
++            .filter(|(id, _)| fixed_words || worded_parts.iter().any(|worded| worded.id == *id && worded.complete))
++            .map(|(_, row)| row)
++            .collect();
+         // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
+         if let Some(name) = self.given_name(p.me, p.speaker) {
+             let opens = matches!(parts[0].said.plan.utt.act, Act::Greet | Act::Farewell);
+diff --git a/crates/town/src/speech/wording.rs b/crates/town/src/speech/wording.rs
+index 0dc14cb7..b7283e4a 100644
+--- a/crates/town/src/speech/wording.rs
++++ b/crates/town/src/speech/wording.rs
+@@ -37,7 +37,7 @@ pub(super) fn realise<'a>(
+     cx: &LanguageContext,
+     variation: Variation,
+     parties: (PersonId, PersonId),
+-    mut mannered: Option<String>,
++    mut mannered: Option<(usize, String)>,
+ ) -> Wording {
+     let mut reply = Wording { text: String::new(), parts: Vec::new() };
+     let context = lingua::mcl::Context::default();
+@@ -65,8 +65,10 @@ pub(super) fn realise<'a>(
+             continue;
+         }
+         let price = if !explicit && complete && can_quote { quote_of(plan, parties.0, parties.1) } else { None };
+-        let text = if may_shorten && complete && id == 0 && price.is_none() && !matches!(plan.utt.act, Act::Greet | Act::Farewell) {
+-            mannered.take().unwrap_or(text)
++        // The words of the main part, in the manner of the speaker, when it is worded by itself and states no price.
++        let text = if may_shorten && complete && price.is_none() && !matches!(plan.utt.act, Act::Greet | Act::Farewell)
++            && mannered.as_ref().is_some_and(|(at, _)| *at == id) {
++            mannered.take().map_or(text, |(_, shorter)| shorter)
+         } else {
+             text
+         };
+@@ -90,7 +92,7 @@ pub(super) fn realise<'a>(
+ /// The texts of all parts worded as one turn, when every part has its whole meaning as a message: a thing named in
+ /// one part is "it" in the next. None when a part is worded in another way; then each is worded by itself.
+ fn word_together(language: &dyn LanguagePort, parts: &[Part], context: &lingua::mcl::Context) -> Option<Vec<String>> {
+-    if parts.len() < 2 {
++    if parts.len() < 2 || names_two_of_a_kind(parts) {
+         return None;
+     }
+     let (_, manner) = parts[0].native?;
+@@ -109,6 +111,26 @@ fn word_together(language: &dyn LanguagePort, parts: &[Part], context: &lingua::
+     (texts.len() == parts.len()).then_some(texts)
+ }
+ 
++/// Whether the parts name two different things of one kind (two lots of bread, by the ids of the things): a pronoun for the
++/// second ("it") would not say which, so the parts are not worded as one turn and each names its own noun. A thing named
++/// once in general and once by id is one thing (the stock, then its price).
++fn names_two_of_a_kind(parts: &[Part]) -> bool {
++    use lingua::english::{Arg, Concept};
++    let mut named: Vec<(Concept, u32)> = Vec::new();
++    for part in parts {
++        let Some(content) = part.plan.utt.content.as_ref() else { continue };
++        for arg in [&content.agent, &content.patient, &content.thing, &content.owner, &content.place] {
++            if let Arg::Thing { concept, referent: Some(id), .. } = arg {
++                if named.iter().any(|&(c, other)| c == *concept && other != *id) {
++                    return true;
++                }
++                named.push((*concept, *id));
++            }
++        }
++    }
++    false
++}
++
+ fn word_in_turn(
+     language: &dyn LanguagePort, plan: &SpeechPlan,
+     native: Option<(&lingua::mcl::Message, lingua::mcl::Manner)>, context: &lingua::mcl::Context,
+@@ -240,4 +262,61 @@ mod tests {
+         assert_eq!(got.parts.iter().map(|p| (p.id, p.complete)).collect::<Vec<_>>(), [(2, true), (3, false)]);
+         assert!(got.parts.iter().all(|p| p.price.is_none()));
+     }
++
++    fn priced(lot: u32, coins: u32) -> SpeechPlan {
++        use lingua::english::{say::Np, Concept};
++        Say::new(Act::Assert, Concept::Cost).thing(Np::It(Concept::Bread, lot)).coins(coins).plan()
++    }
++
++    fn stock_of(general: bool) -> SpeechPlan {
++        use lingua::english::{say::Np, Concept};
++        let thing = if general { Np::Bare(Concept::Bread) } else { Np::It(Concept::Bread, 1) };
++        Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(thing).qty(3).plan()
++    }
++
++    fn bare_part<'a>(id: usize, plan: &'a SpeechPlan) -> Part<'a> {
++        Part { id, plan, words: None, can_quote: true, native: None, link: Link::First }
++    }
++
++    #[test]
++    fn two_lots_of_one_kind_are_not_worded_as_one_turn_but_a_stock_and_its_price_are() {
++        let (first, second, general, same_lot) = (priced(1, 3), priced(2, 5), stock_of(true), priced(1, 3));
++        // Two referents of one kind: no pronoun may stand for the second.
++        assert!(names_two_of_a_kind(&[bare_part(0, &first), bare_part(1, &second)]));
++        // The stock said in general and the price of one lot: one thing, the pronoun is safe.
++        assert!(!names_two_of_a_kind(&[bare_part(0, &general), bare_part(1, &first)]));
++        // The same lot twice, or lots of two kinds, are no ambiguity.
++        assert!(!names_two_of_a_kind(&[bare_part(0, &first), bare_part(1, &same_lot)]));
++        assert!(!names_two_of_a_kind(&[bare_part(0, &stock_of(false)), bare_part(1, &first)]));
++    }
++
++    #[test]
++    fn an_exact_price_survives_the_wording_of_one_part_or_of_two_lots() {
++        let (first, second) = (priced(1, 3), priced(2, 5));
++        let context = LanguageContext::everything();
++        let language = lingua::english::port::English::new(&context);
++        let run = |parts: Vec<Part>| realise(parts, &language, &language, &context, Variation::default(), (PersonId(1), PersonId(2)), None);
++        let one = run(vec![bare_part(0, &first)]);
++        let two = run(vec![bare_part(0, &first), bare_part(1, &second)]);
++        let quotes = |wording: &Wording| wording.parts.iter().map(|part| part.price.map(|q| (q.thing.0, q.coins))).collect::<Vec<_>>();
++        assert_eq!(quotes(&one), [Some((1, 3))], "{}", one.text);
++        assert_eq!(quotes(&two), [Some((1, 3)), Some((2, 5))], "{}", two.text);
++        assert!(two.parts.iter().all(|part| part.complete));
++    }
++
++    #[test]
++    fn a_negated_part_is_worded_as_a_negation_and_not_as_its_affirmative() {
++        use lingua::english::{say::Np, Concept};
++        let have = |no: bool| Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).negated(no).plan();
++        let (yes, no) = (have(false), have(true));
++        assert!(!crate::line::negated(&yes) && crate::line::negated(&no), "the plans differ by the negation alone");
++        let context = LanguageContext::everything();
++        let language = lingua::english::port::English::new(&context);
++        let run = |plan: &SpeechPlan| realise([bare_part(0, plan)], &language, &language, &context, Variation::default(), (PersonId(1), PersonId(2)), None);
++        let (said_yes, said_no) = (run(&yes), run(&no));
++        assert!(said_yes.parts[0].complete && said_no.parts[0].complete, "{} / {}", said_yes.text, said_no.text);
++        assert_ne!(said_yes.text, said_no.text);
++        assert!(["n't", " not ", " no "].iter().any(|mark| said_no.text.contains(mark)), "{}", said_no.text);
++        assert!(!["n't", " not ", " no "].iter().any(|mark| said_yes.text.contains(mark)), "{}", said_yes.text);
++    }
+ }

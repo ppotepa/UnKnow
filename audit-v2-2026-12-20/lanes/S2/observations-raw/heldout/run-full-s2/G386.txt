@@ -1,0 +1,50 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Yesterday, Tom did not build a hinge.
+  (info) Yesterday: TIME N N ADV
+  (info) Tom: NAME
+  (info) did: DO V
+  (info) not: NOT
+  (info) build: V
+  (info) a: DET
+  (info) hinge: 
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Yesterday, Tom did not build a hinge.
+Cara: What is a hinge?
+> /why
+  read: Assert, confidence 92
+  heard_text: Yesterday, Tom did not build a hinge.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 time:n3 t:past neg | n1 En name:0 | n2 En D Door | n3 En D Yesterday | names Tom
+  choice: direct, Ordinary, graph -, anchor None, attention 24, gap Some(Trouble { kind: Unexpected { span: (19, 22), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 time:n3 t:past neg | n1 En name:0 | n2 En D Door | n3 En D Yesterday | names Tom
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Build agent:n1 theme:n2 time:n3 t:past neg | n1 En name:0 | n2 En D Door | n3 En D Yesterday | names Tom
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a hinge?
+  input_fingerprint: 1cbc0784efb0a8a2
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 24
+  focus: Build
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What is a hinge?

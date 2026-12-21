@@ -1,0 +1,762 @@
+[
+ {
+  "n": 0,
+  "file": "languages/en/battery.txt",
+  "sentence": "Do I come here often?",
+  "status": "read",
+  "reply_mcl": "mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "This is the first time I've seen you here.",
+  "reread_mcl": "none",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": false,
+   "uncertainty": false
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 1,
+  "file": "docs/dialogs/v4-canon.txt",
+  "sentence": "Have you heard of dragons?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Live agent:n1 place:n2 | n1 En K Dragon | n2 En D Mountains given",
+  "worded": "I heard that dragons live at the mountain.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Heard s:None | n0 Ev Live agent:n1 place:n2 | n1 En K Dragon | n2 En D Mountains given",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 2,
+  "file": "crates/lingua/src/inventory_tests.rs",
+  "sentence": "a X bread?",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "Sorry, what do you mean?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 3,
+  "file": "docs/dialogs/conversations-50.txt",
+  "sentence": "What about one coin?",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+  "worded": "Which one?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 4,
+  "file": "crates/lingua/src/english/constructions/b2_tests.rs",
+  "sentence": "If I had left earlier, I would be at home now.",
+  "status": "read",
+  "reply_mcl": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+  "worded": "I see.",
+  "reread_mcl": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 5,
+  "file": "docs/dialogs/organic-oh.txt",
+  "sentence": "I am so tired.",
+  "status": "read",
+  "reply_mcl": "mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow",
+  "worded": "You can sleep at The Ember Plow.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:burn_charcoal",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 6,
+  "file": "crates/lingua/src/english/graph/tests.rs",
+  "sentence": "How much is the bread?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "worded": "I can't quote a price. I have no bread.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 7,
+  "file": "crates/town/data/intentions.txt",
+  "sentence": "Can you give me bread?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "worded": "I don't have bread.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 8,
+  "file": "docs/dialogs/organic-oa.txt",
+  "sentence": "I gave Hera the bread yesterday.",
+  "status": "read",
+  "reply_mcl": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+  "worded": "I see.",
+  "reread_mcl": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 9,
+  "file": "crates/app-headless/src/dialogs/of_tests.rs",
+  "sentence": "Who sells wood?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Wood | names Gad Fenn",
+  "worded": "I believe Gad Fenn sells timber.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Wood | names Gad Fenn",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 10,
+  "file": "languages/en/questions.txt",
+  "sentence": "What is being built?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 m:can neg | n1 En speaker | n2 Nx 0+0",
+  "worded": "I can't say.",
+  "reread_mcl": "mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Say agent:n1 topic:n2 | n1 En speaker | n2 Nx 0+0",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 11,
+  "file": "crates/lingua/src/english/sequence_tests.rs",
+  "sentence": "I cut the bread with the knife.",
+  "status": "read",
+  "reply_mcl": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+  "worded": "I see.",
+  "reread_mcl": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 12,
+  "file": "crates/lingua/src/english/peel_tests.rs",
+  "sentence": "Could you please tell me where the inn is?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near",
+  "worded": "The Ember Plow is west of here.",
+  "reread_mcl": "none",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": false,
+   "uncertainty": false
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 13,
+  "file": "docs/dialogs/organic-od.txt",
+  "sentence": "Can you sell me some bread?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "worded": "I don't have bread.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 14,
+  "file": "docs/dialogs/talk-grammar.txt",
+  "sentence": "And what did you say?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+  "worded": "I don't know.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 15,
+  "file": "crates/lingua/src/english/number_tests.rs",
+  "sentence": "Who sells an axe?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Axe | names Alta Garr",
+  "worded": "I believe Alta Garr sells an axe.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En name:0 | n2 En D Axe | names Alta Garr",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 16,
+  "file": "crates/app-game/src/talk_tests.rs",
+  "sentence": "Is anyone out there?",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "Sorry, what do you mean?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 17,
+  "file": "crates/lingua/src/english/intents_tests.rs",
+  "sentence": "Where is the inn?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Inn given | n2 En L2 | n3 En D Near",
+  "worded": "The Ember Plow is west of here.",
+  "reread_mcl": "none",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": false,
+   "uncertainty": false
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 18,
+  "file": "crates/lingua/data/intents.txt",
+  "sentence": "I do not know where I am.",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En addressee | n2 En name:0 | names Sarner Goods",
+  "worded": "You are at Sarner Goods.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En addressee | n2 En name:0 | names Sarner Goods",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 19,
+  "file": "docs/dialogs/basic.txt",
+  "sentence": "How much will you give me?",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "Sorry, what do you mean?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 20,
+  "file": "crates/town/src/turns_tests.rs",
+  "sentence": "Where is the forge?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Forge given | n2 En L5",
+  "worded": "Jorl Forge is east of here.",
+  "reread_mcl": "none",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": false,
+   "uncertainty": false
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 21,
+  "file": "crates/lingua/src/english/recall_tests.rs",
+  "sentence": "Who came in this morning with Alta?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 place:n2 time:n3 | n1 En name:0 | n2 En name:1 | n3 Nu 40 | names Alta Garr,Sarner Goods",
+  "worded": "I believe Alta Garr is at Sarner Goods on day 41.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Think s:None | n0 Ev Be theme:n1 place:n2 time:n3 | n1 En name:0 | n2 En name:1 | n3 Nu 40 | names Alta Garr,Sarner Goods",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 22,
+  "file": "docs/dialogs/stage9-focus.txt",
+  "sentence": "Is it open?",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "Which place do you mean?",
+  "reread_mcl": "none",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": false,
+   "uncertainty": false
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 23,
+  "file": "crates/town/src/answers/asked_tests.rs",
+  "sentence": "Are you tired?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En D Tired",
+  "worded": "I am not tired.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 neg | n1 En speaker | n2 En D Tired",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 24,
+  "file": "crates/lingua/src/english/tests_lex.rs",
+  "sentence": "Do you know anyone who needs a hand?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham",
+  "worded": "Kana Brantham needs help.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 25,
+  "file": "crates/lingua/src/english/roles_tests.rs",
+  "sentence": "Is there any work?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham",
+  "worded": "Kana Brantham needs help.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 26,
+  "file": "crates/lingua/src/english/constructions/tests.rs",
+  "sentence": "Give it to me.",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+  "worded": "Which one?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 27,
+  "file": "crates/app-game/src/collision_tests.rs",
+  "sentence": "Nobody is at the counter.",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "Sorry, what do you mean?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 28,
+  "file": "crates/lingua/src/english/reference_tests.rs",
+  "sentence": "Is there a cheaper one?",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+  "worded": "Which one?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 29,
+  "file": "languages/en/chart.tsv",
+  "sentence": "Any chance of some bread?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "worded": "I don't have bread.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Bread",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 30,
+  "file": "docs/dialogs/answers.txt",
+  "sentence": "Tell me something.",
+  "status": "read",
+  "reply_mcl": "mcl1 Report sp:speaker ad:addressee c:Sure s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery",
+  "worded": "Fana Haskley said that Vad Venner helped Fana Haskley at Venn Joinery earlier.",
+  "reread_mcl": "mcl1 Report sp:speaker ad:addressee c:Heard s:Told(unknown) | n0 Op Says n1 n2 | n1 En name:0 | n2 Ev Aid agent:n3 recipient:n4 place:n5 time:n6 t:past | n3 En name:1 | n4 En name:0 | n5 En name:2 | n6 En D Earlier | names Fana Haskley,Vad Venner,Venn Joinery",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": false
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 31,
+  "file": "docs/dialogs/v4-name.txt",
+  "sentence": "I am Tom.",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "What do you mean?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 32,
+  "file": "docs/dialogs/v4-learning.txt",
+  "sentence": "A crossbow is a kind of bow.",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "I did not know that. I will remember it.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 neg | n1 En speaker | n2 En unknown",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 33,
+  "file": "crates/town/src/h3_tests.rs",
+  "sentence": "What do you sell?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 t:now neg | n1 En speaker | n2 En D Thing q:Plural",
+  "worded": "I have nothing to sell right now.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 34,
+  "file": "crates/lingua/src/english/plan_tests.rs",
+  "sentence": "Eat the bread.",
+  "status": "read",
+  "reply_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "worded": "Sorry, what do you mean?",
+  "reread_mcl": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 35,
+  "file": "docs/dialogs/complex-50.txt",
+  "sentence": "Are you married, and do you have children?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Child q:Plural",
+  "worded": "I don't have a spouse. I don't have children.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 36,
+  "file": "docs/dialogs/campaign.json",
+  "sentence": "Did you need any help then?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+  "worded": "I don't know.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 37,
+  "file": "docs/dialogs/v4-time.txt",
+  "sentence": "What day is it?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+  "worded": "It is Friday, the 5th day of autumn.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Summer",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 38,
+  "file": "docs/dialogs/v4-memory.txt",
+  "sentence": "What do you do?",
+  "status": "read",
+  "reply_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper",
+  "worded": "I am a shopkeeper.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Keeper",
+  "keep": {
+   "content": true,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ },
+ {
+  "n": 39,
+  "file": "languages/en/grammar.txt",
+  "sentence": "Is there a room for the night?",
+  "status": "read",
+  "reply_mcl": "mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Sleep agent:n1 place:n2 | n1 En addressee | n2 En name:0 | names The Ember Plow",
+  "worded": "You can sleep at The Ember Plow.",
+  "reread_mcl": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:burn_charcoal",
+  "keep": {
+   "content": false,
+   "operator": true,
+   "perspective": true,
+   "uncertainty": true
+  },
+  "rc": [
+   0,
+   0
+  ]
+ }
+]

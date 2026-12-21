@@ -1,0 +1,729 @@
+diff --git a/crates/know/src/other.rs b/crates/know/src/other.rs
+index 40e13bab..5c3a0a3f 100644
+--- a/crates/know/src/other.rs
++++ b/crates/know/src/other.rs
+@@ -57,6 +57,32 @@ impl Trust {
+ #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+ pub enum Via { Saw, Heard, Told(PersonId) }
+ 
++/// How long a belief that another person was informed stands before it is only a memory.
++pub const INFORMED_FOR: u64 = GameTime::DAY;
++
++/// What the holder takes another person to know of one thing: the holder's picture only.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Awareness {
++    /// Nothing in the holder's view says the other knows it.
++    Unknown,
++    /// The holder believes the other was informed within `INFORMED_FOR`.
++    Informed { via: Via, learnt_at: GameTime },
++    /// The holder believed it once, longer ago than that: a reminder, not news.
++    Lapsed { via: Via, learnt_at: GameTime },
++}
++
++impl Awareness {
++    /// Whether saying it would add anything: not while the other is believed informed.
++    pub fn needs_telling(self) -> bool {
++        !matches!(self, Awareness::Informed { .. })
++    }
++
++    /// Whether it needs saying in full, with what it rests on: only to one believed ignorant of it.
++    pub fn needs_explaining(self) -> bool {
++        matches!(self, Awareness::Unknown)
++    }
++}
++
+ /// What a person is claimed to know, need or like.
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ pub enum Claim {
+@@ -223,6 +249,16 @@ impl Minds {
+         self.others.views.get(&(holder, about))?.knows.iter().copied().find(|e| e.claim == Claim::Knows(key))
+     }
+ 
++    /// What the holder has reason to think `about` already knows of `key` at `now`. It reads only the
++    /// holder's own view, as `believes_knows` does, so what `about` really knows changes nothing.
++    pub fn awareness(&self, holder: PersonId, about: PersonId, key: StateKey, now: GameTime) -> Awareness {
++        match self.believes_knows(holder, about, key) {
++            None => Awareness::Unknown,
++            Some(e) if now.since(e.learnt_at) <= INFORMED_FOR => Awareness::Informed { via: e.via, learnt_at: e.learnt_at },
++            Some(e) => Awareness::Lapsed { via: e.via, learnt_at: e.learnt_at },
++        }
++    }
++
+     /// Everything the holder believes of `about`.
+     pub fn other_view(&self, holder: PersonId, about: PersonId) -> OtherView {
+         self.others.views.get(&(holder, about)).cloned().unwrap_or_default()
+@@ -319,6 +355,52 @@ mod tests {
+         assert!(m.believes_knows(B, A, K).is_none());
+     }
+ 
++    #[test]
++    fn awareness_follows_the_holders_picture_alone() {
++        let mut m = Minds::new(3);
++        let now = t(1);
++        assert_eq!(m.awareness(A, B, K, now), Awareness::Unknown);
++        let before = m.awareness(A, B, K, now);
++        // B's own beliefs, however they are toggled, are not read: the same answer each time.
++        m.observe_state(B, K, 5, now, now, Stability::Mutable);
++        assert_eq!(m.awareness(A, B, K, now), before);
++        m.observe_state(B, K, 0, t(2), t(2), Stability::Mutable);
++        assert_eq!(m.awareness(A, B, K, now), before);
++        // What A saw B observe is A's own picture, and it changes the answer.
++        m.note_saw_observe(A, B, K, now);
++        assert_eq!(m.awareness(A, B, K, now), Awareness::Informed { via: Via::Saw, learnt_at: now });
++        // The same picture is read the same whatever B holds afterwards.
++        m.observe_state(B, K, 9, t(3), t(3), Stability::Mutable);
++        assert_eq!(m.awareness(A, B, K, now), Awareness::Informed { via: Via::Saw, learnt_at: now });
++        // Another thing, and another person, are not covered by it.
++        assert_eq!(m.awareness(A, B, StateKey { kind: 2, subject: 1 }, now), Awareness::Unknown);
++        assert_eq!(m.awareness(A, C, K, now), Awareness::Unknown);
++        assert_eq!(m.awareness(B, A, K, now), Awareness::Unknown);
++    }
++
++    #[test]
++    fn what_is_believed_informed_needs_no_telling_and_the_unknown_needs_explaining() {
++        let mut m = Minds::new(3);
++        let now = t(1);
++        let unknown = m.awareness(A, B, K, now);
++        assert!(unknown.needs_telling() && unknown.needs_explaining());
++        m.note_heard_say(A, B, Claim::Knows(K), now);
++        let informed = m.awareness(A, B, K, now);
++        assert!(matches!(informed, Awareness::Informed { via: Via::Heard, .. }));
++        assert!(!informed.needs_telling() && !informed.needs_explaining());
++        // A day and a bit later the belief is a memory: a reminder may be given, without the explanation.
++        let later = GameTime(now.0 + INFORMED_FOR + 1);
++        let lapsed = m.awareness(A, B, K, later);
++        assert!(matches!(lapsed, Awareness::Lapsed { via: Via::Heard, .. }));
++        assert!(lapsed.needs_telling() && !lapsed.needs_explaining());
++        // On the last second of the window it still stands.
++        assert!(matches!(m.awareness(A, B, K, GameTime(now.0 + INFORMED_FOR)), Awareness::Informed { .. }));
++        // Awareness never moves the holder's picture: reading it leaves the hash alone.
++        let h = m.hash();
++        let _ = m.awareness(A, B, K, later);
++        assert_eq!(h, m.hash());
++    }
++
+     #[test]
+     fn bounded_and_deterministic() {
+         let run = || {
+diff --git a/crates/town/src/motive.rs b/crates/town/src/motive.rs
+index 0f307e71..1d345cc5 100644
+--- a/crates/town/src/motive.rs
++++ b/crates/town/src/motive.rs
+@@ -19,7 +19,8 @@
+ //! Fixed point only; no clock, no hash maps; chance only through `kernel::draw`.
+ //!
+ //! Layout (S08): `motive/rank.rs` holds the candidate and its score, `motive/candidates.rs` and
+-//! `motive/murmur.rs` the sources of candidates, `motive/tests*` the fixtures and tests.
++//! `motive/murmur.rs` the sources of candidates, `motive/trace.rs` the record of why each decision came
++//! out as it did (written by the turn, read by nothing that decides), `motive/tests*` the fixtures and tests.
+ 
+ use crate::item_words::ThingWords;
+ use std::collections::BTreeMap;
+@@ -381,6 +382,9 @@ pub struct Motives {
+     /// The answer of the last self-started line said, and how the adapter took its plan (3S7c).
+     /// Read by 3S9; in no hash.
+     pub last_answer: Option<(crate::answer::Said, crate::answer::Via)>,
++    /// Why each resident's decisions came out as they did (B05B). Written by the turn, read by nothing
++    /// that decides; in no hash.
++    trace: trace::Trace,
+ }
+ 
+ 
+@@ -388,9 +392,13 @@ mod say;
+ mod state;
+ mod stock;
+ mod tick;
++mod trace;
+ mod turn;
+ mod words;
+ 
++pub use trace::{Decision, Fate, Passed, Pick, Trace, TRACE_KEEP};
++use trace::Turn;
++
+ pub use words::{concept_of, have_plan, need_plan, person_key, place_key, planned_need};
+ pub(crate) use stock::{hungry_for, knows_and_trusted, needed_kind, shortages, Grid, Stock};
+ #[allow(unused_imports)]
+@@ -404,7 +412,7 @@ mod candidates;
+ mod murmur;
+ mod rank;
+ 
+-pub use rank::{score, CandKind, Candidate, ScoreState};
++pub use rank::{score, terms, CandKind, Candidate, ScoreState, Terms};
+ pub(crate) use rank::{cooldown_of, tag};
+ use rank::{chosen, scores_order};
+ 
+diff --git a/crates/town/src/motive/murmur.rs b/crates/town/src/motive/murmur.rs
+index 1d1b75b4..282d3efb 100644
+--- a/crates/town/src/motive/murmur.rs
++++ b/crates/town/src/motive/murmur.rs
+@@ -4,6 +4,19 @@
+ 
+ use super::*;
+ 
++/// How much a telling fits the listener (B05B): in full to one believed ignorant of it; a reminder, with
++/// the explanation left out, to one who was told once and long enough ago for it to have faded.
++pub(super) fn telling_relevance(aware: know::other::Awareness, full: u8) -> u8 {
++    if aware.needs_explaining() {
++        full
++    } else {
++        full.saturating_sub(REMINDER_LESS)
++    }
++}
++
++/// Relevance a reminder loses against news.
++const REMINDER_LESS: u8 = 20;
++
+ impl Life {
+     /// What a resident has to say besides asking and offering (packet M4), each from what only it
+     /// has: an unmet need said into the air; news of what it saw at its work, to a liked person who
+@@ -107,14 +120,15 @@ impl Life {
+                     let own = v.teller.is_none() && matches!(v.evidence, Evidence::Witnessed | Evidence::Own);
+                     let (Some(n), Some(word), true) = (v.value, concept_of(kind), own) else { continue };
+                     let silent = n == 0 && !short.iter().any(|s| s.0 == kind);
+-                    if silent || now.since(v.held_at) > 3 * GameTime::HOUR || cx.soc.minds.believes_knows(who, o, key).is_some() {
++                    let aware = cx.soc.minds.awareness(who, o, key, now);
++                    if silent || now.since(v.held_at) > 3 * GameTime::HOUR || !aware.needs_telling() {
+                         continue;
+                     }
+                     let p = Say::new(Act::Assert, Concept::Have).agent(Np::The(pc)).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).plan();
+                     if !follows(&mut self.chat, o, &p) {
+                         continue;
+                     }
+-                    push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Greeting, 40, 60, 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
++                    push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Greeting, 40, telling_relevance(aware, 60), 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
+                     break 'news;
+                 }
+             }
+@@ -148,14 +162,15 @@ impl Life {
+                 continue;
+             }
+             for &o in &audience {
+-                if o == t.teller || Some(o) == subject || cx.soc.minds.believes_knows(who, o, key).is_some() {
++                let aware = cx.soc.minds.awareness(who, o, key, now);
++                if o == t.teller || Some(o) == subject || !aware.needs_telling() {
+                     continue;
+                 }
+                 let p = Say::new(Act::Assert, Concept::Have).agent(agent.clone()).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).certainty(Certainty::Heard).plan();
+                 if !follows(&mut self.chat, o, &p) {
+                     continue;
+                 }
+-                push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Question, 35, 55, 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
++                push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Question, 35, telling_relevance(aware, 55), 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
+                 break 'hear;
+             }
+         }
+diff --git a/crates/town/src/motive/rank.rs b/crates/town/src/motive/rank.rs
+index 27f0cb95..9e552763 100644
+--- a/crates/town/src/motive/rank.rs
++++ b/crates/town/src/motive/rank.rs
+@@ -92,19 +92,37 @@ pub struct ScoreState {
+     pub blocked: bool,
+ }
+ 
+-/// The rule score of a candidate: urgency times relevance, less the cost, less a block while its
+-/// motive is cooling down, plus a bounded credit for a long silence. Silence scores zero, and
+-/// keeping at work a little above it. M2 replaces this one function.
+-pub fn score(c: &Candidate, s: &ScoreState) -> Fx {
++/// The parts of a rule score, kept so that a decision can say why it came out as it did.
++#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
++pub struct Terms {
++    /// Urgency times relevance over a hundred, less the cost.
++    pub base: i32,
++    /// The bounded credit for a long silence (zero while cooling).
++    pub age: i32,
++    /// The motive is cooling down, or saying it again would only repeat it: the score loses a hundred.
++    pub cooling: bool,
++    /// The whole: what `score` gives.
++    pub total: Fx,
++}
++
++/// The terms of the rule score of a candidate. Silence scores zero, and keeping at work a little above it.
++pub fn terms(c: &Candidate, s: &ScoreState) -> Terms {
+     match c.kind {
+-        CandKind::Wait => return Fx::ZERO,
+-        CandKind::KeepWorking => return Fx::from_int(if s.working { 8 } else { 0 }),
++        CandKind::Wait => return Terms::default(),
++        CandKind::KeepWorking => return Terms { total: Fx::from_int(if s.working { 8 } else { 0 }), ..Terms::default() },
+         _ => {}
+     }
+     let base = i32::from(c.urgency) * i32::from(c.relevance) / 100 - i32::from(c.expected_cost);
+     let cooling = s.blocked || s.since_motive.is_some_and(|since| since < cooldown_of(c));
+     let age = ((s.silent_for / AGE_STEP) as i32).min(AGE_MAX);
+-    Fx::from_int(if cooling { base - 100 } else { base + age })
++    Terms { base, age: if cooling { 0 } else { age }, cooling, total: Fx::from_int(if cooling { base - 100 } else { base + age }) }
++}
++
++/// The rule score of a candidate: urgency times relevance, less the cost, less a block while its
++/// motive is cooling down, plus a bounded credit for a long silence. Silence scores zero, and
++/// keeping at work a little above it. M2 replaces this one function.
++pub fn score(c: &Candidate, s: &ScoreState) -> Fx {
++    terms(c, s).total
+ }
+ 
+ /// What a candidate is, for the cooldown between two lines of the same sort: the motive's slot for
+diff --git a/crates/town/src/motive/tests/organic.rs b/crates/town/src/motive/tests/organic.rs
+index 4c5a9c30..1345f5ae 100644
+--- a/crates/town/src/motive/tests/organic.rs
++++ b/crates/town/src/motive/tests/organic.rs
+@@ -183,3 +183,208 @@ fn an_organic_run_is_deterministic_and_a_request_is_made_once_an_hour() {
+     let asks = a.cook_lines().iter().filter(|e| e.motive == Some(Motive::Shortage(Stuff::Flour)) && e.surface.contains("bring me")).count();
+     assert!((1..=2).contains(&asks), "one at the start and at most one an hour later: {asks}");
+ }
++
++// B05B: the reason behind a decision is recorded beside it, and the decision does not read it.
++
++/// A candidate with the numbers of a score and nothing to say, for the decisions below.
++fn cand(id: u16, kind: CandKind, motive: Motive, urgency: u8, relevance: u8, cost: u8) -> Candidate {
++    Candidate { id, kind, target: SpeechTarget::Open, motive, evidence: None, expected_cost: cost, urgency, relevance, plan: None, intent: Intent::Sincere, alt_of: None }
++}
++
++/// The acting scores and the ranking of a list, with every tie draw equal.
++fn ranked(cands: &[Candidate], states: &[ScoreState]) -> (Vec<Fx>, Vec<usize>) {
++    let acting: Vec<Fx> = cands.iter().zip(states).map(|(c, s)| score(c, s)).collect();
++    let order = scores_order(cands, &acting, &vec![0; cands.len()]);
++    (acting, order)
++}
++
++fn turn_of<'a>(cands: &'a [Candidate], states: &'a [ScoreState], acting: &'a [Fx], order: &'a [usize]) -> Turn<'a> {
++    Turn { who: PersonId(3), now: GameTime(0).plus(GameTime::DAY), silent_for: 0, cands, states, acting, order }
++}
++
++#[test]
++fn a_decision_names_its_winner_and_the_best_alternative_with_their_score_terms() {
++    let wait = cand(0, CandKind::Wait, Motive::Question, 0, 0, 0);
++    let greet = cand(1, CandKind::Greet, Motive::Greeting, 30, 50, 12);
++    let need = cand(2, CandKind::ExpressNeed, Motive::Hunger, 70, 80, 5);
++    let cooling = ScoreState { blocked: true, since_motive: Some(60), ..ScoreState::default() };
++    let cands = [wait, greet, need];
++    let states = [ScoreState::default(), cooling, ScoreState::default()];
++    let (acting, order) = ranked(&cands, &states);
++    assert_eq!(order, vec![2, 0, 1], "the need, then silence, then the greeting that is cooling");
++    let said = turn_of(&cands, &states, &acting, &order).said(2, None);
++    assert_eq!(said.fate, Fate::Said);
++    assert_eq!((said.winner.id, said.winner.kind, said.winner.motive), (2, CandKind::ExpressNeed, Motive::Hunger));
++    assert_eq!(said.winner.terms, Terms { base: 51, age: 0, cooling: false, total: Fx::from_int(51) }, "70 x 80 / 100 less 5");
++    assert_eq!(said.winner.acting, said.winner.terms.total);
++    let (best, why) = said.rejected.expect("silence is always an alternative");
++    assert_eq!((best.id, why, best.acting), (0, Passed::Outscored, Fx::ZERO));
++    // Silence with a cooling line beside it: the line is the best alternative, and the cooldown is in the record.
++    let (acting, order) = ranked(&cands[..2], &states[..2]);
++    assert_eq!(order, vec![0, 1]);
++    let silent = turn_of(&cands[..2], &states[..2], &acting, &order).silent(0, None);
++    assert_eq!((silent.fate, silent.winner.kind), (Fate::Silence, CandKind::Wait));
++    let (best, why) = silent.rejected.expect("the greeting is the alternative");
++    assert_eq!((best.id, why), (1, Passed::Outscored));
++    assert_eq!(best.terms, Terms { base: 3, age: 0, cooling: true, total: Fx::from_int(-97) });
++    assert_eq!((best.cooldown, best.cooldown_left, best.blocked), (GameTime::DAY, GameTime::DAY - 60, true));
++    assert!(best.acting <= silent.winner.acting);
++}
++
++#[test]
++fn a_busy_resident_defers_and_a_refusal_leaves_the_line_unsaid() {
++    let cands = [cand(0, CandKind::Wait, Motive::Question, 0, 0, 0), cand(1, CandKind::ExpressNeed, Motive::Hunger, 70, 80, 5)];
++    let states = [ScoreState::default(); 2];
++    let (acting, order) = ranked(&cands, &states);
++    let turn = turn_of(&cands, &states, &acting, &order);
++    let deferred = turn.silent(0, Some((1, Passed::Busy)));
++    assert_eq!(deferred.fate, Fate::Deferred);
++    assert_eq!(deferred.winner.kind, CandKind::Wait);
++    let (held, why) = deferred.rejected.expect("the held line");
++    assert_eq!((held.id, held.motive, why), (1, Motive::Hunger, Passed::Busy));
++    assert!(held.acting > Fx::ZERO, "it was worth saying; it was held back, not lost");
++    let unsaid = turn.silent(0, Some((1, Passed::Refused)));
++    assert_eq!((unsaid.fate, unsaid.rejected.map(|r| r.1)), (Fate::Unsaid, Some(Passed::Refused)));
++    // With nothing skipped on the way it is plain silence.
++    assert_eq!(turn.silent(0, None).fate, Fate::Silence);
++    assert_eq!(turn.scheduled(1, None).fate, Fate::Scheduled);
++}
++
++#[test]
++fn urgency_and_competing_work_move_the_terms_independently() {
++    let need = |urgency| cand(2, CandKind::ExpressNeed, Motive::Hunger, urgency, 80, 5);
++    let idle = ScoreState::default();
++    let bases: Vec<i32> = [30, 60, 90].into_iter().map(|u| terms(&need(u), &idle).base).collect();
++    assert_eq!(bases, vec![19, 43, 67], "urgency alone: u x 80 / 100 less 5");
++    assert!(terms(&need(30), &idle).total == Fx::from_int(19) && terms(&need(90), &idle).total == Fx::from_int(67));
++    // Being at work changes silence-at-work and nothing about an ask.
++    let at_work = ScoreState { working: true, ..idle };
++    assert_eq!(terms(&need(60), &at_work), terms(&need(60), &idle));
++    let keep = cand(1, CandKind::KeepWorking, Motive::Greeting, 0, 0, 0);
++    assert_eq!((terms(&keep, &at_work).total, terms(&keep, &idle).total), (Fx::from_int(8), Fx::ZERO));
++    // A small greeting loses to the work at hand, and wins when there is none.
++    let cands = [cand(0, CandKind::Wait, Motive::Question, 0, 0, 0), keep, cand(3, CandKind::Greet, Motive::Greeting, 30, 50, 12)];
++    let busy_at_work = [at_work; 3];
++    let (acting, order) = ranked(&cands, &busy_at_work);
++    let kept = turn_of(&cands, &busy_at_work, &acting, &order).silent(order[0], None);
++    assert_eq!((kept.fate, kept.winner.kind), (Fate::Silence, CandKind::KeepWorking));
++    let (best, why) = kept.rejected.expect("the greeting");
++    assert_eq!((best.kind, why, best.acting), (CandKind::Greet, Passed::Outscored, Fx::from_int(3)));
++    let free = [idle; 3];
++    let (acting, order) = ranked(&cands, &free);
++    let greeted = turn_of(&cands, &free, &acting, &order).said(order[0], None);
++    assert_eq!((greeted.fate, greeted.winner.kind), (Fate::Said, CandKind::Greet));
++}
++
++#[test]
++fn the_record_is_bounded_and_in_no_hash() {
++    let mut f = Fix::new(&[]);
++    let cands = [cand(0, CandKind::Wait, Motive::Question, 0, 0, 0)];
++    let states = [ScoreState::default()];
++    let (acting, order) = ranked(&cands, &states);
++    let mut d = turn_of(&cands, &states, &acting, &order).silent(0, None);
++    let hash = f.life.hash();
++    for n in 0..3 * TRACE_KEEP as u64 {
++        d.at = GameTime(n);
++        f.life.chat.motives_mut().trace.note(d);
++    }
++    assert_eq!(f.life.hash(), hash, "the record changes no hash");
++    let trace = f.life.chat().motives().trace();
++    let kept: Vec<GameTime> = trace.of(d.who).map(|x| x.at).collect();
++    assert_eq!(kept.len(), TRACE_KEEP);
++    assert_eq!(kept.last().copied(), Some(GameTime(3 * TRACE_KEEP as u64 - 1)), "the newest stay, oldest first");
++    assert_eq!(trace.total() as usize, 3 * TRACE_KEEP, "the count keeps what the list let go");
++    assert_eq!(trace.of(PersonId(999)).count(), 0);
++}
++
++#[test]
++fn a_request_is_recorded_with_its_reason_and_matches_the_line_said() {
++    let f = world(&[Without::Food], 30);
++    let said: Vec<&Decision> = f.life.chat().motives().trace().of(f.cook).filter(|d| d.fate == Fate::Said && d.winner.motive == Motive::Shortage(Stuff::Flour) && d.winner.target != SpeechTarget::Open).collect();
++    let d = said.first().unwrap_or_else(|| panic!("the cook's request is in the record: {:?}", f.life.chat().motives().trace().of(f.cook).collect::<Vec<_>>()));
++    let w = &d.winner;
++    assert!(w.terms.total > Fx::ZERO && !w.terms.cooling, "{w:?}");
++    assert_eq!(w.terms.base, i32::from(w.urgency) * i32::from(w.relevance) / 100 - i32::from(w.cost));
++    assert_eq!(w.acting, w.terms.total, "no heads: the rule score decided");
++    let (best, why) = d.rejected.expect("silence was always an alternative");
++    assert_ne!(best.id, w.id);
++    assert!(why != Passed::Outscored || best.acting <= w.acting, "{best:?} {why:?}");
++    // The line the record speaks of is the line that was said.
++    assert!(f.life.chat().emissions().iter().any(|e| e.speaker == f.cook && e.motive == Some(w.motive) && e.target == w.target));
++}
++
++#[test]
++fn a_resident_on_an_urgent_task_is_recorded_as_deferring_not_as_silent() {
++    let mut f = Fix::new(&[Without::Food]);
++    let (inn, now) = (f.inn, f.sim.now());
++    f.sim.send(f.cook, sim::Goal::Place(inn), now.plus(2 * GameTime::HOUR));
++    f.run(15);
++    let held: Vec<Decision> = f.life.chat().motives().trace().of(f.cook).copied().collect();
++    let deferred: Vec<&Decision> = held.iter().filter(|d| d.fate == Fate::Deferred).collect();
++    assert!(!deferred.is_empty(), "{held:?}");
++    for d in &deferred {
++        assert!(d.winner.kind.silent());
++        let (line, why) = d.rejected.expect("the line that was held back");
++        assert_eq!(why, Passed::Busy);
++        assert!(!line.kind.silent() && line.acting > Fx::ZERO, "{line:?}");
++    }
++    assert!(held.iter().all(|d| d.fate != Fate::Said || d.winner.target == SpeechTarget::Open), "no request is put on the way: {held:?}");
++    f.sim.end_errand(f.cook);
++    f.run(15);
++    assert!(f.life.chat().motives().trace().of(f.cook).any(|d| d.fate == Fate::Said && matches!(d.winner.motive, Motive::Shortage(_))), "it asks once free");
++}
++
++#[test]
++fn a_sort_of_line_is_never_said_again_inside_its_cooldown_and_the_record_replays() {
++    let go = || {
++        let f = world(&[Without::Food], 90);
++        let trace = f.life.chat().motives().trace();
++        (trace.of(f.cook).copied().collect::<Vec<Decision>>(), trace.total(), f.life.hash())
++    };
++    let (a, b) = (go(), go());
++    assert_eq!(a, b, "a replay keeps the same record");
++    let said: Vec<&Decision> = a.0.iter().filter(|d| d.fate == Fate::Said).collect();
++    assert!(said.iter().any(|d| matches!(d.winner.motive, Motive::Shortage(_))), "{said:?}");
++    for (i, x) in said.iter().enumerate() {
++        for y in &said[i + 1..] {
++            if x.winner.tag == y.winner.tag {
++                assert!(y.at.since(x.at) >= x.winner.cooldown, "tag {:#x} said again inside its cooldown: {x:?} {y:?}", x.winner.tag);
++            }
++        }
++    }
++}
++
++#[test]
++fn a_neighbour_believed_ignorant_is_told_in_full_and_what_it_really_holds_changes_nothing() {
++    let mut f = Fix::new(&[]);
++    let (cook, other) = (f.cook, f.other);
++    f.soc.minds.adjust(cook, other, 40, 30, 0);
++    f.run(1);
++    let (now, inn) = (f.sim.now(), f.inn);
++    perceive(cook, inn, f.life.living().expect("living"), &mut f.soc.minds, now, None);
++    let before = candidates_beside(&mut f, cook, other);
++    let news: Vec<&Candidate> = before.iter().filter(|c| c.kind == CandKind::Tell && c.target == SpeechTarget::Person(other)).collect();
++    assert_eq!(news.len(), 1, "something seen at the work is news to a liked neighbour: {before:?}");
++    let key = news[0].claim().expect("a claim").key;
++    assert_eq!(news[0].relevance, 60, "believed ignorant: told in full");
++    // The neighbour's own beliefs about the same thing, set either way, are not the speaker's to read.
++    for value in [0, 7] {
++        f.soc.minds.observe_state(other, key, value, now, now, Stability::Mutable);
++        assert_eq!(candidates_beside(&mut f, cook, other), before, "the neighbour holds {value}");
++    }
++    // What the speaker itself saw of the neighbour does matter: it was seen informed, so there is nothing to tell.
++    f.soc.minds.note_saw_observe(cook, other, key, now);
++    let after = candidates_beside(&mut f, cook, other);
++    assert!(after.iter().all(|c| c.claim().map(|x| x.key) != Some(key) || c.kind != CandKind::Tell), "{after:?}");
++}
++
++#[test]
++fn a_reminder_to_one_told_long_ago_fits_less_than_news() {
++    use know::other::Awareness;
++    use know::other::Via;
++    let told = GameTime(0);
++    let news = murmur::telling_relevance(Awareness::Unknown, 60);
++    let reminder = murmur::telling_relevance(Awareness::Lapsed { via: Via::Saw, learnt_at: told }, 60);
++    assert_eq!((news, reminder), (60, 40));
++    assert_eq!(murmur::telling_relevance(Awareness::Lapsed { via: Via::Heard, learnt_at: told }, 10), 0, "never below nothing");
++}
+diff --git a/crates/town/src/motive/turn.rs b/crates/town/src/motive/turn.rs
+index 3ce32813..a95961f4 100644
+--- a/crates/town/src/motive/turn.rs
++++ b/crates/town/src/motive/turn.rs
+@@ -39,7 +39,8 @@ impl Life {
+             blocked: self.chat.motives().repeat_state(who, c, now).1,
+         };
+         let seed = cx.sim.world().params.seed;
+-        let rule: Vec<Fx> = cands.iter().map(|c| score(c, &state(c))).collect();
++        let states: Vec<ScoreState> = cands.iter().map(&state).collect();
++        let rule: Vec<Fx> = cands.iter().zip(&states).map(|(c, s)| score(c, s)).collect();
+         // A variant for another listener shares the tie draw of the candidate it varies.
+         let ties: Vec<u64> = cands.iter().map(|c| draw(seed, stream::TALK, who.0 as u64, SALT ^ u64::from(c.alt_of.unwrap_or(c.id)), now.0)).collect();
+         // What the rules alone would take: the variants are not theirs to consider.
+@@ -76,7 +77,7 @@ impl Life {
+         });
+         let mut picks: Option<(lingua::mcl::Context, Option<[u8; 4]>)> = None;
+         if heads_on && live {
+-            let feats: Vec<Feats> = cands.iter().map(|c| self.features(&snap, &me, stands, c, &state(c), cx)).collect();
++            let feats: Vec<Feats> = cands.iter().zip(&states).map(|(c, s)| self.features(&snap, &me, stands, c, s, cx)).collect();
+             let per = self.minds.as_mut().expect("heads on").head_scores(who, &feats, now.day() as u32);
+             self.remember_candidates(who, &cands, &feats, &per); // L1: what the heads saw, for the line's prediction
+             let m = self.minds.as_ref().expect("heads on");
+@@ -140,12 +141,20 @@ impl Life {
+         }
+         let schedule = heads_on && self.minds.as_ref().is_some_and(|m| m.heads_decide());
+         let order = scores_order(&cands, &acting, &ties);
+-        for i in order {
++        // B05B: the reason behind the decision goes to the trace; nothing below reads it back.
++        let turn = Turn { who, now, silent_for, cands: &cands, states: &states, acting: &acting, order: &order };
++        let looked = cands.iter().any(|c| !c.kind.silent());
++        // The first line worth saying that was skipped on the way, and why.
++        let mut passed: Option<(usize, Passed)> = None;
++        for &i in &order {
+             let (s, c) = (acting[i], &cands[i]);
+             if c.kind.silent() {
+                 if c.kind == CandKind::Wait {
+                     self.chat.motives_mut().tally.silent += 1;
+                 }
++                if looked {
++                    self.chat.motives_mut().trace.note(turn.silent(i, passed));
++                }
+                 return;
+             }
+             if s <= Fx::ZERO {
+@@ -153,15 +162,19 @@ impl Life {
+             }
+             if busy {
+                 self.chat.motives_mut().tally.deferred += 1;
++                passed.get_or_insert((i, Passed::Busy));
+                 continue;
+             }
+             if schedule {
+                 if self.proposable(who, c, cx) && self.chat.motives_mut().sched.propose(who, c.clone(), now, delays[i]).is_some() {
++                    self.chat.motives_mut().trace.note(turn.scheduled(i, passed));
+                     return;
+                 }
+             } else if self.say_candidate(who, &me, c, cx) {
++                self.chat.motives_mut().trace.note(turn.said(i, passed));
+                 return;
+             }
++            passed.get_or_insert((i, Passed::Refused));
+         }
+     }
+ 
+diff --git a/crates/town/src/motive/trace.rs b/crates/town/src/motive/trace.rs
+new file mode 100644
+index 00000000..ec15d759
+--- /dev/null
++++ b/crates/town/src/motive/trace.rs
+@@ -0,0 +1,182 @@
++//! The reason behind each decision of a resident (B05B), kept beside the decision and never read by it.
++//!
++//! A resident's turn ranks its candidates and takes the first that may be said. The turn also hands
++//! what it saw to this record: the candidate that won and why, the best alternative it did not take
++//! and why not, the terms of both scores and the cooldown that was running. The record is bounded
++//! (the last `TRACE_KEEP` decisions of each resident), is in no hash, and nothing in the motive rules
++//! reads it back: a decision is the same with the record or without it.
++
++use super::*;
++use std::collections::VecDeque;
++
++/// Decisions kept for each resident.
++pub const TRACE_KEEP: usize = 32;
++
++/// What a decision came to.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Fate {
++    /// The line was said.
++    Said,
++    /// The line was handed to the scheduler to go out when its time comes.
++    Scheduled,
++    /// Something was worth saying but the resident was busy: it was held back, not lost.
++    Deferred,
++    /// Nothing worth saying: silence, or keeping at work.
++    Silence,
++    /// Something was worth saying but admission or the scheduler refused it.
++    Unsaid,
++}
++
++/// Why a candidate that ranked well was not the one taken.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Passed {
++    /// Another candidate scored higher, or silence did.
++    Outscored,
++    /// The resident was busy.
++    Busy,
++    /// Admission or the scheduler refused the line.
++    Refused,
++}
++
++/// One candidate as the decision saw it.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Pick {
++    pub id: u16,
++    pub kind: CandKind,
++    pub motive: Motive,
++    pub target: SpeechTarget,
++    /// What the cooldown between two lines counts it as (`tag`).
++    pub tag: u8,
++    pub urgency: u8,
++    pub relevance: u8,
++    pub cost: u8,
++    /// The parts of its rule score.
++    pub terms: Terms,
++    /// The score the decision ranked it by: the rule score, plus the heads' points when they decide.
++    pub acting: Fx,
++    /// Seconds of cooldown of its sort, and how many of them were still to run.
++    pub cooldown: u64,
++    pub cooldown_left: u64,
++    /// How often it was said lately, and whether saying it now would only repeat it.
++    pub repeats: u8,
++    pub blocked: bool,
++}
++
++/// One decision of one resident at one look.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Decision {
++    pub who: PersonId,
++    pub at: GameTime,
++    /// Seconds since the resident last spoke.
++    pub silent_for: u64,
++    pub fate: Fate,
++    /// The candidate that decided the turn: the line said or scheduled, or the silence taken.
++    pub winner: Pick,
++    /// The best alternative that was not taken, and why not.
++    pub rejected: Option<(Pick, Passed)>,
++}
++
++/// The last decisions of each resident that had something it could say. In no hash.
++#[derive(Clone, Debug, Default)]
++pub struct Trace {
++    by: BTreeMap<u32, VecDeque<Decision>>,
++    total: u32,
++}
++
++impl Trace {
++    /// Keeps a decision, the oldest of the resident's going when the list is full.
++    pub(super) fn note(&mut self, d: Decision) {
++        let list = self.by.entry(d.who.0).or_default();
++        list.push_back(d);
++        while list.len() > TRACE_KEEP {
++            list.pop_front();
++        }
++        self.total = self.total.saturating_add(1);
++    }
++
++    /// The decisions of `who`, oldest first.
++    pub fn of(&self, who: PersonId) -> impl Iterator<Item = &Decision> {
++        self.by.get(&who.0).into_iter().flatten()
++    }
++
++    /// How many decisions were recorded, kept or not.
++    pub fn total(&self) -> u32 {
++        self.total
++    }
++}
++
++impl Motives {
++    /// What the residents' decisions were and why (B05B): for the metrics and the tests, never for the decision.
++    pub fn trace(&self) -> &Trace {
++        &self.trace
++    }
++}
++
++/// What one turn saw, to build its decision from.
++pub(super) struct Turn<'a> {
++    pub who: PersonId,
++    pub now: GameTime,
++    pub silent_for: u64,
++    pub cands: &'a [Candidate],
++    pub states: &'a [ScoreState],
++    pub acting: &'a [Fx],
++    pub order: &'a [usize],
++}
++
++impl Turn<'_> {
++    fn pick(&self, i: usize) -> Pick {
++        let (c, s) = (&self.cands[i], &self.states[i]);
++        let cooldown = cooldown_of(c);
++        Pick {
++            id: c.id,
++            kind: c.kind,
++            motive: c.motive,
++            target: c.target,
++            tag: tag(c),
++            urgency: c.urgency,
++            relevance: c.relevance,
++            cost: c.expected_cost,
++            terms: terms(c, s),
++            acting: self.acting[i],
++            cooldown,
++            cooldown_left: s.since_motive.map_or(0, |since| cooldown.saturating_sub(since)),
++            repeats: s.repeats,
++            blocked: s.blocked,
++        }
++    }
++
++    /// The decision that ended in silence at candidate `won`. `passed` is the first line worth saying
++    /// that was skipped on the way and why: a busy resident defers it, a refusal leaves it unsaid.
++    pub(super) fn silent(&self, won: usize, passed: Option<(usize, Passed)>) -> Decision {
++        let fate = match passed {
++            Some((_, Passed::Busy)) => Fate::Deferred,
++            Some((_, Passed::Refused)) => Fate::Unsaid,
++            _ => Fate::Silence,
++        };
++        self.finish(fate, won, passed)
++    }
++
++    /// A line that went out.
++    pub(super) fn said(&self, won: usize, passed: Option<(usize, Passed)>) -> Decision {
++        self.finish(Fate::Said, won, passed)
++    }
++
++    /// A line handed to the scheduler.
++    pub(super) fn scheduled(&self, won: usize, passed: Option<(usize, Passed)>) -> Decision {
++        self.finish(Fate::Scheduled, won, passed)
++    }
++
++    /// The decision, with the best alternative that was not taken: the first line passed over, else
++    /// the next in the ranking.
++    fn finish(&self, fate: Fate, won: usize, passed: Option<(usize, Passed)>) -> Decision {
++        let rejected = passed.or_else(|| self.order.iter().copied().find(|&j| j != won).map(|j| (j, Passed::Outscored)));
++        Decision {
++            who: self.who,
++            at: self.now,
++            silent_for: self.silent_for,
++            fate,
++            winner: self.pick(won),
++            rejected: rejected.map(|(j, why)| (self.pick(j), why)),
++        }
++    }
++}

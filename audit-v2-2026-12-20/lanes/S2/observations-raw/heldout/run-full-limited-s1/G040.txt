@@ -1,0 +1,51 @@
+> /seed 1
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Later, I give wool at the mill.
+  (info) Later: ADJ NAME
+  (info) I: PRON
+  (info) give: V
+  (info) wool: 
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+> Later, I give wool at the mill.
+Wina: What do you mean, wool?
+> /why
+  read: Assert, confidence 92
+  heard_text: Later, I give wool at the mill.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:fut | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown | n4 En D Mill given
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap Some(Trouble { kind: Unexpected { span: (7, 8), expected: ["\"how\"", "ADJ", "ADV", "COP", "DO", "HAVE", "MOD", "N", "NAME", "NOT", "PLEASE", "V", "V(fin)"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:fut | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown | n4 En D Mill given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Give agent:n1 theme:n2 recipient:n3 place:n4 t:fut | n1 En speaker | n2 En D Thing q:Plural | n3 En unknown | n4 En D Mill given
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, wool?
+  input_fingerprint: bedcba234764c1dc
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Thing
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What do you mean, wool?

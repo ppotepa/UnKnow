@@ -1,0 +1,564 @@
+dialogs transcript
+suite: owner-2026-12-19
+profile: full
+scenarios: 9
+indicators: a=follow-up resolved; b=answer not a repeat; c=told is held later; d=refusal has a reason; e=answer on topic; f=context not empty with a thread; g=answered
+
+== scenario name-refusal (name) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 122 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "Hi, what is your name?"
+   reach: Responding; reply took 2 s
+   answer: Yora Harlley (Assert, after 2 s): "Hi. My name is Yora Harlley."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Yora Harlley
+   reader: old act=AskWh(What) pred=Name conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   interpretation: opened-question, final construction, Ordinary, graph personal-detail, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={"Name"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Name mentions=[Man(Yora Harlley)]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=ok f=- g=ok
+-- turn 2 [d61 10:01:00] at outdoors at 71,11
+   you: "I am Tom."
+   reach: Responding; reply took 2 s
+   answer: Yora Harlley (Greet, after 2 s): "Hi, Tom."
+   answer-mcl: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: old act=Assert pred=Name conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Tom
+   interpretation: direct, Ordinary, graph -, anchor None, attention 23, gap None, prior question Some(14822056657434405550), base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Tom
+   context: conv=true refs=1 last=Assert Name mentions=[Man(Yora Harlley)] knows=251 says=251
+   control (no thread): read act=Assert conf=92 missing=[] topics={"Name"}
+   memory: kept=refused: name; new facts ["Name None \"Tom\""]; facts held 1
+   thread-after: refs=0 last=Greet - mentions=[Man(Tom), Man(Yora Harlley)]
+   flags: a=- b=ok c=ok d=- e=ok f=ok g=ok
+-- turn 3 [d61 10:02:00] at outdoors at 71,11
+   you: "What is your name?"
+   reach: Responding; reply took 5 s
+   answer: Yora Harlley (Assert, after 2 s): "As I said, my name is Yora Harlley."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Yora Harlley
+   answer: Yora Harlley (Farewell, after 5 s): "I am busy right now."
+   answer-mcl: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: old act=AskWh(What) pred=Name conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   interpretation: construction, Ordinary, graph personal-detail, anchor None, attention 22, gap None, prior question Some(14822056657434405550), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   context: conv=true refs=1 last=Greet - mentions=[Man(Tom), Man(Yora Harlley)] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={"Name"}
+   memory: kept=refused: act; new facts []; facts held 1
+   thread-after: refs=0 last=Assert Name mentions=[Man(Yora Harlley), Man(Tom)] closed
+   flags: a=- b=ok c=- d=- e=ok f=ok g=ok
+
+== scenario just-asked (just) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 122 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "What do you do?"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Assert, after 3 s): "I am a farmer."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En speaker | n2 En D Farmer
+   reader: frame act=AskWh(What) pred=Do conf=90 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 | n1 En addressee | n2 En asked
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Be mentions=[Farmer]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=- f=- g=ok
+-- turn 2 [d61 10:01:00] at outdoors at 71,11
+   you: "What did I just ask?"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Assert, after 3 s): "I do not know."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+   reader: old act=AskWh(What) pred=Ask conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En speaker | n2 En unknown | n3 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 24, gap None, prior question Some(17731125795362278156), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En speaker | n2 En unknown | n3 En asked
+   context: conv=true refs=1 last=Assert Be mentions=[Farmer] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={"Ask"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert - mentions=[Farmer]
+   flags: a=- b=ok c=- d=- e=- f=ok g=ok
+-- turn 3 [d61 10:02:00] at outdoors at 71,11
+   you: "What did I ask you just now?"
+   reach: Responding; reply took 6 s
+   answer: Yora Harlley (Assert, after 3 s): "I do not know."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+   answer: Yora Harlley (Farewell, after 6 s): "I am busy right now."
+   answer-mcl: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: frame act=AskWh(What) pred=Ask conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 22, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+   context: conv=true refs=1 last=Assert - mentions=[Farmer] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=80 missing=[] topics={"Ask"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert - mentions=[Farmer] closed
+   flags: a=- b=CRACK(decision) c=- d=- e=- f=ok g=ok
+   crack b [decision]: says "I do not know." again to a different line
+-- turn 4 [d61 10:03:00] at outdoors at 70,11
+   you: "What did I ask you a moment ago?"
+   reach: Ignored; reply took 4 s
+   answer: Yora Harlley (Refuse, after 4 s): "Another time, perhaps."
+   answer-mcl: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: frame act=AskWh(What) pred=Ask conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+   context: conv=false refs=0 last=- mentions=[Farmer] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=80 missing=[] topics={"Ask"}
+   memory: kept=not taken in; new facts []; facts held 0
+   thread-after: refs=0 last=Assert - mentions=[Farmer] closed  (no thread was open before this line)
+   flags: a=- b=ok c=- d=CRACK(decision) e=- f=- g=ok
+   crack d [decision]: refuses with no reason: "Another time, perhaps."
+
+== scenario nothing-asked (nothing) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 122 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "Hello."
+   reach: Responding; reply took 1 s
+   answer: Yora Harlley (Greet, after 1 s): "Hi."
+   answer-mcl: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: act-only act=Greet pred=- conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   interpretation: construction, Ordinary, graph greet, anchor None, attention 25, gap None, prior question None, base mcl1 Greet sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=Greet conf=92 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Greet - mentions=[]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=ok f=- g=ok
+-- turn 2 [d61 10:01:00] at outdoors at 71,11
+   you: "What did I ask you?"
+   reach: Responding; reply took 2 s
+   answer: Yora Harlley (Assert, after 2 s): "I don't remember."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+   reader: frame act=AskWh(What) pred=Ask conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 23, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 t:past | n1 En speaker | n2 En addressee | n3 En asked
+   context: conv=true refs=1 last=Greet - mentions=[] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=80 missing=[] topics={"Ask"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=AskWh(What) Ask mentions=[]
+   flags: a=- b=ok c=- d=- e=- f=ok g=ok
+
+== scenario calendar (calendar) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 122 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "What day is today?"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Assert, after 3 s): "It is day 61."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+   reader: old act=AskWh(What) pred=Be conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 25, gap Some(Trouble { kind: Unexpected { span: (12, 17), expected: ["PRON"] }, certain: false }), prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=80 missing=[] topics={"Day"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Be mentions=[Man(day 61), Day]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=- f=- g=ok
+-- turn 2 [d61 10:01:00] at outdoors at 71,11
+   you: "What day of the week is it?"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Assert, after 3 s): "As I said, it is day 61."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+   reader: old act=AskWh(What) pred=Be conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 23, gap Some(Trouble { kind: Unexpected { span: (9, 11), expected: ["COP"] }, certain: false }), prior question Some(7967779233347006479), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Day given | n2 En asked
+   context: conv=true refs=1 last=Assert Be mentions=[Man(day 61), Day] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=80 missing=[] topics={"Day"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Be mentions=[Man(day 61), Day]
+   flags: a=- b=ok c=- d=- e=- f=ok g=ok
+-- turn 3 [d61 10:02:00] at outdoors at 71,11
+   you: "What season is it?"
+   reach: Responding; reply took 6 s
+   answer: Yora Harlley (Assert, after 3 s): "It is autumn."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+   answer: Yora Harlley (Farewell, after 6 s): "I am busy right now."
+   answer-mcl: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: frame act=AskWh(What) pred=Be conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Season given | n2 En asked
+   interpretation: direct, Ordinary, graph -, anchor None, attention 22, gap None, prior question Some(7967779233347006479), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Season given | n2 En asked
+   context: conv=true refs=1 last=Assert Be mentions=[Man(day 61), Day] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=80 missing=[] topics={"Season"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Be mentions=[Man(autumn), Season, Man(day 61), Day] closed
+   flags: a=CRACK(reader) b=ok c=- d=- e=- f=ok g=ok
+   crack a [reader]: the reading (Be) holds nothing of the previous talk ({"Day", "Man"})
+-- turn 4 [d61 10:03:00] at outdoors at 70,11
+   you: "What year is it?"
+   reach: Ignored; reply took 0 s
+   answer: NO REPLY (none was planned, waited 0 s)
+   reader: none act=Exclaim pred=- conf=0 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=true sentences=0
+   read-mcl: -
+   interpretation: direct, Ordinary, graph -, anchor None, attention 36, gap None, prior question None, base -
+   context: conv=false refs=0 last=- mentions=[Man(autumn), Season, Man(day 61), Day] knows=251 says=251
+   control (no thread): none act=Exclaim conf=0 missing=[] topics={}
+   memory: kept=not taken in; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Be mentions=[Man(autumn), Season, Man(day 61), Day] closed  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=- f=- g=CRACK(decision)
+   crack g [decision]: NO REPLY (none planned, waited 0 s, reach Ignored)
+
+== scenario tomorrow (tomorrow) seed 1 profile full
+resident: Yora Harlley (farmer) id 2
+  person: Yora Harlley id 2 trade farmer age 44
+  temperament: openness 34 discipline 17 sociability 58 warmth 39 neuroticism 38 (percent)
+  character: curiosity 16, patience 88, risk 53, honesty 45, empathy 51, ambition 68, loyalty 43, suspicion 55, independence 87, gossip 24, need for control 10
+  mood: anxiety 18 irritability 28 suspicion 21 (percent)
+  home: Harlley house (Home); work: Woldley Farm (Farm)
+  needs: hunger 10 (0 fed, 100 starving)
+  carries: spade x1; coins 16
+  relations: 10 people known: Bedre Harlley (host) familiarity 100 liking 55 trust 100; Fas Harlley (acolyte) familiarity 100 liking 69 trust 71; Bedre Brantham (carpenter) familiarity 40 liking 12 trust 38; Kana Brantham (clerk) familiarity 40 liking 2 trust 20; Kan Garr (carpenter) familiarity 18 liking 18 trust 20; Malin Marler (farmer) familiarity 99 liking 56 trust 77; Vad Venner (carpenter) familiarity 43 liking 16 trust 21; Win Haskley (farmer) familiarity 33 liking 33 trust 17
+  beliefs: 122 held, first 8: Frame { verb: Attack, agent: Person(PersonId(2)), patient: Person(PersonId(11)), thing: None, place: At(PlaceId(24)), time: Day(56), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(18)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(15)), time: Day(53), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(27)), patient: Person(PersonId(5)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 60%; Frame { verb: Give, agent: Person(PersonId(0)), patient: Person(PersonId(2)), thing: Item(7), place: At(PlaceId(2)), time: Day(59), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(51), mode: Fact } at 100%; Frame { verb: Insult, agent: Person(PersonId(29)), patient: Person(PersonId(10)), thing: None, place: At(PlaceId(6)), time: Day(34), mode: Fact } at 79%; Frame { verb: BreakPromise, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(24)), time: Day(45), mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(0)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Jorl Forge (Workshop), Venn Joinery (Workshop), Harlley house (Home), Brantham house (Home), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Venn house (Home), Yarr house (Home), Quill house (Home), Dray house (Home), Cordham house (Home), Quillham house (Home), Drayley house (Home), Fenn house (Home), Paskham Farm (Farm), Woldley Farm (Farm), Drayer Farm (Farm), Drayley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d61 10:00:00] at outdoors at 71,11
+   you: "What do you do tomorrow?"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Assert, after 3 s): "I do not know."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+   reader: frame act=AskWh(What) pred=Do conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 | n1 En addressee | n2 En asked | n3 En D Tomorrow
+   interpretation: direct, Ordinary, graph -, anchor None, attention 27, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 | n1 En addressee | n2 En asked | n3 En D Tomorrow
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert - mentions=[]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=- f=- g=ok
+-- turn 2 [d61 10:01:00] at outdoors at 71,11
+   you: "What will you do tomorrow?"
+   reach: Responding; reply took 3 s
+   answer: Yora Harlley (Assert, after 3 s): "As I said, I do not know."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+   reader: frame act=AskWh(What) pred=Do conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:fut | n1 En addressee | n2 En asked | n3 En D Tomorrow
+   interpretation: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Do agent:n1 theme:n2 time:n3 t:fut | n1 En addressee | n2 En asked | n3 En D Tomorrow
+   context: conv=true refs=1 last=Assert - mentions=[] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert - mentions=[]
+   flags: a=- b=ok c=- d=- e=- f=ok g=ok
+-- turn 3 [d61 10:02:00] at outdoors at 71,11
+   you: "Where will you be tomorrow morning?"
+   reach: Responding; reply took 6 s
+   answer: Yora Harlley (Assert, after 3 s): "I do not know."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+   answer: Yora Harlley (Farewell, after 6 s): "I am busy right now."
+   answer-mcl: mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: old act=AskWh(Where) pred=Be conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:fut | n1 En addressee | n2 En asked | n3 En D Tomorrow
+   interpretation: direct, Ordinary, graph -, anchor None, attention 23, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 time:n3 t:fut | n1 En addressee | n2 En asked | n3 En D Tomorrow
+   context: conv=true refs=1 last=Assert - mentions=[] knows=251 says=251
+   control (no thread): read act=AskWh(Where) conf=92 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert - mentions=[] closed
+   flags: a=- b=ok c=- d=- e=- f=ok g=ok
+-- turn 4 [d61 10:03:00] at outdoors at 70,11
+   you: "Do you work tomorrow?"
+   reach: Ignored; reply took 2 s
+   answer: Yora Harlley (Refuse, after 2 s): "Another time, perhaps."
+   answer-mcl: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: frame act=AskIf pred=WorkV conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 | n1 En addressee | n2 En D Tomorrow
+   interpretation: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Labour agent:n1 time:n2 | n1 En addressee | n2 En D Tomorrow
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=AskIf conf=92 missing=[] topics={"WorkV"}
+   memory: kept=not taken in; new facts []; facts held 0
+   thread-after: refs=0 last=Assert - mentions=[] closed  (no thread was open before this line)
+   flags: a=- b=ok c=- d=CRACK(decision) e=- f=- g=ok
+   crack d [decision]: refuses with no reason: "Another time, perhaps."
+
+== scenario jobs-author (jobs) seed 1 profile full
+resident: Alta Garr (farmer) id 7
+  person: Alta Garr id 7 trade farmer age 61
+  temperament: openness 62 discipline 54 sociability 49 warmth 64 neuroticism 87 (percent)
+  character: curiosity 62, patience 52, risk 58, honesty 41, empathy 28, ambition 64, loyalty 42, suspicion 48, independence 89, gossip 79, need for control 88
+  mood: anxiety 19 irritability 30 suspicion 19 (percent)
+  home: Garr house (Home); work: Paskham Farm (Farm)
+  needs: hunger 18 (0 fed, 100 starving)
+  carries: spade x1; coins 39
+  relations: 6 people known: Bedre Brantham (stallkeeper) familiarity 43 liking -8 trust 9; Kana Brantham (farmer) familiarity 69 liking 3 trust -21; Kan Garr (host) familiarity 100 liking 77 trust 65; Lemon Marler (cook) familiarity 12 liking 13 trust 24; Wila Woldham (warden) familiarity 12 liking 2 trust 25; Win Haskley (farmer) familiarity 53 liking 19 trust 26
+  beliefs: 61 held, first 8: Frame { verb: Attack, agent: Person(PersonId(6)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(2)), time: Day(49), mode: Fact } at 60%; Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) } at 94%; Frame { verb: Rescue, agent: Person(PersonId(6)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(58), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(9)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(8), mode: Fact } at 100%; Frame { verb: Ruin, agent: Beast(0), patient: Unknown, thing: Fields, place: At(PlaceId(15)), time: Day(60), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(9)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 79%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Harlley house (Home), Venn Forge (Workshop), Brantham house (Home), Harlley Joinery (Workshop), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Paskham Farm (Farm), Woldley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d62 08:00:00] wait 22h at outdoors at 34,37
+   unprompted: Win Haskley: "Well?"
+   unprompted: Win Haskley: "Never mind."
+   unprompted: Kana Brantham: "Well?"
+   unprompted: Kana Brantham: "Never mind."
+   unprompted: Alta Garr: "Well?"
+   unprompted: Alta Garr: "Never mind."
+-- turn 2 [d62 08:00:00] at outdoors at 34,37
+   you: "Do you have any jobs?"
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Assert, after 3 s): "I don't have jobs."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Job q:Plural
+   reader: old act=AskIf pred=Have conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Job given
+   interpretation: construction, Ordinary, graph stock-available, anchor None, attention 46, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Job given
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=Assert conf=92 missing=[] topics={"Need", "Work"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Have mentions=[Have, Job]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=ok f=- g=ok
+-- turn 3 [d62 08:01:00] at outdoors at 34,37
+   you: "Did you post a notice?"
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Assert, after 3 s): "Some people kill the boar 32 coins."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 m:should | n1 En D Person | n2 En D Boar given
+   reader: old act=AskIf pred=Post conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 | n1 En addressee | n2 En D Notice
+   interpretation: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question Some(37593660818740707), base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Post agent:n1 theme:n2 | n1 En addressee | n2 En D Notice
+   context: conv=true refs=1 last=Assert Have mentions=[Have, Job] knows=251 says=251
+   control (no thread): read act=AskIf conf=92 missing=[] topics={"Notice", "Post"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Kill mentions=[Person, Boar, Cost 32c, Notice, Have, Job]
+   flags: a=- b=ok c=- d=- e=CRACK(decision) f=ok g=ok
+   crack e [decision]: asked about {"Notice", "Post"}, answered about {"Boar", "Kill", "Person"} (Assert)
+-- turn 4 [d62 08:02:00] at outdoors at 34,37
+   you: "What is the reward?"
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Assert, after 3 s): "The job pays 32 coins."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En D Job given | n2 En unknown | n3 Nu 32c
+   reader: frame act=AskWh(What) pred=Be conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Reward given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 41, gap None, prior question Some(13490416771417409042), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Reward given
+   context: conv=true refs=1 last=Assert Kill mentions=[Person, Boar, Cost 32c, Notice, Have, Job] knows=251 says=251
+   control (no thread): read act=AskWh(What) conf=92 missing=[] topics={"Reward"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Pay mentions=[Job, Cost 32c, Reward, Person, Boar, Cost 32c, Notice, Have]
+   flags: a=- b=ok c=- d=- e=CRACK(decision) f=ok g=ok
+   crack e [decision]: asked about {"Reward"}, answered about {"Job", "Pay"} (Assert)
+
+== scenario take-up (take) seed 1 profile full
+resident: Alta Garr (farmer) id 7
+  person: Alta Garr id 7 trade farmer age 61
+  temperament: openness 62 discipline 54 sociability 49 warmth 64 neuroticism 87 (percent)
+  character: curiosity 62, patience 52, risk 58, honesty 41, empathy 28, ambition 64, loyalty 42, suspicion 48, independence 89, gossip 79, need for control 88
+  mood: anxiety 19 irritability 30 suspicion 19 (percent)
+  home: Garr house (Home); work: Paskham Farm (Farm)
+  needs: hunger 18 (0 fed, 100 starving)
+  carries: spade x1; coins 39
+  relations: 6 people known: Bedre Brantham (stallkeeper) familiarity 43 liking -8 trust 9; Kana Brantham (farmer) familiarity 69 liking 3 trust -21; Kan Garr (host) familiarity 100 liking 77 trust 65; Lemon Marler (cook) familiarity 12 liking 13 trust 24; Wila Woldham (warden) familiarity 12 liking 2 trust 25; Win Haskley (farmer) familiarity 53 liking 19 trust 26
+  beliefs: 61 held, first 8: Frame { verb: Attack, agent: Person(PersonId(6)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(2)), time: Day(49), mode: Fact } at 60%; Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) } at 94%; Frame { verb: Rescue, agent: Person(PersonId(6)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(58), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(9)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(8), mode: Fact } at 100%; Frame { verb: Ruin, agent: Beast(0), patient: Unknown, thing: Fields, place: At(PlaceId(15)), time: Day(60), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(9)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 79%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Harlley house (Home), Venn Forge (Workshop), Brantham house (Home), Harlley Joinery (Workshop), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Paskham Farm (Farm), Woldley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d62 08:00:00] wait 22h at outdoors at 34,37
+   unprompted: Win Haskley: "Well?"
+   unprompted: Win Haskley: "Never mind."
+   unprompted: Kana Brantham: "Well?"
+   unprompted: Kana Brantham: "Never mind."
+   unprompted: Alta Garr: "Well?"
+   unprompted: Alta Garr: "Never mind."
+-- turn 2 [d62 08:00:00] at outdoors at 34,37
+   you: "Do you have any jobs?"
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Assert, after 3 s): "I don't have jobs."
+   answer-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 neg | n1 En speaker | n2 En D Job q:Plural
+   reader: old act=AskIf pred=Have conf=80 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Job given
+   interpretation: construction, Ordinary, graph stock-available, anchor None, attention 46, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Job given
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=Assert conf=92 missing=[] topics={"Need", "Work"}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Assert Have mentions=[Have, Job]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=ok f=- g=ok
+-- turn 3 [d62 08:01:00] at outdoors at 34,37
+   you: "I will kill the boar."
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Promise, after 3 s): "I will pay you 32 coins."
+   answer-mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 32c
+   reader: frame act=Promise pred=Kill conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 52, gap None, prior question Some(37593660818740707), base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given
+   context: conv=true refs=1 last=Assert Have mentions=[Have, Job] knows=251 says=251
+   control (no thread): read act=Promise conf=92 missing=[] topics={"Boar", "Kill"}
+   memory: kept=stored Frame { verb: Kill, agent: Person(PersonId(16)), patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Fact }; new facts ["Promise Some(Boar) \"\""]; facts held 1
+   thread-after: refs=0 last=Promise Pay mentions=[Cost 32c, Boar, Have, Job]
+   flags: a=- b=ok c=ok d=- e=CRACK(decision) f=ok g=ok
+   crack e [decision]: asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+
+== scenario take-up-price (take) seed 1 profile full
+resident: Alta Garr (farmer) id 7
+  person: Alta Garr id 7 trade farmer age 61
+  temperament: openness 62 discipline 54 sociability 49 warmth 64 neuroticism 87 (percent)
+  character: curiosity 62, patience 52, risk 58, honesty 41, empathy 28, ambition 64, loyalty 42, suspicion 48, independence 89, gossip 79, need for control 88
+  mood: anxiety 19 irritability 30 suspicion 19 (percent)
+  home: Garr house (Home); work: Paskham Farm (Farm)
+  needs: hunger 18 (0 fed, 100 starving)
+  carries: spade x1; coins 39
+  relations: 6 people known: Bedre Brantham (stallkeeper) familiarity 43 liking -8 trust 9; Kana Brantham (farmer) familiarity 69 liking 3 trust -21; Kan Garr (host) familiarity 100 liking 77 trust 65; Lemon Marler (cook) familiarity 12 liking 13 trust 24; Wila Woldham (warden) familiarity 12 liking 2 trust 25; Win Haskley (farmer) familiarity 53 liking 19 trust 26
+  beliefs: 61 held, first 8: Frame { verb: Attack, agent: Person(PersonId(6)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(2)), time: Day(49), mode: Fact } at 60%; Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) } at 94%; Frame { verb: Rescue, agent: Person(PersonId(6)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(58), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(9)), patient: Person(PersonId(7)), thing: None, place: At(PlaceId(2)), time: Day(8), mode: Fact } at 100%; Frame { verb: Ruin, agent: Beast(0), patient: Unknown, thing: Fields, place: At(PlaceId(15)), time: Day(60), mode: Fact } at 94%; Frame { verb: Owe, agent: Person(PersonId(7)), patient: Person(PersonId(9)), thing: Coins(13), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(4)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 79%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Harlley house (Home), Venn Forge (Workshop), Brantham house (Home), Harlley Joinery (Workshop), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Paskham Farm (Farm), Woldley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d62 08:00:00] wait 22h at outdoors at 34,37
+   unprompted: Win Haskley: "Well?"
+   unprompted: Win Haskley: "Never mind."
+   unprompted: Kana Brantham: "Well?"
+   unprompted: Kana Brantham: "Never mind."
+   unprompted: Alta Garr: "Well?"
+   unprompted: Alta Garr: "Never mind."
+-- turn 2 [d62 08:00:00] at outdoors at 34,37
+   you: "I can kill the boar for 15 coins."
+   reach: Responding; reply took 3 s
+   answer: Alta Garr (Promise, after 3 s): "I will pay you 32 coins."
+   answer-mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 32c
+   reader: frame act=Offer pred=Kill conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:now m:can | n1 En speaker | n2 En D Boar given | n3 Nu 15c
+   interpretation: direct, Ordinary, graph -, anchor None, attention 61, gap None, prior question None, base mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 amount:n3 t:now m:can | n1 En speaker | n2 En D Boar given | n3 Nu 15c
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=Offer conf=92 missing=[] topics={"Boar", "Kill"}
+   memory: kept=refused: invalid; new facts []; facts held 0
+   thread-after: refs=0 last=Promise Pay mentions=[Cost 32c, Boar, Cost 15c]  (no thread was open before this line)
+   flags: a=- b=- c=- d=- e=CRACK(decision) f=- g=ok
+   crack e [decision]: asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+-- turn 3 [d62 08:01:00] at outdoors at 34,37
+   you: "Yes."
+   reach: Responding; reply took 2 s
+   answer: Alta Garr (Thank, after 2 s): "Thank you kindly."
+   answer-mcl: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   reader: act-only act=Accept pred=- conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   interpretation: direct, Ordinary, graph affirmation, anchor None, attention 50, gap None, prior question None, base mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+   context: conv=true refs=1 last=Promise Pay mentions=[Cost 32c, Boar, Cost 15c] knows=251 says=251
+   control (no thread): read act=Accept conf=92 missing=[] topics={}
+   memory: kept=refused: act; new facts []; facts held 0
+   thread-after: refs=0 last=Thank - mentions=[Cost 32c, Boar, Cost 15c]
+   flags: a=- b=ok c=- d=- e=- f=ok g=ok
+
+== scenario boar-told (boar) seed 1 profile full
+resident: Kana Brantham (farmer) id 4
+  person: Kana Brantham id 4 trade farmer age 46
+  temperament: openness 28 discipline 17 sociability 69 warmth 47 neuroticism 46 (percent)
+  character: curiosity 65, patience 49, risk 70, honesty 33, empathy 41, ambition 77, loyalty 56, suspicion 46, independence 43, gossip 73, need for control 57
+  mood: anxiety 19 irritability 30 suspicion 20 (percent)
+  home: Brantham house (Home); work: Paskham Farm (Farm)
+  needs: hunger 25 (0 fed, 100 starving)
+  carries: spade x1; coins 36
+  relations: 8 people known: Yora Harlley (carpenter) familiarity 40 liking 28 trust 33; Bedre Brantham (stallkeeper) familiarity 100 liking 77 trust 100; Wiric Brantham (potter) familiarity 100 liking 2 trust 16; Kan Garr (host) familiarity 10 liking -20 trust -25; Alta Garr (farmer) familiarity 69 liking 11 trust 17; Malin Marler (clerk) familiarity 39 liking 13 trust 3; Win Haskley (farmer) familiarity 50 liking 67 trust 38; Fana Haskley (clerk) familiarity 39 liking -13 trust 5
+  beliefs: 94 held, first 8: Frame { verb: Attack, agent: Person(PersonId(6)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(2)), time: Day(49), mode: Fact } at 100%; Frame { verb: Attack, agent: Person(PersonId(9)), patient: Person(PersonId(0)), thing: None, place: At(PlaceId(2)), time: Day(53), mode: Fact } at 94%; Frame { verb: Attack, agent: Person(PersonId(14)), patient: Person(PersonId(2)), thing: None, place: At(PlaceId(3)), time: Day(21), mode: Fact } at 80%; Frame { verb: Kill, agent: Someone, patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Wants(Person(PersonId(7))) } at 94%; Frame { verb: Rescue, agent: Person(PersonId(2)), patient: Person(PersonId(4)), thing: None, place: At(PlaceId(8)), time: Day(51), mode: Fact } at 100%; Frame { verb: Ruin, agent: Beast(0), patient: Unknown, thing: Fields, place: At(PlaceId(15)), time: Day(60), mode: Fact } at 94%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(5)), time: Unknown, mode: Fact } at 65%; Frame { verb: Dwell, agent: Person(PersonId(3)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 90%
+  places in town: Market Square (Square), The Well (Well), The Ember Plow (Tavern), Sarner Goods (Store), Shrine of Aelur (Shrine), Harlley house (Home), Venn Forge (Workshop), Brantham house (Home), Harlley Joinery (Workshop), Garr house (Home), Marler house (Home), Woldham house (Home), Venner house (Home), Haskley house (Home), Vennley house (Home), Paskham Farm (Farm), Woldley Farm (Farm)
+  of the player: familiarity 0 liking 0 trust 0
+-- turn 1 [d62 08:00:00] wait 22h at Brantham house
+   unprompted: Alta Garr: "Well?"
+   unprompted: Alta Garr: "Never mind."
+   unprompted: Win Haskley: "Well?"
+   unprompted: Win Haskley: "Never mind."
+   unprompted: Kana Brantham: "Well?"
+   unprompted: Kana Brantham: "Never mind."
+-- turn 2 [d62 08:00:00] at Brantham house
+   you: "I will kill the boar."
+   reach: Responding; reply took 3 s
+   answer: Kana Brantham (Promise, after 3 s): "I will pay you 32 coins."
+   answer-mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 amount:n3 | n1 En speaker | n2 En addressee | n3 Nu 32c
+   reader: frame act=Promise pred=Kill conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 76, gap None, prior question None, base mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:fut | n1 En speaker | n2 En D Boar given
+   context: conv=false refs=0 last=- mentions=[] knows=251 says=251
+   control (no thread): read act=Promise conf=92 missing=[] topics={"Boar", "Kill"}
+   memory: kept=stored Frame { verb: Kill, agent: Person(PersonId(16)), patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Fact }; new facts ["Promise Some(Boar) \"\""]; facts held 1
+   thread-after: refs=0 last=Promise Pay mentions=[Cost 32c, Boar]  (no thread was open before this line)
+   flags: a=- b=- c=ok d=- e=CRACK(decision) f=- g=ok
+   crack e [decision]: asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+-- turn 3 [d62 08:01:00] at Brantham house
+   you: "I killed the boar."
+   reach: Responding; reply took 2 s
+   answer: Kana Brantham (Exclaim, after 2 s): "I see."
+   answer-mcl: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+   reader: frame act=Assert pred=Kill conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Boar given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 77, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Kill agent:n1 patient:n2 t:past | n1 En speaker | n2 En D Boar given
+   context: conv=true refs=1 last=Promise Pay mentions=[Cost 32c, Boar] knows=251 says=251
+   control (no thread): read act=Assert conf=92 missing=[] topics={"Boar", "Kill"}
+   memory: kept=stored Frame { verb: Kill, agent: Person(PersonId(16)), patient: Beast(0), thing: None, place: Unknown, time: Unknown, mode: Fact }; new facts []; facts held 1
+   thread-after: refs=0 last=Exclaim See mentions=[Boar, Cost 32c]
+   flags: a=- b=ok c=- d=- e=ok f=ok g=ok
+-- turn 4 [d62 08:02:00] at Brantham house
+   you: "Do you want the meat?"
+   reach: Responding; reply took 3 s
+   answer: Kana Brantham (Request, after 3 s): "Ask the host."
+   answer-mcl: mcl1 Order sp:speaker ad:addressee c:Sure s:None | n0 Ev Ask agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En D Host given | n3 Nx 0+0
+   reader: frame act=AskIf pred=Want conf=92 unknown=0 class_only=0 missing=[] ambiguous=false unsupported=false sentences=1
+   read-mcl: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Meat given
+   interpretation: direct, Ordinary, graph -, anchor None, attention 63, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En addressee | n2 En D Meat given
+   context: conv=true refs=1 last=Exclaim See mentions=[Boar, Cost 32c] knows=251 says=251
+   control (no thread): read act=AskIf conf=92 missing=[] topics={"Meat", "Want"}
+   memory: kept=refused: act; new facts []; facts held 1
+   thread-after: refs=0 last=Request Ask mentions=[Host, Meat, Boar, Cost 32c]
+   flags: a=- b=ok c=- d=- e=CRACK(decision) f=ok g=ok
+   crack e [decision]: asked about {"Meat", "Want"}, answered about {"Ask", "Host"} (Request)
+
+== table scenario x indicator (ok = all applicable turns fine, X<n> = n cracked turns, - = did not apply)
+table	scenario	a	b	c	d	e	f	g
+table	name-refusal	-	ok	ok	-	ok	ok	ok
+table	just-asked	-	X1	-	X1	-	ok	ok
+table	nothing-asked	-	ok	-	-	ok	ok	ok
+table	calendar	X1	ok	-	-	-	ok	X1
+table	tomorrow	-	ok	-	X1	-	ok	ok
+table	jobs-author	-	ok	-	-	X2	ok	ok
+table	take-up	-	ok	ok	-	X1	ok	ok
+table	take-up-price	-	ok	-	-	X1	ok	ok
+table	boar-told	-	ok	ok	-	X2	ok	ok
+
+== cracks (scenario, turn, indicator, layer: detail)
+crack	just-asked	3	b	decision	says "I do not know." again to a different line
+crack	just-asked	4	d	decision	refuses with no reason: "Another time, perhaps."
+crack	calendar	3	a	reader	the reading (Be) holds nothing of the previous talk ({"Day", "Man"})
+crack	calendar	4	g	decision	NO REPLY (none planned, waited 0 s, reach Ignored)
+crack	tomorrow	4	d	decision	refuses with no reason: "Another time, perhaps."
+crack	jobs-author	3	e	decision	asked about {"Notice", "Post"}, answered about {"Boar", "Kill", "Person"} (Assert)
+crack	jobs-author	4	e	decision	asked about {"Reward"}, answered about {"Job", "Pay"} (Assert)
+crack	take-up	3	e	decision	asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+crack	take-up-price	2	e	decision	asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+crack	boar-told	2	e	decision	asked about {"Boar", "Kill"}, answered about {"Pay"} (Promise)
+crack	boar-told	4	e	decision	asked about {"Meat", "Want"}, answered about {"Ask", "Host"} (Request)
+
+== totals
+total	a	follow-up resolved	applied 1	cracked 1
+total	b	answer not a repeat	applied 17	cracked 1
+total	c	told is held later	applied 3	cracked 0
+total	d	refusal has a reason	applied 2	cracked 2
+total	e	answer on topic	applied 13	cracked 6
+total	f	context not empty with a thread	applied 15	cracked 0
+total	g	answered	applied 27	cracked 1
+layer	decision	10
+layer	reader	1

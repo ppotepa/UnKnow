@@ -1,0 +1,52 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Did you hear the bell from the church tower?
+  (info) Did: DO V NAME
+  (info) you: PRON
+  (info) hear: V
+  (info) the: DET
+  (info) bell: 
+  (info) from: PREP
+  (info) the: DET
+  (info) church: N
+  (info) tower: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did you hear the bell from the church tower?
+Wina: What do you mean, church tower?
+> /why
+  read: AskIf, confidence 74
+  heard_text: Did you hear the bell from the church tower?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En unknown
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En unknown
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 place:n3 t:past | n1 En addressee | n2 En D Thing given | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: church tower
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, church tower?
+  input_fingerprint: ba2b1a67e7d5037e
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Thing
+  stage.read: reader=legacy readings=1 unknown=1 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What do you mean, church tower?

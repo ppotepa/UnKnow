@@ -1,0 +1,140 @@
+diff -ruN F:/ukfix/pristine/crates/worldgraph/src/source.rs F:/ukfix/H4/crates/worldgraph/src/source.rs
+--- F:/ukfix/pristine/crates/worldgraph/src/source.rs	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukfix/H4/crates/worldgraph/src/source.rs	2026-12-20 12:08:43.385784100 +0100
+@@ -1362,12 +1362,33 @@
+         }
+     }
+ 
++    /// Two word lines of one language, one part of speech and one lemma (compared in lower case)
++    /// that name different concepts: a word names one concept of its kind, unless one of the two
++    /// lines is marked `local`. Named at the later line, with the earlier one.
++    fn word_clashes(&self) -> Vec<Problem> {
++        let mut out = vec![];
++        for (j, w) in self.words.iter().enumerate() {
++            if w.marks.iter().any(|m| m == "local") {
++                continue;
++            }
++            let lemma = w.lemma.to_lowercase();
++            let first = self.words[..j].iter().find(|o| {
++                o.lang == w.lang && o.pos == w.pos && o.lemma.to_lowercase() == lemma && o.concept != w.concept && !o.marks.iter().any(|m| m == "local")
++            });
++            if let Some(o) = first {
++                let file = self.files.get(o.at.file as usize).cloned().unwrap_or_default();
++                out.push(self.problem(w.at, format!("the word `{}` already names `{}` at {file}:{}; a word names one concept of its kind, or mark one of them `local`", w.lemma, o.concept, o.at.line)));
++            }
++        }
++        out
++    }
++
+     /// Things worth a look that stop nothing: a feature the concept's kind has already, and an
+-    /// activity whose entry fills no role.
++    /// activity whose entry fills no role, and a word that names two concepts (`word_clashes`).
+     pub fn notes(&self) -> Vec<Problem> {
+         let index = self.index();
+         let inner: Vec<&str> = self.concepts.iter().filter_map(|c| c.parent.as_ref().map(|p| p.0.as_str())).collect();
+-        let mut out = vec![];
++        let mut out = self.word_clashes();
+         for c in &self.concepts {
+             if !c.roles.is_empty() || c.frame.as_ref().is_some_and(|f| f.0 == "none") || !self.under(&index, &c.id, "activity") || inner.contains(&c.id.as_str()) {
+             } else {
+diff -ruN F:/ukfix/pristine/crates/worldgraph/tests/diagnostics.rs F:/ukfix/H4/crates/worldgraph/tests/diagnostics.rs
+--- F:/ukfix/pristine/crates/worldgraph/tests/diagnostics.rs	1970-01-01 01:00:00.000000000 +0100
++++ F:/ukfix/H4/crates/worldgraph/tests/diagnostics.rs	2026-12-20 12:09:17.692461400 +0100
+@@ -0,0 +1,97 @@
++//! Mistakes a data file is refused for, each named with its file and line. The six broken packs of
++//! the audit (D1 to D6) are rebuilt here as small files in memory; a word that names two concepts
++//! is reported by `Source::notes` (not by `Source::read`) until the owner decides it is an error.
++
++use worldgraph::source::{Problem, Source};
++
++// The base world of `packs.rs`: a schema, the frames, the entries and the words of one pack `t`.
++const SCHEMA: &str = "scale size: small big\nfeature made used\nflag magic\nrelation works_at: person -> place\n";
++const FRAMES: &str = "frame make make | made\n  role agent person\n  role result thing\nframe repair repair | repaired\n  role agent person\n  role theme thing\n  role instrument thing\n";
++const ENTRIES: &str = "thing\n  reality: sim\n\nperson\n  is: thing\n\nplace\n  is: thing\n\nactivity\n  is: thing\n\nbaker\n  is: person\n  has: size:big, magic\n  works_at: bakery\n\nbakery\n  is: place\n\nbake\n  is: activity\n  frame: make\n    agent: baker\n";
++const WORDS: &str = "n baker = baker\nn bakery = bakery\nv bake = bake\n";
++const CONCEPTS: &str = "packs/t/concepts/a.txt";
++const WORDS_FILE: &str = "packs/t/en/words.txt";
++
++/// The base world with `extra` added to its entries and `words` to its word lines.
++fn world(extra: &str, words: &str) -> (String, String) {
++    (format!("{ENTRIES}{extra}"), format!("{WORDS}{words}"))
++}
++
++/// Reads the base world with the additions; the result as `Source::read` gives it.
++fn read(extra: &str, words: &str) -> Result<Source, Vec<Problem>> {
++    let (e, w) = world(extra, words);
++    let files = [("schema.txt", SCHEMA), ("packs/t/frames.txt", FRAMES), (CONCEPTS, e.as_str()), (WORDS_FILE, w.as_str())];
++    Source::read(&files, None)
++}
++
++/// The number (from 1) of the first line of `text` that contains `needle`.
++fn line_of(text: &str, needle: &str) -> u32 {
++    text.lines().position(|l| l.contains(needle)).expect("the needle is in the text") as u32 + 1
++}
++
++/// Asserts that the reading with `extra` is refused, with a problem at the line of `needle` in the
++/// concept file whose text has `key`.
++fn refused_at(extra: &str, needle: &str, key: &str) {
++    let (e, _) = world(extra, "");
++    let line = line_of(&e, needle);
++    let errs = read(extra, "").err().expect("the reading is refused");
++    assert!(
++        errs.iter().any(|p| p.file == CONCEPTS && p.line == line && p.text.contains(key)),
++        "no problem at line {line} ({needle}) with `{key}`: {errs:?}"
++    );
++}
++
++/// The problems `Source::notes` gives for the base world with `bread` and `rope` as things and `words`
++/// added to the word lines.
++fn notes_of(words: &str) -> Vec<Problem> {
++    let (e, w) = world("\nbread\n  is: thing\n\nrope\n  is: thing\n", words);
++    let files = [("schema.txt", SCHEMA), ("packs/t/frames.txt", FRAMES), (CONCEPTS, e.as_str()), (WORDS_FILE, w.as_str())];
++    let (s, _) = Source::parse(&files, None);
++    s.notes()
++}
++
++#[test]
++fn the_six_broken_packs_are_refused_with_their_line() {
++    // D1: a role the frame does not have
++    refused_at("\nbadrole\n  is: activity\n  frame: make\n    frobnicator: baker\n", "frobnicator: baker", "frobnicator");
++    // D2: a filler of a kind the role does not take
++    refused_at("\nbread\n  is: thing\n\nbadtype\n  is: activity\n  frame: make\n    agent: bread\n", "agent: bread", "wants for `agent`");
++    // D4: a kind that is a kind of itself, through another; the loop is named at the first of its lines
++    refused_at("\nloopa\n  is: loopb\n\nloopb\n  is: loopa\n", "is: loopb", "a kind of itself");
++    // D5: an unknown method, which the frame has no role for
++    refused_at("\nbadmethod\n  is: activity\n  frame: make\n    method: teleport\n", "method: teleport", "has no role `method`");
++    // D6: a role the frame of the activity does not have, lost in its projection
++    refused_at("\nbread\n  is: thing\n\nbadproj\n  is: activity\n  frame: repair\n    result: bread\n", "result: bread", "has no role `result`");
++    // D3: a word that names two concepts. The shipped packs contain such pairs, so this is a note
++    // (`Source::notes`) and not an error of `Source::read`; see the report of the repair wave.
++    let (_, w) = world("", "n bread = bread\nn rope = rope\nn bread = rope\n");
++    let line = line_of(&w, "n bread = rope");
++    let first = line_of(&w, "n bread = bread");
++    let want = format!("the word `bread` already names `bread` at {WORDS_FILE}:{first}; a word names one concept of its kind, or mark one of them `local`");
++    let notes = notes_of("n bread = bread\nn rope = rope\nn bread = rope\n");
++    assert!(
++        notes.iter().any(|p| p.file == WORDS_FILE && p.line == line && p.text == want),
++        "no note at line {line} with the clash: {notes:?}"
++    );
++}
++
++#[test]
++fn a_local_name_may_share_a_word() {
++    // the same pair as in the test above is named ...
++    let plain = notes_of("n bread = bread\nn bread = rope\n");
++    assert!(plain.iter().any(|p| p.text.contains("already names `bread`")), "{plain:?}");
++    // ... and accepted when one of the two lines is marked `local`, whichever comes first
++    let later = notes_of("n bread = bread\nn bread [local] = rope\n");
++    assert!(!later.iter().any(|p| p.text.contains("already names")), "{later:?}");
++    let earlier = notes_of("n bread [local] = bread\nn bread = rope\n");
++    assert!(!earlier.iter().any(|p| p.text.contains("already names")), "{earlier:?}");
++    // a different part of speech is no clash: `bread` as a noun and as a verb
++    let verb = notes_of("n bread = bread\nv bread = rope\n");
++    assert!(!verb.iter().any(|p| p.text.contains("already names")), "{verb:?}");
++}
++
++#[test]
++fn the_core_packs_still_read() {
++    let errs = Source::read(worldgraph::FILES, None).err().unwrap_or_default();
++    assert!(errs.is_empty(), "the shipped packs read with problems: {errs:?}");
++}

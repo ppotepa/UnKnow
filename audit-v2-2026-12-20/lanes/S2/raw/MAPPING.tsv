@@ -1,0 +1,15 @@
+kit_field	raw_path (in <case>.json turns[])	rule	note
+meaning	why.chosen (also parse.chart.message)	exact MCL text; kit notation must be built from it by S4 adapter	chosen = older-analysis projection (session.rs:965); parse.chart.message = /parse chart
+reader	reader (why.reader)	one of turn composition family legacy unobserved	count_legacy.py counts these strings
+turn_graph	turn_graph (why.turn_graph)	dialogue graph name or none	interpret.rs:1370 graph field
+turns	turns (why.turns)	"<verdict>: <move spell> // ..." ; verdict same|differs|several|gap|declined|unobserved	observe.rs; player lines only
+construction	parse.chart.construction (/parse)	chart construction name or none	inspect.rs:368 uses everything()
+verdict	parse.chart.verdict (/parse)	correct | slip | broken | unread	/parse only; not the reply
+families	families (why.families)	family=state list	diagnostic
+unknown	unknown (why.unknown)	unknown words or none	
+material	count of deeds (why.deeds)	0 when deeds is none	CONTEXT §4; deeds none = material 0
+new_duties	count of obligations entries (why.obligations)	0 when none	CONTEXT §4
+inventory_change	change (why.change)	none or effect list	kit field name differs; NA if absent
+counterpart	counterpart (why.counterpart)	none or description	
+accusation, verified_theft, completed_payment, owner_change, present_bid, inherited_bread, derived_from_sale_stock	NO RAW FIELD at HEAD	NA with cause data-gap or no-observable (see COMMON §6)	never inferred from reply text
+occupation, binding_offer, price_specified, ...	replies[].text (what was said)	wording, not a field	reply wording is not a reading (COMMON, S2.md caution)

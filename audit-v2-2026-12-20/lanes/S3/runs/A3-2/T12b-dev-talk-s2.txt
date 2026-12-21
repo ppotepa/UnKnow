@@ -1,0 +1,111 @@
+> /seed 2
+> /profile dev-talk
+> I will bring the flour tomorrow.
+Cara: Thank you very much.
+> /why
+  read: Promise, confidence 92
+  heard_text: I will bring the flour tomorrow.
+  reader: legacy
+  chosen: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Flour given | n3 En unknown | n4 En D Tomorrow
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Flour given | n3 En unknown | n4 En D Tomorrow
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: Thank you very much.
+  input_fingerprint: 2df605b5c3697aeb
+  deeds: applied promise due_day=61 mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Flour given | n3 En unknown | n4 En D Tomorrow
+  open_question: none
+  delivered_parts: 78:0 mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: promise +1
+  thread: open
+  listening: 100
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Promise sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 time:n4 t:fut | n1 En speaker | n2 En D Flour given | n3 En unknown | n4 En D Tomorrow
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Thank None
+  stage.text: Thank you very much.
+> /parse I will bring the flour tomorrow.
+  (info) I: PRON
+  (info) will: MOD
+  (info) bring: V
+  (info) the: DET
+  (info) flour: N N
+  (info) tomorrow: TIME N N ADV
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> /wait next day
+Yod: Hey.
+  (info) waited next day; now d2 10:00
+> /wait next day
+Gas: Greetings.
+Yod: Hey.
+  (info) waited next day; now d3 10:00
+> Do I still have to bring the flour?
+Cara: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do I still have to bring the flour?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  choice: none
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: 793c3eeb66c650c2
+  deeds: none
+  open_question: none
+  delivered_parts: 383:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 100
+  focus: Flour
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Bring agent:n1 theme:n2 goal:n3 m:must | n1 En speaker | n2 En D Flour given | n3 En unknown
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=unset by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.
+> /parse Do I still have to bring the flour?
+  (info) Do: DO V
+  (info) I: PRON
+  (info) still: ADV
+  (info) have: HAVE V
+  (info) to: PREP
+  (info) bring: V
+  (info) the: DET
+  (info) flour: N N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none

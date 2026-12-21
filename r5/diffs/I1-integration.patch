@@ -1,0 +1,468 @@
+diff --git a/crates/lingua/src/english/chunk.rs b/crates/lingua/src/english/chunk.rs
+index 43d80b11..81c2f100 100644
+--- a/crates/lingua/src/english/chunk.rs
++++ b/crates/lingua/src/english/chunk.rs
+@@ -338,6 +338,7 @@ fn read_head(tokens: &[&str]) -> Vec<NounGroup> {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     };
+     if tokens.len() == 1 {
+         for p in pronoun_space() {
+@@ -388,6 +389,7 @@ fn read_head(tokens: &[&str]) -> Vec<NounGroup> {
+                                 quantity: *quantity,
+                                 of: None,
+                                 relative: None,
++                                and: None,
+                             };
+                             if same_words(&compose_noun(&g), tokens) {
+                                 push_unique(&mut out, canon(g));
+diff --git a/crates/lingua/src/english/chunk/tests.rs b/crates/lingua/src/english/chunk/tests.rs
+index a04632dd..63e1bedb 100644
+--- a/crates/lingua/src/english/chunk/tests.rs
++++ b/crates/lingua/src/english/chunk/tests.rs
+@@ -136,6 +136,7 @@ fn every_noun_group_reads_back() {
+                         quantity: q,
+                         of: None,
+                         relative: None,
++                        and: None,
+                     };
+                     check(&g, &mut composed, &mut read_back, &mut ambiguous);
+                 }
+@@ -153,6 +154,7 @@ fn every_noun_group_reads_back() {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     };
+     for lemma in &nouns {
+         for (adjectives, q) in [(vec![old], None), (vec![big, old], None), (vec![old], Some(2))] {
+@@ -165,6 +167,7 @@ fn every_noun_group_reads_back() {
+                     quantity: q,
+                     of: None,
+                     relative: None,
++                    and: None,
+                 };
+                 check(&base, &mut composed, &mut read_back, &mut ambiguous);
+                 let with_of = NounGroup { of: Some(Box::new(smith.clone())), ..base };
+@@ -182,6 +185,7 @@ fn every_noun_group_reads_back() {
+             quantity: None,
+             of: None,
+             relative: None,
++            and: None,
+         };
+         check(&g, &mut composed, &mut read_back, &mut ambiguous);
+     }
+@@ -194,6 +198,7 @@ fn every_noun_group_reads_back() {
+             quantity: None,
+             of: None,
+             relative: None,
++            and: None,
+         };
+         check(&g, &mut composed, &mut read_back, &mut ambiguous);
+     }
+diff --git a/crates/lingua/src/english/compose_tests.rs b/crates/lingua/src/english/compose_tests.rs
+index 2f540ef1..ea4f70c7 100644
+--- a/crates/lingua/src/english/compose_tests.rs
++++ b/crates/lingua/src/english/compose_tests.rs
+@@ -23,23 +23,24 @@ fn noun(det: Det, lemma: &'static str) -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+ /// A plural noun group with no determiner.
+ fn plural(lemma: &'static str) -> Arg {
+-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number: Number::Plural, quantity: None, of: None, relative: None })
++    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number: Number::Plural, quantity: None, of: None, relative: None, and: None })
+ }
+ 
+ /// A singular noun group with a quantity: "one egg", "four eggs".
+ fn counted(q: u32, lemma: &'static str) -> Arg {
+     let number = if q == 1 { Number::Singular } else { Number::Plural };
+-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: Some(q), of: None, relative: None })
++    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(lemma), number, quantity: Some(q), of: None, relative: None, and: None })
+ }
+ 
+ /// A name, which takes no determiner.
+ fn name(text: &str) -> Arg {
+-    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None })
++    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Name(text.to_string()), number: Number::Singular, quantity: None, of: None, relative: None, and: None })
+ }
+ 
+ fn pronoun(person: Person, number: Number, case: Case, sex: Option<bool>) -> Arg {
+@@ -51,6 +52,7 @@ fn pronoun(person: Person, number: Number, case: Case, sex: Option<bool>) -> Arg
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -509,8 +511,8 @@ fn a_day_word_that_contradicts_the_tense_is_refused_not_written() {
+ #[test]
+ fn a_number_goes_on_a_unit_of_a_mass_noun_never_on_the_mass() {
+     let have = |object: Arg| clause(ClauseType::Statement, verb("have"), vec![(Function::Subject, i()), (Function::Object, object)], vec![]);
+-    let flour = || NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("flour"), number: Number::Singular, quantity: None, of: None, relative: None };
+-    let bags = |q: u32| Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("bag"), number: Number::Plural, quantity: Some(q), of: Some(Box::new(flour())), relative: None });
++    let flour = || NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("flour"), number: Number::Singular, quantity: None, of: None, relative: None, and: None };
++    let bags = |q: u32| Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun("bag"), number: Number::Plural, quantity: Some(q), of: Some(Box::new(flour())), relative: None, and: None });
+     assert_eq!(text(&have(bags(2)), OFF), "I have two bags of flour.");
+     assert_eq!(text(&have(noun(Det::Some, "flour")), OFF), "I have some flour.");
+     assert_eq!(text(&have(counted(2, "apple")), OFF), "I have two apples.");
+@@ -565,7 +567,7 @@ fn contractions_write_the_apostrophe_and_keep_a_possessive_apart() {
+     let genitive = clause(
+         ClauseType::Statement,
+         verb("be"),
+-        vec![(Function::Subject, Arg::Noun(NounGroup { det: Det::Genitive("Mira".to_string()), adjectives: Vec::new(), head: NounHead::Noun("bread"), number: Number::Singular, quantity: None, of: None, relative: None }))],
++        vec![(Function::Subject, Arg::Noun(NounGroup { det: Det::Genitive("Mira".to_string()), adjectives: Vec::new(), head: NounHead::Noun("bread"), number: Number::Singular, quantity: None, of: None, relative: None, and: None }))],
+         vec![(AdjunctKind::Place, word("here"))],
+     );
+     assert_eq!(text(&genitive, ON), "Mira's bread is here.");
+diff --git a/crates/lingua/src/english/composition.rs b/crates/lingua/src/english/composition.rs
+index 8512e7e0..b59e1640 100644
+--- a/crates/lingua/src/english/composition.rs
++++ b/crates/lingua/src/english/composition.rs
+@@ -467,12 +467,16 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
+         return result;
+     }
+     let collect =
+-        |result: &mut Predictions, chart: &Grammar, input: &[Token], parent: &str, outer: bool, can_join: bool| {
+-            let search = chart.expectation_search(input);
++        |result: &mut Predictions, chart: &Grammar, input: &[Token], said: &[Word], parent: &str, outer: bool, can_join: bool| {
++            let search = graph::expectation_noted(chart, said, input);
+             if outer {
+                 result.outer_chart = search.chart;
+             }
+             result.limits.extend(search.limits);
++            // A chart cut short by the budget gives no expectation (the search is noted, as a cut parse is).
++            if search.exhausted.is_some() {
++                return;
++            }
+             for e in search.paths {
+                 let spec = &chart.constructions()[e.construction];
+                 let name = &spec.name;
+@@ -504,12 +508,12 @@ fn expectations_with(composition: &Composition, prefix: &str) -> Predictions {
+         })
+         .unwrap_or_else(|| (String::new(), &words[..]));
+     graph::with_grammar(|sentence| {
+-        collect(&mut result, sentence, &graph::tokens(sentence, child), &parent, false, false)
++        collect(&mut result, sentence, &graph::tokens(sentence, child), child, &parent, false, false)
+     });
+     let turn = dialogue::grammar();
+-    collect(&mut result, turn, &graph::tokens(turn, child), &parent, false, false);
++    collect(&mut result, turn, &graph::tokens(turn, child), child, &parent, false, false);
+     let can_join = result.terminals.iter().any(|t| t == "END");
+-    collect(&mut result, g, &tokens(composition, &words), "", true, can_join);
++    collect(&mut result, g, &tokens(composition, &words), &words[..], "", true, can_join);
+     result.paths.sort();
+     result.paths.dedup();
+     result.terminals.sort();
+diff --git a/crates/lingua/src/english/constructions/joined.rs b/crates/lingua/src/english/constructions/joined.rs
+index 23233a18..2298b286 100644
+--- a/crates/lingua/src/english/constructions/joined.rs
++++ b/crates/lingua/src/english/constructions/joined.rs
+@@ -181,6 +181,7 @@ fn word_noun(lemma: &'static str) -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -197,6 +198,7 @@ fn who_arg(b: &B, id: NodeId, case: Case) -> Result<Arg, Gap> {
+             quantity: None,
+             of: None,
+             relative: None,
++            and: None,
+         })),
+         Some(Node::En(_)) => match b.got(id, case, 0)? {
+             Got::Arg(a) => Ok(a),
+diff --git a/crates/lingua/src/english/constructions/joined/clauses.rs b/crates/lingua/src/english/constructions/joined/clauses.rs
+index 645c1475..8de878b3 100644
+--- a/crates/lingua/src/english/constructions/joined/clauses.rs
++++ b/crates/lingua/src/english/constructions/joined/clauses.rs
+@@ -46,6 +46,7 @@ pub(super) fn attitude(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool)
+             quantity: None,
+             of: None,
+             relative: None,
++            and: None,
+         });
+         return Ok(Clause {
+             kind: ClauseType::Statement,
+diff --git a/crates/lingua/src/english/constructions/simple.rs b/crates/lingua/src/english/constructions/simple.rs
+index d9ae6cb9..6da2cfda 100644
+--- a/crates/lingua/src/english/constructions/simple.rs
++++ b/crates/lingua/src/english/constructions/simple.rs
+@@ -114,6 +114,7 @@ fn placeholder() -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -126,6 +127,7 @@ fn bare_noun(lemma: &'static str) -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -139,6 +141,7 @@ fn placeholder_word(word: &'static str) -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -146,6 +149,7 @@ fn named_arg(name: String) -> Arg {
+     Arg::Noun(NounGroup {
+         det: Det::None, adjectives: Vec::new(), head: NounHead::Name(name),
+         number: Number::Singular, quantity: None, of: None, relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -158,6 +162,7 @@ fn pronoun_arg(p: Pronoun) -> Arg {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+@@ -188,6 +193,7 @@ fn kind_group(c: Concept, one: bool) -> Result<NounGroup, Gap> {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     })
+ }
+ 
+diff --git a/crates/lingua/src/english/constructions/simple/acts.rs b/crates/lingua/src/english/constructions/simple/acts.rs
+index ca01d8ee..51fff702 100644
+--- a/crates/lingua/src/english/constructions/simple/acts.rs
++++ b/crates/lingua/src/english/constructions/simple/acts.rs
+@@ -390,6 +390,7 @@ pub(super) fn indirect_question(b: &B, p: &Prop, style: Style, reg: Register) ->
+             quantity: None,
+             of: None,
+             relative: None,
++            and: None,
+         })
+     };
+     let outer = Clause {
+diff --git a/crates/lingua/src/english/constructions/simple/clauses.rs b/crates/lingua/src/english/constructions/simple/clauses.rs
+index bbe51a85..a488fda4 100644
+--- a/crates/lingua/src/english/constructions/simple/clauses.rs
++++ b/crates/lingua/src/english/constructions/simple/clauses.rs
+@@ -101,6 +101,7 @@ impl<'a> B<'a> {
+                     quantity: None,
+                     of: None,
+                     relative: None,
++                    and: None,
+                 }),
+             ));
+             let t = theme_node.ok_or(Gap::Unsupported("a name that is not there"))?;
+@@ -288,6 +289,7 @@ impl<'a> B<'a> {
+                             quantity: None,
+                             of: None,
+                             relative: None,
++                            and: None,
+                         })),
+                         _ => got,
+                     };
+@@ -440,6 +442,7 @@ impl<'a> B<'a> {
+                     quantity: None,
+                     of: None,
+                     relative: None,
++                    and: None,
+                 })))
+             }
+             Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
+diff --git a/crates/lingua/src/english/constructions/simple/nodes.rs b/crates/lingua/src/english/constructions/simple/nodes.rs
+index 293e521a..82f907ec 100644
+--- a/crates/lingua/src/english/constructions/simple/nodes.rs
++++ b/crates/lingua/src/english/constructions/simple/nodes.rs
+@@ -46,6 +46,7 @@ impl<'a> B<'a> {
+                 quantity: if super::super::voice::current().is_some() { None } else { Some(*n) },
+                 of: None,
+                 relative: None,
++                and: None,
+             }))),
+             // A number of nothing named ("I need 2."): the number alone (6L8).
+             Some(Node::Nu { n, coins: false }) => Ok(Got::Arg(Arg::Noun(NounGroup {
+@@ -56,6 +57,7 @@ impl<'a> B<'a> {
+                 quantity: None,
+                 of: None,
+                 relative: None,
++                and: None,
+             }))),
+             Some(Node::En(e)) => match e {
+                 Ent::Unknown => Ok(Got::Skip),
+@@ -172,6 +174,7 @@ impl<'a> B<'a> {
+                 quantity: None,
+                 of: None,
+                 relative: None,
++                and: None,
+             }));
+             lemma = unit;
+         }
+@@ -196,7 +199,7 @@ impl<'a> B<'a> {
+                 _ => return Err(Gap::Unsupported("an owner that is not an entity")),
+             }
+         }
+-        Ok(NounGroup { det, adjectives, head: NounHead::Noun(lemma), number, quantity, of: of_group, relative: None })
++        Ok(NounGroup { det, adjectives, head: NounHead::Noun(lemma), number, quantity, of: of_group, relative: None, and: None })
+     }
+ 
+     /// The time of a clause as an adjunct, if it says anything.
+diff --git a/crates/lingua/src/english/formula.rs b/crates/lingua/src/english/formula.rs
+index b389755b..bf3fec5b 100644
+--- a/crates/lingua/src/english/formula.rs
++++ b/crates/lingua/src/english/formula.rs
+@@ -212,6 +212,9 @@ pub const TABLE: &[Formula] = &[
+     f("right", Kind::Agreement, Does::Act(Act::Confirm)),
+     f("agreed", Kind::Agreement, Does::Act(Act::Confirm)),
+     f("I agree", Kind::Agreement, Does::Act(Act::Confirm)),
++    f("ok", Kind::Agreement, Does::Act(Act::Confirm)),
++    f("okay", Kind::Agreement, Does::Act(Act::Confirm)),
++    f("I do", Kind::Agreement, Does::Act(Act::Confirm)),
+     f("absolutely", Kind::Agreement, Does::Act(Act::Confirm)),
+     f("exactly", Kind::Agreement, Does::Act(Act::Confirm)),
+     f("of course", Kind::Agreement, Does::Act(Act::Confirm)),
+diff --git a/crates/lingua/src/english/graph/mod.rs b/crates/lingua/src/english/graph/mod.rs
+index 4d8f34df..0a9c9add 100644
+--- a/crates/lingua/src/english/graph/mod.rs
++++ b/crates/lingua/src/english/graph/mod.rs
+@@ -5,7 +5,7 @@
+ use std::cell::{Cell, RefCell};
+ use std::sync::OnceLock;
+ 
+-use grammar::{Grammar, Lex, Outcome, Parse, ParseAlternatives, Searched, Token};
++use grammar::{ExpectationSearch, Grammar, Lex, Outcome, Parse, ParseAlternatives, Searched, Token};
+ 
+ use super::{Analysis, LanguageContext, Reading};
+ use crate::mcl::Message;
+@@ -188,6 +188,16 @@ pub(in crate::english) fn parse_noted(g: &Grammar, words: &[Word], tokens: &[Tok
+     found
+ }
+ 
++/// The expectation search of a line's tokens under this thread's budget, for the composition reader. A chart that
++/// was cut is noted as `parse_noted` notes a cut parse; `exhausted` then tells the caller to give no expectation.
++pub(in crate::english) fn expectation_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ExpectationSearch {
++    let found = g.expectation_search_within(tokens, &budget());
++    if let Some(cause) = found.exhausted {
++        note(Note::Incomplete { line: words_line(words), cause, work: found.work });
++    }
++    found
++}
++
+ /// Every minimum-cost derivation of a line's tokens under this thread's budget; a search that was cut is noted, and
+ /// `incomplete` says so to the caller, as `Grammar::parse_alternatives` does.
+ pub(in crate::english) fn alternatives_noted(g: &Grammar, words: &[Word], tokens: &[Token]) -> ParseAlternatives {
+diff --git a/crates/lingua/src/english/learn/describe.rs b/crates/lingua/src/english/learn/describe.rs
+index fdf3a7c0..7f40958c 100644
+--- a/crates/lingua/src/english/learn/describe.rs
++++ b/crates/lingua/src/english/learn/describe.rs
+@@ -118,6 +118,7 @@ fn words(kind: Concept, facts: &[Attr]) -> String {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     };
+     noun_words(&group).join(" ")
+ }
+diff --git a/crates/lingua/src/english/manner.rs b/crates/lingua/src/english/manner.rs
+index a4d965e7..4179bb29 100644
+--- a/crates/lingua/src/english/manner.rs
++++ b/crates/lingua/src/english/manner.rs
+@@ -17,6 +17,7 @@
+ 
+ use super::compose::{compose_in, Style};
+ use super::constructions::{construct_in, Gap, Piece, Who};
++use super::order::subject_agreement;
+ use super::plan::{Arg, Clause, ClauseType, Function, NounHead, Number, Person};
+ use super::verbgroup::verb_words;
+ use super::Register;
+@@ -160,27 +161,13 @@ pub fn short_words(c: &Clause, words: Vec<String>) -> Vec<String> {
+     drop_please(words)
+ }
+ 
+-/// The subject's person and number, for the verb's form. A clause with no subject, or a clause whose
+-/// subject is asked, is taken as third person singular.
+-fn agreement(c: &Clause) -> (Person, Number) {
+-    for (f, a) in &c.args {
+-        if *f == Function::Subject {
+-            if let Arg::Noun(n) = a {
+-                return match &n.head {
+-                    NounHead::Pronoun(p) => (p.person.clone(), p.number.clone()),
+-                    _ => (Person::Third, n.number.clone()),
+-                };
+-            }
+-        }
+-    }
+-    (Person::Third, Number::Singular)
+-}
+-
+ /// The index, in the clause's words, of the last word a cut-off line keeps. The line stops after the
+ /// first word of the verb group; if the words up to there hold no content word, it runs on to the next
+ /// content word, so that a cut-off line always keeps one ("Is the baker...", never "Is...").
+ pub fn cut_at(c: &Clause, words: &[String]) -> Result<usize, &'static str> {
+-    let (person, number) = agreement(c);
++    // The verb's form is the subject's agreement as order.rs computes it (a coordinated subject is plural).
++    // A clause with no subject, or with an asked one, is taken as third person singular.
++    let (person, number) = subject_agreement(c).unwrap_or((Person::Third, Number::Singular));
+     let group = verb_words(&c.verb, person, number, &c.kind).map_err(|_| "a verb group that is refused cannot be cut off")?;
+     let first = group.words.first().ok_or("an empty verb group cannot be cut off")?;
+     let at = words.iter().position(|w| w == first).ok_or("the verb of a cut-off line is not among its words")?;
+diff --git a/crates/lingua/src/english/manner_tests.rs b/crates/lingua/src/english/manner_tests.rs
+index fff15e73..22c3d5ed 100644
+--- a/crates/lingua/src/english/manner_tests.rs
++++ b/crates/lingua/src/english/manner_tests.rs
+@@ -196,6 +196,7 @@ fn bare_adjective_after_feel() {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     });
+     let calm = Clause {
+         kind: ClauseType::Statement,
+diff --git a/crates/lingua/src/english/segment/tests.rs b/crates/lingua/src/english/segment/tests.rs
+index a1a254a4..9c2dfb80 100644
+--- a/crates/lingua/src/english/segment/tests.rs
++++ b/crates/lingua/src/english/segment/tests.rs
+@@ -262,6 +262,7 @@ fn pron(person: Person, number: Number) -> NounGroup {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     }
+ }
+ 
+@@ -274,6 +275,7 @@ fn noun(lemma: &'static str, det: Det) -> NounGroup {
+         quantity: None,
+         of: None,
+         relative: None,
++        and: None,
+     }
+ }
+ 
+diff --git a/crates/lingua/src/english/worldread.rs b/crates/lingua/src/english/worldread.rs
+index 72ec90ed..c2533892 100644
+--- a/crates/lingua/src/english/worldread.rs
++++ b/crates/lingua/src/english/worldread.rs
+@@ -243,7 +243,7 @@ fn has_word(g: &Graph, n: NodeId) -> bool {
+ pub(super) fn entry_group(key: u32) -> Result<NounGroup, Gap> {
+     let g = worldgraph::graph();
+     let n = g.by_key(key).ok_or(Gap::Unsupported("an entry the graph does not know"))?;
+-    let group = |det: Det, head: NounHead, number: Number| NounGroup { det, adjectives: Vec::new(), head, number, quantity: None, of: None, relative: None };
++    let group = |det: Det, head: NounHead, number: Number| NounGroup { det, adjectives: Vec::new(), head, number, quantity: None, of: None, relative: None, and: None };
+     match g.words.noun(n) {
+         Some(l) if has_word(g, n) => Ok(if l.plural_only {
+             group(Det::None, NounHead::Name(l.lemma.clone()), Number::Plural)

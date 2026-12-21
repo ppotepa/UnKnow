@@ -1,0 +1,75 @@
+{
+ "label": "OE-two-tellers",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "0f9b7808aea910f034b759e6850065f669c3f819bdb03437e1c73eb6d8cf849f",
+ "b_script_sha256": "a3ebfbea7908a807d40bd5e95cd5585e77bf43c544a38cf19ba88b17efaa8833",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  3.0,
+  3.0
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/knows \"The keeper usually sells bread.\" from farmer"
+ ],
+ "aligned": true,
+ "n_blocks_a": 13,
+ "n_diff_blocks": 2,
+ "first_diff": {
+  "i": 9,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Hera: Never mind.",
+   "Falin: The inn, you said?",
+   "Tolin: Sleep, you said?",
+   "Hera: Greetings."
+  ],
+  "lines_b": [
+   "Hera: Never ...",
+   "Hera: Never ...",
+   "Cara: Good, you said?",
+   "Hera: Rusk, ... said?"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 9,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Hera: Never mind.",
+    "Falin: The inn, you said?",
+    "Tolin: Sleep, you said?",
+    "Hera: Greetings."
+   ],
+   "lines_b": [
+    "Hera: Never ...",
+    "Hera: Never ...",
+    "Cara: Good, you said?",
+    "Hera: Rusk, ... said?"
+   ]
+  },
+  {
+   "i": 11,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Hera: Well?",
+    "Hera: Never ...",
+    "Hera: Well?",
+    "Hera: Never mind.",
+    "Hera: Welcome back, Cara Jorl.",
+    "Cara: Nice to see you again, Yod Drayham."
+   ],
+   "lines_b": [
+    "Cara: Good to see you again, Hera Rusk.",
+    "Yod: Hey."
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

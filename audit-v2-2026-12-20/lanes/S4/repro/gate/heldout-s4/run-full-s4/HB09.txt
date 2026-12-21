@@ -1,0 +1,56 @@
+> /seed 4
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse Mara came from the coast by the road.
+  (info) Mara: NAME
+  (info) came: V
+  (info) from: PREP
+  (info) the: DET
+  (info) coast: N
+  (info) by: PREP
+  (info) the: DET
+  (info) road: N
+  (info) .: END
+  (info) construction: simple-statement
+  (info) verdict: correct
+  (info) message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 t:past | n1 En name:0 | n2 En D Coast | n3 En D Road given | names Mara
+> Mara came from the coast by the road.
+Sana: I see.
+> /why
+  read: Assert, confidence 92
+  heard_text: Mara came from the coast by the road.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Road given | names Mara
+  choice: direct, Ordinary, graph -, anchor None, attention 40, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Road given | names Mara
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 source:n2 goal:n3 place:n4 | n1 En name:0 | n2 En D Coast given | n3 En unknown | n4 En D Road given | names Mara
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: name
+  reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  decision_meaning: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  worded_text: I see.
+  input_fingerprint: 407c19246cbd7da4
+  deeds: none
+  open_question: none
+  delivered_parts: 76:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 40
+  focus: Man(Mara)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Come agent:n1 goal:n2 place:n3 | n1 En name:0 | n2 En unknown | n3 En D Road given | names Mara
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Exclaim Some(See)
+  stage.text: I see.

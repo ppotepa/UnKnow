@@ -1,0 +1,207 @@
+{
+ "id": "MP04a",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [
+  "/switch ladder off"
+ ],
+ "label_engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\ref\\release\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\a4\\ablations\\A7-ladder-off\\out\\ref\\A7-ladder-off\\full-s1\\MP04a.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 1.33,
+ "script": "MP04a.chat",
+ "transcript": "MP04a.txt",
+ "transcript_sha256": "bab978c727bdeceae6a1106d210c62e63768251ffcc7c46667d69d0388d08b08",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "I didn't say he stole it.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "I see."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "I didn't say he stole it.",
+    "reader": "legacy",
+    "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En speaker | n3 Ev Steal agent:n4 theme:n5 source:n6 | n4 En unknown | n5 En unknown | n6 En unknown",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 55, gap Some(Trouble { kind: Unexpected { span: (16, 21), expected: [\"ADJ\", \"ADV\", \"DET\", \"END\", \"N\", \"NAME\", \"NUM\", \"POSS\", \"PREP\", \"PRON\", \"SITESTART\", \"THERE\", \"TIME\"] }, certain: false }), prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En speaker | n3 Ev Steal agent:n4 theme:n5 source:n6 | n4 En unknown | n5 En unknown | n6 En unknown",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En speaker | n3 Ev Steal agent:n4 theme:n5 source:n6 | n4 En D Person given | n5 En D Thing given | n6 En unknown",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "refused: lost",
+    "reply": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "decision_meaning": "mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "worded_text": "I see.",
+    "input_fingerprint": "f72714eebd99065b",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "55",
+    "focus": "-",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.message": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En speaker | n3 Ev Steal agent:n4 theme:n5 source:n6 | n4 En unknown | n5 En unknown | n6 En unknown",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=formula by=arm",
+    "stage.plan": "Exclaim Some(See)",
+    "stage.text": "I see."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En speaker | n3 Ev Steal agent:n4 theme:n5 source:n6 | n4 En unknown | n5 En unknown | n6 En unknown",
+   "turn_graph": "none",
+   "turns": "unobserved: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Op Not n1 | n1 Op Says n2 n3 | n2 En speaker | n3 Ev Steal agent:n4 theme:n5 source:n6 | n4 En D Person given | n5 En D Thing given | n6 En unknown",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "did: DO V",
+     "not: NOT",
+     "say: V",
+     "he: PRON",
+     "stole: V",
+     "it: PRON",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "did: DO V",
+     "not: NOT",
+     "say: V",
+     "he: PRON",
+     "stole: V",
+     "it: PRON",
+     ".: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  },
+  {
+   "turn": 2,
+   "input": "I said he didn't steal it.",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "Who?"
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "Assert, confidence 92",
+    "heard_text": "I said he didn't steal it.",
+    "reader": "legacy",
+    "chosen": "mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En P30 | n4 En unknown | n5 En unknown",
+    "choice": "direct, Ordinary, graph -, anchor None, attention 52, gap Some(Trouble { kind: Unexpected { span: (10, 16), expected: [\"\\\"to\\\"\", \"ADJ\", \"ADV\", \"DET\", \"END\", \"N\", \"NAME\", \"NUM\", \"POSS\", \"PREP\", \"PRON\", \"SITESTART\", \"THERE\", \"TIME\"] }, certain: false }), prior question None, base mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En P30 | n4 En unknown | n5 En unknown",
+    "choice_schema": "1",
+    "turn_graph": "none",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "unobserved: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En P30 | n4 En D Thing given | n5 En unknown",
+    "families": "not-asked",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "broken: unexpected word",
+    "kept": "refused: lost",
+    "reply": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+    "decision_meaning": "mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown",
+    "worded_text": "Who?",
+    "input_fingerprint": "9ea9656683520f94",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "none",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "52",
+    "focus": "Steal",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "none",
+    "stage.text": "Who?"
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En P30 | n4 En unknown | n5 En unknown",
+   "turn_graph": "none",
+   "turns": "unobserved: mcl1 Report sp:speaker ad:addressee c:Heard s:Told(speaker) | n0 Op Says n1 n2 | n1 En speaker | n2 Ev Steal agent:n3 theme:n4 source:n5 neg | n3 En P30 | n4 En D Thing given | n5 En unknown",
+   "families": "not-asked",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "I: PRON",
+     "said: V V",
+     "he: PRON",
+     "did: DO V",
+     "not: NOT",
+     "steal: V",
+     "it: PRON",
+     ".: END"
+    ],
+    "chart": {
+     "construction": "none",
+     "verdict": "broken: unexpected word",
+     "message": "none"
+    },
+    "turn_lines": [],
+    "info": [
+     "I: PRON",
+     "said: V V",
+     "he: PRON",
+     "did: DO V",
+     "not: NOT",
+     "steal: V",
+     "it: PRON",
+     ".: END",
+     "construction: none",
+     "verdict: broken: unexpected word",
+     "message: none"
+    ]
+   }
+  }
+ ]
+}

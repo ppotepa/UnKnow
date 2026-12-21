@@ -1,0 +1,17 @@
+Nothing was built or run (code-only mode). Test names are compared by reading: #[test] functions in the HEAD file versus the same functions in the split files. Python: top-level names compared.
+
+crates/audio/src/synth.rs: before 19 tests, after 19 tests, names IDENTICAL
+crates/audio/src/themes/day.rs: before 9 tests, after 9 tests, names IDENTICAL
+crates/present/src/palette.rs: before 15 tests, after 15 tests, names IDENTICAL
+crates/present/src/font.rs: before 8 tests, after 8 tests, names IDENTICAL
+crates/art/src/people/figure.rs: before 8 tests, after 8 tests, names IDENTICAL
+crates/art/examples/studio.rs: before 7 tests, after 7 tests, names IDENTICAL
+crates/lingua-bench/src/lib.rs: before 0 tests, after 0 tests, names IDENTICAL
+crates/pane/src/lib.rs: before 14 tests, after 14 tests, names IDENTICAL
+spikes/ui-pane/src/lib.rs: before 8 tests, after 8 tests, names IDENTICAL
+spikes/ui-pane/src/keys.rs: before 18 tests, after 18 tests, names IDENTICAL
+spikes/ui-pane/src/widgets.rs: before 19 tests, after 19 tests, names IDENTICAL
+scripts/check-talk.py: top-level names before 38; missing after: []; new: ['_sibling']
+scripts/trace-compare.py: top-level names before 55; missing after: []; new: ['_sibling']
+scripts/generate-cases.py: top-level names before 48; missing after: []; new: ['_sibling']
+scripts/analyze-dialogue-campaign.py: top-level names before 32; missing after: []; new: ['_sibling']

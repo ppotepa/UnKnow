@@ -1,0 +1,122 @@
+diff --git a/crates/lingua/src/english/families/tests.rs b/crates/lingua/src/english/families/tests.rs
+index c1dfce59..83a5a3a7 100644
+--- a/crates/lingua/src/english/families/tests.rs
++++ b/crates/lingua/src/english/families/tests.rs
+@@ -292,8 +292,9 @@
+     }
+ 
+     #[test]
+-    fn the_unseen_verb_has_no_concept_so_the_port_cannot_use_it_yet() {
++    fn the_unseen_verb_has_the_concept_of_the_data_row_so_the_port_can_use_it() {
+         let hand = entry::entries_for("hand").find(|e| e.cat == Cat::Verb).expect("hand is a verb of the lexicon");
+-        assert_eq!(hand.concept, None, "hand has a concept now: read and say it through the port in the oracle tests and close O07.02");
++        let give = legend::concept("Give").expect("Give is an event of the legend");
++        assert_eq!(hand.concept, Some(give), "verbs.txt gives hand the event Give (O07.02 closed)");
+         assert!(super::super::frames::valency("hand").is_some());
+     }
+diff --git a/crates/lingua/src/english/port/listener.rs b/crates/lingua/src/english/port/listener.rs
+index 31b4c3ae..3e78eb44 100644
+--- a/crates/lingua/src/english/port/listener.rs
++++ b/crates/lingua/src/english/port/listener.rs
+@@ -9,7 +9,7 @@
+ 
+ use crate::concepts::Concept;
+ use crate::english::reference::{Kind, Mention};
+-use crate::english::{Analysis, Daypart, LanguageContext, Referent, Utterance};
++use crate::english::{Analysis, Daypart, LanguageContext, Quality, Referent, Utterance};
+ use crate::mcl::Context;
+ use crate::plan::{Attachment, ListenerFacts, ListenerReading, ListenerView, MentionKind, PartOfDay, TurnReadings, ViewMention, ViewReferent};
+ 
+@@ -46,6 +46,8 @@ pub enum Loss {
+     VocabularyOrder,
+     /// `taught` is not what [`taught`] makes: ignored.
+     ForeignTaught,
++    /// A mention (by place in the list) has a quality the reader has no word for: it is read without one.
++    QualityWithoutWord(usize),
+ }
+ 
+ fn kind_of(kind: MentionKind) -> Kind {
+@@ -126,7 +128,17 @@ fn context_of(view: &ListenerView<'_>) -> (LanguageContext, Vec<Loss>) {
+         if m.kind == MentionKind::Refusal && said.is_none() {
+             lost.push(Loss::RefusalWithoutWords(at));
+         }
+-        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality: None });
++        let quality = match m.quality {
++            Some(c) => {
++                let q = Quality::from_mcl(c);
++                if q.is_none() {
++                    lost.push(Loss::QualityWithoutWord(at));
++                }
++                q
++            }
++            None => None,
++        };
++        mentions.push(Mention { kind: kind_of(m.kind), concept: m.concept, name: m.name.clone(), id: m.id, coins: m.coins, plural: m.plural, said, quality });
+     }
+     let last = own.and_then(|t| t.last.clone());
+     if view.prior.is_some() && last.is_none() {
+@@ -175,6 +187,7 @@ pub fn listener_facts(listener: &LanguageContext) -> ListenerFacts {
+                 id: m.id,
+                 coins: m.coins,
+                 plural: m.plural,
++                quality: m.quality.and_then(Quality::mcl),
+                 said: m.said.as_deref().map_or_else(Attachment::default, |u| Attachment::of(u.clone())),
+             })
+             .collect(),
+diff --git a/crates/lingua/src/english/port/listener/tests.rs b/crates/lingua/src/english/port/listener/tests.rs
+index af2e9c2a..6a961e6f 100644
+--- a/crates/lingua/src/english/port/listener/tests.rs
++++ b/crates/lingua/src/english/port/listener/tests.rs
+@@ -18,7 +18,7 @@ fn rich() -> LanguageContext {
+     cx.last = Some(said.clone());
+     cx.mentions = vec![
+         Mention { kind: Kind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Some(Box::new(said)), quality: None },
+-        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None, quality: None },
++        Mention { kind: Kind::Thing, concept: Concept::Axe, name: None, id: Some(2), coins: Some(7), plural: true, said: None, quality: Some(Quality::Red) },
+         Mention { kind: Kind::Person, concept: Concept::Man, name: Some("Hera".to_string()), id: Some(4), coins: None, plural: false, said: None, quality: None },
+     ];
+     cx.speaker_name = Some("Ilka".to_string());
+@@ -66,9 +66,15 @@ fn what_english_cannot_take_from_a_view_is_a_named_loss() {
+     let nameless = [ViewReferent { id: 12, concept: None, person: false, name: None }];
+     assert_eq!(losses(&ListenerView { referents: &nameless, ..clean }), [Loss::ReferentWithoutConcept(12)]);
+ 
+-    let refusal = [ViewMention { kind: MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, said: Attachment::default() }, ViewMention { kind: MentionKind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, said: Attachment::default() }];
++    let refusal = [ViewMention { kind: MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, quality: None, said: Attachment::default() }, ViewMention { kind: MentionKind::Refusal, concept: Concept::Thing, name: None, id: None, coins: None, plural: false, quality: None, said: Attachment::default() }];
+     assert_eq!(losses(&ListenerView { mentions: &refusal, ..clean }), [Loss::RefusalWithoutWords(1)]);
+ 
++    // a quality that is no word of the reader (a legend row of a thing) is named, and the mention is read without it
++    let unworded = [ViewMention { kind: MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, quality: Some(Concept::Bread.mcl()), said: Attachment::default() }];
++    assert!(Quality::from_mcl(Concept::Bread.mcl()).is_none(), "bread is no quality");
++    assert_eq!(losses(&ListenerView { mentions: &unworded, ..clean }), [Loss::QualityWithoutWord(0)]);
++    assert_eq!(context_of(&ListenerView { mentions: &unworded, ..clean }).0.mentions[0].quality, None);
++
+     let unordered = [Concept::Bread, Concept::Person, Concept::Bread];
+     assert_eq!(losses(&ListenerView { knows: &unordered, ..clean }), [Loss::VocabularyOrder]);
+     let (back, _) = context_of(&ListenerView { knows: &unordered, ..clean });
+diff --git a/crates/lingua/src/plan/contract_tests.rs b/crates/lingua/src/plan/contract_tests.rs
+index 46943ae1..c414f1cc 100644
+--- a/crates/lingua/src/plan/contract_tests.rs
++++ b/crates/lingua/src/plan/contract_tests.rs
+@@ -173,7 +173,7 @@ fn a_consumer_of_the_neutral_port_alone_reads_and_the_signature_names_no_english
+     let facts = ListenerFacts::default();
+     let view = facts.view();
+     let referent = ViewReferent { id: 1, concept: None, person: false, name: None };
+-    let mention = ViewMention { kind: super::MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, said: super::Attachment::default() };
++    let mention = ViewMention { kind: super::MentionKind::Thing, concept: Concept::Bread, name: None, id: None, coins: None, plural: false, quality: None, said: super::Attachment::default() };
+     let reading = ListenerReading::default();
+     let names = [
+         name(&view.knows), name(&view.says), name(&view.referents), name(&view.mentions), name(&view.prior),
+diff --git a/crates/lingua/src/plan/listener.rs b/crates/lingua/src/plan/listener.rs
+index 6168aadd..ea9f7737 100644
+--- a/crates/lingua/src/plan/listener.rs
++++ b/crates/lingua/src/plan/listener.rs
+@@ -186,6 +186,9 @@ pub struct ViewMention {
+     pub coins: Option<u32>,
+     /// More than one of it was spoken of.
+     pub plural: bool,
++    /// The quality said of the thing ("The apple is red."), as the row of the legend that names it; none when none was said.
++    /// It tells two things of one concept apart (`the red one`).
++    pub quality: Option<crate::mcl::Concept>,
+     /// The words of a refusal, in the adapter's own form (the adapter keeps what it needs to answer "Why not?").
+     pub said: Attachment,
+ }

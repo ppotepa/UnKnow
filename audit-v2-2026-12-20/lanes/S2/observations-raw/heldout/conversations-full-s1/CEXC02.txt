@@ -1,0 +1,8 @@
+> Could I buy a loaf from you?
+  reply: I don't have bread.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En speaker | n2 En D Bread | n3 En addressee
+> Why not?
+  reply: I haven't any bread to spare.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Have agent:n2 theme:n3 neg | n2 En addressee | n3 En D Bread given | n4 Ev Happen topic:n5 | n5 En asked

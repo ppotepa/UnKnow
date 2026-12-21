@@ -1,0 +1,20 @@
+{
+ "ablation": "A6-native-vocab-off",
+ "source": "town speech.rs:1359 (organic.native_vocab)",
+ "counts": {
+  "cases": 95,
+  "reader_changed": 0,
+  "graph_changed": 0,
+  "reply_changed": 5,
+  "procedural_cases": 16,
+  "procedural_reply_unchanged": 16
+ },
+ "reader_changed_cases": [],
+ "reply_changed_cases": [
+  "B01",
+  "B02",
+  "B03",
+  "MP07a",
+  "MP07b"
+ ]
+}

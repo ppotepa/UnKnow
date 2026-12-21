@@ -1,0 +1,13 @@
+{
+ "label": "inject-smoke",
+ "kind": "dev-smoke",
+ "engine_sha256": "88d1de3cbb3fd6acec818ccab8cb39db6ba2ea4d463bdf19b01b4ec52e19f54a",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/inject-smoke.chat",
+ "script_sha256": "fc9c071df64e62c84a336e75434c1576251f7d48e4e23a386b45d40ae784bb5a",
+ "exit": 0,
+ "wall_s": 25.51,
+ "stdout_sha256": "83d87549c9aef1478d3a2c0edcec412ce8be263815b26271f9bce824b6ff8d93",
+ "digest_lines": [
+  "61f4b03b6c212c87"
+ ]
+}

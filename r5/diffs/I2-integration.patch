@@ -1,0 +1,392 @@
+diff --git a/crates/town/src/answers/families.rs b/crates/town/src/answers/families.rs
+index 2262e7b4..62a51e21 100644
+--- a/crates/town/src/answers/families.rs
++++ b/crates/town/src/answers/families.rs
+@@ -531,6 +531,10 @@ pub(crate) fn waiting(a: &Ask, whom: Option<PersonId>) -> Option<Reply> {
+ pub(crate) fn why_left(a: &Ask) -> Option<Reply> {
+     super::going::why_left(a)
+ }
++/// "What happened to the bread?" (`Form::TaskOutcome`).
++pub(crate) fn task_outcome(a: &Ask, good: lingua::english::Concept) -> Option<Reply> {
++    super::common::task_outcome(a, good)
++}
+ /// "How can I get bread?" and "How could you get flour?" (`Form::Way`): `mine` is the asker's own want.
+ pub(crate) fn ways(a: &Ask, mine: bool, goods: lingua::english::Concept) -> Option<Reply> {
+     super::ways::ways(a, mine, goods)
+diff --git a/crates/town/src/reply/conversing.rs b/crates/town/src/reply/conversing.rs
+index 682045aa..9bf37ccf 100644
+--- a/crates/town/src/reply/conversing.rs
++++ b/crates/town/src/reply/conversing.rs
+@@ -309,6 +309,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
+                 Family::Way { mine, goods } => family::ways(&ask, mine, goods),
+                 Family::Known(question) => answers::sources::about_last(&ask, question),
+                 Family::Matter { event, whom } => answers::quarrels::matter(&ask, event, whom),
++                Family::TaskOutcome(good) => family::task_outcome(&ask, good),
+             });
+             match found {
+                 Some(answer) => {
+diff --git a/crates/town/src/reply/types.rs b/crates/town/src/reply/types.rs
+index 6df43a5a..1c73c2bd 100644
+--- a/crates/town/src/reply/types.rs
++++ b/crates/town/src/reply/types.rs
+@@ -35,6 +35,8 @@ pub enum Family {
+     Known(Known),
+     /// What a dispute was about: that of a person, or the one just told of.
+     Matter { event: Concept, whom: Option<PersonId> },
++    /// Where the errand for a good stands, as the one asked knows it (`Form::TaskOutcome`).
++    TaskOutcome(Concept),
+ }
+ 
+ impl Family {
+@@ -45,6 +47,7 @@ impl Family {
+             Self::Way { .. } => AnswerFamily::Ways,
+             Self::Known(_) => AnswerFamily::Sources,
+             Self::Matter { .. } => AnswerFamily::Quarrels,
++            Self::TaskOutcome(_) => AnswerFamily::Common,
+         }
+     }
+ }
+diff --git a/crates/town/src/speech/aftermath.rs b/crates/town/src/speech/aftermath.rs
+index ad32d183..15d48e18 100644
+--- a/crates/town/src/speech/aftermath.rs
++++ b/crates/town/src/speech/aftermath.rs
+@@ -9,6 +9,8 @@ use super::*;
+ pub(super) struct Told<'a> {
+     pub parts: &'a [reply::ReplyPart],
+     pub worded_parts: &'a [wording::WordedPart],
++    /// What arrived whole, by `PartId` (`reply::arrival`).
++    pub arrival: &'a reply::Arrival,
+     pub plan: &'a SpeechPlan,
+     pub at: usize,
+     pub main: usize,
+@@ -34,7 +36,7 @@ pub(super) struct Told<'a> {
+ impl<'a> Told<'a> {
+     /// The parts that were delivered whole and count as said, with how each was worded.
+     pub(super) fn complete_parts<'s>(&'s self) -> impl Iterator<Item = (&'s wording::WordedPart, &'s answer::Said)> + 's {
+-        self.worded_parts.iter().filter(move |part| self.fresh && part.complete).map(move |part| (part, &self.parts[part.id].said))
++        self.worded_parts.iter().filter(move |part| self.fresh && part.complete && self.arrival.arrived(self.parts[part.id].id)).map(move |part| (part, &self.parts[part.id].said))
+     }
+ 
+     /// The answer of the main part, if it was delivered whole.
+diff --git a/crates/town/src/speech/conv.rs b/crates/town/src/speech/conv.rs
+index 323d1ef3..94b41a87 100644
+--- a/crates/town/src/speech/conv.rs
++++ b/crates/town/src/speech/conv.rs
+@@ -277,10 +277,12 @@ impl Chat {
+         }
+     }
+ 
+-    /// A sale was made or refused: the item words the two last used go up or down.
+-    pub(super) fn note_trade_words(&mut self, people: [PersonId; 2], success: bool) {
++    /// A sale was made or refused: the item word each of the two said in the exchange, if its wait is not over, goes up or down.
++    /// A word is taken by the sale, so one sale pays one word once (`Variants::take_item`).
++    pub(super) fn note_trade_words(&mut self, people: [PersonId; 2], success: bool, now: GameTime) {
+         for p in people {
+-            if let Some(v) = self.last_item.get(&p.0).copied() {
++            self.last_item.remove(&p.0);
++            if let Some(v) = self.variants.take_item(p, now.0) {
+                 self.variants.reinforce(p, v, success);
+             }
+         }
+diff --git a/crates/town/src/speech/expect.rs b/crates/town/src/speech/expect.rs
+index 309e6c46..d86ec41d 100644
+--- a/crates/town/src/speech/expect.rs
++++ b/crates/town/src/speech/expect.rs
+@@ -25,6 +25,8 @@ pub(super) struct Open {
+     pub at: GameTime,
+     pub owner: PersonId,
+     pub addressee: PersonId,
++    /// The speech that asked it: the id of its thread on the floor (`Floor::resolve`); 0 for a question no speech is known of.
++    pub speech: u64,
+ }
+ 
+ /// What a fragment of an answer is, for the role it can fill: a person (a name, or one of the people), a time word, a
+@@ -50,7 +52,12 @@ impl Open {
+         if asked.next().is_some() {
+             return None;
+         }
+-        Some(Open { asked: m.clone(), role, at: now, owner, addressee })
++        Some(Open { asked: m.clone(), role, at: now, owner, addressee, speech: 0 })
++    }
++
++    /// The question as the speech `speech` asked it.
++    pub(super) fn said_in(self, speech: u64) -> Open {
++        Open { speech, ..self }
+     }
+ 
+     /// Whether the question is still waited for at `now`: it expires `WAITS` after it was asked, also when nobody spoke.
+@@ -194,7 +201,6 @@ pub(super) enum Resumed {
+ /// two that fit equally stay open. Only the open question is used: it holds no price, so no offer, quote or deed is renewed.
+ /// "You asked" (or nothing said of who) points at the resident's own questions; "I asked" is the visitor's question and
+ /// is none of this queue's.
+-#[allow(dead_code)] // the call site is repair.rs `bind_fragment`, once it has the line's `back_reference`; the tests pin the rule
+ pub(super) fn resume(opens: &mut Vec<Open>, back: &BackReference, fragment: Option<&Message>, now: GameTime, owner: PersonId, addressee: PersonId) -> Resumed {
+     if back.asker == Asker::Speaker {
+         return Resumed::Unasked;
+diff --git a/crates/town/src/speech/interpret/further.rs b/crates/town/src/speech/interpret/further.rs
+index b33c1f64..791f0be7 100644
+--- a/crates/town/src/speech/interpret/further.rs
++++ b/crates/town/src/speech/interpret/further.rs
+@@ -75,6 +75,8 @@ impl OneTurn<'_> {
+                 reading.completed = Some(completion);
+                 (seller, Dialogue::Ordinary)
+             }
++            // The candidate is the unreadable fragment: no message carries the question, the family answer is the reading.
++            Form::TaskOutcome { good } => (moves::fragment(), Dialogue::Family(Family::TaskOutcome(good))),
+             Form::Trade { barter } => (moves::invitation(), Dialogue::Invite { barter }),
+             _ => unreachable!("routed to its own family of forms"),
+         }
+diff --git a/crates/town/src/speech/interpret/one.rs b/crates/town/src/speech/interpret/one.rs
+index 352278dd..4f2da63d 100644
+--- a/crates/town/src/speech/interpret/one.rs
++++ b/crates/town/src/speech/interpret/one.rs
+@@ -48,6 +48,17 @@ impl Chat {
+         // What a short answer about goods goes back to: the last reply, or what was asked before an aside.
+         let trading = current.and_then(|c| super::expect::Suspended::resumes(c.suspended, preceding, now)).unwrap_or(preceding);
+         let native = projected.is_some();
++        // A request to mend the talk is read by the chart before any ordinary reader (`reference::repair_request`): "Pardon?" asks to
++        // hear the last line again, whole; "I don't follow." asks for the same thing said plainer (`answers::talk::Meta`).
++        if let Some(request) = lingua::english::reference::repair_request(text, cx) {
++            use lingua::english::reference::RepairRequest;
++            let analysis = match request {
++                RepairRequest::Repeat => moves::repeat(),
++                RepairRequest::Reword => moves::fragment(),
++            };
++            let reading = Reading { reader: Some("repair"), ..Reading::default() };
++            return Choice { analysis, reading, trace: None };
++        }
+         // A question of the families of events is read only where the older reader finds no clear meaning.
+         let (base, reader) = if let Some(projected) = projected {
+             (projected, "turn")
+@@ -132,7 +143,7 @@ impl Chat {
+                 turn.topic_form(form, analysis, &mut source),
+                 form @ (Form::Detail(_) | Form::Alias(_) | Form::Courtesy(_) | Form::Meal(_) | Form::SleepTonight | Form::Closeness { .. } | Form::Waiting { .. }
+             | Form::Withdraw | Form::DisputeMatter { .. } | Form::WhyLeft | Form::Way { .. } | Form::Wares | Form::Knowledge(_) | Form::Condition { .. }
+-            | Form::Daypart(_) | Form::Origin | Form::TradeRole(_) | Form::Kin(_) | Form::Personal(_) | Form::LocalSeller { .. } | Form::Trade { .. }) =>
++            | Form::Daypart(_) | Form::Origin | Form::TradeRole(_) | Form::Kin(_) | Form::Personal(_) | Form::LocalSeller { .. } | Form::Trade { .. } | Form::TaskOutcome { .. }) =>
+                 turn.further_form(form, analysis, &mut reading),
+             };
+         } else if personal && !recall(&analysis) {
+diff --git a/crates/town/src/speech/learning.rs b/crates/town/src/speech/learning.rs
+index 48875005..ba49b7ae 100644
+--- a/crates/town/src/speech/learning.rs
++++ b/crates/town/src/speech/learning.rs
+@@ -33,6 +33,12 @@ pub(super) fn answer_of(line: &str) -> Option<Answer> {
+ 
+ /// Whether the line a guess stands for reads whole: a reading, sure enough, with no word unknown, no syntax unsupported, no
+ /// role missing and no reference in doubt. Else the guess teaches nothing and the line is not taken as read.
++/// The novel form a taught or coined word is: its sense is the kind it names, its form the word as the repertoire keys it.
++fn form_of(word: &str, kind: Concept) -> crate::variants::FormKey {
++    let text = crate::repertoire::normal_name(word).unwrap_or_else(|_| word.to_lowercase());
++    crate::variants::FormKey { sense: kind as u16, form: crate::repertoire::word_key(&text) }
++}
++
+ fn reads_whole(a: &Analysis) -> bool {
+     a.readings.first().is_some_and(|r| r.confidence >= 50) && a.unknown.is_empty() && a.unsupported.is_none() && a.missing.is_empty() && !a.ambiguous_ref
+ }
+@@ -116,7 +122,12 @@ impl Chat {
+     /// again with the same sense adds a witness and grants nothing; a different sense is disputed, not taken (`Repertoire::teach`).
+     fn teach_word(&mut self, p: &Pending, word: &str, parent: Concept, day: u32, entry: Option<u32>) -> Coin {
+         let t = Teaching { parent, from: p.speaker.0, day, entry, sense: None, origin: p.because };
+-        self.repertoires.entry(p.me.0).or_default().teach(word, t)
++        let coin = self.repertoires.entry(p.me.0).or_default().teach(word, t);
++        // A word heard in a line that was understood is a novel form of its sense: the listener holds it and it competes there.
++        if matches!(coin, Coin::New | Coin::Again) {
++            self.variants.hear_form(p.me, form_of(word, parent), p.speaker, p.because, None, u64::from(day), true);
++        }
++        coin
+     }
+ 
+     /// When the question a guess asked was heard: the first line of the one that asked, to the one asked, after the guess was
+@@ -166,6 +177,8 @@ impl Chat {
+                 if let Ok(text) = crate::repertoire::normal_name(&name.phrase) {
+                     rep.ground_name(crate::repertoire::word_key(&text), Grounding::Identified);
+                 }
++                // The name is the coiner's own novel form of its kind, from this speech and about this thing.
++                self.variants.coin_form(who, form_of(&name.phrase, name.kind), speech, Some(referent), now.day());
+                 Ok(name.phrase)
+             }
+             _ => Err(Refusal::Collides(name.phrase)),
+diff --git a/crates/town/src/speech/realize.rs b/crates/town/src/speech/realize.rs
+index 36d48240..571deda8 100644
+--- a/crates/town/src/speech/realize.rs
++++ b/crates/town/src/speech/realize.rs
+@@ -22,6 +22,9 @@ pub(super) struct Realized {
+     pub report: Option<lingua::mcl::Message>,
+     pub text: String,
+     pub worded_parts: Vec<wording::WordedPart>,
++    /// How each part arrived, by the sentence it answers and its place there (`reply::arrival`); `pending` is the sentence the
++    /// talk goes on under when a required part did not arrive whole.
++    pub arrival: reply::Arrival,
+ }
+ 
+ impl Chat {
+@@ -151,7 +154,9 @@ impl Chat {
+             }
+         }
+         let report = report.map(|(message, _)| message.clone());
+-        Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, text, worded_parts }
++        // The worded id is the index into `parts`; delivery is read by `PartId` from here on.
++        let arrival = reply::arrival(parts, worded_parts.iter().map(|w| (w.id, w.complete)));
++        Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, text, worded_parts, arrival }
+     }
+ 
+     /// A greeting the player opened with, worded in front of the reply. Gives the number of parts the text then has and the
+diff --git a/crates/town/src/speech/repair.rs b/crates/town/src/speech/repair.rs
+index ee5eea77..ce9ca04a 100644
+--- a/crates/town/src/speech/repair.rs
++++ b/crates/town/src/speech/repair.rs
+@@ -53,16 +53,50 @@ impl Chat {
+             // A question nobody answered in time is no longer waited for.
+             self.convs[ci].opens.retain(|o| o.live(now));
+             if let Some(first) = p.heard.readings.first() {
+-                let fragment = lingua::english::speech::heard(first).0;
++                let mut fragment = lingua::english::speech::heard(first).0;
+                 let confidence = first.confidence;
+                 // Keep the live queue intact until the listener can use the entire answer.
+                 let mut proposed = self.convs[ci].opens.clone();
+-                if let Some(full) = expect::bind(&mut proposed, &fragment, now, p.me, p.speaker) {
++                // A line that points back to an earlier question ("About the bread you asked, ..."): the question is the pair's own, by
++                // what it asked (`BackReference::points_to`), and the part after the lead-in is the answer (`expect::resume`).
++                let cx = LanguageContext::everything();
++                let back = lingua::english::reference::back_reference(&p.line, &cx);
++                let mut resumed = None;
++                if let Some(back) = &back {
++                    let rest = back.rest.as_deref().and_then(|rest| Engine.analyze(rest, &cx).readings.first().map(|r| lingua::english::speech::heard(r).0));
++                    match expect::resume(&mut proposed, back, rest.as_ref(), now, p.me, p.speaker) {
++                        expect::Resumed::Answered(full) => resumed = Some(full),
++                        // What the question was is still waited for (`Waiting`), or never asked (`Unasked`): the line goes on as any other.
++                        expect::Resumed::Waiting | expect::Resumed::Unasked => proposed = self.convs[ci].opens.clone(),
++                        // A question that lapsed is dropped and not revived (`resume` drops it); the reply that words the lapse is not
++                        // wired (no dialogue carries it), so the line goes on as an ordinary one. Two fit: ask which.
++                        expect::Resumed::Expired => self.convs[ci].opens = proposed.clone(),
++                        expect::Resumed::Ambiguous => p.dialogue = reply::Dialogue::WhichQuestion,
++                    }
++                    if let Some(rest) = rest {
++                        fragment = rest;
++                    }
++                }
++                let bound = match resumed {
++                    Some(full) => Some(full),
++                    None if p.dialogue != reply::Dialogue::Ordinary => None,
++                    None => expect::bind(&mut proposed, &fragment, now, p.me, p.speaker),
++                };
++                if let Some(full) = bound {
+                     let retained = |plan: &lingua::english::SpeechPlan| {
+                         let (back, loss) = lingua::english::speech::said(plan);
+                         loss.0.is_empty() && back.canonical() == full.canonical()
+                     };
+                     if let Some(plan) = lingua::english::speech::plan_of_message(&full, Register::Plain).filter(retained) {
++                        // The question taken off the queue was a thread of the pair: its speech id (`Open::speech`) finds it on the
++                        // floor (`Floor::resolve`), and the answer closes it.
++                        let taken: Vec<u64> = self.convs[ci].opens.iter().filter(|o| !proposed.iter().any(|q| q.speech == o.speech && q.role == o.role
++                            && q.asked.canonical() == o.asked.canonical())).map(|o| o.speech).collect();
++                        for speech in taken {
++                            if let crate::floor::Resolved::One(id) = self.floor.resolve(p.me, p.speaker, Some(speech), None, now) {
++                                self.floor.answer(id, now);
++                            }
++                        }
+                         self.convs[ci].opens = proposed;
+                         p.heard.readings[0] = lingua::english::Reading { utt: plan.utt, confidence, certainty: plan.certainty };
+                         p.reconstructed = true;
+diff --git a/crates/town/src/speech/route.rs b/crates/town/src/speech/route.rs
+index 0fb508b6..103ed71a 100644
+--- a/crates/town/src/speech/route.rs
++++ b/crates/town/src/speech/route.rs
+@@ -439,7 +439,7 @@ impl Chat {
+         let partner = self
+             .convs
+             .iter()
+-            .filter(|c| now.since(c.last_at) <= STALE && c.members.iter().any(|m| m.who == u.speaker))
++            .filter(|c| !c.closed && now.since(c.last_at) <= STALE && c.members.iter().any(|m| m.who == u.speaker))
+             .max_by_key(|c| (c.last_at, c.id))
+             .and_then(|c| c.members.iter().map(|m| m.who).find(|&w| w != u.speaker));
+         if let Some(i) = partner.and_then(|w| heard_by.iter().position(|h| h.0 == w)) {
+diff --git a/crates/town/src/speech/settle.rs b/crates/town/src/speech/settle.rs
+index 783f25bc..8789c052 100644
+--- a/crates/town/src/speech/settle.rs
++++ b/crates/town/src/speech/settle.rs
+@@ -169,6 +169,8 @@ impl Chat {
+                     if let Some(concept) = reply::concept_of(kind) {
+                         for who in [asker, me] {
+                             self.perceive(who, concept, false, &gm.ground());
++                            // A name made or given for exactly this thing is grounded by being handed it.
++                            self.meet_referent(who, thing.0, concept, false);
+                         }
+                     }
+                     self.read_gift(asker, me, kind, u32::from(*qty), moved, gm);
+@@ -193,7 +195,7 @@ impl Chat {
+                     self.remember_sale(me, asker, &item, *qty, *coins, gm.sim.now(), gm.sim.world());
+                 }
+                 if ok && self.mode == SpeechMode::Organic {
+-                    self.note_trade_words([asker, me], true);
++                    self.note_trade_words([asker, me], true, gm.sim.now());
+                 }
+                 if let (true, true, Some(kind)) = (ok, self.mode == SpeechMode::Organic, kind) {
+                     self.motives.note_sold(asker, me, kind, u32::from(*qty), *coins, !place_goods, gm.sim.now());
+@@ -201,6 +203,8 @@ impl Chat {
+                         // both sides saw the item change hands
+                         for who in [asker, me] {
+                             self.perceive(who, concept, *coins > 0, &gm.ground());
++                            // The deal settles the name of exactly this thing (`Repertoire::meet`).
++                            self.meet_referent(who, thing.0, concept, *coins > 0);
+                         }
+                     }
+                 }
+diff --git a/crates/town/src/speech/tests/spread_cohorts.rs b/crates/town/src/speech/tests/spread_cohorts.rs
+index ee7ad7ac..fb81aa82 100644
+--- a/crates/town/src/speech/tests/spread_cohorts.rs
++++ b/crates/town/src/speech/tests/spread_cohorts.rs
+@@ -141,7 +141,7 @@ fn a_later_unrelated_sale_does_not_reward_an_earlier_item_word() {
+         // Some other line, then the sale.
+         line(&mut chat, &g, me, None, "Nice day.", LineVar::default(), now.plus(wait));
+         let before = chat.variants().weight(a, item);
+-        chat.note_trade_words([a, me.who], true);
++        chat.note_trade_words([a, me.who], true, now.plus(wait));
+         (before, chat.variants().weight(a, item))
+     };
+     let (before, after) = run(60);
+diff --git a/crates/town/src/speech/turn_talk.rs b/crates/town/src/speech/turn_talk.rs
+index 51351eb4..48ac73d1 100644
+--- a/crates/town/src/speech/turn_talk.rs
++++ b/crates/town/src/speech/turn_talk.rs
+@@ -68,7 +68,7 @@ impl Chat {
+         if self.organic.intent && matches!(plan.utt.act, Act::AskWh(_)) {
+             if let Some(open) = expect::Open::of(&lingua::english::speech::said(plan).0, now, p.me, p.speaker) {
+                 if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+-                    expect::push(&mut c.opens, open);
++                    expect::push(&mut c.opens, open.said_in(line.id));
+                 }
+             }
+         }
+diff --git a/crates/town/src/speech/waiting.rs b/crates/town/src/speech/waiting.rs
+index 90bde350..dd1ab099 100644
+--- a/crates/town/src/speech/waiting.rs
++++ b/crates/town/src/speech/waiting.rs
+@@ -241,7 +241,7 @@ impl Chat {
+                 conv.haggled += 1;
+                 if let Some(concept) = crate::line::thing_concept(&plan) {
+                     self.motives.note_declined(p.me, p.speaker, concept, now);
+-                    self.note_trade_words([p.me, p.speaker], false);
++                    self.note_trade_words([p.me, p.speaker], false, now);
+                 }
+             }
+         }
+@@ -249,7 +249,7 @@ impl Chat {
+             Some(d) => self.settle_deed(&p, d, key, now, gm, &mut plan, &mut parts, main),
+             None => None,
+         };
+-        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts } =
++        let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival } =
+             self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete);
+         if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
+             done.push("text", text.clone());
+@@ -314,7 +314,7 @@ impl Chat {
+         let received = deliveries.iter().any(|d| d.listener == p.speaker && d.reach == Reach::Attentive);
+         let fresh = understood && p.report == Report::None && !reminder && recalled_question.is_none();
+         let visible_main = worded_parts.iter().any(|part| part.id == at);
+-        let told = Told { parts: &parts, worded_parts: &worded_parts, plan: &plan, at, main, fresh, received, visible_main, plain, repaired, worded,
++        let told = Told { parts: &parts, worded_parts: &worded_parts, arrival: &arrival, plan: &plan, at, main, fresh, received, visible_main, plain, repaired, worded,
+             reminder, lied, has_deed: deed.is_some(), remembered, first_question, answered_both, recalled_question, loan_ground };
+         self.remember_said(&p, now, &g, &told);
+         self.record_exchange(&p, now, &g, &told, &line.text);

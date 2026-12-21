@@ -1,0 +1,46 @@
+{
+ "label": "OD-false-message",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "812efdc1dc7457b9121a0cc0784667699df6d5ab7fe017893c5a7f441f6f784e",
+ "b_script_sha256": "70fd54b638ddce1ab118274991592dd6d6619aeab7444396c5882f5fc8ea0dc3",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  7.6,
+  4.6
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "There is no bread in the town. Tell the leader."
+ ],
+ "aligned": true,
+ "n_blocks_a": 11,
+ "n_diff_blocks": 1,
+ "first_diff": {
+  "i": 5,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Yod: Greetings."
+  ],
+  "lines_b": [
+   "Yod: Hey."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Yod: Greetings."
+   ],
+   "lines_b": [
+    "Yod: Hey."
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

@@ -1,0 +1,11 @@
+diff -ru F:/ukaudit/pristine/languages/en/families.txt F:/ukaudit/S2/languages/en/families.txt
+--- F:/ukaudit/pristine/languages/en/families.txt	2026-12-20 09:31:55.000000000 +0100
++++ F:/ukaudit/S2/languages/en/families.txt	2026-12-20 10:25:08.947629500 +0100
+@@ -45,6 +45,7 @@
+ converse Lend Borrow
+ 
+ sense give view Give
++sense hand view Give
+ sense lend view Lend
+ sense borrow view Borrow
+ 

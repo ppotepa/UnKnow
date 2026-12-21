@@ -1,0 +1,16 @@
+> Did you hear what Tom said?
+  reply: I see.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D News
+> Ada said otherwise.
+  reply: Do you mean a story or a falsehood?
+  class: asked back 
+  deeds: none change: none obligations: none chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:story
+> The price, of the flour.
+  reply: I can't quote a price. I have no flour.
+  class: refused 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Flour given | n2 En asked
+> Why not?
+  reply: I haven't any flour to spare.
+  class: answered 
+  deeds: none change: none obligations: none chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Op Because n1 n4 | n1 Ev Have agent:n2 theme:n3 neg | n2 En addressee | n3 En D Flour given | n4 Ev Happen topic:n5 | n5 En asked

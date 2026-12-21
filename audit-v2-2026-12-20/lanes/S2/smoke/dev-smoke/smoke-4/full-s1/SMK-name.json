@@ -1,0 +1,116 @@
+{
+ "id": "SMK-name",
+ "kit": "",
+ "profile": "full",
+ "seed": 1,
+ "time": "10:00",
+ "role": "keeper",
+ "variant": [],
+ "pre": [],
+ "label_engine_sha256": "889e4f1240ce856df158d7ac7c247a9e91dd55c3c9b7711dc98257a74783053f",
+ "command": [
+  "F:\\Build\\uknown-lingua\\audit-v2\\dbg\\debug\\uknown-headless.exe",
+  "chat",
+  "--script",
+  "E:\\uknown-lingua-evidence\\audit-v2-2026-12-20\\lanes\\S2\\smoke\\dev-smoke\\smoke-4\\full-s1\\SMK-name.chat"
+ ],
+ "exit_status": 0,
+ "wall_seconds": 4.0,
+ "script": "SMK-name.chat",
+ "transcript": "SMK-name.txt",
+ "transcript_sha256": "3dc3384d487f682739623307dcb2aac11b358c3ed81199fff5a30b52896aa091",
+ "alignment_errors": [],
+ "status": "UNVERIFIED",
+ "cause": null,
+ "reason": "raw trace only; expected meaning not yet checked",
+ "turns": [
+  {
+   "turn": 1,
+   "input": "What is your name?",
+   "replies": [
+    {
+     "who": "Wina",
+     "text": "My name is Wina Drayley."
+    }
+   ],
+   "say_info": [],
+   "why": {
+    "read": "AskWh(What), confidence 92",
+    "heard_text": "What is your name?",
+    "reader": "legacy",
+    "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "choice": "construction, Ordinary, graph personal-detail, anchor None, attention 44, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "choice_schema": "1",
+    "turn_graph": "personal-detail",
+    "composition": "none",
+    "child_spans": "none",
+    "turns": "unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "families": "owing=declined",
+    "earlier": "none",
+    "unknown": "none",
+    "verdict": "correct",
+    "kept": "refused: act",
+    "reply": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley",
+    "decision_meaning": "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley",
+    "worded_text": "My name is Wina Drayley.",
+    "input_fingerprint": "1a7d4eaee349c802",
+    "deeds": "none",
+    "open_question": "none",
+    "delivered_parts": "62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En name:0 | names Wina Drayley",
+    "change": "none",
+    "counterpart": "none",
+    "obligations": "none",
+    "thread": "open",
+    "listening": "44",
+    "focus": "Man(Wina Drayley)",
+    "stage.read": "reader=legacy readings=1 unknown=0 class_only=0 unsupported=false",
+    "stage.construction": "personal-detail",
+    "stage.message": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+    "stage.intention": "none",
+    "stage.dialogue": "Ordinary",
+    "stage.source": "basis=self by=arm",
+    "stage.plan": "Assert Some(Name)",
+    "stage.text": "My name is Wina Drayley."
+   },
+   "why_duplicate_keys": [],
+   "reader": "legacy",
+   "chosen": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+   "turn_graph": "personal-detail",
+   "turns": "unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En asked",
+   "families": "owing=declined",
+   "deeds": "none",
+   "change": "none",
+   "counterpart": "none",
+   "obligations": "none",
+   "unknown": "none",
+   "parse": {
+    "words": [
+     "What: WH NAME",
+     "is: COP",
+     "your: POSS",
+     "name: N V",
+     "?: END"
+    ],
+    "chart": {
+     "construction": "wh-copula-question",
+     "verdict": "correct",
+     "message": "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee"
+    },
+    "turn_lines": [
+     "personal-detail Detail(Name) detail=3..4"
+    ],
+    "info": [
+     "What: WH NAME",
+     "is: COP",
+     "your: POSS",
+     "name: N V",
+     "?: END",
+     "construction: wh-copula-question",
+     "verdict: correct",
+     "message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En asked | n2 En D Name of:n3 given | n3 En addressee",
+     "turn: personal-detail Detail(Name) detail=3..4"
+    ]
+   }
+  }
+ ]
+}

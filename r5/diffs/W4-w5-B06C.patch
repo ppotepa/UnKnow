@@ -1,0 +1,445 @@
+diff --git a/crates/know/src/evidence.rs b/crates/know/src/evidence.rs
+index d0890197..61ce9eac 100644
+--- a/crates/know/src/evidence.rs
++++ b/crates/know/src/evidence.rs
+@@ -115,6 +115,15 @@ impl Origins {
+             && !mine().any(|(root, _)| *root != Origin::Unattributed && seen.clone().any(|(old, _)| old.overlaps(*root)))
+     }
+ 
++    /// How many distinct roots stand behind one role, whether one of them is unattributed (lineage
++    /// incomplete: counted apart, never as a witness) and whether more were dropped at the cap.
++    pub(super) fn count(&self, role: Facet) -> (usize, bool, bool) {
++        let bit = role_bit(role);
++        let carried = || self.roots.iter().filter(|&&(_, mask)| mask & bit != 0);
++        let unknown = carried().any(|&(o, _)| o == Origin::Unattributed);
++        (carried().filter(|&&(o, _)| o != Origin::Unattributed).count(), unknown, self.overflow & bit != 0)
++    }
++
+     pub(super) fn hash_into(&self, h: &mut Hash64) {
+         h.u8(self.overflow).u32(self.roots.len() as u32);
+         for &(origin, roles) in &self.roots {
+@@ -130,6 +139,9 @@ pub(super) struct Source {
+     pub(super) origins: Origins,
+     pub(super) credited: Origins,
+     confidence: [Unit; Facet::ALL.len()],
++    /// Set once the source lost confidence because its teller was found false (`Minds::discredit`);
++    /// a second finding about the same source costs it nothing more. Hashed only when set.
++    pub(super) discredited: bool,
+ }
+ 
+ impl Deref for Source {
+@@ -140,7 +152,7 @@ impl Deref for Source {
+ impl Source {
+     pub(super) fn new(held: Held, origins: Origins) -> Self {
+         let confidence = [held.confidence; Facet::ALL.len()];
+-        Self { held, origins, credited: Origins::default(), confidence }
++        Self { held, origins, credited: Origins::default(), confidence, discredited: false }
+     }
+ 
+     pub(super) fn role_confidence(&self, role: Facet) -> Unit { self.confidence[role as usize] }
+@@ -164,6 +176,7 @@ impl Source {
+     pub(super) fn combine(&mut self, other: &Self) {
+         self.origins.join(&other.origins);
+         self.credited.join(&other.credited);
++        self.discredited |= other.discredited;
+         for (a, &b) in self.confidence.iter_mut().zip(&other.confidence) { *a = (*a).max(b); }
+         self.recompute_confidence();
+     }
+@@ -188,6 +201,7 @@ impl Source {
+         for confidence in self.confidence { h.u16(confidence.0); }
+         self.origins.hash_into(h);
+         self.credited.hash_into(h);
++        if self.discredited { h.u8(0xD1); }
+     }
+ }
+ 
+diff --git a/crates/know/src/held.rs b/crates/know/src/held.rs
+index dde329df..4555a68d 100644
+--- a/crates/know/src/held.rs
++++ b/crates/know/src/held.rs
+@@ -79,7 +79,8 @@ impl Minds {
+         for (i, m) in memories.iter().enumerate() {
+             for (j, b) in m.sources.iter().enumerate() {
+                 let on_word = (b.teller == Some(teller) || b.via == Some(teller)) && matches!(b.evidence, Evidence::Told | Evidence::Hearsay);
+-                if !on_word {
++                // One finding costs a source once, however often it is reported (observer, source, outcome).
++                if !on_word || b.discredited {
+                     continue;
+                 }
+                 let independent = m.sources.iter().enumerate().any(|(k, o)| {
+@@ -96,6 +97,7 @@ impl Minds {
+         for (i, j, keep) in hits {
+             let source = &mut memories[i].sources[j];
+             let was = source.held.confidence;
++            source.discredited = true;
+             source.set_confidence(Unit((u32::from(was.0) * keep / 1000) as u16));
+             source.recompute_confidence();
+             changed += u32::from(source.held.confidence != was);
+diff --git a/crates/know/src/less_tests.rs b/crates/know/src/less_tests.rs
+index 08a0709d..99deb889 100644
+--- a/crates/know/src/less_tests.rs
++++ b/crates/know/src/less_tests.rs
+@@ -481,3 +481,85 @@ fn a_feeling_held_as_so_and_as_not_so_still_contradicts() {
+     let trust_not = feels(p(1), Feeling::Trust, p(2)).not();
+     assert!(!contradicts_claims(&liking, &trust_not), "a denied trust does not deny liking");
+ }
++
++fn stated_facets(claim: &Claim) -> Vec<Facet> {
++    Facet::ALL.into_iter().filter(|&r| claim.role_stated(r)).collect()
++}
++
++#[test]
++fn three_echoes_of_one_source_are_one_witness_and_three_witnesses_are_three() {
++    let claim = attack();
++    let listener = p(4);
++    let facets = stated_facets(&claim);
++    assert!(facets.len() >= 3, "the claim must state several facets: {facets:?}");
++
++    // A saw it; B, C and D pass it down the line; each of the three then tells the listener.
++    let mut echoed = Minds::new(8);
++    echoed.learn_held(p(0), saw(claim.clone()));
++    for (from, to) in [(0, 1), (1, 2), (2, 3)] {
++        assert_eq!(tell(&mut echoed, p(from), p(to), &claim, NOW), Heard::New);
++    }
++    assert_eq!(tell(&mut echoed, p(1), listener, &claim, NOW), Heard::New);
++    let once = echoed.held(listener, &claim).unwrap().confidence;
++    for teller in [p(2), p(3)] {
++        assert_eq!(tell(&mut echoed, teller, listener, &claim, NOW), Heard::Known);
++    }
++    assert_eq!(echoed.held(listener, &claim).unwrap().confidence, once, "an echo adds no confidence");
++    for &facet in &facets {
++        let w = echoed.witnesses(listener, &claim, facet).expect("the facet is held");
++        assert_eq!((w.independent, w.unknown, w.capped), (1, false, false), "{facet:?}");
++    }
++
++    // Three who each saw it themselves.
++    let mut seen = Minds::new(8);
++    let mut last = Unit(0);
++    for (n, witness) in [p(0), p(1), p(2)].into_iter().enumerate() {
++        seen.learn_held(witness, saw(claim.clone()));
++        tell(&mut seen, witness, listener, &claim, NOW);
++        let confidence = seen.held(listener, &claim).unwrap().confidence;
++        assert!(n == 0 || confidence > last, "witness {n} adds confidence: {confidence:?} after {last:?}");
++        last = confidence;
++        for &facet in &facets {
++            assert_eq!(seen.witnesses(listener, &claim, facet).map(|w| usize::from(w.independent)), Some(n + 1), "{facet:?}");
++        }
++    }
++    assert!(last > once && last <= Unit::from_percent(95), "{last:?} against {once:?}");
++}
++
++#[test]
++fn a_forwarded_copy_is_not_a_witness_even_when_the_teller_is_new_to_the_listener() {
++    // A saw it and told B; B tells the listener, and so does A: B's copy rests on A, so A adds nothing.
++    let claim = attack();
++    let listener = p(3);
++    let mut m = Minds::new(5);
++    m.learn_held(p(0), saw(claim.clone()));
++    tell(&mut m, p(0), p(1), &claim, NOW);
++    tell(&mut m, p(1), listener, &claim, NOW);
++    assert_eq!(m.witnesses(listener, &claim, Facet::Agent).map(|w| w.independent), Some(1));
++    assert_eq!(tell(&mut m, p(0), listener, &claim, NOW), Heard::Known);
++    // The closer source may tighten the belief, but it is still one root: the same deed, seen once.
++    assert_eq!(m.witnesses(listener, &claim, Facet::Agent).map(|w| w.independent), Some(1));
++    // A second, real witness does count.
++    m.learn_held(p(4), saw(claim.clone()));
++    tell(&mut m, p(4), listener, &claim, NOW);
++    assert_eq!(m.witnesses(listener, &claim, Facet::Agent).map(|w| w.independent), Some(2));
++}
++
++#[test]
++fn a_report_of_unknown_lineage_is_never_counted_as_a_witness() {
++    let claim = attack();
++    let listener = p(3);
++    let mut m = Minds::new(6);
++    let relay = |hops: u8| Held { evidence: Evidence::Hearsay, confidence: Unit::from_percent(40), teller: None, via: None, hops, ..saw(claim.clone()) };
++    m.absorb_held(listener, relay(2));
++    m.absorb_held(listener, relay(3));
++    let w = m.witnesses(listener, &claim, Facet::Agent).expect("held");
++    assert_eq!((w.independent, w.unknown), (0, true), "two reports of unknown root are no witness");
++    // Someone who really saw it is one witness, and the unknown stays unknown beside it.
++    m.learn_held(p(1), saw(claim.clone()));
++    tell(&mut m, p(1), listener, &claim, NOW);
++    let w = m.witnesses(listener, &claim, Facet::Agent).expect("held");
++    assert_eq!((w.independent, w.unknown), (1, true));
++    // A facet the claim does not state has no witnesses to count.
++    assert_eq!(m.witnesses(listener, &claim, Facet::Thing), None);
++}
+diff --git a/crates/know/src/lib.rs b/crates/know/src/lib.rs
+index c0925c83..371cf605 100644
+--- a/crates/know/src/lib.rs
++++ b/crates/know/src/lib.rs
+@@ -96,6 +96,18 @@ pub enum Heard {
+     Refuted { liar: PersonId },
+ }
+ 
++/// The origins behind one facet of a held claim (`Minds::witnesses`): trust in a source,
++/// confidence in a claim and the count of those who really know are three different things.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Witnesses {
++    /// Distinct root observers or asserters; echoes and forwarded copies add none.
++    pub independent: u8,
++    /// Some report of unknown lineage stands behind the facet; it is never counted as a witness.
++    pub unknown: bool,
++    /// More origins were met than the store keeps, so no further independence is credited.
++    pub capped: bool,
++}
++
+ /// What a telling changed, for the game's record.
+ #[derive(Clone, PartialEq, Eq, Debug)]
+ pub struct Told {
+diff --git a/crates/know/src/other.rs b/crates/know/src/other.rs
+index 5c3a0a3f..6ff561e7 100644
+--- a/crates/know/src/other.rs
++++ b/crates/know/src/other.rs
+@@ -16,7 +16,7 @@
+ //! third party. Nothing here takes or reads the other person's own beliefs.
+ //! Every entry has its own root and every list is bounded; the oldest goes.
+ 
+-use super::{state::StateKey, Minds};
++use super::{state::{StateKey, Stability}, Minds};
+ use kernel::{Fx, GameTime, Hash64, PersonId};
+ use std::collections::BTreeMap;
+ 
+@@ -53,6 +53,28 @@ impl Trust {
+     }
+ }
+ 
++/// How one heard report stood against the holder's own sight of the state.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub enum Outcome {
++    /// The state was as reported: trust in the reporter rises.
++    Confirmed,
++    /// The holder saw the state as of the report's moment, and it was not so: trust falls.
++    Contradicted,
++    /// The state seen later differs, and it can change: no one is to blame, no trust moves.
++    Superseded,
++}
++
++/// A heard report settled by the holder's own sight: who said it, and what came of it.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Verdict {
++    pub reporter: PersonId,
++    pub domain: TrustDomain,
++    pub key: StateKey,
++    pub reported: i32,
++    pub seen: i32,
++    pub outcome: Outcome,
++}
++
+ /// How an entry reached the holder.
+ #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+ pub enum Via { Saw, Heard, Told(PersonId) }
+@@ -230,18 +252,44 @@ impl Minds {
+     /// After the holder observed `key` (`observe_state`): checks every heard
+     /// report on it against the holder's own first-hand account. A report
+     /// within `RESOLVE_WINDOW` of what the holder saw is confirmed or
+-    /// contradicted and moves trust; others stay unresolved. Returns how many resolved.
++    /// contradicted and moves trust; others stay unresolved. Returns how many resolved
++    /// (`verify_reports` says how each one stood).
+     pub fn resolve_reports(&mut self, holder: PersonId, key: StateKey, now: GameTime) -> usize {
+-        let Some(own) = self.state_accounts(holder, key, now).into_iter().find(|v| v.teller.is_none() && v.evidence >= world::Evidence::Witnessed) else { return 0 };
+-        let Some(seen) = own.value else { return 0 };
+-        let Some(list) = self.others.pending.get_mut(&holder) else { return 0 };
++        self.verify_reports(holder, key, now).len()
++    }
++
++    /// `resolve_reports`, naming each report settled and how it stood. A report that differs from
++    /// what the holder saw is `Contradicted` (and costs its reporter trust) only when the holder
++    /// saw the state as of the report's own moment, or the state does not change. A mutable state
++    /// seen later than the report held may simply have changed: the report is `Superseded`, leaves
++    /// the pending list and moves no trust. A report is settled once: it leaves the list, so a
++    /// repeated check of the same sight finds nothing more to count.
++    pub fn verify_reports(&mut self, holder: PersonId, key: StateKey, now: GameTime) -> Vec<Verdict> {
++        let Some(own) = self.state_accounts(holder, key, now).into_iter().find(|v| v.teller.is_none() && v.evidence >= world::Evidence::Witnessed) else { return Vec::new() };
++        let Some(seen) = own.value else { return Vec::new() };
++        let Some(list) = self.others.pending.get_mut(&holder) else { return Vec::new() };
+         let (due, rest): (Vec<_>, Vec<_>) = std::mem::take(list).into_iter().partition(|p| {
+             p.key == key && own.held_at.0.abs_diff(p.held_at.0) <= RESOLVE_WINDOW && own.learnt_at >= p.heard_at
+         });
+         *list = rest;
+         if list.is_empty() { self.others.pending.remove(&holder); }
+-        for p in &due { self.others.bump(holder, p.reporter, p.domain, p.value == seen, now); }
+-        due.len()
++        let mut verdicts = Vec::with_capacity(due.len());
++        for p in &due {
++            let outcome = if p.value == seen {
++                Outcome::Confirmed
++            } else if own.stability == Stability::Mutable && own.held_at > p.held_at {
++                Outcome::Superseded
++            } else {
++                Outcome::Contradicted
++            };
++            match outcome {
++                Outcome::Confirmed => self.others.bump(holder, p.reporter, p.domain, true, now),
++                Outcome::Contradicted => self.others.bump(holder, p.reporter, p.domain, false, now),
++                Outcome::Superseded => {}
++            }
++            verdicts.push(Verdict { reporter: p.reporter, domain: p.domain, key, reported: p.value, seen, outcome });
++        }
++        verdicts
+     }
+ 
+     /// The holder believes `about` knows `key`, and since when. Reads only the holder's view.
+@@ -429,3 +477,70 @@ mod tests {
+         assert!(Minds::new(3).others.is_empty());
+     }
+ }
++
++#[cfg(test)]
++mod verdict_tests {
++    use super::*;
++
++    const A: PersonId = PersonId(0);
++    const B: PersonId = PersonId(1);
++    const C: PersonId = PersonId(2);
++    const K: StateKey = StateKey { kind: 1, subject: 7 };
++    fn t(day: u64) -> GameTime { GameTime(day * GameTime::DAY) }
++
++    /// B tells A and C that the shelf held 5 at day 1; only A looks, `hours` later, and sees `seen`.
++    fn heard_by_two_seen_by_one(seen: i32, hours: u64, stability: Stability) -> (Minds, Vec<Verdict>) {
++        let mut m = Minds::new(3);
++        for holder in [A, C] {
++            m.note_report_heard(holder, B, TrustDomain::StockReport, K, 5, t(1), t(1));
++        }
++        let at = GameTime(t(1).0 + hours * GameTime::HOUR);
++        m.observe_state(A, K, seen, at, at, stability);
++        let verdicts = m.verify_reports(A, K, at);
++        (m, verdicts)
++    }
++
++    fn record(m: &Minds, holder: PersonId) -> (u16, u16) {
++        let x = m.trust(holder, B, TrustDomain::StockReport);
++        (x.successes, x.failures)
++    }
++
++    #[test]
++    fn a_false_report_costs_its_reporter_once_and_only_with_the_one_who_looked() {
++        let (mut m, verdicts) = heard_by_two_seen_by_one(2, 0, Stability::Mutable);
++        assert_eq!(verdicts, vec![Verdict { reporter: B, domain: TrustDomain::StockReport, key: K, reported: 5, seen: 2, outcome: Outcome::Contradicted }]);
++        assert_eq!(record(&m, A), (0, 1));
++        assert_eq!(record(&m, C), (0, 0), "C heard the same report and saw nothing: nothing moves");
++        // The sight is checked again, and a report heard once is settled once.
++        assert!(m.verify_reports(A, K, t(1)).is_empty());
++        assert_eq!(m.resolve_reports(A, K, t(1)), 0);
++        assert_eq!(record(&m, A), (0, 1));
++        // C's report is still waiting for C's own look.
++        assert!(m.others.pending.contains_key(&C));
++    }
++
++    #[test]
++    fn a_report_overtaken_by_a_later_change_costs_its_reporter_nothing() {
++        let (m, verdicts) = heard_by_two_seen_by_one(3, 5, Stability::Mutable);
++        assert_eq!(verdicts.len(), 1);
++        assert_eq!((verdicts[0].outcome, verdicts[0].reported, verdicts[0].seen), (Outcome::Superseded, 5, 3));
++        assert_eq!(record(&m, A), (0, 0));
++        assert!(!m.others.pending.contains_key(&A), "a superseded report leaves the list");
++    }
++
++    #[test]
++    fn a_state_that_does_not_change_cannot_have_changed() {
++        let (m, verdicts) = heard_by_two_seen_by_one(3, 5, Stability::Stable);
++        assert_eq!(verdicts.iter().map(|v| v.outcome).collect::<Vec<_>>(), vec![Outcome::Contradicted]);
++        assert_eq!(record(&m, A), (0, 1));
++    }
++
++    #[test]
++    fn a_true_report_raises_trust_whenever_it_is_checked() {
++        for hours in [0, 5] {
++            let (m, verdicts) = heard_by_two_seen_by_one(5, hours, Stability::Mutable);
++            assert_eq!(verdicts.iter().map(|v| v.outcome).collect::<Vec<_>>(), vec![Outcome::Confirmed], "after {hours} hours");
++            assert_eq!(record(&m, A), (1, 0));
++        }
++    }
++}
+diff --git a/crates/know/src/telling.rs b/crates/know/src/telling.rs
+index ca851a7d..b7549354 100644
+--- a/crates/know/src/telling.rs
++++ b/crates/know/src/telling.rs
+@@ -29,6 +29,21 @@ impl Minds {
+         origins
+     }
+ 
++    /// True when `listener` already holds `lie` as its own memory (a finding out of it was made).
++    fn lie_remembered(&self, listener: PersonId, lie: &Claim) -> bool {
++        self.memories[listener.index()].iter().any(|m| m.account.is_none() && m.view.claim == *lie && m.sources.iter().any(|b| b.evidence == Evidence::Own))
++    }
++
++    /// How many independent origins stand behind one facet of a claim `who` holds: each root
++    /// observer or asserter counts once, however many tellings carried it, and a copy passed
++    /// on adds none. A root of unknown lineage is reported apart (`unknown`) and never counted;
++    /// `capped` says more were met than the store keeps. `None` when `who` holds nothing of it.
++    pub fn witnesses(&self, who: PersonId, claim: &Claim, role: Facet) -> Option<Witnesses> {
++        let i = self.held_index(who, claim).filter(|_| role_is_stated(claim, role))?;
++        let (independent, unknown, capped) = self.origins_for(who, i, &one_role(claim, role)).count(role);
++        Some(Witnesses { independent: independent.min(usize::from(u8::MAX)) as u8, unknown, capped })
++    }
++
+     /// Carry the source of the chosen version. Other information that raised
+     /// the teller's confidence stays with the teller, as do omitted roles.
+     fn carried_origins(&self, who: PersonId, i: usize, intact: &Claim, spoken: &Claim) -> Origins {
+@@ -224,8 +239,13 @@ impl Minds {
+ 
+     /// Every `Refuted`: the listener loses trust in the culprit and remembers the lie.
+     fn found_out(&mut self, teller: PersonId, listener: PersonId, liar: PersonId, source: Option<ToldSource>, claim: &Claim, now: GameTime) -> Heard {
+-        self.adjust(listener, liar, 0, -15, -40);
+         let lie = claim.lie_told(liar, listener, now.day() as u32);
++        // The same lie, found out again by the same listener on the same day, is one finding:
++        // the lie already remembered is the record of it, and it costs the liar nothing more.
++        if self.lie_remembered(listener, &lie) {
++            return Heard::Refuted { liar };
++        }
++        self.adjust(listener, liar, 0, -15, -40);
+         self.store(listener, Held::own(lie, Evidence::Own, Unit::from_percent(95), now), false, None, None);
+         if teller != liar {
+             if let Some(ToldSource { held, account }) = source.filter(|s| s.held.evidence < Evidence::Witnessed) {
+diff --git a/crates/know/src/tests.rs b/crates/know/src/tests.rs
+index b1c4b47f..d94a79cd 100644
+--- a/crates/know/src/tests.rs
++++ b/crates/know/src/tests.rs
+@@ -167,3 +167,45 @@ fn hash_follows_the_sequence() {
+     assert_eq!(run(false), run(false));
+     assert_ne!(run(false), run(true));
+ }
++
++#[test]
++fn the_same_lie_found_out_again_the_same_day_costs_the_liar_nothing_more() {
++    let mut m = Minds::new(3);
++    m.learn_held(p(1), saw(theft(2)));
++    assert_eq!(tell(&mut m, p(0), p(1), &theft(0), NOW), Heard::Refuted { liar: p(0) });
++    let once = m.relation(p(1), p(0));
++    assert!(once.trust < 0 && once.liking < 0, "{once:?}");
++    let held = m.held_of(p(1)).len();
++    for _ in 0..3 {
++        assert_eq!(tell(&mut m, p(0), p(1), &theft(0), NOW), Heard::Refuted { liar: p(0) });
++    }
++    assert_eq!(m.relation(p(1), p(0)), once, "one finding, one cost");
++    assert_eq!(m.held_of(p(1)).len(), held, "the lie is remembered once");
++    // The next day is another occurrence of lying, and it counts.
++    let later = NOW.plus(GameTime::DAY);
++    assert_eq!(tell(&mut m, p(0), p(1), &theft(0), later), Heard::Refuted { liar: p(0) });
++    assert!(m.relation(p(1), p(0)).trust < once.trust);
++    // Another listener who saw it is a separate observer and pays its own account.
++    m.learn_held(p(2), saw(theft(2)));
++    tell(&mut m, p(0), p(2), &theft(0), NOW);
++    assert_eq!(m.relation(p(2), p(0)).trust, once.trust);
++}
++
++#[test]
++fn what_rests_on_a_teller_found_false_loses_confidence_once() {
++    let mut m = Minds::new(4);
++    let claim = theft(2);
++    tell(&mut m, p(0), p(1), &claim, NOW);
++    let before = pc(&m, 1, &claim);
++    assert_eq!(m.discredit(p(1), p(0), 500, NOW), 1);
++    let after = pc(&m, 1, &claim);
++    assert_eq!(after, before / 2);
++    let hash = m.hash();
++    assert_eq!(m.discredit(p(1), p(0), 500, NOW), 0, "the same finding is not counted twice");
++    assert_eq!(pc(&m, 1, &claim), after);
++    assert_eq!(m.hash(), hash);
++    // Another listener who held nothing on that teller's word loses nothing.
++    tell(&mut m, p(3), p(2), &claim, NOW);
++    assert_eq!(m.discredit(p(1), p(3), 500, NOW), 0);
++    assert_eq!(pc(&m, 2, &claim), before);
++}

@@ -1,0 +1,3 @@
+# Sessions and campaign (design)
+Client vs headless: same seed/profile; client via probe (`say`, `wait reply`, `state`, `--research` emit/delivery lines), headless via dialogs suite. Compare reply text and delivery. Build output to F: (probe -Start defaults to D:\Temp - redirect). Game has no save/load.
+Campaign (scripts/dialogue-campaign.py freeze/run): composition must total 1000; player turns 8-15 (long 20-40), so "1000x25" is not literal. Positive control: a case with a known answer (T-cases anchors). Negative control: repeat- copies (must reproduce byte-identical). Nothing run in Phase 1.

@@ -1,0 +1,80 @@
+{
+ "label": "OA-hidden-shortage",
+ "control_identical": true,
+ "n_common_blocks": 11,
+ "n_diff_blocks": 3,
+ "cmds_only_a": [],
+ "cmds_only_b": [
+  "/hunger 95"
+ ],
+ "only_b_output": {
+  "/hunger 95": "  (info) hunger set"
+ },
+ "only_a_output": {},
+ "errors_a": [],
+ "errors_b": [],
+ "first_diff": {
+  "i": 5,
+  "cmd": "/wait next day",
+  "fields": [],
+  "lines_a": [
+   "Wina: Well?",
+   "Wis: Hello, Wina Drayley!",
+   "Wina: Hey."
+  ],
+  "lines_b": [
+   "Kana: Well, I don't have bread.",
+   "Alta: Food, you said?",
+   "Wis: Hm, I don't have bread.",
+   "Hed: I don't have bread.",
+   "Kana: Sleep, you said?",
+   "Wis: Nice to see you again, Wina Drayley."
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Wina: Well?",
+    "Wis: Hello, Wina Drayley!",
+    "Wina: Hey."
+   ],
+   "lines_b": [
+    "Kana: Well, I don't have bread.",
+    "Alta: Food, you said?",
+    "Wis: Hm, I don't have bread.",
+    "Hed: I don't have bread.",
+    "Kana: Sleep, you said?",
+    "Wis: Nice to see you again, Wina Drayley."
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Kana: Welcome back, Wina Drayley.",
+    "Wina: Nice to see you again, Alta Garr."
+   ],
+   "lines_b": [
+    "Kana: Good to see you again, Wina Drayley.",
+    "Wina: Drayley, you said?"
+   ]
+  },
+  {
+   "i": 9,
+   "cmd": "/wait next day",
+   "fields": [],
+   "lines_a": [
+    "Wis: Nice to see you again, Wina Drayley.",
+    "Wina: Nice to see you again, Alta Garr."
+   ],
+   "lines_b": [
+    "Wis: Welcome back, Wina Drayley.",
+    "Wina: Hello, you said?"
+   ]
+  }
+ ]
+}

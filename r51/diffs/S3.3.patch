@@ -1,0 +1,462 @@
+diff --git a/crates/town/src/memory.rs b/crates/town/src/memory.rs
+index b6634ba4..553befc4 100644
+--- a/crates/town/src/memory.rs
++++ b/crates/town/src/memory.rs
+@@ -410,3 +410,6 @@ impl Memory {
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(test)]
++mod layout_tests;
+diff --git a/crates/town/src/minds/inputs.rs b/crates/town/src/minds/inputs.rs
+index 09fa7064..c897ec6e 100644
+--- a/crates/town/src/minds/inputs.rs
++++ b/crates/town/src/minds/inputs.rs
+@@ -224,6 +224,9 @@ pub fn inputs(ctx: &Context, old: Old) -> Vec<Fx> {
+     x
+ }
+ 
++#[cfg(test)]
++mod hidden_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/town/src/overhear.rs b/crates/town/src/overhear.rs
+index 5738029c..5babd7af 100644
+--- a/crates/town/src/overhear.rs
++++ b/crates/town/src/overhear.rs
+@@ -361,3 +361,6 @@ pub fn keep_claim(log: &mut Log, told: &Held, caught: &know::claim::Claim, liste
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(test)]
++mod loss_tests;
+diff --git a/crates/town/src/overhear/tests.rs b/crates/town/src/overhear/tests.rs
+index 7427ee51..f2824c99 100644
+--- a/crates/town/src/overhear/tests.rs
++++ b/crates/town/src/overhear/tests.rs
+@@ -450,6 +450,19 @@ fn a_statement_of_stock_is_overheard_by_a_wide_listener_and_refused_with_its_cau
+     assert!(matches!(narrow, Err("stock" | "concept")), "a narrow listener holds no stock as a claim, and says why: {:?}", narrow.map(|v| v.len()));
+ }
+ 
++#[test]
++fn one_who_joins_after_a_residents_claim_keeps_nothing_of_it_and_the_one_who_was_there_does() {
++    let mut s = Scene::new(3, true);
++    let (b, c, d) = (s.b, s.c, s.d);
++    let text = line(&s);
++    let first = s.resident_line(&text, Some(c), &[b, c]);
++    assert!(first.iter().any(|(w, _)| *w == b), "the bystander who was there kept it");
++    // `d` joins before the reply: the next thing said asserts nothing, and `d` has no earlier claim to go with it.
++    let next = s.resident_line("Do you have bread?", Some(c), &[b, c, d]);
++    assert!(first.iter().chain(&next).all(|(w, _)| *w != d), "no claim for the late joiner");
++    assert!(s.chat.overheard.entries().iter().all(|e| e.listener != d), "nothing of an earlier line is on record for the late joiner");
++}
++
+ // --- Independent conversations in one room (R5 card B06A, O10.01 to O10.03, O10.08) ------------------------------
+ 
+ use crate::floor::Role as Part;
+diff --git a/crates/town/src/speech/tests/memory.rs b/crates/town/src/speech/tests/memory.rs
+index 58432e4d..664c5355 100644
+--- a/crates/town/src/speech/tests/memory.rs
++++ b/crates/town/src/speech/tests/memory.rs
+@@ -496,3 +496,39 @@ fn with_the_memory_off_a_question_about_the_past_is_answered_as_before() {
+     let said = asked(&mut f, "Did I ask you about apples?");
+     assert!(!said.starts_with("Yes, a moment ago") && !said.contains("don't think so"), "{said}");
+ }
++
++#[test]
++fn a_claim_the_host_kept_is_still_held_after_a_delay_and_an_outsider_who_was_not_told_holds_nothing_of_it() {
++    let mut f = at_the_counter(1);
++    let (other, name) = met_pair(&mut f);
++    let (host, visitor) = (f.host, f.visitor);
++    let text = format!("I gave {name} the bread yesterday.");
++    say_from(&mut f, visitor, &text, Volume::Say, Some(host));
++    assert!(matches!(f.life.chat().kept_of(host), Some(Kept::Stored(_))), "{:?}", f.life.chat().kept_of(host));
++    let told_by_visitor = |f: &Fix, who: PersonId| f.soc.minds.all_held(who).into_iter().filter(|h| h.teller == Some(visitor) && h.evidence == world::Evidence::Told).count();
++    assert!(told_by_visitor(&f, host) >= 1, "the one addressed holds the telling");
++    assert_eq!(told_by_visitor(&f, other), 0, "the one named, who was not there, holds nothing of it");
++    // A delay later the host still holds it, and the outsider has been told nothing in the meantime.
++    f.wait(240);
++    assert!(told_by_visitor(&f, host) >= 1, "the telling is held after a delay");
++    assert_eq!(told_by_visitor(&f, other), 0);
++    assert_eq!(f.life.chat().kept_of(other), None);
++}
++
++#[test]
++fn how_a_promise_ended_is_kept_by_the_one_promised_alone_and_not_by_the_promiser_or_an_absent_third() {
++    use crate::memory::Kind as MemKind;
++    let mut f = at_the_counter(1);
++    f.life.set_organic(crate::features::Organic { listening: true, ..memory_on() });
++    let (host, visitor) = (f.host, f.visitor);
++    let bystander = PersonId((host.0 + 1) % 16);
++    let _ = asked(&mut f, "I can bring wood tomorrow.");
++    assert_eq!(f.life.chat.counters().promises, 1);
++    // Nothing is handed over, so the promise is broken when its day has passed.
++    f.later(3);
++    assert_eq!(f.life.chat().counters().promises_broken, 1);
++    let ended = |f: &Fix, who: PersonId| f.life.chat.memory.of(who).into_iter().filter(|m| m.kind == MemKind::Deed && m.msg.spell().contains("Ev BreakPromise")).count();
++    assert_eq!(ended(&f, host), 1, "the one promised keeps how it ended");
++    assert_eq!(ended(&f, visitor), 0, "the one who promised is not given the outcome");
++    assert_eq!(ended(&f, bystander), 0, "nor is a person who was not there");
++}
+diff --git a/crates/town/src/memory/layout_tests.rs b/crates/town/src/memory/layout_tests.rs
+new file mode 100644
+index 00000000..75822a17
+--- /dev/null
++++ b/crates/town/src/memory/layout_tests.rs
+@@ -0,0 +1,155 @@
++//! The saved layout of a memory, and the one record of how a promise ended (R5.1 cards F174, F175, F176, F177).
++
++use super::*;
++use world::{Params, Sheet, Skill};
++
++fn profile() -> Profile {
++    let mut p = genesis::generate(&Params { seed: 7, size: 44, people: 16, ..Params::default() }).people[0].clone();
++    p.trade = "keeper".to_string();
++    p.sheet = Sheet::new([5, 5, 5, 5, 5, 5, 5], [Skill::Speak, Skill::Read, Skill::Charm]);
++    Profile::of(&p)
++}
++
++fn at(day: u32, minute: u16) -> When {
++    When { day, minute }
++}
++
++fn digest(mem: &Memory) -> u64 {
++    let mut h = Hash64::new();
++    mem.hash_into(&mut h);
++    h.finish()
++}
++
++/// A sale and a decision that carries a reason, so that both line layouts are in one file.
++fn sale_and_decision() -> (Mem, Mem) {
++    let (a, b, p) = (PersonId(3), PersonId(5), profile());
++    let sale = trade(a, b, true, "Bread", 2, 7, at(4, 600), &p).unwrap();
++    let mut decided = sale.clone();
++    decided.kind = Kind::Decision;
++    decided.fp = fingerprint(Kind::Decision, 4, b"refused");
++    decided.why = Some(sale.msg.clone());
++    (sale, decided)
++}
++
++#[test]
++fn a_file_with_a_reasoned_decision_loads_back_and_every_other_layout_is_refused_and_changes_nothing() {
++    let a = PersonId(3);
++    let (sale, decided) = sale_and_decision();
++    let mut mem = Memory::new();
++    mem.note(a, sale.clone());
++    mem.note(a, decided.clone());
++    let text = mem.file(a, "Nela Ash", 4);
++    // The current layouts: a plain record is `UK-MEM-1`, one with a reason `UK-MEM-2`.
++    assert!(text.contains("UK-MEM-1|trade|") && text.contains("UK-MEM-2|decision|"), "{text}");
++    let mut back = Memory::new();
++    assert_eq!(back.load(&text), Ok(a));
++    assert_eq!(back.of(a), mem.of(a), "both kinds of line come back as they were");
++    assert_eq!(back.of(a).iter().filter(|m| m.why.is_some()).count(), 1);
++    assert_eq!(digest(&back), digest(&mem));
++
++    // An older or a newer layout of a line, or of the file, is not guessed at: the whole file is refused and the
++    // memory that was there stays as it was.
++    let held_before = digest(&back);
++    for (from, to) in [("UK-MEM-1|", "UK-MEM-0|"), ("UK-MEM-2|", "UK-MEM-3|"), ("UK-MEMFILE-1|", "UK-MEMFILE-0|"), ("UK-MEMFILE-1|", "UK-MEMFILE-2|")] {
++        let other = text.replacen(from, to, 1);
++        assert_ne!(other, text, "{from} -> {to}");
++        let err = back.load(&other).expect_err(to);
++        assert!(err.contains("UK-MEM"), "{to}: {err}");
++        assert_eq!(digest(&back), held_before, "{to}: the refused file changed the memory");
++        assert_eq!(back.of(a), mem.of(a), "{to}");
++    }
++    // A line of the second layout whose length does not fit its message is refused too, not cut to fit.
++    let line = decided.line();
++    let text = decided.msg.spell();
++    let at = line.find(&text).expect("the message is in the line");
++    let head = line[..at].strip_suffix(&format!("{}|", text.len())).expect("the length precedes the message");
++    let bad_len = format!("{head}9999|{}", &line[at..]);
++    assert!(Mem::parse_line(&bad_len).is_err(), "{bad_len}");
++}
++
++/// How a promise ended, as `Chat::retain_outcome` asks for it.
++fn ended(me: PersonId, speaker: PersonId, promise: u32, due: u32, kept: bool) -> Mem {
++    let bread = lingua::mcl::legend::concept("Bread").expect("bread is in the legend");
++    outcome(me, speaker, promise, bread, due, kept, &profile()).expect("an outcome of a described item")
++}
++
++#[test]
++fn a_promise_settled_twice_or_both_ways_leaves_the_first_record_and_changes_no_other() {
++    let (me, speaker) = (PersonId(3), PersonId(5));
++    let p = profile();
++    let kept = ended(me, speaker, 7, 4, true);
++    let broken = ended(me, speaker, 7, 4, false);
++    // One record per promise: the same key whichever way it ended; dated at the end of the due day, so a late
++    // settlement gives the same record.
++    assert_eq!(kept.fp, broken.fp);
++    assert_eq!((kept.day, kept.first, kept.last, kept.n), (4, 1439, 1439, 1));
++    assert_eq!((kept.ev, broken.ev), (Ev::Got, Ev::Saw));
++    // The source ids are the two people of the promise, in the right roles.
++    let text = kept.msg.spell();
++    assert!(text.contains(&format!("En P{}", speaker.0)) && text.contains(&format!("En P{}", me.0)), "{text}");
++    assert!(matches!(kept.msg.nodes.first(), Some(Node::Ev { roles, .. }) if roles.iter().any(|(r, id)| *r == Role::Agent && kept.msg.nodes.get(id.0 as usize) == Some(&Node::En(Ent::Person(speaker.0))))), "{text}");
++
++    let mut mem = Memory::new();
++    let talk_with = talk(me, speaker, None, at(4, 600), &p).unwrap();
++    mem.note(me, talk_with.clone());
++    mem.note_outcome(me, kept.clone());
++    let once = digest(&mem);
++    mem.note_outcome(me, kept.clone());
++    mem.note_outcome(me, broken.clone());
++    assert_eq!(digest(&mem), once, "a second settlement of the same promise, even the other way, leaves the memory as it was");
++    let held: Vec<&Mem> = mem.of(me).into_iter().filter(|m| m.fp == kept.fp).collect();
++    assert_eq!(held, vec![&kept], "the first evidence stands");
++    assert!(mem.of(me).contains(&&talk_with), "no other record changed");
++    assert_eq!(mem.of(me).len(), 2);
++    assert!(mem.of(speaker).is_empty(), "the one who promised is given nothing");
++    assert_eq!(mem.people(), vec![me]);
++}
++
++#[test]
++fn outcomes_of_different_promises_are_different_records_whatever_the_order_they_are_settled_in() {
++    let (me, speaker) = (PersonId(3), PersonId(5));
++    let all = [ended(me, speaker, 7, 4, true), ended(me, speaker, 8, 4, false), ended(me, speaker, 7, 5, true), ended(me, PersonId(6), 7, 4, true)];
++    let mut fps: Vec<u64> = all.iter().map(|m| m.fp).collect();
++    fps.sort_unstable();
++    fps.dedup();
++    assert_eq!(fps.len(), all.len(), "another promise, another due day or another promiser is another record");
++    let fill = |order: &[usize]| {
++        let mut mem = Memory::new();
++        for &i in order {
++            mem.note_outcome(me, all[i].clone());
++        }
++        mem
++    };
++    let (forward, reversed) = (fill(&[0, 1, 2, 3]), fill(&[3, 2, 1, 0]));
++    assert_eq!(forward.of(me).len(), 4);
++    assert_eq!(forward.of(me), reversed.of(me), "the records come back in the order of the fingerprints");
++    assert_eq!(digest(&forward), digest(&reversed));
++}
++
++#[test]
++fn an_arrival_memory_that_is_full_and_tied_keeps_what_was_noted_after_a_save_and_a_reload() {
++    // Thirty-three arrivals at one instant tie on day and minute; the lowest fingerprint goes (see the test of the order
++    // in `tests.rs`). What stays is what a reload gives back, and a further arrival still evicts exactly one.
++    let (who, p) = (PersonId(1), Profile::plain());
++    let mut mem = Memory::new();
++    for place in 0..33 {
++        mem.note_arrival(who, PlaceId(place), GameTime(5 * 60), &p);
++    }
++    assert_eq!(mem.of(who).len(), 32);
++    let text = mem.file(who, "Nela Ash", 0);
++    let mut back = Memory::new();
++    assert_eq!(back.load(&text), Ok(who));
++    let fps = |m: &Memory| m.of(who).iter().map(|r| r.fp).collect::<Vec<u64>>();
++    assert_eq!(fps(&back), fps(&mem), "the restored memory holds the same thirty-two");
++    let before: Vec<u64> = back.of(who).iter().map(|m| m.fp).collect();
++    back.note_arrival(who, PlaceId(40), GameTime(6 * 60), &p);
++    assert_eq!(back.of(who).len(), 32, "a full memory stays at its capacity after a reload");
++    let after: Vec<u64> = back.of(who).iter().map(|m| m.fp).collect();
++    assert_eq!(after.iter().filter(|fp| !before.contains(fp)).count(), 1, "the newest arrival came in");
++    assert_eq!(before.iter().filter(|fp| !after.contains(fp)).count(), 1, "and exactly one went");
++    // A person with nothing noted has an empty file that loads back as an empty memory.
++    let empty = Memory::new().file(PersonId(9), "No One", 0);
++    let mut none = Memory::new();
++    assert_eq!(none.load(&empty), Ok(PersonId(9)));
++    assert!(none.of(PersonId(9)).is_empty());
++}
+diff --git a/crates/town/src/minds/inputs/hidden_tests.rs b/crates/town/src/minds/inputs/hidden_tests.rs
+new file mode 100644
+index 00000000..51c39cf9
+--- /dev/null
++++ b/crates/town/src/minds/inputs/hidden_tests.rs
+@@ -0,0 +1,101 @@
++//! The network's input of a person is built from what that person holds and has observed (R5.1 cards F178, F179):
++//! a fact outside their reach changes nothing in it until they observe it.
++
++use super::*;
++use crate::context::{self, Input};
++use crate::Life;
++use kernel::{PersonId, Unit};
++use lingua::mcl::edit::{self, Val};
++use overmind::{Persona, Society};
++use sim::Sim;
++use world::things::{At, Kind, Owner};
++use world::{Evidence, Params, Sheet, Skill, Temperament};
++
++fn persona() -> Persona {
++    let h = Unit::HALF;
++    Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
++}
++
++/// A town of 16 with the living world on and nothing run yet.
++fn town(seed: u64) -> (Sim, Society, Life) {
++    let world = genesis::generate(&Params { seed, size: 44, people: 16, ..Params::default() });
++    let sim = Sim::new(world);
++    let mut soc = Society::from_world(sim.world(), persona(), sim.now());
++    let mut life = Life::new(&sim, &mut soc);
++    life.set_living(&sim);
++    (sim, soc, life)
++}
++
++/// The context of `me` with nobody in sight and nothing heard, its fingerprint and the network's whole input.
++fn read_by(me: PersonId, sim: &Sim, soc: &Society, life: &Life) -> (Context, u64, Vec<Fx>) {
++    let suspicion = |_: PersonId| 0i32;
++    let ctx = context::build(&Input {
++        me,
++        now: sim.now(),
++        sim,
++        soc,
++        living: life.living(),
++        projects: life.projects(),
++        stands: &[],
++        facing: None,
++        heard: &[],
++        quotes: &[],
++        spoken: &[],
++        asked: &[],
++        suspicion: &suspicion,
++        silence: 0,
++        cooldown: 0,
++        candidates: &[],
++    });
++    let print = ctx.fingerprint();
++    let x = inputs(&ctx, Old::default());
++    (ctx, print, x)
++}
++
++#[test]
++fn what_another_person_holds_is_no_input_of_mine_until_it_is_mine() {
++    let (sim, soc, mut life) = town(3);
++    let (me, other) = (PersonId(0), PersonId(1));
++    let (mine_before, _, my_x_before) = {
++        let r = read_by(me, &sim, &soc, &life);
++        (r.0, r.1, r.2)
++    };
++    let (theirs_before, their_print_before, _) = read_by(other, &sim, &soc, &life);
++    // A loaf appears in the other person's hands, out of my reach.
++    life.living_mut().expect("the living world is on").things.spawn(Kind::Loaf, At::Held(other), 3, Owner::Person(other)).expect("a loaf in a hand");
++    let (mine_after, _, my_x_after) = {
++        let r = read_by(me, &sim, &soc, &life);
++        (r.0, r.1, r.2)
++    };
++    assert_eq!(mine_before, mine_after, "my records do not hold what another person holds");
++    assert_eq!(my_x_before, my_x_after, "nor does my input vector");
++    // Non-vacuous: the same loaf is in the other person's own context, and the print moved.
++    let (theirs_after, their_print_after, _) = read_by(other, &sim, &soc, &life);
++    assert_ne!(theirs_before, theirs_after, "the holder's own context shows what they hold");
++    assert_ne!(their_print_before, their_print_after);
++    // Once the loaf is mine, it is in my context.
++    life.living_mut().expect("the living world is on").things.spawn(Kind::Loaf, At::Held(me), 1, Owner::Person(me)).expect("a loaf in a hand");
++    let (mine_held, ..) = read_by(me, &sim, &soc, &life);
++    assert_ne!(mine_after, mine_held, "what I hold is in my context");
++}
++
++#[test]
++fn a_deed_only_another_person_witnessed_is_no_input_of_mine() {
++    let (sim, mut soc, life) = town(3);
++    let (me, witness, doer, done_to) = (PersonId(0), PersonId(1), PersonId(2), PersonId(3));
++    let (mine_before, print_before, x_before) = read_by(me, &sim, &soc, &life);
++    let (theirs_before, ..) = read_by(witness, &sim, &soc, &life);
++    let msg = world::social::deed_message("Attack", doer, &edit::person(done_to.0), &Val::Absent, kernel::PlaceId(0), sim.now().day() as u32);
++    let held = know::Held { claim: know::claim::Claim::of(&msg), confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: sim.now(), worn: 0 };
++    soc.minds.learn_held(witness, held.clone());
++    let (mine_after, print_after, x_after) = read_by(me, &sim, &soc, &life);
++    assert_eq!(mine_before, mine_after, "a witness's evidence is not in my records");
++    assert_eq!((print_before, &x_before), (print_after, &x_after));
++    let (theirs_after, ..) = read_by(witness, &sim, &soc, &life);
++    assert_ne!(theirs_before, theirs_after, "the witness's own context holds it, so the check can tell");
++    // Observed by me (here: learnt from the witness), it enters my input.
++    soc.minds.learn_held(me, know::Held { evidence: Evidence::Hearsay, teller: Some(witness), hops: 1, ..held });
++    let (mine_told, _, x_told) = read_by(me, &sim, &soc, &life);
++    assert_ne!(mine_after, mine_told);
++    assert_ne!(x_after, x_told, "what I have been told moves my input vector");
++}
+diff --git a/crates/town/src/overhear/loss_tests.rs b/crates/town/src/overhear/loss_tests.rs
+new file mode 100644
+index 00000000..b66b768e
+--- /dev/null
++++ b/crates/town/src/overhear/loss_tests.rs
+@@ -0,0 +1,84 @@
++//! What is not heard is not kept (R5.1 card F190, controls O10.02 and O10.03): a lost negation or a lost amount is
++//! never filled in from the line the speaker said whole, and never guessed from the gap.
++
++use super::*;
++use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
++use lingua::mcl::{Ent, Node, Role};
++use overmind::{Persona, Society};
++use sim::Sim;
++use world::{Params, Sheet, Skill, Temperament};
++
++fn persona() -> Persona {
++    let h = Unit::HALF;
++    Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } }
++}
++
++struct Room {
++    sim: Sim,
++    soc: Society,
++}
++
++fn room() -> Room {
++    let sim = Sim::new(genesis::generate(&Params { seed: 3, size: 44, people: 16, ..Params::default() }));
++    let soc = Society::from_world(sim.world(), persona(), sim.now());
++    Room { sim, soc }
++}
++
++/// What a wide listener (person 1) keeps of `heard`, said by person 2 and heard at full clarity: every claim, in the order said.
++fn kept(r: &Room, heard: &str) -> Vec<Held> {
++    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
++    let mut log = Log::default();
++    let l = Line { id: 1, seed: 3, listener: PersonId(1), speaker: PersonId(2), heard, clarity: Unit::ONE, trust: 0, now: r.sim.now(), people: &r.sim.world().people, minds: &r.soc.minds };
++    keep_wide(&mut log, &l, &read(heard), &read, true).unwrap_or_default().into_iter().map(|h| h.held).collect()
++}
++
++fn have_theme(c: &know::claim::Claim) -> Option<Option<&Node>> {
++    let m = c.message();
++    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
++    if *concept != Concept::Have.mcl() {
++        return None;
++    }
++    Some(roles.iter().find(|(r, _)| *r == Role::Theme).and_then(|(_, id)| m.nodes.get(usize::from(id.0))))
++}
++
++/// A `Have` the speaker says is not so: negated, or counted at zero.
++fn says_none(c: &know::claim::Claim) -> bool {
++    let negated = matches!(c.message().nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative);
++    have_theme(c).is_some_and(|theme| negated || matches!(theme, Some(Node::En(Ent::Desc { count: Some(0), .. }))))
++}
++
++/// A `Have` the speaker says is so.
++fn says_some(c: &know::claim::Claim) -> bool {
++    have_theme(c).is_some() && !says_none(c)
++}
++
++/// The count a `Have` names, if it names one.
++fn counted(c: &know::claim::Claim) -> Option<u16> {
++    match have_theme(c)? {
++        Some(Node::En(Ent::Desc { count, .. })) => *count,
++        _ => None,
++    }
++}
++
++#[test]
++fn a_line_heard_whole_is_kept_as_it_was_said_and_the_controls_of_the_loss_tests_read() {
++    let r = room();
++    assert!(kept(&r, "I have no bread.").iter().any(|h| says_none(&h.claim)), "no bread is a shortage");
++    assert!(kept(&r, "I have bread.").iter().any(|h| says_some(&h.claim)), "bread is a stock");
++    assert!(kept(&r, "I have three loaves.").iter().any(|h| counted(&h.claim) == Some(3)), "three loaves is a count");
++}
++
++#[test]
++fn a_lost_negation_is_never_filled_in_as_a_stock_and_a_lost_amount_is_never_guessed() {
++    let r = room();
++    // The word that made it a shortage was lost: the line is not read as "I have bread".
++    let lost_no = kept(&r, "I have ... bread.");
++    assert!(lost_no.iter().all(|h| !says_some(&h.claim)), "a lost negation became a stock: {:?}", lost_no.iter().map(|h| h.claim.message().spell()).collect::<Vec<_>>());
++    // The amount was lost: no count is kept, neither the whole line's nor a made-up one.
++    let lost_count = kept(&r, "I have ... loaves.");
++    assert!(lost_count.iter().all(|h| counted(&h.claim).is_none()), "a lost amount was guessed: {:?}", lost_count.iter().map(|h| h.claim.message().spell()).collect::<Vec<_>>());
++    // Whatever is kept of a gapped line is held below what a whole line is.
++    let whole = kept(&r, "I have bread.");
++    let whole_best = whole.iter().map(|h| h.confidence.0).max().expect("the whole line is kept");
++    assert!(lost_no.iter().chain(&lost_count).all(|h| h.confidence.0 < whole_best), "a partly heard line is held as firmly as a whole one");
++}

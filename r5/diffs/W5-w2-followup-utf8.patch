@@ -1,0 +1,489 @@
+diff --git a/scripts/rules_kit/commands.py b/scripts/rules_kit/commands.py
+index ea9748e1..d5c38b48 100644
+--- a/scripts/rules_kit/commands.py
++++ b/scripts/rules_kit/commands.py
+@@ -4,26 +4,34 @@ import re
+ 
+ from . import core, sources as src, templates
+ from .core import (CONTRACT, CONTRACT_VERSION, FAMILY, TMP_PREFIX, RuleError, SimulatedCrash, analyze, atomic_write,
+-                   builtin_then, id_problem, order_rules, parse_manifest, read_text, render_index)
++                   NotUtf8, builtin_then, id_problem, order_rules, parse_manifest, read_text, render_index)
+ 
+ EXTENSION_REL = "crates/town/src/motive/extension.rs"
+ CANDIDATES_REL = "crates/town/src/motive/candidates.rs"
+ RANK_REL = "crates/town/src/motive/rank.rs"
+ 
+ RUST_SIGNATURES = [
+-    "pub(crate) const RULE_CONTRACT: u32 = 2;",
+-    "pub(crate) struct RuleView<'a> { pub who: PersonId, pub me: &'a Stand, pub near: &'a [(i32, PersonId)], pub working: bool, "
+-    "pub variants: bool, pub earlier: &'a [Candidate], pub life: &'a Life, pub sim: &'a Sim }",
+-    "pub(crate) struct Emitter<'a> { out: &'a mut Vec<Candidate> /* private field */ }",
+-    "impl Emitter<'_> { pub(crate) fn emit(&mut self, c: Candidate) -> u16 /* the id: its position, via append() */ }",
++    "pub(crate) const RULE_CONTRACT: u32 = 3;",
++    "pub(crate) struct RuleView<'a> { pub who: PersonId, pub place: Option<PlaceId>, pub near: &'a [Neighbour], pub working: bool, "
++    "pub variants: bool, pub prefix: &'a [Prior], pub observations: &'a [Belief], pub evidence: &'a [Belief] }",
++    "pub(crate) struct Neighbour { pub who: PersonId, pub gap: i32 }",
++    "pub(crate) struct Belief { pub key: StateKey, pub value: Option<i32>, pub held_at: GameTime }",
++    "pub(crate) struct Prior { pub id: u16, pub kind: CandKind, pub target: SpeechTarget, pub motive: Motive, "
++    "pub evidence: Option<StateKey>, pub expected_cost: u8, pub urgency: u8, pub relevance: u8, pub alt_of: Option<u16> }",
++    "pub(crate) struct Emitter<'a> { out: &'a mut Vec<Candidate> /* private fields */ }",
++    "impl Emitter<'_> { pub(crate) fn emit(&mut self, c: Candidate) -> Option<u16> "
++    "/* the id: its position, via try_append(); None at the cap of the list, never a wrapped id */ }",
+     "pub(crate) type RuleSource = fn(&RuleView<'_>, &mut Emitter<'_>);",
+     "pub(crate) struct Rule { pub id: &'static str, pub enabled: bool, pub source: RuleSource }",
+-    "pub(crate) fn run_rules(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>);",
++    "pub(crate) fn run_rules(rules: &[Rule], view: &RuleView<'_>, out: &mut Vec<Candidate>) -> u32; /* candidates refused at the cap */",
+ ]
+ PRIVACY = [
+-    "A rule reads shared references only: no &mut Life, no &mut Ctx, no &mut Sim.",
+-    "`earlier` is a copy of what the eight built-in sources emitted; a rule cannot clear, reorder or edit it.",
+-    "The only way to add a candidate is Emitter::emit (its list is private), so ids are positions and append() is never skipped.",
++    "A rule reads one immutable projection: no Life, no Sim, no Ctx and no &mut of any kind are reachable from the view.",
++    "The view holds only what the resident itself observes or believes (its workplace stock, the states the built-in candidates cite), "
++    "its neighbours and a summary of the built-in prefix (no wording, no plan, no intent); nothing of the world the resident has not observed.",
++    "`prefix` is a summary of what the eight built-in sources emitted; a rule cannot clear, reorder or edit it.",
++    "The only way to add a candidate is Emitter::emit (its list is private), so ids are positions, append() is never skipped, "
++    "and a full list refuses (None) before the position becomes an id.",
+     "Core crates stay deterministic: no floats, no hash-map iteration order, no clock, threads, files or network in a rule.",
+     "A rule words nothing and decides nothing: ranking (rank.rs) and the outcome stay with the engine.",
+ ]
+@@ -114,14 +122,22 @@ def tests_info(layout, rid, kind):
+         module, rel = f"motive::candidates::rules::{rid}::tests", layout.rel(path)
+         flt = f"motive::candidates::rules::{rid}"
+     exists = path.is_file()
+-    names = src.test_names(read_text(path)) if exists else []
++    text, not_utf8 = "", False
++    if exists:
++        try:
++            text = read_text(path)
++        except NotUtf8:
++            not_utf8 = True  # claimed as existing, with no readable test: the selection is empty
++    names = src.test_names(text)
+     matched = src.filter_matches(flt, [f"{module}::{n}" for n in names])
+     info = {"file": rel, "exists": exists, "planned": kind == "new", "functions": names, "cargo_filter": flt,
+             "matches": matched, "command": f"cargo test -p town {flt}"}
+     if kind == "builtin":
+-        info["named_in_test_file"] = exists and f'"{rid}"' in read_text(path)
++        info["named_in_test_file"] = exists and f'"{rid}"' in text
+     if not exists:
+         info["note"] = "the file does not exist yet" if kind == "new" else "the file is missing from this checkout"
++    elif not_utf8:
++        info["note"] = f"{rel}: not valid UTF-8, its tests cannot be read"
+     return info
+ 
+ 
+@@ -139,7 +155,7 @@ def tests_command(layout, rid):
+     kind = kind_of(layout, a, rid)
+     info = tests_info(layout, rid, kind)
+     ok = info["exists"] and bool(info["matches"]) or kind == "new"
+-    if not ok and info["exists"]:
++    if not ok and info["exists"] and "UTF-8" not in info.get("note", ""):
+         info["note"] = f"{info['file']} has no test function: cargo would run no test"
+     return {"ok": ok, "id": rid, "kind": kind, "tests": info, "evidence": "source-text"}
+ 
+@@ -234,10 +250,11 @@ def contract_info(layout):
+         "ranking_anchor": f"{RANK_REL} (scores_order, chosen): candidate ids are positions; a rule never ranks",
+         "generated": {"rule_module": "rules/<id>/mod.rs: `pub(super) const ID: &str = \"<id>\";` and "
+                                      "`pub(super) fn source(v: &RuleView<'_>, e: &mut Emitter<'_>)`",
+-                      "index": "rules/index.rs: `use super::Rule;`, `CONTRACT: u32 = 2`, `RULES: [Rule; N]` with `id: \"<id>\"`, "
++                      "index": f"rules/index.rs: `use super::Rule;`, `CONTRACT: u32 = {CONTRACT_VERSION}`, `RULES: [Rule; N]` with `id: \"<id>\"`, "
+                                "`MODULE_IDS: [&str; N] = [<mod>::ID, ...]`, one `mod <id>;` per rule",
+                       "never_edit_by_hand": True},
+         "privacy": PRIVACY, "id_authority": src.ID_AUTHORITY,
++        "retired_versions": {str(version): why for version, why in core.RETIRED.items()},
+         "limits": "rules.py reads source text only (comments ignored, no Rust parser); the compiler and the Rust tests are the proof",
+     }
+ 
+@@ -257,7 +274,7 @@ def context(layout, rid):
+         "files": {"create": own if kind == "new" else [], "edit": own if kind == "rule" else [],
+                   "read": [EXTENSION_REL, CANDIDATES_REL, RANK_REL]},
+         "never_edit": [layout.rel(layout.index), layout.rel(layout.candidates)],
+-        "contract_v2": contract_info(layout), "tests": tests_info(layout, rid, kind),
++        "contract_v3": contract_info(layout), "tests": tests_info(layout, rid, kind),
+         "deps": deps_info(layout, rid) if kind != "new" else {"planned": True, "after": [], "note": "pass --after to `new`"},
+         "validation": {"python": [f"python -I -B scripts/rules.py validate {rid}", "python -I -B scripts/rules.py register --check"],
+                        "register": "python -I -B scripts/rules.py register", "cargo_for_k": cargo_commands(rid)},
+diff --git a/scripts/rules_kit/core.py b/scripts/rules_kit/core.py
+index bb50a7cb..6a21179d 100644
+--- a/scripts/rules_kit/core.py
++++ b/scripts/rules_kit/core.py
+@@ -1,4 +1,4 @@
+-"""The model of scripts/rules.py: layout, manifests, run order, the rendered index (C-RULE v2) and one analysis.
++"""The model of scripts/rules.py: layout, manifests, run order, the rendered index (C-RULE v3) and one analysis.
+ 
+ Text level only: every statement is about source files, never about a compiled binary (see `sources.py`).
+ """
+@@ -12,8 +12,15 @@ from . import sources as src
+ 
+ MAX_INDEX_LINES = 600
+ CONTRACT = "motive-source"
+-CONTRACT_VERSION = 2  # C-RULE v2; written into index.rs as `CONTRACT`
++CONTRACT_VERSION = 3  # C-RULE v3; written into index.rs as `CONTRACT`
+ SUPPORTED_VERSIONS = (CONTRACT_VERSION,)
++# Retired versions are named, so that a stale manifest or index is refused with a way forward and not just a number.
++RETIRED = {
++    2: "C-RULE v2 gave a rule `&Life` and `&Sim`; v3 gives it only the read-only projection `RuleView` "
++       "(who, place, near, working, variants, prefix, observations, evidence). To migrate: rewrite the rule's `source` to read "
++       "those fields (`v.prefix` replaces `v.earlier`; `Emitter::emit` now returns `Option<u16>`), set `version = 3` in "
++       "manifest.txt, then ask K to run `python -I -B scripts/rules.py register`",
++}
+ FAMILY = "motive"
+ FAMILY_DIR = Path("crates/town/src/motive")
+ TMP_PREFIX = ".tmp-"
+@@ -33,6 +40,14 @@ class RuleError(Exception):
+     """A refusal with a message for the operator."""
+ 
+ 
++class NotUtf8(RuleError):
++    """A source file is not valid UTF-8: a refusal with the path, never a traceback."""
++
++    def __init__(self, path):
++        super().__init__(f"{path}: not valid UTF-8")
++        self.path = path
++
++
+ class SimulatedCrash(Exception):
+     """Raised by tests between the rule directory and the index."""
+ 
+@@ -51,7 +66,11 @@ class Layout:
+ 
+ 
+ def read_text(path):
+-    return Path(path).read_bytes().replace(b"\r\n", b"\n").decode("utf-8")
++    """The text of a file with line ends normalised; raises `NotUtf8` (a `RuleError`) when it is not UTF-8."""
++    try:
++        return Path(path).read_bytes().replace(b"\r\n", b"\n").decode("utf-8")
++    except UnicodeDecodeError:
++        raise NotUtf8(path) from None
+ 
+ 
+ def atomic_write(path, data):
+@@ -63,7 +82,11 @@ def atomic_write(path, data):
+ def builtin_ids(layout):
+     if not layout.candidates.is_file():
+         raise RuleError(f"missing {layout.rel(layout.candidates)}")
+-    block = re.search(r"const\s+SOURCES\b[^=]*=\s*\[(.*?)\]\s*;", read_text(layout.candidates), re.S)
++    try:
++        text = read_text(layout.candidates)
++    except NotUtf8:
++        raise RuleError(f"{layout.rel(layout.candidates)}: not valid UTF-8") from None
++    block = re.search(r"const\s+SOURCES\b[^=]*=\s*\[(.*?)\]\s*;", text, re.S)
+     ids = re.findall(r'\(\s*"([a-z0-9_]+)"\s*,', block.group(1)) if block else []
+     if not ids:
+         raise RuleError("no SOURCES table found in candidates.rs")
+@@ -120,7 +143,8 @@ def parse_manifest(text, dirname):
+     else:
+         version = int(fields["version"])
+         if version not in SUPPORTED_VERSIONS:
+-            errs.append(f"unsupported version {version} (supported: {', '.join(map(str, SUPPORTED_VERSIONS))})")
++            errs.append(f"unsupported version {version} (supported: {', '.join(map(str, SUPPORTED_VERSIONS))})"
++                    + (f"; {RETIRED[version]}" if version in RETIRED else ""))
+     if fields["id"] != dirname:
+         errs.append(f"id `{fields['id']}` differs from the directory `{dirname}`")
+     if fields["enabled"] not in ("true", "false"):
+@@ -164,13 +188,18 @@ def load_rules(layout, builtins):
+                 continue
+             try:
+                 text = read_text(entry / "manifest.txt")
+-            except UnicodeDecodeError:
++            except NotUtf8:
+                 problems.append(f"{name}/manifest.txt: not valid UTF-8")
+                 continue
+             rule, errs = parse_manifest(text, name)
+             problems += [f"{name}/manifest.txt: {e}" for e in errs]
+             if rule:
+-                ids = src.declared_ids(read_text(entry / "mod.rs"))
++                try:
++                    ids = src.declared_ids(read_text(entry / "mod.rs"))
++                except NotUtf8:
++                    problems.append(f"{name}/mod.rs: not valid UTF-8")
++                    rules[name] = rule
++                    continue
+                 if ids != [name]:
+                     problems.append(f'{name}/mod.rs: must declare exactly one `const ID: &str = "{name}";` outside comments, found {ids or "none"}')
+                 rules[name] = rule
+@@ -211,7 +240,7 @@ def order_rules(rules, builtins):
+ 
+ 
+ def render_index(rules, order):
+-    """The index in the shape of C-RULE v2: CONTRACT, RULES (ids as strings), MODULE_IDS, one `mod` line per rule."""
++    """The index in the shape of C-RULE v3: CONTRACT, RULES (ids as strings), MODULE_IDS, one `mod` line per rule."""
+     n = len(order)
+     out = [
+         "// @generated by scripts/rules.py register. Do not edit: add rules with `python -I scripts/rules.py new ID`.",
+@@ -273,7 +302,11 @@ def analyze(layout):
+ 
+ 
+ def wiring_problems(layout):
+-    return [f"candidates.rs is not wired: missing {gap} outside comments" for gap in src.wiring_gaps(read_text(layout.candidates))]
++    try:
++        gaps = src.wiring_gaps(read_text(layout.candidates))
++    except NotUtf8:
++        return [f"{layout.rel(layout.candidates)}: not valid UTF-8"]
++    return [f"candidates.rs is not wired: missing {gap} outside comments" for gap in gaps]
+ 
+ 
+ def profiles(a):
+@@ -283,7 +316,10 @@ def profiles(a):
+         requested = {"run_order": builtin_then(a.builtins, [r for r in a.order if a.rules[r].enabled]), "generated": [
+             {"id": r, "enabled": a.rules[r].enabled, "after": list(a.rules[r].after)} for r in a.order]}
+     if a.layout.index.is_file():
+-        parsed = src.parse_index(read_text(a.layout.index))
++        try:
++            parsed = src.parse_index(read_text(a.layout.index))
++        except NotUtf8:
++            parsed = None  # reported by `contract_problems`; the profile is then unknown
+         if parsed is not None:
+             index = {"path": a.layout.rel(a.layout.index), "run_order": builtin_then(a.builtins, [i for i, on in parsed if on]),
+                      "generated": [{"id": i, "enabled": on} for i, on in parsed]}
+@@ -309,11 +345,15 @@ def contract_problems(a):
+     """The index must declare the contract version this tool renders (text of the index only)."""
+     if not a.layout.index.is_file():
+         return []
+-    found = src.index_contract(read_text(a.layout.index))
++    try:
++        found = src.index_contract(read_text(a.layout.index))
++    except NotUtf8:
++        return [f"{a.layout.rel(a.layout.index)}: not valid UTF-8"]
+     if found == CONTRACT_VERSION:
+         return []
+     seen = "no CONTRACT constant" if found is None else f"CONTRACT {found}"
+-    return [f"{a.layout.rel(a.layout.index)} declares {seen}, contract {CONTRACT_VERSION} is expected: run `register`"]
++    message = f"{a.layout.rel(a.layout.index)} declares {seen}, contract {CONTRACT_VERSION} is expected: run `register`"
++    return [message + (f" (migration: {RETIRED[found]})" if found in RETIRED else "")]
+ 
+ 
+ def builtin_then(builtins, order):
+diff --git a/scripts/rules_kit/templates.py b/scripts/rules_kit/templates.py
+index 30fbbf86..82cf38c7 100644
+--- a/scripts/rules_kit/templates.py
++++ b/scripts/rules_kit/templates.py
+@@ -1,4 +1,4 @@
+-"""What `new` writes for a rule (C-RULE v2): the manifest, the module and its test."""
++"""What `new` writes for a rule (C-RULE v3): the manifest, the module and its test."""
+ from .core import CONTRACT, CONTRACT_VERSION
+ 
+ 
+@@ -10,8 +10,9 @@ def mod_rs(rid):
+     return (
+         f"//! Motive rule `{rid}` (created by scripts/rules.py new; contract {CONTRACT_VERSION}: fill in the body, keep the signature).\n"
+         "//!\n"
+-        "//! Disabled until its manifest says `enabled = true` and `register` has been run. The rule reads the view and\n"
+-        "//! adds candidates only through the emitter, which gives each its id.\n\n"
++        "//! Disabled until its manifest says `enabled = true` and `register` has been run. The rule reads the view (the\n"
++        "//! resident's place, neighbours, observations, evidence and a summary of the built-in candidates; no `Life`,\n"
++        "//! no `Sim`) and adds candidates only through the emitter, which gives each its id or refuses at the cap.\n\n"
+         "use crate::motive::candidates::{Emitter, RuleView};\n\n"
+         f'pub(super) const ID: &str = "{rid}";\n\n'
+         "pub(super) fn source(v: &RuleView<'_>, e: &mut Emitter<'_>) {\n"
+diff --git a/scripts/test_rules.py b/scripts/test_rules.py
+index 0d314bb3..b8373112 100644
+--- a/scripts/test_rules.py
++++ b/scripts/test_rules.py
+@@ -77,7 +77,7 @@ class Basics(Tree):
+         before = self.layout.index.read_bytes()
+         self.assertEqual(self.cli("sync", "--text")[1].strip(), "index unchanged")
+         info = json.loads(self.cli("sync")[1])
+-        self.assertEqual((info["ok"], info["changed"], info["contract"]), (True, False, 2))
++        self.assertEqual((info["ok"], info["changed"], info["contract"]), (True, False, 3))
+         self.assertEqual(before, self.layout.index.read_bytes())
+ 
+     def test_builtin_ids_are_read_from_sources(self):
+@@ -103,7 +103,7 @@ class Basics(Tree):
+         self.assertIn('Rule { id: "alpha", enabled: false, source: alpha::source }', index)
+         self.assertIn("const RULES: [Rule; 1]", index)
+         self.assertIn("const MODULE_IDS: [&str; 1] = [\n    alpha::ID,\n];", index)
+-        self.assertIn("pub(super) const CONTRACT: u32 = 2;", index)
++        self.assertIn("pub(super) const CONTRACT: u32 = 3;", index)
+         self.assertIn("use super::Rule;", index)
+         self.assertIn("#[cfg(test)]\nmod tests;", (d / "mod.rs").read_text())
+         self.assertEqual(self.cli("check")[0], 0)
+@@ -226,9 +226,9 @@ class Guards(Tree):
+ 
+     def test_unsupported_version_and_contract(self):
+         self.add("alpha")
+-        self.edit_manifest("alpha", "version = 2", "version = 3")
+-        self.assertTrue(any("unsupported version 3" in p for p in rules.check(self.layout)[0]))
+-        self.edit_manifest("alpha", "version = 3", "version = 2")
++        self.edit_manifest("alpha", "version = 3", "version = 4")
++        self.assertTrue(any("unsupported version 4" in p for p in rules.check(self.layout)[0]))
++        self.edit_manifest("alpha", "version = 4", "version = 3")
+         self.edit_manifest("alpha", "contract = motive-source", "contract = answer-family")
+         self.assertTrue(any("contract" in p for p in rules.check(self.layout)[0]))
+ 
+@@ -381,7 +381,7 @@ class GraphFaults(Tree):
+                 ("empty", b"", "missing key `contract`"),
+                 ("no equals sign", b"contract motive-source\n", "expected `key = value`"),
+                 ("a BOM before the first key", b"\xef\xbb\xbf" + good, "alpha/manifest.txt"),
+-                ("a non-numeric version", good.replace(b"version = 2", b"version = two"), "is not a number"),
++                ("a non-numeric version", good.replace(b"version = 3", b"version = two"), "is not a number"),
+                 ("a flag that is not a boolean", good.replace(b"enabled = false", b"enabled = maybe"), "enabled must be"),
+                 ("a missing id", good.replace(b"id = alpha\n", b""), "missing key `id`")):
+             with self.subTest(name):
+diff --git a/scripts/test_rules_cli.py b/scripts/test_rules_cli.py
+index cb08be3c..7c133dc1 100644
+--- a/scripts/test_rules_cli.py
++++ b/scripts/test_rules_cli.py
+@@ -1,4 +1,4 @@
+-"""Tests of the extension commands of scripts/rules.py (contract v2): one temporary layout per command.
++"""Tests of the extension commands of scripts/rules.py (contract v3): one temporary layout per command.
+ 
+ Run: python -I -B scripts/test_rules_cli.py. The layout helpers are those of test_rules.py, loaded by path.
+ """
+@@ -20,8 +20,8 @@ spec.loader.exec_module(base)
+ rules, snapshot = base.rules, base.snapshot
+ 
+ HEADER_END = "use super::Rule;\n"
+-EMPTY_TAIL = HEADER_END + "\npub(super) const CONTRACT: u32 = 2;\npub(super) const RULES: [Rule; 0] = [\n];\npub(super) const MODULE_IDS: [&str; 0] = [\n];\n"
+-ONE_TAIL = (HEADER_END + '\n#[path = "alpha/mod.rs"]\nmod alpha;\n\npub(super) const CONTRACT: u32 = 2;\n'
++EMPTY_TAIL = HEADER_END + "\npub(super) const CONTRACT: u32 = 3;\npub(super) const RULES: [Rule; 0] = [\n];\npub(super) const MODULE_IDS: [&str; 0] = [\n];\n"
++ONE_TAIL = (HEADER_END + '\n#[path = "alpha/mod.rs"]\nmod alpha;\n\npub(super) const CONTRACT: u32 = 3;\n'
+             'pub(super) const RULES: [Rule; 1] = [\n    Rule { id: "alpha", enabled: false, source: alpha::source },\n];\n'
+             "pub(super) const MODULE_IDS: [&str; 1] = [\n    alpha::ID,\n];\n")
+ 
+@@ -42,13 +42,13 @@ class Cli(base.Tree):
+ 
+ 
+ class Contract(Cli):
+-    def test_contract_v2_in_json_and_text(self):
++    def test_contract_v3_in_json_and_text(self):
+         before = snapshot(self.tmp)
+         code, c = self.js("contract")
+-        self.assertEqual((code, c["version"], c["contract"]), (0, 2, "motive-source"))
++        self.assertEqual((code, c["version"], c["contract"]), (0, 3, "motive-source"))
+         text = "\n".join(c["rust_signatures"])
+-        for needle in ("RuleView<'a>", "Emitter<'a>", "fn emit(&mut self, c: Candidate) -> u16", "RuleSource = fn(&RuleView<'_>, &mut Emitter<'_>)",
+-                       "RULE_CONTRACT: u32 = 2", "run_rules"):
++        for needle in ("RuleView<'a>", "Emitter<'a>", "fn emit(&mut self, c: Candidate) -> Option<u16>", "RuleSource = fn(&RuleView<'_>, &mut Emitter<'_>)",
++                       "RULE_CONTRACT: u32 = 3", "run_rules"):
+             self.assertIn(needle, text)
+         self.assertEqual(c["files"]["extension"], "crates/town/src/motive/extension.rs")
+         self.assertEqual(c["files"]["candidates"], "crates/town/src/motive/candidates.rs")
+@@ -57,7 +57,7 @@ class Contract(Cli):
+         self.assertIn("generated_rule_ids_match_their_modules", c["id_authority"])
+         code, out, _ = self.cli("contract", "--text")
+         self.assertEqual(code, 0)
+-        self.assertIn("version: 2", out)
++        self.assertIn("version: 3", out)
+         self.assertEqual(before, snapshot(self.tmp))
+ 
+ 
+@@ -65,14 +65,14 @@ class NewAndRegister(Cli):
+     def test_new_renders_the_v2_rule_and_index(self):
+         self.assertEqual(self.index_text().endswith(EMPTY_TAIL), True)
+         code, plan = self.js("new", "alpha")
+-        self.assertEqual((code, plan["contract"], plan["writes"]), (0, 2, True))
++        self.assertEqual((code, plan["contract"], plan["writes"]), (0, 3, True))
+         d = self.layout.rules_dir / "alpha"
+         mod = (d / "mod.rs").read_text()
+         self.assertIn("use crate::motive::candidates::{Emitter, RuleView};", mod)
+         self.assertIn('pub(super) const ID: &str = "alpha";', mod)
+         self.assertIn("pub(super) fn source(v: &RuleView<'_>, e: &mut Emitter<'_>) {", mod)
+         self.assertIn("#[cfg(test)]\nmod tests;", mod)
+-        self.assertIn("version = 2", (d / "manifest.txt").read_text())
++        self.assertIn("version = 3", (d / "manifest.txt").read_text())
+         self.assertIn("MODULE_IDS.contains(&super::ID)", (d / "tests.rs").read_text())
+         self.assertTrue(self.index_text().endswith(ONE_TAIL), self.index_text())
+         self.assertEqual(rules.check(self.layout)[0], [])
+@@ -114,8 +114,26 @@ class NewAndRegister(Cli):
+         self.assertEqual(self.js("register", "--check")[0], 1)
+         self.assertEqual(self.js("register")[1]["changed"], True)
+         self.assertEqual(self.js("check")[0], 0)
+-        self.layout.index.write_text(self.index_text().replace("CONTRACT: u32 = 2", "CONTRACT: u32 = 3"), encoding="utf-8")
+-        self.assertTrue(any("CONTRACT 3" in p for p in self.js("check")[1]["problems"]))
++        self.layout.index.write_text(self.index_text().replace("CONTRACT: u32 = 3", "CONTRACT: u32 = 4"), encoding="utf-8")
++        self.assertTrue(any("CONTRACT 4" in p for p in self.js("check")[1]["problems"]))
++
++    def test_a_v2_index_and_a_v2_manifest_are_refused_with_a_migration_message(self):
++        self.add("alpha")
++        self.layout.index.write_text(self.index_text().replace("CONTRACT: u32 = 3", "CONTRACT: u32 = 2"), encoding="utf-8")
++        code, c = self.js("check")
++        self.assertEqual(code, 1)
++        stale = [p for p in c["problems"] if "CONTRACT 2" in p]
++        self.assertTrue(stale and "migration" in stale[0] and "RuleView" in stale[0] and "Life" in stale[0], c["problems"])
++        self.assertEqual(self.js("register")[1]["changed"], True)
++        self.assertEqual(self.js("check")[0], 0)
++        self.edit_manifest("alpha", "version = 3", "version = 2")
++        code, c = self.js("check")
++        old = [p for p in c["problems"] if p.startswith("alpha/manifest.txt: unsupported version 2")]
++        self.assertEqual(code, 1)
++        self.assertTrue(old and "supported: 3" in old[0] and "To migrate" in old[0] and "version = 3" in old[0], c["problems"])
++        self.assertEqual(self.js("register")[0], 1, "a stale manifest is not published")
++        self.assertIn("retired_versions", self.js("contract")[1])
++        self.assertIn("2", self.js("contract")[1]["retired_versions"])
+ 
+ 
+ class Deps(Cli):
+@@ -172,7 +190,7 @@ class Validate(Cli):
+         before = snapshot(self.tmp)
+         for argv in (("validate",), ("validate", "alpha")):
+             code, v = self.js(*argv)
+-            self.assertEqual((code, v["ok"], v["runs_cargo"], v["contract_version"]), (0, True, False, 2), argv)
++            self.assertEqual((code, v["ok"], v["runs_cargo"], v["contract_version"]), (0, True, False, 3), argv)
+             self.assertTrue(all(v["checks"].values()))
+             self.assertTrue(all(c.startswith("cargo ") for c in v["cargo_for_k"]))
+         self.assertIn("cargo test -p town motive::candidates::rules::alpha", self.js("validate", "alpha")[1]["cargo_for_k"])
+@@ -192,7 +210,7 @@ class Validate(Cli):
+         self.layout.candidates.write_text(base.CANDIDATES8.replace("rules::RULES", "X"), encoding="utf-8")
+         self.assertFalse(self.js("validate")[1]["checks"]["wiring"])
+         self.layout.candidates.write_text(base.CANDIDATES8, encoding="utf-8")
+-        self.layout.index.write_text(self.index_text().replace("CONTRACT: u32 = 2", "CONTRACT: u32 = 1"), encoding="utf-8")
++        self.layout.index.write_text(self.index_text().replace("CONTRACT: u32 = 3", "CONTRACT: u32 = 1"), encoding="utf-8")
+         self.assertFalse(self.js("validate")[1]["checks"]["contract"])
+ 
+     def test_a_scoped_validate_ignores_other_rules_manifests(self):
+@@ -211,7 +229,7 @@ class Context(Cli):
+         self.assertEqual((code, c["kind"], c["planned"]), (0, "new", True))
+         self.assertEqual(c["files"]["create"], [f"crates/town/src/motive/rules/fresh/{f}" for f in ("manifest.txt", "mod.rs", "tests.rs")])
+         self.assertEqual(c["files"]["edit"], [])
+-        self.assertEqual(c["contract_v2"]["version"], 2)
++        self.assertEqual(c["contract_v3"]["version"], 3)
+         self.assertIn("pub(super) fn source(v: &RuleView<'_>, e: &mut Emitter<'_>)", c["example"])
+         self.assertEqual(c["validation"]["register"], "python -I -B scripts/rules.py register")
+         self.assertTrue(c["validation"]["cargo_for_k"])
+@@ -354,6 +372,45 @@ class Faults(Cli):
+         self.assertEqual((code, report["ok"]), (1, False))
+         self.assertIn("beta/manifest.txt: not valid UTF-8", report["problems"])
+ 
++    def test_a_mod_rs_that_is_not_utf8_is_a_problem_of_its_rule_and_never_a_traceback(self):
++        (self.layout.rules_dir / "beta" / "mod.rs").write_bytes(b"\xff\xfe const ID\n")
++        for argv in (("check",), ("validate",), ("list",), ("register",), ("new", "gamma")):
++            code, out, _ = self.cli(*argv)
++            self.assertEqual(code, 1, argv)
++            self.assertIn("beta/mod.rs: not valid UTF-8", json.loads(out)["problems"], argv)
++        self.assertFalse(any("alpha" in p for p in self.js("check")[1]["problems"]), "the other rule is not blamed")
++
++    def test_a_candidates_rs_that_is_not_utf8_is_refused_by_every_command(self):
++        self.layout.candidates.write_bytes(b"\xff\xfe\xfd")
++        for argv in (("check",), ("validate",), ("list",), ("register",), ("register", "--check"), ("context", "alpha"), ("deps", "alpha"),
++                     ("tests", "alpha"), ("new", "gamma", "--dry-run")):
++            code, out, _ = self.cli(*argv)
++            self.assertEqual(code, 1, argv)
++            self.assertEqual(json.loads(out)["problems"], ["crates/town/src/motive/candidates.rs: not valid UTF-8"], argv)
++
++    def test_an_index_rs_that_is_not_utf8_is_reported_and_register_replaces_it(self):
++        good = self.layout.index.read_bytes()
++        self.layout.index.write_bytes(b"\xff\xfe" + good)
++        code, c = self.js("check")
++        self.assertEqual(code, 1)
++        self.assertTrue(any(p.endswith("index.rs: not valid UTF-8") for p in c["problems"]), c["problems"])
++        self.assertEqual(c["status"], "unknown", "no profile is claimed for an unreadable index")
++        self.assertEqual(self.js("register", "--check")[0], 1)
++        self.assertEqual(self.js("validate")[1]["checks"]["contract"], False)
++        self.assertEqual(self.js("register")[1]["changed"], True)
++        self.assertEqual(self.layout.index.read_bytes(), good)
++        self.assertEqual(self.js("check")[0], 0)
++
++    def test_a_tests_file_that_is_not_utf8_gives_an_empty_selection_and_a_note(self):
++        (self.layout.rules_dir / "alpha" / "tests.rs").write_bytes(b"\xff\xfe #[test]")
++        code, t = self.js("tests", "alpha")
++        self.assertEqual((code, t["ok"], t["tests"]["exists"], t["tests"]["functions"], t["tests"]["matches"]), (1, False, True, [], []))
++        self.assertIn("not valid UTF-8", t["tests"]["note"])
++        self.layout.registry.write_bytes(b"\xff\xfe")
++        code, t = self.js("tests", "needs")
++        self.assertEqual((code, t["ok"], t["tests"]["named_in_test_file"], t["tests"]["matches"]), (1, False, False, []))
++        self.assertIn("not valid UTF-8", t["tests"]["note"])
++
+     def test_the_whole_workflow_in_a_disposable_tree_runs_no_process_and_enabling_is_deliberate(self):
+         with mock.patch("subprocess.Popen", side_effect=AssertionError("a command of rules.py started a process")):
+             for argv in (("contract",), ("context", "shortage_probe"), ("new", "shortage_probe", "--after", "needs", "--dry-run")):

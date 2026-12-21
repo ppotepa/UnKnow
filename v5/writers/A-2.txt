@@ -1,0 +1,247 @@
+awl	a small pointed spike in a handle used to punch holes in leather
+fishing_rod	a long thin pole with a line and hook on the end for catching what swims
+net	a mesh of knotted cords thrown or dragged through water to catch many fish at once
+trap	a hidden device with a spring or pit that catches an animal or intruder when stepped on
+snare	a loop of cord or wire that tightens around the leg or neck of a small animal
+rope	a thick twisted cord of fibre used to tie, pull or hoist heavy things
+chain	a line of linked metal rings used to bind, hang or pull things
+bucket	an open round container with a handle used to carry water from the well
+ladder	a frame of two poles with rungs that you climb to reach high places
+lantern	a light with a glass case and a handle that you carry in the dark so wind cannot blow it out
+torch	a stick with burning rags or pitch at the top, carried to light the way
+candle	a stick of wax with a string inside that burns slowly and gives soft light
+flint	a hard grey stone that throws sparks when struck against steel to start a fire
+key	a small piece of metal that you turn in a door or chest to open it
+lock	a metal device fixed to a door or chest that stays shut until the right piece of metal is turned
+whetstone	a smooth rough stone rubbed along a blade to make the edge sharp
+millstone	a big round stone, flat on the inside, that crushes grain into flour when turned
+lamp	a small container of oil with a flame at the spout that lights a room
+sword	a long metal blade with a hilt and sharp edge, carried by fighters and knights
+dagger	a short pointed blade with a hilt, used in close fighting and hidden in the belt
+spear	a long wooden pole with a sharp metal point that is thrown or thrust
+halberd	a long pole topped with an axe blade and a spike, carried by city guards
+bow	a curved stick with a taut string that shoots arrows
+crossbow	a wooden weapon with a metal bow and a trigger that shoots short heavy shafts
+arrow	a thin straight shaft with feathers at one end and a sharp tip at the other
+bolt	a short thick shaft with a metal head, fired from a crossbow
+sling	a strap with a pouch in the middle that is whirled round to hurl stones
+club	a thick heavy stick, wide at the end, used to bash enemies
+mace	a heavy weapon with a metal knobbed head on a handle that crushes armour
+war_axe	a heavy axe with a broad curved blade made for fighting rather than chopping trees
+shield	a broad flat piece of wood or metal carried on the arm to block blows
+helmet	a hard metal cap worn on the head to protect it in battle
+mail	armour made of thousands of small linked rings, worn over the body
+leather_armour	a protective coat of hardened animal skin worn by fighters
+gauntlet	a metal glove worn on the hand and wrist in battle
+jerkin	a short sleeveless jacket of thick leather or cloth worn over a shirt
+shirt	a light piece of cloth worn on the upper body next to the skin
+tunic	a long loose top that hangs to the thighs and is belted at the waist
+dress	a long garment with a skirt that women wear covering the body from shoulders to legs
+apron	a piece of cloth tied in front to keep clothes clean while working
+cloak	a long loose outer garment without sleeves that hangs from the shoulders against cold
+hood	a loose covering for the head and neck that is pulled up against rain
+hat	a covering worn on the head, often with a brim, to keep off sun or rain
+boots	sturdy footwear that reaches up past the ankle, made of leather
+shoes	low coverings for the feet that are tied or slipped on for walking indoors and out
+belt	a strip of leather round the waist that holds up trousers and carries a knife
+gloves	coverings for the hands with a place for each finger, worn in cold weather
+trousers	a garment for the legs, with two tubes, worn from waist to ankle
+scarf	a long strip of cloth wrapped around the neck to keep it warm
+coat	a heavy outer garment with sleeves and buttons, worn over other clothes in winter
+pot	a deep round vessel with a handle, set over the fire to cook food
+cauldron	a very large iron pot hung over the fire for boiling big batches
+pan	a flat shallow vessel with a long handle used to fry things over a fire
+kettle	a metal container with a spout and lid used to boil water for tea
+cup	a small round vessel with a handle that you lift to your mouth to drink
+mug	a thick sturdy drinking vessel with a handle, used for ale
+bowl	a deep round dish from which people eat soup or porridge
+plate	a flat round dish on which food is served at the table
+spoon	a small tool with a shallow round end used to eat soup or porridge
+ladle	a large deep spoon with a long handle used to scoop out soup from a pot
+jug	a tall container with a handle and a lip, used for holding water, milk or ale
+barrel	a big round wooden container with metal hoops, used to store beer, wine or salted fish
+cask	a small wooden container for liquid, bound with hoops and sealed tight
+sack	a large bag of rough cloth used to carry grain and flour
+basket	a container woven from willow strips that is carried on the arm to gather fruit and bread
+chest	a large strong box with a hinged lid for keeping clothes and valuables, often locked
+box	a square container with a lid for keeping small things
+bed	a soft place with a frame and a mattress where someone sleeps at night
+blanket	a thick woollen cover that you pull over yourself to stay warm while sleeping
+table	a flat wooden top on legs at which people eat, work or play
+chair	a seat with four legs and a back for one person
+stool	a small seat with three or four legs and no back
+broom	a long handle with bristles at the end used to sweep the floor
+cradle	a small rocking bed for a baby
+mirror	a flat polished glass in which you can see your own face
+bag	a soft container of cloth or leather with a opening at the top, carried on the shoulder
+shelf	a flat board fixed to a wall to hold jars, plates or books
+counter	a long flat table in a shop or tavern where goods are sold and coins are paid
+bench	a long seat for several people, made from a plank on legs
+hearth	the stone floor of a fireplace where the fire is lit inside a house
+crate	a rough wooden container made of slats, used for shipping goods
+door	a hinged board in the wall that you open to enter or leave a room
+roof	the top cover of a house made of thatch or tiles that keeps off rain
+cart	a two-wheeled vehicle pulled by a horse or ox to carry loads
+wagon	a big four-wheeled vehicle pulled by horses or oxen to carry heavy loads or passengers
+wheel	a round frame that turns on an axle so that carts can roll
+saddle	a leather seat strapped on a horse's back for the rider
+bridle	straps and a bit that fit over a horse's head so the rider can steer it
+boat	a small vessel that floats on water and moves with oars or sails
+raft	logs tied together to float on a river and carry people across
+ship	a large vessel with tall masts and sails that crosses the open ocean
+coin	a small round piece of metal stamped with a face, used to pay for things
+copper_coin	a small brown piece of metal money, worth little, used for small purchases
+silver_coin	a shiny pale grey piece of metal money, worth more than a brown one
+gold_coin	a heavy yellow piece of metal money, worth a lot, used for big purchases
+purse	a small bag of leather with a drawstring in which coins are carried
+ring	a small circle of metal worn on the finger, sometimes with a stone
+necklace	a chain of beads or metal worn around the neck as an ornament
+brooch	a decorative pin that fastens a cloak at the shoulder
+gem	a polished precious stone that sparkles and is set in rings and crowns
+pearl	a small round white gem that forms inside a shell in the sea
+jewel	a precious ornament set with stones, worn by the rich
+crown	a circle of gold worn on the head by a ruler
+sceptre	a short ornamented rod held in the hand by a ruler as a sign of power
+treasure	a hoard of gold, gems and riches hidden away in a chest or cave
+letter	a written message folded and sent from one person to another
+notice	a short written announcement pinned to a post for everyone to read
+map	a drawing that shows the roads, rivers and towns of a land
+book	a bundle of written pages bound between covers and read for knowledge or stories
+scroll	a long sheet of parchment rolled up around a stick, covered in writing
+contract	a written agreement signed by two sides who promise to keep their word
+will	a written paper that says who gets what after someone dies
+ledger	a big book in which a merchant writes down every debt and payment
+writing.seal	a lump of wax pressed with a stamp to close a letter and prove who sent it
+notebook	a small book of blank pages in which one jots things down
+bandage	a long strip of cloth wrapped around a wound to stop bleeding
+salve	a soft greasy paste rubbed on cuts and sore skin to heal them
+poultice	a warm wet mass of crushed leaves pressed on a wound or swelling
+tonic	a drink of herbs meant to give strength and make a weak person feel better
+herbs_bundle	a tied bunch of dried leaves and stems kept for cooking and medicine
+potion	a magical drink in a small bottle that heals or changes the one who sips it
+draught	a single measured drink of medicine swallowed at once
+holy_symbol	a small carved sign of a god, worn or held when praying
+amulet	a small charm worn around the neck to protect against evil and bad luck
+relic	an old bone or belonging of a saint, kept in a church and honoured
+prayer_beads	a string of small beads that a person counts through the fingers while praying
+altar	a flat table of stone in a church where offerings and prayers are made
+lute	a stringed instrument with a round belly and a long neck that is plucked
+flute	a thin hollow pipe with holes that you blow across to make music
+drum	a round hollow instrument covered with skin that you beat with sticks
+fiddle	a small stringed instrument held under the chin and played with a bow
+horn	a curved instrument made from an animal's tusk or metal, blown to signal or call
+dice	small marked cubes thrown on a table in games of chance
+cards	a deck of flat pieces of paper with pictures and numbers, used for games
+doll	a small toy shaped like a person that children carry and play with
+ball	a round toy that children throw, kick and catch
+tusk	a long curved pointed tooth sticking out of the mouth of a boar or elephant
+antler	a branching bone growth on the head of a deer
+pelt	the skin of an animal with its fur still on, cured and kept
+hide	the thick skin of a large animal, stripped off and later made into leather
+claw	a hard curved pointed nail on the foot of a bear or cat
+feather	a light soft part of a bird's wing, used to write with or fill pillows
+skull	the bony head of a dead creature, bare and empty
+dragon_scale	a hard plate that fell from the body of a mighty fire-breathing beast
+iron	a hard grey metal dug from the ground that rusts and is hammered into tools
+steel	a tougher, stronger kind of grey metal made by adding carbon to iron in a fire
+copper	a soft reddish-brown metal used for pots, wires and coins
+tin	a soft silvery metal that is mixed with copper or coats other metals
+bronze	a hard brownish metal made by mixing copper with tin, used for old tools and bells
+lead	a heavy soft dull grey metal that is easy to melt and shape
+silver	a shiny white precious metal used for fine cups, jewellery and coins
+gold	a heavy yellow precious metal that never rusts, used for crowns and the richest coins
+star_iron	a rare dark metal that fell from the sky and is said to make perfect blades
+oak	a hard strong tree with acorns and deep-grooved bark, whose timber lasts for centuries
+pine	a tall evergreen tree with needles and sticky sap, whose timber is soft and pale
+ash	a tall tree with grey bark and feathery leaves, whose hard timber is used for tool handles
+birch	a slender tree with white peeling bark and small leaves that shiver in the wind
+yew	a dark evergreen tree with red berries, whose springy timber makes the best bows
+willow	a tree with long thin bendy branches that grows near water and is used in baskets
+timber	trunks of trees that have been felled and are ready for building
+plank	a long flat board sawn from a tree trunk, used for floors, walls and boats
+firewood	small pieces of tree that are chopped and burned to heat the house and cook
+rock	a big piece of hard natural mineral lying on the ground or in the hillside
+granite	a very hard speckled grey stone, used for building walls and grinding
+stone.flint	a hard grey-black stone that breaks into sharp edges and strikes sparks
+marble	a smooth shiny stone, often white with veins, used for statues and tombs
+slate	a flat dark grey stone that splits into thin layers used for roofs
+sand	tiny loose grains of rock found on beaches and in deserts
+clay	a soft sticky earth that is shaped when wet and turns hard when baked
+chalk	a soft white rock that leaves marks on a board when you rub it
+leather	treated animal skin that is tough and supple, used for shoes, belts and bags
+fur	the soft thick hair of an animal, worn for warmth or sold as pelts
+wool	the thick soft curly hair of sheep, cut and spun into yarn
+bone	the hard white inside part of an animal's body that holds it upright
+animal_stuff.horn	the hard curved growth on the head of a cow or goat, used for cups and combs
+wax	a yellow sticky substance made by bees that melts and is used for candles and seals
+tallow	hard animal fat that is melted down and used for cheap candles and soap
+flax	a tall plant with blue flowers whose stalks are soaked and beaten to make thread
+linen	cool smooth cloth woven from the stalks of a blue-flowered plant
+hemp	a tall plant with tough stringy fibres, used for rope and rough cloth
+straw	dried yellow stalks of grain left after the harvest, used for thatch and bedding
+reed	a tall hollow stalk that grows in marshy water and is used for roofs and mats
+cloth	a woven material made from threads, used for clothes and sails
+seed	a small hard grain from a plant that is buried in the soil to grow a new one
+paper	a thin flat sheet made from pressed fibres on which one writes
+coal	a black rock that is dug out of the ground and burns hot in forges and stoves
+charcoal	black lumps made by slowly burning logs, which burn hot and without smoke
+peat	dark brown blocks of old marsh earth, cut and dried to burn in the fire
+oil	a thick slippery liquid pressed from olives or seeds, used for lamps and cooking
+salt	white crystals that people sprinkle on food and use to preserve meat
+glass	a clear hard material made from melted sand that you can see through
+dye	a coloured liquid used to change the colour of cloth or wool
+pitch	a thick black sticky stuff from trees that seals boats and barrels against water
+lime	a white powder made from burnt chalk that is mixed with water to make mortar and whitewash
+stores	the food that a household or village keeps put away in cellars and barns for winter
+wheat	a golden grain that grows in tall fields and is ground into flour for white loaves
+rye	a dark hardy grain that grows in poor soil and is ground into dark bread
+barley	a grain with long whiskers that is used for beer and soup
+oats	a grain eaten as porridge and fed to horses
+flour	fine white powder made by grinding grain, used for dough
+meal	roughly ground grain used for porridge and thick soup
+bread	a staple food made from dough that is baked in an oven, cut in slices
+roll	a small round piece of baked dough that is eaten fresh with butter or cheese
+pie	a baked dish with a crust of dough around a filling of meat or fruit
+cake	a sweet soft baked treat made with flour, eggs and honey
+biscuit	a small dry flat baked piece that keeps for a long time and is eaten on journeys
+pastry	a light flaky dough made with butter and baked into pies and tarts
+boar_meat	the dark strong-tasting flesh of a wild tusked pig, roasted over a fire
+venison	the lean dark flesh of a deer, a game dish for nobles
+pork	the pale pink flesh of a farm animal that grunts, eaten roasted or smoked
+beef	the dark red flesh of a cow, cooked as steaks or in stew
+mutton	the strong-tasting flesh of a full-grown woolly animal, boiled or roasted
+meat.chicken	the white flesh of a farm bird that clucks, roasted or boiled
+meat.goose	the dark fatty flesh of a big honking bird, roasted for feasts
+sausage	minced meat stuffed into a long tube of skin and smoked or fried
+ham	the salted and smoked back leg of a pig, hung from the rafters
+bacon	thin salty strips of smoked pig fat that sizzle in the pan
+jerky	strips of dried tough meat that keep for months and are carried on journeys
+smoked_fish	a fish that has been hung over a smoky fire so that it keeps and tastes of smoke
+salted_fish	a fish preserved in a barrel of brine so it lasts through winter
+milk	a white drink taken from a cow or goat and used to make butter and cheese
+cream	the thick pale fat that rises to the top of fresh milk
+butter	a soft yellow spread made by churning cream, put on bread
+cheese	a solid food made from curdled milk that is pressed and aged into wheels
+egg	an oval white shell laid by a hen with a yolk and white inside
+apple	a round red or green fruit that grows on trees and is crunchy and sweet
+pear	a sweet juicy fruit that grows on a tree, narrow at the top and round at the bottom
+plum	a small round purple fruit with a stone inside and soft juicy flesh
+cherry	a small round red fruit with a stone that grows in pairs on a long stem
+berries	small soft round fruits that grow on bushes and stain the fingers
+nuts	hard-shelled seeds from trees that you crack open and eat, like those squirrels hoard
+cabbage	a large round leafy vegetable with tight layers that is boiled or pickled
+turnip	a round white root vegetable with a purple top, boiled or mashed
+onion	a round bulb with papery skin that makes your eyes water when you slice it
+carrot	a long orange root vegetable that grows in the ground and is crunchy
+leek	a long vegetable with white stem and green leaves, like a fat spring onion, used in soups
+garlic	a small white bulb with many cloves and a strong smell, used to flavour food
+beans	small seeds in pods that are boiled or dried, often in stew
+peas	small round green seeds that grow in a pod and are eaten fresh or dried
+mushroom	a pale soft fungus with a cap and stalk that grows in damp woods and is picked and cooked
+porridge	a thick warm mush of oats or grain boiled in water or milk, eaten for breakfast
+stew	a thick dish of meat and vegetables simmered slowly in a pot
+soup	a thin hot dish of vegetables boiled in water, eaten with a spoon
+broth	a clear thin liquid made by boiling bones or meat in water
+roast	meat cooked slowly in an oven or over the fire until brown
+honey	a thick sweet golden syrup that bees make from flowers
+jam	a sweet sticky spread made by boiling fruit with sugar, spread on bread

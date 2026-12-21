@@ -1,0 +1,105 @@
+diff -ruN pristine/crates/lingua/src/english/graph/mod.rs H3/crates/lingua/src/english/graph/mod.rs
+--- pristine/crates/lingua/src/english/graph/mod.rs	2026-12-20 09:31:55.000000000 +0100
++++ H3/crates/lingua/src/english/graph/mod.rs	2026-12-20 12:08:42.048872000 +0100
+@@ -120,6 +120,18 @@
+     words.iter().filter(|w| !has(w, "END")).count()
+ }
+ 
++/// The byte span of the words past the limit, when a line has more than [`MAX_WORDS`] content words: it starts at
++/// the first byte of content word number `MAX_WORDS + 1` and ends at the end of the text. The words are counted as
++/// the guards count them ([`content_words`]), so the public entry and the guards agree on what is too long.
++pub(crate) fn over_limit(text: &str) -> Option<(usize, usize)> {
++    let words = classify(text);
++    if content_words(&words) <= MAX_WORDS {
++        return None;
++    }
++    let past = words.iter().filter(|w| !has(w, "END")).nth(MAX_WORDS)?;
++    Some((past.span.0, text.len()))
++}
++
+ /// The words as written, without the end of the line.
+ fn said_of(words: &[Word]) -> Vec<String> {
+     words.iter().filter(|w| !has(w, "END")).map(|w| w.orig.clone()).collect()
+diff -ruN pristine/crates/lingua/src/english/limit_tests.rs H3/crates/lingua/src/english/limit_tests.rs
+--- pristine/crates/lingua/src/english/limit_tests.rs	1970-01-01 01:00:00.000000000 +0100
++++ H3/crates/lingua/src/english/limit_tests.rs	2026-12-20 12:09:03.388196600 +0100
+@@ -0,0 +1,56 @@
++//! The reading limit (docs/lingua.md 22.19): a line with more content words than `MAX_WORDS` is not read in part.
++//! The public entry gives no reading and marks the words past the limit as unsupported; a line within the limit reads
++//! as it did before the check.
++
++use super::graph::over_limit;
++use super::{Engine, LanguageContext, LanguageEngine};
++
++/// Distinct ordinary words, twenty-five of them: the first twenty-four fill a line of the limit.
++const WORDS: [&str; 25] = [
++    "bread", "water", "wheat", "salt", "grain", "flour", "coin", "cart", "field", "well", "road", "river", "stone",
++    "wool", "honey", "apple", "barrel", "rope", "nail", "candle", "bridge", "market", "harbour", "lantern", "orchard",
++];
++
++fn cx() -> LanguageContext {
++    LanguageContext::everything()
++}
++
++/// The words joined by single spaces, with a full stop at the end.
++fn line_of(words: &[&str]) -> String {
++    format!("{}.", words.join(" "))
++}
++
++/// The byte offset where the word after the first `n` words starts, in a line made by [`line_of`].
++fn start_after(words: &[&str], n: usize) -> usize {
++    words[..n].iter().map(|w| w.len() + 1).sum()
++}
++
++#[test]
++fn a_line_of_twenty_five_content_words_has_no_reading() {
++    let text = line_of(&WORDS);
++    let span = (start_after(&WORDS, 24), text.len());
++    assert_eq!(over_limit(&text), Some(span));
++    assert!(text[span.0..].starts_with(WORDS[24]), "{:?}", &text[span.0..]);
++    let a = Engine.analyze(&text, &cx());
++    assert!(a.readings.is_empty(), "{:?}", a.readings);
++    assert_eq!(a.unsupported, Some(span));
++}
++
++#[test]
++fn a_line_of_twenty_four_content_words_reads_as_before() {
++    let text = line_of(&WORDS[..24]);
++    assert_eq!(over_limit(&text), None);
++    let a = Engine.analyze(&text, &cx());
++    assert_eq!(a.unsupported, None);
++}
++
++/// The guards count every word of a line but its end, function words included, so the check counts them too:
++/// the limit is the same for the guards and for the public entry.
++#[test]
++fn function_words_count_as_the_guards_count_them() {
++    let fill = ["the", "of", "a", "and", "to", "in", "is", "it"];
++    let words: Vec<&str> = (0..25).map(|i| fill[i % fill.len()]).collect();
++    let text = line_of(&words);
++    assert_eq!(over_limit(&line_of(&words[..24])), None);
++    assert_eq!(over_limit(&text), Some((start_after(&words, 24), text.len())));
++}
+diff -ruN pristine/crates/lingua/src/english/mod.rs H3/crates/lingua/src/english/mod.rs
+--- pristine/crates/lingua/src/english/mod.rs	2026-12-20 09:31:55.000000000 +0100
++++ H3/crates/lingua/src/english/mod.rs	2026-12-20 12:08:48.261691700 +0100
+@@ -948,3 +948,4 @@
+ #[cfg(test)]
+ mod reference_tests;
+ #[cfg(test)] mod number_tests;
++#[cfg(test)] mod limit_tests;
+diff -ruN pristine/crates/lingua/src/english/read.rs H3/crates/lingua/src/english/read.rs
+--- pristine/crates/lingua/src/english/read.rs	2026-12-20 09:31:55.000000000 +0100
++++ H3/crates/lingua/src/english/read.rs	2026-12-20 12:08:45.523368700 +0100
+@@ -435,6 +435,11 @@
+ /// unknown words that a construction reads without (packet 5L4), the reading of the construction
+ /// ([`super::constructions::read`]).
+ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
++    // A line with more content words than the chart reads is not read in part (docs/lingua.md 22.19): no reader runs,
++    // and the words past the limit are the unsupported span, so the listener asks for the line in parts.
++    if let Some(span) = super::graph::over_limit(text) {
++        return Analysis { unsupported: Some(span), ..Analysis::default() };
++    }
+     let a = analyze_line(text, cx);
+     let Some((why, bare)) = super::recall::why_reading(text) else { return a };
+     // A bare "Why?" keeps the reading it has when that asks why, and gains the message of the cause asked; the other

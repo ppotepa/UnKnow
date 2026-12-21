@@ -1,0 +1,18 @@
+diff -ruN -x target -x '*.log' pristine/world/packs/ext5/concepts/ext5-rolls.txt S1/world/packs/ext5/concepts/ext5-rolls.txt
+--- pristine/world/packs/ext5/concepts/ext5-rolls.txt	1970-01-01 01:00:00.000000000 +0100
++++ S1/world/packs/ext5/concepts/ext5-rolls.txt	2026-12-20 10:25:13.983493900 +0100
+@@ -0,0 +1,8 @@
++# Extension 5 (S1 audit): an alternative recipe for bread from existing operations (same result kind, new activity).
++bake_rolls
++  is: craft_act
++  frame: make
++    agent: baker
++    material: flour
++    place: bakery
++    result: bread
+diff -ruN -x target -x '*.log' pristine/world/packs/ext5/en/words.txt S1/world/packs/ext5/en/words.txt
+--- pristine/world/packs/ext5/en/words.txt	1970-01-01 01:00:00.000000000 +0100
++++ S1/world/packs/ext5/en/words.txt	2026-12-20 10:25:13.983493900 +0100
+@@ -0,0 +1,2 @@
++# Extension 5 (S1 audit)
++v bake rolls (baked) = bake_rolls

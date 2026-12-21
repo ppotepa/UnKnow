@@ -1,0 +1,11 @@
+   test result: 2 passed; 0 failed; 3 binaries (0 s, 0 crates compiled)
+   test result: 2 passed; 0 failed; 3 binaries (0 s, 0 crates compiled)
+FAILED: bad (pkg-bad)
+test x::y ... FAILED
+test result: FAILED. 0 passed; 1 failed;
+   test result: 1 passed; 1 failed; 2 binaries (0 s, 0 crates compiled)
+FAILED: cannot run gone (pkg-gone) (C:\Users\ppotepa\AppData\Local\Temp\gate-artifacts-52529a81650e4378811a1eb03ae3483f\absent\gone.exe): Exception calling "Start" with "1" argument(s): "An error occurred trying to start process 'C:\Users\ppotepa\AppData\Local\Temp\gate-artifacts-52529a81650e4378811a1eb03ae3483f\absent\gone.exe' with working directory 'C:\Users\ppotepa\AppData\Local\Temp\gate-artifacts-52529a81650e4378811a1eb03ae3483f'. The system cannot find the file specified."
+   test result: 1 passed; 0 failed; 2 binaries (0 s, 0 crates compiled)
+   test result: 0 passed; 0 failed; 0 binaries (0 s, 0 crates compiled)
+gate artifacts: 16 checks passed
+exit 0

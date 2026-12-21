@@ -1,0 +1,124 @@
+diff -ruN base2/crates/lingua/src/english/graph/mod.rs W3/crates/lingua/src/english/graph/mod.rs
+--- base2/crates/lingua/src/english/graph/mod.rs	2026-12-20 12:21:06.081030600 +0100
++++ W3/crates/lingua/src/english/graph/mod.rs	2026-12-20 12:25:24.084936200 +0100
+@@ -223,10 +223,11 @@
+ }
+ 
+ /// What is wrong with a line, given how it was heard. A line that its best reading (of confidence 50 or more) gives
+-/// as a formula (no content) is not wrong; a line a parse reads is not wrong; otherwise the chart names the open
+-/// slot or the word that stops it. The meanings are made with the whole vocabulary, as the reader knows it.
++/// as a formula (no content), or a line the formula table lists ("Nice to meet you.": the reader gives it a meeting,
++/// and the chart has no frame for it), is not wrong; a line a parse reads is not wrong; otherwise the chart names the
++/// open slot or the word that stops it. The meanings are made with the whole vocabulary, as the reader knows it.
+ pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
+-    if heard.readings.first().is_some_and(|r| r.confidence >= 50 && r.utt.content.is_none()) {
++    if heard.readings.first().is_some_and(|r| r.confidence >= 50 && (r.utt.content.is_none() || super::formula::formula(text).is_some())) {
+         return None;
+     }
+     let words = classify(text);
+diff -ruN base2/crates/lingua/src/english/graph/tests.rs W3/crates/lingua/src/english/graph/tests.rs
+--- base2/crates/lingua/src/english/graph/tests.rs	2026-12-20 09:31:55.000000000 +0100
++++ W3/crates/lingua/src/english/graph/tests.rs	2026-12-20 12:26:02.443767400 +0100
+@@ -358,6 +358,24 @@
+ }
+ 
+ #[test]
++fn nice_to_meet_you_is_a_greeting_not_a_broken_line() {
++    let cx = cx();
++    let v = view("Nice to meet you.", &cx);
++    assert!(!matches!(v.verdict, Verdict::Broken(_)), "{:?}", v.verdict);
++    let a = Engine.analyze("Nice to meet you.", &cx);
++    assert_eq!(a.readings.first().map(|r| r.utt.act), Some(Act::Greet), "{:?}", a.readings.first());
++}
++
++#[test]
++fn the_same_after_a_name_and_after_hello() {
++    let cx = cx();
++    for line in ["Hello. Nice to meet you.", "Pawel. Nice to meet you."] {
++        let v = view(line, &cx);
++        assert!(!matches!(v.verdict, Verdict::Broken(_)), "{line}: {:?}", v.verdict);
++    }
++}
++
++#[test]
+ fn a_slip_is_a_verdict_and_the_line_is_still_read() {
+     let cx = cx();
+     for line in ["He go home.", "Where is the apples?"] {
+diff -ruN base2/crates/town/src/reply.rs W3/crates/town/src/reply.rs
+--- base2/crates/town/src/reply.rs	2026-12-20 09:31:55.000000000 +0100
++++ W3/crates/town/src/reply.rs	2026-12-20 12:25:55.414123400 +0100
+@@ -1683,7 +1683,7 @@
+     if (w < 25 && !keeper) || grudge || heated || low_listening {
+         let work = tr.intent && r.utt.content.as_ref().is_some_and(seeks_work);
+         let said = if work { work_step(me, asker, g, tr, Register::Curt) } else { None };
+-        return Some(Turn::one(said.unwrap_or_else(|| understood(Register::Curt)), None, 2 + slowness(me, g)));
++        return Some(Turn::one(said.unwrap_or_else(|| acknowledgement(r.utt.content.as_ref(), Register::Curt)), None, 2 + slowness(me, g)));
+     }
+     Some(react(me, asker, r.utt.content.as_ref(), ctx, g, reg, 2 + slowness(me, g), tr))
+ }
+@@ -3165,6 +3165,56 @@
+     Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(reg).plan()
+ }
+ 
++/// "You say you did not steal it.": the speaker's own denial of a theft, restated in the listener's words (the
++/// speaker's "I" is "you" here). It repeats the denial and adds no judgement of it.
++fn denied_theft(reg: Register) -> SpeechPlan {
++    Say::new(Act::Assert, Concept::Steal)
++        .agent(Np::Addressee)
++        .negated(true)
++        .link(lingua::mcl::Op::Says, Vec::new(), Some(Np::Addressee))
++        .register(reg)
++        .plan()
++}
++
++/// The acknowledgement of a statement: "I see.", or, for the speaker's own denial of a theft ("I did not steal it."),
++/// the denial restated.
++fn acknowledgement(c: Option<&Content>, reg: Register) -> SpeechPlan {
++    if c.is_some_and(|c| c.pred == Concept::Steal && c.agent == Arg::Speaker && c.neg) {
++        denied_theft(reg)
++    } else {
++        understood(reg)
++    }
++}
++
++#[cfg(test)]
++mod denial_reply_tests {
++    use super::*;
++    use lingua::english::{Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Register, SpeechPlan};
++
++    fn said(plan: &SpeechPlan) -> String {
++        Engine.realize(plan, &LanguageContext::everything()).text
++    }
++
++    fn by_speaker(pred: Concept, neg: bool) -> Content {
++        let mut c = Content::new(pred);
++        c.agent = Arg::Speaker;
++        c.neg = neg;
++        c
++    }
++
++    #[test]
++    fn a_denied_theft_is_answered_by_naming_the_denial() {
++        let c = by_speaker(Concept::Steal, true);
++        assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "You say you did not steal it.");
++    }
++
++    #[test]
++    fn an_asserted_theft_is_still_answered_as_before() {
++        let c = by_speaker(Concept::Steal, false);
++        assert_eq!(said(&acknowledgement(Some(&c), Register::Plain)), "I see.");
++    }
++}
++
+ /// What is said to an understood statement of the player's: an acknowledgement, and where the world
+ /// offers a next step, one clause more. Never silence.
+ #[allow(clippy::too_many_arguments)]
+@@ -3187,7 +3237,7 @@
+     } else if own.is_some_and(|c| c.pred == Concept::Like || (c.pred == Concept::Be && c.quality == Some(Quality::Good))) {
+         acknowledge(Quality::Good, reg)
+     } else {
+-        understood(reg)
++        acknowledgement(c, reg)
+     };
+     let mut plans = vec![lead];
+     // Where the thing was lost is asked, when the speaker did not say.

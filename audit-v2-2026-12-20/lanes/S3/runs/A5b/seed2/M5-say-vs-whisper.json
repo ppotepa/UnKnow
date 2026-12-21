@@ -1,0 +1,119 @@
+{
+ "label": "M5-say-vs-whisper",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "a_script_sha256": "4c8aff5213c26e289f6a35ba0796d7bdf25ba3a00f922376a69832ed58f8a345",
+ "b_script_sha256": "3e9fed43511227fce334e86573cbb9b073ec42c95b1982d20828f7d95dede8ce",
+ "exit_a": 0,
+ "exit_b": 0,
+ "wall_s": [
+  0.9,
+  0.8
+ ],
+ "control_identical": true,
+ "exit_a2": 0,
+ "commands_only_in_b": [
+  "/whisper The keeper usually sells bread."
+ ],
+ "aligned": false,
+ "n_blocks_a": 10,
+ "n_diff_blocks": 4,
+ "first_diff": {
+  "i": 5,
+  "cmd": "The keeper usually sells bread.",
+  "fields": [],
+  "lines_a": [
+   "Cara: I see."
+  ],
+  "lines_b": [
+   "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+   "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+   "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+   "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+   "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods",
+   "  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Cara c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 a:hab | n1 En D Keeper given | n2 En D Bread"
+  ]
+ },
+ "diffs": [
+  {
+   "i": 5,
+   "cmd": "The keeper usually sells bread.",
+   "fields": [],
+   "lines_a": [
+    "Cara: I see."
+   ],
+   "lines_b": [
+    "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+    "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+    "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+    "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+    "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods",
+    "  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Cara c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 a:hab | n1 En D Keeper given | n2 En D Bread"
+   ]
+  },
+  {
+   "i": 6,
+   "cmd": "/mem",
+   "fields": [],
+   "lines_a": [
+    "  (info) sight 06:14-06:55 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Pamon | n3 En Jorl house",
+    "  (info) deed 07:01-07:01 x1 did  mcl1 Assert sp:Cara ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En Cara | n2 En Jorl Goods | n3 Nu 60",
+    "  (info) move 07:42-07:42 x1 heard  mcl1 Greet sp:Yod ad:Cara c:Sure s:None | n0 En unknown",
+    "  (info) talk 07:42-07:42 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Cara | n2 En Yod",
+    "  (info) sight 07:40-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Cara | n2 En Yod | n3 En Jorl Goods",
+    "  (info) move 10:00-10:00 x1 heard  mcl1 Assert sp:P30 ad:Cara c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 a:hab | n1 En D Keeper given | n2 En D Bread"
+   ],
+   "lines_b": [
+    "  (info) person: Cara Jorl id 3 trade keeper age 67",
+    "  (info) temperament: openness 85 discipline 74 sociability 75 warmth 43 neuroticism 31 (percent)",
+    "  (info) character: curiosity 51, patience 61, risk 96, honesty 29, empathy 49, ambition 25, loyalty 55, suspicion 62, independence 63, gossip 55, need for control 81",
+    "  (info) mood: anxiety 29 irritability 17 suspicion 34 (percent)",
+    "  (info) home: Jorl house (Home); work: Jorl Goods (Store)",
+    "  (info) needs: hunger 19 (0 fed, 100 starving)"
+   ]
+  },
+  {
+   "i": 7,
+   "cmd": "/who",
+   "fields": [],
+   "lines_a": [
+    "  (info) person: Cara Jorl id 3 trade keeper age 67",
+    "  (info) temperament: openness 85 discipline 74 sociability 75 warmth 43 neuroticism 31 (percent)",
+    "  (info) character: curiosity 51, patience 61, risk 96, honesty 29, empathy 49, ambition 25, loyalty 55, suspicion 62, independence 63, gossip 55, need for control 81",
+    "  (info) mood: anxiety 29 irritability 17 suspicion 34 (percent)",
+    "  (info) home: Jorl house (Home); work: Jorl Goods (Store)",
+    "  (info) needs: hunger 19 (0 fed, 100 starving)"
+   ],
+   "lines_b": [
+    "  (info) sight 06:21-07:24 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Sana | n3 En Dray house",
+    "  (info) deed 07:33-07:33 x1 did  mcl1 Assert sp:San ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En San | n2 En Harler Forge | n3 Nu 60",
+    "  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Paric | n3 En Harler Forge",
+    "  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Levin | n3 En Harler Forge",
+    "  (info) sight 07:39-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Ild | n3 En Harler Forge",
+    "  (info) sight 07:41-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Salin | n3 En Harler Forge"
+   ]
+  },
+  {
+   "i": 8,
+   "cmd": "/mem San",
+   "fields": [],
+   "lines_a": [
+    "  (info) sight 06:21-07:24 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Sana | n3 En Dray house",
+    "  (info) deed 07:33-07:33 x1 did  mcl1 Assert sp:San ad:addressee c:Sure s:Did | n0 Ev Arrive agent:n1 goal:n2 time:n3 t:past | n1 En San | n2 En Harler Forge | n3 Nu 60",
+    "  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Paric | n3 En Harler Forge",
+    "  (info) sight 07:34-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Levin | n3 En Harler Forge",
+    "  (info) sight 07:39-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Ild | n3 En Harler Forge",
+    "  (info) sight 07:41-10:00 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En San | n2 En Salin | n3 En Harler Forge"
+   ],
+   "lines_b": [
+    "  (info) move 06:36-06:36 x1 heard  mcl1 Greet sp:Yodre ad:Hera c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:36-06:36 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Hera | n2 En Yodre",
+    "  (info) move 06:44-06:44 x1 heard  mcl1 Greet sp:Mamon ad:Hera c:Sure s:None | n0 En unknown",
+    "  (info) talk 06:44-06:44 x1 did  mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 recipient:n2 t:past a:done | n1 En Hera | n2 En Mamon",
+    "  (info) sight 06:59-07:01 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Ilvin | n3 En Rusk house",
+    "  (info) sight 06:19-07:08 x1 saw  mcl1 Assert sp:speaker ad:addressee c:Sure s:Saw | n0 Ev See agent:n1 theme:n2 place:n3 t:past a:done | n1 En Hera | n2 En Yodre | n3 En Rusk house"
+   ]
+  }
+ ],
+ "verdict_hint": "differs (from changed lines)"
+}

@@ -1,0 +1,77 @@
+diff --git a/crates/lingua/src/english/turns.rs b/crates/lingua/src/english/turns.rs
+index 787c86ad..f36f2af1 100644
+--- a/crates/lingua/src/english/turns.rs
++++ b/crates/lingua/src/english/turns.rs
+@@ -36,6 +36,8 @@ use self::quotes::wrapper_parts;
+ pub(super) use self::quotes::asks_truth;
+ use self::quotes::led_parts;
+ mod parts;
++#[cfg(test)]
++mod partial_tests;
+ use self::parts::stopped_at_limit;
+ pub(super) use self::parts::read_turn;
+ use self::parts::MAX_LEADS;
+diff --git a/crates/lingua/src/english/turns/links.rs b/crates/lingua/src/english/turns/links.rs
+index 4d5ce48b..3adc747a 100644
+--- a/crates/lingua/src/english/turns/links.rs
++++ b/crates/lingua/src/english/turns/links.rs
+@@ -214,7 +214,12 @@ pub(super) fn shift(range: &Range<usize>, by: isize) -> Range<usize> {
+ 
+ /// A composed turn as a part, or the span of the question that could not be read. `text` is what the
+ /// composition read; the moves stand `by` bytes further on in the line.
+-pub(super) fn composed_part(turn: &composition::Turn, text: &str, by: isize, settings: &LanguageContext) -> Result<Part, Gap> {
++///
++/// A question that cannot be converted ends the part when the questions before it are read and none of the moves so
++/// far can act: those moves are kept and the gap of the rest comes back with them, so that a second request that is
++/// not read never takes the first away. If any move so far could act, nothing of the turn is kept (a deed is never
++/// carried out from half a turn).
++pub(super) fn composed_part(turn: &composition::Turn, text: &str, by: isize, settings: &LanguageContext) -> Result<(Part, Option<Gap>), Gap> {
+     let mut part = Part::empty();
+     let first_question = usize::from(turn.denies);
+     if let Some(range) = turn.denial() {
+@@ -223,6 +228,7 @@ pub(super) fn composed_part(turn: &composition::Turn, text: &str, by: isize, set
+         }
+     }
+     let scope = if turn.is_embedded() { Scope::Asked } else { Scope::Direct };
++    let mut unread: Option<Gap> = None;
+     for question in &turn.questions {
+         let local = question.span.0..question.span.1;
+         let source = shift(&local, by);
+@@ -230,7 +236,13 @@ pub(super) fn composed_part(turn: &composition::Turn, text: &str, by: isize, set
+             Some(reading) => Some(reading.clone()),
+             None => question.surface(text).and_then(|line| Engine.analyze(line, settings).readings.into_iter().next()),
+         };
+-        let Some(reading) = reading else { return Err(Gap::Conversion(source)) };
++        let Some(reading) = reading else {
++            if part.moves.len() > first_question && part.moves.iter().all(|mv| !mv.can_act()) {
++                unread = Some(Gap::Conversion(source));
++                break;
++            }
++            return Err(Gap::Conversion(source));
++        };
+         part.confidence = part.confidence.min(reading.confidence);
+         let words = text.get(local.clone()).unwrap_or("");
+         part.moves.push(move_of(&reading, source, scope, &[], words)?);
+@@ -250,7 +262,7 @@ pub(super) fn composed_part(turn: &composition::Turn, text: &str, by: isize, set
+         let said = between.split(|c: char| !c.is_ascii_alphabetic()).any(|word| word == "and");
+         part.links.push(Link { from: pair[0] as u8, to: pair[1] as u8, bond: Bond::And, explicit: said });
+     }
+-    Ok(part)
++    Ok((part, unread))
+ }
+ 
+ /// The parts of a complete composition of `text`, of the best rank, which stands `by` bytes into the
+@@ -265,7 +277,12 @@ pub(super) fn composed_parts(text: &str, by: isize, settings: &LanguageContext,
+     let mut parts = Vec::new();
+     for turn in complete.iter().filter(|t| t.rank() == best) {
+         match composed_part(turn, text, by, settings) {
+-            Ok(part) => parts.push(part),
++            Ok((part, unread)) => {
++                parts.push(part);
++                if let Some(gap) = unread {
++                    add_gap(gaps, gap);
++                }
++            }
+             Err(gap) => add_gap(gaps, gap),
+         }
+     }

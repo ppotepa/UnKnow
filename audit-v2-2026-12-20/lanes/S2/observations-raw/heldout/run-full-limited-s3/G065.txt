@@ -1,0 +1,57 @@
+> /seed 3
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Did Ada attack a wolf in the forest?
+  (info) Did: DO V NAME
+  (info) Ada: NAME
+  (info) attack: V
+  (info) a: DET
+  (info) wolf: N
+  (info) in: PREP
+  (info) the: DET
+  (info) forest: N
+  (info) ?: END
+  (info) construction: do-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En name:0 | n2 En D Wolf | n3 En D Forest given | names Ada
+> Did Ada attack a wolf in the forest?
+Rivin: I don't know.
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did Ada attack a wolf in the forest?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En name:0 | n2 En D Wolf | n3 En D Forest given | names Ada
+  choice: direct, Ordinary, graph -, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En name:0 | n2 En D Wolf | n3 En D Forest given | names Ada
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En name:0 | n2 En D Wolf | n3 En D Forest given | names Ada
+  families: quarrels=declined
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  worded_text: I don't know.
+  input_fingerprint: ebfc309e97fb7027
+  deeds: none
+  open_question: none
+  delivered_parts: 75:0 mcl1 Assert sp:speaker ad:addressee c:DontKnow s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Man(Ada)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En name:0 | n2 En D Wolf | n3 En D Forest given | names Ada
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Assert None
+  stage.text: I don't know.

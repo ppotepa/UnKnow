@@ -1,0 +1,231 @@
+diff --git a/crates/know/src/other.rs b/crates/know/src/other.rs
+index 6ff561e7..e8f85ba5 100644
+--- a/crates/know/src/other.rs
++++ b/crates/know/src/other.rs
+@@ -32,6 +32,9 @@ pub const MAX_VIEWS: usize = 32;
+ pub const MAX_ENTRIES: usize = 24;
+ /// A report is resolved by an observation of the state within this many seconds of it.
+ pub const RESOLVE_WINDOW: u64 = GameTime::DAY;
++/// A later look at a changeable state overtakes a report only when it came more than this long after it: a look within the
++/// hour finds the stock the report spoke of, so a different count is a false report, not a change.
++pub const CHANGE_SPAN: u64 = GameTime::HOUR;
+ 
+ #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+ pub enum TrustDomain { StockReport, Promise, Price, Gossip, Directions }
+@@ -277,7 +280,7 @@ impl Minds {
+         for p in &due {
+             let outcome = if p.value == seen {
+                 Outcome::Confirmed
+-            } else if own.stability == Stability::Mutable && own.held_at > p.held_at {
++            } else if own.stability == Stability::Mutable && own.held_at.0.saturating_sub(p.held_at.0) > CHANGE_SPAN {
+                 Outcome::Superseded
+             } else {
+                 Outcome::Contradicted
+@@ -528,6 +531,17 @@ mod verdict_tests {
+         assert!(!m.others.pending.contains_key(&A), "a superseded report leaves the list");
+     }
+ 
++    #[test]
++    fn a_look_within_the_hour_finds_the_stock_the_report_spoke_of() {
++        let mut m = Minds::new(3);
++        m.note_report_heard(A, B, TrustDomain::StockReport, K, 9, t(1), t(1));
++        let soon = GameTime(t(1).0 + 4 * 60);
++        m.observe_state(A, K, 6, soon, soon, Stability::Mutable);
++        let verdicts = m.verify_reports(A, K, soon);
++        assert_eq!(verdicts.iter().map(|v| v.outcome).collect::<Vec<_>>(), vec![Outcome::Contradicted], "four minutes later is no change");
++        assert_eq!(record(&m, A), (0, 1));
++    }
++
+     #[test]
+     fn a_state_that_does_not_change_cannot_have_changed() {
+         let (m, verdicts) = heard_by_two_seen_by_one(3, 5, Stability::Stable);
+diff --git a/crates/town/src/motive/murmur.rs b/crates/town/src/motive/murmur.rs
+index 282d3efb..1d1b75b4 100644
+--- a/crates/town/src/motive/murmur.rs
++++ b/crates/town/src/motive/murmur.rs
+@@ -4,19 +4,6 @@
+ 
+ use super::*;
+ 
+-/// How much a telling fits the listener (B05B): in full to one believed ignorant of it; a reminder, with
+-/// the explanation left out, to one who was told once and long enough ago for it to have faded.
+-pub(super) fn telling_relevance(aware: know::other::Awareness, full: u8) -> u8 {
+-    if aware.needs_explaining() {
+-        full
+-    } else {
+-        full.saturating_sub(REMINDER_LESS)
+-    }
+-}
+-
+-/// Relevance a reminder loses against news.
+-const REMINDER_LESS: u8 = 20;
+-
+ impl Life {
+     /// What a resident has to say besides asking and offering (packet M4), each from what only it
+     /// has: an unmet need said into the air; news of what it saw at its work, to a liked person who
+@@ -120,15 +107,14 @@ impl Life {
+                     let own = v.teller.is_none() && matches!(v.evidence, Evidence::Witnessed | Evidence::Own);
+                     let (Some(n), Some(word), true) = (v.value, concept_of(kind), own) else { continue };
+                     let silent = n == 0 && !short.iter().any(|s| s.0 == kind);
+-                    let aware = cx.soc.minds.awareness(who, o, key, now);
+-                    if silent || now.since(v.held_at) > 3 * GameTime::HOUR || !aware.needs_telling() {
++                    if silent || now.since(v.held_at) > 3 * GameTime::HOUR || cx.soc.minds.believes_knows(who, o, key).is_some() {
+                         continue;
+                     }
+                     let p = Say::new(Act::Assert, Concept::Have).agent(Np::The(pc)).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).plan();
+                     if !follows(&mut self.chat, o, &p) {
+                         continue;
+                     }
+-                    push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Greeting, 40, telling_relevance(aware, 60), 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
++                    push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Greeting, 40, 60, 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
+                     break 'news;
+                 }
+             }
+@@ -162,15 +148,14 @@ impl Life {
+                 continue;
+             }
+             for &o in &audience {
+-                let aware = cx.soc.minds.awareness(who, o, key, now);
+-                if o == t.teller || Some(o) == subject || !aware.needs_telling() {
++                if o == t.teller || Some(o) == subject || cx.soc.minds.believes_knows(who, o, key).is_some() {
+                     continue;
+                 }
+                 let p = Say::new(Act::Assert, Concept::Have).agent(agent.clone()).thing(thing(word)).qty_if((n > 0).then_some(n as u32)).negated(n <= 0).certainty(Certainty::Heard).plan();
+                 if !follows(&mut self.chat, o, &p) {
+                     continue;
+                 }
+-                push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Question, 35, telling_relevance(aware, 55), 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
++                push(mk(CandKind::Tell, SpeechTarget::Person(o), Motive::Question, 35, 55, 8, p, Some(Claim { key, value: Some(n) }), Intent::Sincere));
+                 break 'hear;
+             }
+         }
+diff --git a/crates/town/src/motive/tests/organic.rs b/crates/town/src/motive/tests/organic.rs
+index e9829798..437ccf90 100644
+--- a/crates/town/src/motive/tests/organic.rs
++++ b/crates/town/src/motive/tests/organic.rs
+@@ -377,14 +377,3 @@ fn a_neighbour_believed_ignorant_is_told_in_full_and_what_it_really_holds_change
+     let after = candidates_beside(&mut f, cook, other);
+     assert!(after.iter().all(|c| c.claim().map(|x| x.key) != Some(key) || c.kind != CandKind::Tell), "{after:?}");
+ }
+-
+-#[test]
+-fn a_reminder_to_one_told_long_ago_fits_less_than_news() {
+-    use know::other::Awareness;
+-    use know::other::Via;
+-    let told = GameTime(0);
+-    let news = crate::motive::murmur::telling_relevance(Awareness::Unknown, 60);
+-    let reminder = crate::motive::murmur::telling_relevance(Awareness::Lapsed { via: Via::Saw, learnt_at: told }, 60);
+-    assert_eq!((news, reminder), (60, 40));
+-    assert_eq!(crate::motive::murmur::telling_relevance(Awareness::Lapsed { via: Via::Heard, learnt_at: told }, 10), 0, "never below nothing");
+-}
+diff --git a/crates/town/src/overhear.rs b/crates/town/src/overhear.rs
+index c43631d8..5738029c 100644
+--- a/crates/town/src/overhear.rs
++++ b/crates/town/src/overhear.rs
+@@ -256,7 +256,14 @@ fn mishear(l: &Line) -> Option<String> {
+ /// reader's analysis of what they perceived; `read` reads another wording. Err: nothing to keep (the
+ /// line is no claim, or too little of it came through) and the reason is only worth a `Kept::Refused`.
+ /// Ok: every claim kept, in the order said, never empty.
++/// A listener of narrow memory: a statement of stock ("I have no bread.") is no claim for it, as in `hear::normalise`.
+ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis) -> Result<Vec<Heard>, &'static str> {
++    keep_wide(log, l, first, read, false)
++}
++
++/// `keep` for a listener whose memory is `wide` (`Organic::wide_memory`): what a wide listener keeps of a line is what
++/// `hear::normalise_with` takes wide, so a statement of stock said where a third stands is overheard too.
++pub fn keep_wide(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> Analysis, wide: bool) -> Result<Vec<Heard>, &'static str> {
+     let words = l.heard.split_whitespace().count().max(1);
+     let gaps = l.heard.split_whitespace().filter(|w| *w == "...").count();
+     let lost = (gaps * 100 / words) as u8;
+@@ -283,7 +290,7 @@ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> An
+     let mut stored: Vec<Heard> = Vec::new();
+     let mut refused: Option<&'static str> = None;
+     for part in parts {
+-        match clause_claim(part, &h, l.speaker, gaps, lost) {
++        match clause_claim(part, &h, l.speaker, gaps, lost, wide) {
+             // The same claim said twice in one line is kept once.
+             Ok(heard) if stored.iter().all(|s| s.held.claim != heard.held.claim) => {
+                 log.push(Entry { line: l.id, listener: l.listener, speaker: l.speaker, kind, lost, confidence: heard.held.confidence });
+@@ -306,11 +313,11 @@ pub fn keep(log: &mut Log, l: &Line, first: &Analysis, read: &dyn Fn(&str) -> An
+ 
+ /// One clause of a line as the listener keeps it: its claim, under the line's loss and doubt, as a line of one
+ /// clause is kept. Refused when the clause is no claim, is unsure, or has lost both who and what.
+-fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, lost: u8) -> Result<Heard, &'static str> {
++fn clause_claim(part: &Reading, h: &Hearing, speaker: PersonId, gaps: usize, lost: u8, wide: bool) -> Result<Heard, &'static str> {
+     if part.certainty == Certainty::DontKnow {
+         return Err("dont_know");
+     }
+-    let mut heard = hear::normalise(part, h).map_err(|e| e.reason)?;
++    let mut heard = hear::normalise_with(part, h, wide, 100).map_err(|e| e.reason)?;
+     // A claim that has lost both who and what says nothing.
+     let g = *heard.held.claim.gist();
+     let said_of = [g.agent != world::Who::Unknown, g.patient != world::Who::Unknown, g.thing != world::Stuff::None];
+diff --git a/crates/town/src/overhear/tests.rs b/crates/town/src/overhear/tests.rs
+index 53259978..7427ee51 100644
+--- a/crates/town/src/overhear/tests.rs
++++ b/crates/town/src/overhear/tests.rs
+@@ -368,7 +368,7 @@ fn a_shortage_said_in_the_second_sentence_of_an_overheard_line_is_kept() {
+     let text = "I am well. I have no bread.";
+     let mut log = Log::default();
+     let l = Line { id: 11, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+-    let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
++    let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
+     assert!(kept.iter().any(|h| says_none(&h.claim)), "the shortage of the second sentence is kept: {} claims", kept.len());
+     assert!(kept.iter().all(|h| h.teller == Some(c) && h.evidence == Evidence::Hearsay), "each is overheard from the speaker");
+ }
+@@ -381,7 +381,7 @@ fn the_shortage_is_kept_whichever_sentence_of_the_line_it_is_in() {
+     for text in ["I have no bread. I am well.", "I am well. I have no bread."] {
+         let mut log = Log::default();
+         let l = Line { id: 12, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+-        let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
++        let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
+         assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage is kept");
+     }
+ }
+@@ -394,7 +394,7 @@ fn a_question_as_a_clause_asserts_nothing_and_takes_the_other_clause_with_it_not
+     for text in ["I have no bread. Do you have bread?", "Do you have bread? I have no bread."] {
+         let mut log = Log::default();
+         let l = Line { id: 13, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+-        let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
++        let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
+         assert!(kept.iter().any(|h| says_none(&h.claim)), "{text}: the shortage beside the question is kept");
+         assert_eq!(kept.len(), 1, "{text}: the question clause is refused alone, so only the shortage is kept");
+         assert!(!kept.iter().any(|h| says_some(&h.claim)), "{text}: the question says no positive bread");
+@@ -409,7 +409,7 @@ fn the_same_claim_said_twice_in_an_overheard_line_is_kept_once() {
+     let text = "I have no bread. I have no bread.";
+     let mut log = Log::default();
+     let l = Line { id: 14, seed: 3, listener: b, speaker: c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+-    let kept = kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log);
++    let kept = kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log);
+     assert_eq!(kept.len(), 1, "one claim for two equal clauses");
+     assert_eq!(log.entries().len(), 1, "one entry for it");
+     assert!(kept.iter().any(|h| says_none(&h.claim)));
+@@ -420,7 +420,7 @@ fn kept_by_bystander(s: &Scene, text: &str) -> Vec<Held> {
+     let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
+     let mut log = Log::default();
+     let l = Line { id: 15, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
+-    kept_of_line(keep(&mut log, &l, &read(text), &read), &mut log)
++    kept_of_line(keep_wide(&mut log, &l, &read(text), &read, true), &mut log)
+ }
+ 
+ #[test]
+@@ -437,6 +437,19 @@ fn both_clauses_of_a_two_clause_line_come_back_in_the_order_said() {
+     assert_eq!(claims(&reversed), vec![salt[0].claim.clone(), bread[0].claim.clone()], "both claims, salt first");
+ }
+ 
++#[test]
++fn a_statement_of_stock_is_overheard_by_a_wide_listener_and_refused_with_its_cause_by_a_narrow_one() {
++    let s = Scene::new(3, true);
++    let read = |t: &str| Engine.analyze(t, &LanguageContext::everything());
++    let text = "I have no bread.";
++    let mut log = Log::default();
++    let l = Line { id: 16, seed: 3, listener: s.b, speaker: s.c, heard: text, clarity: Unit::ONE, trust: 0, now: s.sim.now(), people: &s.sim.world().people, minds: &s.soc.minds };
++    let wide = keep_wide(&mut log, &l, &read(text), &read, true).expect("a wide listener keeps the shortage");
++    assert!(wide.iter().any(|h| says_none(&h.held.claim)), "the shortage is the claim kept");
++    let narrow = keep(&mut log, &l, &read(text), &read);
++    assert!(matches!(narrow, Err("stock" | "concept")), "a narrow listener holds no stock as a claim, and says why: {:?}", narrow.map(|v| v.len()));
++}
++
+ // --- Independent conversations in one room (R5 card B06A, O10.01 to O10.03, O10.08) ------------------------------
+ 
+ use crate::floor::Role as Part;

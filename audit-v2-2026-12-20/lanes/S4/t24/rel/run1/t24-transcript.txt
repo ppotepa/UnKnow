@@ -1,0 +1,252 @@
+> /seed 1
+> /profile full
+> /time 10:00
+> /cast keeper
+> Do you sell bread? Do you buy flour?
+Wina: I've no bread for sale. I'd pay 5 coins for flour.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you sell bread? Do you buy flour?
+  reader: composition
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+  choice: coordinated-questions, earlier mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread, final construction, Ordinary, graph ask-buyer, anchor None, attention 44, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Flour
+  choice_schema: 1
+  turn_graph: ask-buyer
+  composition: coordinated-questions
+  child_spans: 0..17,19..35
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Flour
+  families: exchange=answered
+  earlier: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+  decision_meaning: mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 | n1 En speaker | n2 En D Flour | n3 En addressee | n4 Nu 5c
+  worded_text: I've no bread for sale. I'd pay 5 coins for flour.
+  input_fingerprint: b8eb9f8bc72b5ff0
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 44
+  focus: Flour
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-buyer
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 source:n3 | n1 En addressee | n2 En D Flour given | n3 En speaker
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Offer Some(Buy)
+  stage.text: I've no bread for sale. I'd pay 5 coins for flour.
+> Do you sell wool? Do you buy flour?
+Wina: What do you mean?
+> /why
+  read: Clarify, confidence 80
+  heard_text: Do you sell wool? Do you buy flour?
+  reader: composition
+  chosen: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  choice: unresolved coordinated-questions
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En entry:wool // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En addressee | n2 En D Flour
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean?
+  input_fingerprint: 8b5393d754e27721
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 42
+  focus: Flour
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  stage.intention: none
+  stage.dialogue: Unclear
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What do you mean?
+> Do you sell bread? Do you sell eggs? Do you sell milk? Do you sell flour? Do you sell wool? Do you sell salt? Do you sell nails? Do you sell ale? Do you sell cheese? Do you sell fish?
+Wina: What do you mean, wool?
+> /why
+  read: AskIf, confidence 92
+  heard_text: Do you sell bread? Do you sell eggs? Do you sell milk? Do you sell flour? Do you sell wool? Do you sell salt? Do you sell nails? Do you sell ale? Do you sell cheese? Do you sell fish?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  choice: direct, Ordinary, graph -, anchor None, attention 31, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: several: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Bread // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Egg q:Plural // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Milk // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Flour // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Thing q:Plural // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Salt // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En D Food // mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En addressee | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: cheese
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What do you mean, wool?
+  input_fingerprint: baed53281ca8abc7
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 31
+  focus: Bread
+  stage.read: reader=legacy readings=9 unknown=1 class_only=3 unsupported=true
+  stage.construction: none
+  stage.text: What do you mean, wool?
+> /parse Do you sell bread? Do you sell eggs? Do you sell milk? Do you sell flour? Do you sell wool? Do you sell salt? Do you sell nails? Do you sell ale? Do you sell cheese? Do you sell fish?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) bread: N N
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) eggs: N
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) milk: N N
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) flour: N N
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) wool: 
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) salt: N N
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) nails: N
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) ale: 
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) cheese: N
+  (info) ?: END
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) fish: N N V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Do you sell bread and eggs and milk and flour and wool and salt and nails and ale and cheese and fish and apples and pears and plums and nuts and honey and oats and rye and beans?
+Wina: What?
+> /why
+  read: Exclaim, confidence 0
+  heard_text: Do you sell bread and eggs and milk and flour and wool and salt and nails and ale and cheese and fish and apples and pears and plums and nuts and honey and oats and rye and beans?
+  reader: legacy
+  chosen: none
+  choice: direct, Ordinary, graph -, anchor Words, attention 29, gap None, prior question None, base -
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: several: 
+  families: not-asked
+  earlier: none
+  unknown: cheese, honey
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What?
+  input_fingerprint: 1fe804d29120baab
+  deeds: none
+  open_question: none
+  delivered_parts: 68:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 29
+  focus: Bread
+  stage.read: reader=legacy readings=0 unknown=2 class_only=9 unsupported=true
+  stage.construction: none
+  stage.message: none
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=formula by=arm
+  stage.plan: Clarify None
+  stage.text: What?
+> /parse Do you sell bread and eggs and milk and flour and wool and salt and nails and ale and cheese and fish and apples and pears and plums and nuts and honey and oats and rye and beans?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) sell: V
+  (info) bread: N N
+  (info) and: 
+  (info) eggs: N
+  (info) and: 
+  (info) milk: N N
+  (info) and: 
+  (info) flour: N N
+  (info) and: 
+  (info) wool: 
+  (info) and: 
+  (info) salt: N N
+  (info) and: 
+  (info) nails: N
+  (info) and: 
+  (info) ale: 
+  (info) and: 
+  (info) cheese: N
+  (info) and: 
+  (info) fish: N N V
+  (info) and: 
+  (info) apples: N
+  (info) and: 
+  (info) pears: 
+  (info) and: 
+  (info) plums: 
+  (info) and: 
+  (info) nuts: 
+  (info) and: 
+  (info) honey: N N
+  (info) and: 
+  (info) oats: 
+  (info) and: 
+  (info) rye: 
+  (info) and: 
+  (info) beans: 
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none

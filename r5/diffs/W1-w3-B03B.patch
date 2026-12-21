@@ -1,0 +1,602 @@
+diff --git a/crates/lingua/src/english/constructions/simple/clauses.rs b/crates/lingua/src/english/constructions/simple/clauses.rs
+index b648ba5b..bbe51a85 100644
+--- a/crates/lingua/src/english/constructions/simple/clauses.rs
++++ b/crates/lingua/src/english/constructions/simple/clauses.rs
+@@ -1,6 +1,7 @@
+ //! The clause of a message and its verb group, quality and recipient.
+ 
+ use super::*;
++use crate::english::families::binding::{Said, COMPLEMENT_ROLES};
+ 
+ impl<'a> B<'a> {
+     /// The clause of an event.
+@@ -336,6 +337,24 @@ impl<'a> B<'a> {
+             let at = args.iter().position(|(g, _)| matches!(g, Function::Prep(_))).unwrap_or(args.len());
+             args.insert(at, (f, a));
+         }
++        // One lossless clause per binding: a role of a view that its family binds to a prepositional complement (a
++        // source, an amount, a beneficiary) is not dropped. A role not known or asked is said as such, not here.
++        if !passive {
++            let table = crate::english::attach::table();
++            if let Some(view) = table.view_of_concept(*concept) {
++                let present: Vec<Role> = roles
++                    .iter()
++                    .filter(|(r, n)| {
++                        COMPLEMENT_ROLES.contains(r) && !matches!(self.node(*n), Some(Node::En(Ent::Unknown | Ent::Asked) | Node::Nx { .. }))
++                    })
++                    .map(|(r, _)| *r)
++                    .collect();
++                let said: Vec<Said> = args.iter().map(|(f, _)| said_slot(f)).collect();
++                if table.binding().lost(view, &present, &said).is_some() {
++                    return Err(Gap::Unsupported("a role of its family that the clause leaves unsaid"));
++                }
++            }
++        }
+         // A family or a spouse stays singular even under negation.
+         let kin_whole = describes(theme_node, &["Family", "Spouse"]);
+         // A deed that was not done ("I did not post a notice.") is no lack: only what is lacked now is said in the plural.
+@@ -506,3 +525,22 @@ impl<'a> B<'a> {
+         Ok(VerbGroup { lemma, tense, perfect, progressive, passive: false, modal, negative })
+     }
+ }
++
++/// The slot of the clause a complement stands in, for the binding of the families.
++fn said_slot(f: &Function) -> Said {
++    match f {
++        Function::Subject => Said::Subject,
++        Function::Object | Function::SecondObject | Function::Complement => Said::Bare,
++        Function::Prep(p) => Said::Prep(match p {
++            Prep::To => "to",
++            Prep::For => "for",
++            Prep::About => "about",
++            Prep::From => "from",
++            Prep::With => "with",
++            Prep::At => "at",
++            Prep::In => "in",
++            Prep::On => "on",
++            _ => "",
++        }),
++    }
++}
+diff --git a/crates/lingua/src/english/families/tests.rs b/crates/lingua/src/english/families/tests.rs
+index ddeb625a..c1dfce59 100644
+--- a/crates/lingua/src/english/families/tests.rs
++++ b/crates/lingua/src/english/families/tests.rs
+@@ -256,3 +256,44 @@
+         assert_eq!(after.view_of("buy"), Some(buy));
+         assert_eq!(after.senses().len(), before.senses().len() + 1);
+     }
++
++    /// O07.02, in the data alone: "hand" is a verb of the lexicon with the valency of "give" and no sense, so no view.
++    /// One line of data gives it the view of "give", and the rows of the binding (derived from its valency and the view)
++    /// are rows "give" has too. No Rust names the verb. What is still missing is its concept in `entry.rs` (see the next
++    /// test): until then the port cannot read or say it, and O07.02 stays pending.
++    #[test]
++    fn an_unseen_verb_with_an_existing_pattern_takes_the_rows_of_its_view_from_the_data_alone() {
++        use super::binding::{check, Pattern, Slot, Template};
++        let text = include_str!("../../../../../languages/en/families.txt");
++        let before = Families::parse(text).unwrap();
++        assert_eq!(before.view_of("hand"), None);
++        assert!(before.binding().rows().iter().all(|r| !matches!(r.pattern, Pattern::Valency { lemma: "hand", .. })));
++        let after = Families::parse(&format!("{text}\nsense hand view Give\n")).unwrap();
++        let give = after.view_named("Give").unwrap();
++        assert_eq!(after.view_of("hand"), Some(give));
++        let binding = check(&after).unwrap_or_else(|e| panic!("{e}"));
++        let shape = |lemma: &str| {
++            let mut rows: Vec<_> = binding
++                .rows()
++                .iter()
++                .filter(|r| r.template == Template::Statement && matches!(r.pattern, Pattern::Valency { lemma: l, .. } if l == lemma))
++                .map(|r| (r.slot.clone(), r.mcl, r.role))
++                .collect();
++            rows.sort();
++            rows.dedup();
++            rows
++        };
++        let (hand, own) = (shape("hand"), shape("give"));
++        assert!(hand.len() >= 4, "{hand:?}");
++        assert!(hand.iter().all(|row| own.contains(row)), "{hand:?} against {own:?}");
++        let receiver = after.role_of(give, "to", Kind::Person).unwrap().role;
++        assert!(hand.contains(&(Slot::Prep("to".to_string()), Some(Role::Recipient), Some(receiver))));
++        assert!(hand.contains(&(Slot::SecondObject, Some(Role::Theme), after.carried(give, Role::Theme))));
++    }
++
++    #[test]
++    fn the_unseen_verb_has_no_concept_so_the_port_cannot_use_it_yet() {
++        let hand = entry::entries_for("hand").find(|e| e.cat == Cat::Verb).expect("hand is a verb of the lexicon");
++        assert_eq!(hand.concept, None, "hand has a concept now: read and say it through the port in the oracle tests and close O07.02");
++        assert!(super::super::frames::valency("hand").is_some());
++    }
+diff --git a/crates/lingua/src/english/graph/meaning.rs b/crates/lingua/src/english/graph/meaning.rs
+index fff831a3..4785c09b 100644
+--- a/crates/lingua/src/english/graph/meaning.rs
++++ b/crates/lingua/src/english/graph/meaning.rs
+@@ -6,6 +6,7 @@ use super::classes::{self, Cls, RelationNoun, Word};
+ use super::verdict::{self, Slip, SlipKind};
+ use crate::english::{adapt, frame, speech, Act, Concept, Content, Frame, LanguageContext, Reading, Register, Utterance, Wh};
+ use crate::english::{Certainty, frame::Clause};
++use crate::english::families::binding;
+ use crate::english::plan::{Modal, Tense as PTense, VerbGroup};
+ use crate::mcl::{self, Message, Node};
+ use grammar::{Grammar, Parse, Tree};
+@@ -273,6 +274,66 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
+     }
+ }
+ 
++/// "There is no bread at the inn.": the stock the line says is lacking, and where (the construction of
++/// `binding::EXISTENTIAL`, docs/lingua.md 22.18). A negative `Have` of the thing as the theme, no holder known, and the
++/// place as the place role. None when the line is another shape: a qualifier or a number before the thing, a determiner
++/// that is not the one that lacks, or more after the thing than one place phrase that a place noun fills.
++fn told_lack(tree: &Tree, words: &[Word]) -> Option<Message> {
++    let ex = &binding::EXISTENTIAL;
++    let s = tree.kid(0, "S").filter(|&s| tree.nodes[s].sym == "Np" && tree.kid(0, "neg").is_none())?;
++    let phrase = |np: usize| -> Option<(mcl::Concept, Option<String>)> {
++        if ["m", "n", "q"].iter().any(|label| tree.kid(np, label).is_some()) {
++            return None;
++        }
++        let head = token_of(tree, tree.kid(np, "h")?)?;
++        let (concept, _) = crate::english::lexicon::lookup(&words[head].text).noun?;
++        let det = tree.kid(np, "d").and_then(|d| token_of(tree, d)).map(|t| words[t].text.clone());
++        Some((concept.mcl(), det))
++    };
++    let (thing, det) = phrase(s)?;
++    if det.as_deref() != Some(ex.lacks) || !matches!(mcl::legend::get(thing)?.class, mcl::legend::Class::Thing | mcl::legend::Class::Material) {
++        return None;
++    }
++    let rests: Vec<usize> = tree.nodes[0].kids.iter().copied().filter(|&k| tree.nodes[k].sym == "Rest").collect();
++    let place = match rests.as_slice() {
++        [] => None,
++        [rest] => {
++            let [pp] = tree.nodes[*rest].kids.as_slice() else { return None };
++            let [prep, np] = tree.nodes[*pp].kids.as_slice() else { return None };
++            let said = &words[token_of(tree, *prep)?].text;
++            if tree.nodes[*pp].sym != "Pp" || tree.nodes[*np].sym != "Np" || !ex.places.contains(&said.as_str()) {
++                return None;
++            }
++            let (place, det) = phrase(*np)?;
++            if mcl::legend::get(place)?.class != mcl::legend::Class::Place {
++                return None;
++            }
++            Some((place, matches!(det.as_deref(), Some("the" | "that" | "this"))))
++        }
++        _ => return None,
++    };
++    let desc = |concept, given| Node::En(mcl::Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given });
++    let mut nodes = vec![Node::En(mcl::Ent::Unknown), desc(thing, false)];
++    let mut roles = vec![(mcl::Role::Agent, mcl::NodeId(1)), (mcl::Role::Theme, mcl::NodeId(2))];
++    if let Some((place, given)) = place {
++        nodes.push(desc(place, given));
++        roles.push((mcl::Role::Place, mcl::NodeId(3)));
++    }
++    roles.sort_by_key(|(role, _)| *role);
++    let attrs = mcl::Attrs { negative: true, ..mcl::Attrs::NONE };
++    nodes.insert(0, Node::Ev { concept: mcl::legend::concept(ex.concept)?, roles, attrs });
++    let m = Message {
++        act: mcl::Act::Assert,
++        speaker: mcl::Ent::Speaker,
++        addressee: mcl::Ent::Addressee,
++        certainty: mcl::Certainty::Sure,
++        source: mcl::Source::None,
++        nodes,
++        names: Vec::new(),
++    };
++    m.validate().ok().map(|_| m.canonical())
++}
++
+ /// What a parse means, read from its tree and the words of the line.
+ pub(super) fn of(g: &Grammar, p: &Parse, words: &[Word], text: &str, cx: &LanguageContext) -> Result<Meaning, Fail> {
+     of_with_alternatives(g, p, words, text, cx, None)
+@@ -308,6 +369,13 @@ pub(super) fn of_with_alternatives(
+         return Ok(Meaning::Line(format!("How many years {aux} {subject} have?")));
+     }
+     if means == "none" {
++        // The construction that tells a stock lacking, with the place that lacks it, has a meaning of its own.
++        if c.name == binding::EXISTENTIAL.construction {
++            if let Some(m) = told_lack(tree, words) {
++                let frame = Frame { tense: None, aspect: None, modality: mcl::Modality::None, act: None, message: None };
++                return Ok(Meaning::Reading(reading_of(&m, &frame, words), m));
++            }
++        }
+         return Ok(Meaning::Nothing);
+     }
+     if let Some(line) = means.strip_prefix("as ") {
+diff --git a/crates/lingua/src/english/families/oracle_tests.rs b/crates/lingua/src/english/families/oracle_tests.rs
+new file mode 100644
+index 00000000..0051d9a7
+--- /dev/null
++++ b/crates/lingua/src/english/families/oracle_tests.rs
+@@ -0,0 +1,311 @@
++//! Hand-written oracle pairs of the five productive families (packet B03B): Exchange, Transfer, Movement, Handling
++//! and Production. Each pair changes one slot: the line gives the graph that is expected, the graph gives the lines
++//! that are accepted and the readings that are prohibited. "for two coins" is the amount, "for John" is the
++//! beneficiary; "from" is the source; "to" is the recipient. A clause that drops a role it was given is a gap, never
++//! a line that reads back as another message. Written by reading the source; not compiled or run. A pair that the
++//! reader cannot give yet is `#[ignore]`d with the reason, and stays here as the claim.
++
++use crate::english::adapt::reading_to_mcl;
++use crate::english::compose::Style;
++use crate::english::constructions::{nobody, say, say_in, Gap, Who};
++use crate::english::{Engine, LanguageContext, LanguageEngine, Register};
++use crate::mcl::legend;
++use crate::mcl::{Ent, Message, Node, NodeId, Role};
++
++/// The header of a statement as the reader gives it.
++const H: &str = "sp:speaker ad:addressee c:Sure s:None";
++
++fn parity(e: &Ent) -> Option<bool> {
++    match e {
++        Ent::Person(n) => Some(n % 2 == 1),
++        _ => None,
++    }
++}
++
++fn said(m: &Message) -> Result<String, Gap> {
++    let (speaker, addressee) = (Ent::Speaker, Ent::Addressee);
++    let who = Who { speaker: &speaker, addressee: &addressee, sex: &parity, name: &nobody };
++    say(m, &who, Style { contract: true })
++}
++
++fn said_polite(m: &Message) -> Result<String, Gap> {
++    let (speaker, addressee) = (Ent::Speaker, Ent::Addressee);
++    let who = Who { speaker: &speaker, addressee: &addressee, sex: &parity, name: &nobody };
++    say_in(m, &who, Style { contract: true }, Register::Polite)
++}
++
++/// The message a statement of the table means: `body` is the nodes after the header.
++fn statement(body: &str) -> Message {
++    let m = Message::parse(&format!("mcl1 Assert {H} | {body}")).unwrap_or_else(|e| panic!("{body}: {e:?}"));
++    m.validate().unwrap_or_else(|e| panic!("{body}: {e:?}"));
++    m
++}
++
++/// The first reading of a line by the English reader, as the town's listener takes it.
++fn read(line: &str) -> Message {
++    let analysis = Engine.analyze(line, &LanguageContext::everything());
++    let reading = analysis.readings.first().unwrap_or_else(|| panic!("{line}: no reading: {analysis:?}"));
++    reading_to_mcl(reading).0
++}
++
++/// The meanings of every move of every turn of the graph reading of a line.
++fn graph(line: &str) -> Vec<Message> {
++    let (read, _) = crate::english::turns::read_turn(line, &LanguageContext::everything());
++    read.turns.iter().flat_map(|t| t.moves.iter().map(|m| m.meaning.clone())).collect()
++}
++
++/// What a node is, in a few plain words: a name, a thing with its amount, coins.
++fn fill(m: &Message, id: NodeId) -> String {
++    match &m.nodes[id.0 as usize] {
++        Node::En(Ent::Speaker) => "speaker".to_string(),
++        Node::En(Ent::Addressee) => "addressee".to_string(),
++        Node::En(Ent::Unknown) => "unknown".to_string(),
++        Node::En(Ent::Asked) => "asked".to_string(),
++        Node::En(Ent::Name(k)) => format!("name {}", m.names.get(*k as usize).cloned().unwrap_or_default()),
++        Node::En(Ent::Desc { concept, count, given, .. }) => {
++            let count = count.map(|c| format!(" x{c}")).unwrap_or_default();
++            format!("{}{count}{}", legend::entry(*concept).name, if *given { " given" } else { "" })
++        }
++        Node::En(Ent::Kind(c)) => format!("kind {}", legend::entry(*c).name),
++        Node::Nu { n, coins } => format!("{n}{}", if *coins { "c" } else { "" }),
++        other => format!("{other:?}"),
++    }
++}
++
++/// What fills a role of the root event.
++fn role(m: &Message, r: Role) -> Option<String> {
++    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
++    roles.iter().find(|(x, _)| *x == r).map(|(_, id)| fill(m, *id))
++}
++
++fn event(m: &Message) -> String {
++    match m.nodes.first() {
++        Some(Node::Ev { concept, .. }) => legend::entry(*concept).name.to_string(),
++        other => format!("{other:?}"),
++    }
++}
++
++fn negative(m: &Message) -> bool {
++    matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if attrs.negative)
++}
++
++/// The roles of the root event that are present, from the list given.
++fn present(m: &Message, of: &[Role]) -> Vec<Role> {
++    of.iter().copied().filter(|r| role(m, *r).is_some()).collect()
++}
++
++const COMPLEMENTS: [Role; 4] = [Role::Source, Role::Amount, Role::Beneficiary, Role::Recipient];
++
++/// One pair of the line side: a line, the event it means, and the complements it has (none of the others).
++fn line_pair(line: &str, event_name: &str, wants: &[(Role, &str)]) {
++    let m = read(line);
++    assert_eq!(event(&m), event_name, "{line}: {}", m.spell());
++    for (r, v) in wants {
++        let got = role(&m, *r);
++        assert_eq!(got.as_deref(), Some(*v), "{line}: {r:?} in {}", m.spell());
++    }
++    let extra: Vec<Role> = present(&m, &COMPLEMENTS).into_iter().filter(|r| !wants.iter().any(|(w, _)| w == r)).collect();
++    assert!(extra.is_empty(), "{line}: prohibited readings {extra:?} in {}", m.spell());
++}
++
++// ------------------------------------------------------------------------------------- Exchange
++
++#[test]
++fn exchange_the_line_that_changes_one_slot_changes_one_role() {
++    // "for" with money is the amount; "for" with a person is the beneficiary; "from" is the source
++    line_pair("I buy bread for two coins.", "Buy", &[(Role::Theme, "Bread"), (Role::Amount, "2c")]);
++    line_pair("I buy bread for John.", "Buy", &[(Role::Theme, "Bread"), (Role::Beneficiary, "name John")]);
++    line_pair("I buy bread from John.", "Buy", &[(Role::Theme, "Bread"), (Role::Source, "name John")]);
++    // the seller's view: "to" is the recipient; "for" with a person is still the beneficiary, never the recipient
++    line_pair("I sell bread to John.", "Sell", &[(Role::Theme, "Bread"), (Role::Recipient, "name John")]);
++    line_pair("I sell bread for two coins.", "Sell", &[(Role::Theme, "Bread"), (Role::Amount, "2c")]);
++    line_pair("I sell bread for John.", "Sell", &[(Role::Theme, "Bread"), (Role::Beneficiary, "name John")]);
++}
++
++/// A statement of the exchange as a graph, the line the composer says, and the roles the line must read back with.
++fn exchange_round(body: &str, must: &[(Role, &str)], phrase: &[&str], never: &[&str]) {
++    let m = statement(body);
++    let line = said(&m).unwrap_or_else(|g| panic!("{body}: {g:?}"));
++    for p in phrase {
++        assert!(line.contains(p), "{line}: the line leaves out `{p}`");
++    }
++    for n in never {
++        assert!(!line.contains(n), "{line}: the line has the prohibited `{n}`");
++    }
++    let back = read(&line);
++    assert_eq!(event(&back), event(&m), "{line}");
++    for (r, v) in must {
++        assert_eq!(role(&back, *r).as_deref(), Some(*v), "{line}: {r:?} in {}", back.spell());
++    }
++    let extra: Vec<Role> = present(&back, &COMPLEMENTS).into_iter().filter(|r| !must.iter().any(|(w, _)| w == r)).collect();
++    assert!(extra.is_empty(), "{line}: read back with {extra:?} in {}", back.spell());
++}
++
++#[test]
++fn exchange_the_graph_is_said_with_the_slot_of_its_role_and_reads_back_alike() {
++    exchange_round(
++        "n0 Ev Buy agent:n1 theme:n2 amount:n3 t:now | n1 En speaker | n2 En D Bread | n3 Nu 2c",
++        &[(Role::Amount, "2c")],
++        &["buy", "for two coins"],
++        &[],
++    );
++    exchange_round(
++        "n0 Ev Buy agent:n1 theme:n2 beneficiary:n3 t:now | n1 En speaker | n2 En D Bread | n3 En name:0 | names John",
++        &[(Role::Beneficiary, "name John")],
++        &["buy", "for John"],
++        &["coins"],
++    );
++    exchange_round(
++        "n0 Ev Buy agent:n1 theme:n2 source:n3 t:now | n1 En speaker | n2 En D Bread | n3 En D Baker given",
++        &[(Role::Source, "Baker given")],
++        &["from the baker"],
++        &["for the baker"],
++    );
++    exchange_round(
++        "n0 Ev Sell agent:n1 theme:n2 recipient:n3 t:now | n1 En speaker | n2 En D Bread | n3 En name:0 | names John",
++        &[(Role::Recipient, "name John")],
++        &["sell", "John"],
++        &["for John"],
++    );
++    exchange_round(
++        "n0 Ev Sell agent:n1 theme:n2 amount:n3 t:now | n1 En speaker | n2 En D Bread | n3 Nu 1c",
++        &[(Role::Amount, "1c")],
++        &["sell", "for one coin"],
++        &[],
++    );
++}
++
++#[test]
++fn exchange_a_clause_never_drops_a_role_it_was_given() {
++    // the three complements of the purchase at once: said whole, or not said at all
++    let m = statement(
++        "n0 Ev Buy agent:n1 theme:n2 source:n3 amount:n4 beneficiary:n5 t:now | n1 En speaker | n2 En D Bread | n3 En D Baker given | n4 Nu 2c | n5 En name:0 | names John",
++    );
++    match said(&m) {
++        Err(_) => {}
++        Ok(line) => {
++            let back = read(&line);
++            for r in [Role::Source, Role::Amount, Role::Beneficiary] {
++                assert!(role(&back, r).is_some(), "{line}: dropped {r:?}: {}", back.spell());
++            }
++        }
++    }
++}
++
++// ------------------------------------------------------------------------------------- Transfer
++
++#[test]
++fn transfer_the_dative_alternation_keeps_the_recipient_and_the_theme() {
++    line_pair("I lend bread to John.", "Lend", &[(Role::Theme, "Bread"), (Role::Recipient, "name John")]);
++    line_pair("I borrow bread from John.", "Borrow", &[(Role::Theme, "Bread"), (Role::Source, "name John")]);
++    for body in [
++        "n0 Ev Give agent:n1 theme:n2 recipient:n3 t:now | n1 En speaker | n2 En D Bread | n3 En name:0 | names John",
++        "n0 Ev Lend agent:n1 theme:n2 recipient:n3 t:now | n1 En speaker | n2 En D Bread | n3 En name:0 | names John",
++    ] {
++        let m = statement(body);
++        let line = said(&m).unwrap_or_else(|g| panic!("{body}: {g:?}"));
++        let back = read(&line);
++        assert_eq!(role(&back, Role::Recipient).as_deref(), Some("name John"), "{line}: {}", back.spell());
++        assert_eq!(role(&back, Role::Theme).as_deref(), Some("Bread"), "{line}: {}", back.spell());
++        assert!(!line.contains("for John"), "{line}");
++    }
++}
++
++// ------------------------------------------------------------------------------------- Movement
++
++#[test]
++fn movement_the_goal_is_said_with_to_and_read_back_as_the_goal() {
++    let back = read("I went to the farm yesterday.");
++    assert_eq!(event(&back), "Go");
++    assert_eq!(role(&back, Role::Goal).as_deref(), Some("Farm given"));
++    assert_eq!(role(&back, Role::Source), None);
++    let m = statement("n0 Ev Go agent:n1 goal:n2 t:now | n1 En speaker | n2 En D Farm given");
++    let line = said(&m).unwrap_or_else(|g| panic!("{g:?}"));
++    assert!(line.contains("to the farm"), "{line}");
++    assert_eq!(role(&read(&line), Role::Goal).as_deref(), Some("Farm given"), "{line}");
++}
++
++#[test]
++#[ignore = "known gap: the goal and the source of a movement are read by analyze/noun_phrases.rs and roles.rs, outside the lane of the binding rows, which give a flat place; the rows are ready (families/binding.rs)"]
++fn movement_the_source_is_read_from_the_preposition_and_not_as_the_goal() {
++    let back = read("I come from the farm.");
++    assert_eq!(event(&back), "Come");
++    assert_eq!(role(&back, Role::Source).as_deref(), Some("Farm given"), "{}", back.spell());
++    assert_eq!(role(&back, Role::Goal), None, "{}", back.spell());
++    let back = read("I go from the farm to the inn.");
++    assert_eq!(role(&back, Role::Source).as_deref(), Some("Farm given"), "{}", back.spell());
++    assert_eq!(role(&back, Role::Goal).as_deref(), Some("Inn given"), "{}", back.spell());
++}
++
++// ------------------------------------------------------------------------------------- Handling
++
++#[test]
++fn handling_the_holder_is_the_source() {
++    line_pair("I take bread from John.", "Take", &[(Role::Theme, "Bread"), (Role::Source, "name John")]);
++    let m = statement("n0 Ev Take agent:n1 theme:n2 source:n3 t:now | n1 En speaker | n2 En D Bread | n3 En name:0 | names John");
++    let line = said(&m).unwrap_or_else(|g| panic!("{g:?}"));
++    assert!(line.contains("from John"), "{line}");
++    assert_eq!(role(&read(&line), Role::Source).as_deref(), Some("name John"), "{line}");
++}
++
++// ------------------------------------------------------------------------------------- Production
++
++#[test]
++fn production_the_product_is_the_theme_and_nothing_is_added_to_it() {
++    line_pair("I make bread.", "Make", &[(Role::Theme, "Bread")]);
++    let m = statement("n0 Ev Make agent:n1 theme:n2 t:now | n1 En speaker | n2 En D Bread");
++    let line = said(&m).unwrap_or_else(|g| panic!("{g:?}"));
++    let back = read(&line);
++    assert_eq!((event(&back), role(&back, Role::Theme)), ("Make".to_string(), Some("Bread".to_string())), "{line}");
++}
++
++#[test]
++#[ignore = "unverified: the material after \"from\" takes the source only when the kind of the noun is goods; the reader's kind of \"clay\" was not checked"]
++fn production_the_material_after_from_is_the_source() {
++    line_pair("I make a bowl from clay.", "Make", &[(Role::Theme, "Bowl"), (Role::Source, "Clay")]);
++}
++
++// ------------------------------------------------------------------------------------- the question of a question
++
++#[test]
++fn can_you_tell_me_where_is_the_polite_direct_question_and_the_polite_graph_is_said_with_could() {
++    let m = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked")
++        .unwrap_or_else(|e| panic!("{e:?}"));
++    for line in ["Can you tell me where the inn is?", "Could you tell me where the inn is?"] {
++        assert_eq!(read(line).spell(), m.spell(), "{line}");
++    }
++    assert_eq!(said_polite(&m).as_deref(), Ok("Could you tell me where the inn is?"));
++    // the direct question is the same graph said in the plain register, and it does not ask softly
++    let plain = said(&m).unwrap_or_else(|g| panic!("{g:?}"));
++    assert!(plain.ends_with('?') && !plain.starts_with("Could you tell"), "{plain}");
++    // prohibited reading: the place is asked, it is not the place of an event that has the inn as its agent
++    assert_eq!(role(&read("Can you tell me where the inn is?"), Role::Place).as_deref(), Some("asked"));
++}
++
++// ------------------------------------------------------------------------------------- the told shortage
++
++#[test]
++fn a_told_shortage_is_a_located_negative_have_with_no_holder() {
++    // `there-is` is the construction (grammar.txt); `meaning.rs` reads its "no" as the negation of a stock
++    for (line, place) in [("There is no bread at the inn.", Some("Inn given")), ("There is no bread in the inn.", Some("Inn given")), ("There is no bread.", None)] {
++        let found = graph(line);
++        assert_eq!(found.len(), 1, "{line}: {found:?}");
++        let m = &found[0];
++        m.validate().unwrap_or_else(|e| panic!("{line}: {e:?}"));
++        assert_eq!(event(m), "Have", "{line}: {}", m.spell());
++        assert!(negative(m), "{line}: {}", m.spell());
++        assert_eq!(role(m, Role::Agent).as_deref(), Some("unknown"), "{line}: no holder is told: {}", m.spell());
++        assert!(role(m, Role::Theme).is_some_and(|t| t.starts_with("Bread")), "{line}: {}", m.spell());
++        assert_eq!(role(m, Role::Place).as_deref(), place, "{line}: {}", m.spell());
++    }
++}
++
++#[test]
++fn a_told_presence_is_not_a_shortage() {
++    // only "no" lacks: the positive line keeps the meaning it had, and is never a negative Have
++    for line in ["There is bread at the inn.", "There is some bread at the inn."] {
++        for m in graph(line) {
++            assert!(!(event(&m) == "Have" && negative(&m)), "{line}: {}", m.spell());
++        }
++    }
++}
+diff --git a/crates/worldgraph/tests/fresh_pack.rs b/crates/worldgraph/tests/fresh_pack.rs
+new file mode 100644
+index 00000000..e47875e9
+--- /dev/null
++++ b/crates/worldgraph/tests/fresh_pack.rs
+@@ -0,0 +1,77 @@
++//! A temporary pack with a fresh profession and a fresh good (packet B03B, O07.03 and O07.04), held in memory like the
++//! add-on of `addon_pack.rs`: the core alone, and the core with the pack mounted as `packs/fresh/`. The pack is
++//! written after `world/packs/demo/concepts/glass-and-ferry.txt` and `world/packs/demo/en/words.txt` and keeps to
++//! their schema: concepts and words, and nothing else. It gives no event, no stock, no price and no employment: the
++//! profession is a craft role and the good is a household thing made of clay, so every number it has is the one its
++//! kind already had. Written by reading the source; not compiled or run.
++
++use worldgraph::source::{key, Pos, Problem, Source};
++use worldgraph::FILES;
++
++const CONCEPTS: &str = "tilemaker\n  is: craft_role\n\ntile\n  is: household\n  made_of: clay\n";
++const WORDS: &str = "n tilemaker = tilemaker\nn tile = tile\n";
++
++/// The files of the core alone, whatever other packs the build holds.
++fn core_files() -> Vec<(&'static str, &'static str)> {
++    FILES.iter().copied().filter(|f| !f.0.starts_with("packs/") || f.0.starts_with("packs/core/")).collect()
++}
++
++/// The world as the files say it, with the pack when `fresh`.
++fn read(fresh: bool) -> Result<Source, Vec<Problem>> {
++    let mut files = core_files();
++    if fresh {
++        files.push(("packs/fresh/concepts/a.txt", CONCEPTS));
++        files.push(("packs/fresh/en/words.txt", WORDS));
++    }
++    Source::read(&files, None)
++}
++
++fn show(errs: &[Problem]) -> String {
++    errs.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")
++}
++
++#[test]
++fn a_fresh_profession_and_good_stand_when_the_pack_is_enabled_and_are_absent_when_it_is_not() {
++    let absent = read(false).unwrap_or_else(|e| panic!("{}", show(&e)));
++    let with = read(true).unwrap_or_else(|e| panic!("{}", show(&e)));
++    for id in ["tilemaker", "tile"] {
++        assert!(!absent.concepts.iter().any(|c| c.id == id), "{id} is in the core alone");
++        assert!(with.concepts.iter().any(|c| c.id == id), "{id} is not in the world with the pack");
++    }
++    assert_eq!(with.concepts.len(), absent.concepts.len() + 2, "the pack adds the two concepts and no other");
++    let kind_of = |id: &str| with.concepts.iter().find(|c| c.id == id).and_then(|c| c.parent.as_ref()).map(|(p, _)| p.as_str());
++    assert_eq!(kind_of("tilemaker"), Some("craft_role"));
++    assert_eq!(kind_of("tile"), Some("household"));
++    for (lemma, concept) in [("tilemaker", "tilemaker"), ("tile", "tile")] {
++        let word = with.words.iter().find(|w| w.lemma == lemma).unwrap_or_else(|| panic!("no word {lemma}"));
++        assert_eq!((word.pos, word.concept.as_str()), (Pos::Noun, concept));
++        assert!(!absent.words.iter().any(|w| w.lemma == lemma), "the word {lemma} is in the core alone");
++    }
++}
++
++#[test]
++fn the_pack_invents_no_event_stock_price_or_employment() {
++    let absent = read(false).unwrap_or_else(|e| panic!("{}", show(&e)));
++    let with = read(true).unwrap_or_else(|e| panic!("{}", show(&e)));
++    // no game line: no trade, no home, no recipe, no legend name
++    assert_eq!(with.game.len(), absent.game.len());
++    assert_eq!(with.frames.len(), absent.frames.len());
++    for id in ["tilemaker", "tile"] {
++        let c = with.concepts.iter().find(|c| c.id == id).expect("the concept is there");
++        assert!(c.numbers.is_empty(), "{id} has a number of its own (a price or a stock)");
++        assert!(c.frame.is_none(), "{id} is an event");
++        assert!(c.roles.is_empty(), "{id} fills a role");
++    }
++    let tile = with.concepts.iter().find(|c| c.id == "tile").expect("the good is there");
++    assert!(!tile.links.is_empty() && tile.links.iter().all(|l| l.rel == "made_of" && l.to == "clay"), "{:?}", tile.links);
++}
++
++#[test]
++fn the_fresh_names_take_no_number_a_core_name_has() {
++    let absent = read(false).unwrap_or_else(|e| panic!("{}", show(&e)));
++    assert!(!absent.concepts.is_empty());
++    for fresh in ["tilemaker", "tile"] {
++        assert!(absent.concepts.iter().all(|c| key(&c.id) != key(fresh)), "{fresh} shares its number with a core concept");
++    }
++    assert_ne!(key("tilemaker"), key("tile"));
++}

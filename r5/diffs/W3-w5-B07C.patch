@@ -1,0 +1,961 @@
+diff --git a/crates/app-headless/src/save/tests/mod.rs b/crates/app-headless/src/save/tests/mod.rs
+index 6e1c762f..3d7bce29 100644
+--- a/crates/app-headless/src/save/tests/mod.rs
++++ b/crates/app-headless/src/save/tests/mod.rs
+@@ -15,6 +15,7 @@ mod guards;
+ mod organic;
+ mod publish;
+ mod resume_equals;
++mod spread;
+ mod tamper;
+ 
+ fn opts(will: &str, learn: &str, affect: bool, visitor: bool) -> Options {
+diff --git a/crates/town/src/speech/route.rs b/crates/town/src/speech/route.rs
+index bbd64206..0fb508b6 100644
+--- a/crates/town/src/speech/route.rs
++++ b/crates/town/src/speech/route.rs
+@@ -6,6 +6,11 @@ use super::*;
+ impl Chat {
+     pub(super) fn route(&mut self, u: Utter, now: GameTime, g: &Ground, may_answer: bool, mut minds: Option<&mut Minds>) -> Vec<Delivery> {
+         self.expire(now);
++        // An item word whose sale did not come in time is owed nothing by a later, unrelated sale; unused forms fade.
++        for who in self.variants.expire_items(now.0) {
++            self.last_item.remove(&who.0);
++        }
++        self.variants.lapse_forms(now.day());
+         self.heard.clear();
+         self.withdrawn.clear();
+         self.kept.clear();
+@@ -18,6 +23,7 @@ impl Chat {
+             }
+             if let Some(v) = lv.item {
+                 self.last_item.insert(u.speaker.0, v);
++                self.variants.bind_item(u.speaker, v, u.id, now.0);
+             }
+         }
+         let seed = g.sim.world().params.seed;
+@@ -196,12 +202,25 @@ impl Chat {
+                         self.given_names.insert((s.who.0, u.speaker.0), name);
+                     }
+                 }
+-                // Only a line understood spreads its wording.
+-                for v in [lv.greeting, lv.item].into_iter().flatten() {
++                // Only a variant this listener heard and understood spreads: the line was understood, and its typed reading
++                // holds a greeting for a greeting form, or a thing whose word varies for an item word. A form the
++                // speaker meant but the listener did not read teaches nothing.
++                let read_as = |keep: &dyn Fn(&lingua::english::Reading) -> bool| a.sentences.iter().chain(a.readings.first()).any(|r| keep(r));
++                let greeted = read_as(&|r| r.utt.act == Act::Greet);
++                let itemised = read_as(&|r| {
++                    r.utt.content.as_ref().is_some_and(|c| {
++                        let mut cs = Vec::new();
++                        concepts_of(c, &mut cs);
++                        cs.iter().any(|k| lingua::english::Variation::item_varies(*k))
++                    })
++                });
++                if let Some(v) = lv.greeting.filter(|_| greeted) {
+                     self.variants.expose(s.who, v, true);
+                 }
+-                if let Some(v) = lv.item {
++                if let Some(v) = lv.item.filter(|_| itemised) {
++                    self.variants.expose(s.who, v, true);
+                     self.last_item.insert(s.who.0, v);
++                    self.variants.bind_item(s.who, v, u.id, now.0);
+                 }
+             }
+             // Overhearing (packet OA): a bystander keeps what it caught, and a blurred line keeps a partial claim.
+diff --git a/crates/town/src/variants.rs b/crates/town/src/variants.rs
+index 713300c6..62dbeef2 100644
+--- a/crates/town/src/variants.rs
++++ b/crates/town/src/variants.rs
+@@ -49,24 +49,107 @@ pub struct Variant {
+     pub id: u8,
+ }
+ 
++/// Most novel forms one person keeps, over every sense.
++pub const MAX_FORMS: usize = 16;
++/// Largest weight of a novel form, and the most understood hearings counted.
++pub const FORM_CAP: i32 = 1000;
++pub const HEARD_CAP: u16 = 255;
++/// A novel form heard in a line that was understood: its pull to be said, and what it takes off its competitors.
++pub const FORM_HEAR_STEP: i32 = 60;
++pub const FORM_HEAR_DECAY: i32 = 20;
++/// A novel form that worked or failed (a repair that did not settle it).
++pub const FORM_REINFORCE_STEP: i32 = 50;
++pub const FORM_FAIL_STEP: i32 = 70;
++/// Days of non-use that cost one idle step, and the step.
++pub const FORM_IDLE_DAYS: u64 = 3;
++pub const FORM_IDLE_STEP: i32 = 25;
++/// The weight of a form its own coiner starts with.
++pub const FORM_COIN: i32 = 400;
++/// Seconds an item word said waits for the sale it was said for, and most such waits kept.
++pub const ITEM_WAIT: u64 = 600;
++pub const MAX_BOUND: usize = 16;
++
++/// A novel form is a way of saying one sense, held by one person: the sense (the code of a concept) and the form
++/// normalized to its key (`repertoire::word_key`). There is no table of forms shared by the town.
++#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
++pub struct FormKey {
++    pub sense: u16,
++    pub form: u64,
++}
++
++/// What one person holds of one novel form. The weight to say it falls to nothing without the form being lost to
++/// the ear: `heard` is receptive knowledge and only grows.
++#[derive(Clone, PartialEq, Eq, Debug)]
++pub struct Form {
++    pub key: FormKey,
++    say: i32,
++    heard: u16,
++    /// Who the form was first heard from (the person themself when they coined it), and in which line.
++    pub from: u32,
++    pub line: u64,
++    /// The referent it was first met with.
++    pub taught_of: Option<u32>,
++    /// The first line that used it of the holder's own, not quoted, about another referent than the one it was taught
++    /// with: the line and the referent.
++    pub own: Option<(u64, u32)>,
++    last: u64,
++    checked: u64,
++    misses: u8,
++}
++
++impl Form {
++    pub fn say(&self) -> i32 {
++        self.say
++    }
++    pub fn heard(&self) -> u16 {
++        self.heard
++    }
++    pub fn misses(&self) -> u8 {
++        self.misses
++    }
++}
++
++/// An item word said in one line, waiting for the sale of that exchange.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub struct Bound {
++    pub person: u32,
++    pub variant: Variant,
++    pub line: u64,
++    pub at: u64,
++}
++
+ /// Everyone's preferences, sorted by variant within each person.
+ #[derive(Clone, PartialEq, Eq, Debug)]
+ pub struct Variants {
+     on: bool,
+     seed: u64,
+     prefs: Vec<Vec<(Variant, i32)>>,
++    /// Novel forms, sparse, sorted by key within each person.
++    forms: Vec<Vec<Form>>,
++    /// The item word of the latest line of each person, until its sale or its wait is over; sorted by person.
++    bound: Vec<Bound>,
+ }
+ 
+ impl Variants {
+     /// No variants: every call does nothing, nothing is hashed.
+     pub fn off() -> Variants {
+-        Variants { on: false, seed: 0, prefs: Vec::new() }
++        Variants { on: false, seed: 0, prefs: Vec::new(), forms: Vec::new(), bound: Vec::new() }
+     }
+ 
+     /// Variants for `origins.len()` people; `origins[i]` is person i's settlement of origin.
+     pub fn new(seed: u64, origins: &[u8]) -> Variants {
+         let prefs = origins.iter().map(|&o| initial(seed, o)).collect();
+-        Variants { on: true, seed, prefs }
++        Variants { on: true, seed, prefs, forms: Vec::new(), bound: Vec::new() }
++    }
++
++    /// The customs a settlement starts its people with: a baseline, for which nobody earns credit as an innovation.
++    pub fn seeded(seed: u64, origin: u8) -> Vec<(Variant, i32)> {
++        initial(seed, origin)
++    }
++
++    /// What the person holds now, sorted by variant.
++    pub fn snapshot(&self, person: PersonId) -> Vec<(Variant, i32)> {
++        self.prefs.get(person.0 as usize).cloned().unwrap_or_default()
+     }
+ 
+     pub fn is_on(&self) -> bool {
+@@ -141,7 +224,193 @@ impl Variants {
+         none
+     }
+ 
+-    /// Hashed only when on, so old mode hashes as before.
++    // ---- novel forms: local, sparse, bounded; the competition is among the forms of one sense ----
++
++    fn forms_mut(&mut self, person: PersonId) -> &mut Vec<Form> {
++        let i = person.0 as usize;
++        if i >= self.forms.len() {
++            self.forms.resize(i + 1, Vec::new());
++        }
++        &mut self.forms[i]
++    }
++
++    /// What the person holds of novel forms, sorted by key.
++    pub fn forms_of(&self, person: PersonId) -> &[Form] {
++        self.forms.get(person.0 as usize).map_or(&[][..], |f| f.as_slice())
++    }
++
++    pub fn form(&self, person: PersonId, key: FormKey) -> Option<&Form> {
++        self.forms_of(person).iter().find(|f| f.key == key)
++    }
++
++    /// The weight to say the form: 0 for a form not held or not preferred any more.
++    pub fn form_weight(&self, person: PersonId, key: FormKey) -> i32 {
++        self.form(person, key).map_or(0, |f| f.say)
++    }
++
++    /// Whether the person understands the form: it was heard in understood speech or coined, and this never lapses.
++    pub fn understands_form(&self, person: PersonId, key: FormKey) -> bool {
++        self.form(person, key).is_some_and(|f| f.heard > 0)
++    }
++
++    /// A person coins a form for a sense: it is theirs from the line `line`, said about `referent`.
++    pub fn coin_form(&mut self, person: PersonId, key: FormKey, line: u64, referent: Option<u32>, day: u64) {
++        if !self.on {
++            return;
++        }
++        let form = Form { key, say: FORM_COIN, heard: 1, from: person.0, line, taught_of: referent, own: None, last: day, checked: day, misses: 0 };
++        insert_form(self.forms_mut(person), form);
++    }
++
++    /// The listener heard the form from `speaker` in line `line`; only understood speech counts. The other forms of the same
++    /// sense lose weight to say; no other sense is touched and nobody's receptive knowledge goes down.
++    pub fn hear_form(&mut self, listener: PersonId, key: FormKey, speaker: PersonId, line: u64, referent: Option<u32>, day: u64, understood: bool) -> bool {
++        if !self.on || !understood {
++            return false;
++        }
++        let fs = self.forms_mut(listener);
++        for f in fs.iter_mut().filter(|f| f.key.sense == key.sense && f.key != key) {
++            f.say = (f.say - FORM_HEAR_DECAY).max(0);
++        }
++        match fs.binary_search_by(|f| f.key.cmp(&key)) {
++            Ok(i) => {
++                let f = &mut fs[i];
++                f.heard = f.heard.saturating_add(1).min(HEARD_CAP);
++                f.say = (f.say + FORM_HEAR_STEP).min(FORM_CAP);
++                f.last = day;
++                f.checked = day;
++            }
++            Err(_) => {
++                let form = Form { key, say: FORM_HEAR_STEP, heard: 1, from: speaker.0, line, taught_of: referent, own: None, last: day, checked: day, misses: 0 };
++                insert_form(fs, form);
++            }
++        }
++        true
++    }
++
++    /// The person said the form in line `line` about `referent`. A line that only quotes or echoes does nothing. True when
++    /// this is the first line of their own that used it about a referent it was not taught with.
++    pub fn say_form(&mut self, person: PersonId, key: FormKey, line: u64, referent: Option<u32>, quoted: bool, day: u64) -> bool {
++        if !self.on || quoted {
++            return false;
++        }
++        let Some(f) = self.forms_mut(person).iter_mut().find(|f| f.key == key) else { return false };
++        f.last = day;
++        f.checked = day;
++        match referent {
++            Some(r) if f.own.is_none() && f.line != line && f.taught_of != Some(r) => {
++                f.own = Some((line, r));
++                true
++            }
++            _ => false,
++        }
++    }
++
++    /// A use of the form worked (a sale, an understanding) or failed (a repair asked for it that did not settle).
++    /// Success also takes weight off the other forms of the sense; failure only costs this form.
++    pub fn settle_form(&mut self, person: PersonId, key: FormKey, success: bool, day: u64) {
++        if !self.on {
++            return;
++        }
++        let fs = self.forms_mut(person);
++        if !fs.iter().any(|f| f.key == key) {
++            return;
++        }
++        if success {
++            for f in fs.iter_mut().filter(|f| f.key.sense == key.sense && f.key != key) {
++                f.say = (f.say - FORM_HEAR_DECAY).max(0);
++            }
++        }
++        if let Some(f) = fs.iter_mut().find(|f| f.key == key) {
++            if success {
++                f.say = (f.say + FORM_REINFORCE_STEP).min(FORM_CAP);
++                f.misses = 0;
++                f.last = day;
++                f.checked = day;
++            } else {
++                f.say = (f.say - FORM_FAIL_STEP).max(0);
++                f.misses = f.misses.saturating_add(1);
++            }
++        }
++    }
++
++    /// Non-use costs one idle step for each full `FORM_IDLE_DAYS` since the form was last used, heard or accounted. How
++    /// often this is called does not change the result.
++    pub fn lapse_forms(&mut self, day: u64) {
++        if !self.on {
++            return;
++        }
++        for f in self.forms.iter_mut().flatten() {
++            let due = day.saturating_sub(f.checked) / FORM_IDLE_DAYS;
++            if due > 0 {
++                let cost = due.min(u64::from(FORM_CAP as u32)) as i32 * FORM_IDLE_STEP;
++                f.say = (f.say - cost).max(0);
++                f.checked += due * FORM_IDLE_DAYS;
++            }
++        }
++    }
++
++    /// Picks a form of `sense` by weight, or none when no form of it is preferred (the standard word is said then).
++    pub fn choose_form(&self, person: PersonId, sense: u16, rng: u64) -> Option<FormKey> {
++        let held = || self.forms_of(person).iter().filter(|f| f.key.sense == sense && f.say > 0);
++        let total: i64 = held().map(|f| i64::from(f.say)).sum();
++        if total <= 0 {
++            return None;
++        }
++        let mut pick = (rng >> 16) as i64 % total;
++        for f in held() {
++            if pick < i64::from(f.say) {
++                return Some(f.key);
++            }
++            pick -= i64::from(f.say);
++        }
++        None
++    }
++
++    // ---- the item word of one exchange ----
++
++    /// The person said an item word in line `line` at second `at`: it waits for the sale of that exchange. A newer word of
++    /// the same person replaces the older one.
++    pub fn bind_item(&mut self, person: PersonId, variant: Variant, line: u64, at: u64) {
++        if !self.on {
++            return;
++        }
++        let bound = Bound { person: person.0, variant, line, at };
++        match self.bound.binary_search_by_key(&person.0, |b| b.person) {
++            Ok(i) => self.bound[i] = bound,
++            Err(i) => {
++                self.bound.insert(i, bound);
++                if self.bound.len() > MAX_BOUND {
++                    // The oldest wait goes first, the lowest person among equals.
++                    let oldest = (0..self.bound.len()).min_by_key(|&k| (self.bound[k].at, self.bound[k].person)).unwrap_or(0);
++                    self.bound.remove(oldest);
++                }
++            }
++        }
++    }
++
++    /// What the person's item word of the exchange still waiting is, if its wait is not over; it is taken, so one sale pays
++    /// one word once.
++    pub fn take_item(&mut self, person: PersonId, now: u64) -> Option<Variant> {
++        let i = self.bound.binary_search_by_key(&person.0, |b| b.person).ok()?;
++        let b = self.bound.remove(i);
++        (now.saturating_sub(b.at) <= ITEM_WAIT).then_some(b.variant)
++    }
++
++    pub fn bound_item(&self, person: PersonId) -> Option<Bound> {
++        self.bound.binary_search_by_key(&person.0, |b| b.person).ok().map(|i| self.bound[i])
++    }
++
++    /// Drops the waits that are over and says whose they were.
++    pub fn expire_items(&mut self, now: u64) -> Vec<PersonId> {
++        let gone: Vec<PersonId> = self.bound.iter().filter(|b| now.saturating_sub(b.at) > ITEM_WAIT).map(|b| PersonId(b.person)).collect();
++        if !gone.is_empty() {
++            self.bound.retain(|b| now.saturating_sub(b.at) <= ITEM_WAIT);
++        }
++        gone
++    }
++
++    /// Hashed only when on, so old mode hashes as before. Forms and waits are hashed only when there are any.
+     pub fn hash_into(&self, h: &mut Hash64) {
+         if !self.on {
+             return;
+@@ -153,6 +422,40 @@ impl Variants {
+                 h.u8(v.domain as u8).u8(v.id).i32(*w);
+             }
+         }
++        if self.forms.iter().any(|f| !f.is_empty()) {
++            h.u8(0xCD);
++            for (i, fs) in self.forms.iter().enumerate().filter(|(_, fs)| !fs.is_empty()) {
++                h.u32(i as u32).u64(fs.len() as u64);
++                for f in fs {
++                    h.u16(f.key.sense).u64(f.key.form).i32(f.say).u16(f.heard).u32(f.from).u64(f.line);
++                    h.u8(f.taught_of.is_some() as u8).u32(f.taught_of.unwrap_or(0));
++                    h.u8(f.own.is_some() as u8).u64(f.own.map_or(0, |o| o.0)).u32(f.own.map_or(0, |o| o.1));
++                    h.u64(f.last).u64(f.checked).u8(f.misses);
++                }
++            }
++        }
++        if !self.bound.is_empty() {
++            h.u8(0xCE).u64(self.bound.len() as u64);
++            for b in &self.bound {
++                h.u32(b.person).u8(b.variant.domain as u8).u8(b.variant.id).u64(b.line).u64(b.at);
++            }
++        }
++    }
++}
++
++/// Puts a form in its place by key; past the most kept, the weakest of the others goes: the one least said, then least
++/// heard, then least lately used, then by key. A form that is no longer said still counts as known until it is the weakest.
++fn insert_form(fs: &mut Vec<Form>, form: Form) {
++    let key = form.key;
++    match fs.binary_search_by(|f| f.key.cmp(&key)) {
++        Ok(i) => fs[i] = form,
++        Err(i) => fs.insert(i, form),
++    }
++    if fs.len() > MAX_FORMS {
++        let weakest = (0..fs.len()).filter(|&k| fs[k].key != key).min_by_key(|&k| (fs[k].say, fs[k].heard, fs[k].last, fs[k].key));
++        if let Some(k) = weakest {
++            fs.remove(k);
++        }
+     }
+ }
+ 
+diff --git a/crates/town/src/speech/tests/spread_cohorts.rs b/crates/town/src/speech/tests/spread_cohorts.rs
+new file mode 100644
+index 00000000..ee7ad7ac
+--- /dev/null
++++ b/crates/town/src/speech/tests/spread_cohorts.rs
+@@ -0,0 +1,390 @@
++//! Spread, competition, loss and replay of local forms (packet B07C).
++//!
++//! The pre-seeded customs of `Variants::new` are a baseline: nothing counts as spread unless it was heard in a line a
++//! listener understood. Novel forms are held per person and per sense (`Variants::hear_form` and kin), and an item word
++//! waits only for the sale of its own exchange.
++
++use super::*;
++use crate::repertoire::word_key;
++use crate::variants::{
++    Bound, Domain, FormKey, ITEM_WAIT, EXPOSE_STEP, FORM_COIN, FORM_FAIL_STEP, FORM_HEAR_DECAY, FORM_HEAR_STEP, FORM_IDLE_DAYS,
++    FORM_IDLE_STEP, FORM_REINFORCE_STEP, MAX_BOUND, MAX_FORMS, REINFORCE_STEP,
++};
++
++fn ground<'a>(f: &'a Fix, stands: &[Stand]) -> Ground<'a> {
++    Ground { sim: &f.sim, soc: &f.soc, living: None, projects: f.life.projects(), stands: stands.to_vec(), quote: None, requests: &[] }
++}
++
++/// One line said from a stand, with the variants its speaker meant to carry; the id of the line and who it reached.
++fn line(chat: &mut Chat, g: &Ground, from: Stand, to: Option<PersonId>, text: &str, lv: LineVar, at: GameTime) -> (u64, Vec<Delivery>) {
++    chat.set_next_line_var(lv);
++    let id = chat.fresh_id();
++    let u = Utter { id, speaker: from.who, from, text: text.into(), volume: Volume::Say, to };
++    (id, chat.say(u, at, g))
++}
++
++fn reached(d: &Delivery) -> bool {
++    matches!(d.reach, Reach::Understood | Reach::Attentive | Reach::Responding)
++}
++
++fn iv(id: u8) -> Variant {
++    Variant { domain: Domain::ItemWord, id }
++}
++
++fn digest(v: &Variants) -> u64 {
++    let mut h = Hash64::new();
++    v.hash_into(&mut h);
++    h.finish()
++}
++
++/// A share is only a share of someone: with nobody eligible nothing was measured, which is not zero adoption.
++#[derive(Debug, PartialEq, Eq)]
++enum Measure {
++    Unmeasured,
++    Share { adopted: u32, eligible: u32 },
++}
++
++fn measure(adopted: u32, eligible: u32) -> Measure {
++    if eligible == 0 { Measure::Unmeasured } else { Measure::Share { adopted, eligible } }
++}
++
++fn key(sense: u16, word: &str) -> FormKey {
++    FormKey { sense, form: word_key(word) }
++}
++
++/// What a person holds of every form, apart from which form it is: weight, hearings, first teacher, line.
++fn held(v: &Variants, p: PersonId) -> Vec<(i32, u16, u32, u64)> {
++    v.forms_of(p).iter().map(|f| (f.say(), f.heard(), f.from, f.line)).collect()
++}
++
++// ---- customs through real lines ----
++
++#[test]
++fn a_greeting_form_reaches_c_only_through_two_delivered_lines_and_c_later_picks_it_in_a_new_line() {
++    let mut f = Fix::new();
++    let (mut chat, [a, b, c], _, stands) = variant_chat(&mut f);
++    let v = (0..4).map(gv).find(|x| [a, b, c].iter().all(|p| chat.variants().weight(*p, *x) == 0)).expect("a form none of them holds");
++    let baseline = [a, b, c].map(|p| chat.variants().snapshot(p));
++    let at = |who: PersonId, stands: &[Stand]| stands.iter().find(|s| s.who == who).copied().unwrap();
++    let now = f.sim.now();
++    let mut lineage: Vec<(u64, PersonId, PersonId)> = Vec::new();
++    // A says it to B; C is out of earshot.
++    let g = ground(&f, &stands);
++    let (l1, d1) = line(&mut chat, &g, at(a, &stands), Some(b), "Hello", LineVar { greeting: Some(v), item: None }, now);
++    lineage.extend(d1.iter().filter(|d| reached(d)).map(|d| (l1, a, d.listener)));
++    assert!(lineage.contains(&(l1, a, b)), "B understood the first line: {d1:?}");
++    assert!(chat.variants().weight(b, v) > 0 && chat.variants().weight(c, v) == 0, "B has it, C has not");
++    // Later B and C stand together, far from A: B says it to C.
++    let mut apart = stands.clone();
++    for (who, x) in [(b, 300), (c, 301)] {
++        apart.iter_mut().find(|s| s.who == who).unwrap().tile = Pos::new(x, 300);
++    }
++    let g = ground(&f, &apart);
++    let (l2, d2) = line(&mut chat, &g, at(b, &apart), Some(c), "Hello", LineVar { greeting: Some(v), item: None }, now.plus(30));
++    lineage.extend(d2.iter().filter(|d| reached(d)).map(|d| (l2, b, d.listener)));
++    assert!(lineage.contains(&(l2, b, c)), "C understood the second line: {d2:?}");
++    assert!(chat.variants().weight(c, v) > 0, "C took it up");
++    assert!(lineage.iter().all(|(_, from, to)| !(*from == a && *to == c)), "A never reached C: {lineage:?}");
++    assert_eq!(chat.variants().weight(a, v), 0, "nothing came back to the first speaker");
++    // B keeps saying it to C until it leads for C; the baseline said otherwise before.
++    for k in 0..20u64 {
++        line(&mut chat, &g, at(b, &apart), Some(c), "Hello", LineVar { greeting: Some(v), item: None }, now.plus(60 + 10 * k));
++    }
++    let rival = (0..4).map(gv).filter(|x| *x != v).map(|x| chat.variants().weight(c, x)).max().unwrap();
++    assert!(chat.variants().weight(c, v) > rival, "the heard form leads for C: {} against {rival}", chat.variants().weight(c, v));
++    assert_ne!(chat.variants().snapshot(c), baseline[2], "C's customs moved from the baseline only by what it heard");
++    // C originates a fresh greeting plan: nothing quoted, no echo, only its own weights choose the form.
++    let plan = lingua::english::say::Say::bare(Act::Greet).plan();
++    assert_ne!(plan.register, Register::Curt);
++    let mut chosen = Vec::new();
++    for _ in 0..40 {
++        chat.fresh_id();
++        chosen.push(chat.vary(c, &plan).1.greeting);
++    }
++    assert!(chosen.contains(&Some(v)), "C says the form it was given: {chosen:?}");
++}
++
++#[test]
++fn a_form_the_listener_did_not_read_is_not_taught() {
++    let mut f = Fix::new();
++    let (mut chat, [a, ..], me, stands) = variant_chat(&mut f);
++    let item = (0..4).map(iv).find(|x| chat.variants().weight(a, *x) == 0).expect("an item word a does not hold");
++    let greeting = (0..4).map(gv).find(|x| chat.variants().weight(a, *x) == 0).expect("a greeting a does not hold");
++    let now = f.sim.now();
++    let g = ground(&f, &stands);
++    // An item word attached to a line that holds no such thing: understood, and nothing to teach.
++    let (_, d) = line(&mut chat, &g, me, Some(a), "Hello", LineVar { greeting: None, item: Some(item) }, now);
++    assert!(d.iter().any(|d| d.listener == a && reached(d)), "a understood the greeting: {d:?}");
++    assert_eq!(chat.variants().weight(a, item), 0, "no thing read, no item word taken");
++    assert!(chat.last_item.get(&a.0).is_none() && chat.variants().bound_item(a).is_none());
++    // A greeting form attached to a line that read as a question.
++    let (_, d) = line(&mut chat, &g, me, Some(a), "How much is bread?", LineVar { greeting: Some(greeting), item: None }, now.plus(20));
++    assert!(d.iter().any(|d| d.listener == a && reached(d)), "a understood the question: {d:?}");
++    assert_eq!(chat.variants().weight(a, greeting), 0, "no greeting read, no greeting form taken");
++    // The item word on a line where the thing it varies was read.
++    let (_, d) = line(&mut chat, &g, me, Some(a), "How much is timber?", LineVar { greeting: None, item: Some(item) }, now.plus(40));
++    assert!(d.iter().any(|d| d.listener == a && reached(d)), "a understood the question about timber: {d:?}");
++    assert_eq!(chat.variants().weight(a, item), EXPOSE_STEP, "the thing was read, so the word is taken up");
++}
++
++#[test]
++fn a_later_unrelated_sale_does_not_reward_an_earlier_item_word() {
++    let run = |wait: u64| {
++        let mut f = Fix::new();
++        let (mut chat, [a, ..], me, stands) = variant_chat(&mut f);
++        let item = (0..4).map(iv).find(|x| chat.variants().weight(a, *x) == 0).expect("an item word a does not hold");
++        let now = f.sim.now();
++        let g = ground(&f, &stands);
++        line(&mut chat, &g, me, Some(a), "How much is timber?", LineVar { greeting: None, item: Some(item) }, now);
++        assert_eq!(chat.variants().weight(a, item), EXPOSE_STEP, "the word was taken up by a");
++        assert!(chat.variants().bound_item(a).is_some_and(|b: Bound| b.variant == item), "and waits for its sale");
++        // Some other line, then the sale.
++        line(&mut chat, &g, me, None, "Nice day.", LineVar::default(), now.plus(wait));
++        let before = chat.variants().weight(a, item);
++        chat.note_trade_words([a, me.who], true);
++        (before, chat.variants().weight(a, item))
++    };
++    let (before, after) = run(60);
++    assert_eq!(after, before + REINFORCE_STEP, "the sale of the exchange pays its word");
++    let (before, after) = run(ITEM_WAIT + 60);
++    assert_eq!(after, before, "a sale long after pays nothing to a word of another exchange");
++}
++
++#[test]
++fn the_waiting_item_word_is_taken_once_expires_and_stays_bounded() {
++    let mut v = Variants::new(7, &[0, 0]);
++    let p = PersonId(0);
++    v.bind_item(p, iv(1), 5, 1000);
++    v.bind_item(p, iv(2), 6, 1100);
++    assert_eq!(v.bound_item(p), Some(Bound { person: 0, variant: iv(2), line: 6, at: 1100 }), "the newer word of one person replaces the older");
++    assert_eq!(v.take_item(p, 1100 + ITEM_WAIT), Some(iv(2)));
++    assert_eq!(v.take_item(p, 1100 + ITEM_WAIT), None, "one sale pays one word once");
++    v.bind_item(p, iv(3), 7, 2000);
++    assert_eq!(v.take_item(p, 2000 + ITEM_WAIT + 1), None, "too late");
++    v.bind_item(p, iv(3), 8, 3000);
++    assert_eq!(v.expire_items(3000 + ITEM_WAIT), Vec::<PersonId>::new());
++    assert_eq!(v.expire_items(3000 + ITEM_WAIT + 1), vec![p]);
++    for k in 0..(MAX_BOUND as u32 + 3) {
++        v.bind_item(PersonId(k), iv(1), u64::from(k), 5000 + u64::from(k));
++    }
++    assert!(v.bound_item(PersonId(0)).is_none() && v.bound_item(PersonId(2)).is_none(), "the oldest waits went first");
++    assert!(v.bound_item(PersonId(MAX_BOUND as u32 + 2)).is_some());
++    assert_eq!((0..(MAX_BOUND as u32 + 3)).filter(|k| v.bound_item(PersonId(*k)).is_some()).count(), MAX_BOUND);
++}
++
++// ---- novel forms: competition, loss, recovery ----
++
++#[test]
++fn forms_of_one_sense_compete_and_other_senses_are_left_alone() {
++    let mut v = Variants::new(7, &[0]);
++    let p = PersonId(0);
++    let (x, y, z) = (key(5, "crossbow"), key(5, "bowgun"), key(6, "barrel"));
++    for line in [1, 2] {
++        v.hear_form(p, x, PersonId(1), line, None, 0, true);
++    }
++    v.hear_form(p, z, PersonId(1), 3, None, 0, true);
++    assert_eq!((v.form_weight(p, x), v.form_weight(p, z)), (2 * FORM_HEAR_STEP, FORM_HEAR_STEP));
++    v.hear_form(p, y, PersonId(2), 4, None, 0, true);
++    assert_eq!(v.form_weight(p, x), 2 * FORM_HEAR_STEP - FORM_HEAR_DECAY, "the matching competitor pays");
++    assert_eq!(v.form_weight(p, z), FORM_HEAR_STEP, "another sense does not");
++    assert_eq!(v.form_weight(p, y), FORM_HEAR_STEP);
++    let (wx, wy) = (v.form_weight(p, x), v.form_weight(p, y));
++    v.settle_form(p, x, true, 0);
++    assert_eq!(v.form_weight(p, x), wx + FORM_REINFORCE_STEP);
++    assert_eq!(v.form_weight(p, y), wy - FORM_HEAR_DECAY, "success takes from the competitor of its sense only");
++    assert_eq!(v.form_weight(p, z), FORM_HEAR_STEP);
++}
++
++#[test]
++fn a_failed_repair_costs_the_form_but_never_what_the_listener_understands() {
++    let mut v = Variants::new(7, &[0]);
++    let p = PersonId(0);
++    let (x, y) = (key(5, "crossbow"), key(5, "bowgun"));
++    v.hear_form(p, x, PersonId(1), 1, None, 0, true);
++    v.hear_form(p, x, PersonId(1), 2, None, 0, true);
++    v.hear_form(p, y, PersonId(2), 3, None, 0, true);
++    let w = v.form_weight(p, x);
++    v.settle_form(p, x, false, 1);
++    assert_eq!(v.form_weight(p, x), w - FORM_FAIL_STEP);
++    assert_eq!(v.form(p, x).unwrap().misses(), 1);
++    for _ in 0..5 {
++        v.settle_form(p, x, false, 1);
++    }
++    assert_eq!(v.form_weight(p, x), 0, "bounded below");
++    assert!(v.understands_form(p, x) && v.form(p, x).unwrap().heard() == 2, "still understood, hearings kept");
++    assert_eq!(v.choose_form(p, 5, 123), Some(y), "only the rival is still preferred");
++    for _ in 0..3 {
++        v.settle_form(p, y, false, 1);
++    }
++    assert_eq!(v.choose_form(p, 5, 123), None, "nothing preferred: the standard word is said");
++    assert!(v.understands_form(p, y), "and both are still understood");
++    v.settle_form(p, x, true, 2);
++    assert_eq!(v.form(p, x).unwrap().misses(), 0, "a success clears the misses");
++}
++
++#[test]
++fn idleness_costs_the_same_however_often_it_is_counted_and_a_renewed_contact_recovers_the_form() {
++    let mut v = Variants::new(7, &[0]);
++    let (p, x) = (PersonId(0), key(5, "crossbow"));
++    for line in 1..=3 {
++        v.hear_form(p, x, PersonId(1), line, Some(9), 0, true);
++    }
++    let start = v.form_weight(p, x);
++    let mut daily = v.clone();
++    for day in 1..=12 {
++        daily.lapse_forms(day);
++    }
++    let mut once = v.clone();
++    once.lapse_forms(12);
++    assert_eq!(daily, once, "counting daily or once gives one state");
++    assert_eq!(once.form_weight(p, x), start - (12 / FORM_IDLE_DAYS) as i32 * FORM_IDLE_STEP);
++    let mut long = v.clone();
++    long.lapse_forms(10_000);
++    assert_eq!(long.form_weight(p, x), 0, "bounded below");
++    assert!(long.understands_form(p, x) && long.form(p, x).unwrap().heard() == 3);
++    assert_eq!(long.choose_form(p, 5, 7), None);
++    // Renewed contact, from someone else: preferred again, the first teacher still the record of origin.
++    assert!(long.hear_form(p, x, PersonId(2), 50, Some(9), 10_001, true));
++    assert_eq!(long.form_weight(p, x), FORM_HEAR_STEP);
++    assert_eq!(long.form(p, x).unwrap().from, 1);
++    assert_eq!(long.choose_form(p, 5, 7), Some(x));
++}
++
++#[test]
++fn the_forms_one_person_keeps_are_bounded_and_the_weakest_goes_the_same_way_each_run() {
++    let run = || {
++        let mut v = Variants::new(7, &[0]);
++        let p = PersonId(0);
++        for line in 1..=3 {
++            v.hear_form(p, key(1, "strong"), PersonId(1), line, None, 0, true);
++        }
++        for k in 2..(MAX_FORMS as u16 + 6) {
++            v.hear_form(p, FormKey { sense: k, form: u64::from(k) }, PersonId(1), u64::from(k), None, 0, true);
++        }
++        v
++    };
++    let (a, b) = (run(), run());
++    assert_eq!(a, b);
++    assert_eq!(digest(&a), digest(&b));
++    let p = PersonId(0);
++    assert_eq!(a.forms_of(p).len(), MAX_FORMS);
++    assert!(a.form(p, key(1, "strong")).is_some(), "the form most said stays");
++    assert!(a.form(p, FormKey { sense: 2, form: 2 }).is_none(), "the weakest went first");
++    assert!(a.form(p, FormKey { sense: MAX_FORMS as u16 + 5, form: MAX_FORMS as u64 + 5 }).is_some(), "the newest stays");
++}
++
++// ---- cohorts ----
++
++/// Six people with one start. Ten days alone, then person 0 says a form to people 1 to 3 (understood or not) and not to 4
++/// and 5, then thirty more days alone. What was held right after the contact, and at the end.
++fn cohort(form: FormKey, contact: Option<bool>) -> (Variants, Variants, Measure) {
++    let mut v = Variants::new(7, &[0; 6]);
++    v.lapse_forms(10);
++    let mut eligible = 0;
++    if let Some(understood) = contact {
++        v.coin_form(PersonId(0), form, 100, Some(9), 10);
++        for (k, listener) in (1..=3).enumerate() {
++            eligible += u32::from(v.hear_form(PersonId(listener), form, PersonId(0), 101 + k as u64, Some(9), 10, understood));
++        }
++    }
++    let after_contact = v.clone();
++    let adopted = (1..=5).filter(|p| v.choose_form(PersonId(*p), form.sense, 0).is_some()).count() as u32;
++    v.lapse_forms(40);
++    (after_contact, v, measure(adopted, eligible))
++}
++
++#[test]
++fn matched_cohorts_isolate_connect_one_speaker_isolate_again() {
++    let (x, y) = (key(5, "crossbow"), key(5, "bowgun"));
++    let (touched, ended, share) = cohort(x, Some(true));
++    assert_eq!(share, Measure::Share { adopted: 3, eligible: 3 }, "the three who were reached prefer it, the two who were not do not");
++    assert!(touched.forms_of(PersonId(4)).is_empty() && touched.forms_of(PersonId(5)).is_empty(), "the unreached hold nothing");
++    // Alone again: the preference to say it is gone, the understanding is not.
++    for p in 1..=3 {
++        assert_eq!(ended.form_weight(PersonId(p), x), 0, "person {p}");
++        assert!(ended.understands_form(PersonId(p), x), "person {p}");
++    }
++    // The twin that never met anyone: nothing held, and nothing measured, which is not 0%.
++    let (none, none_end, share) = cohort(x, None);
++    assert_eq!(share, Measure::Unmeasured);
++    assert!((0..6).all(|p| none.forms_of(PersonId(p)).is_empty() && none_end.forms_of(PersonId(p)).is_empty()));
++    assert_ne!(digest(&touched), digest(&none));
++    // The twin whose words were lost on the way (the same lines, none understood): its listeners hold nothing, and nobody
++    // was eligible, so nothing is measured.
++    let (lost, lost_end, share) = cohort(x, Some(false));
++    assert_eq!(share, Measure::Unmeasured, "nobody was reached: no listener was eligible");
++    assert!((1..=3).all(|p| lost.forms_of(PersonId(p)).is_empty() && !lost_end.understands_form(PersonId(p), x)));
++    // Counterbalanced: the other starting form gives the same pattern, whichever of the two it is.
++    let (touched_y, ended_y, share_y) = cohort(y, Some(true));
++    assert_eq!(share_y, Measure::Share { adopted: 3, eligible: 3 });
++    for p in 0..6 {
++        assert_eq!(held(&touched, PersonId(p)).len(), held(&touched_y, PersonId(p)).len());
++        assert_eq!(held(&touched, PersonId(p)), held(&touched_y, PersonId(p)), "person {p} just after the contact");
++        assert_eq!(held(&ended, PersonId(p)), held(&ended_y, PersonId(p)), "person {p} at the end");
++    }
++}
++
++#[test]
++fn a_form_travels_a_to_b_to_c_with_each_delivery_on_record_and_c_uses_it_in_its_own_new_line() {
++    let mut v = Variants::new(7, &[0; 3]);
++    let (a, b, c) = (PersonId(0), PersonId(1), PersonId(2));
++    let form = key(7, "crossbow");
++    v.coin_form(a, form, 1, Some(10), 1);
++    assert!(!v.understands_form(c, form));
++    assert!(v.hear_form(b, form, a, 2, Some(10), 1, true), "A to B");
++    assert!(v.hear_form(c, form, b, 3, Some(10), 1, true), "B to C");
++    let (fb, fc) = (v.form(b, form).unwrap(), v.form(c, form).unwrap());
++    assert_eq!((fb.from, fb.line), (0, 2));
++    assert_eq!((fc.from, fc.line), (1, 3), "C was taught by B, in the second delivered line");
++    assert!(v.forms_of(c).iter().all(|f| f.from != a.0), "no line from A reached C");
++    // Quoting, an echo of the line it came in, and the same referent are no independent use.
++    let mut quoting = v.clone();
++    assert!(!quoting.say_form(c, form, 4, Some(11), true, 2));
++    assert!(quoting.form(c, form).unwrap().own.is_none());
++    assert!(!v.clone().say_form(c, form, 3, Some(11), false, 2), "the line it was heard in");
++    assert!(!v.clone().say_form(c, form, 4, Some(10), false, 2), "the referent it was taught with");
++    assert!(!v.clone().say_form(c, form, 4, None, false, 2), "no referent at all");
++    // Its own plan, a new line, a new referent.
++    assert!(v.say_form(c, form, 4, Some(11), false, 2));
++    assert_eq!(v.form(c, form).unwrap().own, Some((4, 11)));
++    assert!(!v.say_form(c, form, 5, Some(12), false, 2), "only the first independent use is the record");
++    assert_eq!(v.choose_form(c, 7, 99), Some(form));
++    assert_eq!(v.form_weight(a, form), FORM_COIN, "the coiner kept its own weight");
++}
++
++// ---- state ----
++
++#[test]
++fn forms_and_waiting_words_are_in_the_digest_and_the_old_mode_holds_none() {
++    let base = Variants::new(7, &[0, 0]);
++    let mut with_form = base.clone();
++    with_form.hear_form(PersonId(1), key(5, "crossbow"), PersonId(0), 1, None, 0, true);
++    let mut with_wait = base.clone();
++    with_wait.bind_item(PersonId(1), iv(1), 1, 10);
++    assert_ne!(digest(&base), digest(&with_form));
++    assert_ne!(digest(&base), digest(&with_wait));
++    assert_ne!(digest(&with_form), digest(&with_wait));
++    let mut off = Variants::off();
++    assert!(!off.hear_form(PersonId(0), key(5, "crossbow"), PersonId(1), 1, None, 0, true));
++    off.coin_form(PersonId(0), key(5, "crossbow"), 1, None, 0);
++    off.settle_form(PersonId(0), key(5, "crossbow"), true, 0);
++    off.lapse_forms(100);
++    off.bind_item(PersonId(0), iv(1), 1, 10);
++    assert_eq!(off, Variants::off());
++    assert_eq!(digest(&off), digest(&Variants::off()));
++    // The town's digest sees them, in organic mode only.
++    let mut f = Fix::new();
++    f.life.set_speech_mode(SpeechMode::Organic);
++    f.say("Hello", Volume::Say, None);
++    let h0 = f.life.hash();
++    f.life.chat.variants.hear_form(PersonId(2), key(5, "crossbow"), PersonId(1), 1, None, 0, true);
++    let h1 = f.life.hash();
++    assert_ne!(h0, h1, "a form is in the town's digest");
++    f.life.chat.variants.bind_item(PersonId(2), iv(1), 9, 10);
++    assert_ne!(h1, f.life.hash(), "a waiting item word is in the town's digest");
++    let mut old = Fix::new();
++    old.say("Hello", Volume::Say, None);
++    let o0 = old.life.hash();
++    old.life.chat.variants.hear_form(PersonId(2), key(5, "crossbow"), PersonId(1), 1, None, 0, true);
++    assert_eq!(o0, old.life.hash(), "old mode hashes none of it");
++}
+diff --git a/crates/app-headless/src/save/tests/spread.rs b/crates/app-headless/src/save/tests/spread.rs
+new file mode 100644
+index 00000000..9df71117
+--- /dev/null
++++ b/crates/app-headless/src/save/tests/spread.rs
+@@ -0,0 +1,144 @@
++//! Cultural variants across a save and its replay (packet B07C): the state is rebuilt from the recorded inputs, before and
++//! after a transfer, and the next choices and digests are the same; the old mode holds none; a save from another engine
++//! is refused by name.
++
++use kernel::{Hash64, PersonId};
++use town::features::Organic;
++use town::variants::{Variant, Variants, DOMAINS};
++
++use super::*;
++use crate::save::codec::Save;
++use crate::save::replay::resume;
++use crate::save::{Session, ENGINE};
++
++fn organic_options() -> Options {
++    let mut o = opts("rules", "off", false, true);
++    o.living = true;
++    o.speech = true;
++    o.features.organic = Organic::parse("turns,native-vocab,focus,repair,ladder,grammar,intent,synonyms").unwrap();
++    o
++}
++
++fn digest_of(v: &Variants) -> u64 {
++    let mut h = Hash64::new();
++    v.hash_into(&mut h);
++    h.finish()
++}
++
++/// What a run holds of the variants that a replay must reproduce: their digest, what everyone would choose next in each
++/// domain for a few draws, and the town's own hash.
++#[derive(Debug, PartialEq, Eq)]
++struct Look {
++    variants: u64,
++    choices: Vec<(u32, Variant)>,
++    town: u64,
++}
++
++fn look(s: &Session) -> Look {
++    let variants = s.town.life.chat().variants();
++    let mut choices = Vec::new();
++    for i in 0..s.town.sim.world().people.len() as u32 {
++        for d in DOMAINS {
++            for draw in 0..4u64 {
++                choices.push((i, variants.choose(PersonId(i), d, 0x9E37 * (draw + 1))));
++            }
++        }
++    }
++    Look { variants: digest_of(variants), choices, town: s.town.hash() }
++}
++
++/// A fresh run with the inputs due by `until`, advanced to `until`.
++fn run_to(p: &world::Params, o: &Options, inputs: &[Cmd], until: u64) -> Session {
++    let mut s = Session::new(p, o, false).unwrap();
++    for c in inputs.iter().filter(|c| c.due() <= until) {
++        s.input(c.clone());
++    }
++    s.advance_to(until);
++    s
++}
++
++/// Saves the run at `when`, rebuilds it from the text, and checks that the rebuilt run looks the same, then that both reach
++/// the same look at `end` once the inputs after `when` are given.
++fn resumed_matches(p: &world::Params, o: &Options, inputs: &[Cmd], when: u64, end: u64) {
++    let at_when = run_to(p, o, inputs, when);
++    let saved = Save::decode(&at_when.save().encode()).unwrap();
++    let mut rebuilt = resume(&saved, false).unwrap();
++    assert_eq!(look(&rebuilt), look(&at_when), "the rebuilt run at {when}");
++    for c in inputs.iter().filter(|c| c.due() > when) {
++        rebuilt.input(c.clone());
++    }
++    rebuilt.advance_to(end);
++    assert_eq!(look(&rebuilt), look(&run_to(p, o, inputs, end)), "after {when}, at {end}");
++}
++
++#[test]
++fn a_run_rebuilt_from_its_inputs_before_and_after_a_transfer_chooses_and_digests_alike() {
++    let o = organic_options();
++    let mut found = 0;
++    for seed in 1..=12u64 {
++        for (h, m) in [(7, 30), (12, 0), (19, 30)] {
++            let p = params(seed, Scenario::Town);
++            let start = at(0, h, m, 0);
++            let mut look_around = Session::new(&p, &o, false).unwrap();
++            look_around.advance_to(start);
++            let tavern = look_around.town.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Tavern).map(|p| p.id);
++            let Some(who) = look_around.town.sim.bodies().iter().position(|b| b.inside.is_some() && b.inside == tavern) else { continue };
++            let name = look_around.town.sim.world().people[who].name.clone();
++            let inputs = vec![say(start, Some(&name), "Hello"), say(start + 40, Some(&name), "Good day.")];
++            // The first second at which someone's customs differ from what they were before the line: a transfer.
++            let mut probe = Session::new(&p, &o, false).unwrap();
++            probe.advance_to(start - 1);
++            let before = digest_of(probe.town.life.chat().variants());
++            probe.input(inputs[0].clone());
++            let Some(moved) = (start..start + 30).find(|t| {
++                probe.advance_to(*t);
++                digest_of(probe.town.life.chat().variants()) != before
++            }) else { continue };
++            found += 1;
++            let end = start + 120;
++            resumed_matches(&p, &o, &inputs, moved - 1, end);
++            resumed_matches(&p, &o, &inputs, moved, end);
++        }
++        if found >= 2 {
++            return;
++        }
++    }
++    panic!("no seed and moment found where a line moved someone's customs ({found} found)");
++}
++
++#[test]
++fn with_speech_off_the_variants_stay_off_across_a_save() {
++    let o = opts("rules", "off", false, true);
++    let p = params(2, Scenario::Town);
++    let start = at(0, 12, 0, 0);
++    let inputs = vec![say(start, None, "Hello"), say(start + 40, None, "Good day.")];
++    for when in [start - 1, start + 20] {
++        let s = run_to(&p, &o, &inputs, when);
++        assert!(!s.town.life.chat().variants().is_on(), "the old mode starts none");
++        assert_eq!(digest_of(s.town.life.chat().variants()), digest_of(&Variants::off()), "and hashes none");
++        resumed_matches(&p, &o, &inputs, when, start + 120);
++    }
++}
++
++#[test]
++fn a_save_from_another_engine_or_with_its_inputs_altered_is_refused_and_says_why() {
++    let o = organic_options();
++    let p = params(1, Scenario::Town);
++    let start = at(0, 12, 0, 0);
++    let inputs = vec![say(start, None, "Hello")];
++    let s = run_to(&p, &o, &inputs, start + 20);
++    let saved = Save::decode(&s.save().encode()).unwrap();
++    assert!(resume(&saved, false).is_ok(), "the unaltered save resumes");
++    let mut other = saved.clone();
++    other.engine = "headless-0".to_string();
++    assert_ne!(other.engine, ENGINE);
++    let err = resume(&other, false).err().expect("another engine is refused");
++    assert!(err.contains("incompatible engine version"), "{err}");
++    let mut state = saved.clone();
++    state.state ^= 1;
++    let err = resume(&state, false).err().expect("a state that is not reached is refused");
++    assert!(err.contains("state hash mismatch"), "{err}");
++    let mut dropped = saved.clone();
++    dropped.inputs.clear();
++    assert!(resume(&dropped, false).is_err(), "inputs removed: the run does not reach the saved state");
++}

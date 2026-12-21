@@ -1,0 +1,2 @@
+# S3 lane files
+scripts/abrun.py (headless pair driver), scripts/labrun.py (chat-lab driver), scripts/composition.py (campaign composition); campaign/manifest.json (frozen, sha256 e01fb1b8f12662e3abc6b3832287bef850293e55eec079d200e386535a217f65), campaign/composition.txt, campaign/dev-smoke-1 (4 sessions, dev-smoke); sessions/*.chat; smoke/ (dev-smoke only, not results); copies/; logs/B1-1 (freeze), B1-2 (campaign smoke), B2-1 (copy build).

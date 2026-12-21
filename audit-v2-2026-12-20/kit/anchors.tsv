@@ -1,0 +1,25 @@
+id	warunek_kontrolny	odrzuć_mutację
+T01	AskIf(Wants(N,Buy(N,Indefinite)))	Buy(P,Bread) lub Seller=P wyprowadzony bez podstawy
+T02	AskIf(Wants(N,Buy(P,Bread)))	Holder=P albo Buyer=N
+T03	Repair(target=priorInterpretation,Buyer=N)	Refuse(N) lub nadpisanie całej rozmowy
+T04	Resume(thread=offer,Theme=Flour)	Theme=Inn albo niewłaściwy słuchacz
+T05	AskIf(Past(Buy(N,X,Source=P)))	teraźniejszość albo odpowiedź o aktualnej ofercie
+T06	Future(Buy(P,Flour,Amount=3coin))	Promise lub Beneficiary=3coin
+T07	Future(Buy(P,Flour,Beneficiary=Smith))	Price=Smith albo obowiązek
+T08	Promise(P,Bring(P,Bread,N,tomorrow)), zaakceptowane według polityki	2 wpisy z tego samego ID lub natychmiastowa dostawa
+T09	AskRange(N) i AskRange(N,Scope=Store)	osobista kieszeń jako dowód magazynu
+T10	Ambiguous([question1,question2]),Clarify	zamknięcie obu lub wybór po ID
+T11	Bind(Theme=Flour,Qty=5,Unit=Bag)	Gloves lub nieudokumentowany przelicznik
+T12	At(anchor=utteranceTick),Expired(quote)	odnowienie ważności po zapisie
+T13	Fight(P,Opponent=Wolf) i Attack(P,Target=Wolf)	zamiana obu na ten sam kanoniczny predykat
+T14	Ambiguous(Ally,Opponent),Side=John,Instrument=Sword	zawsze Opponent po with
+T15	Buy(P,Group(Flour,Bread)) i And(Buy(P,Flour),Sell(P,Bread))	utrata pierwszego ruchu lub zmiana podmiotu
+T16	Says(John,Quote(Request(Give(Listener,John,Bread)))) oraz If(Give,Pay)	bezpośredni rozkaz lub wykonanie
+T17	Needs(method,actor,premises)	obowiązkowa moneta przy barterze
+T18	Hypothetical(Bring(P,Flour,N)),Why(parent=same)	inna podstawa albo rezerwacja towaru
+T19	Knowledge(owner),Knowledge(witness),Knowledge(outsider)	ujawnienie prywatnej ceny bez źródła
+T20	OneCommit(operationId),ReplaySameReceipt	drugie obciążenie lub przesunięcie terminu
+T21	Queued → Rejected albo Queued → Applied po potwierdzeniu	Applied przed końcowym wynikiem
+T22	Profession(Baker),Visit(Customer,Market),Different(chicken,meat.chicken)	klient staje się pracownikiem przez obecność
+T23	MetadataOnly,Read,Query,Realize,MethodBinding	nowa gałąź Rust rozpoznająca test
+T24	FirstMoveChanged,MissingTrace,LimitExceeded	ten sam wynik po skasowaniu dowodu lub niejawne wykonanie

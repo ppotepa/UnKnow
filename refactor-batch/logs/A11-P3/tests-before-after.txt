@@ -1,0 +1,3 @@
+Card A11-P3 (worker P3). CODE ONLY mode: nothing was built or run, so there is no before/after run. Status: untested.
+Before: not run. After: not run.
+Commands K should run: cargo test -p town / -p overmind / -p know / -p sim / -p mind (counts must equal the counts before the split; test function names are unchanged, only their module paths moved under new test child modules).

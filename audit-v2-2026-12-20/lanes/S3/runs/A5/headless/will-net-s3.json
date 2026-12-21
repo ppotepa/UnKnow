@@ -1,0 +1,34 @@
+{
+ "label": "will-net-s3",
+ "kind": "measure",
+ "engine": "F:/Build/uknown-lingua/audit-v2/ref/release/uknown-headless.exe",
+ "engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "argv": [
+  "--profile",
+  "full",
+  "--seed",
+  "3",
+  "--days",
+  "5",
+  "--will",
+  "net"
+ ],
+ "exit": 0,
+ "wall_s": 8.05,
+ "stdout_sha256": "6c740e8e41baf36bc6e77abfc89c9ddf70aa417ac874fc57feda894dc032966c",
+ "found": {
+  "state_hash": "74c7db832e6b789d",
+  "minds": "7587 net-vs-rules 557 differs-without speech_motive=539 topic=10 recipient=467 floor=25 inhibit=17",
+  "orders": [
+   "orders: accept 0 refuse 0 bargain 0 postpone 0 impossible 0 counters_met 0 failed_reasons "
+  ],
+  "memory": [
+   "memory: 0 rumours kept after their source, 1923 held now without one"
+  ],
+  "living": [
+   "living: reconcile ok"
+  ],
+  "leader_lines": 0,
+  "state_lines": 0
+ }
+}

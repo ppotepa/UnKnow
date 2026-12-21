@@ -1,0 +1,24 @@
+# S4 check of S2b's scorer audit (lanes/S2/heldout/scorer-audit.md), 2026-12-20
+
+## 1. Blind re-judgement of 20 of the 40 hand-read FAIL rows
+Pick: `random.seed(20261221)`, 20 of the 40 rows of scorer-audit-sample40.tsv (ids in review/scorer-pick20.json). I saw the sentence, the locked expected meaning and roles, and the engine's `chosen`/`turns`/reply from S2b's raw traces (run-full-s1, matched-known-full-s1); the judgement, v1 and v2 columns were not shown. My classes were saved in review/S4-blind-scorer-judgements.json before I opened the table.
+Agreement with S2b's class: **17 of 20 (85%)**. Disagreements:
+- G390 ("Yesterday, Mara did not tell Ada the tax."): S2b expectation-wrong (the expected MEANING string names theme/theme2). The locked expected_roles (recipient, topic) are right and the engine reading has them; "tax" is an unknown word (reply "The what?"), so the topic filler is `En unknown`: engine-wrong / data-gap, not an expectation error. The scorer reads the roles, not the string.
+- KM032 ("Could you come with me, please?"): S2b scorer-too-strict (rule E1). The act Request for a polite question is acceptable, but the reading is Come(goal=unknown) and the `side` (with me) is lost: engine-wrong on the role. E1 turns the act check green on a row with a real role error; it does not make the row PASS only because the side check fails too.
+- KM026 ("I will take the cheaper one."): S2b engine-wrong; the engine asks "Which item do you mean?" because "the cheaper one" has no referent in a one-line context: I read it as expectation-wrong (no antecedent). Judgement call.
+Classes of my 20: engine-wrong 14, expectation-wrong 4 (G070, KM009, KM013, KM026), scorer-too-strict 1 (KM007), mixed 1 counted engine-wrong (KM032).
+
+## 2. score-v2 rules that could let a WRONG reading PASS (the dangerous direction)
+E1 (Request accepted for AskIf when the sentence matches ^(could|can|may|would) (you|I)...?$): widest risk. A yes/no question about ability or permission ("Can you swim?", "May I come in?") and a request to act are different readings; the engine may execute a request. The regex fires on 11 rows now but on every future "can you..." row. Narrow it to rows whose expected meaning is a request in disguise (marked in the lock), or accept only when the reply does not execute a deed (deeds: none).
+E5 (expected amount accepted when the reading has a theme that is a number node OR A CONCEPT): the "or a concept" branch accepts any theme (bread, saw) as the amount. Restrict to a Nu node with the coin unit and the same number.
+E6 (expected time accepted when the reading has an Op After): any After operator passes, whatever its second argument is. Require that the second argument is an event that matches the temporal clause of the sentence, or leave the row UNVERIFIED.
+E4 (expected theme accepted as observed patient when the reading has no theme): the filler is checked by kind only; a person for a thing passes. Require the same filler kind as the expectation (an entity of the same concept class), or restrict to events whose legend signature has patient and no theme (Attack, Quarrel, Aid).
+E3 (AskWh accepted for AskIf on "Do you know + wh-word"): the engine's answer to a wh-question differs from yes/no; low risk but it changes what is answered. Keep it only if the reply is judged.
+E2 (Greet accepted for Assert with event Meet): narrow, low risk.
+General: v2 was tuned on the same 40 rows (37/40 is in-sample); freeze v2 and take a new fixed-seed sample of 40 other FAIL and 20 other PASS rows (the PASS side is the dangerous side and was not sampled at all: 138 held-out PASS and 22 PASS-NAMED were not hand-read).
+
+## 3. A defect of my own lock found by this audit (24 rows)
+The 24 held-out rows whose sentence starts "Later," (G040 G070 G100 G130 G160 G190 G220 G250 G280 G366 G369 G373 G376 G381 G385 G387 G389 G391 G398 G401 G405 G408 G417 G419) carry expected tense present (`Now(...)`, expected_roles tense "present") while "Later" marks the future; the 25 "Yesterday," rows carry past. S2b's reading (expectation error) is right, and my hand review of the lock (G160 "Later, You find flour") missed it. The lock is not changed by me. Proposal for the lead: a recorded lock amendment, not a silent edit: for these 24 ids the scorer accepts t:fut as correct (and present as correct too, report both), counted separately with the denominator; or, if the lead prefers, re-lock with tense "future" for the 24 rows (S2b to apply, I re-run lock_check and write a new lock beside the old one).
+## 4. Other findings
+- The 60 ambiguity rows ("clarification" class) and the 554 rows not hand-read are unchecked; v1 headline 432/594 FAIL is mostly engine-wrong in the sample (24 of 33 non-scorer rows), which matches my 14 of 20.
+- The absent-t: assumption still hides 39 held-out tense misses on past sentences (e.g. G224 "did not eat": no t:past in the reading): both figures must be shown.

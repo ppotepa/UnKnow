@@ -1,0 +1,52 @@
+> /seed 2
+> /profile full
+> /time 10:00
+> /cast keeper
+> /parse I build a wall of stone at the mill.
+  (info) I: PRON
+  (info) build: V
+  (info) a: DET
+  (info) wall: N
+  (info) of: PREP
+  (info) stone: N
+  (info) at: PREP
+  (info) the: DET
+  (info) mill: N
+  (info) .: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> I build a wall of stone at the mill.
+Cara: Do you mean a fortress?
+> /why
+  read: Assert, confidence 60
+  heard_text: I build a wall of stone at the mill.
+  reader: legacy
+  chosen: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:fortress
+  choice: direct, Ordinary, graph -, anchor None, attention 49, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En entry:fortress
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 place:n2 topic:n3 | n1 En speaker | n2 En D Mill given | n3 En entry:fortress
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En unknown | n2 En unknown
+  worded_text: Do you mean a fortress?
+  input_fingerprint: 47363428f6a2c5a2
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 49
+  focus: -
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.text: Do you mean a fortress?

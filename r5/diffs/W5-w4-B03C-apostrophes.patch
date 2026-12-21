@@ -1,0 +1,66 @@
+diff --git a/crates/lingua/src/english/analyze/clauses.rs b/crates/lingua/src/english/analyze/clauses.rs
+index 66a7b823..d74f599f 100644
+--- a/crates/lingua/src/english/analyze/clauses.rs
++++ b/crates/lingua/src/english/analyze/clauses.rs
+@@ -418,3 +418,61 @@ impl<'a> P<'a> {
+         say(Act::AskWh(Wh::What), c)
+     }
+ }
++
++/// B03C, reading side: a missing apostrophe is read as the contraction it stands for. The table is the one of the
++/// tokenizer (`token.rs`), so the reader sees "not" after the auxiliary and never a word "isnt"; a possessive keeps
++/// its own boundary. Written by reading the source; not compiled or run.
++#[cfg(test)]
++mod missing_apostrophes {
++    use super::*;
++
++    fn read(line: &str) -> Analysis {
++        Engine.analyze(line, &LanguageContext::everything())
++    }
++
++    fn words(line: &str) -> Vec<String> {
++        tokenize(line).into_iter().map(|t| t.t).collect()
++    }
++
++    #[test]
++    fn a_line_without_the_apostrophe_reads_as_the_line_with_it() {
++        for (bare, full) in [
++            ("I dont have bread.", "I don't have bread."),
++            ("I cant sell bread.", "I can't sell bread."),
++            ("I wont sell bread.", "I won't sell bread."),
++            ("I didnt sell bread.", "I didn't sell bread."),
++            ("Dont sell bread.", "Don't sell bread."),
++            ("The baker isnt here.", "The baker isn't here."),
++        ] {
++            let (a, b) = (read(bare), read(full));
++            assert_eq!((&a.readings, a.unknown.is_empty(), a.unsupported.is_some()), (&b.readings, b.unknown.is_empty(), b.unsupported.is_some()), "{bare:?} against {full:?}");
++            // the table may not make a line readable by reading it as nothing: both are the same, and neither has a word it did not know
++            assert!(a.unknown.is_empty(), "{bare:?}: {:?}", a.unknown);
++        }
++    }
++
++    #[test]
++    fn the_negation_is_a_word_of_its_own_after_the_auxiliary() {
++        for (bare, expected) in [
++            ("dont", ["do", "not"]),
++            ("isnt", ["is", "not"]),
++            ("cant", ["can", "not"]),
++            ("wont", ["will", "not"]),
++            ("Dont", ["do", "not"]),
++            ("ISNT", ["is", "not"]),
++        ] {
++            assert_eq!(words(bare), expected, "{bare}");
++        }
++    }
++
++    #[test]
++    fn a_possessive_keeps_its_boundary_and_a_word_that_is_a_word_stays_one() {
++        // the possessive is the name and "'s", never a verb; a bare "miras" is no contraction
++        assert_eq!(words("Mira's bread"), ["mira", "'s", "bread"]);
++        assert_eq!(words("Miras bread"), ["miras", "bread"]);
++        // "its", "were" and "well" are words of their own and are not read as "it is", "we are", "we will"
++        assert_eq!(words("its bread were well"), ["its", "bread", "were", "well"]);
++        // a contraction of a pronoun is the pronoun and the verb: "she's here" is "she is here"
++        assert_eq!(words("she's here"), ["she", "is", "here"]);
++    }
++}

@@ -1,0 +1,11 @@
+{
+ "label": "meetings",
+ "kind": "measure",
+ "engine_sha256": "1f0c835b400a4362d1a604389bbcd3dbebaab82790684b65b7c76ae5076e7116",
+ "script": "E:/uknown-lingua-evidence/audit-v2-2026-12-20/lanes/S3/sessions/long/meetings.chat",
+ "script_sha256": "9c8f20d851b8f2aad13b1a64f4455cbc515b3ab7e6cb6192dee9d9f07676b0ac",
+ "exit": 0,
+ "wall_s": 8.65,
+ "stdout_sha256": "bcc3f7eaff62b70c32a9ade3818721590441fdfd3adce0b37c2ba7e8c678cf3e",
+ "digest_lines": []
+}

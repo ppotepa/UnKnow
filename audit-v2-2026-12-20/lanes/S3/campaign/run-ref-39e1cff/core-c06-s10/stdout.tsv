@@ -1,0 +1,643 @@
+hello	1
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+info	person: Jomon Venn id 12 trade host age 25
+info	temperament: openness 47 discipline 58 sociability 46 warmth 68 neuroticism 14 (percent)
+info	character: curiosity 39, patience 16, risk 82, honesty 29, empathy 53, ambition 3, loyalty 38, suspicion 59, independence 33, gossip 54, need for control 46
+info	mood: anxiety 20 irritability 19 suspicion 20 (percent)
+info	home: Venn house (Home); work: The Mossy Hound (Tavern)
+info	needs: hunger 27 (0 fed, 100 starving)
+info	carries: nothing; coins 15
+info	relations: 16 people known: Lelin Brantley (farmer) familiarity 28 liking 9 trust 23; Win Brantley (farmer) familiarity 40 liking 23 trust 43; Pas Brantley (farmer) familiarity 12 liking 3 trust 15; Kalin Brant (keeper) familiarity 22 liking 17 trust 28; San Harlham (smith) familiarity 54 liking 36 trust 54; Ledre Harlham (smith) familiarity 48 liking 15 trust 24; Palin Rusk (farmer) familiarity 46 liking 54 trust 55; Nodre Rusk (smith) familiarity 44 liking -18 trust -14
+info	beliefs: 229 held, first 8: Frame { verb: Attack, agent: Person(PersonId(11)), patient: Person(PersonId(12)), thing: None, place: At(PlaceId(5)), time: Day(26), mode: Fact } at 100%; Frame { verb: Steal, agent: Person(PersonId(11)), patient: Person(PersonId(27)), thing: Coins(5), place: At(PlaceId(5)), time: Day(44), mode: Fact } at 94%; Frame { verb: Give, agent: Person(PersonId(13)), patient: Person(PersonId(12)), thing: Item(7), place: At(PlaceId(19)), time: Day(4), mode: Fact } at 100%; Frame { verb: Rescue, agent: Person(PersonId(12)), patient: Person(PersonId(22)), thing: None, place: At(PlaceId(2)), time: Day(5), mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(10)), patient: Person(PersonId(12)), thing: Coins(14), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(11)), patient: Person(PersonId(12)), thing: Coins(9), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Owe, agent: Person(PersonId(16)), patient: Person(PersonId(12)), thing: Coins(11), place: Unknown, time: Unknown, mode: Fact } at 100%; Frame { verb: Dwell, agent: Person(PersonId(2)), patient: Unknown, thing: None, place: At(PlaceId(7)), time: Unknown, mode: Fact } at 65%
+info	places in town: Market Square (Square), The Well (Well), The Mossy Hound (Tavern), Nesk Goods (Store), Shrine of Ishis (Shrine), Quill Forge (Workshop), Lornley Joinery (Workshop), Brantley house (Home), Brant house (Home), Jorlham house (Home), Harlham house (Home), Rusk house (Home), Venn house (Home), Drayham house (Home), Tarnley house (Home), Venner house (Home), Yarrer house (Home), Kell house (Home), Haskham house (Home), Woldley Farm (Farm), Brant Farm (Farm), Dray Farm (Farm), Lorn Farm (Farm)
+info	of the player: familiarity 0 liking 0 trust 0
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+why	tick	5220000
+why	world_hash	f8a7403539864af0
+why	town_hash	784c414e3d141822
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	none
+status	listening	-
+status	focus	-
+done
+say	Jomon	The bread costs 2 coins.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	69
+status	focus	Bread 2c
+done
+why	read	AskWh(HowMuch), confidence 92
+why	heard_text	How much is the bread?
+why	reader	legacy
+why	chosen	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	choice	direct, Ordinary, graph -, anchor None, attention 69, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	worded_text	The bread costs 2 coins.
+why	input_fingerprint	6650cd20ac8844c8
+why	deeds	none
+why	open_question	none
+why	delivered_parts	73:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 Nu 2c
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	69
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Cost theme:n1 amount:n2 | n1 En D Bread given | n2 En asked
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert Some(Cost)
+why	stage.text	The bread costs 2 coins.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	69
+status	focus	Bread 2c
+done
+info	How: WH NAME
+info	much: QUANT
+info	is: COP
+info	the: DET
+info	bread: N N
+info	?: END
+info	construction: how-much-is
+info	verdict: correct
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	69
+status	focus	Bread 2c
+done
+say	Jomon	You'll need to pay up front.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	47
+status	focus	Bread 2c
+done
+why	read	AskIf, confidence 80
+why	heard_text	Can I pay tomorrow?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow
+why	choice	construction, Payment(Credit), graph deferred-pay, anchor Price { stack: 12, qty: 1, coins: 2 }, attention 47, gap None, prior question Some(1210740204377977029), base mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Tomorrow
+why	choice_schema	1
+why	turn_graph	deferred-pay
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Tomorrow
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	You'll need to pay up front.
+why	input_fingerprint	66f4a1c050ffd9b9
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	47
+why	focus	Bread 2c
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	deferred-pay
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:fut | n1 En speaker | n2 En addressee | n3 En D Tomorrow
+why	stage.intention	none
+why	stage.dialogue	Payment(Credit)
+why	stage.source	basis=world by=arm
+why	stage.plan	Refuse None
+why	stage.text	You'll need to pay up front.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	47
+status	focus	Bread 2c
+done
+info	Can: MOD NAME
+info	I: PRON
+info	pay: V
+info	tomorrow: TIME N N ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: deferred-pay Payment(Credit) time=3..4
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	47
+status	focus	Bread 2c
+done
+say	Jomon	Come back when you can pay.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	37
+status	focus	Pay
+done
+why	read	Assert, confidence 80
+why	heard_text	I can't pay today.
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:now neg | n1 En speaker | n2 En addressee | n3 En D Today
+why	choice	construction, Payment(CannotPay), graph cannot-pay, anchor None, attention 37, gap None, prior question None, base mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:now | n1 En speaker | n2 En unknown | n3 En D Today
+why	choice_schema	1
+why	turn_graph	cannot-pay
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:now | n1 En speaker | n2 En unknown | n3 En D Today
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	Come back when you can pay.
+why	input_fingerprint	cb2d71e3aa705efc
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	37
+why	focus	Pay
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	cannot-pay
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Pay agent:n1 recipient:n2 time:n3 t:now neg | n1 En speaker | n2 En addressee | n3 En D Today
+why	stage.intention	none
+why	stage.dialogue	Payment(CannotPay)
+why	stage.source	basis=world by=arm
+why	stage.plan	Assert None
+why	stage.text	Come back when you can pay.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	37
+status	focus	Pay
+done
+info	I: PRON
+info	can: MOD
+info	not: NOT
+info	pay: V
+info	today: TIME N N ADV
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: cannot-pay Payment(CannotPay) negative=2..3 time=4..5
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	37
+status	focus	Pay
+done
+say	Jomon	All right.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	32
+status	focus	Do
+done
+why	read	Refuse, confidence 80
+why	heard_text	No, thanks.
+why	reader	legacy
+why	chosen	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice	construction, Payment(Withdraw), graph withdraw, anchor None, attention 32, gap None, prior question None, base mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	choice_schema	1
+why	turn_graph	withdraw
+why	composition	none
+why	child_spans	none
+why	turns	differs: mcl1 Deny sp:speaker ad:addressee c:Sure s:None | n0 En unknown // mcl1 Thank sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	refused: act
+why	reply	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Accept sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	All right.
+why	input_fingerprint	f8511ceccc209586
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	32
+why	focus	Do
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	withdraw
+why	stage.message	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	stage.intention	none
+why	stage.dialogue	Payment(Withdraw)
+why	stage.source	basis=world by=arm
+why	stage.plan	Accept None
+why	stage.text	All right.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	32
+status	focus	Do
+done
+info	No: DET YES NAME
+info	thanks: V N
+info	.: END
+info	construction: none
+info	verdict: unread
+info	message: none
+info	turn: withdraw Payment(Withdraw) refusal=0..2
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	32
+status	focus	Do
+done
+say	Jomon	No, I don't think so.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	31
+status	focus	Do
+done
+why	read	AskIf, confidence 80
+why	heard_text	Did I buy anything?
+why	reader	legacy
+why	chosen	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Thing
+why	choice	direct, Ordinary, graph -, anchor None, attention 31, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Thing
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	unobserved: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Thing
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	correct
+why	kept	refused: act
+why	reply	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Refuse sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	No, I don't think so.
+why	input_fingerprint	79c5ae913a644d24
+why	deeds	none
+why	open_question	none
+why	delivered_parts	none
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	31
+why	focus	Do
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En D Thing
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=recalled
+why	stage.plan	Refuse None
+why	stage.text	No thanks.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	31
+status	focus	Do
+done
+info	Did: DO V NAME
+info	I: PRON
+info	buy: V
+info	anything: PRON
+info	?: END
+info	construction: do-question
+info	verdict: correct
+info	message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 t:past | n1 En speaker | n2 En unknown
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	31
+status	focus	Do
+done
+say	Jomon	What?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	25
+status	focus	Do
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What would I owe you if I bought it?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 25, gap Some(Trouble { kind: Unexpected { span: (26, 32), expected: ["ADJ", "ADV", "DET", "END", "N", "NAME", "NUM", "POSS", "PREP", "PRON", "SITESTART", "THERE", "TIME"] }, certain: false }), prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Buy agent:n1 theme:n2 | n1 En speaker | n2 En D Bread given
+why	families	not-asked
+why	earlier	none
+why	unknown	owe
+why	verdict	broken: unexpected word
+why	kept	not taken in
+why	reply	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	15539b98fcb62fa4
+why	deeds	none
+why	open_question	none
+why	delivered_parts	83:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	25
+why	focus	Do
+why	stage.read	reader=legacy readings=0 unknown=1 class_only=0 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	25
+status	focus	Do
+done
+info	What: WH NAME
+info	would: MOD
+info	I: PRON
+info	owe: V
+info	you: PRON
+info	if: 
+info	I: PRON
+info	bought: V V
+info	it: PRON
+info	?: END
+info	construction: none
+info	verdict: broken: unexpected word
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	25
+status	focus	Do
+done
+say	Jomon	I see.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	29
+status	focus	Do
+done
+why	read	Assert, confidence 60
+why	heard_text	Do I owe anything right now?
+why	reader	legacy
+why	chosen	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	choice	direct, Ordinary, graph -, anchor Words, attention 29, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	same: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	stored
+why	reply	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	decision_meaning	mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	worded_text	I see.
+why	input_fingerprint	f6ef611c62b78fb6
+why	deeds	none
+why	open_question	none
+why	delivered_parts	85:0 mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	open
+why	listening	29
+why	focus	Do
+why	stage.read	reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+why	stage.construction	none
+why	stage.message	mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Talk agent:n1 topic:n2 | n1 En speaker | n2 En D Today
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Exclaim Some(See)
+why	stage.text	I see.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	29
+status	focus	Do
+done
+info	Do: DO V
+info	I: PRON
+info	owe: V
+info	anything: PRON
+info	right: ADJ
+info	now: TIME ADV
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	open
+status	listening	29
+status	focus	Do
+done
+say	Jomon	What?
+say	Jomon	I am busy right now.
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	read	Exclaim, confidence 0
+why	heard_text	What was the price you quoted?
+why	reader	legacy
+why	chosen	none
+why	choice	direct, Ordinary, graph -, anchor None, attention 23, gap None, prior question None, base -
+why	choice_schema	1
+why	turn_graph	none
+why	composition	none
+why	child_spans	none
+why	turns	gap: 
+why	families	not-asked
+why	earlier	none
+why	unknown	none
+why	verdict	unread
+why	kept	not taken in
+why	reply	mcl1 Farewell sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	decision_meaning	mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	worded_text	What?
+why	input_fingerprint	e10d6e423b359703
+why	deeds	none
+why	open_question	none
+why	delivered_parts	87:0 mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+why	change	none
+why	counterpart	none
+why	obligations	none
+why	thread	closed
+why	listening	-
+why	focus	-
+why	stage.read	reader=legacy readings=0 unknown=0 class_only=1 unsupported=true
+why	stage.construction	none
+why	stage.message	none
+why	stage.intention	none
+why	stage.dialogue	Ordinary
+why	stage.source	basis=formula by=arm
+why	stage.plan	Clarify None
+why	stage.text	What?
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+info	What: WH NAME
+info	was: COP
+info	the: DET
+info	price: N
+info	you: PRON
+info	quoted: 
+info	?: END
+info	construction: none
+info	verdict: unread
+info	message: none
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done
+why	tick	5220020
+why	world_hash	f8a7403539864af0
+why	town_hash	3670f0518890d212
+status	seed	10
+status	profile	full
+status	clock	d1 10:00
+status	place	any
+status	cast	Jomon Venn, host
+status	thread	closed
+status	listening	-
+status	focus	-
+done

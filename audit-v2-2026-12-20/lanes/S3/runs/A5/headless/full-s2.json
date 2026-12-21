@@ -1,0 +1,32 @@
+{
+ "label": "full-s2",
+ "kind": "measure",
+ "engine": "F:/Build/uknown-lingua/audit-v2/ref/release/uknown-headless.exe",
+ "engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "argv": [
+  "--profile",
+  "full",
+  "--seed",
+  "2",
+  "--days",
+  "5"
+ ],
+ "exit": 0,
+ "wall_s": 11.79,
+ "stdout_sha256": "aff122914c03862aa9a6152cb27b501d3eb85fe69785122b5157c6e7bcdf9190",
+ "found": {
+  "state_hash": "4942e2680061d0e7",
+  "minds": "8064 net-vs-rules 85 differs-without speech_motive=83 topic=83 recipient=65 floor=103 inhibit=7",
+  "orders": [
+   "orders: accept 0 refuse 1 bargain 0 postpone 0 impossible 0 counters_met 0 failed_reasons "
+  ],
+  "memory": [
+   "memory: 0 rumours kept after their source, 2762 held now without one"
+  ],
+  "living": [
+   "living: reconcile ok"
+  ],
+  "leader_lines": 0,
+  "state_lines": 0
+ }
+}

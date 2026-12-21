@@ -1,0 +1,53 @@
+> /seed 2
+> /profile full
+> /switch native-vocab off
+> /time 10:00
+> /cast keeper
+> /parse Did the miller attack a wolf in the inn?
+  (info) Did: DO V NAME
+  (info) the: DET
+  (info) miller: 
+  (info) attack: V
+  (info) a: DET
+  (info) wolf: N
+  (info) in: PREP
+  (info) the: DET
+  (info) inn: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+> Did the miller attack a wolf in the inn?
+Cara: What is a miller?
+> /why
+  read: AskIf, confidence 92
+  heard_text: Did the miller attack a wolf in the inn?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En D Person given | n2 En unknown | n3 En D Inn given
+  choice: direct, Ordinary, graph -, anchor None, attention 34, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Attack agent:n1 patient:n2 place:n3 t:past | n1 En D Person given | n2 En unknown | n3 En D Inn given
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: not taken in
+  reply: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  decision_meaning: mcl1 Clarify sp:speaker ad:addressee c:Sure s:None | n0 En unknown
+  worded_text: What is a miller?
+  input_fingerprint: 9298bcbd02a1ba47
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 34
+  focus: Person
+  stage.read: reader=legacy readings=1 unknown=0 class_only=1 unsupported=false
+  stage.construction: none
+  stage.text: What is a miller?

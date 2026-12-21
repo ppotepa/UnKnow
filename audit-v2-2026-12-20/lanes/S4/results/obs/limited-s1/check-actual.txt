@@ -1,0 +1,77 @@
+{'activities': 140, 'frames': 37, 'events': 75, 'views': 28, 'attachments': 75, 'enums': 31}
+activity -> direct event -> view 31 15
+families Counter({'social_act': 25, 'craft_act': 23, 'trade_act': 16, 'land_act': 14, 'conflict_act': 12, 'travel_act': 10, 'daily_act': 8, 'wild_act': 7, 'order_act': 6, 'learn_act': 6, 'care_act': 5, 'faith_act': 5, 'ground_act': 3})
+cases 60 observations 41 errors 73
+S01.meaning: expected 'Take(A,X)', observed 'Take(Indefinite,Indefinite)'
+S01.accusation: expected False, observed '<missing>'
+S02.meaning: expected 'Steal(A,X)', observed 'Steal(Indefinite,Indefinite,Source=Indefinite)'
+S02.accusation: expected True, observed '<missing>'
+S02.verified_theft: expected False, observed '<missing>'
+S03.meaning: expected 'Contrast(Take(A,X),Not(Steal(A,X)))', observed 'Seq(Take(Person,Indefinite),Not(Steal(Person,Indefinite,Source=Indefinite)))'
+X13 missing observation
+X14 missing observation
+S06.meaning: expected 'AskIf(Steal(A,X))', observed 'AskIf(Past(Steal(Indefinite,Indefinite,Source=Indefinite)))'
+S06.verified_theft: expected False, observed '<missing>'
+S07.meaning: expected 'Try(Steal(A,X))', observed 'Talk(P,Topic=entry:goblin)'
+S07.verified_theft: expected False, observed '<missing>'
+S08.meaning: expected 'Believes(B,Steal(A,X))', observed 'Says(Indefinite,Steal(Indefinite,Indefinite,Source=Indefinite))'
+S08.verified_theft: expected False, observed '<missing>'
+S09.meaning: expected 'Walk(P)', observed 'Talk(P,Topic=entry:magpie)'
+S10.meaning: expected 'Take(A,Bread,Accidental)', observed 'Take(Indefinite,Bread,Place=Mistake)'
+S10.verified_theft: expected False, observed '<missing>'
+S11.meaning: expected 'Steal(UnknownActor,Bread)', observed 'Past(Steal(Indefinite,Bread,Source=Indefinite))'
+S11.verified_theft: expected False, observed '<missing>'
+S12.meaning: expected 'Rob(A,Ada,Purse)', observed 'Talk(P,Topic=entry:theft)'
+S12.victim: expected 'Ada', observed '<missing>'
+S12.theme: expected 'Purse', observed '<missing>'
+B01.meaning: expected 'Loan(Ada,P,Saw)', observed 'Talk(P,Topic=entry:tend)'
+B02.meaning: expected 'Loan(Ada,P,Saw)', observed 'Talk(P,Topic=entry:tend)'
+B03.meaning: expected 'Offer(P,Ada,Saw)', observed 'Talk(P,Topic=Altar)'
+B04.meaning: expected 'Exchange(P,Ada,Bread)', observed 'Past(Buy(P,Bread,Source=Ada))'
+B05.meaning: expected 'Exchange(P,Ada,Bread)', observed 'Past(Sell(Ada,Bread,Recipient=P))'
+B05.buyer: expected 'P', observed '<missing>'
+B06.meaning: expected 'Owe(P,Ada,3coin)', observed 'Owe(P,3coin,Recipient=Ada)'
+B07.meaning: expected 'Future(Buy(P,Flour,Price=3coin))', observed 'Future(Buy(P,Flour,Amount=3coin))'
+B09.meaning: expected 'AskIf(Past(Buy(N,X,Source=P)))', observed 'AskIf(Past(Buy(N,Indefinite,Source=P)))'
+B09.present_bid: expected False, observed '<missing>'
+C01.meaning: expected 'Fight(P,Opponent=Wolf)', observed 'Past(Fight(P,Target=Wolf))'
+C02.meaning: expected 'Attack(P,Target=Wolf)', observed 'Past(Attack(P,Target=Wolf))'
+C03.meaning: expected 'Ambiguous(FightOpponent,FightAlly)', observed 'Past(Fight(P))'
+C04.meaning: expected 'Fight(P,Side=John)', observed 'Past(Fight(P,Side=John))'
+C05.meaning: expected 'Fight(P,Instrument=Sword)', observed 'Past(Fight(P))'
+C06.meaning: expected 'Contrast(Hear(P,A),Not(See(P,A)))', observed 'Talk(P,Topic=Interest)'
+C07.meaning: expected 'Find(P,X,Accidental)', observed 'Find(P,Indefinite,Place=Mistake)'
+C08.meaning: expected 'Believes(P,Leave(A))', observed 'Leave(Indefinite,Source=Indefinite)'
+C09.meaning: expected 'Says(John,Quoted(Request(Give(Listener,John,Bread))))', observed 'Request(Says(John,Give(N,Bread,Recipient=P)))'
+W01.meaning: expected 'And(Name(P,Ada),Age(P,30y))', observed 'And(Be(P,Quality=Indefinite),Have(P,Name))'
+W01.moves_covered: expected 2, observed 1
+W02.meaning: expected 'AskOccupation(N)', observed 'AskWh(Do(N,Asked))'
+W02.occupation: expected 'Shopkeeper', observed '<missing>'
+W10b missing observation
+W10c missing observation
+W10d missing observation
+W12.meaning: expected 'AskConsequence(Hypothetical(Sell(P,N,Flour)))', observed 'Talk(P,Topic=entry:bakery)'
+W17 missing observation
+W18a missing observation
+W18b missing observation
+X12.meaning: expected 'AskLocation(Shop(Near(Inn)))', observed 'AskWh(Be(Shop,Place=Asked))'
+X12.unique_shop: expected True, observed '<missing>'
+X15.meaning: expected 'AskIf(If(Buy(P,X),Deliver(N,X)))', observed 'AskIf(If(Buy(P,Indefinite),Bring(N,Indefinite,Goal=Indefinite)))'
+X15.shared_reference: expected True, observed '<missing>'
+M01 missing observation
+M02 missing observation
+M03 missing observation
+M04 missing observation
+M05 missing observation
+M06 missing observation
+M07 missing observation
+M08 missing observation
+M09 missing observation
+M10 missing observation
+C10.meaning: expected 'Fight(P,Place=Forest)', observed 'Past(Fight(P,Place=Forest))'
+C11.meaning: expected 'Fight(P,Conflict=War)', observed 'Past(Fight(P,Place=Indefinite))'
+C12.meaning: expected 'Fight(P,Opponent=Wolf,Instrument=Sword,Place=Forest)', observed 'Past(Fight(P,Target=Wolf,Place=Forest))'
+C12.episodes: expected 1, observed '<missing>'
+B12.meaning: expected 'Repair(AskIf(Wants(N,Buy(N,Indefinite))))', observed 'Seq(Deny(Indefinite),AskIf(Wants(N,Buy(N,Indefinite))))'
+B13.derived_from_sale_stock: expected False, observed '<missing>'
+W12b missing observation

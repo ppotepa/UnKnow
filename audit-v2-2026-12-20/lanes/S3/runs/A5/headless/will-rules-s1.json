@@ -1,0 +1,33 @@
+{
+ "label": "will-rules-s1",
+ "kind": "measure",
+ "engine": "F:/Build/uknown-lingua/audit-v2/ref/release/uknown-headless.exe",
+ "engine_sha256": "0a05dc6cece669b47f00b49f2a85284f0152fd6d2ee895c259e0e64dc054483f",
+ "argv": [
+  "--profile",
+  "full",
+  "--seed",
+  "1",
+  "--days",
+  "5",
+  "--will",
+  "rules"
+ ],
+ "exit": 0,
+ "wall_s": 14.04,
+ "stdout_sha256": "3ad47296cb1ecf249f59041e205af5e7e6fe4a7ac8a3a285ba636f2566587c16",
+ "found": {
+  "state_hash": "d9ac524a3fe3583e",
+  "orders": [
+   "orders: accept 1 refuse 0 bargain 0 postpone 0 impossible 0 counters_met 0 failed_reasons "
+  ],
+  "memory": [
+   "memory: 0 rumours kept after their source, 2382 held now without one"
+  ],
+  "living": [
+   "living: reconcile ok"
+  ],
+  "leader_lines": 0,
+  "state_lines": 0
+ }
+}

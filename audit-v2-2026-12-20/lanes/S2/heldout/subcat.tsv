@@ -1,0 +1,55 @@
+verb	family	object	second object	prepositional complements (preposition pool source)	verb sense source
+argue	Conflict	o1=None	o2=None	with person:families.txt:73; about matter:families.txt:76; over matter:families.txt:75; in place:families.txt:77	families.txt:69
+arrive	Movement	o1=None	o2=None	at place:families.txt:117; in place:families.txt:118	families.txt:109
+ask	Speech	o1=person	o2=None	about matter:hand	hand (legend concept, no sense line)
+attack	Conflict	o1=being	o2=None	with tool:families.txt:90; in place:families.txt:91; for person:families.txt:93	families.txt:70
+bake	Production	o1=food	o2=None	from goods:families.txt:197	families.txt:193
+borrow	Transfer	o1=goods	o2=None	from person:families.txt:57; at stall:families.txt:58	families.txt:49
+bring	Handling	o1=goods	o2=None	to place:families.txt:180	families.txt:170
+bring	Handling	o1=person	o2=goods	-	families.txt:170
+build	Production	o1=made	o2=None	in place:families.txt:199; at place:families.txt:200	families.txt:194
+buy	Exchange	o1=goods	o2=None	from person:families.txt:30; for money:families.txt:31; at stall:families.txt:33; for person:families.txt:32	families.txt:26
+come	Movement	o1=None	o2=None	to place:families.txt:115; from place:families.txt:116	families.txt:108
+eat	Care	o1=food	o2=None	-	families.txt:216
+fight	Conflict	o1=None	o2=None	alongside person:families.txt:82; against being:families.txt:81; with tool:families.txt:86; about matter:families.txt:84; in place:families.txt:87	families.txt:71
+find	Handling	o1=goods	o2=None	in place:families.txt:176; at place:families.txt:177	families.txt:168
+give	Transfer	o1=goods	o2=None	to person:families.txt:51; at place:families.txt:52	families.txt:47
+give	Transfer	o1=person	o2=goods	-	families.txt:47
+go	Movement	o1=None	o2=None	to place:families.txt:113; from place:families.txt:114	families.txt:107
+hear	Perception	o1=sound	o2=None	-	families.txt:133
+hear	Perception	o1=person	o2=None	-	families.txt:133
+help	Care	o1=person	o2=None	with matter:families.txt:222	families.txt:218
+leave	Movement	o1=place	o2=None	-	families.txt:110
+leave	Movement	o1=None	o2=None	from place:families.txt:119	families.txt:110
+lend	Transfer	o1=goods	o2=None	to person:families.txt:54; at place:families.txt:55	families.txt:48
+lend	Transfer	o1=person	o2=goods	-	families.txt:48
+listen	Perception	o1=sound	o2=None	-	families.txt:134
+listen	Perception	o1=person	o2=None	-	families.txt:134
+lose	Handling	o1=goods	o2=None	at place:families.txt:178; in place:families.txt:179	families.txt:169
+make	Production	o1=food	o2=None	from goods:families.txt:197	families.txt:190
+make	Production	o1=made	o2=None	from goods:families.txt:197	families.txt:190
+meet	Perception	o1=person	o2=None	at place:families.txt:140; in place:families.txt:141	families.txt:135
+open	Handling	o1=gate	o2=None	-	families.txt:167
+owe	Owing	o1=person	o2=money	-	hand (legend concept, no sense line)
+owe	Owing	o1=money	o2=None	to person:hand	hand (legend concept, no sense line)
+pay	Owing	o1=person	o2=money	-	hand (legend concept, no sense line)
+pay	Owing	o1=money	o2=None	to person:hand; for goods:hand	hand (legend concept, no sense line)
+purchase	Exchange	o1=goods	o2=None	from person:families.txt:30; for money:families.txt:31; at stall:families.txt:33; for person:families.txt:32	families.txt:27
+put	Handling	o1=goods	o2=None	in place:families.txt:174	families.txt:165
+quarrel	Conflict	o1=None	o2=None	with person:families.txt:73; about matter:families.txt:76; over matter:families.txt:75; in place:families.txt:77	families.txt:68
+say	Speech	o1=quote	o2=None	to person:hand	hand (legend concept, no sense line)
+see	Perception	o1=being	o2=None	-	families.txt:131
+see	Perception	o1=goods	o2=None	-	families.txt:131
+see	Perception	o1=person	o2=None	-	families.txt:131
+sell	Exchange	o1=goods	o2=None	to person:families.txt:35; for money:families.txt:36; at stall:families.txt:38	families.txt:28
+sleep	Care	o1=None	o2=None	in place:families.txt:220; at place:families.txt:221	families.txt:217
+speak	Perception	o1=None	o2=None	with person:families.txt:143; about matter:families.txt:144; at place:families.txt:145	families.txt:137
+steal	Handling	o1=goods	o2=None	from person:families.txt:173	families.txt:164
+store	Handling	o1=goods	o2=None	in place:families.txt:174	families.txt:166
+take	Handling	o1=goods	o2=None	from person:families.txt:172	families.txt:163
+talk	Perception	o1=None	o2=None	with person:families.txt:143; about matter:families.txt:144; at place:families.txt:145	families.txt:136
+tell	Speech	o1=person	o2=matter	-	hand (legend concept, no sense line)
+watch	Perception	o1=being	o2=None	-	families.txt:132
+watch	Perception	o1=goods	o2=None	-	families.txt:132
+watch	Perception	o1=person	o2=None	-	families.txt:132
+work	Production	o1=None	o2=None	in place:families.txt:201; at place:families.txt:202	families.txt:195

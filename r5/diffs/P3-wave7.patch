@@ -1,0 +1,1021 @@
+diff --git a/crates/town/src/answers/talk.rs b/crates/town/src/answers/talk.rs
+index d2e92b1d..633cdb08 100644
+--- a/crates/town/src/answers/talk.rs
++++ b/crates/town/src/answers/talk.rs
+@@ -57,6 +57,32 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
+     want(act, c).is_some()
+ }
+ 
++/// Whether a line stated a doubt: not said as sure, or a plain "I am not sure." The ladder answers a request to say it again
++/// with the doubt put another way, and a request to mend the talk leaves such a line to it.
++pub fn unsure(p: &SpeechPlan) -> bool {
++    p.certainty != Certainty::Sure || p.utt.content.as_ref().is_some_and(|k| k.pred == Concept::Be && k.neg && k.quality == Some(Quality::Sure))
++}
++
++/// What a request to mend the talk is answered with, by the plans of the parts of the last reply that were delivered whole
++/// (card B05D). `Repeat` says exactly those parts again; `Reword` says the same parts in plainer words: the very same message
++/// (every role, the reason and the doubt are kept), a plain register, and no turn of phrase of its own (`Mend::plain`). None
++/// when there is nothing to go back to, when the last line asked something of the listener (a question is not worded again as an
++/// answer) and for a request of another kind (`Meta::Sure`, `Meta::Hear`). Pure: the plans in, the plans out; a deed is never carried.
++pub fn mend(meta: Meta, last: &[SpeechPlan]) -> Option<Vec<SpeechPlan>> {
++    if last.is_empty() || last.iter().any(|p| matches!(p.utt.act, Act::Clarify | Act::AskIf | Act::AskWh(_))) {
++        return None;
++    }
++    match meta {
++        Meta::Repeat => Some(last.to_vec()),
++        Meta::Reword => Some(last.iter().cloned().map(|mut p| {
++            p.register = Register::Plain;
++            p.emoji = false;
++            p
++        }).collect()),
++        Meta::Sure | Meta::Hear => None,
++    }
++}
++
+ /// The answer to a line of this file's; none when there is nothing of their own to go back to (the caller keeps
+ /// its old answer: "Sorry, what do you mean?").
+ #[cfg(test)]
+@@ -69,7 +95,6 @@ pub fn reply(a: &Ask, act: Act, c: Option<&Content>) -> Option<SpeechPlan> {
+ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Option<SpeechPlan> {
+     let meta = want(act, c)?;
+     if ladder {
+-        let unsure = |p: &SpeechPlan| p.certainty != Certainty::Sure || p.utt.content.as_ref().is_some_and(|k| k.pred == Concept::Be && k.neg && k.quality == Some(Quality::Sure));
+         match (meta, a.again) {
+             (Meta::Sure, Some(last)) if last.utt.act == Act::Assert && last.utt.content.is_some() && !unsure(last) => {
+                 // a statement stood by: "Yes." or "I am sure.", by a draw
+@@ -129,3 +154,59 @@ pub fn acknowledge(a: &Ask, refused: bool) -> Option<SpeechPlan> {
+         _ => Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).register(a.reg).plan(),
+     })
+ }
++
++#[cfg(test)]
++mod mend_tests {
++    use super::*;
++    use crate::answer::Said;
++
++    fn said(register: Register, because: Option<Say>) -> SpeechPlan {
++        let mut say = Say::new(Act::Refuse, Concept::Come).agent(Np::Speaker).register(register);
++        if let Some(reason) = because {
++            say = say.because(reason);
++        }
++        say.plan()
++    }
++
++    fn busy() -> Say {
++        Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Busy)
++    }
++
++    fn message_of(plan: &SpeechPlan) -> lingua::mcl::Message {
++        match Said::of(plan.clone(), None).op {
++            lingua::mcl::Operation::Say { message, .. } => message,
++            other => panic!("a say was expected: {other:?}"),
++        }
++    }
++
++    #[test]
++    fn a_request_to_follow_says_the_same_message_in_a_plainer_wording_plan() {
++        let last = vec![said(Register::Polite, Some(busy())), said(Register::Warm, None)];
++        let plainer = mend(Meta::Reword, &last).expect("the last parts are said again");
++        assert_eq!(plainer.len(), last.len());
++        for (before, after) in last.iter().zip(&plainer) {
++            assert_eq!(message_of(before), message_of(after), "the meaning, the reason included, is not touched");
++            assert_ne!(before.register, after.register, "the wording plan is another one");
++            assert_eq!(after.register, Register::Plain);
++            assert_eq!(before.certainty, after.certainty);
++        }
++        assert!(plainer[0].utt.content.as_ref().is_some_and(|c| c.reason.is_some()), "the reason stays: it is said in simpler words, not dropped");
++    }
++
++    #[test]
++    fn a_request_to_hear_again_says_exactly_the_parts_that_were_delivered() {
++        let last = vec![said(Register::Polite, Some(busy())), said(Register::Warm, None)];
++        assert_eq!(mend(Meta::Repeat, &last), Some(last.clone()));
++        assert_eq!(mend(Meta::Repeat, &[]), None, "nothing was said to say again");
++    }
++
++    #[test]
++    fn a_question_of_their_own_or_another_kind_of_request_is_not_mended() {
++        let asked = Say::new(Act::AskIf, Concept::Have).agent(Np::Addressee).thing(Np::Bare(Concept::Bread)).plan();
++        assert_eq!(mend(Meta::Repeat, std::slice::from_ref(&asked)), None);
++        assert_eq!(mend(Meta::Reword, std::slice::from_ref(&asked)), None);
++        let last = vec![said(Register::Polite, None)];
++        assert_eq!(mend(Meta::Sure, &last), None);
++        assert_eq!(mend(Meta::Hear, &last), None);
++    }
++}
+diff --git a/crates/town/src/floor/life.rs b/crates/town/src/floor/life.rs
+index cee45c72..485e2037 100644
+--- a/crates/town/src/floor/life.rs
++++ b/crates/town/src/floor/life.rs
+@@ -53,7 +53,11 @@ impl Life {
+         }
+         let folk = self.folk;
+         let works = |w: PersonId| w.index() < folk && cx.sim.bodies()[w.index()].activity == Activity::Work;
+-        self.chat.floor_mut().review(&stands, now, &works);
++        let gone = self.chat.floor_mut().review(&stands, now, &works);
++        // Whoever went out of the talk takes its threads with it (`Floor::review`), and the replies queued by it or for it are not said (D-R5-3).
++        for left in &gone {
++            self.chat.drop_replies_of(left.who);
++        }
+         // Threads of pairs that went out of hearing end; a reply that an interruption cut short is taken up again once
+         // the line in the way has ended, when the two are still near, awake and want it (`Floor::tend_threads`).
+         {
+diff --git a/crates/town/src/floor/permit.rs b/crates/town/src/floor/permit.rs
+index 72b203fb..258d4217 100644
+--- a/crates/town/src/floor/permit.rs
++++ b/crates/town/src/floor/permit.rs
+@@ -34,7 +34,7 @@ impl Floor {
+                 Some(t) => {
+                     push_bounded(&mut self.interruptions, Interruption { by: me.who, over: t.speaker, group: gid, at: now, over_speech: t.speech }, LOG_MAX);
+                     // Only what the broken line had not said yet waits; a line said to its end is left alone.
+-                    Self::suspend_in(&mut self.threads, t.speech, now);
++                    Self::suspend_in(&mut self.threads, t.speech, t.at, t.ends, now);
+                     self.tally.interrupted += 1;
+                     Permit::Interrupt
+                 }
+diff --git a/crates/town/src/floor/threads.rs b/crates/town/src/floor/threads.rs
+index 716f07d1..460f3b59 100644
+--- a/crates/town/src/floor/threads.rs
++++ b/crates/town/src/floor/threads.rs
+@@ -10,6 +10,7 @@
+ //! Everything is bounded and in no hash: it is a view over the lines said, and replay builds it again.
+ 
+ use super::*;
++use lingua::english::SpeechPlan;
+ 
+ /// The most threads kept.
+ pub const THREADS_MAX: usize = 16;
+@@ -17,6 +18,8 @@ pub const THREADS_MAX: usize = 16;
+ pub const THREAD_FOR: u64 = 5 * GameTime::MINUTE;
+ /// The most resumptions kept for reading.
+ const RESUMED_MAX: usize = 32;
++/// The most unsaid parts a thread keeps (a reply has at most this many parts, `reply::PLAN_CAP`).
++pub const REST_MAX: usize = 4;
+ 
+ /// Why a thread ended without an answer.
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+@@ -54,6 +57,9 @@ pub struct Thread {
+     /// How many parts the line has, and how many were said.
+     pub parts: u8,
+     pub said: u8,
++    /// The plans of the parts not said yet, in order, kept by the speaker's line (`Floor::keep_rest`): what an interruption cut
++    /// off. Bounded by `REST_MAX`; taken once when the thread is taken up again (`Floor::take_rest`) and gone when it ends.
++    pub rest: Vec<SpeechPlan>,
+     pub state: ThreadState,
+ }
+ 
+@@ -106,7 +112,7 @@ impl Floor {
+         if self.threads.iter().any(|t| t.speech == speech) {
+             return false;
+         }
+-        let thread = Thread { speech, by, to, topic, opened: now, parts: parts.max(1), said: 0, state: ThreadState::Open };
++        let thread = Thread { speech, by, to, topic, opened: now, parts: parts.max(1), said: 0, rest: Vec::new(), state: ThreadState::Open };
+         push_bounded(&mut self.threads, thread, THREADS_MAX);
+         true
+     }
+@@ -158,6 +164,61 @@ impl Floor {
+         match self.threads.iter_mut().find(|t| t.speech == speech && t.waits(now) && t.said < t.parts) {
+             Some(t) => {
+                 t.said += 1;
++                if !t.rest.is_empty() {
++                    t.rest.remove(0);
++                }
++                true
++            }
++            None => false,
++        }
++    }
++
++    /// The line `speech` has these plans for its parts, in order, none said yet: what is not said when an interruption breaks it
++    /// is kept (bounded) and said once afterwards. False when the thread is not live or the line has no more than one part.
++    pub fn keep_rest(&mut self, speech: u64, plans: Vec<SpeechPlan>) -> bool {
++        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Open) && t.said == 0) {
++            Some(t) if t.parts > 1 => {
++                t.rest = plans.into_iter().take(REST_MAX).collect();
++                true
++            }
++            _ => false,
++        }
++    }
++
++    /// The plans of the parts of a reply that were cut off and taken up again, once: a second call, a thread not taken up and one
++    /// that ended give none. The thread stays taken up until `rest_said`.
++    pub fn take_rest(&mut self, speech: u64) -> Vec<SpeechPlan> {
++        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Resumed { .. })) {
++            Some(t) => std::mem::take(&mut t.rest),
++            None => Vec::new(),
++        }
++    }
++
++    /// The threads taken up again whose rest waits to be said, oldest first: the speech, who says it and to whom.
++    pub fn rests_due(&self) -> Vec<(u64, PersonId, PersonId)> {
++        self.threads.iter().filter(|t| matches!(t.state, ThreadState::Resumed { .. }) && !t.rest.is_empty()).map(|t| (t.speech, t.by, t.to)).collect()
++    }
++
++    /// The rest of the reply was said: the thread is done.
++    pub fn rest_said(&mut self, speech: u64) -> bool {
++        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Resumed { .. })) {
++            Some(t) => {
++                t.said = t.parts;
++                t.rest.clear();
++                t.state = ThreadState::Answered;
++                true
++            }
++            None => false,
++        }
++    }
++
++    /// The rest of a reply is no longer wanted, or cannot be said (out of hearing, asleep, the talk closed): the thread ends with
++    /// `why`, nothing of it is said and nothing queued for it is revived. False when it is not live.
++    pub fn end_thread(&mut self, speech: u64, why: CloseWhy) -> bool {
++        match self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
++            Some(t) => {
++                t.rest.clear();
++                t.state = ThreadState::Closed(why);
+                 true
+             }
+             None => false,
+@@ -169,6 +230,7 @@ impl Floor {
+         let mut n = 0;
+         for t in self.threads.iter_mut().filter(|t| t.between(a, b) && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
+             if topic.is_none() || t.topic == topic {
++                t.rest.clear();
+                 t.state = ThreadState::Closed(why);
+                 n += 1;
+             }
+@@ -180,6 +242,7 @@ impl Floor {
+     pub fn forget(&mut self, who: PersonId, why: CloseWhy) -> usize {
+         let mut n = 0;
+         for t in self.threads.iter_mut().filter(|t| (t.by == who || t.to == who) && matches!(t.state, ThreadState::Open | ThreadState::Suspended { .. } | ThreadState::Resumed { .. })) {
++            t.rest.clear();
+             t.state = ThreadState::Closed(why);
+             n += 1;
+         }
+@@ -189,16 +252,23 @@ impl Floor {
+         n
+     }
+ 
+-    /// An interruption broke the line `speech`: what was not said waits. A thread with every part said, one already
++    /// An interruption broke the line `speech`, said from `at` to `ends`, at `now`: of its parts, those that fall in the time already
++    /// gone were said and the rest waits (the plans of those are what `rest` keeps). A thread with every part said, one already
+     /// suspended or taken up again, and one that is not live are left as they are.
+-    pub(super) fn suspend_in(threads: &mut [Thread], speech: u64, now: GameTime) -> bool {
+-        match threads.iter_mut().find(|t| t.speech == speech && t.state == ThreadState::Open && t.said < t.parts && t.waits(now)) {
+-            Some(t) => {
+-                t.state = ThreadState::Suspended { at: now };
+-                true
+-            }
+-            None => false,
++    pub(super) fn suspend_in(threads: &mut [Thread], speech: u64, at: GameTime, ends: GameTime, now: GameTime) -> bool {
++        let Some(t) = threads.iter_mut().find(|t| t.speech == speech && t.state == ThreadState::Open && t.said < t.parts && t.waits(now)) else { return false };
++        let length = ends.since(at).max(1);
++        let gone = u64::from(t.parts) * now.since(at).min(length) / length;
++        let said = u8::try_from(gone).unwrap_or(u8::MAX).max(t.said).min(t.parts);
++        let skip = usize::from(said - t.said).min(t.rest.len());
++        t.rest.drain(..skip).for_each(|_| ());
++        t.said = said;
++        if t.said >= t.parts {
++            t.rest.clear();
++            return false;
+         }
++        t.state = ThreadState::Suspended { at: now };
++        true
+     }
+ 
+     /// Takes up the rest of a suspended reply, once, after `check`: a failed check closes the thread instead (out of reach or
+@@ -207,14 +277,17 @@ impl Floor {
+     pub fn resume(&mut self, speech: u64, now: GameTime, check: Recheck) -> Option<Resumed> {
+         let t = self.threads.iter_mut().find(|t| t.speech == speech && matches!(t.state, ThreadState::Suspended { .. }))?;
+         if now.since(t.opened) > THREAD_FOR {
++            t.rest.clear();
+             t.state = ThreadState::Closed(CloseWhy::Expired);
+             return None;
+         }
+         if !check.near || !check.awake {
++            t.rest.clear();
+             t.state = ThreadState::Closed(CloseWhy::Exit);
+             return None;
+         }
+         if !check.needed || t.said >= t.parts {
++            t.rest.clear();
+             t.state = ThreadState::Closed(CloseWhy::Topic);
+             return None;
+         }
+@@ -236,6 +309,7 @@ impl Floor {
+             }
+             let end = |floor: &mut Floor, why: CloseWhy| {
+                 if let Some(x) = floor.threads.iter_mut().find(|x| x.speech == id) {
++                    x.rest.clear();
+                     x.state = ThreadState::Closed(why);
+                 }
+             };
+diff --git a/crates/town/src/reply/conversing.rs b/crates/town/src/reply/conversing.rs
+index 9bf37ccf..74136920 100644
+--- a/crates/town/src/reply/conversing.rs
++++ b/crates/town/src/reply/conversing.rs
+@@ -81,12 +81,18 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
+         // A set phrase, a question back or a repair states nothing of the world; the day account and the story name the
+         // memory they come from in their own arms.
+         Dialogue::WhichPeople | Dialogue::CheckWord(_) | Dialogue::DropWord | Dialogue::WhichReason | Dialogue::Rephrase
+-        | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Unclear | Dialogue::All { .. }
++        | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Lapsed | Dialogue::Unclear | Dialogue::All { .. }
+         | Dialogue::Challenge { .. } => B::Formula,
+         Dialogue::DayAccount(_) | Dialogue::DayMore(_) | Dialogue::Story(_) | Dialogue::StoryOf(_) => B::Unset,
+     }
+ }
+ 
++/// What is said to a line that points back to a question of the resident's own that lapsed: that it was asked some time ago. A
++/// typed plan with no price, no thing and no deed, so nothing it once rested on comes back.
++pub fn lapsed_plan(reg: Register) -> SpeechPlan {
++    Say::new(Act::Assert, Concept::Ask).agent(Np::Speaker).patient(Np::Addressee).time(Time::Earlier).register(reg).plan()
++}
++
+ /// An invitation, an objection and a repair are all non-committing.
+ #[allow(clippy::too_many_arguments)]
+ pub(super) fn conversation(dialogue: Dialogue, me: PersonId, asker: PersonId, ctx: &Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Turn {
+@@ -391,6 +397,8 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
+         Dialogue::Rephrase => R::Continue,
+         Dialogue::UnresolvedRecall => R::NoRecord,
+         Dialogue::WhichQuestion => R::WhichQuestion,
++        // "I asked you earlier.": the question was asked and has lapsed. It states no price, makes no offer and does no deed.
++        Dialogue::Lapsed => return Turn::one(lapsed_plan(reg), None, latency),
+         Dialogue::Unclear | Dialogue::Truth => return Turn::one(Say::bare(Act::Clarify).plan(), None, latency),
+     };
+     let mut turn = Turn::one(response.plan(reg), None, latency);
+diff --git a/crates/town/src/reply/types.rs b/crates/town/src/reply/types.rs
+index 1c73c2bd..0c8960c8 100644
+--- a/crates/town/src/reply/types.rs
++++ b/crates/town/src/reply/types.rs
+@@ -115,5 +115,8 @@ pub enum Dialogue {
+     Rephrase,
+     UnresolvedRecall,
+     WhichQuestion,
++    /// A line points back to a question of the resident's own that lapsed (`expect::Resumed::Expired`): the resident says it was
++    /// asked some time ago, from a typed plan. Nothing it rested on is held or offered again.
++    Lapsed,
+     Unclear,
+ }
+diff --git a/crates/town/src/speech/aftermath.rs b/crates/town/src/speech/aftermath.rs
+index 15d48e18..1ec07f9d 100644
+--- a/crates/town/src/speech/aftermath.rs
++++ b/crates/town/src/speech/aftermath.rs
+@@ -116,6 +116,8 @@ impl Chat {
+         if let Some(c) = self.convs.iter_mut().find(|c| c.id == p.conv && !c.closed) {
+             if received && visible_main {
+                 c.last_said = Some((p.me, plan.clone()));
++                // Every part that arrived whole, in the order said: what "Pardon?" goes back to (`answers::talk::mend`).
++                c.last_parts = Some((p.me, told.worded_parts.iter().filter(|w| w.complete && told.arrival.arrived(parts[w.id].id)).map(|w| parts[w.id].said.plan.clone()).collect()));
+             }
+             if received {
+                 let topic = if !lied && self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent {
+diff --git a/crates/town/src/speech/conv.rs b/crates/town/src/speech/conv.rs
+index 94b41a87..41ab2e40 100644
+--- a/crates/town/src/speech/conv.rs
++++ b/crates/town/src/speech/conv.rs
+@@ -45,6 +45,12 @@ pub(super) struct Conv {
+     pub(super) haggled: u8,
+     /// The plan of the last line a resident said here, who said it: what "Repeat that." goes back to.
+     pub(super) last_said: Option<(PersonId, SpeechPlan)>,
++    /// The plans of all the parts of the last reply a resident said here that arrived whole, who said it: what "Pardon?" and "I don't
++    /// follow." go back to (`answers::talk::mend`; in no hash).
++    pub(super) last_parts: Option<(PersonId, Vec<SpeechPlan>)>,
++    /// The novel forms residents said in this talk, waiting for the exchange to settle: who, the form, the line and when
++    /// (`Variants::settle_form`; bounded by `FORMS_WAIT_MAX`, in no hash).
++    pub(super) forms: Vec<FormWait>,
+     /// Completed location topics, scoped to the speaker and addressed listener.
+     pub(super) locations: Vec<(PersonId, PersonId, interpret::LocationTopic)>,
+     pub(super) anchor: interpret::Anchor,
+@@ -72,6 +78,20 @@ pub(super) struct Conv {
+     pub(super) opens: Vec<expect::Open>,
+ }
+ 
++/// The most forms waiting to settle in one talk.
++pub(super) const FORMS_WAIT_MAX: usize = 8;
++
++/// A novel form a resident said, waiting for the exchange it was said in to settle: it goes up with a sale or a plain
++/// understanding and down with a repair asked of it (B07C). The wait is for `variants::ITEM_WAIT` seconds, as an item word's.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) struct FormWait {
++    pub(super) who: PersonId,
++    pub(super) key: crate::variants::FormKey,
++    /// The line it was said in.
++    pub(super) line: u64,
++    pub(super) at: GameTime,
++}
++
+ /// A line of a new form and the known line it may mean (docs/lingua.md 22.16). It is answered only by the one asked, in this
+ /// talk, to the question about it that was said and heard whole, in time (`Chat::learn_step`).
+ pub(super) struct Guess {
+@@ -286,6 +306,29 @@ impl Chat {
+                 self.variants.reinforce(p, v, success);
+             }
+         }
++        // The novel forms they said in this exchange settle with it (B07C): one outcome for each form, once.
++        self.settle_forms(people, success, now);
++    }
++
++    /// A resident said the novel form `key` in line `line`: the talk of the pair keeps it until the exchange settles. A form of
++    /// the same speaker and key waits once (the newest line), and the oldest goes first past `FORMS_WAIT_MAX`.
++    pub(super) fn wait_form(&mut self, ci: usize, who: PersonId, key: crate::variants::FormKey, line: u64, now: GameTime) {
++        let forms = &mut self.convs[ci].forms;
++        forms.retain(|f| !(f.who == who && f.key == key));
++        forms.push(FormWait { who, key, line, at: now });
++        if forms.len() > FORMS_WAIT_MAX {
++            forms.remove(0);
++        }
++    }
++
++    /// The forms `people` said in their talk, whose wait is not over, settle with `success`; the rest are let go (`Variants::settle_form`).
++    pub(super) fn settle_forms(&mut self, people: [PersonId; 2], success: bool, now: GameTime) {
++        let Some(ci) = self.conv_of(people[0], people[1]) else { return };
++        let (mine, keep): (Vec<FormWait>, Vec<FormWait>) = std::mem::take(&mut self.convs[ci].forms).into_iter().partition(|f| people.contains(&f.who));
++        self.convs[ci].forms = keep;
++        for f in mine.into_iter().filter(|f| now.since(f.at) <= crate::variants::ITEM_WAIT) {
++            self.variants.settle_form(f.who, f.key, success, now.day());
++        }
+     }
+ 
+     /// The talk `a` and `b` are in. A pair has one talk at a time (a new one replaces the old, `Chat::engage`); were more
+@@ -416,6 +459,8 @@ mod tests {
+             pardoned: Vec::new(),
+             haggled: 0,
+             last_said: None,
++            last_parts: None,
++            forms: Vec::new(),
+             dispute: None,
+             locations: Vec::new(),
+             anchor: interpret::Anchor::None,
+diff --git a/crates/town/src/speech/engage.rs b/crates/town/src/speech/engage.rs
+index deac3a06..ec153a70 100644
+--- a/crates/town/src/speech/engage.rs
++++ b/crates/town/src/speech/engage.rs
+@@ -165,6 +165,8 @@ impl Chat {
+                     pardoned: Vec::new(),
+                     haggled: 0,
+                     last_said: None,
++                    last_parts: None,
++                    forms: Vec::new(),
+                     dispute: None,
+                     locations: Vec::new(),
+                     anchor: interpret::Anchor::None,
+diff --git a/crates/town/src/speech/interpret.rs b/crates/town/src/speech/interpret.rs
+index 2c726718..107996fd 100644
+--- a/crates/town/src/speech/interpret.rs
++++ b/crates/town/src/speech/interpret.rs
+@@ -8,6 +8,7 @@ mod further;
+ mod goods;
+ mod history;
+ mod one;
++mod outcome;
+ mod place;
+ mod select;
+ mod topic;
+diff --git a/crates/town/src/speech/interpret/further.rs b/crates/town/src/speech/interpret/further.rs
+index 791f0be7..4a04e89a 100644
+--- a/crates/town/src/speech/interpret/further.rs
++++ b/crates/town/src/speech/interpret/further.rs
+@@ -75,8 +75,8 @@ impl OneTurn<'_> {
+                 reading.completed = Some(completion);
+                 (seller, Dialogue::Ordinary)
+             }
+-            // The candidate is the unreadable fragment: no message carries the question, the family answer is the reading.
+-            Form::TaskOutcome { good } => (moves::fragment(), Dialogue::Family(Family::TaskOutcome(good))),
++            // The candidate is the question for what happened to the good (`outcome.rs`); the family answer is what is said.
++            Form::TaskOutcome { good } => (super::outcome::task_outcome(good), Dialogue::Family(Family::TaskOutcome(good))),
+             Form::Trade { barter } => (moves::invitation(), Dialogue::Invite { barter }),
+             _ => unreachable!("routed to its own family of forms"),
+         }
+diff --git a/crates/town/src/speech/learning.rs b/crates/town/src/speech/learning.rs
+index ba49b7ae..c38f65f7 100644
+--- a/crates/town/src/speech/learning.rs
++++ b/crates/town/src/speech/learning.rs
+@@ -39,6 +39,12 @@ fn form_of(word: &str, kind: Concept) -> crate::variants::FormKey {
+     crate::variants::FormKey { sense: kind as u16, form: crate::repertoire::word_key(&text) }
+ }
+ 
++/// The novel form a learnt way of asking is: its sense is what it is read as (the canonical line, so that two ways of asking
++/// the same thing compete), set apart from the codes of concepts by the high bit; its form is the pattern as the repertoire keys it.
++pub(super) fn pattern_form(pattern: &str, canonical: &str) -> crate::variants::FormKey {
++    crate::variants::FormKey { sense: 0x8000 | (crate::repertoire::word_key(canonical) & 0x7FFF) as u16, form: crate::repertoire::word_key(pattern) }
++}
++
+ fn reads_whole(a: &Analysis) -> bool {
+     a.readings.first().is_some_and(|r| r.confidence >= 50) && a.unknown.is_empty() && a.unsupported.is_none() && a.missing.is_empty() && !a.ambiguous_ref
+ }
+@@ -84,6 +90,9 @@ impl Chat {
+                         return Some(Step::Reply(Response::NoFollow));
+                     }
+                     self.repertoires.entry(p.me.0).or_default().learn_pattern(&g.hyp.pattern, &g.hyp.canonical, p.speaker.0, day);
++                    // A way of asking confirmed by the one asked is heard in understood speech: the learner holds it as a form that competes
++                    // with the other ways of asking the same thing (`Variants::hear_form`; B07C).
++                    self.variants.hear_form(p.me, pattern_form(&g.hyp.pattern, &g.hyp.canonical), p.speaker, p.because, None, u64::from(day), true);
+                     return Some(Step::Reread(again, g.hyp.line));
+                 }
+                 Some(Answer::No) => return Some(Step::Reply(Response::NoFollow)),
+@@ -197,6 +206,12 @@ impl Chat {
+     /// often enough (`Repertoire::own_forms`). The rule is turned round (the canonical line as the pattern, the learnt pattern as
+     /// the result) and used only when the result, read back through the learnt rule, is the very line it replaces.
+     pub(super) fn own_form(&self, me: PersonId, text: &str, world: &world::World) -> Option<String> {
++        self.own_form_rule(me, text, world, 0).map(|(line, _)| line)
++    }
++
++    /// As `own_form`, with the form that was said. Where two learnt ways of asking give the line, the one the speaker prefers is
++    /// said (`Variants::choose_form` by `rng`, B07C); with no preference held the first learnt goes, as it did before.
++    pub(super) fn own_form_rule(&self, me: PersonId, text: &str, world: &world::World, rng: u64) -> Option<(String, crate::variants::FormKey)> {
+         use lingua::english::intents::match_extra;
+         let curiosity = world.people.get(me.index())?.character.curiosity;
+         let rep = self.repertoires.get(&me.0)?;
+@@ -204,6 +219,7 @@ impl Chat {
+         let mut chars = body.chars();
+         let first = chars.next()?;
+         let small = first.to_lowercase().collect::<String>() + chars.as_str();
++        let mut fits: Vec<(String, crate::variants::FormKey)> = Vec::new();
+         for form in rep.own_forms(curiosity) {
+             let canonical = form.canonical.trim_end_matches(['?', '.', '!']).to_lowercase();
+             let Some(said) = match_extra(&small, &[(canonical, form.pattern.clone())]) else { continue };
+@@ -214,10 +230,12 @@ impl Chat {
+             let mut back_chars = back.chars();
+             let back_small = back_chars.next().map(|f| f.to_lowercase().collect::<String>() + back_chars.as_str())?;
+             if match_extra(&back_small, &[(form.pattern.clone(), form.canonical.clone())]).as_deref() == Some(text) {
+-                return Some(line);
++                fits.push((line, pattern_form(&form.pattern, &form.canonical)));
+             }
+         }
+-        None
++        let sense = fits.first()?.1.sense;
++        let chosen = self.variants.choose_form(me, sense, rng).and_then(|key| fits.iter().position(|(_, k)| *k == key));
++        Some(fits.swap_remove(chosen.unwrap_or(0)))
+     }
+ 
+     /// Organic mode: a word heard in a sentence that was understood becomes understood at once; it
+diff --git a/crates/town/src/speech/planning.rs b/crates/town/src/speech/planning.rs
+index 6c92d8da..46dc2ab2 100644
+--- a/crates/town/src/speech/planning.rs
++++ b/crates/town/src/speech/planning.rs
+@@ -2,7 +2,35 @@
+ 
+ use super::*;
+ 
++/// What a request to mend the talk goes back to: the request, the parts of the last reply of this resident that arrived whole,
++/// worded as the request asks (`answers::talk::mend`), and which of them is the main one.
++pub(super) struct Mended {
++    pub meta: crate::answers::talk::Meta,
++    pub plans: Vec<SpeechPlan>,
++    pub main: usize,
++}
++
+ impl Chat {
++    /// The parts to say again for a line that asks to hear the last reply again or plainer, read from the typed reading of the line
++    /// (`talk::want`) and never from its words. None for any other line, when this resident said nothing delivered whole here, and
++    /// when the last line stated a doubt (the ladder of `talk::reply_with` words that another way).
++    pub(super) fn mend_of(&self, p: &Pending, ci: usize) -> Option<Mended> {
++        if self.mode != SpeechMode::Organic || p.dialogue != reply::Dialogue::Ordinary {
++            return None;
++        }
++        let first = p.heard.readings.first()?;
++        let meta = crate::answers::talk::want(first.utt.act, first.utt.content.as_ref())?;
++        let conv = &self.convs[ci];
++        let (by, parts) = conv.last_parts.as_ref()?;
++        let (_, last) = conv.last_said.as_ref().filter(|l| l.0 == p.me)?;
++        if *by != p.me || crate::answers::talk::unsure(last) {
++            return None;
++        }
++        let plans = crate::answers::talk::mend(meta, parts)?;
++        let main = parts.iter().position(|x| x.utt == last.utt).unwrap_or(0);
++        Some(Mended { meta, plans, main })
++    }
++
+     /// The turn that answers the line: a word taught, a guess asked about, a question about work read from the frames of
+     /// the graph, the repair question, a short line, or the decision of the reply module. `said` is set when the words are
+     /// fixed. The arms that take `taught`, `told_word` or `framed` are guarded by their being set.
+@@ -10,7 +38,7 @@ impl Chat {
+     pub(super) fn plan_turn(&self, p: &Pending, repair: Option<lingua::plan::ClarificationWords>, hush: bool,
+         taught: &mut Option<lingua::english::lead::Response>, told_word: &mut Option<(String, crate::basis::Basis)>,
+         framed: &mut Option<(SpeechPlan, crate::basis::Basis)>, said: &mut Option<String>, ctx: &mut Context,
+-        g2: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>, seed: u64) -> Option<reply::Turn> {
++        g2: &Ground<'_>, now: GameTime, tr: &reply::Trade<'_>, seed: u64, mend: Option<&Mended>) -> Option<reply::Turn> {
+         let clarify = |content: bool| if content { Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).plan() } else { Say::bare(Act::Clarify).plan() };
+         match repair {
+             // A word taught, or a guess about a new form asked about: a fixed answer, whatever else was unclear.
+@@ -31,6 +59,11 @@ impl Chat {
+                 let (plan, basis) = framed.take()?;
+                 Some(reply::Turn::of(vec![plan], 0, None, 0).with_basis(basis))
+             }
++            // A request to hear it again or to have it plainer: the parts of the last reply that arrived whole, said again (card B05D).
++            _ if mend.is_some() => {
++                let m = mend?;
++                Some(reply::Turn::of(m.plans.clone(), m.main, None, 2).with_basis(crate::basis::Basis::Inferred("last-line")))
++            }
+             Some(words) => {
+                 *said = Some(words.text);
+                 Some(reply::Turn::of(vec![clarify(words.clause)], 0, None, 0))
+diff --git a/crates/town/src/speech/realize.rs b/crates/town/src/speech/realize.rs
+index 571deda8..fa5ecc32 100644
+--- a/crates/town/src/speech/realize.rs
++++ b/crates/town/src/speech/realize.rs
+@@ -32,7 +32,7 @@ impl Chat {
+     /// manner of the speaker (`parts` is changed then).
+     #[allow(clippy::too_many_arguments)]
+     pub(super) fn realize(&mut self, p: &Pending, gm: &GroundMut, plan: &SpeechPlan, parts: &mut Vec<reply::ReplyPart>, said: Option<String>,
+-        main: usize, worded: bool, joined: bool, revises_price: bool, explicit_complete: bool) -> Realized {
++        main: usize, worded: bool, joined: bool, revises_price: bool, explicit_complete: bool, mend: Option<crate::answers::talk::Meta>) -> Realized {
+         let mut cx = {
+             let g = gm.ground();
+             self.lang(p.me, p.speaker, &g)
+@@ -44,6 +44,13 @@ impl Chat {
+             .filter(|_| self.nameable(p.speaker))
+             .or_else(|| self.given_name(p.me, p.speaker).map(str::to_string));
+         let (mut var, mut lv) = self.vary(p.me, &plan);
++        // Said again in plainer words (card B05D): the same message, the plain register, the usual word of a thing, no turn of
++        // phrase of the speaker's own and no manner of the moment. The variation of the next line is not touched.
++        let plainer = mend == Some(crate::answers::talk::Meta::Reword);
++        if plainer {
++            var.item = 0;
++            var.idiom = Default::default();
++        }
+         // A greeting that is a part of a longer turn is worded by its own variant.
+         if plan.utt.act != Act::Greet {
+             if let Some(gp) = parts.iter().map(|part| &part.said.plan).find(|plan| plan.utt.act == Act::Greet) {
+@@ -58,7 +65,7 @@ impl Chat {
+         // (a calm speaker, or the affect model off) leaves the text exactly as it was. Every part of
+         // the reply carries the manner (a reply of several parts is the same speaker in the same
+         // state); the words of the main part are set in it when it is worded by itself.
+-        if self.mode == SpeechMode::Organic && said.is_none() {
++        if self.mode == SpeechMode::Organic && said.is_none() && !plainer {
+             let manner = reply::Mood::of(p.me, &gm.ground()).manner(plan.register);
+             for part in parts.iter_mut() {
+                 part.said = part.said.clone().in_manner(manner);
+diff --git a/crates/town/src/speech/repair.rs b/crates/town/src/speech/repair.rs
+index ce9ca04a..c6aa0e16 100644
+--- a/crates/town/src/speech/repair.rs
++++ b/crates/town/src/speech/repair.rs
+@@ -68,9 +68,12 @@ impl Chat {
+                         expect::Resumed::Answered(full) => resumed = Some(full),
+                         // What the question was is still waited for (`Waiting`), or never asked (`Unasked`): the line goes on as any other.
+                         expect::Resumed::Waiting | expect::Resumed::Unasked => proposed = self.convs[ci].opens.clone(),
+-                        // A question that lapsed is dropped and not revived (`resume` drops it); the reply that words the lapse is not
+-                        // wired (no dialogue carries it), so the line goes on as an ordinary one. Two fit: ask which.
+-                        expect::Resumed::Expired => self.convs[ci].opens = proposed.clone(),
++                        // A question that lapsed is dropped and not revived (`resume` drops it, so nothing is bound and no offer comes back):
++                        // the resident says it was asked some time ago (`Dialogue::Lapsed`, a typed plan). Two fit: ask which.
++                        expect::Resumed::Expired => {
++                            self.convs[ci].opens = proposed.clone();
++                            p.dialogue = reply::Dialogue::Lapsed;
++                        }
+                         expect::Resumed::Ambiguous => p.dialogue = reply::Dialogue::WhichQuestion,
+                     }
+                     if let Some(rest) = rest {
+diff --git a/crates/town/src/speech/route.rs b/crates/town/src/speech/route.rs
+index 10a9cbb5..a966a0a0 100644
+--- a/crates/town/src/speech/route.rs
++++ b/crates/town/src/speech/route.rs
+@@ -244,7 +244,7 @@ impl Chat {
+                     people: &g.sim.world().people,
+                     minds: &g.soc.minds,
+                 };
+-                match crate::overhear::keep(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx)) {
++                match crate::overhear::keep_wide(&mut self.overheard, &line, &a, &|t| Engine.analyze(t, &cx), self.organic.wide_memory) {
+                     Ok(claims) => {
+                         for heard in claims {
+                             self.kept.push((s.who, Kept::Stored(Box::new(heard.clone()))));
+diff --git a/crates/town/src/speech/tests/group_threads.rs b/crates/town/src/speech/tests/group_threads.rs
+index f7e29ed2..2cac5ebd 100644
+--- a/crates/town/src/speech/tests/group_threads.rs
++++ b/crates/town/src/speech/tests/group_threads.rs
+@@ -2,10 +2,11 @@
+ //! answers or the listener asks which, an interruption suspends only what was not said, the rest comes back once after a recheck,
+ //! and an exit or a closed topic ends what was queued for it. Pure floor state: stands are made by hand, no world is built.
+ 
+-use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, THREAD_FOR};
++use crate::floor::{CloseWhy, Floor, Permit, Recheck, Resolved, ThreadState, Value, Why, REST_MAX, THREAD_FOR};
+ use crate::handle::Stand;
+ use kernel::{GameTime, PersonId, PlaceId};
+-use lingua::english::Concept;
++use lingua::english::say::{Np, Say};
++use lingua::english::{Act, Concept, SpeechPlan};
+ use world::Pos;
+ 
+ fn at(who: u32, x: i32) -> Stand {
+@@ -202,3 +203,103 @@ fn a_member_who_walks_out_of_the_group_takes_its_threads_with_it() {
+     assert_eq!(f.thread(10).map(|x| x.state), Some(ThreadState::Closed(CloseWhy::Exit)));
+     assert_eq!(f.thread(11).map(|x| x.state), Some(ThreadState::Open), "a pair that stayed keeps its thread");
+ }
++
++/// The plan of one part of a reply: "I have bread." and the like, told apart by the thing and the amount.
++fn part(n: u32) -> SpeechPlan {
++    Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).qty(n).plan()
++}
++
++/// Person 0 said a reply of `n` parts to person 1 (speech 10, three seconds long, from `t(0)`), the plans kept; person 2 broke in
++/// urgently at `t(secs)`.
++fn broken_in(n: u32, secs: u64) -> (Floor, Vec<Stand>) {
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 10);
++    assert!(f.open_thread(10, p(0), p(1), Some(Concept::Bread), n as u8, t(0)));
++    assert!(f.keep_rest(10, (1..=n).map(part).collect()));
++    assert_eq!(ask(&mut f, &st, 2, Value::Urgent, false, secs), Permit::Interrupt);
++    say(&mut f, &st, 2, Some(0), secs, 11);
++    (f, st)
++}
++
++#[test]
++fn an_interrupted_reply_keeps_only_the_parts_not_said_and_the_speech_they_belong_to() {
++    // Three parts over three seconds: one second in, the first was said and two wait.
++    let (f, _) = broken_in(3, 1);
++    let thread = f.thread(10).expect("the thread of the broken reply");
++    assert_eq!((thread.speech, thread.parts, thread.said), (10, 3, 1));
++    assert_eq!(thread.rest, vec![part(2), part(3)], "the first part was said and is not kept");
++    assert_eq!(thread.state, ThreadState::Suspended { at: t(1) });
++    assert_eq!(f.interruptions()[0].over_speech, 10);
++    // Broken in at the very start, all three wait.
++    let (f, _) = broken_in(3, 0);
++    assert_eq!(f.thread(10).map(|x| (x.said, x.rest.clone())), Some((0, vec![part(1), part(2), part(3)])));
++}
++
++#[test]
++fn the_rest_of_a_reply_is_said_once_and_only_what_was_missing_after_the_floor_is_free_again() {
++    let (mut f, st) = broken_in(3, 1);
++    // The interrupter is still speaking: nothing is due.
++    assert!(f.tend_threads(&st, t(2), &|_| true).is_empty());
++    assert!(f.rests_due().is_empty());
++    // The line has ended and the two are near and awake: the rest is due, for the speaker of the reply and its listener.
++    let back = f.tend_threads(&st, t(60), &|_| true);
++    assert_eq!(back.len(), 1);
++    assert_eq!((back[0].from_part, back[0].left), (1, 2));
++    assert_eq!(f.rests_due(), vec![(10, p(0), p(1))]);
++    assert_eq!(f.take_rest(10), vec![part(2), part(3)], "only the missing parts, in order");
++    assert!(f.take_rest(10).is_empty(), "a second taking gives nothing: the rest is said once");
++    assert!(f.rests_due().is_empty());
++    assert!(f.tend_threads(&st, t(61), &|_| true).is_empty(), "and it is not taken up again");
++    assert!(f.rest_said(10));
++    assert_eq!(f.thread(10).map(|x| (x.state, x.said, x.rest.len())), Some((ThreadState::Answered, 3, 0)));
++    assert!(!f.rest_said(10), "done once");
++}
++
++#[test]
++fn a_reply_cut_off_is_not_said_when_the_pair_parted_the_listener_slept_or_the_talk_closed() {
++    // Apart.
++    let (mut f, mut st) = broken_in(2, 1);
++    st[1] = at(1, 40);
++    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
++    assert_eq!(f.thread(10).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Exit), 0)));
++    assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
++    // Asleep.
++    let (mut f, st) = broken_in(2, 1);
++    assert!(f.tend_threads(&st, t(60), &|w| w != p(1)).is_empty());
++    assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
++    // The topic was closed: the rest is dropped with the thread.
++    let (mut f, st) = broken_in(2, 1);
++    assert_eq!(f.close_pair(p(1), p(0), None, CloseWhy::Topic), 1);
++    assert_eq!(f.thread(10).map(|x| (x.state, x.rest.len())), Some((ThreadState::Closed(CloseWhy::Topic), 0)));
++    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty());
++    assert!(f.resumed().is_empty());
++    // One who walked out of the talk takes its threads, the rest of its reply included.
++    let (mut f, _) = broken_in(2, 1);
++    assert_eq!(f.forget(p(1), CloseWhy::Exit), 1);
++    assert!(f.take_rest(10).is_empty() && f.rests_due().is_empty());
++    // The speech layer ends a thread it cannot say: nothing is revived.
++    let (mut f, st) = broken_in(2, 1);
++    assert!(f.end_thread(10, CloseWhy::Exit));
++    assert!(!f.end_thread(10, CloseWhy::Exit), "ended once");
++    assert!(f.tend_threads(&st, t(60), &|_| true).is_empty() && f.rests_due().is_empty());
++}
++
++#[test]
++fn a_reply_said_to_its_end_has_nothing_to_resume_and_the_kept_parts_are_bounded() {
++    // Broken in when the three seconds were gone: every part was said.
++    let mut f = Floor::default();
++    let st = room();
++    say(&mut f, &st, 0, Some(1), 0, 10);
++    f.open_thread(10, p(0), p(1), None, 2, t(0));
++    assert!(f.keep_rest(10, vec![part(1), part(2)]));
++    assert_eq!(ask(&mut f, &st, 2, Value::Urgent, false, 3), Permit::Interrupt);
++    let thread = f.thread(10).expect("the thread");
++    assert_eq!((thread.state, thread.rest.len()), (ThreadState::Open, 0), "nothing was left unsaid");
++    // A line of one part keeps nothing, and many parts are cut to the bound.
++    f.open_thread(20, p(0), p(1), None, 1, t(0));
++    assert!(!f.keep_rest(20, vec![part(1)]));
++    f.open_thread(30, p(0), p(1), None, 9, t(0));
++    assert!(f.keep_rest(30, (1..=9).map(part).collect()));
++    assert_eq!(f.thread(30).map(|x| x.rest.len()), Some(REST_MAX));
++}
+diff --git a/crates/town/src/speech/turn_talk.rs b/crates/town/src/speech/turn_talk.rs
+index 48ac73d1..e1367af7 100644
+--- a/crates/town/src/speech/turn_talk.rs
++++ b/crates/town/src/speech/turn_talk.rs
+@@ -83,8 +83,9 @@ impl Chat {
+         let closed = self.convs.iter().any(|c| c.id == p.conv && c.closed) || plan.utt.act == Act::Farewell;
+         if closed {
+             self.turns.end(p.me, p.speaker);
+-            // The talk is over: what was owed in it is not said later, and no queued reply of the pair is revived.
++            // The talk is over: what was owed in it is not said later, and no queued reply of the pair is revived (D-R5-3).
+             self.floor.close_pair(p.me, p.speaker, None, crate::floor::CloseWhy::Topic);
++            self.drop_replies_between(p.me, p.speaker);
+             return;
+         }
+         // A request to finish the same thought is still part of that turn.
+@@ -116,6 +117,96 @@ impl Chat {
+         }
+     }
+ 
++    /// The replies of `a` and `b` to each other that are queued are not said: the talk of the pair closed, and a reply queued for it is
++    /// not revived (D-R5-3). Counted as cancelled, as any reply that is not said.
++    pub(super) fn drop_replies_between(&mut self, a: PersonId, b: PersonId) -> usize {
++        let before = self.pending.len();
++        self.pending.retain(|p| !((p.me == a && p.speaker == b) || (p.me == b && p.speaker == a)));
++        let n = before - self.pending.len();
++        self.counters.cancelled += u32::try_from(n).unwrap_or(u32::MAX);
++        n
++    }
++
++    /// `who` went out of the talk (an exit from the floor): the replies queued by it or for it are not said (D-R5-3).
++    pub(crate) fn drop_replies_of(&mut self, who: PersonId) -> usize {
++        let before = self.pending.len();
++        self.pending.retain(|p| p.me != who && p.speaker != who);
++        let n = before - self.pending.len();
++        self.counters.cancelled += u32::try_from(n).unwrap_or(u32::MAX);
++        n
++    }
++
++    /// Says the rest of a reply that an interruption cut off, once the floor has taken it up again (`Floor::tend_threads`, O10.06).
++    /// Only what was not said is said, and once (`Floor::take_rest`); before it is, the pair is rechecked: still within hearing of each
++    /// other, both awake and free to speak, and the talk still open (the need). A line of another in the way, or a reply of its own
++    /// that is waiting to be said, puts it off; any other failed check ends the thread and nothing of it is said, ever.
++    pub(super) fn resumed_lines(&mut self, now: GameTime, gm: &mut GroundMut) -> Vec<(Spoken, Vec<Delivery>)> {
++        use crate::floor::CloseWhy;
++        let mut out = Vec::new();
++        if self.mode != SpeechMode::Organic {
++            return out;
++        }
++        for (speech, me, to) in self.floor.rests_due() {
++            if self.line_in_the_way(me, now, gm).is_some() || self.pending.iter().any(|p| p.me == me) {
++                continue;
++            }
++            let (me_at, to_at, free, resident) = {
++                let g = gm.ground();
++                let (a, b) = (g.stands.iter().find(|s| s.who == me).copied(), g.stands.iter().find(|s| s.who == to).copied());
++                let free = !reply::asleep(&g, me) && !(g.resident(to) && reply::asleep(&g, to)) && !self.turns.walking(me, to, now);
++                (a, b, free, g.resident(me))
++            };
++            // Proximity and availability: out of hearing, asleep or walking off is an exit.
++            let (Some(me_at), Some(to_at)) = (me_at, to_at) else {
++                self.floor.end_thread(speech, CloseWhy::Exit);
++                continue;
++            };
++            if !resident || !free || hearing(&me_at, &to_at, Volume::Say, true).is_none() || hearing(&to_at, &me_at, Volume::Say, true).is_none() {
++                self.floor.end_thread(speech, CloseWhy::Exit);
++                continue;
++            }
++            // Need: the talk of the pair is still open.
++            if !self.conv_of(me, to).is_some_and(|i| !self.convs[i].closed) {
++                self.floor.end_thread(speech, CloseWhy::Topic);
++                continue;
++            }
++            let plans = self.floor.take_rest(speech);
++            let Some(first) = plans.first().cloned() else { continue };
++            let (cx, var) = {
++                let g = gm.ground();
++                let mut cx = self.lang(me, to, &g);
++                cx.speaker_name = g.name(me);
++                cx.addressee_name = g.name(to).filter(|_| self.nameable(to)).or_else(|| self.given_name(me, to).map(str::to_string));
++                let (var, _) = self.vary(me, &first);
++                (cx, var)
++            };
++            let language = lingua::english::port::English::new(&cx).with_variation(var);
++            let prepared = plans.iter().enumerate().map(|(id, plan)| wording::Part {
++                id,
++                plan,
++                words: None,
++                can_quote: false,
++                native: None,
++                link: if id == 0 { lingua::plan::Link::First } else { lingua::plan::Link::Next },
++            });
++            let worded = wording::realise(prepared, &*self.language, &language, &cx, var, (me, to), None);
++            if worded.text.trim().is_empty() {
++                self.floor.end_thread(speech, CloseWhy::Topic);
++                continue;
++            }
++            let id = self.fresh_id();
++            let line = Utter { id, speaker: me, from: me_at, text: worded.text, volume: Volume::Say, to: Some(to) };
++            let deliveries = {
++                let g = gm.ground();
++                self.route(line.clone(), now, &g, false, None)
++            };
++            self.floor.rest_said(speech);
++            self.count_act(&first.utt.act);
++            out.push((Spoken { utter: line, plan: first, because: speech, delivered_parts: Vec::new() }, deliveries));
++        }
++        out
++    }
++
+     /// Says the lines of the turns that are due, each through the floor: a resident whose line is in the
+     /// way of another's waits for it, and none talks while another is saying a line (packet OC).
+     pub(super) fn turn_lines(&mut self, now: GameTime, gm: &mut GroundMut) -> Vec<(Spoken, Vec<Delivery>)> {
+diff --git a/crates/town/src/speech/view.rs b/crates/town/src/speech/view.rs
+index 8fdda726..4e74ac59 100644
+--- a/crates/town/src/speech/view.rs
++++ b/crates/town/src/speech/view.rs
+@@ -192,6 +192,8 @@ mod tests {
+             pardoned: Vec::new(),
+             haggled: 0,
+             last_said: None,
++            last_parts: None,
++            forms: Vec::new(),
+             locations: Vec::new(),
+             anchor: Anchor::None,
+             story: None,
+diff --git a/crates/town/src/speech/waiting.rs b/crates/town/src/speech/waiting.rs
+index dd1ab099..8afceae9 100644
+--- a/crates/town/src/speech/waiting.rs
++++ b/crates/town/src/speech/waiting.rs
+@@ -44,6 +44,7 @@ impl Chat {
+             || !self.promised.is_empty()
+             || !self.loans.is_empty()
+             || self.turns.due(now)
++            || !self.floor.rests_due().is_empty()
+             || (self.organic.memory && self.memory.pass_due(now.0 / 60))
+     }
+ 
+@@ -80,6 +81,11 @@ impl Chat {
+             let more = self.turn_lines(now, gm);
+             spoken.extend(more);
+         }
++        // What an interruption cut off of a reply, taken up again by the floor (`resumed_lines`).
++        if self.mode == SpeechMode::Organic {
++            let rest = self.resumed_lines(now, gm);
++            spoken.extend(rest);
++        }
+         self.outbox.extend(spoken.iter().cloned());
+         spoken
+     }
+@@ -119,6 +125,8 @@ impl Chat {
+         if taught.is_none() {
+             self.bind_fragment(&mut p, ci, now, gm);
+         }
++        // A request to hear the last reply again or plainer goes back to its parts that arrived whole (`mend_of`, card B05D).
++        let mend = if taught.is_none() && told_word.is_none() && framed.is_none() { self.mend_of(&p, ci) } else { None };
+         let mut said: Option<String> = None;
+         let vague;
+         let mut gap;
+@@ -166,7 +174,7 @@ impl Chat {
+                 .filter(|_| repair.is_none() && !hush && !p.looking && taught.is_none() && told_word.is_none() && framed.is_none())
+                 .filter_map(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr_earlier))
+                 .collect::<Vec<_>>();
+-            let planned = self.plan_turn(&p, repair, hush, &mut taught, &mut told_word, &mut framed, &mut said, &mut ctx, &g2, now, &tr, seed);
++            let planned = self.plan_turn(&p, repair, hush, &mut taught, &mut told_word, &mut framed, &mut said, &mut ctx, &g2, now, &tr, seed, mend.as_ref());
+             self.convs[ci].ctx = ctx;
+             (planned, earlier, me_at?)
+         };
+@@ -250,7 +258,7 @@ impl Chat {
+             None => None,
+         };
+         let Realized { cx, var, lv, at, counted, kept_parts, repaired, plain, report, mut text, worded_parts, arrival } =
+-            self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete);
++            self.realize(&p, gm, &plan, &mut parts, said, main, worded, joined, revises_price, explicit_complete, mend.as_ref().map(|m| m.meta));
+         if let (Some(lab), Some(mut done)) = (self.lab.as_mut(), stages.take()) {
+             done.push("text", text.clone());
+             lab.trace = Some(done);
+@@ -272,9 +280,12 @@ impl Chat {
+             }
+         }
+         // With `learning`, a resident says a plain question in a form it learnt, when the whole reply is that one question.
++        let mut said_form: Option<crate::variants::FormKey> = None;
+         if self.mode == SpeechMode::Organic && self.organic.learning && parts.len() == 1 && !p.before.greet && !reminder && deed.is_none() {
+-            if let Some(own) = self.own_form(p.me, &text, gm.sim.world()) {
++            let rng = draw(self.variants.seed(), stream::TALK, p.because, 0x4B40, u64::from(p.me.0));
++            if let Some((own, key)) = self.own_form_rule(p.me, &text, gm.sim.world(), rng) {
+                 text = own;
++                said_form = Some(key);
+             }
+         }
+         let delivered_greeting = self.prefix_greeting(&p, &plan, &cx, var, repaired, &mut text, parts.len());
+@@ -316,6 +327,28 @@ impl Chat {
+         let visible_main = worded_parts.iter().any(|part| part.id == at);
+         let told = Told { parts: &parts, worded_parts: &worded_parts, arrival: &arrival, plan: &plan, at, main, fresh, received, visible_main, plain, repaired, worded,
+             reminder, lied, has_deed: deed.is_some(), remembered, first_question, answered_both, recalled_question, loan_ground };
++        // A reply of several parts is a thread of the pair: what an interruption cuts off waits on the floor, to be said once
++        // the line in the way has ended (`Floor::keep_rest`, `resumed_lines`; B06A, O10.06). It is opened before the note of the
++        // line, whose question would open a thread of one part with the same speech.
++        if self.mode == SpeechMode::Organic {
++            let said_whole: Vec<SpeechPlan> = worded_parts.iter().filter(|w| w.complete).map(|w| parts[w.id].said.plan.clone()).collect();
++            if said_whole.len() >= 2 {
++                let topic = crate::line::thing_concept(&plan);
++                let n = u8::try_from(said_whole.len()).unwrap_or(u8::MAX);
++                if self.floor.open_thread(line.id, p.me, p.speaker, topic, n, now) {
++                    self.floor.keep_rest(line.id, said_whole);
++                }
++            }
++        }
++        // A request to hear it again or plainer is a repair asked of what was said before: the forms of that exchange failed.
++        if mend.is_some() {
++            self.settle_forms([p.me, p.speaker], false, now);
++        }
++        // The novel form said, and the exchange it waits on (B07C): its own use now, its success or failure when the exchange settles.
++        if let Some(key) = said_form {
++            self.variants.say_form(p.me, key, line.id, None, false, now.day());
++            self.wait_form(ci, p.me, key, line.id, now);
++        }
+         self.remember_said(&p, now, &g, &told);
+         self.record_exchange(&p, now, &g, &told, &line.text);
+         self.record_claim(&p, now, &g, &told, gap);

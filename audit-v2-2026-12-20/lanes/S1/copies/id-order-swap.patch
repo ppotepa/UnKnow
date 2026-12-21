@@ -1,0 +1,32 @@
+diff -ruN -x target -x '*.log' pristine/world/packs/core/concepts/80-activities.txt S1/world/packs/core/concepts/80-activities.txt
+--- pristine/world/packs/core/concepts/80-activities.txt	2026-12-20 09:31:55.000000000 +0100
++++ S1/world/packs/core/concepts/80-activities.txt	2026-12-20 10:26:31.530386700 +0100
+@@ -137,14 +137,6 @@
+     place: brewery
+     result: beer
+ 
+-bake
+-  is: craft_act
+-  frame: make
+-    agent: baker
+-    material: flour
+-    place: bakery
+-    result: bread
+-
+ mill_grain
+   is: craft_act
+   frame: make
+@@ -153,6 +145,13 @@
+     instrument: millstone
+     place: mill
+     result: flour
++bake
++  is: craft_act
++  frame: make
++    agent: baker
++    material: flour
++    place: bakery
++    result: bread
+ 
+ craft_act.cook
+   is: craft_act

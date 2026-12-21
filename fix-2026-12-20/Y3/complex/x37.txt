@@ -1,0 +1,57 @@
+> /cast host
+> How old are you and where is your home?
+Bedre: I am 41 years old. I live at Harlley house.
+> /why
+  read: AskWh(Where), confidence 80
+  heard_text: How old are you and where is your home?
+  reader: composition
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked
+  choice: coordinated-questions, earlier mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked, final construction, Residence(None), graph where-home, anchor None, attention 47, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked
+  choice_schema: 1
+  turn_graph: where-home
+  composition: coordinated-questions
+  child_spans: 0..15,20..38
+  turns: differs: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked // mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked
+  families: not-asked
+  earlier: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L7
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En speaker | n2 En L7
+  worded_text: I am 41 years old. I live at Harlley house.
+  input_fingerprint: a8830e0617a7d956
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 | n1 En speaker | n2 En D Year x41
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 47
+  focus: -
+  stage.read: reader=composition readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: where-home
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked
+  stage.intention: none
+  stage.dialogue: Residence(None)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Live)
+  stage.text: I am 41 years old. I live at Harlley house.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Have agent:n1 theme:n2 amount:n3 | n1 En addressee | n2 En D Year | n3 En asked || mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En addressee | n2 En asked
+  limit: none
+> /parse How old are you and where is your home?
+  (info) How: WH NAME
+  (info) old: ADJ
+  (info) are: COP
+  (info) you: PRON
+  (info) and: 
+  (info) where: WH
+  (info) is: COP
+  (info) your: POSS
+  (info) home: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: coordinated-questions 0..15 "How old are you" / 20..38 "where is your home"

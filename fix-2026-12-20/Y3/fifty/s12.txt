@@ -1,0 +1,305 @@
+> /cast farmer
+> Who needs help?
+Yora: Kana Brantham needs help.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Who needs help?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  choice: direct, Ordinary, graph -, anchor None, attention 25, gap None, prior question None, base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  choice_schema: 1
+  turn_graph: none
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  worded_text: Kana Brantham needs help.
+  input_fingerprint: 01949181853bb9ff
+  deeds: none
+  open_question: none
+  delivered_parts: 62:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 25
+  focus: Man(Kana Brantham)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: none
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: Kana Brantham needs help.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  limit: none
+> /parse Who needs help?
+  (info) Who: WH NAME
+  (info) needs: V
+  (info) help: N N V
+  (info) ?: END
+  (info) construction: subject-question
+  (info) verdict: correct
+  (info) message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+> Is anyone in trouble?
+Yora: As I told you, Kana Brantham needs help.
+> /why
+  read: AskWh(Who), confidence 92
+  heard_text: Is anyone in trouble?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  choice: construction, Ordinary, graph need-help, anchor None, attention 28, gap None, prior question Some(1623977238786042000), base mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  choice_schema: 1
+  turn_graph: need-help
+  composition: none
+  child_spans: none
+  turns: unobserved: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: correct
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  worded_text: As I told you, Kana Brantham needs help.
+  input_fingerprint: 9a365059f671f6f3
+  deeds: none
+  open_question: none
+  delivered_parts: 64:0 mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En name:0 | n2 En D Help | names Kana Brantham
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 28
+  focus: Man(Kana Brantham)
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: need-help
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  stage.intention: none
+  stage.dialogue: Ordinary
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: Kana Brantham needs help.
+  chosen_moves: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  limit: none
+> /parse Is anyone in trouble?
+  (info) Is: COP NAME
+  (info) anyone: PRON
+  (info) in: PREP
+  (info) trouble: N
+  (info) ?: END
+  (info) construction: copula-question
+  (info) verdict: correct
+  (info) message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En D Trouble
+  (info) turn: need-help Alias(Help) person=1..2 state=2..4
+> Anyone else in trouble?
+Yora: I haven't heard of any new trouble.
+> /why
+  read: AskWh(Who), confidence 80
+  heard_text: Anyone else in trouble?
+  reader: legacy
+  chosen: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  choice: construction, Notice(OtherHelp), graph other-needs, anchor None, attention 28, gap None, prior question Some(1623977238786042000), base -
+  choice_schema: 1
+  turn_graph: other-needs
+  composition: none
+  child_spans: none
+  turns: gap: 
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: broken: unexpected word
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D Trouble q:New
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Hear agent:n1 theme:n2 neg | n1 En speaker | n2 En D Trouble q:New
+  worded_text: I haven't heard of any new trouble.
+  input_fingerprint: 5e5a5225fea75fab
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 28
+  focus: Help
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: other-needs
+  stage.message: mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En asked | n2 En D Help
+  stage.intention: none
+  stage.dialogue: Notice(OtherHelp)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Hear)
+  stage.text: I haven't heard of any new trouble.
+  chosen_moves: none
+  limit: unsupported
+> /parse Anyone else in trouble?
+  (info) Anyone: PRON NAME
+  (info) else: ADV
+  (info) in: PREP
+  (info) trouble: N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: broken: unexpected word
+  (info) message: none
+  (info) turn: other-needs Notice(OtherHelp) other=1..2 state=2..4
+> Do you need a hand?
+Yora: No, thank you. I'm managing.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Do you need a hand?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Help
+  choice: construction, Personal(Help, None), graph ask-personal-help, anchor None, attention 27, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  choice_schema: 1
+  turn_graph: ask-personal-help
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Help
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 neg | n1 En speaker | n2 En D Help
+  worded_text: No, thank you. I'm managing.
+  input_fingerprint: 4c6142be2b72d664
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 27
+  focus: Help
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: ask-personal-help
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En addressee | n2 En D Help
+  stage.intention: none
+  stage.dialogue: Personal(Help, None)
+  stage.source: basis=self by=arm
+  stage.plan: Assert Some(Need)
+  stage.text: No, thank you. I'm managing.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  limit: none
+> /parse Do you need a hand?
+  (info) Do: DO V
+  (info) you: PRON
+  (info) need: V
+  (info) a: DET
+  (info) hand: V N
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: ask-personal-help Personal(Help) agent=1..2 theme=3..5
+  (info) turn: ask-needed-goods Personal(Help) agent=1..2 goods=3..5 item=4..5
+> Any jobs available?
+Yora: I don't know of any jobs right now.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Any jobs available?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+  choice: construction, Notice(Jobs), graph job-opening, anchor None, attention 22, gap None, prior question None, base mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+  choice_schema: 1
+  turn_graph: job-opening
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+  worded_text: I don't know of any jobs right now.
+  input_fingerprint: 2f7ed91e7adf8a82
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 22
+  focus: Job
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: job-opening
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+  stage.intention: none
+  stage.dialogue: Notice(Jobs)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Know)
+  stage.text: I don't know of any jobs right now.
+  chosen_moves: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 | n1 En D Work | n2 En unknown
+  limit: none
+> /parse Any jobs available?
+  (info) Any: DET
+  (info) jobs: N
+  (info) available: 
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: job-opening Notice(Jobs) subject=1..2
+> Is anyone hiring?
+Yora: I haven't heard of anyone hiring.
+> /why
+  read: AskIf, confidence 80
+  heard_text: Is anyone hiring?
+  reader: legacy
+  chosen: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+  choice: construction, Notice(Hiring), graph hiring, anchor None, attention 22, gap None, prior question None, base mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  choice_schema: 1
+  turn_graph: hiring
+  composition: none
+  child_spans: none
+  turns: differs: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  families: not-asked
+  earlier: none
+  unknown: none
+  verdict: unread
+  kept: refused: act
+  reply: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+  decision_meaning: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 t:now neg | n1 En speaker | n2 En D Job q:Plural
+  worded_text: I haven't heard of anyone hiring.
+  input_fingerprint: a07cb4b36762862d
+  deeds: none
+  open_question: none
+  delivered_parts: none
+  change: none
+  counterpart: none
+  obligations: none
+  thread: open
+  listening: 22
+  focus: Job
+  stage.read: reader=legacy readings=1 unknown=0 class_only=0 unsupported=false
+  stage.construction: hiring
+  stage.message: mcl1 AskIf sp:speaker ad:addressee c:Sure s:None | n0 Ev Know agent:n1 topic:n2 | n1 En addressee | n2 En D Job
+  stage.intention: none
+  stage.dialogue: Notice(Hiring)
+  stage.source: basis=world by=arm
+  stage.plan: Assert Some(Know)
+  stage.text: I haven't heard of anyone hiring.
+  chosen_moves: mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Work
+  limit: none
+> /parse Is anyone hiring?
+  (info) Is: COP NAME
+  (info) anyone: PRON
+  (info) hiring: V
+  (info) ?: END
+  (info) construction: none
+  (info) verdict: unread
+  (info) message: none
+  (info) turn: hiring Notice(Hiring) agent=1..2

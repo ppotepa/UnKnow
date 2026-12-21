@@ -1,0 +1,87 @@
+diff --git a/crates/town/src/answers/talk.rs b/crates/town/src/answers/talk.rs
+index 633cdb08..2591ee6b 100644
+--- a/crates/town/src/answers/talk.rs
++++ b/crates/town/src/answers/talk.rs
+@@ -209,4 +209,14 @@ mod mend_tests {
+         assert_eq!(mend(Meta::Sure, &last), None);
+         assert_eq!(mend(Meta::Hear, &last), None);
+     }
++
++    #[test]
++    fn a_line_said_as_less_than_sure_or_as_not_sure_is_unsure_and_a_plain_assertion_is_not() {
++        let have = || Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread));
++        assert!(!unsure(&have().certainty(Certainty::Sure).plan()));
++        assert!(unsure(&have().certainty(Certainty::Think).plan()));
++        assert!(unsure(&have().certainty(Certainty::Guess).plan()));
++        let not_sure = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Sure).no().plan();
++        assert!(unsure(&not_sure), "\"I am not sure.\" states a doubt even when its own certainty is Sure");
++    }
+ }
+diff --git a/crates/town/src/basis.rs b/crates/town/src/basis.rs
+index 26a10167..573bfe55 100644
+--- a/crates/town/src/basis.rs
++++ b/crates/town/src/basis.rs
+@@ -56,3 +56,40 @@ impl Basis {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// One of every ground, so a new variant that is left out of a rule shows up here.
++    fn every() -> [Basis; 10] {
++        [
++            Basis::Unset, Basis::Formula, Basis::SelfModel, Basis::World("clock"), Basis::Held(1), Basis::Mem(2),
++            Basis::Canon(3), Basis::Told(PersonId(4)), Basis::Inferred("rule"), Basis::Lie("motive"),
++        ]
++    }
++
++    #[test]
++    fn only_a_telling_speaks_as_a_report_and_nothing_else_is_a_report() {
++        let reports: Vec<Basis> = every().into_iter().filter(|b| b.is_report()).collect();
++        assert_eq!(reports, [Basis::Told(PersonId(4))]);
++        // An inferred or a held ground is not a report, whatever it names: "I will bring it" is no evidence that it was brought.
++        assert!(!Basis::Inferred("plan").is_report() && !Basis::Held(0).is_report());
++    }
++
++    #[test]
++    fn a_statement_needs_a_named_ground_and_a_greeting_or_an_unset_part_grounds_none() {
++        let grounded: Vec<&str> = every().into_iter().filter(|b| b.grounds_a_statement()).map(Basis::name).collect();
++        assert_eq!(grounded, ["self", "world", "held", "mem", "canon", "told", "inferred", "lie"]);
++        assert!(!Basis::default().grounds_a_statement(), "the default ground is Unset and grounds nothing");
++    }
++
++    #[test]
++    fn every_ground_has_its_own_name_for_the_traces() {
++        let mut names: Vec<&str> = every().into_iter().map(Basis::name).collect();
++        assert_eq!(names.len(), 10);
++        names.sort_unstable();
++        names.dedup();
++        assert_eq!(names.len(), 10, "two grounds share a name");
++    }
++}
+diff --git a/crates/town/src/features.rs b/crates/town/src/features.rs
+index 270110da..3e512190 100644
+--- a/crates/town/src/features.rs
++++ b/crates/town/src/features.rs
+@@ -200,4 +200,18 @@ mod tests {
+         assert_eq!(Organic::from_args(&args(&["--organic", "turns"])).map(|o| o.turns), Ok(true));
+         assert!(Organic::from_args(&args(&["--organic"])).is_err());
+     }
++
++    #[test]
++    fn the_full_set_turns_every_switch_on_and_the_default_and_none_turn_none_on() {
++        // Read from the derived `Debug`, so a field added without a name in `NAMES` or in `all()` is caught here, not by luck.
++        let all = format!("{:?}", Organic::all());
++        assert!(all.contains("true") && !all.contains("false"), "a switch of the full set is off: {all}");
++        let none = format!("{:?}", Organic::parse("none").unwrap());
++        assert!(none.contains("false") && !none.contains("true"), "a switch of none is on: {none}");
++        assert_eq!(Organic::all().enabled_names().count(), all.matches("true").count(), "every field has a name");
++        // One name never switches on another: the names are asked for apart, as the full profile and a single switch are.
++        for name in Organic::NAMES {
++            assert_eq!(format!("{:?}", Organic::parse(name).unwrap()).matches("true").count(), 1, "{name}");
++        }
++    }
+ }

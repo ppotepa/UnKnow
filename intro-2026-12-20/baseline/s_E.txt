@@ -1,0 +1,31 @@
+08:00 goto inn
+08:05 say I am new here.
+08:08 say I'm new in town.
+08:11 say I just arrived.
+08:14 say I arrived today.
+08:17 say I arrived this morning.
+08:20 say I got here yesterday.
+08:23 say I have just arrived in town.
+08:26 say This is my first day here.
+08:29 say I'm only passing through.
+08:32 say I'm staying for a few days.
+08:35 say I'm here to trade.
+08:38 say I'm here to buy bread.
+08:41 say I came to sell my goods.
+08:44 say I came to find work.
+08:47 say I'm looking for a place to stay.
+08:50 say I'm looking for a room.
+08:53 say I'm looking for the smith.
+08:56 say I'm looking for my brother.
+08:59 say I want to settle here.
+09:02 say I want to live here.
+09:05 say I plan to stay.
+09:08 say I don't know anyone here.
+09:11 say I don't know this town.
+09:14 say I am lost.
+09:17 say I need a place to sleep.
+09:20 say I'm waiting for a friend.
+09:23 say I came to see the market.
+09:26 say I'm on my way to Varn.
+09:29 say I'm traveling north.
+09:32 say I will leave tomorrow.
