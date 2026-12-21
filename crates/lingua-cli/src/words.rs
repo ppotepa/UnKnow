@@ -1,9 +1,9 @@
-//! `lingua LANG words list|show|search`: the words of the lexicon with their filters, one lemma with its rows and its
-//! valency, and a search through the lemmas and the irregular forms.
+//! `lingua LANG words list|show|search`: the words of the lexicon with their filters, one lemma with its rows, its forms
+//! and its valency, and a search through the lemmas, the special forms and the variants.
 //!
 //! The concept of a verb that the lexicon does not name is the one the overlay gives it.
 
-use lingua_compiler::schema::{Cat, Level, Register, VerbValency, Word};
+use lingua_compiler::schema::{Cat, Form, Level, Register, VerbValency, Word};
 use lingua_compiler::Package;
 
 use crate::filters::{self, comps_of, dash, joined, level_text, lower, pattern_json, roles_of, row, Options};
@@ -17,7 +17,10 @@ pub struct WordFilter {
     pub level: Option<Level>,
     pub register: Option<Register>,
     pub concept: Option<String>,
+    /// A word with a special form or a variant.
     pub irregular: bool,
+    pub mass: bool,
+    pub forms_only: bool,
 }
 
 /// One `words` question, as read from the command line.
@@ -69,10 +72,13 @@ fn list_options(rest: &[String]) -> Result<(WordFilter, bool), String> {
             "--register" => filter.register = Some(filters::register_value(options.value(option)?)?),
             "--concept" => filter.concept = Some(options.value(option)?.to_string()),
             "--irregular" => filter.irregular = true,
+            "--mass" => filter.mass = true,
+            "--forms-only" => filter.forms_only = true,
             "--json" => json = true,
             other => {
                 return Err(format!(
-                    "words list takes --pos, --level, --register, --concept, --irregular and --json; not {other}"
+                    "words list takes --pos, --level, --register, --concept, --irregular, --mass, --forms-only \
+                     and --json; not {other}"
                 ))
             }
         }
@@ -111,6 +117,102 @@ fn concept_of(package: &Package, word: &Word) -> Option<String> {
     })
 }
 
+/// The special forms of a word that it has, in the order the tool shows them, each with its key.
+fn special_forms(word: &Word) -> Vec<(&'static str, &str)> {
+    [
+        ("third", word.third.as_deref()),
+        ("past", word.past.as_deref()),
+        ("part", word.part.as_deref()),
+        ("ing", word.ing.as_deref()),
+        ("plural", word.plural.as_deref()),
+        ("comparative", word.comparative.as_deref()),
+        ("superlative", word.superlative.as_deref()),
+    ]
+    .iter()
+    .filter_map(|&(key, text)| text.map(|text| (key, text)))
+    .collect()
+}
+
+/// The variants of a word, each with the key of the form it stands for.
+fn variant_forms(word: &Word) -> Vec<(&'static str, &str)> {
+    word.variants.iter().map(|(form, text)| (form_key(*form), text.as_str())).collect()
+}
+
+/// The key of a form as the tool writes it: `part` for the participle.
+fn form_key(form: Form) -> &'static str {
+    match form {
+        Form::Base => "base",
+        Form::Third => "third",
+        Form::Past => "past",
+        Form::Participle => "part",
+        Form::Ing => "ing",
+        Form::Plural => "plural",
+    }
+}
+
+/// Whether a word has a special form or a variant: what `words list --irregular` keeps.
+pub fn has_forms(word: &Word) -> bool {
+    !special_forms(word).is_empty() || !word.variants.is_empty()
+}
+
+/// The forms of a word as one column: `key=text` for each special form, `variant.key=text` for each variant, then
+/// `mass`; `-` when there is none.
+fn forms_text(word: &Word) -> String {
+    let mut parts: Vec<String> = special_forms(word).iter().map(|(key, text)| format!("{key}={text}")).collect();
+    parts.extend(variant_forms(word).iter().map(|(key, text)| format!("variant.{key}={text}")));
+    if word.mass {
+        parts.push("mass".to_string());
+    }
+    joined(&parts, ",")
+}
+
+/// The forms of a word as JSON fields: `forms` with each special form by key (`null` when absent), `variants` as
+/// `[form, text]` pairs, and the flags `mass` and `forms_only`.
+fn forms_fields(word: &Word) -> Vec<(&'static str, String)> {
+    let forms: Vec<(&str, String)> = [
+        ("third", word.third.as_deref()),
+        ("past", word.past.as_deref()),
+        ("part", word.part.as_deref()),
+        ("ing", word.ing.as_deref()),
+        ("plural", word.plural.as_deref()),
+        ("comparative", word.comparative.as_deref()),
+        ("superlative", word.superlative.as_deref()),
+    ]
+    .iter()
+    .map(|&(key, text)| (key, json::optional(text)))
+    .collect();
+    let variants: Vec<String> = word
+        .variants
+        .iter()
+        .map(|(form, text)| json::strings(&[form_key(*form).to_string(), text.clone()]))
+        .collect();
+    vec![
+        ("forms", json::object(&forms)),
+        ("variants", json::array(&variants)),
+        ("mass", word.mass.to_string()),
+        ("forms_only", word.forms_only.to_string()),
+    ]
+}
+
+/// The lines of `words show` for the forms of a word: a `form` line for each special form, a `variant` line for each
+/// variant, then `mass` and `forms-only` when they hold.
+fn form_lines(word: &Word) -> String {
+    let mut out = String::new();
+    for (key, text) in special_forms(word) {
+        out.push_str(&row(&["form".to_string(), key.to_string(), text.to_string()]));
+    }
+    for (key, text) in variant_forms(word) {
+        out.push_str(&row(&["variant".to_string(), key.to_string(), text.to_string()]));
+    }
+    if word.mass {
+        out.push_str("mass\n");
+    }
+    if word.forms_only {
+        out.push_str("forms-only\n");
+    }
+    out
+}
+
 /// The line of the `index`th word of a part of the lexicon. The rows of the same lemma before it are counted, so that
 /// a noun and a verb of one lemma are two lines.
 fn line_of(text: &str, words: &[Word], index: usize) -> u32 {
@@ -124,7 +226,9 @@ fn keeps(word: &Word, concept: Option<&str>, filter: &WordFilter) -> bool {
         && (filter.level.is_none() || filter.level == Some(word.level))
         && (filter.register.is_none() || filter.register == Some(word.register))
         && (filter.concept.is_none() || filter.concept.as_deref() == concept)
-        && (!filter.irregular || !word.irregular.is_empty())
+        && (!filter.irregular || has_forms(word))
+        && (!filter.mass || word.mass)
+        && (!filter.forms_only || word.forms_only)
 }
 
 /// `words list`: one row a word: lemma, category, level, register, concept, class and forms.
@@ -152,20 +256,21 @@ fn word_fields(word: &Word, concept: Option<&str>) -> Vec<String> {
         lower(&word.register),
         dash(concept),
         dash(word.class.map(|class| lower(&class)).as_deref()),
-        joined(&word.irregular, ","),
+        forms_text(word),
     ]
 }
 
 fn word_json(word: &Word, concept: Option<&str>) -> String {
-    json::object(&[
+    let mut fields: Vec<(&str, String)> = vec![
         ("lemma", json::string(&word.lemma)),
         ("cat", json::string(&lower(&word.cat))),
         ("level", json::string(&level_text(word.level))),
         ("register", json::string(&lower(&word.register))),
         ("concept", json::optional(concept)),
         ("class", json::optional(word.class.map(|class| lower(&class)).as_deref())),
-        ("forms", json::strings(&word.irregular)),
-    ])
+    ];
+    fields.extend(forms_fields(word));
+    json::object(&fields)
 }
 
 /// A row of the lexicon that `words show` finds: its concept, and the file and line it is written at.
@@ -176,8 +281,8 @@ struct Found<'a> {
     line: u32,
 }
 
-/// `words show LEMMA`: every row of the lemma, then for a verb its valency: the class, and each pattern with its roles
-/// and example.
+/// `words show LEMMA`: every row of the lemma with its forms, then for a verb its valency: the class, and each pattern
+/// with its roles and example.
 fn show(package: &Package, lemma: &str, as_json: bool) -> Result<String, String> {
     let sources = Sources::of(package);
     let mut rows: Vec<Found> = Vec::new();
@@ -224,12 +329,12 @@ fn show(package: &Package, lemma: &str, as_json: bool) -> Result<String, String>
         out.push_str(&row(&[
             lower(&found.word.cat),
             dash(found.concept.as_deref()),
-            joined(&found.word.irregular, ","),
             dash(found.word.class.map(|class| lower(&class)).as_deref()),
             lower(&found.word.register),
             level_text(found.word.level),
             format!("{}:{}", found.file, found.line),
         ]));
+        out.push_str(&form_lines(found.word));
     }
     if let Some((file, line, verb)) = &valency {
         out.push_str(&row(&["valency".to_string(), lower(&verb.class), format!("{file}:{line}")]));
@@ -246,19 +351,20 @@ fn show(package: &Package, lemma: &str, as_json: bool) -> Result<String, String>
 }
 
 fn found_json(found: &Found) -> String {
-    json::object(&[
+    let mut fields: Vec<(&str, String)> = vec![
         ("cat", json::string(&lower(&found.word.cat))),
         ("concept", json::optional(found.concept.as_deref())),
-        ("forms", json::strings(&found.word.irregular)),
         ("class", json::optional(found.word.class.map(|class| lower(&class)).as_deref())),
         ("register", json::string(&lower(&found.word.register))),
         ("level", json::string(&level_text(found.word.level))),
         ("file", json::string(&found.file)),
         ("line", found.line.to_string()),
-    ])
+    ];
+    fields.extend(forms_fields(found.word));
+    json::object(&fields)
 }
 
-/// One match of `words search`: a lemma or an irregular form that holds the text.
+/// One match of `words search`: a lemma, a special form or a variant that holds the text.
 struct Hit<'a> {
     kind: &'static str,
     word: &'a Word,
@@ -267,7 +373,7 @@ struct Hit<'a> {
     line: u32,
 }
 
-/// `words search TEXT`: every lemma and irregular form that contains the text, in any case.
+/// `words search TEXT`: every lemma, special form and variant that contains the text, in any case.
 fn search(package: &Package, text: &str, as_json: bool) -> String {
     let sources = Sources::of(package);
     let wanted = text.to_ascii_lowercase();
@@ -276,7 +382,8 @@ fn search(package: &Package, text: &str, as_json: bool) -> String {
         let source = sources.text(rel);
         for (index, word) in part.words.iter().enumerate() {
             let forms = std::iter::once(("lemma", word.lemma.as_str()))
-                .chain(word.irregular.iter().map(|form| ("form", form.as_str())));
+                .chain(special_forms(word).into_iter().map(|(_, text)| ("form", text)))
+                .chain(variant_forms(word).into_iter().map(|(_, text)| ("variant", text)));
             for (kind, matched) in forms {
                 if matched.contains(wanted.as_str()) {
                     let file = shown(package, rel);
@@ -335,10 +442,14 @@ mod tests {
 
     #[test]
     fn list_filters_alone_and_together() {
-        assert_eq!(ask("w-pos", &["list", "--pos", "noun"]).unwrap(), "bread\tnoun\tA1\tneutral\tBread\t-\t-\n");
+        assert_eq!(
+            ask("w-pos", &["list", "--pos", "noun"]).unwrap(),
+            "bread\tnoun\tA1\tneutral\tBread\t-\tmass\nchild\tnoun\tB1\tneutral\t-\t-\tplural=children\n"
+        );
         assert_eq!(
             ask("w-irr", &["list", "--irregular"]).unwrap(),
-            "give\tverb\tA1\tneutral\tGive\ttransfer\tgave,given\n"
+            "give\tverb\tA1\tneutral\tGive\ttransfer\tpast=gave,part=given,variant.past=gived\n\
+             child\tnoun\tB1\tneutral\t-\t-\tplural=children\n"
         );
         assert_eq!(ask("w-reg", &["list", "--register", "informal"]).unwrap(), "quickly\tadv\tB2\tinformal\t-\t-\t-\n");
         let by_concept = ask("w-con", &["list", "--concept", "Give"]).unwrap();
@@ -348,22 +459,45 @@ mod tests {
             ask("w-two", &["list", "--pos", "verb", "--level", "A2"]).unwrap(),
             "hand\tverb\tA2\tneutral\tGive\ttransfer\t-\n"
         );
-        assert_eq!(ask("w-none", &["list", "--pos", "noun", "--irregular"]).unwrap(), "");
+        assert_eq!(ask("w-none", &["list", "--pos", "adv", "--irregular"]).unwrap(), "");
     }
 
     #[test]
-    fn show_a_verb_with_its_valency() {
+    fn list_filters_mass_and_forms_only() {
+        assert_eq!(ask("w-mass", &["list", "--mass"]).unwrap(), "bread\tnoun\tA1\tneutral\tBread\t-\tmass\n");
+        assert_eq!(
+            ask("w-fo", &["list", "--forms-only"]).unwrap(),
+            "child\tnoun\tB1\tneutral\t-\t-\tplural=children\n"
+        );
+        assert_eq!(ask("w-mf", &["list", "--mass", "--forms-only"]).unwrap(), "");
+    }
+
+    #[test]
+    fn show_a_verb_with_its_forms_and_valency() {
         let text = ask("w-show", &["show", "give"]).unwrap();
         let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines.len(), 4);
-        assert!(lines[0].starts_with("verb\tGive\tgave,given\ttransfer\tneutral\tA1\t"));
+        assert_eq!(lines.len(), 7);
+        assert!(lines[0].starts_with("verb\tGive\ttransfer\tneutral\tA1\t"));
         assert!(lines[0].ends_with("lexicon/words-1.ron:3"));
-        assert!(lines[1].starts_with("valency\ttransfer\t"));
-        assert!(lines[1].ends_with("valency/verbs-1.ron:3"));
-        assert_eq!(lines[2], "pattern\tNp PpTo\ttheme recipient\tI give the bread to you.");
-        assert_eq!(lines[3], "pattern\tNp Np2\trecipient theme\tI give you the bread.");
+        assert_eq!(lines[1], "form\tpast\tgave");
+        assert_eq!(lines[2], "form\tpart\tgiven");
+        assert_eq!(lines[3], "variant\tpast\tgived");
+        assert!(lines[4].starts_with("valency\ttransfer\t"));
+        assert!(lines[4].ends_with("valency/verbs-1.ron:3"));
+        assert_eq!(lines[5], "pattern\tNp PpTo\ttheme recipient\tI give the bread to you.");
+        assert_eq!(lines[6], "pattern\tNp Np2\trecipient theme\tI give you the bread.");
         let overlay = ask("w-hand", &["show", "hand"]).unwrap();
-        assert!(overlay.starts_with("verb\tGive\t-\ttransfer\tneutral\tA2\t"));
+        assert!(overlay.starts_with("verb\tGive\ttransfer\tneutral\tA2\t"));
+    }
+
+    #[test]
+    fn show_marks_a_mass_noun_and_a_forms_only_word() {
+        let mass = ask("w-mass-show", &["show", "bread"]).unwrap();
+        assert_eq!(mass.lines().last(), Some("mass"));
+        let child = ask("w-child-show", &["show", "child"]).unwrap();
+        let lines: Vec<&str> = child.lines().collect();
+        assert_eq!(lines[1], "form\tplural\tchildren");
+        assert_eq!(lines[2], "forms-only");
     }
 
     #[test]
@@ -374,10 +508,23 @@ mod tests {
     }
 
     #[test]
+    fn json_gives_the_forms_as_an_object_and_a_list() {
+        let text = ask("w-jf", &["show", "give", "--json"]).unwrap();
+        assert!(text.contains(
+            "\"forms\":{\"third\":null,\"past\":\"gave\",\"part\":\"given\",\"ing\":null,\"plural\":null,\
+             \"comparative\":null,\"superlative\":null}"
+        ));
+        assert!(text.contains("\"variants\":[[\"past\",\"gived\"]],\"mass\":false,\"forms_only\":false"));
+    }
+
+    #[test]
     fn search_finds_lemmas_and_forms_in_any_case() {
         let form = ask("w-form", &["search", "given"]).unwrap();
         assert_eq!(form.lines().count(), 1);
         assert!(form.starts_with("form\tgive\tverb\tgiven\tA1\t"));
+        let variant = ask("w-variant", &["search", "GIVED"]).unwrap();
+        assert_eq!(variant.lines().count(), 1);
+        assert!(variant.starts_with("variant\tgive\tverb\tgived\tA1\t"));
         let lemma = ask("w-lemma", &["search", "BREAD"]).unwrap();
         assert!(lemma.starts_with("lemma\tbread\tnoun\tbread\tA1\t"));
     }

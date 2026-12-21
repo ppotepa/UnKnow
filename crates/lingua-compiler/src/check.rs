@@ -102,11 +102,6 @@ fn lexicon(p: &Package, legend: &Legend, out: &mut Vec<Diag>) {
                     out.push(diag(p, rel, line, format!("{lemma}: unknown concept {concept}")));
                 }
             }
-            for form in &word.irregular {
-                if form.is_empty() || form.contains(' ') {
-                    out.push(diag(p, rel, line, format!("{lemma}: invalid irregular form {form:?}")));
-                }
-            }
         }
     }
 }

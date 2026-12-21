@@ -15,7 +15,7 @@ pub mod tables;
 
 pub use general::{Catalogue, CatalogueRow, Core, CoreRow, General, GeneralClass, Lists, OwnWord, PairList, WordList};
 pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Recipe, Require, Rule, TemplateUse};
-pub use lexicon::{Cat, Comp, FunctionWord, FunctionWords, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
+pub use lexicon::{Cat, Comp, Form, FunctionWord, FunctionWords, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
 pub use morphology::Morphology;
 pub use tables::{Families, FamilyItem, FamilyRole, Section, Sections};
 

@@ -16,7 +16,8 @@
 use crate::english::{compose::{capital_i, capitalise}, Register};
 use crate::mcl::Act;
 
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+// The table the compiler writes from languages/en/catalogue/*.ron (OUT_DIR/en/lingua-constructions.tsv).
+const TABLE: &str = include_str!(concat!(env!("OUT_DIR"), "/en/lingua-constructions.tsv"));
 
 /// The name of a register in the table.
 pub(super) fn register_name(reg: Register) -> &'static str {

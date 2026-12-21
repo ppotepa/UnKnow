@@ -11,7 +11,7 @@ use std::{
 
 const ENABLE: &str = "// A file of the miniature package.\n#![enable(implicit_some, unwrap_variant_newtypes)]\n";
 
-const BUY_WORD: &str = r#"(lemma: "buy", cat: Verb, concept: "Buy", irregular: ["bought", "bought"], class: Transfer, level: A1),"#;
+const BUY_WORD: &str = r#"(lemma: "buy", cat: Verb, concept: "Buy", past: "bought", part: "bought", class: Transfer, level: A1),"#;
 const HAND_WORD: &str = r#"(lemma: "hand", cat: Verb, class: Transfer, level: A1),"#;
 const HAND_OVERLAY: &str = r#"(lemma: "hand", concept: "Give"),"#;
 const BUY_VALENCY: &str =
@@ -139,12 +139,13 @@ fn has<'a>(diags: &'a [Diag], file: &str, words: &[&str]) -> &'a Diag {
 
 #[test]
 fn a_word_row_parses_and_its_register_is_neutral() {
-    let text = r#"(lemma: "buy", cat: Verb, concept: "Buy", irregular: ["bought", "bought"], class: Transfer, level: A1)"#;
+    let text = r#"(lemma: "buy", cat: Verb, concept: "Buy", past: "bought", part: "bought", class: Transfer, level: A1)"#;
     let word: Word = parse("words.ron", text).expect("a word");
     assert_eq!(word.lemma, "buy");
     assert_eq!(word.cat, Cat::Verb);
     assert_eq!(word.concept.as_deref(), Some("Buy"));
-    assert_eq!(word.irregular, ["bought", "bought"]);
+    assert_eq!(word.past.as_deref(), Some("bought"));
+    assert_eq!(word.part.as_deref(), Some("bought"));
     assert_eq!(word.class, Some(VerbClass::Transfer));
     assert_eq!(word.level, Level::A1);
     assert_eq!(word.register, Register::Neutral);
@@ -191,7 +192,7 @@ fn load_reports_a_bad_file_with_its_path_and_a_missing_file_at_the_manifest() {
 
 #[test]
 fn locate_finds_the_line_of_a_quoted_key_outside_comments() {
-    let text = "// \"buy\" in a comment\n(lemma: \"buy\")\n(lemma: \"set\", irregular: [\"set\"])\n";
+    let text = "// \"buy\" in a comment\n(lemma: \"buy\")\n(lemma: \"set\", past: \"set\")\n";
     assert_eq!(locate(text, "buy"), 2);
     assert_eq!(locate(text, "set"), 3);
     assert_eq!(locate(text, "bu"), 0);
@@ -267,12 +268,60 @@ fn lexicon_concept_is_in_the_legend() {
     has(&diags, "lexicon/words-1.ron", &["buy", "unknown concept Brad"]);
 }
 
+const BUY_FORMS: &str = "past: \"bought\", part: \"bought\"";
+
 #[test]
-fn lexicon_irregular_form_is_not_empty_and_has_no_space() {
-    let diags = found(&[("lexicon/words-1.ron", "[\"bought\", \"bought\"]", "[\"bought\", \"has space\"]")]);
+fn lexicon_form_is_lower_case_without_a_space() {
+    let diags = found(&[("lexicon/words-1.ron", BUY_FORMS, "past: \"bought\", part: \"has space\"")]);
     has(&diags, "lexicon/words-1.ron", &["buy", "has space"]);
-    let diags = found(&[("lexicon/words-1.ron", "[\"bought\", \"bought\"]", "[\"\"]")]);
-    has(&diags, "lexicon/words-1.ron", &["buy", "irregular"]);
+    let diags = found(&[("lexicon/words-1.ron", BUY_FORMS, "past: \"bought\", part: \"\"")]);
+    has(&diags, "lexicon/words-1.ron", &["buy", "invalid part"]);
+    let diags = found(&[("lexicon/words-1.ron", BUY_FORMS, "past: \"Bought\", part: \"bought\"")]);
+    has(&diags, "lexicon/words-1.ron", &["buy", "invalid past"]);
+}
+
+#[test]
+fn lexicon_form_fits_its_category() {
+    let diags = found(&[("lexicon/words-1.ron", BUY_FORMS, "plural: \"buys\"")]);
+    has(&diags, "lexicon/words-1.ron", &["buy", "plural", "Verb"]);
+    let diags = found(&[("lexicon/words-1.ron", BUY_FORMS, "comparative: \"a\", superlative: \"b\", mass: true")]);
+    has(&diags, "lexicon/words-1.ron", &["buy", "comparative"]);
+    has(&diags, "lexicon/words-1.ron", &["buy", "mass"]);
+    let diags = found(&[("lexicon/words-1.ron", BUY_FORMS, "variants: [(Plural, \"buys\")]")]);
+    has(&diags, "lexicon/words-1.ron", &["buy", "variant", "Plural"]);
+    let noun = r#"(lemma: "cat", cat: Noun, past: "cat", part: "cat", level: A1),"#;
+    let diags = found(&[("lexicon/words-2.ron", HAND_WORD, format!("{HAND_WORD}\n    {noun}").as_str())]);
+    has(&diags, "lexicon/words-2.ron", &["cat", "past", "Noun"]);
+}
+
+#[test]
+fn lexicon_pairs_come_together() {
+    let diags = found(&[("lexicon/words-1.ron", BUY_FORMS, "past: \"bought\"")]);
+    has(&diags, "lexicon/words-1.ron", &["buy", "past and part"]);
+    let adj = r#"(lemma: "good", cat: Adj, comparative: "better", level: A1),"#;
+    let diags = found(&[("lexicon/words-2.ron", HAND_WORD, format!("{HAND_WORD}\n    {adj}").as_str())]);
+    has(&diags, "lexicon/words-2.ron", &["good", "comparative and superlative"]);
+}
+
+#[test]
+fn lexicon_mass_excludes_plural() {
+    let noun = r#"(lemma: "bread", cat: Noun, mass: true, plural: "breads", level: A1),"#;
+    let diags = found(&[("lexicon/words-2.ron", HAND_WORD, format!("{HAND_WORD}\n    {noun}").as_str())]);
+    has(&diags, "lexicon/words-2.ron", &["bread", "mass excludes plural"]);
+}
+
+#[test]
+fn lexicon_forms_only_row_is_bare() {
+    let row = r#"(lemma: "many", cat: Adj, comparative: "more", superlative: "most", forms_only: true, level: A1),"#;
+    assert!(found(&[("lexicon/words-2.ron", HAND_WORD, format!("{HAND_WORD}\n    {row}").as_str())]).is_empty());
+    let row = r#"(lemma: "many", cat: Adj, concept: "Bread", forms_only: true, register: Slang, level: A1),"#;
+    let diags = found(&[("lexicon/words-2.ron", HAND_WORD, format!("{HAND_WORD}\n    {row}").as_str())]);
+    has(&diags, "lexicon/words-2.ron", &["many", "no concept"]);
+    has(&diags, "lexicon/words-2.ron", &["many", "neutral register"]);
+    // The pair (lemma, cat) is given once over all rows, forms_only included.
+    let row = r#"(lemma: "hand", cat: Verb, forms_only: true, level: A1),"#;
+    let diags = found(&[("lexicon/words-2.ron", HAND_WORD, format!("{HAND_WORD}\n    {row}").as_str())]);
+    has(&diags, "lexicon/words-2.ron", &["hand", "twice"]);
 }
 
 #[test]

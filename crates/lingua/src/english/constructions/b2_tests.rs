@@ -9,7 +9,8 @@ use crate::english::compose::Style;
 use crate::english::{Engine, LanguageContext, LanguageEngine};
 use crate::mcl::{Ent, Message};
 
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+// The table the compiler writes from languages/en/catalogue/*.ron (OUT_DIR/en/lingua-constructions.tsv).
+const TABLE: &str = include_str!(concat!(env!("OUT_DIR"), "/en/lingua-constructions.tsv"));
 
 fn parity(e: &Ent) -> Option<bool> {
     match e {

@@ -2,7 +2,26 @@
 
 use crate::Package;
 
-/// The text of the catalogue: a header line, then one line for each row in manifest and file order.
-pub(super) fn text(_p: &Package) -> String {
-    String::new()
+/// The header line: the seven columns of a row; the id is not written.
+const HEADER: &str = "level\tarea\tconstruction\texample\tread\twritten\tcomposed";
+
+/// The text of the catalogue: the header line, then one line for each row of every part, in manifest order. A mark
+/// that is left out is an empty cell. The text is `docs/lingua-constructions.tsv` byte for byte.
+pub(super) fn text(p: &Package) -> String {
+    let mut out = String::new();
+    out.push_str(HEADER);
+    out.push('\n');
+    for (_, part) in &p.catalogue {
+        for row in &part.rows {
+            let mut cells: Vec<&str> = vec![row.level.as_str(), row.area.as_str(), row.name.as_str(), row.example.as_str()];
+            cells.extend([&row.read, &row.written, &row.composed].into_iter().map(|mark| mark.as_deref().unwrap_or("")));
+            out.push_str(&cells.join("\t"));
+            out.push('\n');
+        }
+    }
+    out
 }
+
+#[cfg(test)]
+#[path = "catalogue_tests.rs"]
+mod tests;

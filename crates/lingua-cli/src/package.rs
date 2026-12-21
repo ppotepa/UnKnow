@@ -256,10 +256,11 @@ Manifest(
     /// Line 3 is `give`, line 5 is `hand`.
     const LEXICON: &str = r##"#![enable(implicit_some, unwrap_variant_newtypes)]
 Lexicon(words: [
-    (lemma: "give", cat: Verb, concept: "Give", irregular: ["gave", "given"], class: Transfer, level: A1),
-    (lemma: "bread", cat: Noun, concept: "Bread", level: A1),
+    (lemma: "give", cat: Verb, concept: "Give", past: "gave", part: "given", variants: [(Past, "gived")], class: Transfer, level: A1),
+    (lemma: "bread", cat: Noun, concept: "Bread", mass: true, level: A1),
     (lemma: "hand", cat: Verb, class: Transfer, level: A2),
     (lemma: "quickly", cat: Adv, register: Informal, level: B2),
+    (lemma: "child", cat: Noun, plural: "children", forms_only: true, level: B1),
 ])
 "##;
 

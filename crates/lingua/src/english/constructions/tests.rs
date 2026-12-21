@@ -8,7 +8,8 @@ use crate::english::compose::Style;
 use crate::mcl::{Act, Ent, Message};
 
 const EXAMPLES: &str = include_str!("../../../../../docs/mcl-examples.txt");
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+// The table the compiler writes from languages/en/catalogue/*.ron (OUT_DIR/en/lingua-constructions.tsv).
+const TABLE: &str = include_str!(concat!(env!("OUT_DIR"), "/en/lingua-constructions.tsv"));
 const ON: Style = Style { contract: true };
 
 /// The sex of the people of the tests: odd ids are men, even ids women.

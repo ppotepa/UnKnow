@@ -94,6 +94,17 @@ pub enum Comp {
     Particle(String),
 }
 
+/// The form a variant spelling stands for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+pub enum Form {
+    Base,
+    Third,
+    Past,
+    Participle,
+    Ing,
+    Plural,
+}
+
 /// One part of the lexicon: `Lexicon(words: [ ... ])`, one word to a line.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -111,10 +122,33 @@ pub struct Word {
     /// The name of the legend concept of the same meaning.
     #[serde(default)]
     pub concept: Option<String>,
-    /// The forms that rules do not give, as the present table lists them (verb: past, participle, then variants;
-    /// noun: the plurals; adjective: comparative, superlative). Empty for a regular word.
+    /// The forms that the rules of the language do not give. A verb: the third person, the past, the participle, the
+    /// -ing form (`past` and `part` come together).
     #[serde(default)]
-    pub irregular: Vec<String>,
+    pub third: Option<String>,
+    #[serde(default)]
+    pub past: Option<String>,
+    #[serde(default)]
+    pub part: Option<String>,
+    #[serde(default)]
+    pub ing: Option<String>,
+    /// A noun: its plural.
+    #[serde(default)]
+    pub plural: Option<String>,
+    /// An adjective: both together.
+    #[serde(default)]
+    pub comparative: Option<String>,
+    #[serde(default)]
+    pub superlative: Option<String>,
+    /// Other spellings of a form that are read and not said: `(Past, "learnt")`, `(Plural, "persons")`.
+    #[serde(default)]
+    pub variants: Vec<(Form, String)>,
+    /// A noun with one form for both numbers.
+    #[serde(default)]
+    pub mass: bool,
+    /// The word gives forms and has no row in the word table yet ("many", "much").
+    #[serde(default)]
+    pub forms_only: bool,
     /// The class of a verb that has a valency.
     #[serde(default)]
     pub class: Option<VerbClass>,

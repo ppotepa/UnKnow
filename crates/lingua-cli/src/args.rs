@@ -8,7 +8,8 @@ use crate::words;
 
 pub const USAGE: &str = concat!(
     "usage: lingua [--root DIR] LANG compile --emit OUT | LANG validate [--json] | LANG stats [--json]\n",
-    "       LANG words list [--pos noun|verb|adj|adv] [--level A1..C2] [--register R] [--concept NAME] [--irregular]\n",
+    "       LANG words list [--pos noun|verb|adj|adv] [--level A1..C2] [--register R] [--concept NAME]\n",
+    "                       [--irregular] [--mass] [--forms-only]\n",
     "       LANG words show LEMMA | LANG words search TEXT                     (each with [--json])\n",
     "       LANG constructions list [--grammar NAME] [--level L] [--missing-meaning] [--missing-level] [--direction D]\n",
     "       LANG constructions show NAME                                       (each with [--json])\n",

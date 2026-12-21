@@ -364,5 +364,7 @@ fn analyse_scan(word: &str) -> Vec<Analysis> {
     out
 }
 
+pub(crate) mod rules;
+
 #[cfg(test)]
 mod tests;

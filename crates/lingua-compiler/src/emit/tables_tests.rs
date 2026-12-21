@@ -63,7 +63,7 @@ fn expect_tables(result: Result<Tables, Vec<Diag>>) -> Tables {
 fn two_words_give_the_entries_table() {
     let p = package(
         r#"(words: [
-            (lemma: "buy", cat: Verb, concept: "Buy", irregular: ["bought", "bought"], class: Transfer, level: A1),
+            (lemma: "buy", cat: Verb, concept: "Buy", past: "bought", part: "bought", class: Transfer, level: A1),
             (lemma: "cat", cat: Noun, level: A1),
         ])"#,
         r#"(verbs: [])"#,
@@ -88,7 +88,7 @@ pub const VERB_OVERLAY: [Entry; 0] = [
 #[test]
 fn an_overlay_verb_gives_the_overlay_table() {
     let p = package(
-        r#"(words: [(lemma: "send", cat: Verb, irregular: ["sent", "sent"], class: Transfer, level: B1)])"#,
+        r#"(words: [(lemma: "send", cat: Verb, past: "sent", part: "sent", class: Transfer, level: B1)])"#,
         r#"(verbs: [(lemma: "send", concept: "Send")])"#,
         r#"(verbs: [(lemma: "send", class: Transfer, patterns: [
             (comps: [Np, PpTo], roles: [Theme, Recipient], example: "She sent a letter to him."),
@@ -146,4 +146,49 @@ fn an_unknown_concept_is_a_diagnostic() {
     assert_eq!(diags.len(), 1);
     assert_eq!(diags[0].message, "unknown concept Nope");
     assert_eq!(diags[0].file, "words-1.ron");
+}
+
+/// The `irregular` column of the one entry that `words` gives.
+fn column(words: &str) -> String {
+    let p = package(&format!("(words: [{words}])"), "(verbs: [])", "(verbs: [])");
+    let t = expect_tables(tables(&p, &legend(&["Brad"], &[])));
+    let row = t.entries.lines().find(|line| line.starts_with("    Entry")).expect("an entry row").to_string();
+    let from = row.find("irregular: ").expect("a column");
+    let to = row.find(", class: ").expect("the next column");
+    row[from..to].to_string()
+}
+
+#[test]
+fn a_verb_gives_past_participle_and_variants() {
+    let word = r#"(lemma: "learn", cat: Verb, past: "learned", part: "learned", variants: [(Past, "learnt"), (Participle, "learnt")], level: A1)"#;
+    assert_eq!(column(word), r#"irregular: Some(&["learned", "learned", "learnt", "learnt"])"#);
+}
+
+#[test]
+fn a_mass_noun_gives_its_own_lemma() {
+    assert_eq!(column(r#"(lemma: "bread", cat: Noun, mass: true, level: A1)"#), r#"irregular: Some(&["bread"])"#);
+}
+
+#[test]
+fn a_noun_gives_plural_and_variants() {
+    let word = r#"(lemma: "person", cat: Noun, plural: "people", variants: [(Plural, "persons")], level: A1)"#;
+    assert_eq!(column(word), r#"irregular: Some(&["people", "persons"])"#);
+}
+
+#[test]
+fn an_adjective_pair_gives_both_forms() {
+    let word = r#"(lemma: "good", cat: Adj, comparative: "better", superlative: "best", level: A1)"#;
+    assert_eq!(column(word), r#"irregular: Some(&["better", "best"])"#);
+}
+
+#[test]
+fn a_forms_only_row_is_not_in_entries() {
+    let p = package(
+        r#"(words: [(lemma: "many", cat: Adj, comparative: "more", superlative: "most", forms_only: true, level: A1), (lemma: "cat", cat: Noun, level: A1)])"#,
+        "(verbs: [])",
+        "(verbs: [])",
+    );
+    let t = expect_tables(tables(&p, &legend(&["Brad"], &[])));
+    assert!(t.entries.contains("pub const ENTRIES: [Entry; 1]"));
+    assert!(!t.entries.contains("many"));
 }

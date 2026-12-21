@@ -11,7 +11,8 @@ use crate::english::speech::heard;
 use crate::english::{Analysis, Engine, LanguageContext, LanguageEngine};
 
 const EXAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/en/examples.tsv");
-const TABLE: &str = include_str!("../../../../../docs/lingua-constructions.tsv");
+// The table the compiler writes from languages/en/catalogue/*.ron (OUT_DIR/en/lingua-constructions.tsv).
+const TABLE: &str = include_str!(concat!(env!("OUT_DIR"), "/en/lingua-constructions.tsv"));
 const BATTERY: &str = include_str!("../../../../../languages/en/battery.txt");
 const GRAMMAR: &str = include_str!(concat!(env!("OUT_DIR"), "/en/grammar.txt"));
 

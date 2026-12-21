@@ -31,7 +31,7 @@ pub fn tables(p: &Package, legend: &Legend) -> Result<Tables, Vec<Diag>> {
 fn lexicon_text(p: &Package, legend: &Legend, diags: &mut Vec<Diag>) -> String {
     let mut words: Vec<(&str, &Word)> = Vec::new();
     for (file, part) in &p.lexicon {
-        for word in &part.words {
+        for word in part.words.iter().filter(|word| !word.forms_only) {
             words.push((file.as_str(), word));
         }
     }
@@ -106,10 +106,11 @@ fn concept_expr(p: &Package, file: &str, name: &str, legend: &Legend, diags: &mu
 fn entry(word: &Word, concept: &str) -> String {
     let lemma = &word.lemma;
     let cat = format!("{:?}", word.cat);
-    let irregular = if word.irregular.is_empty() {
+    let forms = old_forms(word);
+    let irregular = if forms.is_empty() {
         "None".to_string()
     } else {
-        let forms: Vec<String> = word.irregular.iter().map(|form| format!("{form:?}")).collect();
+        let forms: Vec<String> = forms.iter().map(|form| format!("{form:?}")).collect();
         format!("Some(&[{}])", forms.join(", "))
     };
     let class = match word.class {
@@ -120,6 +121,34 @@ fn entry(word: &Word, concept: &str) -> String {
     let level = format!("{:?}", word.level);
     let tail = format!("irregular: {irregular}, class: {class}, register: Register::{register}, level: Level::{level}");
     format!("    Entry {{ lemma: {lemma:?}, cat: Cat::{cat}, concept: {concept}, {tail} }},\n")
+}
+
+/// The old `irregular` column of a row, rebuilt from the typed forms: a verb's past and participle, a noun's plural (its
+/// own lemma for a mass noun) or an adjective's comparative and superlative; the variant spellings of a verb or noun follow.
+fn old_forms(word: &Word) -> Vec<&str> {
+    let mut forms: Vec<&str> = Vec::new();
+    match word.cat {
+        Cat::Verb => {
+            forms.extend(word.past.as_deref());
+            forms.extend(word.part.as_deref());
+        }
+        Cat::Noun => {
+            if word.mass {
+                forms.push(word.lemma.as_str());
+            } else {
+                forms.extend(word.plural.as_deref());
+            }
+        }
+        Cat::Adj => {
+            forms.extend(word.comparative.as_deref());
+            forms.extend(word.superlative.as_deref());
+        }
+        Cat::Adv => {}
+    }
+    if matches!(word.cat, Cat::Verb | Cat::Noun) {
+        forms.extend(word.variants.iter().map(|(_, text)| text.as_str()));
+    }
+    forms
 }
 
 /// `VALENCY`: each verb of the valency parts in order, with its patterns.

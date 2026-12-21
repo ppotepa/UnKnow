@@ -10,6 +10,7 @@ use lingua_compiler::{load, Grammar, Package};
 
 use crate::json;
 use crate::package::{self, views};
+use crate::words::has_forms;
 
 /// A named group of counts: `(group, [(key, count)])`.
 type Group = (String, Vec<(String, usize)>);
@@ -60,6 +61,9 @@ fn counts(p: &Package) -> Vec<Group> {
                 ("adj", cat(Cat::Adj)),
                 ("adv", cat(Cat::Adv)),
                 ("with_concept", words().filter(|word| word.concept.is_some()).count()),
+                ("irregular", words().filter(|word| has_forms(word)).count()),
+                ("mass", words().filter(|word| word.mass).count()),
+                ("forms_only", words().filter(|word| word.forms_only).count()),
             ],
         ),
         group("valency", &[("verbs", verbs), ("patterns", patterns)]),
@@ -127,6 +131,16 @@ fn json_text(groups: &[Group]) -> String {
 mod tests {
     use super::*;
     use crate::package::fixture;
+
+    #[test]
+    fn words_count_their_forms_mass_and_forms_only() {
+        let groups = counts(&fixture::package("stats-words"));
+        let (_, words) = groups.iter().find(|(name, _)| name.as_str() == "words").expect("the words group");
+        let value = |key: &str| words.iter().find(|(name, _)| name.as_str() == key).expect("the count").1;
+        assert_eq!(value("irregular"), 2);
+        assert_eq!(value("mass"), 1);
+        assert_eq!(value("forms_only"), 1);
+    }
 
     #[test]
     fn meaning_and_means_count_a_template_instance_through_its_template() {

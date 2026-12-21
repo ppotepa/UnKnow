@@ -4,7 +4,7 @@
 Manifest(
     language: "en",
     legend: "../../docs/mcl-legend.tsv",
-    lexicon: ["lexicon/words-1.ron", "lexicon/words-2.ron"],
+    lexicon: ["lexicon/words-1.ron", "lexicon/words-2.ron", "lexicon/forms.ron"],
     overlay: "lexicon/overlay.ron",
     valency: ["valency/verbs-1.ron", "valency/verbs-2.ron", "valency/verbs-3.ron"],
     function: "function/classes.ron",
@@ -20,4 +20,9 @@ Manifest(
         SectionsEntry(emit: "intents.txt", file: "paraphrase/intents-1.ron"),
         SectionsEntry(emit: "intents-2.txt", file: "paraphrase/intents-2.ron"),
     ],
+    morphology: "morphology/rules.ron",
+    general: ["lexicon/general-1.ron", "lexicon/general-2.ron", "lexicon/general-3.ron", "lexicon/general-4.ron"],
+    core: ["lexicon/core.ron"],
+    lists: "function/lists.ron",
+    catalogue: ["catalogue/a1.ron", "catalogue/a2.ron", "catalogue/b1.ron", "catalogue/b2.ron", "catalogue/c1.ron", "catalogue/c2.ron", "catalogue/fam.ron"],
 )
