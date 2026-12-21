@@ -417,7 +417,6 @@ impl Shadows {
         self.origin == origin && self.w == w && self.h == h
     }
 
-    /// The sun's or the moon's shadow of the pixel with index `i` of the view (see `covers`); 0 when none.
     /// The sun's levels of `len` pixels from index `start`; none when no sun shadow is cast at all (all level 0).
     pub(crate) fn sun_row(&self, start: usize, len: usize) -> Option<&[u8]> {
         self.sun.get(start..start + len)

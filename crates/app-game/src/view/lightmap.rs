@@ -206,6 +206,18 @@ fn flicker(anim: u32, x: i32, y: i32) -> u32 {
     (h >> 24) & 255
 }
 
+/// How much of a lamp's light a surface `ph` above its ground gets, in 256ths: all of it up to the lamp's head, and
+/// then as the fourth power of the head's height over its own. Light from a lamp below reaches the eaves, not the face
+/// of a roof above it, so a roof a little over the head takes a fifth of it, and one far over it almost none.
+fn above_head(ph: i32, lamp_h: i32) -> u32 {
+    if ph <= lamp_h {
+        256
+    } else {
+        let q = i64::from(256 * lamp_h / ph);
+        (q.pow(4) / (256 * 256 * 256)) as u32
+    }
+}
+
 /// How much of a lamp's light a thing with its foot on the ground line `foot_y` gets, in 256ths: a lamp south of
 /// the foot (in front of the face we see) lights it in full; a lamp north of it lights it at most a quarter.
 pub(crate) fn facing(lamp_y: i32, foot_y: i32, t: i32) -> u32 {
@@ -308,7 +320,7 @@ pub(crate) fn light_map(g: &Game, v: pane::Rect, cam: (i32, i32), local: &Lights
                 if sh.lamp_hidden(k, wx, foot) {
                     continue;
                 }
-                let s = lamp_scalar(&lamp_tab, lamp_h, reach, (wx - cx, foot - cy), ph) * facing(cy, foot, t) / 256;
+                let s = lamp_scalar(&lamp_tab, lamp_h, reach, (wx - cx, foot - cy), ph) * facing(cy, foot, t) / 256 * above_head(ph, lamp_h) / 256;
                 if s != 0 {
                     add_at(&mut code, &mut lamp, lamp_box, i, (lx, ly), col.scale(s));
                 }
@@ -378,6 +390,15 @@ mod tests {
         assert_eq!(facing(500 - T, 500, T), 64, "a lamp north of it lights it at a quarter at most");
         // The face at height is lit at its 3D point, not only its foot.
         assert!(at((520, 500), 10).r > 0, "a point up the face gets the lamp's light");
+    }
+
+    #[test]
+    fn a_roof_far_over_the_head_takes_little_of_the_lamp() {
+        let h = lamp_height(T);
+        assert_eq!(above_head(h, h), 256, "up to the head, in full");
+        assert!(above_head(3 * h / 2, h) <= 64, "a roof half a head over the lamp takes a quarter at most");
+        assert!(above_head(3 * h, h) <= 8, "a roof three heads up takes next to nothing");
+        assert!(above_head(2 * h, h) >= above_head(3 * h, h), "and less the higher it is");
     }
 
     #[test]
