@@ -319,6 +319,8 @@ impl Town {
     /// Turns the leader on (`--leader calm|neurotic`, packet 6S11); call it right after `enable_living`.
     pub fn enable_leader(&mut self, kind: leader_run::Kind, change_on: Option<u32>) {
         if let Some(chain) = town::chain::Chain::new(&self.soc, kind.character()) {
+            // the residents' talk knows who leads from the first line, not only after the first morning
+            self.life.show_tasks(&chain);
             self.leader = Some(leader_run::Run::new(chain, kind, change_on));
         }
     }
