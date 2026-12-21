@@ -7,7 +7,7 @@
 //! who fills agent and patient, so one construction serves all the rows.
 
 use kernel::PersonId;
-use lingua::english::lead::Response;
+use lingua::response::Response;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;

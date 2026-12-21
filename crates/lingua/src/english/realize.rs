@@ -50,19 +50,7 @@ struct Subj {
     per: Per,
 }
 
-/// Which cultural variant of a greeting and of an item word the speaker uses (organic speech,
-/// packet K1b). The default, all zeros, is the plain wording.
-#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
-pub struct Variation {
-    /// 0 the usual greeting; 1 "greetings"; 2 "hello"; 3 "hey".
-    pub greeting: u8,
-    /// Even: the usual word; odd: a synonym of the lexicon where there is one (flour, timber).
-    pub item: u8,
-    /// The speaker's own turns of phrase (packet OD); the default is the plain wording. Only the composer words them.
-    pub idiom: super::constructions::Idiom,
-    /// The speaker's language profile (6L3, 6L4); the default is the full speaker, which changes no line.
-    pub profile: crate::mcl::profile::Profile,
-}
+pub use crate::voice::{PHRASES, Variation};
 
 impl Variation {
     /// Whether the concept has a second word that an odd item variant would use.
@@ -123,9 +111,6 @@ fn cap_first(s: &str) -> String {
         None => String::new(),
     }
 }
-
-/// How many surface forms a statement, greeting or request has (form 0 is the plain wording).
-pub const PHRASES: u32 = 12;
 
 thread_local! {
     static OLD_CALLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };

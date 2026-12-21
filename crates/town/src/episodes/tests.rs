@@ -26,7 +26,7 @@ fn a_pair_keeps_a_bounded_list_and_the_oldest_goes() {
 #[test]
 fn an_episode_fades_by_the_day_topics_first_then_questions_then_all() {
     let mut e = Episodes::default();
-    e.turn(Turn { mentions: vec![Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(2), plural: false, said: None, quality: None }], ..turn(1, 100, Act::AskWh(lingua::acts::Wh::HowMuch), Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
+    e.turn(Turn { mentions: vec![Mention { kind: lingua::mentions::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(2), plural: false, said: None, quality: None }], ..turn(1, 100, Act::AskWh(lingua::acts::Wh::HowMuch), Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
     e.settle(&[], GameTime(200));
     assert!(e.recent_topics(ME, YOU, GameTime(300)).is_some(), "within the day");
     assert!(e.recent_topics(ME, YOU, GameTime(day(1) + 300)).is_none(), "not after the day");
@@ -104,7 +104,7 @@ fn two_partners_interleaved_keep_their_own_topics_and_each_lapses_at_its_own_day
     // F162 / S3 investigation 2: the same goods at two prices with two partners; recall is per pair, exact at the day's edge.
     let mut e = Episodes::default();
     let ask = Act::AskWh(lingua::acts::Wh::HowMuch);
-    let mention = |coins| Mention { kind: lingua::english::reference::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(coins), plural: false, said: None, quality: None };
+    let mention = |coins| Mention { kind: lingua::mentions::Kind::Thing, concept: Concept::Bread, name: None, id: None, coins: Some(coins), plural: false, said: None, quality: None };
     let (other, sweep_one, sweep_two) = (PersonId(3), GameTime(200), GameTime(day(1) / 2 + 200)); // settle times only: a talk ends at its last turn (100, day/2 + 100)
     e.turn(Turn { mentions: vec![mention(2)], ..turn(1, 100, ask, Act::Assert, "how much is the bread", "The bread costs 2 coins.") });
     e.turn(Turn { other, mentions: vec![mention(5)], ..turn(2, day(1) / 2 + 100, ask, Act::Assert, "how much is the bread", "The bread costs 5 coins.") });

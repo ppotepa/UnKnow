@@ -15,14 +15,7 @@ use super::super::{quality_word, LanguageContext, Quality};
 use super::kindly;
 use crate::concepts::Concept;
 
-/// One thing the namer knows of a thing.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Attr {
-    /// A quality it has in itself and is said before its noun: "red", "old".
-    Quality(Quality),
-    /// Whose it is, as the namer knows the owner: a name.
-    Owner(String),
-}
+pub use crate::learn_kinds::{Attr, Known, Refusal};
 
 impl Attr {
     fn same(&self, other: &Attr) -> bool {
@@ -31,13 +24,6 @@ impl Attr {
             (a, b) => a == b,
         }
     }
-}
-
-/// A thing as its namer knows it: its kind and the facts the namer has of it.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Known {
-    pub kind: Concept,
-    pub attrs: Vec<Attr>,
 }
 
 impl Known {
@@ -53,21 +39,6 @@ pub struct LocalName {
     pub phrase: String,
     pub kind: Concept,
     pub told: Vec<Attr>,
-}
-
-/// Why no name is made.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Refusal {
-    /// No other thing of its kind is at hand: the kind word is enough, and a coined name would only shadow it.
-    Unneeded,
-    /// The kind is not one a new name hangs on, or not one this person can say.
-    UnsupportedKind(Concept),
-    /// No one fact and no two facts the namer has tell it from the others.
-    Ambiguous,
-    /// The words are a name taken already: a person, a place or a local name. Carries the phrase.
-    Collides(String),
-    /// A fact claimed of the thing is not one the namer has.
-    Invented(Attr),
 }
 
 /// The most facts a name says: a longer description is no name.

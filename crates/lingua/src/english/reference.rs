@@ -29,38 +29,7 @@ pub use self::resolve::resolve;
 pub use self::resolve::fill;
 pub use self::resolve::needs_mentions;
 
-/// What a mention is of.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
-    Person,
-    Place,
-    Thing,
-    /// A sum said without a thing.
-    Price,
-    /// A refusal, kept whole in [`Mention::said`].
-    Refusal,
-}
-
-/// One record of what was spoken of.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Mention {
-    pub kind: Kind,
-    pub concept: Concept,
-    pub name: Option<String>,
-    pub id: Option<u32>,
-    /// The price said of the thing.
-    pub coins: Option<u32>,
-    /// More than one of it was spoken of.
-    pub plural: bool,
-    /// The utterance itself, for a refusal.
-    pub said: Option<Box<Utterance>>,
-    /// The quality said of the thing ("The apple is red."): what tells it from another of its concept, for "the red one"
-    /// (`resolve_which_one`). None when no quality was said of it.
-    pub quality: Option<Quality>,
-}
-
-/// How many records a context keeps.
-pub const KEEP: usize = 12;
+pub use crate::mentions::{Kind, Mention, KEEP};
 
 fn mention(kind: Kind, concept: Concept) -> Mention {
     Mention { kind, concept, name: None, id: None, coins: None, plural: false, said: None, quality: None }

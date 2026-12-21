@@ -9,7 +9,7 @@
 
 use crate::reply::Mood;
 use kernel::{draw_below, stream, PersonId};
-use lingua::english::constructions::{Idiom, IDIOM_SIZES};
+use lingua::voice::{Idiom, IDIOM_SIZES};
 use lingua::marks::Register;
 use world::Person;
 
@@ -223,7 +223,8 @@ mod tests {
     fn said(i: Idiom, act: lingua::acts::Act, with: Option<lingua::speech_plan::Content>) -> String {
         use lingua::marks::{Certainty, Register};
         use lingua::speech_plan::{LanguageContext, SpeechPlan, Utterance};
-        use lingua::english::{Engine, Variation};
+        use lingua::english::Engine;
+        use lingua::voice::Variation;
         let _ = crate::answer::old_composer();
         let plan = SpeechPlan { utt: Utterance { act, content: with, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
         Engine.realize_varied(&plan, &LanguageContext::everything(), Variation { idiom: i, ..Default::default() }).text

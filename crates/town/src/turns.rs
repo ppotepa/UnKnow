@@ -13,7 +13,8 @@
 //! composer's (`lingua::english::lead`, `Say`). The state is kept and hashed only while the switch
 //! is on. No clock but the game's; chance only through `kernel::draw` with a salt of its own.
 use kernel::{draw_below, stream, GameTime, Hash64, PersonId};
-use lingua::english::lead::{self, Leaving};
+use lingua::english::lead;
+use lingua::response::Leaving;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept;

@@ -499,7 +499,7 @@ fn cell(text: &str) -> String {
 }
 
 /// One mark of the words of talk as a row shows it: its kind in lower case, a colon and the words as typed.
-fn mark_text(kind: lingua::english::peel::Kind, text: &str) -> String {
+fn mark_text(kind: lingua::peel_kinds::Kind, text: &str) -> String {
     let kind = format!("{kind:?}").to_lowercase();
     format!("{kind}:{text}")
 }

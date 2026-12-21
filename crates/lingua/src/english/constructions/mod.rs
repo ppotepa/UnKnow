@@ -49,7 +49,7 @@ mod b2_tests;
 use super::compose::{compose, Style};
 use super::plan::{Clause, Modal};
 use crate::english::Register;
-use crate::mcl::{Act, Concept, Ent, Message};
+use crate::mcl::{Act, Concept, Message};
 
 /// What is said: a fixed formula ("Hello.", "Thank you."), a clause, or a sentence whose words
 /// [`joined`] has put in order (a fronted if clause, a list, an infinitive), already capitalised and
@@ -61,20 +61,7 @@ pub enum Piece {
     Text(String),
 }
 
-/// Who the speaker, the addressee and others are, for pronouns: an entity's sex if known.
-pub struct Who<'a> {
-    pub speaker: &'a Ent,
-    pub addressee: &'a Ent,
-    pub sex: &'a dyn Fn(&Ent) -> Option<bool>,
-    /// The name of an entity the message names only by a description ("the name of the speaker"): the
-    /// world knows it, the message does not.
-    pub name: &'a dyn Fn(&Ent) -> Option<String>,
-}
-
-/// A world that names no one: the name of a description is then a gap.
-pub fn nobody(_: &Ent) -> Option<String> {
-    None
-}
+pub use crate::voice::{nobody, Who};
 
 /// Why a message is not worded.
 #[derive(Clone, Debug, PartialEq, Eq)]

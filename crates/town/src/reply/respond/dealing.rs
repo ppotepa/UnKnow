@@ -124,7 +124,7 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
         let bound = if answering_repair { confirm::Yes::Question } else { confirm::bind_yes(tr.open, g.quote, me, asker, tr.again) };
         if bound == confirm::Yes::Which {
             // Two offers stand: the one the resident asks is "Which item do you mean?", as the repair of a line asks it.
-            return Some((lingua::english::lead::Response::WhichItem.plan(reg), None, 2 + slow));
+            return Some((lingua::response::Response::WhichItem.plan(reg), None, 2 + slow));
         }
         match bound {
             confirm::Yes::Offer(q) => buy(me, asker, None, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock()),

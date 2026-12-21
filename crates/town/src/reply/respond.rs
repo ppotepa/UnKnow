@@ -90,7 +90,7 @@ pub(in crate::reply) fn respond_one(
     let committing = |a: Act| matches!(a, Act::Assert | Act::Request | Act::Offer | Act::Propose | Act::Promise | Act::Accept | Act::Refuse | Act::Exclaim | Act::Warn);
     let guessed = reading.is_some_and(|r| {
         let unknown_role = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
-        (whole && !heard.class_only.is_empty() && lingua::english::rests_on_class(r.utt.act)) || (unknown_role && !closes && committing(r.utt.act))
+        (whole && !heard.class_only.is_empty() && lingua::acts::rests_on_class(r.utt.act)) || (unknown_role && !closes && committing(r.utt.act))
     });
     // A question about what was seen, said, sold or talked of: answered from the memory when it is on. The reading of such a
     // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.

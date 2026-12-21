@@ -3,7 +3,8 @@
 use kernel::PersonId;
 use lingua::acts::Act;
 use lingua::speech_plan::{LanguageContext, SpeechPlan};
-use lingua::english::{Engine, Variation};
+use lingua::english::Engine;
+use lingua::voice::Variation;
 use lingua::plan::{LanguagePort, Link, TurnPart};
 
 use super::{quote_of, Quote};
@@ -273,7 +274,7 @@ mod tests {
         let message = lingua::english::speech::said(&plan).0;
         let part = Part {
             id: 0, plan: &plan, words: None, can_quote: false,
-            native: Some((&message, lingua::english::manner::WHOLE)),
+            native: Some((&message, lingua::voice::WHOLE)),
             link: Link::First,
         };
         let cx = LanguageContext::everything();
@@ -289,7 +290,7 @@ mod tests {
         let context = LanguageContext::everything();
         let english = lingua::english::port::English::new(&context);
         let part = || Part { id: 0, plan: &age, words: None, can_quote: false,
-            native: Some((&meaning, lingua::english::manner::WHOLE)), link: Link::First };
+            native: Some((&meaning, lingua::voice::WHOLE)), link: Link::First };
         let run = |port: &dyn LanguagePort| realise(
             [part()], port, &english, &context, Variation::default(), (PersonId(1), PersonId(2)), None,
         );
@@ -409,7 +410,7 @@ mod tests {
         let (first, second) = (priced(1, 3), priced(1, 3));
         let meaning = |plan: &SpeechPlan| lingua::english::speech::said(plan).0;
         let (m1, m2) = (meaning(&first), meaning(&second));
-        let whole = lingua::english::manner::WHOLE;
+        let whole = lingua::voice::WHOLE;
         let parts = || vec![
             Part { id: 0, plan: &first, words: None, can_quote: true, native: Some((&m1, whole)), link: Link::First },
             Part { id: 1, plan: &second, words: None, can_quote: true, native: Some((&m2, whole)), link: Link::First },

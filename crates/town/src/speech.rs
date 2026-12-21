@@ -13,7 +13,8 @@ use kernel::{draw, draw_below, stream, GameTime, Hash64, PersonId};
 use lingua::mcl::profile::{Level, Profile};
 use know::context::{Context, RefKind};
 use lingua::say::{Np, Say};
-use lingua::english::graph::{self, verdict::{Kind as Gap, Trouble}};
+use lingua::english::graph;
+use lingua::verdict::{Kind as Gap, Trouble};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Register;
@@ -33,7 +34,8 @@ use crate::project::Projects;
 use crate::minds::{LineKind, Minds, SpeakFeatures};
 use crate::motive::{Motive, Motives};
 use crate::repertoire::{self, Gain, Repertoire};
-pub use lingua::english::{vocatives, Vocative};
+pub use lingua::english::vocatives;
+pub use lingua::voice::Vocative;
 use crate::variants::{Domain, Variant, Variants};
 use crate::answer;
 use crate::reply::{self, Deed};
@@ -138,7 +140,7 @@ pub struct Chat {
     /// The variants of the line about to be said, taken by its routing.
     next_line_var: Option<LineVar>,
     /// The idiolect of each resident last seen (switch `idiolect`; empty and in no hash while it is off).
-    idioms: BTreeMap<u32, lingua::english::constructions::Idiom>,
+    idioms: BTreeMap<u32, lingua::voice::Idiom>,
     /// Greetings waiting to be returned.
     open_greets: Vec<OpenGreet>,
     /// The item word each person last said or understood, for sales to reinforce.

@@ -19,22 +19,7 @@ pub enum Cat {
     Adv,
 }
 
-/// The forms of a verb.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum VForm {
-    Base,
-    Third,
-    Past,
-    Participle,
-    Ing,
-}
-
-/// The forms of a noun.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum NForm {
-    Singular,
-    Plural,
-}
+pub use crate::voice::{NounForm as NForm, VerbForm as VForm};
 
 /// The forms of an adjective.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

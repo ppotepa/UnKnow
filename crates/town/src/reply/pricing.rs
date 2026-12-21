@@ -279,7 +279,7 @@ pub(super) fn counter(me: PersonId, asker: PersonId, offered: u32, ctx: &mut Con
 /// that there are none.
 pub(super) fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &Ground, reg: Register, tr: &Trade) -> SpeechPlan {
     use answers::exchange::Wares;
-    use lingua::english::lead::Response as R;
+    use lingua::response::Response as R;
     let sells = |thing| Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(thing).register(direct(reg));
     let none = || R::NoWares { explain: false }.plan(direct(reg));
     let site = |id: PlaceId, mine: bool| g.sim.world().places.get(id.index())

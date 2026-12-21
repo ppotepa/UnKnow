@@ -34,7 +34,7 @@ mod tests {
         assert_eq!(content.pred, Concept::Happen);
         assert!(matches!(content.thing, Arg::Thing { concept: Concept::Bread, .. }));
         assert_eq!(a.sentences.len(), 1);
-        assert!(lingua::english::moves::fragment().readings[0].utt.content.is_none());
+        assert!(lingua::voice::fragment().readings[0].utt.content.is_none());
         // the good is what tells two questions apart
         let other = task_outcome(Concept::Salt);
         assert_ne!(other.readings[0].utt.content.as_ref().map(|c| c.thing.clone()), Some(content.thing.clone()));

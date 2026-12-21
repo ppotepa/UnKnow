@@ -5,29 +5,7 @@
 
 mod response;
 
-/// How an earlier question is recalled.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Asked {
-    /// The same talk, or the same day: "As I said, ...".
-    AsSaid,
-    /// The listener has just heard the reminder as well.
-    LikeSaid,
-    /// The day before: "You asked me that yesterday. ...".
-    Yesterday,
-    /// Some days before: "You asked me that the other day. ...".
-    Before,
-}
-
-/// How a greeting knows the other.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Known {
-    /// Met within the hour: "You again."
-    Again,
-    /// Met earlier the same day: "Back so soon?"
-    Soon,
-    /// Met on another day: "Good to see you again." (with the name, when it is known).
-    Warm,
-}
+pub use crate::response::{Asked, Known, Leaving, Range, Recall, Response};
 
 fn lower_first(s: &str) -> String {
     // Only a word that is capital for starting the sentence; a name stays as it is.
@@ -95,23 +73,6 @@ pub fn promise_recalled(by_other: bool, promise: &str) -> Option<String> {
     Some(if by_other { format!("You said you would {rest}") } else { format!("I said I would {rest}") })
 }
 
-/// Why a resident ends a talk itself (packet OC).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Leaving {
-    /// Work waits.
-    Work,
-    /// The body wants food.
-    Hunger,
-    /// The hour is late.
-    Late,
-    /// A grudge: nothing more to say to this one.
-    Grudge,
-    /// Lost interest in the talk.
-    Bored,
-    /// Pressed by work and not listening.
-    Busy,
-}
-
 /// The line that ends a talk, with its reason.
 pub fn leaving(why: Leaving) -> &'static str {
     match why {
@@ -132,127 +93,6 @@ pub fn prompt() -> &'static str {
 /// The closing of a question that stays unanswered.
 pub fn closing() -> &'static str {
     "Never mind."
-}
-
-/// Short responses whose subject is the exchange itself. The speaker selects
-/// one from what was heard and what they meant to say.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Range { Here, Near, Walk, Far }
-
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum Response {
-    Well { query: super::dialogue::Condition, same: bool },
-    StockReason(super::Concept),
-    NoWares { explain: bool },
-    NoNeeds,
-    /// Asked to buy, with no goods named: no, and no reason.
-    NotBuying,
-    /// Asked to buy, with no goods named: what is offered?
-    AskGoods,
-    /// What the one asked sells lies at a place they are not in, or (`mine` false) they sell nothing there.
-    GoodsAt { site: String, id: u32, mine: bool },
-    WhichReason,
-    Wares { items: Vec<super::Concept>, invitation: bool },
-    Bid { item: super::Concept, qty: Option<u32>, coins: u32 },
-    DeclineDelivery(super::Concept),
-    AwaitDelivery,
-    NoBid { item: super::Concept, question: super::Act, lot: bool },
-    NoPrice(super::Concept),
-    SoldOut(super::Concept),
-    LastPrice { coins: u32, counter: bool },
-    CheckWord(super::dialogue::Detail),
-    WhichPeople,
-    AbsentKin(super::Concept),
-    WhichPlace,
-    UnknownPlace(super::Concept),
-    Housemates(Vec<String>),
-    Relatives { subject: super::Concept, homes: Vec<(String, u32)> },
-    FamilyNear(Range),
-    Spouse(String),
-    Crop { farmer: bool },
-    Workplace { site: String, matches: bool },
-    WorkHere { site: String, here: bool, other: Option<super::Concept> },
-    UnknownOwner(super::Concept),
-    CannotOpen(super::Concept),
-    Residence { home: u32, name: String, asked: Option<u32> },
-    Schedule { site: String, id: u32, opens: u8, closes: u8, when: super::dialogue::Hours,
-        daypart: Option<super::Concept>, open: bool, request: bool },
-    KeepShop(String),
-    UnknownManager { supervisor: bool },
-    OtherWorker(Option<String>),
-    UnknownHours(super::Concept),
-    AwayFromWork,
-    Route { query: super::dialogue::Route, destination: super::Concept, id: u32, name: String, dx: i32, dy: i32, range: Range },
-    WhichItem,
-    CashOnly,
-    ComeBack,
-    NoLoan,
-    Agreed,
-    Welcome,
-    Appreciate,
-    NoMoreNews,
-    /// Nothing is owed between the two who talk: by the speaker (`mine`), or by the one who asked.
-    NothingOwed { mine: bool },
-    /// Whether the speaker trusts the one named.
-    Trusts { name: String, yes: bool },
-    /// What the speaker waits for from the one it talks to: an answer, or what was promised.
-    AwaitsAnswer,
-    AwaitsPromise,
-    /// Nobody is waited for.
-    AwaitsNobody,
-    /// No need to go yet.
-    StaysYet,
-    /// The speaker saw it or took part in it.
-    WasThere,
-    /// What a dispute was about: a thing, or somebody.
-    Matter(super::Concept),
-    MatterOf(String),
-    /// Something offered, promised or asked for on a condition: nothing is agreed.
-    WhenItComes,
-    /// Nothing is remembered as made today.
-    NothingMade,
-    /// Empty hands.
-    NothingHeld,
-    /// The reason of a deed is in no memory of it.
-    NoReason,
-    /// The account of a day has nothing left in it.
-    NothingMore,
-    NoNewsToday,
-    NoOtherHelp,
-    NoJobs,
-    NoHiring,
-    NoJobHere,
-    PriceCheck { coins: u32, acceptable: bool },
-    NoHelpNeeded,
-    ToolUse(super::Concept),
-    Unfamiliar,
-    NotCarrying,
-    NoCoinLoans,
-    QuoteSize { requested: u32, actual: u32 },
-    Suggestion(super::Concept),
-    WhichTrade(super::Concept),
-    WhichClaim,
-    Deny { why: bool, about: Option<Box<crate::mcl::Message>> },
-    Decline,
-    AllClaims,
-    AllWords,
-    WhichSet,
-    WhichQuestion,
-    Continue,
-    NoBarter,
-    NoStock,
-    NoRecord,
-    Later,
-    /// A word was taught as a kind of a known thing (docs/lingua.md 22.16): taken in.
-    Learnt,
-    /// A line of a new form is asked about by the line it could mean: "Do you mean, do I want a drink?".
-    Means(String),
-    /// The guess about a new form was refused.
-    NoFollow,
-    /// What was told is too unlikely to be taken in (`town::plausible`): "I doubt it.".
-    Doubtful,
-    /// Nothing held that others said of the player (`town::answers::people`): "Nobody says much about you.".
-    NobodySays,
 }
 
 fn directions(query: super::dialogue::Route, place: super::Concept, name: &str, dx: i32, dy: i32, range: Range) -> String {
@@ -322,21 +162,6 @@ pub fn returned(question: &str, topic: Option<crate::english::Concept>) -> Strin
         Some(c) => format!("Anyway, about the {}, {q}", noun(c)),
         None => format!("Anyway, {q}"),
     }
-}
-
-/// How sure a recall of an event is, as its wording takes it (docs/lingua.md 18.3 and 19).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Recall {
-    /// "Yes, this morning."
-    Sure,
-    /// "I think so, yesterday."
-    Think,
-    /// "Maybe. I'm not sure."
-    Unsure,
-    /// Nothing comes to mind about something one would know of (one's own deed, a person one met): "No, I don't think so."
-    No,
-    /// Nothing comes to mind: "I don't remember that."
-    Nothing,
 }
 
 /// When something happened, as a memory of it says it: the day part when the memory is clear (`clarity` 50 or more),

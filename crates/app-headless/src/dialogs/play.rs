@@ -184,7 +184,7 @@ fn describe_last(u: &Option<lingua::speech_plan::Utterance>) -> String {
     }
 }
 
-pub(crate) fn mention_text(m: &lingua::english::reference::Mention) -> String {
+pub(crate) fn mention_text(m: &lingua::mentions::Mention) -> String {
     let mut s = format!("{:?}", m.concept);
     if let Some(n) = &m.name {
         s.push_str(&format!("({n})"));

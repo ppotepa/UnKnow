@@ -55,8 +55,8 @@ impl Chat {
     /// With `learning`: a definition, a taught fragment, or the guess about a new form (`learn_step`). A line read again
     /// as another line is changed in `p`. Gives the fixed answer, the word told, and the guess to keep once it is asked.
     pub(super) fn read_step(&mut self, p: &mut Pending, ci: usize, now: GameTime, gm: &mut GroundMut)
-        -> (Option<lingua::english::lead::Response>, Option<(String, crate::basis::Basis)>, Option<Guess>) {
-        let mut taught: Option<lingua::english::lead::Response> = None;
+        -> (Option<lingua::response::Response>, Option<(String, crate::basis::Basis)>, Option<Guess>) {
+        let mut taught: Option<lingua::response::Response> = None;
         let mut told_word: Option<(String, crate::basis::Basis)> = None;
         let mut asking: Option<Guess> = None;
         match self.learn_step(p, ci, now, gm) {

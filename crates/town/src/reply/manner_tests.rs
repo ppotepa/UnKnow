@@ -49,8 +49,8 @@ fn the_same_answer_from_a_calm_and_a_rattled_person_differs_in_manner_only() {
         // The wording differs, and it is the whole line in the rattled form: broken restarts.
         let whole = lingua::english::manner::say_manner(
             a,
-            &lingua::english::constructions::Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &|_| None, name: &lingua::english::constructions::nobody },
-            lingua::english::compose::Style { contract: true },
+            &lingua::voice::Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &|_| None, name: &lingua::voice::nobody },
+            lingua::voice::Style { contract: true },
             *ma,
         )
         .unwrap();

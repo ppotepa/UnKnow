@@ -427,8 +427,8 @@ pub(crate) fn report_id(plan: &SpeechPlan) -> u64 {
     lingua::english::speech::said(plan).0.fingerprint()
 }
 
-pub(crate) fn another(a: &Ask, topic: lingua::english::dialogue::Notice, seen: &[u64]) -> Option<SpeechPlan> {
-    use lingua::english::dialogue::Notice;
+pub(crate) fn another(a: &Ask, topic: lingua::asked::Notice, seen: &[u64]) -> Option<SpeechPlan> {
+    use lingua::asked::Notice;
     match topic {
         Notice::News | Notice::More | Notice::Today =>
             select(a, false, &[event], topic == Notice::Today, seen),

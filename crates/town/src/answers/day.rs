@@ -470,7 +470,7 @@ mod tests {
             let context = LanguageContext::everything();
             let from_plan = Engine.realize(&plan, &context);
             let from_graph = lingua::english::speech::realize_message(
-                &message, Register::Plain, &context, lingua::english::Variation::default(), 0,
+                &message, Register::Plain, &context, lingua::voice::Variation::default(), 0,
             ).expect("the composer can word an account from its graph");
             for text in [from_plan.text, from_graph.text] {
                 assert!(text.starts_with("I went "), "{text}");
