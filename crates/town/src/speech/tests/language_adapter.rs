@@ -8,7 +8,8 @@
 
 use super::*;
 use lingua::english::port::English;
-use lingua::english::{Act, Concept};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
 use lingua::mcl::{Context, Manner, Message};
 use lingua::plan::{
     Candidate, Clarification, ClarificationStyle, ClarificationWords, Gap, LanguagePort, Link, ListenerReading, ListenerView, Readings,

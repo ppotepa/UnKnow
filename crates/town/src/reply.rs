@@ -7,9 +7,9 @@
 use kernel::{Fx, GameTime, PersonId, PlaceId, Unit};
 use know::context::{Context, RefKind};
 use lingua::english::say::{Np, Say};
-use lingua::english::{
-    Act, Analysis, Arg, Certainty, Concept, Content, Det, Reading, Register, SpeechPlan, Time, Wh,
-};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Analysis, Arg, Certainty, Content, Det, Reading, Register, SpeechPlan, Time};
 use lingua::plan::Link;
 use overmind::affect::Relation;
 use overmind::ask;

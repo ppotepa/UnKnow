@@ -15,7 +15,7 @@
 
 use kernel::{GameTime, PersonId};
 use overmind::leader::{Decree, Deed, Receiver, RuleKind, Task as LeaderTask, TaskState};
-use lingua::english::Concept;
+use lingua::concepts::Concept;
 use overmind::picture::Measure;
 use world::things::Kind;
 

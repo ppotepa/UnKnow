@@ -13,7 +13,8 @@
 //! Organic mode only. Everything here is bounded, fixed point, and in no hash.
 
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::{Act, Concept};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
 use sim::{Goal, Sim};
 use world::Activity;
 

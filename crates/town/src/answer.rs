@@ -8,7 +8,9 @@
 
 use lingua::english::speech::said as plan_to_mcl;
 use std::sync::atomic::{AtomicU8, Ordering};
-use lingua::english::{Act, Concept, Register as English, SpeechPlan};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Register as English, SpeechPlan};
 use lingua::mcl::{Manner, Operation, Register};
 
 static OLD: AtomicU8 = AtomicU8::new(2);

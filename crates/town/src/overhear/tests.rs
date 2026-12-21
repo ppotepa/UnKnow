@@ -8,7 +8,7 @@ use overmind::{Persona, Society};
 use sim::Sim;
 use world::Activity;
 use world::{Params, Pos, Sheet, Skill, Temperament};
-use lingua::english::Concept;
+use lingua::concepts::Concept;
 use lingua::mcl::{Ent, Node, Role};
 
 fn persona() -> Persona {

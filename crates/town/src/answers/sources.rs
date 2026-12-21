@@ -14,7 +14,9 @@ use kernel::PersonId;
 use know::claim::Claim;
 use lingua::english::lead::Response;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept as C};
+use lingua::acts::Act;
+use lingua::concepts::Concept as C;
+use lingua::english::Certainty;
 use lingua::mcl::{Ent, Modality, Node, Op, Tense};
 use world::{Evidence, PlaceKind};
 

@@ -220,7 +220,7 @@ mod tests {
         }
     }
 
-    fn said(i: Idiom, act: lingua::english::Act, with: Option<lingua::english::Content>) -> String {
+    fn said(i: Idiom, act: lingua::acts::Act, with: Option<lingua::english::Content>) -> String {
         use lingua::english::{Certainty, Engine, LanguageContext, Register, SpeechPlan, Utterance, Variation};
         let _ = crate::answer::old_composer();
         let plan = SpeechPlan { utt: Utterance { act, content: with, cue: None }, certainty: Certainty::Sure, register: Register::Plain, emoji: false };
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn two_residents_word_the_same_message_differently_and_each_the_same_way_each_time() {
-        use lingua::english::Act;
+        use lingua::acts::Act;
         let people = folk(1);
         for act in [Act::Thank, Act::Farewell, Act::Accept, Act::Refuse] {
             let mine: Vec<String> = people.iter().map(|p| said(profile(1, p.id, p), act, None)).collect();
@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn a_short_mood_words_it_shortly_then_the_calm_returns() {
-        use lingua::english::Act;
+        use lingua::acts::Act;
         let people = folk(1);
         let p = people.iter().find(|p| profile(1, p.id, p).thanks > 1).expect("someone who thanks at length");
         let calm = profile(1, p.id, p);

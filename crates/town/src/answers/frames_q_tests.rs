@@ -3,7 +3,9 @@
 use super::*;
 use crate::graph_view::fixture::fx;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept, Engine, LanguageContext, LanguageEngine, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Engine, LanguageContext, LanguageEngine};
 
 fn cx() -> LanguageContext {
     LanguageContext::everything()

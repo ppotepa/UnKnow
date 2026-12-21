@@ -10,7 +10,9 @@
 //! repeat that?" are read as such and get the line again whole.
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Quality, Register, SpeechPlan, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Quality, Register, SpeechPlan};
 
 use super::me::{draw, Me};
 use super::Said;

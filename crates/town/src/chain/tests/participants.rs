@@ -10,7 +10,8 @@ use crate::answers::modes::Modes;
 use crate::answers::tasks::{self, Delivered, OrderKind, Paid};
 use crate::answers::works::How;
 use crate::speech::Ground;
-use lingua::english::{Arg, Concept as C, Register};
+use lingua::concepts::Concept as C;
+use lingua::english::{Arg, Register};
 use lingua::mcl::Message;
 use overmind::leader::Character;
 

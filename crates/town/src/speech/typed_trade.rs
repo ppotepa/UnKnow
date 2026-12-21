@@ -4,7 +4,9 @@
 //! sets the same stage and the same count the menu would (`Stage::Wares`, `deal.count`), feeds a sum to the live
 //! `overmind::trade::Haggle` and has the keeper's `Reply` worded by `keeper_line`. The engine decides; this only reads.
 
-use lingua::english::{Act, Arg, Concept, Content, Engine, LanguageContext, LanguageEngine, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Content, Engine, LanguageContext, LanguageEngine};
 use overmind::Reply;
 use crate::item_words::ItemWords;
 use world::items::Item;

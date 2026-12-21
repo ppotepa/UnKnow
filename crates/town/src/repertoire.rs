@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 
 use kernel::Hash64;
-use lingua::english::Concept;
+use lingua::concepts::Concept;
 
 /// How many words a resident can acquire in each of the two lists.
 pub const MAX_ACQUIRED: usize = 48;

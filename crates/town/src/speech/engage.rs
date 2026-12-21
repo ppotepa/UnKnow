@@ -65,7 +65,7 @@ impl Chat {
         // A request to continue a story still has a conversation to finish.
         // An unrelated question cannot borrow that interest.
         if self.organic.focus && conv.is_some_and(|c| c.anchor == interpret::Anchor::News || c.story.as_ref().is_some_and(|s| s.nearest(now)))
-            && a.readings.first().is_some_and(|r| r.utt.act == Act::AskWh(lingua::english::Wh::What)
+            && a.readings.first().is_some_and(|r| r.utt.act == Act::AskWh(lingua::acts::Wh::What)
                 && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Happen)) {
             stakes.unfinished = true;
         }

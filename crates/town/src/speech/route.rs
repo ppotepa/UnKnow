@@ -380,7 +380,7 @@ impl Chat {
                                 _ if direct && e.pair.is_some() && p.before.question.is_none()
                                     && crate::answers::recall::asks_last_question(g.sim.world(), me, u.speaker, &lingua::english::speech::heard(r).0) =>
                                     Report::Pair { question: e.question },
-                                (Some(Meta::Repeat), Act::AskWh(lingua::english::Wh::What)) if focus || direct =>
+                                (Some(Meta::Repeat), Act::AskWh(lingua::acts::Wh::What)) if focus || direct =>
                                     Report::Answer { question: e.question, explicit_report: true },
                                 (Some(Meta::Repeat | Meta::Reword), _) if focus => Report::Question,
                                 (Some(Meta::Repeat), _) if direct => Report::Answer { question: e.question, explicit_report: false },

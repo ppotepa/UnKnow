@@ -6,7 +6,9 @@ use crate::project::Projects;
 use crate::speech::{resident_stands, Ground};
 use kernel::{GameTime, PersonId, Unit};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Engine, LanguageContext, LanguageEngine, Quality, Register, SpeechPlan};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Engine, LanguageContext, LanguageEngine, Quality, Register, SpeechPlan};
 use overmind::{Persona, Society};
 use sim::Sim;
 use world::things::Stand;
@@ -157,7 +159,7 @@ fn family_is_the_household_and_origin_uses_recorded_residence() {
     from.place = Arg::Asked;
     let g = f.ground();
     let a = own::Ask { me: p.id, asker: f.player(), now: f.at(12), reg: Register::Plain, g: &g, intent: false };
-    let said = say(&own::reply(&a, Act::AskWh(lingua::english::Wh::Where), &from).expect("an answer"));
+    let said = say(&own::reply(&a, Act::AskWh(lingua::acts::Wh::Where), &from).expect("an answer"));
     if let Some(bio) = w.bio(p.id) {
         let unit = if bio.years_here == 1 { "year" } else { "years" };
         assert_eq!(said, format!("I have lived in the town for {} {unit}.", bio.years_here));

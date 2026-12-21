@@ -5,7 +5,9 @@
 //! resident does not hold. With nothing to offer the resident sympathises. Only `Organic.infer` reaches this.
 use kernel::PersonId;
 use lingua::english::say::Say;
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Det, Quality, Register, SpeechPlan, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Det, Quality, Register, SpeechPlan};
 
 use crate::answers;
 use crate::reply::Trade;

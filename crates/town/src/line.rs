@@ -5,7 +5,8 @@
 //! (an infinitive, a held modality, an operator over clauses, a name clause, a thing counted by its
 //! description). Plans read from a heard line are not own lines: they keep reading the content.
 
-use lingua::english::{Arg, Concept, SpeechPlan};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, SpeechPlan};
 use lingua::mcl::{Attrs, Concept as MclConcept, Ent, Message, Modality, Node, NodeId, Op, Role};
 
 /// The message of a plan that carries one of its own.

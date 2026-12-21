@@ -303,7 +303,7 @@ const RELATION_AT: u8 = 50;
 /// of carrying them out and the operations written to the report. Every slot is printed, with
 /// zero for those the run never uses, so that the unused ones show.
 fn usage_lines(town: &crate::Town, c: town::speech::Counters) {
-    let speech: Vec<String> = lingua::english::Act::ALL.iter().zip(c.acts.iter()).map(|(a, n)| format!("{a:?}={n}")).collect();
+    let speech: Vec<String> = lingua::acts::Act::ALL.iter().zip(c.acts.iter()).map(|(a, n)| format!("{a:?}={n}")).collect();
     let used = c.acts.iter().filter(|n| **n > 0).count();
     println!("usage speech_acts used={used} of {} slots: {}", c.acts.len(), speech.join(" "));
     let u = town.life.usage();

@@ -21,7 +21,9 @@ use kernel::{GameTime, Season};
 use sim::weather::{weather_of, Weather};
 use super::Said;
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Quality, Register, SpeechPlan, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Quality, Register, SpeechPlan};
 
 /// What the one asked is, and the moment.
 pub struct Ask {

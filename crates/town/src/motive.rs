@@ -30,7 +30,9 @@ use mind::heads::{at, Feats, HEADS};
 use know::other::{Claim as OtherClaim, TrustDomain};
 use know::state::{Stability, StateKey};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Daypart, Det, Engine, LanguageContext, LanguageEngine, Quality, SpeechPlan, Time, PHRASES};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Daypart, Det, Engine, LanguageContext, LanguageEngine, Quality, SpeechPlan, Time, PHRASES};
 use world::things::Kind as Stuff;
 use world::{Activity, Evidence, PlaceKind};
 

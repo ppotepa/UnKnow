@@ -360,8 +360,8 @@ fn hash_cand(h: &mut kernel::Hash64, c: &Candidate) {
     };
 }
 
-fn hash_act(h: &mut kernel::Hash64, a: lingua::english::Act) {
-    use lingua::english::Act;
+fn hash_act(h: &mut kernel::Hash64, a: lingua::acts::Act) {
+    use lingua::acts::Act;
     match a {
         Act::Greet => h.u8(0), Act::Farewell => h.u8(1), Act::Thank => h.u8(2), Act::Apologize => h.u8(3),
         Act::Assert => h.u8(4), Act::AskWh(w) => h.u8(5).u8(w as u8), Act::AskIf => h.u8(6), Act::Request => h.u8(7),

@@ -5,7 +5,9 @@
 //! Evidence: `movement`, `reach`. Nothing here writes.
 
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Certainty, Concept as C};
+use lingua::acts::Act;
+use lingua::concepts::Concept as C;
+use lingua::english::Certainty;
 use lingua::mcl::{Modality, Tense};
 use world::things::ThingId;
 

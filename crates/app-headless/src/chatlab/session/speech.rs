@@ -246,7 +246,7 @@ fn describe_deed(deed: &town::reply::Deed) -> String {
         Deed::Sell { thing, qty, coins } => format!("sell thing={} qty={qty} coins={coins}", thing.0),
         Deed::Lend { thing, until_day } => format!("lend thing={} until_day={until_day}", thing.0),
         Deed::Promise { what, due_day } => {
-            let plan = lingua::english::say::Say::of_content(lingua::english::Act::Promise, what).plan();
+            let plan = lingua::english::say::Say::of_content(lingua::acts::Act::Promise, what).plan();
             format!("promise due_day={due_day} {}", lingua::english::speech::said(&plan).0.spell())
         }
         Deed::Support(project) => format!("support project={}", project.0),

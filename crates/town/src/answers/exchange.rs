@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use kernel::{GameTime, PersonId, PlaceId};
-use lingua::english::Concept;
+use lingua::concepts::Concept;
 use world::things::{At, Kind};
 
 use crate::ledger::Account;

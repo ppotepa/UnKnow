@@ -508,13 +508,13 @@ fn the_same_question_to_a_witness_an_uninformed_person_and_one_who_withholds_get
         [Disposition::Answered, Disposition::Unknown, Disposition::Refused],
         "a witness answers, one who holds nothing does not know, one who holds it and keeps it back refuses"
     );
-    assert_eq!(saw_plan.utt.content.as_ref().map(|c| c.pred), Some(lingua::english::Concept::See), "its own sight is said as seen");
+    assert_eq!(saw_plan.utt.content.as_ref().map(|c| c.pred), Some(lingua::concepts::Concept::See), "its own sight is said as seen");
 
     // The same resident, asked by one it is not wary of, tells it as a report and not as its own sight.
     let (told_so, report) = who_told_by(&f, told, &claim, 0);
     assert_eq!(told_so, Telling::Told);
     let said = report.utt.content.as_ref().expect("a clause");
-    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false));
+    assert_eq!((said.pred, said.neg), (lingua::concepts::Concept::Tell, false));
     assert_ne!(said.agent, lingua::english::Arg::Speaker, "the teller is not the speaker");
 }
 
@@ -542,7 +542,7 @@ fn two_conflicting_reports_are_told_as_two_reports_with_the_resident_apart_and_n
     assert_eq!(Disposition::of_plan(&plan), Disposition::Answered);
     let said = plan.utt.content.as_ref().expect("a clause");
     let link = said.link.as_ref().expect("two reports joined");
-    assert_eq!((said.pred, said.neg), (lingua::english::Concept::Tell, false), "the first says it");
-    assert_eq!((link.others.len(), link.others[0].pred, link.others[0].neg), (1, lingua::english::Concept::Tell, true), "the second denies it");
+    assert_eq!((said.pred, said.neg), (lingua::concepts::Concept::Tell, false), "the first says it");
+    assert_eq!((link.others.len(), link.others[0].pred, link.others[0].neg), (1, lingua::concepts::Concept::Tell, true), "the second denies it");
     assert!(crate::reply::Turn::of(vec![plan], 0, None, 0).parts.iter().all(|part| crate::reply::breach(part, Some(world::Evidence::Told)).is_none()));
 }

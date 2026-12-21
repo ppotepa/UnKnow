@@ -5,7 +5,9 @@
 //! the origin, the arrival, the state (hunger, thirst, tiredness, sickness), the purpose, kin and friends, the skill
 //! and the plan. A rule the world does not back gives no line, and the next fact of the line is tried.
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Concept, Quality, SpeechPlan, Wh};
+use lingua::acts::{Act, Wh};
+use lingua::concepts::Concept;
+use lingua::english::{Quality, SpeechPlan};
 use lingua::mcl::Op;
 use world::items::Item;
 use world::PlaceKind;

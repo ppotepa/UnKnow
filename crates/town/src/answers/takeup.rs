@@ -5,7 +5,9 @@
 //! resident says what they back, or that they know of nothing. Only what is true of the request book is said.
 use kernel::{GameTime, PersonId};
 use lingua::english::say::{Np, Say};
-use lingua::english::{Act, Arg, Certainty, Concept, Content, Register, SpeechPlan, Time};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Certainty, Content, Register, SpeechPlan, Time};
 use world::Who;
 
 use crate::reply::Deed;
@@ -249,7 +251,7 @@ fn posted(act: Act, c: &Content) -> Option<Posted> {
     }
     match act {
         Act::AskIf if c.pred == Concept::Post && c.agent == Arg::Addressee && is_thing(&c.thing, Concept::Notice) => Some(Posted::Did),
-        Act::AskWh(lingua::english::Wh::What) if c.pred == Concept::Be && is_thing(&c.agent, Concept::Reward) && c.thing == Arg::Asked => Some(Posted::Reward),
+        Act::AskWh(lingua::acts::Wh::What) if c.pred == Concept::Be && is_thing(&c.agent, Concept::Reward) && c.thing == Arg::Asked => Some(Posted::Reward),
         _ => None,
     }
 }

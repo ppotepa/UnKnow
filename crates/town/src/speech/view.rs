@@ -9,7 +9,7 @@
 use kernel::{GameTime, PersonId};
 use lingua::english::graph::verdict::Trouble;
 use lingua::english::reference::Mention;
-use lingua::english::Concept;
+use lingua::concepts::Concept;
 
 use super::interpret::{Anchor, Claim, LocationTopic};
 use super::{Chat, Delivery, Quote, Reach, STALE};

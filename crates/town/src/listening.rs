@@ -5,9 +5,9 @@ use crate::speech::Ground;
 use kernel::{GameTime, PersonId, Unit};
 use know::claim::Claim;
 use lingua::english::say::{Np, Say};
-use lingua::english::{
-    Act, Arg, Concept, Engine, LanguageContext, LanguageEngine, Quality, Reading, Register, SpeechPlan,
-};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine, Quality, Reading, Register, SpeechPlan};
 use lingua::mcl::{dict, legend};
 use lingua::mcl::{self, Attrs, Ent, Message, Modality, Node, Role, Source};
 use world::{Activity, Evidence};

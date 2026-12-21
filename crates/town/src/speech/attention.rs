@@ -133,7 +133,7 @@ mod tests {
         let mut v = Impressions::default();
         let empty = digest(&v);
         let (a, b) = (PersonId(1), PersonId(2));
-        let item = lingua::english::Concept::Bread.mcl();
+        let item = lingua::concepts::Concept::Bread.mcl();
         let event = |other, at, strength| Impression { other: PersonId(other), item, at: GameTime(at), strength };
         v.note(a, event(10, 0, 10));
         let first = digest(&v);

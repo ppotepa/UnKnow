@@ -2,7 +2,8 @@
 //! never filled in from the line the speaker said whole, and never guessed from the gap.
 
 use super::*;
-use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine};
+use lingua::concepts::Concept;
+use lingua::english::{Engine, LanguageContext, LanguageEngine};
 use lingua::mcl::{Ent, Node, Role};
 use overmind::{Persona, Society};
 use sim::Sim;

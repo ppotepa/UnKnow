@@ -6,7 +6,9 @@ use crate::reply::{lapsed_plan, Dialogue};
 use crate::speech::expect::{bind, resume, Open, Resumed};
 use kernel::{GameTime, PersonId};
 use lingua::english::reference::back_reference;
-use lingua::english::{Act, Arg, Concept, Engine, LanguageContext, LanguageEngine, Register, Time};
+use lingua::acts::Act;
+use lingua::concepts::Concept;
+use lingua::english::{Arg, Engine, LanguageContext, LanguageEngine, Register, Time};
 use lingua::mcl::Message;
 
 const ME: PersonId = PersonId(3);

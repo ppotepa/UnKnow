@@ -5,7 +5,8 @@
 use super::*;
 use crate::hear::{self, Hearing, Why};
 use know::Held;
-use lingua::english::{Concept, Engine, LanguageContext, LanguageEngine, Reading};
+use lingua::concepts::Concept;
+use lingua::english::{Engine, LanguageContext, LanguageEngine, Reading};
 use lingua::mcl::{Ent, Message, Node, Role};
 
 /// Wide memory, as the shipped profile has it, so a stock the player says can be held.

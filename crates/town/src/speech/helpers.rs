@@ -53,7 +53,7 @@ pub(super) fn trade_line(p: &SpeechPlan) -> bool {
     let clause = p.utt.content.is_some();
     match p.utt.act {
         Act::Assert => crate::line::has_pred(p, &[Concept::Cost, Concept::Have]),
-        Act::AskWh(lingua::english::Wh::HowMuch) => true,
+        Act::AskWh(lingua::acts::Wh::HowMuch) => true,
         Act::Accept => !clause,
         Act::Refuse => crate::line::has_pred(p, &[Concept::Buy]),
         _ => false,
