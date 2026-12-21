@@ -320,6 +320,7 @@ impl<'g> Chart<'g> {
             Memo::Unset => {}
         }
         let item = self.sets[k][i].clone();
+        let extra = self.nest_penalty(k, i);
         let result = if item.dot == 0 {
             Some((0, Vec::new()))
         } else {
@@ -341,7 +342,7 @@ impl<'g> Chart<'g> {
                     },
                 };
                 // Sums are u64: a construction penalty of up to u32::MAX plus the words cannot wrap or panic.
-                let total = prev_penalty.saturating_add(kid_penalty);
+                let total = prev_penalty.saturating_add(kid_penalty).saturating_add(extra);
                 kids.push(way.kid);
                 if best.as_ref().is_none_or(|(b, _)| total < *b) {
                     best = Some((total, kids));
@@ -351,6 +352,17 @@ impl<'g> Chart<'g> {
         };
         self.memo[k][i] = Memo::Done(result.clone());
         result
+    }
+
+    /// The penalty of the construction `@NAME` stands for, added where its item completes; 0 for any other item.
+    fn nest_penalty(&self, set: usize, idx: usize) -> u64 {
+        let g = self.g;
+        let item = &self.sets[set][idx];
+        let prod = &g.prods[item.prod];
+        if item.dot != prod.items.len() {
+            return 0;
+        }
+        g.rules[prod.lhs].nest.map_or(0, |ci| u64::from(g.constructions[ci].penalty))
     }
 
     /// The steps of an item whose best way was computed; empty if it was not.

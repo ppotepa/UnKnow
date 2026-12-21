@@ -147,7 +147,7 @@ impl<'g> Chart<'g> {
                 Kid::Tok { penalty, .. } => Some(u64::from(penalty)),
                 Kid::Done { set, idx } => cost(set, idx),
             };
-            if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix.saturating_add(child) != best) {
+            if prefix_cost.zip(child_cost).is_none_or(|(prefix, child)| prefix.saturating_add(child).saturating_add(self.nest_penalty(set, idx)) != best) {
                 continue;
             }
             let start = |search: &mut Derivations| if search.meter.keep_free() { vec![Derivation::default()] } else { Vec::new() };
