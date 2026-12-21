@@ -31,12 +31,19 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// The rules a plain `Source::read` checks with. The build script has none: the tables it writes are constants of the
+/// library, so here the one check that spells a verb's "-ing" form is left to the library and its tests.
+fn rules_of_forms() -> Option<forms::Morph> {
+    None
+}
+
 /// The English package folder, relative to this package; its compiler writes the tables of the rules of forms that
 /// `lingua` includes too, so that the lexicon of the world makes the forms the language does.
 const PACKAGE: &str = "../../languages/en";
 
 /// Writes `morph_rules.rs`, the constant tables of the regular forms, into `out_dir`.
 fn english_morph(out_dir: &Path) {
+    // (the tables are written here and cannot be read back in the same program: see `rules_of_forms`)
     let dir = Path::new(PACKAGE);
     println!("cargo:rerun-if-changed={PACKAGE}");
     for path in lingua_compiler::inputs(dir) {

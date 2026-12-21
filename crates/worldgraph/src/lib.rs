@@ -106,6 +106,11 @@ pub fn load(packs: Option<&[&str]>) -> Result<Graph, String> {
     Graph::from_source(&src, &SOURCES)
 }
 
+/// The rules a plain `Source::read` checks with: the library has them, its build script (which shares the reader) has none.
+pub(crate) fn rules_of_forms() -> Option<forms::Morph> {
+    Some(morph())
+}
+
 /// The rules by which the lexicon of the world makes the regular forms of English words.
 pub fn morph() -> forms::Morph {
     use morph_rules::*;

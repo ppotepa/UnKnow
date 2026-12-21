@@ -55,7 +55,9 @@ FORBIDDEN = {"town", "app-game", "app-headless", "platform", "platform-win32"}
 # (from, to) edges accepted although the layers say otherwise; every entry needs a written reason.
 # The compiler of the language package tries every rule of forms on its example with the interpreter of `grammar`,
 # a crate with no dependency of its own (decision 313, docs/lingua.md 22.22).
-EXCEPTIONS = {("lingua-compiler", "grammar")}
+# The lexicon of the world makes its regular forms with the same interpreter and the same rules as `lingua`: the
+# compiler writes them in the build script of `worldgraph` and is not linked into it (docs/lingua.md 22.22).
+EXCEPTIONS = {("lingua-compiler", "grammar"), ("worldgraph", "grammar"), ("worldgraph", "lingua-compiler")}
 
 
 class Blocked(Exception):

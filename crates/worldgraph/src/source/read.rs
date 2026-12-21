@@ -6,7 +6,7 @@ use super::*;
 impl Source {
     /// Reads the files and checks them. `packs` keeps only the named packs; `None` keeps all.
     pub fn read(files: &[(&str, &str)], packs: Option<&[&str]>) -> Result<Source, Vec<Problem>> {
-        Source::read_with(files, packs, None)
+        Source::read_with(files, packs, crate::rules_of_forms())
     }
 
     /// Reads the files and checks them, with the rules of forms for the checks that spell a word's forms.
