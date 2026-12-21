@@ -30,6 +30,7 @@ fn package(text: &str) -> Package {
         lists: Vec::new(),
         catalogue: Vec::new(),
         variation: None,
+        ui: None,
         texts,
     }
 }

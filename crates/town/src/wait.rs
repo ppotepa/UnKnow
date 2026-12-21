@@ -117,11 +117,12 @@ pub enum Mood {
 
 /// What the player may see of a mood: no number, no meter.
 pub fn sign(mood: Mood) -> &'static str {
-    match mood {
-        Mood::Attending => "They are listening.",
-        Mood::Restless => "They glance away.",
-        Mood::Leaving => "They turn to go.",
-    }
+    use lingua::stock::Stock;
+    crate::speech::default_tongue().fixed(&match mood {
+        Mood::Attending => Stock::MoodAttending,
+        Mood::Restless => Stock::MoodRestless,
+        Mood::Leaving => Stock::MoodLeaving,
+    })
 }
 
 /// Why a person left a talk. The words are stable tags of the chronicle.

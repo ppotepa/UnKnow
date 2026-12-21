@@ -1,6 +1,7 @@
 //! What one person may be asked or offered: the rows of a person's menu, from what is true now,
 //! and how much of a thing the player may be told. Pure: nothing here changes the town.
 
+use lingua::stock::Stock;
 use crate::board::{Section, Source};
 use crate::commerce::public_offer;
 use crate::wait::Mood;
@@ -67,6 +68,11 @@ pub fn visible(kind: Fact) -> Visibility {
     }
 }
 
+/// The fixed wording of a shut row, from the language.
+fn line(s: Stock) -> &'static str {
+    crate::speech::default_tongue().fixed(&s)
+}
+
 /// A row that can be done.
 fn row(kind: InteractionKind, count: u16) -> Available {
     Available { kind, enabled: true, why_not: None, count }
@@ -99,7 +105,7 @@ pub fn available(sim: &Sim, soc: &Society, board: &Board, life: &Life, player: P
     use InteractionKind::*;
     let mut rows = Vec::new();
     let leaving = life.waiting().is_some_and(|w| w.who == target && w.mood == Mood::Leaving);
-    rows.push(if leaving { shut(Talk, 0, "They are turning away.") } else { row(Talk, 0) });
+    rows.push(if leaving { shut(Talk, 0, line(Stock::ShutTurningAway)) } else { row(Talk, 0) });
 
     let trade = soc.trades.get(target.index()).map_or("", String::as_str);
     let holds = soc.goods.get(target.index()).is_some_and(|h| !h.items().is_empty());
@@ -108,7 +114,7 @@ pub fn available(sim: &Sim, soc: &Society, board: &Board, life: &Life, player: P
     if holds || !stock_for(trade).is_empty() {
         let shown = public_offer(soc, sim, target, player).len().min(u16::MAX as usize) as u16;
         rows.push(row(BrowseWares, shown));
-        rows.push(if distrusts { shut(Trade, 0, "They will not deal with you.") } else { row(Trade, 0) });
+        rows.push(if distrusts { shut(Trade, 0, line(Stock::ShutWillNotDeal)) } else { row(Trade, 0) });
     }
 
     let work = work_of(sim, board, life, target);
@@ -118,7 +124,7 @@ pub fn available(sim: &Sim, soc: &Society, board: &Board, life: &Life, player: P
 
     let offered = soc.goods.get(player.index()).map_or(0, |h| h.items().iter().filter(|&&(i, _)| wanted_by(trade, i)).count()).min(u16::MAX as usize) as u16;
     if offered > 0 {
-        rows.push(if distrusts { shut(OfferItem, offered, "They will not deal with you.") } else { row(OfferItem, offered) });
+        rows.push(if distrusts { shut(OfferItem, offered, line(Stock::ShutWillNotDeal)) } else { row(OfferItem, offered) });
     }
 
     rows.push(row(Inspect, 0));

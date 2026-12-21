@@ -12,6 +12,7 @@ mod meaning;
 mod morph;
 mod tables;
 mod variation;
+mod ui;
 
 #[cfg(test)]
 mod tests;
@@ -45,6 +46,9 @@ pub fn rust(p: &Package, legend: &Legend) -> Result<Vec<(String, String)>, Vec<D
     }
     if p.variation.is_some() {
         add("variation.rs", variation::text(p));
+    }
+    if let Some((_, ui)) = &p.ui {
+        out.push(("ui_lines.rs".to_string(), ui::text(ui)));
     }
     if diags.is_empty() {
         Ok(out)

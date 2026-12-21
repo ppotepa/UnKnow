@@ -49,6 +49,7 @@ fn package(wording: &str) -> Package {
         lists: vec![("l.ron".to_string(), read::<Lists>("l.ron", LISTS))],
         catalogue: Vec::new(),
         variation: Some(("v.ron".to_string(), read::<Wording>("v.ron", wording))),
+        ui: None,
         texts: BTreeMap::new(),
     };
     p.texts.insert("v.ron".to_string(), wording.to_string());

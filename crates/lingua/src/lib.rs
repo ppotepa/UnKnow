@@ -22,6 +22,7 @@ pub mod response;
 pub mod say;
 pub mod speech_plan;
 pub mod turn_parts;
+pub mod stock;
 pub mod verdict;
 pub mod voice;
 #[cfg(test)]

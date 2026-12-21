@@ -13,6 +13,7 @@ pub mod lexicon;
 pub mod morphology;
 pub mod tables;
 pub mod variation;
+pub mod ui;
 
 pub use general::{Catalogue, CatalogueRow, General, GeneralClass, Lists, OwnWord, PairList, WordList};
 pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Recipe, Require, Rule, TemplateUse};
@@ -20,6 +21,7 @@ pub use lexicon::{Cat, Comp, Form, FunctionWord, FunctionWords, Game, Level, Lex
 pub use morphology::Morphology;
 pub use tables::{Families, FamilyItem, FamilyRole, Section, Sections};
 pub use variation::{ItemSynonym, Wording};
+pub use ui::{Ui, UiLine};
 
 /// `manifest.ron`: the files of the package, in the order they are read, and the name each text is emitted under.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -58,6 +60,9 @@ pub struct Manifest {
     /// The wording a speaker varies (emitted as `variation.rs`).
     #[serde(default)]
     pub variation: Option<String>,
+    /// The lines the game writes itself and the names of its items (emitted as `ui_lines.rs`).
+    #[serde(default)]
+    pub ui: Option<String>,
 }
 
 /// One grammar text of the engine and the RON files it is made of, in order. The header is in the first file.

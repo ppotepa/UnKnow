@@ -3,6 +3,7 @@
 //! talk. The first three are a projection of what the engine already holds; the spoken ones are the
 //! state of `opportunity_state.rs` (`Opportunities`, in `Life`, hashed once there is one).
 
+use lingua::stock::Stock;
 use crate::board::{Section, Source};
 use crate::leader::TASK_MARK;
 use crate::report::Answer;
@@ -226,21 +227,26 @@ pub fn listed(sim: &Sim, _soc: &Society, board: &Board, life: &Life, city: CityI
 /// the player's own, and nobody has it, and it has not ended.
 pub fn can_accept(op: &Opportunity, player: PersonId) -> Result<(), &'static str> {
     if op.issuer == player {
-        return Err("That is yours to do already.");
+        return Err(refusal(Stock::RefuseOwn));
     }
     match op.status {
         OpportunityStatus::Open => Ok(()),
-        OpportunityStatus::Taken(w) if w == player => Err("You have taken this up already."),
-        OpportunityStatus::Taken(_) | OpportunityStatus::TakenByOther(_) => Err("Someone has taken this up already."),
-        OpportunityStatus::Done | OpportunityStatus::Lapsed => Err("Nobody asks for this any more."),
+        OpportunityStatus::Taken(w) if w == player => Err(refusal(Stock::RefuseYouTook)),
+        OpportunityStatus::Taken(_) | OpportunityStatus::TakenByOther(_) => Err(refusal(Stock::RefuseTaken)),
+        OpportunityStatus::Done | OpportunityStatus::Lapsed => Err(refusal(Stock::RefuseGone)),
     }
+}
+
+/// The game's words for why an offer cannot be taken up, from the language.
+pub(crate) fn refusal(s: Stock) -> &'static str {
+    crate::speech::default_tongue().fixed(&s)
 }
 
 /// `can_accept` at a moment: also refused once the deadline, if there is one, has gone by.
 pub fn can_accept_at(op: &Opportunity, player: PersonId, now: GameTime) -> Result<(), &'static str> {
     can_accept(op, player)?;
     match op.deadline {
-        Some(d) if d < now => Err("It is too late for that."),
+        Some(d) if d < now => Err(refusal(Stock::RefuseLate)),
         _ => Ok(()),
     }
 }
@@ -365,6 +371,6 @@ mod tests {
         assert!(ops[0].channels.has(Channels::SPOKEN));
         let evening = ops[0].deadline.unwrap();
         assert_eq!(can_accept_at(&ops[0], PLAYER, evening), Ok(()));
-        assert_eq!(can_accept_at(&ops[0], PLAYER, GameTime(evening.0 + 1)), Err("It is too late for that."));
+        assert_eq!(can_accept_at(&ops[0], PLAYER, GameTime(evening.0 + 1)), Err(refusal(Stock::RefuseLate)));
     }
 }

@@ -56,6 +56,7 @@ fn package(catalogue: bool, grammar: &str) -> Package {
         lists: Vec::new(),
         catalogue: parts,
         variation: None,
+        ui: None,
         texts,
     }
 }
