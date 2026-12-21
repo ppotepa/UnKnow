@@ -53,8 +53,9 @@ fn the_committed_reports_match() {
 fn the_lexicon_forms_are_counted_over_every_listed_form() {
     use lingua_bench::{lexicon_forms, lexicon_forms_report};
     let count = lexicon_forms();
-    // 186 verbs (past and participle), 44 nouns (plural), 8 adjectives (comparative and superlative).
-    assert_eq!(count.listed, 186 * 2 + 44 + 8 * 2, "the listed irregular forms");
+    // 186 verbs (past and participle), 45 nouns (plural; "speech" lists the plural the rules also give), 8 adjectives
+    // (comparative and superlative).
+    assert_eq!(count.listed, 186 * 2 + 45 + 8 * 2, "the listed irregular forms");
     assert_eq!(count.listed_ok, count.listed, "the writer reads the tables: {:?}", count.failures);
     assert!(count.pairs > 0 && count.forms >= count.pairs, "{count:?}");
     assert!(count.read_ok <= count.forms);

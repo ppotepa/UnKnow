@@ -61,7 +61,7 @@ fn an_empty_catalogue_gives_the_header_line_only() {
 }
 
 #[test]
-fn the_seven_real_parts_in_order_give_the_document_byte_for_byte() {
+fn the_seven_real_parts_in_order_give_the_table_the_engine_reads() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
     let parts: Vec<(String, String)> = ["a1", "a2", "b1", "b2", "c1", "c2", "fam"]
         .iter()
@@ -73,6 +73,12 @@ fn the_seven_real_parts_in_order_give_the_document_byte_for_byte() {
         .collect();
     let refs: Vec<(&str, &str)> = parts.iter().map(|(rel, file)| (rel.as_str(), file.as_str())).collect();
     let p = package(&refs);
-    let document = fs::read(root.join("docs").join("lingua-constructions.tsv")).expect("read docs/lingua-constructions.tsv");
-    assert_eq!(text(&p).as_bytes(), document.as_slice());
+    // The table was the document `docs/lingua-constructions.tsv` until the package took it over; the emitted text equalled it
+    // byte for byte before the document was deleted.
+    let table = text(&p);
+    let lines: Vec<&str> = table.lines().collect();
+    assert_eq!(lines.len(), 283, "a header and 282 rows");
+    assert_eq!(lines[0], "level\tarea\tconstruction\texample\tread\twritten\tcomposed");
+    assert_eq!(lines[1], "A1\tfunction\tgreeting\tHello.\tyes\tyes\tyes");
+    assert!(lines.iter().all(|line| line.split('\t').count() == 7), "seven columns in every line");
 }
