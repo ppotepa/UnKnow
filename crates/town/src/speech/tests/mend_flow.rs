@@ -18,7 +18,7 @@ fn pardon_says_exactly_the_last_delivered_reply_again() {
     let again = only(tell_host(&mut f, "Pardon?"));
     // "Pardon?" and "Say that again." read alike; since the report of the last answer (explicit_report: false) a request to hear it again
     // quotes the delivered words, so what is said again is the very text of the first reply, in a quotation.
-    assert_eq!(again.utter.text, lingua::english::lead::reported_answer(&first.utter.text), "the last reply, said again whole");
+    assert_eq!(again.utter.text, crate::test_tongue::tongue().reported_answer(&first.utter.text), "the last reply, said again whole");
 }
 
 #[test]
