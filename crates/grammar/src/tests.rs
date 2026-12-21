@@ -9,6 +9,7 @@ mod mutations;
 mod expectations;
 mod search;
 mod semantics;
+mod agreement;
 
 /// A grammar's text from its lines.
 fn text(lines: &[&str]) -> String {

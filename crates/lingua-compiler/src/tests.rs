@@ -439,6 +439,16 @@ fn grammar_construction_has_means_or_meaning() {
 }
 
 #[test]
+fn grammar_agree_lines_have_paths_and_declared_features() {
+    let with = |agree: &str| format!("seq: \"PRON:S \\\"see\\\" Np? END\", agree: [\"{agree}\"],");
+    let edit = |agree: &str| found(&[("constructions/chart-2.ron", "seq: \"PRON:S \\\"see\\\" Np? END\",", with(agree).as_str())]);
+    let ok = edit("S ~ Np : base");
+    assert!(ok.is_empty(), "{ok:?}");
+    has(&edit("S ~ Np : nope"), "constructions/chart-2.ron", &["i-see", "unknown feature nope"]);
+    has(&edit("S Np : base"), "constructions/chart-2.ron", &["i-see", "PATH ~ PATH"]);
+}
+
+#[test]
 fn grammar_recipe_with_bind_fixed_require_or_ignore_has_a_head() {
     let diags = found(&[("constructions/chart-2.ron", "meaning: (head: \"Have\")", "meaning: (bind: [(role: \"a\", from: \"S\", read: \"Ref\")])")]);
     has(&diags, "constructions/chart-2.ron", &["i-v", "no head"]);

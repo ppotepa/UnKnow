@@ -494,7 +494,7 @@ pub fn view(text: &str, cx: &LanguageContext) -> View {
         let hit = out.parses.iter().find_map(|p| {
             let name = &g.constructions()[p.construction].name;
             let (r, slips) = match meaning::of(g, p, &words, text, cx).ok()? {
-                meaning::Meaning::Reading(r, m) => (r, meaning::slips(p, &words, &m)),
+                meaning::Meaning::Reading(r, m) => (r, meaning::slips(g, p, &words, &m)),
                 meaning::Meaning::Line(line) => {
                     let a = super::read::analyze_canonical(text, &line, cx)?;
                     (a.readings.into_iter().next()?, Vec::new())

@@ -7,6 +7,7 @@ use crate::load::{named_files, Grammar, Package, MANIFEST};
 use crate::schema::{Block, Cat, Comp, Item, Recipe};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod agree;
 mod catalogue;
 mod covers;
 mod forms;
@@ -245,6 +246,7 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
     }
     // The header is in the first file and only there.
     let mut classes: BTreeSet<&str> = BTreeSet::new();
+    let mut features: BTreeSet<&str> = BTreeSet::new();
     let mut has_header = false;
     for (index, (rel, file)) in grammar.files.iter().enumerate() {
         match (&file.header, index) {
@@ -255,6 +257,7 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
             (Some(header), 0) => {
                 has_header = true;
                 classes.extend(header.classes.iter().map(String::as_str));
+                features.extend(header.features.iter().map(String::as_str));
             }
             (Some(_), _) => {
                 let line = at_least_one(Cursor::new(text_of(p, rel)).next_raw("header"));
@@ -305,6 +308,7 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
                         }
                     }
                     recipe(p, rel, line, block, out);
+                    agree::check(p, rel, line, block, has_header.then_some(&features), &cursor, out);
                 }
                 Item::Construction(block) => {
                     let line = cursor.next(Some("name"), &block.name);
@@ -313,6 +317,7 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
                     }
                     construction(p, rel, block, line, &mut cursor, &|s: &str| classes.contains(s) || rules.contains(s), has_header, &templates, out);
                     recipe(p, rel, line, block, out);
+                    agree::check(p, rel, line, block, has_header.then_some(&features), &cursor, out);
                 }
             }
         }

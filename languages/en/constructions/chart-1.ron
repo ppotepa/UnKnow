@@ -23,6 +23,7 @@ GrammarFile(
             name: "statement",
             params: ["AUX", "VF"],
             seq: "Opener:o? Np:S AUX:x NOT:neg? ADV? V(VF):L Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A2,
         ),
@@ -30,6 +31,7 @@ GrammarFile(
             name: "aux-question",
             params: ["AUX", "VF"],
             seq: "WH:w? AUX:x NOT:neg? Np:S ADV? V(VF):L Rest* PREP:strand? END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause ask",
             level: A1,
         ),
@@ -113,6 +115,7 @@ GrammarFile(
         Construction(
             name: "no-object-statement",
             seq: "Opener:o? Np:S V(fin):L \"no\":neg Rest* END",
+            agree: ["S.h ~ L : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A2,
             examples: ["I have no bread."],
@@ -120,6 +123,7 @@ GrammarFile(
         Construction(
             name: "simple-statement",
             seq: "Opener:o? Np:S ADV? V(fin):L Rest* END",
+            agree: ["S.h ~ L : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A1,
             covers: ["a1.verb.have", "a1.verb.present-simple-third-person", "a2.verb.past-simple", "a2.verb.like-and-dislike", "a2.adverb.frequency-adverb"],
@@ -162,6 +166,7 @@ GrammarFile(
         Construction(
             name: "copula-statement",
             seq: "Opener:o? Np:S COP:x NOT:neg? Pred:P Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             level: A1,
             covers: ["a1.verb.be-with-a-closed-adjective", "a1.verb.be-with-an-open-adjective", "a1.verb.be-with-a-place", "a2.verb.past-of-be"],
@@ -185,6 +190,7 @@ GrammarFile(
         Construction(
             name: "have-got-question",
             seq: "HAVE:x Np:S \"got\" Np:o END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskIf Have",
@@ -209,6 +215,7 @@ GrammarFile(
         Construction(
             name: "wh-copula-question",
             seq: "WH:w COP:x NOT:neg? Np:S Rest* PREP:strand? END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause ask",
             level: A1,
             covers: ["a1.question.where", "a1.question.what-is-the-name"],
@@ -217,6 +224,7 @@ GrammarFile(
         Construction(
             name: "copula-question",
             seq: "COP:x NOT:neg? Np:S Pred:P Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause ask",
             level: A2,
             covers: ["a2.question.yes-no-question-with-be-and-an-adjective"],
@@ -272,6 +280,7 @@ GrammarFile(
         Construction(
             name: "how-much-is",
             seq: "\"how\" QUANT COP:x Np:S Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskWh Cost t=@x a=state",
@@ -307,6 +316,7 @@ GrammarFile(
         Construction(
             name: "there-is",
             seq: "\"there\" COP:x NOT:neg? Np:S Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             // The told shortage ("There is no bread at the inn."): a negative Have of the thing, the holder not known, the place
             // when one place phrase of "at" or "in" names a place. Anything else on the line (a quality or a number before the
             // thing, a "not", another phrase after it) is no match. Docs: lingua.md 22.22.
@@ -324,6 +334,7 @@ GrammarFile(
         Construction(
             name: "is-there",
             seq: "COP:x \"there\" Np:S Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskIf Have t=@x",
@@ -386,6 +397,7 @@ GrammarFile(
         Construction(
             name: "how-old",
             seq: "AgeDegree:degree COP:x Np:S END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "age",
             meaning: (
                 head: "AskWh Have t=@x a=state",

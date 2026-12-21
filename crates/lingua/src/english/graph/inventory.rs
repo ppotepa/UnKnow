@@ -6,7 +6,7 @@
 //! `act` is the act of the best reading; `mcl` is the message of that reading as MCL. `UPDATE_GOLDEN=1` writes the file.
 
 use super::classes::{classify, has, rows, Cls, Word};
-use super::verdict::{agrees, flipped, question, Kind, Slot, Trouble};
+use super::verdict::{flipped, question, Kind, Slot, Trouble};
 use crate::english::speech::heard;
 use crate::english::{Analysis, Engine, LanguageContext, LanguageEngine};
 
@@ -337,10 +337,6 @@ fn the_question_names_the_open_slot() {
     assert_eq!(flipped(&words(&["Where", "did", "you"])), words(&["Where", "did", "I"]));
     assert_eq!(flipped(&words(&["I", "was"])), words(&["you", "were"]));
     assert_eq!(flipped(&words(&["You", "were"])), words(&["I", "was"]));
-
-    assert!(agrees(&["1s"], &["1s", "2s"]));
-    assert!(!agrees(&["3p"], &["3s"]));
-    assert!(agrees(&[], &["3s"]));
 }
 
 fn words(ws: &[&str]) -> Vec<String> {

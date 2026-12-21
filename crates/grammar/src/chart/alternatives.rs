@@ -3,7 +3,7 @@
 
 use super::meter::{Charge, Meter};
 use super::{Chart, Kid, Memo, MAX_EXPECTATION_DEPTH, MAX_EXPECTATION_VISITS, MAX_PARSE_ALTERNATIVES};
-use crate::{Elem, Exhausted, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
+use crate::{Elem, AGREEMENT_PENALTY, Exhausted, Leaf, Parse, ParseAlternatives, Sym, TNode, Tree};
 use std::collections::BTreeSet;
 
 #[derive(Clone, Default)]
@@ -35,8 +35,11 @@ impl<'g> Chart<'g> {
         let mut roots = self.best_roots();
         roots.sort_by_key(|(ci, penalty, _)| (*penalty, *ci));
         for (ci, penalty, roots) in roots {
-            pars.push(Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, roots[0], ci, &mut std::iter::empty()) });
+            let mut parse = Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, roots[0], ci, &mut std::iter::empty()) };
+            self.charge_agreements(&mut parse);
+            pars.push(parse);
         }
+        pars.sort_by_key(|p| p.penalty);
         pars
     }
 
@@ -84,7 +87,8 @@ impl<'g> Chart<'g> {
                 let built = paths.len();
                 for path in paths {
                     let mut steps = std::iter::once(path.steps).chain(path.nested);
-                    let parse = Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, idx, ci, &mut steps) };
+                    let mut parse = Parse { construction: ci, penalty: shown(penalty), tree: self.tree(n, idx, ci, &mut steps) };
+                    self.charge_agreements(&mut parse);
                     if result.parses.contains(&parse) { continue; }
                     if result.parses.len() == MAX_PARSE_ALTERNATIVES {
                         search.meter.stop(Exhausted::Alternatives);
@@ -98,8 +102,15 @@ impl<'g> Chart<'g> {
         Self::finished(result, &search)
     }
 
+    /// Adds `AGREEMENT_PENALTY` to the parse for each agreement its tree breaks.
+    fn charge_agreements(&self, parse: &mut Parse) {
+        let broken = u32::try_from(crate::broken(self.g, parse, self.tokens).len()).unwrap_or(u32::MAX);
+        parse.penalty = parse.penalty.saturating_add(AGREEMENT_PENALTY.saturating_mul(broken));
+    }
+
     /// The result with the cause the enumeration stopped for (the first it met), if any, and the work done.
     fn finished(mut result: ParseAlternatives, search: &Derivations) -> ParseAlternatives {
+        result.parses.sort_by_key(|p| p.penalty);
         result.cause = search.meter.cause();
         result.incomplete = result.cause.is_some();
         result.work = search.meter.work();
