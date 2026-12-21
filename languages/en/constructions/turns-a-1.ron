@@ -245,6 +245,7 @@ GrammarFile(
             means: "ask-local-seller",
             meaning: (
                 head: "AskWh Sell t=now a=hab",
+                direction: Both,
                 ignore: ["area"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "asked"), (role: "place", value: "desc Town given")],

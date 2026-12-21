@@ -113,7 +113,7 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
         }
     }
     let (last, before) = words.split_last()?;
-    let (concept, _) = lexicon::lookup(&last.text).noun?;
+    let (concept, plural) = lexicon::lookup(&last.text).noun?;
     let concept = concept.mcl();
     let class = legend::get(concept)?.class;
     // one determiner of the grammar's class DET may stand before the noun; the definite ones make it a thing already given
@@ -122,7 +122,15 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
         [article] if super::super::classes::has(article, "DET") => definite(&article.text),
         _ => return None,
     };
-    Some((desc(concept, given), Some(class)))
+    let mut ent = desc(concept, given);
+    // a plural noun with no number and no article is a plural of its kind, as the old route reads it (docs/lingua.md 19.6)
+    if let (true, false, Ent::Desc { qualities, .. }) = (plural, given || before.len() == 1 && matches!(before[0].text.as_str(), "a" | "an"), &mut ent) {
+        let kind = crate::english::adapt::from_legend(concept);
+        if kind.is_some_and(|e| crate::english::adapt::is_plural_group(e, crate::english::Det::Bare, None)) {
+            qualities.extend(crate::english::adapt::plural_quality());
+        }
+    }
+    Some((ent, Some(class)))
 }
 
 /// The concept a word names in the legend (its spelling with a capital), when it is of the class.
