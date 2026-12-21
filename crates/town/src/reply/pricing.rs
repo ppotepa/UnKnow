@@ -56,7 +56,12 @@ pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organ
     let l = g.living?;
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
     let by_id = |id: u32| l.things.get(ThingId(id)).filter(|t| in_stock(g, me, t.id, count)).map(|t| (t.id, t.kind));
-    let lot = |kind| sale_lots(g, me, kind).into_iter().find(|&(_, qty)| qty >= count).map(|(id, _)| (id, kind));
+    let lot = |kind| {
+        let lots = shelf_lots(g, me, kind);
+        let total: u32 = lots.iter().map(|&(_, qty)| u32::from(qty)).sum();
+        // A count the largest lot cannot meet is met from several lots, so the first lot stands for the sale.
+        lots.iter().find(|&&(_, qty)| qty >= count).or_else(|| lots.first().filter(|_| total >= u32::from(count))).map(|&(id, _)| (id, kind))
+    };
     let (id, kind) = match &c.thing {
         Arg::Thing { referent: Some(id), .. } => by_id(*id)?,
         Arg::Thing { concept, .. } => {
@@ -212,7 +217,7 @@ pub(crate) fn would_sell_at(kind: Kind, me: PersonId, asker: PersonId, at: Optio
         Some(place) => {
             let Some(l) = g.living else { return false };
             if workplace(g.sim.world(), &g.stands, me) != Some(place) { return false; }
-            sale_lots(g, me, kind).into_iter()
+            shelf_lots(g, me, kind).into_iter()
                 .filter(|(id, _)| l.things.get(*id).is_some_and(|t| place_stock(l, g.sim.world(), place, t)))
                 .map(|(_, qty)| u32::from(qty)).sum()
         }
@@ -378,8 +383,8 @@ pub(super) fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut 
         return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
     }
     let n = if tr.organic { wanted.map_or(q.qty, |w| w as u16) } else { q.qty };
-    if tr.organic && t.qty < n {
-        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(u32::from(t.qty)).register(reg).plan(), None, 3 + slow));
+    if tr.organic && stock < u32::from(n) {
+        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
     }
     if n != q.qty && !q.coins.is_multiple_of(u32::from(q.qty.max(1))) {
         let coins = ask_for(t.kind, n, stock, me, asker, g, tr)?;
