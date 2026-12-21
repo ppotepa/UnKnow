@@ -75,6 +75,23 @@ impl Combat {
     }
 }
 
+/// Frames a struck beast is thrown back.
+pub(crate) const KNOCK_FRAMES: u64 = 8;
+
+/// How far beast `i` is drawn from its tile (x, y in world pixels) while a blow's knock-back lasts:
+/// away from the player, a quarter of a tile at the first frame and none at the last. View only.
+pub(crate) fn knock(g: &Game, i: usize) -> (i32, i32) {
+    let Some(b) = g.beasts.get(i) else { return (0, 0) };
+    let Some(m) = g.pointer.combat.marks.iter().rev().find(|m| m.beast == i) else { return (0, 0) };
+    if g.anim < m.at || g.anim >= m.at + KNOCK_FRAMES {
+        return (0, 0);
+    }
+    let amp = (g.tile / 4) * (KNOCK_FRAMES - (g.anim - m.at)) as i32 / KNOCK_FRAMES as i32;
+    let here = g.player_tile();
+    ((b.at.x - here.x).signum() * amp, (b.at.y - here.y).signum() * amp)
+}
+
+
 /// Draws the marks of the blows over the beasts, in the frame: `cam` is the camera.
 pub(crate) fn draw(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     if g.room.is_some() {

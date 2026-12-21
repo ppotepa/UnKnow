@@ -116,7 +116,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // The speaker's own kill or age with a role it could not fill ("I killed boar", "I am 42 years old.", unknown_role.rs): the facts
     // about oneself, then the chart with the sentence end supplied, read it first; when neither does, the direct reading stands and
     // the readers below run exactly as before.
-    let unknown_role = super::unknown_role::holds_unknown_role(&direct);
+    let unknown_role = super::unknown_role::holds_unknown_role(&direct, text);
     if unknown_role {
         if let Some(facts) = super::about_me::read_text(text) {
             return (from_facts(facts), "about");

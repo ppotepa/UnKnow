@@ -273,7 +273,8 @@ fn find_author_without_a_known_place_says_so() {
     g.known = Default::default();
     if op.place.is_none() {
         g.board_find_author();
-        assert_eq!(toast_of(&g), NOT_KNOWN);
+        assert!(toast_of(&g).starts_with(NOT_KNOWN) && toast_of(&g).contains("Ask the residents"), "{}", toast_of(&g));
+        assert!(g.diary.iter().any(|l| l.starts_with("Ask the residents")), "the errand is in the journal");
         assert!(g.reading.is_some(), "the board stays open");
     } else {
         g.board_find_author();

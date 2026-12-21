@@ -258,3 +258,20 @@ fn a_quiet_button_shows_its_frame_only_on_hover_and_plain_equals_the_old_button(
     }
     assert_eq!(buf.px.to_vec(), paint_button(ButtonStyle::Plain, (-1, -1)).0);
 }
+
+#[test]
+fn a_styled_button_is_clicked_on_its_border_pixels_and_not_outside() {
+    for style in [ButtonStyle::Primary, ButtonStyle::Quiet] {
+        let th = theme();
+        let font = Font::proportional();
+        let hit = |x: i32, y: i32| {
+            let mut buf = Buffer::new(60, 20);
+            let mut p = Painter::new(&mut buf);
+            let pointer = Pointer { x, y, released: true, ..Default::default() };
+            let mut ui = Ui { p: &mut p, theme: &th, font: &font, pointer, hot: true, nav: &[], area: Rect::default(), tips: Vec::new() };
+            ui.button_styled(Rect::new(5, 4, 50, 12), "Buy", style)
+        };
+        assert!(hit(5, 4) && hit(54, 15), "{style:?}: the corners of the rectangle click");
+        assert!(!hit(4, 4) && !hit(55, 15) && !hit(30, 16), "{style:?}: outside does not");
+    }
+}

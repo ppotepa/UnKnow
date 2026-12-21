@@ -286,6 +286,14 @@ impl Chat {
             reply::respond_to(dialogue, me, &analysis, &mut ctx, &g2, now, speak.score, &tr)
                 .map(|t| if tr.basis { crate::answers::news::grounded(t, me, u.speaker, &g2, now) } else { t })
         };
+        // A garbled age ("How old I am 42 years old") that nothing placed is not met with "I see.": the years it seems to give are
+        // asked back, and kept only when confirmed (`age_check.rs`).
+        let planned = match (planned, lingua::english::read::guessed_age(line)) {
+            (Some(turn), Some(years)) if self.mode == SpeechMode::Organic && !g.resident(u.speaker) && turn.parts.len() == 1 && super::age_check::is_blank_answer(&turn.parts[turn.main].said.plan) => {
+                Some(reply::Turn::one(super::age_check::check_back(years, reply::register_for(me, u.speaker, &g2)), None, turn.latency))
+            }
+            (planned, _) => planned,
+        };
         let conv = &mut self.convs[at];
         if let Some(r) = &reading {
             lingua::english::reference::note(&mut conv.mentions, r);

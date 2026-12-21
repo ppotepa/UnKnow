@@ -35,6 +35,7 @@ mod collision_tests;
 #[cfg(test)]
 mod layer_tests;
 mod hover;
+mod minimap;
 mod input_batch;
 mod objects;
 mod interior;

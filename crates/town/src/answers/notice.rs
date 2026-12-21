@@ -37,6 +37,19 @@ pub(crate) fn board_pay(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
     Some(Say::new(Act::Assert, Concept::Pay).agent(Np::The(Concept::Job)).coins(u32::from(r.reward())).certainty(Certainty::Sure).register(a.reg).plan())
 }
 
+/// The third part of the board line: where it stands ("The notice board is <the square>."), said only by one who knows a square
+/// (`place::known_places`), after that very line. Built as the place answers build it.
+pub(crate) fn board_where(a: &Ask, said: &SpeechPlan) -> Option<SpeechPlan> {
+    let r = posted_for(a.g, a.asker)?;
+    if work_line(a, r) != *said {
+        return None;
+    }
+    let pa = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+    let known = super::place::known_places(&pa);
+    let square = a.g.sim.world().places.iter().find(|p| p.kind == world::PlaceKind::Square && known.contains(&p.id))?;
+    Some(Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::NoticeBoard)).thing(Np::Name(square.name.clone())).certainty(Certainty::Sure).register(a.reg).plan())
+}
+
 #[cfg(test)]
 #[path = "notice_tests.rs"]
 mod tests;

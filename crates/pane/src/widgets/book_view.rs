@@ -449,7 +449,7 @@ pub fn book_with_rows(ui: &mut Ui, r: Rect, m: &Book, focused: bool, pulses: &[&
         let row = match (sel, &extras.you) {
             (6, _) => map_page(ui, a, &m.map, cursor),
             (0, Some(you)) => {
-                extras.step.set(you_page(ui, a, you, &m.self_lines));
+                extras.step.set(you_page(ui, a, you, &m.self_lines, &extras.face_flip));
                 None
             }
             _ => page(ui, a, &list, cursor),

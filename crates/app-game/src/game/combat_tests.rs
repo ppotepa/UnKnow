@@ -72,3 +72,18 @@ fn roaming_squirrels_never_share_a_tile() {
         }
     }
 }
+
+#[test]
+fn a_struck_beast_is_thrown_back_from_the_player_for_a_few_frames() {
+    let mut g = demo();
+    g.place_player("lair");
+    let here = g.player_tile();
+    let at = g.beasts[0].at;
+    g.pointer.combat.record(0, overmind::Blow::Fled, 100);
+    g.anim = 100;
+    let (kx, ky) = crate::combat::knock(&g, 0);
+    assert_eq!((kx.signum(), ky.signum()), ((at.x - here.x).signum(), (at.y - here.y).signum()));
+    assert!(kx != 0 || ky != 0 || at == here, "no knock-back at the first frame");
+    g.anim = 100 + crate::combat::KNOCK_FRAMES;
+    assert_eq!(crate::combat::knock(&g, 0), (0, 0), "the knock-back did not end");
+}

@@ -97,3 +97,17 @@ fn the_board_is_not_pointed_at_to_the_one_who_wrote_it_and_says_its_reward_to_an
     let line = board_line(&a).expect("a posted deed");
     assert_eq!(board_pay(&a, &line).and_then(|p| p.utt.content).and_then(|c| c.coins), Some(13));
 }
+
+#[test]
+fn a_resident_who_knows_the_square_says_where_the_board_stands_after_the_deed() {
+    let (sim, soc, mut life) = up();
+    life.requests.push(boar_request(PersonId(0), PersonId(1)));
+    let projects = Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands: resident_stands(&sim), quote: None, requests: life.requests() };
+    let stranger = PersonId(sim.world().people.len() as u32);
+    let a = Ask { me: PersonId(2), asker: stranger, now: GameTime(70 * 86_400 + 40_000), reg: Register::Plain, g: &g, mentioned: &[] };
+    let line = board_line(&a).expect("a posted deed");
+    let at = board_where(&a, &line).and_then(|p| p.utt.content).expect("where it stands");
+    assert_eq!(at.pred, Concept::Be);
+    assert!(board_where(&a, &board_pay(&a, &line).expect("pay")).is_none(), "only after the deed line itself");
+}

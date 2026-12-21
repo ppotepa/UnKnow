@@ -112,8 +112,11 @@ pub(super) fn react(me: PersonId, asker: PersonId, c: Option<&Content>, ctx: &mu
                 plans.extend(work_step(me, asker, g, tr, reg));
                 // a request named from the board (not one this resident backs) is told with what the job pays
                 let ask = answers::news::Ask { me, asker, now: g.sim.now(), reg: direct(reg), g, mentioned: &[] };
-                if let Some(pay) = plans.last().filter(|_| answers::news::work_request(&ask).is_none()).and_then(|said| answers::notice::board_pay(&ask, said)) {
-                    plans.push(pay);
+                let board = plans.last().filter(|_| answers::news::work_request(&ask).is_none()).cloned();
+                if let Some(said) = board {
+                    plans.extend(answers::notice::board_pay(&ask, &said));
+                    // and where it is posted, when this resident knows the square
+                    plans.extend(answers::notice::board_where(&ask, &said));
                 }
             }
             Some(Concept::Bread | Concept::Food | Concept::Meal) => plans.extend(food_step(me, asker, ctx, g, reg, latency, tr)),

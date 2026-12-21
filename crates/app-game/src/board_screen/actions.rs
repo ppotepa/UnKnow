@@ -54,10 +54,8 @@ impl Game {
             _ => Err("There is nothing to give back here.".to_string()),
         };
         let track = if op.is_some() { Ok(()) } else { Err("There is nothing to follow on this paper.".to_string()) };
-        let find = match op.as_ref().and_then(|o| self.author_place(o)) {
-            Some(_) => Ok(()),
-            None => Err(NOT_KNOWN.to_string()),
-        };
+        // Find author always does something: it opens the map on a known place, else it sets the player asking around.
+        let find = if op.is_some() { Ok(()) } else { Err("There is no author to look for on this paper.".to_string()) };
         Can { accept, decline, track, find }
     }
 
@@ -92,8 +90,19 @@ impl Game {
     /// Find author: opens the map page on the issuer's place when the player knows it (the shift's place is
     /// on the paper; a trade seen at work tells where a person works), else says so.
     pub(crate) fn board_find_author(&mut self) {
-        let place = self.board_opportunity().and_then(|op| self.author_place(&op));
-        let Some(place) = place else { return self.board_toast(NOT_KNOWN.to_string()) };
+        let Some(op) = self.board_opportunity() else { return self.board_toast("There is no author to look for on this paper.".to_string()) };
+        let Some(place) = self.author_place(&op) else {
+            // Not known: the useful thing is to ask around, and the Journal keeps the errand.
+            let line = if self.known.named(op.issuer) {
+                format!("Ask the residents where {} is.", self.mind_names().seen(op.issuer))
+            } else {
+                "Ask the residents who posted the paper and where to find them.".to_string()
+            };
+            if !self.diary.contains(&line) {
+                self.diary.push(line.clone());
+            }
+            return self.board_toast(format!("{NOT_KNOWN} {line} It is in your journal."));
+        };
         if !self.learned.contains(&place) {
             self.learned.push(place);
         }

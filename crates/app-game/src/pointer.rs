@@ -266,6 +266,11 @@ impl Game {
         // The board, trade, terms and the register are windows (windows.rs); a talk's rows
         // are in the side's composer, which `side::click` answers.
         // A talk's or the board's click lands in the side or its window, else nowhere.
+        // The small button of the minimap (minimap.rs) shows or hides it.
+        if crate::minimap::click(self, x, y) {
+            self.journal.close(event);
+            return;
+        }
         let elsewhere = self.conv.is_some() || self.reading.is_some();
         if self.pointer.menu.is_some() && self.busy() {
             self.pointer.menu = None;

@@ -475,7 +475,8 @@ fn dotted(g: &Game) -> Vec<PersonId> {
 fn layout(c: &Canvas, g: &Game, cam: (i32, i32)) -> Layout {
     let (v, view) = (g.screen.world, g.view());
     let mut out = Layout { speech: Vec::new(), marks: Vec::new(), talks: Vec::new(), pending: Vec::new() };
-    let mut taken: Vec<R> = Vec::new();
+    // An open window (drawn after the bubbles) is an obstacle like another bubble.
+    let mut taken: Vec<R> = covered::open(g).into_iter().collect();
     if g.life.speech_mode() == SpeechMode::Organic {
         // Bubbles keep off the people (not off their own speaker's head: they stand above it).
         let people = people_rects(g, cam);
@@ -564,6 +565,7 @@ pub fn draw_talks(c: &mut Canvas, g: &Game, cam: (i32, i32)) {
     }
 }
 
+mod covered;
 mod hold;
 pub(crate) use hold::{hold_for, spaced};
 #[cfg(test)]
@@ -574,6 +576,9 @@ pub(crate) use paint::Placed;
 
 #[cfg(test)]
 mod speech_tests;
+
+#[cfg(test)]
+mod zoom_tests;
 
 #[cfg(test)]
 mod claim_tests;

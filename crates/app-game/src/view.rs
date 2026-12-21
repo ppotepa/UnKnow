@@ -238,7 +238,8 @@ pub fn game(c: &mut Canvas, g: &Game) {
                 continue;
             }
             let what = What::Beast(b.beast, pose, g.anim + 31 * i as u64);
-            list.push(Layer { base: b.at.y * t + t, rank: 2, x: b.at.x * t, what });
+            let (kx, ky) = crate::combat::knock(g, i);
+            list.push(Layer { base: b.at.y * t + t + ky, rank: 2, x: b.at.x * t + kx, what });
         }
         // Only the tall tiles a mover overlaps need drawing again.
         let boxes: Vec<(i32, i32, i32, i32)> = list.iter().map(|l| l.bounds(t)).collect();
@@ -518,6 +519,7 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     let z = g.zoom.clamp(1, ZOOM_MAX);
     if z == 1 {
         game(&mut Canvas::new(frame), g);
+        crate::minimap::draw(frame, g);
         crate::side::draw(frame, g);
         crate::pointer::draw(&mut Canvas::new(frame), g);
         crate::devview::top(&mut Canvas::new(frame), g);
@@ -530,7 +532,10 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
     small.palette = frame.palette;
     g.screen.world = view;
     g.zoom = 1;
+    // The bubbles wait: they are drawn on the real frame below, so that their text keeps its size.
+    g.pointer.combat.defer_bubbles = true;
     game(&mut Canvas::new(&mut small), g);
+    g.pointer.combat.defer_bubbles = false;
     let pointer_in_world = g.pointer.shown && view.contains(g.pointer.x, g.pointer.y);
     if pointer_in_world {
         crate::pointer::draw(&mut Canvas::new(&mut small), g);
@@ -545,6 +550,11 @@ pub fn frame(frame: &mut platform::Frame, g: &mut Game) {
         }
     }
     g.zoom_frame = Some(small);
+    // The camera is the same at every zoom (it reads `view()`); the bubbles map the world's
+    // pixels onto the real frame themselves (`bubbles::on_frame`).
+    let cam = g.camera();
+    crate::bubbles::draw_talks(&mut Canvas::new(frame), g, cam);
+    crate::minimap::draw(frame, g);
     crate::side::draw(frame, g);
     if !pointer_in_world {
         crate::pointer::draw(&mut Canvas::new(frame), g);

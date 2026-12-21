@@ -31,6 +31,8 @@ pub use self::lines::expletive_it;
 mod reading;
 mod first;
 mod unknown_role;
+mod age_guess;
+pub use self::age_guess::guessed_age;
 pub use self::unknown_role::{set_unknown_role_unclean, unknown_role_unclean};
 use self::first::read_line;
 pub use self::first::{graph_fallbacks, graph_first, reset_graph_fallbacks, set_graph_first};

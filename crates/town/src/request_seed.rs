@@ -17,10 +17,12 @@ use crate::{Ctx, Life};
 
 /// Separates the draws of choosing an author from every other use of the talk stream.
 const SEED: u64 = 0x4F50_454E;
-/// What the opening asks for, with the posted reward: bread and meat only. Wood and herbs are no items yet, a
-/// hide has no route to be handed over in the game, and `claims::does` ignored the item (lane T is fixing it):
-/// add them here once those three are closed.
-const OPENING: [(Item, u16); 2] = [(Item::Bread, 4), (Item::Meat, 6)];
+/// What the opening asks for, with the posted reward: two loaves and a cut of meat, three requests by three
+/// neighbours. `claims::does` now compares the item, so bread does not pay a request for meat. Both are handed over
+/// from the talk menu (GiveBread, Give), and the recipient then holds the gift (`thanks_claim`). Not asked yet: wood
+/// and herbs (no such items) and a hide (no hand-over offer in the talk menu: `game/query.rs` would need an
+/// `Offer::GiveHide` beside GiveBread, and a `give_hide` in `wild.rs`).
+const OPENING: [(Item, u16); 3] = [(Item::Bread, 4), (Item::Meat, 6), (Item::Bread, 3)];
 /// The fewest coins an author must hold to post (a third of it is what they put in, as in `weigh`).
 const LEAST_COINS: u32 = 6;
 
@@ -41,8 +43,10 @@ impl Life {
     pub fn seed_opening(&mut self, cx: &mut Ctx) -> usize {        let residents = cx.sim.world().people.len();
         let mut used: Vec<PersonId> = Vec::new();
         for (k, (item, base)) in OPENING.into_iter().enumerate() {
-            let asked = |r: &crate::request::Request| r.open() && r.want.gist().verb == "Give" && r.want.gist().thing == world::Stuff::Item(item as u8);
-            if self.requests.iter().any(asked) {
+            // A slot is filled when as many requests for its item are up as slots up to it ask for that item.
+            let asked = |r: &&crate::request::Request| r.open() && r.want.gist().verb == "Give" && r.want.gist().thing == world::Stuff::Item(item as u8);
+            let slots = OPENING[..=k].iter().filter(|o| o.0 as u8 == item as u8).count();
+            if self.requests.iter().filter(asked).count() >= slots {
                 continue;
             }
             let pick = (0..residents as u32)
@@ -164,5 +168,28 @@ mod tests {
         let n = life.seed_opening(&mut cx);
         assert!(n >= 1, "the opening still goes up beside one post of another kind");
         assert!(life.requests().len() > 1);
+    }
+
+    #[test]
+    fn a_gift_of_another_item_does_not_settle_a_request_for_bread() {
+        let (mut sim, mut soc, mut board, mut life) = town(3);
+        let mut cx = Ctx { sim: &mut sim, soc: &mut soc, board: &mut board };
+        life.seed_opening(&mut cx);
+        let r = life.requests().iter().find(|r| r.want.gist().thing == world::Stuff::Item(Item::Bread as u8)).expect("a bread request").clone();
+        let taker = (0..16).map(PersonId).find(|p| !r.backs(*p)).expect("another resident");
+        let (answer, _) = life.take_up(taker, r.author, r.id, r.reward(), Cause::None, &mut cx);
+        assert_eq!(answer, Answer::Agree);
+        // The author holds that the taker gave meat to them: not what was asked.
+        let meat = wish_to_receive(Item::Meat, r.author, r.author);
+        let deed = {
+            let m = lingua::mcl::edit::as_fact(meat.message());
+            let m = edit::with_role(&m, MRole::Agent, &edit::person(taker.0));
+            overmind::claim_from(&m)
+        };
+        let now = cx.sim.now();
+        cx.soc.minds.learn_held(r.author, Held { claim: deed, confidence: Unit::from_percent(95), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: now, worn: 0 });
+        let reports = life.settle(&mut cx);
+        assert!(!reports.iter().any(|x| matches!(x.what, What::Act(Act::Done { request, .. }) if request == r.id)), "meat does not pay for bread");
+        assert!(life.request(r.id).is_some_and(|q| q.open()));
     }
 }

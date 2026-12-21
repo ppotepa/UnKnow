@@ -15,6 +15,16 @@ thread_local! {
     static SIZE: Cell<usize> = const { Cell::new(1) };
 }
 
+thread_local! {
+    /// Whether the You page shows the face (cropped and enlarged). View state, in no hash.
+    static FACE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether the You page shows the face now.
+pub(crate) fn face() -> bool {
+    FACE.with(Cell::get)
+}
+
 /// The index of the size the You page shows now.
 pub(crate) fn you_size() -> usize {
     SIZE.with(Cell::get)
@@ -55,20 +65,23 @@ pub(crate) fn you(g: &Game) -> YouModel {
         format!("In hand: {}.", held.wielded.map_or("nothing", |i| i.name())),
         format!("Worn on the body: {}.", held.worn.map_or("nothing", |i| i.name())),
     ];
-    YouModel { portrait: figures::bust(&who, figures::seed_of(g.player), YOU_SIZES[size]), size, lines }
+    YouModel { portrait: figures::bust(&who, figures::seed_of(g.player), YOU_SIZES[size]), size, lines, face: face() }
 }
 
 /// What the book is drawn with: item rows on the things tab, the You page on the self tab; the other tabs get
 /// nothing, so the portrait and the rows are made only when their page is open.
 pub(crate) fn extras(g: &Game) -> BookExtras {
     let tab = super::book::tab(g);
-    BookExtras { rows: if tab == 1 { rows(g) } else { Vec::new() }, you: (tab == 0).then(|| you(g)), step: Cell::new(0) }
+    BookExtras { rows: if tab == 1 { rows(g) } else { Vec::new() }, you: (tab == 0).then(|| you(g)), step: Cell::new(0), face_flip: Cell::new(false) }
 }
 
 /// Applies what the book's click pass found: a click on the You page's smaller or larger button moves the size.
 /// Call it with the extras the click was drawn with, and only for the click's own pass.
 pub(crate) fn settle(e: &BookExtras) {
     step_you_size(e.step.get());
+    if e.face_flip.get() {
+        FACE.with(|f| f.set(!f.get()));
+    }
 }
 
 #[cfg(test)]
@@ -132,5 +145,18 @@ mod tests {
         crate::side::book::open_tab(&mut g, 2);
         let e = extras(&g);
         assert!(e.you.is_none() && e.rows.is_empty());
+    }
+
+    #[test]
+    fn a_face_click_flips_the_face_and_a_size_step_still_applies() {
+        let e = BookExtras::default();
+        e.face_flip.set(true);
+        e.step.set(1);
+        let (before, size) = (face(), you_size());
+        settle(&e);
+        assert_eq!(face(), !before);
+        assert_eq!(you_size(), you_size_after(size, 1));
+        settle(&BookExtras::default());
+        assert_eq!(face(), !before, "no click, no flip");
     }
 }

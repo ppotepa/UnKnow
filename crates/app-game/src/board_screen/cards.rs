@@ -97,7 +97,8 @@ pub(super) fn sheet(ui: &mut pane::Ui, g: &Game, font: &Font, l: &Layout, p: &Pa
         Some(a) => {
             portrait(ui.p, g, a, inner.x, y, 2);
             font.draw_as(ui.p, text_x, y + 2, "Posted by", pal::SHADE, Role::Body);
-            let name = fit(font, &author_label(g, font, a, inner.w - 40), inner.w - 30);
+            let knows = if g.known.named(a) { "you know them" } else { "not met" };
+            let name = fit(font, &format!("{} ({knows})", author_label(g, font, a, inner.w - 40)), inner.w - 30);
             font.draw_as(ui.p, text_x, y + 2 + font.line, &name, pal::INK, Role::Body);
         }
         None => {
