@@ -31,6 +31,9 @@ const SALT: u64 = 0x4F43_5455;
 pub const PROMPT_MIN: u64 = 200;
 /// ... and the closing this long after the prompt.
 const CLOSE_MIN: u64 = 300;
+/// The same between two residents, who answer at once.
+const PROMPT_BETWEEN: u64 = 14;
+const CLOSE_BETWEEN: u64 = 20;
 /// A topic cut off is returned to this long after the line that cut it.
 const RETURN_AFTER: u64 = 14;
 /// An afterthought comes this long after the answer, at least, and at most this much later.

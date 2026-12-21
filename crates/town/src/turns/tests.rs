@@ -288,10 +288,27 @@ fn low_listening_waits_for_turn_six_and_leaves_bored_or_busy() {
     assert_eq!(leaving_with_listening(me, to, &g, 5, Some(10)), None);
     assert_eq!(leaving_with_listening(me, to, &g, 6, Some(20)), None, "from 20 up a level does not bore");
     let sixth = leaving_with_listening(me, to, &g, 6, Some(10));
-    let busy = busy_toward_visitor(me, &g);
+    let busy = busy_toward_visitor(me, to, &g);
     assert_eq!(sixth, Some(if busy { Leaving::Busy } else { Leaving::Bored }));
     assert_eq!(destination(sim.world(), me, Leaving::Busy), Some(sim.world().people[0].work));
     assert_eq!(destination(sim.world(), me, Leaving::Bored), None);
+
+    // Between two residents the rules of before stand: turn three at a level under 30, and the waits 14 and 20 at patience 0.
+    let other = PersonId(1);
+    assert!(is_visitor(to, &g) && !is_visitor(other, &g));
+    assert_eq!(leaving_with_listening(me, other, &g, 2, Some(25)), None);
+    let third = leaving_with_listening(me, other, &g, 3, Some(25));
+    assert_eq!(third, Some(if busy_toward_visitor(me, other, &g) { Leaving::Busy } else { Leaving::Bored }));
+    let patience = reply::patience_toward(me, other, &g).clamp(0, 100) as u64;
+    let hungry = reply::Mood::of(me, &g).hungry;
+    let want = (14 + patience / 5, 20 + patience / 2);
+    let want = if hungry { (want.0 * 3 / 4, want.1 * 3 / 4) } else { want };
+    assert_eq!(waits(me, other, &g), want);
+    // Toward the visitor the same resident waits for a person to type.
+    let patience = reply::patience_toward(me, to, &g).clamp(0, 100) as u64;
+    let want = (PROMPT_MIN + patience * 2, CLOSE_MIN + patience * 3);
+    let want = if hungry { (want.0 * 3 / 4, want.1 * 3 / 4) } else { want };
+    assert_eq!(waits(me, to, &g), want);
 }
 
 #[test]

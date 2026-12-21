@@ -235,7 +235,7 @@ fn with_bonus(t: &ListenTurn, bonus: impl FnOnce(u8, bool, i32) -> i32) -> u8 {
     };
 
     let rel = t.g.soc.minds.relation(t.listener, t.speaker);
-    let busy = crate::turns::busy_toward_visitor(t.listener, t.g);
+    let busy = crate::turns::busy_toward_visitor(t.listener, t.speaker, t.g);
     let hunger = t.g.living.map_or(0, |l| l.hunger(t.listener));
     let hour = t.g.sim.now().hour();
     let late = !(5..21).contains(&hour);
@@ -262,7 +262,7 @@ fn with_bonus(t: &ListenTurn, bonus: impl FnOnce(u8, bool, i32) -> i32) -> u8 {
 
     if t.streak > 1 {
         let sociability = t.g.sim.world().people.get(t.listener.index()).map_or(50, |p| i32::from(p.temperament.sociability.0) * 100 / 65535);
-        let step = 2 + (100 - sociability).clamp(0, 100) / 25;
+        let step = if crate::turns::is_visitor(t.speaker, t.g) { 2 + (100 - sociability).clamp(0, 100) / 25 } else { 6 };
         let drop = ((t.streak - 1).min(8) as i32) * step;
         target = target * (100 - drop) / 100;
     }
