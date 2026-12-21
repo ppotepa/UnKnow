@@ -68,7 +68,7 @@ impl<'a> P<'a> {
                 return Some(Utterance { act: Act::Refuse, content: None, cue: None });
             }
             self.i = save;
-            return self.fragment(np, end);
+            return shape!("analyze/fragment", self.fragment(np, end));
         }
         if !self.args(&mut c, &m) {
             return None;
@@ -170,7 +170,7 @@ impl<'a> P<'a> {
     }
 
     pub(super) fn finish_fragment(&mut self, c: Content, end: char) -> Option<Utterance> {
-        if let Some(u) = self.answer_fragment(&c) {
+        if let Some(u) = shape!("analyze/answer_fragment", self.answer_fragment(&c)) {
             return Some(u);
         }
         if c.coins.is_some() && matches!(c.thing, Arg::Thing { .. }) {
@@ -263,7 +263,7 @@ impl<'a> P<'a> {
             }
         }
         self.have_no();
-        if let Some(u) = self.name_form() {
+        if let Some(u) = shape!("analyze/name_form", self.name_form()) {
             return Some((u, cert));
         }
         let first = self.t(0).to_string();
@@ -286,8 +286,8 @@ impl<'a> P<'a> {
                 c.quality = q;
                 say(Act::Exclaim, c)
             }
-            _ if self.too_dear_ahead() => self.too_dear(),
-            "beware" | "careful" | "watch" | "be" if self.warn_ahead() => self.warning(end),
+            _ if self.too_dear_ahead() => shape!("analyze/too_dear", self.too_dear()),
+            "beware" | "careful" | "watch" | "be" if self.warn_ahead() => shape!("analyze/warning", self.warning(end)),
             "because" => {
                 self.i += 1;
                 let inner = self.clause_decl()?;
@@ -332,15 +332,15 @@ impl<'a> P<'a> {
                 c.qty = np.qty;
                 say(Act::Clarify, c)
             }
-            "what" if self.t(1) == "if" && self.t(2) == "i" => self.what_if_buy(),
-            "make" | "can" | "could" | "would" | "will" if self.sum_form_ahead() => self.sum_form(),
-            "how" | "is" | "are" if self.status_question_ahead() => self.status_question(),
-            "who" | "what" | "whose" | "where" | "when" | "why" | "how" => self.wh_question(),
-            "do" | "does" | "did" if self.np_start(if self.t(1) == "not" { 2 } else { 1 }) => self.inverted(),
-            "can" | "could" | "will" | "would" | "shall" | "should" | "may" | "might" | "must" => self.inverted(),
-            _ if self.is_be(0) => self.inverted(),
-            _ if self.is_imperative() => self.imperative(),
-            _ => self.decl(end),
+            "what" if self.t(1) == "if" && self.t(2) == "i" => shape!("analyze/what_if_buy", self.what_if_buy()),
+            "make" | "can" | "could" | "would" | "will" if self.sum_form_ahead() => shape!("analyze/sum_form", self.sum_form()),
+            "how" | "is" | "are" if self.status_question_ahead() => shape!("analyze/status_question", self.status_question()),
+            "who" | "what" | "whose" | "where" | "when" | "why" | "how" => shape!("analyze/wh_question", self.wh_question()),
+            "do" | "does" | "did" if self.np_start(if self.t(1) == "not" { 2 } else { 1 }) => shape!("analyze/inverted", self.inverted()),
+            "can" | "could" | "will" | "would" | "shall" | "should" | "may" | "might" | "must" => shape!("analyze/inverted", self.inverted()),
+            _ if self.is_be(0) => shape!("analyze/inverted", self.inverted()),
+            _ if self.is_imperative() => shape!("analyze/imperative", self.imperative()),
+            _ => shape!("analyze/decl", self.decl(end)),
         };
         u.map(|u| (u, cert))
     }
@@ -389,7 +389,7 @@ impl<'a> P<'a> {
 
     /// Social acts and prefixes, then the content.
     pub(super) fn sentence(&mut self, end: char) -> Option<Sent> {
-        if let Some(u) = self.name_with_question_back(end) {
+        if let Some(u) = shape!("analyze/name_with_question_back", self.name_with_question_back(end)) {
             return Some(u);
         }
         // vocatives
@@ -432,10 +432,10 @@ impl<'a> P<'a> {
                 break;
             }
             let refs: Vec<&str> = words.iter().map(String::as_str).collect();
-            if let Some(content) = see_you(&refs) {
+            if let Some(content) = shape!("analyze/see_you", see_you(&refs)) {
                 return Some((Utterance { act: Act::Farewell, content: Some(content), cue: None }, Certainty::Sure));
             }
-            if let Some(u) = social(&refs, end) {
+            if let Some(u) = shape!("analyze/social", social(&refs, end)) {
                 return Some((u, Certainty::Sure));
             }
             let (n, act) = match (refs[0], refs.get(1).copied().unwrap_or("")) {

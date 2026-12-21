@@ -1,6 +1,7 @@
 //! The direct clause: what a clause takes up, and its fronted and joined forms.
 
 use super::*;
+use crate::english::analyze::shape::shape;
 
 /// The act a statement of the speaker's own deed is said under (docs/lingua.md 22.14): "I will kill the boar." (the simple
 /// future, the speaker the agent of the event) promises it and "I can kill the boar." offers it. A question, a negation, a
@@ -159,15 +160,15 @@ pub(super) fn direct_text(text: &str, cx: &LanguageContext) -> Option<Reading> {
                 if !message_known(&m, cx) {
                     continue;
                 }
-                if let Some(r) = found(&m, &c, text, &f) {
+                if let Some(r) = shape!("frame/direct_clause", found(&m, &c, text, &f)) {
                     return Some(r);
                 }
             }
         }
-        if let Some(r) = wh_fronted(core, text, cx) {
+        if let Some(r) = shape!("frame/wh_fronted", wh_fronted(core, text, cx)) {
             return Some(r);
         }
-        if let Some(r) = direct_joined(core, text, cx) {
+        if let Some(r) = shape!("frame/direct_joined", direct_joined(core, text, cx)) {
             return Some(r);
         }
     }

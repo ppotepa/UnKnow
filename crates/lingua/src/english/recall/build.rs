@@ -433,23 +433,6 @@ impl Build {
         self.finish_with_negation(act, verb, false)
     }
 
-    /// As [`Build::finish`], the event with no tense said: a state of now.
-    pub(super) fn finish_untensed(mut self, act: mcl::Act, verb: &str) -> Option<mcl::Message> {
-        let concept = legend::concept(verb)?;
-        self.nodes[0] = Node::Ev { concept, roles: std::mem::take(&mut self.roles), attrs: Attrs::NONE };
-        let m = mcl::Message {
-            act,
-            speaker: Ent::Speaker,
-            addressee: Ent::Addressee,
-            certainty: mcl::Certainty::Sure,
-            source: mcl::Source::None,
-            nodes: self.nodes,
-            names: self.names,
-        }
-        .canonical();
-        m.validate().ok().map(|_| m)
-    }
-
     /// As [`Build::finish`], with the attributes given.
     pub(super) fn finish_with(mut self, act: mcl::Act, verb: &str, attrs: Attrs) -> Option<mcl::Message> {
         let concept = legend::concept(verb)?;
