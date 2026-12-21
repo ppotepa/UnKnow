@@ -249,6 +249,8 @@ impl<'a> Rd<'a> {
                     {
                         c.thing = Arg::Asked
                     }
+                    // What a thing is, as a kind or an entry of the world's files: the plan has no word for it and carries the message
+                    Some(Node::En(Ent::Kind(_) | Ent::Entry(_))) => self.standin = true,
                     _ => self.lose("quality"),
                 }
                 continue;

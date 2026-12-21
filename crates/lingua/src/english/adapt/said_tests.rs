@@ -87,3 +87,19 @@ fn what_the_reader_gives_back_of_these_lines() {
         println!("READBACK {} {line}", if read_back(line, &message(body)) { "same" } else { "not " });
     }
 }
+
+/// What a thing is, as an entry of the world's files or as a kind of the legend, affirmed and denied.
+const KINDS: &[(&str, &str)] = &[
+    ("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En K Wolf | n2 En entry:beast", "A wolf is a beast."),
+    ("n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En K Boar | n2 En K Animal", "A boar is an animal."),
+    ("n0 Ev Be theme:n1 quality:n2 t:now a:state neg | n1 En K Wolf | n2 En entry:bird", "A wolf isn't a bird."),
+];
+
+#[test]
+fn what_a_thing_is_is_said_as_an_entry_or_a_kind_affirmed_and_denied() {
+    for (body, line) in KINDS {
+        let m = message(body);
+        assert_eq!(said(&m).as_deref(), Some(*line), "{body}");
+        println!("READBACK {} {line}", if read_back(line, &m) { "same" } else { "not " });
+    }
+}

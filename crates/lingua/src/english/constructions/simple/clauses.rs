@@ -69,6 +69,8 @@ impl<'a> B<'a> {
             return Err(Gap::Unsupported("a feeling about someone"));
         }
         let be_like = concept_name == "Be" || name_theme || feel_be || cost_be;
+        // What a thing is, said as a kind or as an entry of the world's files: "A wolf is a beast."
+        let kind_quality = concept_name == "Be" && get(Role::Quality).is_some_and(|q| matches!(self.node(q), Some(Node::En(Ent::Kind(_) | Ent::Entry(_)))));
         let lemma: &'static str = if be_like {
             "be"
         } else {
@@ -143,6 +145,8 @@ impl<'a> B<'a> {
                     self.pronoun_of(e, Case::Subject, true).ok_or(Gap::Unsupported("a subject with no pronoun"))?,
                 ),
                 _ if season => pronoun_arg(Pronoun { person: Person::Third, number: Number::Singular, case: Case::Subject, sex: None }),
+                // "A wolf is a beast.": a kind said to be a kind is one of them
+                Some(Node::En(Ent::Kind(c))) if kind_quality => Arg::Noun(kind_group(*c, true)?),
                 _ => match self.got(sn, Case::Subject, 0)? {
                     Got::Arg(a) => a,
                     Got::Asked => placeholder(),
@@ -477,6 +481,9 @@ impl<'a> B<'a> {
                     and: None,
                 })))
             }
+            // What a thing is: one of a kind of the legend, or one of an entry of the world's files.
+            Some(Node::En(Ent::Kind(c))) => Ok(Some(Arg::Noun(kind_group(*c, true)?))),
+            Some(Node::En(Ent::Entry(k))) => Ok(Some(Arg::Noun(crate::english::worldread::entry_group(*k)?))),
             Some(Node::En(Ent::Desc { concept, count, qualities, of, given })) => {
                 if feel && legend::name_of(*concept) == "Good" {
                     return Ok(Some(Arg::Adj("well")));
