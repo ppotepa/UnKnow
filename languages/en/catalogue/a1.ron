@@ -9,7 +9,7 @@ Catalogue(rows: [
     (id: "a1.function.acceptance", level: "A1", area: "function", name: "acceptance", example: "Yes.", read: "yes", written: "yes", composed: "yes"),
     (id: "a1.function.refusal", level: "A1", area: "function", name: "refusal", example: "No.", read: "yes", written: "yes", composed: "yes"),
     (id: "a1.function.saying-one-s-name", level: "A1", area: "function", name: "saying one's name", example: "My name is Anna.", read: "yes", written: "yes", composed: "yes"),
-    (id: "a1.function.asking-how-someone-is", level: "A1", area: "function", name: "asking how someone is", example: "How are you?", read: "no", written: "no", composed: "yes"),
+    (id: "a1.function.asking-how-someone-is", level: "A1", area: "function", name: "asking how someone is", example: "How are you?", read: "yes", written: "no", composed: "yes"),
     (id: "a1.verb.be-with-a-closed-adjective", level: "A1", area: "verb", name: "be with a closed adjective", example: "The bread is good.", read: "yes", written: "yes", composed: "yes"),
     (id: "a1.verb.be-with-an-open-adjective", level: "A1", area: "verb", name: "be with an open adjective", example: "I am hungry.", read: "yes", written: "no", composed: "yes"),
     (id: "a1.verb.be-with-a-place", level: "A1", area: "verb", name: "be with a place", example: "The axe is at the inn.", read: "yes", written: "yes", composed: "yes"),
