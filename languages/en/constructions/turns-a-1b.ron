@@ -103,6 +103,24 @@ GrammarFile(
             examples: ["What else?"],
         ),
         Construction(
+            name: "story-anything-else",
+            seq: "\"anything\" \"else\" END",
+            means: "story-next",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+            ),
+            examples: ["Anything else?"],
+        ),
+        Construction(
+            name: "story-what-more",
+            seq: "\"what\" \"more\" END",
+            means: "story-next",
+            meaning: (
+                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
+            ),
+            examples: ["What more?"],
+        ),
+        Construction(
             name: "story-first",
             seq: "\"what\" \"was\" \"the\" \"first\" \"thing\" END",
             means: "story-first",

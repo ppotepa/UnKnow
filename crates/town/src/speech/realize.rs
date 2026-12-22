@@ -261,7 +261,8 @@ impl Chat {
                 haggled,
                 open_promise,
                 // asked "again" (docs/lingua.md 22.18): the asker says themself that they asked before, so nobody reminds them of it
-                corrected: p.before.denies || p.heard.marks.iter().any(|m| m.kind == lingua::peel_kinds::Kind::Again),
+                // a request to go on, or to give the reason once more, is no question asked twice
+                corrected: p.before.denies || goes_on(p.dialogue) || p.heard.marks.iter().any(|m| m.kind == lingua::peel_kinds::Kind::Again),
                 name: cx.addressee_name.as_deref(),
                 key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&self.language.heard(r).0))).flatten(),
                 reply,
@@ -272,4 +273,11 @@ impl Chat {
         }
         episode
     }
+}
+
+/// A line that asks to go on, or for the reason of what was said, is never reproached as a question asked twice.
+fn goes_on(dialogue: crate::reply::Dialogue) -> bool {
+    use crate::reply::Dialogue as D;
+    matches!(dialogue, D::Notice(lingua::asked::Notice::More) | D::DayMore(_) | D::Whole | D::StockReason(_) | D::WaresReason
+        | D::RefusalReason(_) | D::Story(lingua::asked::Story::Why))
 }

@@ -162,6 +162,7 @@ impl Anchor {
                 }
                 return Self::Family(subject);
             }
+            Dialogue::Whole => return previous,
             Dialogue::Challenge { .. } => return Self::Dispute,
             Dialogue::Notice(Notice::News | Notice::More | Notice::Today) if plan.utt.act == Act::Assert => return Self::News,
             Dialogue::Rephrase | Dialogue::All { claims: Some(true) } if previous == Self::Dispute => return previous,

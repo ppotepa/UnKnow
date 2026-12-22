@@ -36,7 +36,10 @@ impl OneTurn<'_> {
             Form::Repeat => (self.chat.tongue().move_repeat(), Dialogue::Ordinary),
             Form::Notice(topic) => (self.chat.tongue().move_notice(topic), Dialogue::Notice(topic)),
             Form::DayAccount { yesterday } => (self.chat.tongue().move_day_account(yesterday), Dialogue::Ordinary),
-            Form::Continue if preceding == Anchor::News => (self.chat.tongue().move_notice(Notice::More), Dialogue::Notice(Notice::More)),
+            Form::Continue | Form::Story(dialogue::Story::Next) if preceding == Anchor::News => (self.chat.tongue().move_notice(Notice::More), Dialogue::Notice(Notice::More)),
+            // The goods were listed whole: asked to go on, the resident says there is nothing more.
+            Form::Continue | Form::Story(dialogue::Story::Next) if preceding == Anchor::Offering =>
+                (self.chat.tongue().move_notice(Notice::More), Dialogue::Whole),
             Form::Continue | Form::Story(dialogue::Story::Next) if story.is_some_and(|s| s.alive(now)) => {
                 *source = Source::PrecedingTopic;
                 (self.chat.tongue().move_notice(Notice::More), Dialogue::DayMore(story.map_or(0, |s| s.day)))

@@ -43,6 +43,9 @@ impl OneTurn<'_> {
                     *source = Source::Direct;
                     (analysis, Dialogue::Ordinary)
                 }
+                // Something was just said that has no reason of its own to give: the resident does not know why.
+                _ if preceding != Anchor::None =>
+                    (self.chat.tongue().move_story(dialogue::Story::Why), Dialogue::Story(dialogue::Story::Why)),
                 _ => (lingua::voice::fragment(), Dialogue::WhichReason),
             },
             Form::Challenge { why, past, aspect } => {
