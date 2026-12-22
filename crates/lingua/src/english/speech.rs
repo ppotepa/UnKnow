@@ -220,6 +220,7 @@ pub(super) fn who_are_you_query() -> Reading {
     let mut content = Content::new(Concept::Name);
     content.owner = Arg::Addressee;
     content.thing = Arg::Asked;
+    content.frame = super::frame::name_frame(true);
     fixed_question(Act::AskWh(Wh::Who), content, 92)
 }
 
@@ -509,7 +510,7 @@ mod tests {
             ),
             (
                 "Who are you?", super::who_are_you_query(), &[][..],
-                "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En asked",
+                "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee",
             ),
         ];
         for (line, reading, expected_loss, expected) in cases {

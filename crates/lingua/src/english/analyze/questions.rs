@@ -138,6 +138,10 @@ impl<'a> P<'a> {
                 c.owner = std::mem::replace(&mut c.agent, Arg::None);
             }
             finalize(&mut c);
+            // "Who are you?" and "What is your name?" read by the older reader keep the message of the rows that read them
+            if c.pred == Concept::Name && c.owner == Arg::Addressee && c.thing == Arg::Asked && !c.neg && matches!(c.time, super::super::Time::None | super::super::Time::Now) {
+                c.frame = super::super::frame::name_frame(who_name);
+            }
             return say(ask, c);
         }
         let aux = self.t(0).to_string();

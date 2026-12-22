@@ -190,6 +190,8 @@ impl<'a> Rd<'a> {
             c.owner = Arg::Addressee;
             c.thing = Arg::Asked;
             self.asked = Some(Wh::Who);
+            // the plan says `Name` for it: the message goes with the plan, so that it is heard back as it was read
+            self.standin = true;
             return Some(c);
         }
         // "I need to sleep" is a duty of a verb: the inner verb with `Must`, read as `Need`.
@@ -316,6 +318,7 @@ impl<'a> Rd<'a> {
             c.pred = EConcept::Name;
             c.thing = said;
             c.agent = Arg::None;
+            self.standin = true;
         }
         if have_name {
             // "I have a name" read back as the clause with the predicate Name.
