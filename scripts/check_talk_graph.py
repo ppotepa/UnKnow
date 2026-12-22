@@ -38,7 +38,8 @@ def buying_desire(message, projection):
     if len(root) != 4 or root[:2] != ["Op", "Wants"]:
         return False
     holder, event = root[2:]
-    buy = nodes.get(event, [])
+    # The deed wished for may be marked as still to come.
+    buy = [field for field in nodes.get(event, []) if field != "t:fut"]
     if nodes.get(holder) != ["En", "addressee"] or len(buy) != 4 or buy[:2] != ["Ev", "Buy"]:
         return False
     roles = dict(field.split(":", 1) for field in buy[2:] if ":" in field)

@@ -180,6 +180,9 @@ class ExchangeSuite(unittest.TestCase):
         fields = dict(BASE, reader="turn", chosen=message, deeds="none", choice_schema="1", reply=f"mcl1 Assert {HEADER} En unknown")
         check_turn = lambda trace: checker["check_directives"](self.exchange["w05"], 2, "What are you offering?", trace)
         self.assertFalse(check_turn(fields))
+        # as a question is read today: not known, and the purchase still to come
+        asked = message.replace("c:Sure", "c:DontKnow").replace("agent:n7", "agent:n7 t:fut")
+        self.assertFalse(check_turn(dict(fields, chosen=asked)))
         separate = message.replace("agent:n7", "agent:n1") + " | n1 En addressee"
         self.assertFalse(check_turn(dict(fields, chosen=separate)))
         for wrong in [separate.replace("n1 En addressee", "n1 En speaker"), message.replace("D Thing", "D Bread"),
