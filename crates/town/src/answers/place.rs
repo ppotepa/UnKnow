@@ -87,6 +87,7 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
 }
 
 mod town;
+pub(crate) use self::town::holdings;
 pub(crate) use town::reply as town_reply;
 
 fn at(g: &Ground, who: PersonId) -> Option<world::things::Stand> {
