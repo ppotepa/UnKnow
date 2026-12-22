@@ -27,6 +27,9 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
 pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
     let Arm { me, asker, g, tr, c, utt, player, .. } = *a;
     match utt.act {
+        // "I'll buy the bread.", "Some flour.": the ware the visitor means to buy is priced, so that a yes can close it.
+        // "I want to sell my knife.": what the resident would pay for it, or no.
+        Act::Assert if player && tr.organic && open_quote(g, me, asker).is_none() && c.is_some_and(|c| !c.neg && c.link.is_none()) && wished(a).is_some() => Some(wish_met(a)),
         // "Who has work?", "Is anyone hiring?": the same answer as to "I need work."
         Act::AskWh(Wh::Who) if player && tr.intent && c.is_some_and(|c| c.pred == Concept::Have && !c.neg && c.agent == Arg::Asked
             && matches!(c.thing, Arg::Thing { concept: Concept::Work | Concept::Job, .. })) => Some(work_asked(a)),
@@ -65,6 +68,63 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) => Some(promise_taken(a)),
         Act::AskWh(Wh::What) if c.is_some_and(|c| c.pred == Concept::Build && c.patient == Arg::Asked) => Some(build_status(a)),
         _ => None,
+    }
+}
+
+/// What a statement of the visitor's own dealing is after: a ware to buy, or goods to sell.
+enum Wish {
+    Buys(Concept),
+    Sells(Option<Content>),
+}
+
+/// The wish of a statement: "I will buy flour.", "I want to sell my knife.", and a ware named on its own ("Some flour."),
+/// which the reader gives as talk of it and which counts when this resident has the ware to sell.
+fn wished(a: &Arm) -> Option<Wish> {
+    let c = a.c?;
+    if c.agent != Arg::Speaker {
+        return None;
+    }
+    match (&c.pred, &c.thing) {
+        (Concept::Buy, Arg::Thing { concept, .. }) => kind_for(*concept, a.me, a.g, true).map(|_| Wish::Buys(*concept)),
+        (Concept::Want, Arg::Thing { concept: Concept::Sell, .. }) => Some(Wish::Sells(answers::buying::for_bid(c))),
+        (Concept::Talk, _) if matches!(c.time, Time::None | Time::Now) => {
+            let concept = topic_of(a.message.as_ref()?)?;
+            kind_for(concept, a.me, a.g, true).map(|_| Wish::Buys(concept))
+        }
+        _ => None,
+    }
+}
+
+/// The kind a talking clause is of.
+fn topic_of(m: &Message) -> Option<Concept> {
+    use lingua::mcl::{Ent, Node, Role};
+    let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
+    let (_, id) = roles.iter().find(|(r, _)| *r == Role::Topic)?;
+    match m.nodes.get(usize::from(id.0))? {
+        Node::En(Ent::Desc { concept, .. }) => lingua::concepts::from_mcl(*concept),
+        _ => None,
+    }
+}
+
+pub(super) fn wish_met(a: &mut Arm) -> Out {
+    let wish = wished(a)?;
+    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+    let ctx = &mut *a.ctx;
+    match wish {
+        Wish::Buys(concept) => {
+            resting_on(tr, crate::basis::Basis::World("prices"));
+            let mut k = Content::new(Concept::Cost);
+            k.thing = Arg::Thing { concept, det: Det::The, referent: None };
+            price(me, asker, &k, ctx, g, reg, slow, tr.quote())
+        }
+        Wish::Sells(k) => {
+            resting_on(tr, crate::basis::Basis::World("stock"));
+            match k {
+                Some(k) => bid_for(me, &k, g, now, reg, slow),
+                // goods the town keeps no price of are not bought
+                None => Some((lingua::response::Response::NotBuying.plan(reg), None, 3 + slow)),
+            }
+        }
     }
 }
 
