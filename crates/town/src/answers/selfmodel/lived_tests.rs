@@ -168,3 +168,29 @@ fn how_the_work_goes_is_never_unanswered() {
     }
 }
 
+
+#[test]
+fn friends_and_liked_persons_come_from_the_bonds() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    let asker = PersonId(t.sim.world().people.len() as u32);
+    let have = format!("{IF} | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Friend q:Plural");
+    let friends = format!("{WH} | n0 Ev Have agent:n1 theme:n3 t:now a:state | n1 En D Friend of:n2 given | n2 En addressee | n3 En asked");
+    let likes = format!("{WH} | n0 Ev Like agent:n1 patient:n2 t:now | n1 En addressee | n2 En asked");
+    t.soc.minds.adjust(me, asker, 0, 0, 60);
+    // whoever the town's bonds make a friend (liked from the bar, known) is named by both questions; nobody liked is no friend
+    let held: Vec<String> = t.sim.world().people.iter()
+        .filter(|p| p.id != me && { let r = t.soc.minds.relation(me, p.id); r.familiarity > 0 && r.liking >= crate::answers::people::LIKED_AT })
+        .map(|p| p.name.clone()).collect();
+    for line in [&friends, &likes] {
+        let said = t.ask(me, 12, line).expect("answered");
+        assert_eq!(held.iter().any(|n| said.contains(n.as_str())), !held.is_empty(), "{said}");
+        assert_eq!(is_no(&said), held.is_empty(), "{said}");
+    }
+    assert_eq!(is_no(&t.ask(me, 12, &have).expect("answered")), held.is_empty());
+    // a bond made from the bar names the one
+    let other = t.sim.world().people.iter().map(|p| p.id).find(|p| *p != me && !held.contains(&t.sim.world().people[p.index()].name)).expect("another person");
+    t.soc.minds.adjust(me, other, 80, 100, 0);
+    let said = t.ask(me, 12, &likes).expect("answered");
+    assert!(!is_no(&said), "{said}");
+}

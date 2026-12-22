@@ -48,7 +48,13 @@ fn is_friend(n: &Node) -> bool {
 /// What a line asks of the one asked: whether it has a kind of person, or who they are.
 enum Of {
     Friends,
+    /// "Who do you like?": the persons it likes.
+    Likes,
     Kin(usize),
+}
+
+fn asked(n: Option<&Node>) -> bool {
+    matches!(n, Some(Node::En(Ent::Asked)))
 }
 
 /// The kind asked after, and whether the line asks who (not whether).
@@ -64,6 +70,10 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
         (MAct::AskIf, "Have") if matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((kind(at(Role::Theme)?)?, false)),
         // "Who are your friends?", "Who is your husband?": the kind is the quality of the one asked after.
         (MAct::AskWh, "Be") if matches!(at(Role::Theme), Some(Node::En(Ent::Asked))) => Some((kind(at(Role::Quality)?)?, true)),
+        // "Who are your friends?" as the reader gives it: the friends of the one asked, had, with the person asked after.
+        (MAct::AskWh, "Have") if asked(at(Role::Theme)) && matches!(at(Role::Agent), Some(n) if is_friend(n)) => Some((Of::Friends, true)),
+        // "Who do you like?"
+        (MAct::AskWh, "Like") if asked(at(Role::Patient)) && matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((Of::Likes, true)),
         _ => None,
     }
 }
@@ -101,6 +111,19 @@ fn friends(a: &Ask, me: &Me, who: bool) -> Option<SpeechPlan> {
     Some(say.register(a.reg).said())
 }
 
+/// "Who do you like?": the one it likes most, or that it likes nobody it knows; refused to one it does not tell.
+fn likes(a: &Ask, me: &Me) -> Option<SpeechPlan> {
+    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+        return Some(refuse_kin(a));
+    }
+    let world = a.g.sim.world();
+    let say = match liked(a).first() {
+        Some(p) => Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Name(world.people[p.index()].name.clone())),
+        None => Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Bare(Concept::Person)).no(),
+    };
+    Some(say.register(a.reg).said())
+}
+
 fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
     if let Some(p) = withhold(a, me) {
         return Some(p);
@@ -123,6 +146,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     match what {
         Of::Friends => friends(a, &me, who),
+        Of::Likes => likes(a, &me),
         Of::Kin(which) => kin(a, &me, which, who),
     }
 }
