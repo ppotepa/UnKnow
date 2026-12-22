@@ -42,7 +42,8 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let mut keep = false;
     let mut old_stands = false;
     // The B2 constructions are read by their words first: the older reading says the same words, but not the same message.
-    let b2 = b2::direct(text, cx).or_else(|| b2::plain_of(text).and_then(|p| b2::direct(&p, cx).or_else(|| direct(&p, cx))));
+    let entries = !a.unknown.is_empty();
+    let b2 = super::super::worldread::with_entries(entries, || b2::direct(text, cx).or_else(|| b2::plain_of(text).and_then(|p| b2::direct(&p, cx).or_else(|| direct(&p, cx)))));
     if let (Some(first), true) = (a.readings.first(), b2.is_some()) {
         keep = first.utt.content.is_some() && a.unknown.is_empty() && a.unsupported.is_none() && !collapsed(first, text);
     }
@@ -72,7 +73,7 @@ pub fn improve(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         }
     }
     }
-    let direct_reading = b2.or_else(|| direct(text, cx));
+    let direct_reading = b2.or_else(|| super::super::worldread::with_entries(entries, || direct(text, cx)));
     // A learner's slip ("He goed home.", 6L4): the line with one slip mended is read, when the line itself is not.
     let direct_reading = direct_reading.or_else(|| if old_stands { None } else { super::super::constructions::errors::mend(text).iter().find_map(|t| direct(t, cx)) });
     // "The name is Ilka.": the name the older reading gives stands over a bare copula of the frame reader.
