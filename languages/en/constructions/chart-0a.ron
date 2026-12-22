@@ -142,8 +142,13 @@ GrammarFile(
         Construction(
             name: "count-alone",
             seq: "\"just\"? NUM:n END(stop)",
-            means: "as Can I have {n}?",
-            older: "no recipe reader gives a bare count as an amount (Coins reads money, Lot needs a noun)",
+            means: "none",
+            meaning: (
+                head: "Request Have",
+                direction: Input,
+                bind: [(role: "amount", from: "n", read: "Count")],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+            ),
             level: A2,
             examples: ["Just one.", "Two.", "Just three."],
         ),

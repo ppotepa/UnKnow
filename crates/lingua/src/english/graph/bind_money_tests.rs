@@ -1,7 +1,7 @@
 //! The readers `Coins`, `Name` and `Poss` of a `bind` (bind_money.rs), on the words they read, and the messages of the
 //! dialogue recipes that use them. The expected texts are the messages the older reader gives for the same lines.
 
-use super::money::{coins, name, poss};
+use super::money::{coins, count, name, poss};
 use crate::english::dialogue::{message_on, meant, set_message};
 use crate::english::graph::classes::{classify, Word};
 use crate::mcl::{legend, Ent, Node, NodeId};
@@ -26,6 +26,14 @@ fn a_sum_is_a_number_and_the_word_for_a_coin() {
     assert_eq!(coins(&words("three loaves")), None);
     assert_eq!(coins(&words("coins")), None, "no number");
     assert_eq!(coins(&words("zero coins")), None);
+}
+
+#[test]
+fn a_number_alone_counts_without_a_coin() {
+    assert_eq!(count(&words("two")), Some(Node::Nu { n: 2, coins: false }));
+    assert_eq!(count(&words("12")), Some(Node::Nu { n: 12, coins: false }));
+    assert_eq!(count(&words("zero")), None);
+    assert_eq!(count(&words("two cups")), None, "a counted noun is a lot");
 }
 
 #[test]

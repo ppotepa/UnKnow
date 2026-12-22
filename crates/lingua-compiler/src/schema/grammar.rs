@@ -150,7 +150,7 @@ pub struct Bind {
     pub role: String,
     /// The capture path: `a`, `S.h`.
     pub from: String,
-    /// `Ref`, `Ref(Place)`, `Word(C)`, `Lot`, `Anaphor`, `Coins`, `Name`, `Poss`, or legend classes joined by `|`.
+    /// `Ref`, `Ref(Place)`, `Word(C)`, `Lot`, `Anaphor`, `Coins`, `Count`, `Name`, `Poss`, or legend classes joined by `|`.
     pub read: String,
     #[serde(default)]
     pub opt: bool,
