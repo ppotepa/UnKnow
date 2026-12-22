@@ -296,10 +296,9 @@ GrammarFile(
             examples: ["I need some wheat, can you bring it?", "I need apples, can you bring some?", "I need two hammers, can you bring them?"],
         ),
         Rule(name: "AnsGetHave", alts: ["\"get\"", "\"have\""]),
-        Rule(name: "AnsYourThe", alts: ["\"your\"", "\"the\""]),
         Construction(
             name: "ans-will-get",
-            seq: "\"you\" \"will\" AnsGetHave:verb AnsYourThe:det? N:item \"tomorrow\" END",
+            seq: "\"you\" \"will\" AnsGetHave:verb TheYour:det? N:item \"tomorrow\" END",
             means: "none",
             first: true,
             meaning: (

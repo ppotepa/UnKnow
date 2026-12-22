@@ -101,13 +101,13 @@ fn row_columns(s: &mut Session) -> Vec<String> {
 }
 
 #[test]
-fn the_row_of_a_line_with_talk_around_it_names_its_core_and_class() {
+fn the_row_of_a_line_with_talk_around_it_names_its_core_and_construction() {
     let mut s = Session::new(Scene::default()).unwrap();
     s.apply("So, what do you do then?");
     let row = row_columns(&mut s);
     assert_eq!(row.len(), ROW_HEAD.len());
     assert_eq!(row.len(), 9);
-    assert_eq!((row[0].as_str(), row[1].as_str(), row[4].as_str()), ("So, what do you do then?", "What do you do?", "job"), "{row:?}");
+    assert_eq!((row[0].as_str(), row[1].as_str(), row[4].as_str()), ("So, what do you do then?", "What do you do?", "mem-trade-what"), "{row:?}");
     let head = s.apply("/row head");
     assert_eq!(head.first(), Some(&Event::Info(ROW_HEAD.join("\t"))));
     assert_eq!(head.len(), 2, "{head:?}");

@@ -30,37 +30,10 @@ fn intent_probe() {
     }
 }
 
-/// Every class says what its canonical line reads as, and lists at least two examples.
+/// Every wording is a construction of the grammar: the paraphrase files hold spellings and lead-ins only, and no class comes back.
 #[test]
-fn every_class_has_examples_that_read_as_its_canonical_line() {
-    let mut bad: Vec<String> = Vec::new();
-    for name in intents::names() {
-        let (reads, examples) = intents::spec(name).unwrap();
-        if reads.is_empty() || examples.len() < 2 {
-            bad.push(format!("class {name}: needs `reads:` and two examples"));
-        }
-        for e in examples {
-            let Some(m) = intents::canonical(e) else {
-                bad.push(format!("class {name}: example `{e}` matches no class"));
-                continue;
-            };
-            if m.name != name {
-                bad.push(format!("class {name}: example `{e}` went to class {}", m.name));
-                continue;
-            }
-            let (Some(want), true) = (first(&m.line), clean(&m.line)) else {
-                bad.push(format!("class {name}: `{}` (for `{e}`) does not read clean", m.line));
-                continue;
-            };
-            if kind(&want) != reads {
-                bad.push(format!("class {name}: `{}` reads as {}, not {reads}", m.line, kind(&want)));
-            }
-            if first(e).as_ref() != Some(&want) {
-                bad.push(format!("class {name}: `{e}` does not read as `{}`", m.line));
-            }
-        }
-    }
-    assert!(bad.is_empty(), "\n{}", bad.join("\n"));
+fn no_wording_is_a_class_of_its_own() {
+    assert_eq!(intents::names(), Vec::<&str>::new(), "write a row of languages/en/constructions instead");
 }
 
 /// A line of no class, and with no spelling to write out, reads exactly as the older reader read it.
@@ -157,30 +130,6 @@ fn a_matched_line_keeps_the_spans_of_the_typed_text() {
     }
 }
 
-/// The file is read once and gives the same answer every time; names are unique.
-#[test]
-fn the_catalogue_is_deterministic_and_its_names_are_unique() {
-    let names = intents::names();
-    let mut sorted = names.clone();
-    sorted.sort_unstable();
-    sorted.dedup();
-    assert_eq!(sorted.len(), names.len());
-    for l in ["What is your job?", "whats ur name", "I like turtles.", "Where is the inn?", "Could you please tell me where the inn is?"] {
-        assert_eq!(intents::canonical(l), intents::canonical(l));
-        assert_eq!(intents::respelled(l), intents::respelled(l));
-    }
-}
-
-/// A class only fires on a whole line, so a longer line that holds a wording is not taken for the class.
-#[test]
-fn a_wording_inside_a_longer_line_is_not_a_class() {
-    assert!(intents::canonical("I think you should say what is your job to the baker").is_none());
-    assert!(intents::canonical("Tell me about the weather in spring").is_none());
-    assert!(intents::canonical("I like turtles.").is_none());
-    assert!(intents::canonical("I am looking for a job.").is_some_and(|m| m.name == "work"));
-    assert!(intents::canonical("I am looking for bread.").is_none());
-}
-
 /// A throwaway: which of the lines (`PROBE`) leave the plain reader with no clean reading.
 #[test]
 #[ignore]
@@ -241,49 +190,27 @@ fn states_the_speaker_says_of_themself_read_as_the_states_infer_takes() {
     ] {
         same(line, canon);
     }
-    // a thing said of another, or of a thing, is not a state of the speaker
-    for line in ["The bread is cold.", "My friend is tired."] {
-        assert!(intents::canonical(line).is_none(), "{line}");
-    }
 }
 
-/// Reach (docs/lingua.md 20.8): each new wording reaches its class, and so the canonical line the reader reads.
+/// Reach (docs/lingua.md 20.8): each of these wordings is read whole by a row of the grammar.
 #[test]
-fn the_new_wordings_read_as_their_canonical_lines() {
-    for (line, class) in [
-        ("Follow me.", "escort"),
-        ("Would you take one coin?", "haggle-offer"),
-        ("Can you lower the price?", "haggle-down"),
-        ("May I use your hammer?", "borrow-use"),
-        ("I'll have a loaf of bread.", "have-please"),
-        ("I need some money.", "spare-coin"),
-        ("The town needs a road.", "road"),
-        ("I need a bed for the night.", "sleep-here"),
-        ("Is anyone in trouble?", "who-needs"),
-        ("Any jobs?", "jobs-here"),
-        ("What have you got?", "stock-what"),
-        ("Will you show me the way to the well?", "where"),
-    ] {
-        let m = intents::canonical(line).unwrap_or_else(|| panic!("`{line}` matches no class"));
-        assert_eq!(m.name, class, "`{line}`");
-    }
-}
-
-/// Wordings that look like a new class but are not one of its wordings keep the reading they had.
-#[test]
-fn lines_that_must_keep_their_own_reading() {
+fn the_wordings_that_were_classes_are_read_by_rows() {
     for line in [
-        "I need a hammer.",
-        "I need some bread.",
-        "Can I have your hammer?",
-        "I'll take two loaves.",
-        "I'll give you one coin.",
-        "Do you have bread?",
-        "Do you have a room?",
-        "Give me bread.",
-        "We need bread.",
+        "Follow me.",
+        "Would you take one coin?",
+        "Can you lower the price?",
+        "May I use your hammer?",
+        "I'll have a loaf of bread.",
+        "I need some money.",
+        "The town needs a road.",
+        "I need a bed for the night.",
+        "Is anyone in trouble?",
+        "Any jobs?",
+        "What have you got?",
+        "Will you show me the way to the well?",
     ] {
-        assert!(intents::canonical(line).is_none(), "`{line}` must not match a class");
+        assert!(clean(line), "`{line}` has no clean reading");
+        assert!(super::graph::view(line, &cx()).construction.is_some(), "`{line}` is read by no row");
     }
 }
 

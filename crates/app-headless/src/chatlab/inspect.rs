@@ -505,7 +505,7 @@ fn mark_text(kind: lingua::peel_kinds::Kind, text: &str) -> String {
 }
 
 /// The row of one line said, to see where lines get lost: the line, its core and marks (the words of talk around it),
-/// the reader that read it, its class, the act and predicate of the first reading, the family that answered
+/// the reader that read it, the construction it is, the act and predicate of the first reading, the family that answered
 /// (`fallback` when an answer came from none, `-` when there was none), what the answer rests on and the answer.
 /// `read` is what the listener read, in the context it was read in; none when nothing was observed.
 pub(crate) fn row_of(line: &str, read: Option<&town::speech::ReadTrace>, family: Option<&str>, basis: Option<&str>, answer: &str) -> Vec<String> {
@@ -517,7 +517,7 @@ pub(crate) fn row_of(line: &str, read: Option<&town::speech::ReadTrace>, family:
         let found = if r.analysis.marks.is_empty() { peeled.map_or_else(Vec::new, |p| p.marks) } else { r.analysis.marks.clone() };
         marks = found.iter().map(|m| mark_text(m.kind, &m.text)).collect::<Vec<_>>().join("|");
         reader = lingua::english::read::reader_of(&r.text, &r.cx);
-        let named = |text: &str| lingua::english::intents::canonical(text).map(|m| m.name);
+        let named = |text: &str| lingua::english::graph::view(text, &r.cx).construction;
         class = named(&r.text).or_else(|| if core.is_empty() { None } else { named(&core) }).unwrap_or_default();
         if !r.analysis.readings.is_empty() {
             let view = play::read_view(&r.analysis, &r.text);

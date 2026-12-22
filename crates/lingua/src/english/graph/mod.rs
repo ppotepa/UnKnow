@@ -514,10 +514,12 @@ pub fn view(text: &str, cx: &LanguageContext) -> View {
         return View { verdict: Verdict::Unread, construction: None, message: None, expected: Vec::new(), classes };
     }
     let (hit, expected) = with_grammar(|g| {
-        let out = run(g, text, &words).outcome;
+        let mut out = run(g, text, &words).outcome;
+        // a row read before the older readers is the one that reads the line
+        out.parses.sort_by_key(|p| !shape::is_first(g, p.construction));
         // A shape with "means none" can vouch for syntax without a message.
         // Keep looking for a reading, just as read() does.
-        let mut shape = None;
+        let mut bare = None;
         let hit = out.parses.iter().find_map(|p| {
             let name = &g.constructions()[p.construction].name;
             let (r, slips) = match meaning::of(g, p, &words, text, cx).ok()? {
@@ -527,14 +529,14 @@ pub fn view(text: &str, cx: &LanguageContext) -> View {
                     (a.readings.into_iter().next()?, Vec::new())
                 }
                 meaning::Meaning::Nothing => {
-                    shape.get_or_insert(name);
+                    bare.get_or_insert(name);
                     return None;
                 }
             };
             let verdict = if slips.is_empty() { Verdict::Correct } else { Verdict::Slip(slips) };
             Some((verdict, name.clone(), Some(speech_message(&r))))
         });
-        let hit = hit.or_else(|| shape.map(|name| (Verdict::Correct, name.clone(), None)));
+        let hit = hit.or_else(|| bare.map(|name| (Verdict::Correct, name.clone(), None)));
         (hit, out.expected)
     })
     .unwrap_or_default();

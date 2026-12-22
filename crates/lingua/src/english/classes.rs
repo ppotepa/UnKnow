@@ -44,7 +44,6 @@ pub(super) fn more(class: &str) -> Vec<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{intents, set_worldgraph};
     use super::more;
 
     fn has(class: &str, word: &str) -> bool {
@@ -62,18 +61,5 @@ mod tests {
         assert!(!has("placen", "wall") && !has("placen", "room") && !has("placen", "bread"));
         assert!(!has("goods", "coin") && !has("goods", "coins") && !has("goods", "river"));
         assert!(more("job").is_empty());
-    }
-
-    #[test]
-    fn a_place_of_the_files_is_asked_for_in_every_wording_with_the_graph_on_only() {
-        let line = |text: &str| intents::canonical(text).map(|m| m.line);
-        assert_eq!(line("Which way to the tannery?"), None);
-        assert_eq!(line("Which way to the inn?").as_deref(), Some("Where is the inn?"));
-        set_worldgraph(true);
-        let (tannery, inn, lantern) = (line("Which way to the tannery?"), line("Which way to the inn?"), line("How much lantern?"));
-        set_worldgraph(false);
-        assert_eq!(tannery.as_deref(), Some("Where is the tannery?"));
-        assert_eq!(inn.as_deref(), Some("Where is the inn?"), "a word of the list reads as before");
-        assert!(lantern.is_some());
     }
 }
