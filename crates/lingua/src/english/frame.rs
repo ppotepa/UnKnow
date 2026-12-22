@@ -436,6 +436,18 @@ fn adopt_old_message(text: &str, a: &mut Analysis) {
 
 
 
+/// The message of the question of the addressee's name as the rows `mem-who` and `mem-name-yours` of the package read it
+/// ("who" for the first): without it the plan is heard as "what do you have".
+pub(super) fn name_frame(who: bool) -> Option<super::Frame> {
+    let said = if who {
+        "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee"
+    } else {
+        "mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En addressee | n3 En asked"
+    };
+    let message = Some(crate::mcl::Message::parse(said).ok()?.into());
+    Some(super::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message })
+}
+
 #[cfg(test)]
 mod switch_tests;
 
