@@ -23,6 +23,30 @@ pub(in crate::reply) fn held(facts: &[crate::player_facts::Fact], kind: crate::p
     facts.iter().filter(|f| f.said.kind == kind && f.percent >= 30).max_by_key(|f| f.acquired)
 }
 
+/// "I don't know your name.": the not-knowing of a thing the asker has not told, naming it.
+pub(in crate::reply) fn not_told(slot: Concept, reg: Register) -> SpeechPlan {
+    let say = Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::Det(slot, lingua::marks::Det::Your, None)).no();
+    answers::Said::said(say.certainty(Certainty::DontKnow).register(direct(reg)))
+}
+
+/// "You will bring bread.", from the last promise the asker told; else "I don't know what you promised.".
+pub(in crate::reply) fn told_promise(facts: &[crate::player_facts::Fact], reg: Register) -> SpeechPlan {
+    let held = held(facts, crate::player_facts::Kind::Promise).and_then(|f| f.said.pred.zip(f.said.concept));
+    match held {
+        Some((pred, good)) => answers::Said::said(Say::new(Act::Assert, pred).agent(Np::Addressee).thing(Np::Bare(good))
+            .verb_group(Some(lingua::mcl::Tense::Future), None, lingua::mcl::Modality::None).register(direct(reg))),
+        None => not_done(Concept::Promise, reg),
+    }
+}
+
+/// "I don't know what you killed.": a deed of the asker asked about and not held; the bare "I don't know." when the
+/// composer cannot word the question.
+pub(in crate::reply) fn not_done(deed: Concept, reg: Register) -> SpeechPlan {
+    let asked = Say::new(Act::AskWh(Wh::What), deed).agent(Np::Addressee).thing(Np::Asked)
+        .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).register(direct(reg));
+    asked.not_known().unwrap_or_else(|| plan(Act::Assert, None, Certainty::DontKnow, reg))
+}
+
 /// "Your name is Ada.", from the name the asker told; "I don't know." when none was told.
 pub(in crate::reply) fn told_name(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
     match held(facts, crate::player_facts::Kind::Name) {
@@ -45,6 +69,10 @@ pub(in crate::reply) fn told_trade(facts: &[crate::player_facts::Fact], reg: Reg
 /// was told, or the last one told was not taken in.
 pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
     let last = facts.iter().filter(|f| crate::player_facts::of_origin(f) && f.percent >= 30).max_by_key(|f| f.acquired);
+    // A kind of place with its description is kept as the clause told of it, and said back as told.
+    if let Some(back) = last.and_then(|f| crate::player_facts::said_back(&f.said, direct(reg))) {
+        return back;
+    }
     let place = last.and_then(|f| crate::player_facts::origin_np(&f.said));
     let said = place.and_then(|place| crate::player_facts::coming_from(Np::Addressee, place));
     said.and_then(|m| crate::speech::default_tongue().plan_of(&m, direct(reg))).unwrap_or_else(|| dk(reg))

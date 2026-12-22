@@ -135,10 +135,32 @@ pub(super) fn origin(r: &Reading) -> Option<Said> {
         "Be" => own || (speaker(Role::Theme) && (found.is_some_and(|c| super::PLACE_WORDS.iter().any(|(p, _)| *p == c)) || matches!(ent(&m, roles, Role::Quality), Some(Ent::Entry(k)) if !works_as(*k) && is_place(*k)))),
         _ => false,
     };
-    tells.then(|| match named {
-        Some(n) => record(Kind::Origin, None, n.trim().to_string()),
-        None => record(Kind::Origin, found, String::new()),
+    // A kind of place no older concept holds, or one with a description, is kept as the clause, to be said as told.
+    let described = [Role::Source, Role::Place].into_iter().find_map(|role| match ent(&m, roles, role) {
+        Some(Ent::Desc { concept, qualities, .. }) if legend::name_of(*concept) != "Road" => Some((*concept, qualities.clone())),
+        _ => None,
+    });
+    tells.then(|| match (named, described) {
+        (Some(n), _) => record(Kind::Origin, None, n.trim().to_string()),
+        (None, Some((place, qualities))) if found.is_none() || !qualities.is_empty() => {
+            record(Kind::Origin, found, come_from(place, qualities).unwrap_or_default())
+        }
+        (None, _) => record(Kind::Origin, found, String::new()),
     })
+}
+
+/// The spelling of "I come from" the described kind of place.
+fn come_from(place: lingua::mcl::Concept, qualities: Vec<lingua::mcl::Concept>) -> Option<String> {
+    let mut m = Say::new(Act::Assert, Concept::Come).agent(Np::Speaker).message();
+    let node = lingua::mcl::NodeId(u8::try_from(m.nodes.len()).ok()?);
+    m.nodes.push(Node::En(Ent::Desc { concept: place, count: None, qualities, of: None, given: false }));
+    if let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() {
+        roles.retain(|(r, _)| !matches!(r, Role::Source | Role::Place | Role::Goal));
+        roles.push((Role::Source, node));
+        roles.sort_by_key(|(r, _)| *r);
+    }
+    let m = m.canonical();
+    m.validate().is_ok().then(|| m.spell())
 }
 
 fn is_place(key: u32) -> bool {
@@ -149,6 +171,10 @@ fn is_place(key: u32) -> bool {
 /// The place an origin fact holds, as it is said: the name, or the kind of place ("the north", "a town"). None when
 /// the line it came from named nothing that was taken in.
 pub fn origin_np(said: &Said) -> Option<Np> {
+    // A clause kept is no name; with a concept beside it the concept says the place.
+    if said.concept.is_none() && said.text.starts_with(TAG) {
+        return None;
+    }
     let kind = said.concept.or_else(|| super::PLACE_WORDS.iter().find(|(_, w)| *w == said.text).map(|(c, _)| *c));
     match kind {
         Some(c) if matches!(c, Concept::Town) => Some(Np::A(c)),
