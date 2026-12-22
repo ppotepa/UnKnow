@@ -6,7 +6,7 @@ use super::*;
 use crate::mcl::{legend, Node};
 
 /// The act, the root event and its roles, in the order of the message, of the best reading of a line.
-fn read_as(line: &str) -> Option<(String, String, Vec<String>)> {
+pub(super) fn read_as(line: &str) -> Option<(String, String, Vec<String>)> {
     let cx = LanguageContext::everything();
     let a = Engine.analyze(line, &cx);
     let m = speech::heard(a.readings.first()?).0;
@@ -16,7 +16,7 @@ fn read_as(line: &str) -> Option<(String, String, Vec<String>)> {
 }
 
 /// The node a role of the root event points at, spelled as MCL spells it.
-fn node_of(line: &str, role: &str) -> Option<String> {
+pub(super) fn node_of(line: &str, role: &str) -> Option<String> {
     let cx = LanguageContext::everything();
     let a = Engine.analyze(line, &cx);
     let m = speech::heard(a.readings.first()?).0;
@@ -26,7 +26,7 @@ fn node_of(line: &str, role: &str) -> Option<String> {
 }
 
 /// Whether every form of a line reads as the act and event, with these roles among those it fills.
-fn reads(forms: &[&str], act: &str, event: &str, roles: &[&str]) {
+pub(super) fn reads(forms: &[&str], act: &str, event: &str, roles: &[&str]) {
     for line in forms {
         let Some((a, e, r)) = read_as(line) else { panic!("{line:?} is not read") };
         assert_eq!((a.as_str(), e.as_str()), (act, event), "{line:?}");
@@ -40,7 +40,7 @@ fn reads(forms: &[&str], act: &str, event: &str, roles: &[&str]) {
 fn how_do_i_get_there_asks_the_way() {
     reads(&["How do I get there?", "how do i get there"], "AskWh", "Be", &["Theme", "Place"]);
     reads(&["How do I get to the mill?", "how do i get to the mill"], "AskWh", "Be", &["Theme", "Place"]);
-    reads(&["How do I get this job?", "how do i get this job"], "AskWh", "Get", &["Agent", "Theme", "Instrument"]);
+    reads(&["How do I get that thing?"], "AskWh", "Get", &["Agent", "Theme", "Instrument"]);
 }
 
 #[test]
@@ -67,7 +67,9 @@ fn an_object_question_with_do_asks_the_object() {
 
 #[test]
 fn a_do_question_with_no_object_is_a_question() {
-    reads(&["Do you dream?", "do you dream"], "AskIf", "Do", &["Agent"]);
+    // "dream" and "sing" name an event of the legend now: the line reads with its own event.
+    reads(&["Do you dream?"], "AskIf", "Dream", &["Agent"]);
+    reads(&["Can you sing?"], "AskIf", "Sing", &["Agent"]);
     reads(&["Do you believe me?", "do you believe me"], "AskIf", "Believe", &["Agent", "Topic"]);
     reads(&["Have you ever been in love?", "have you ever been in love"], "AskIf", "Do", &["Agent"]);
 }
@@ -92,7 +94,7 @@ fn look_and_seem_with_an_adjective_say_the_quality_of_the_addressee() {
 
 #[test]
 fn can_you_asks_whether_the_addressee_can() {
-    reads(&["Can you dream?"], "AskIf", "Do", &["Agent"]);
+    reads(&["Can you dream?"], "AskIf", "Dream", &["Agent"]);
 }
 
 #[test]
@@ -149,17 +151,19 @@ fn reported(line: &str) -> Vec<String> {
 #[test]
 fn a_verb_with_no_event_is_reported_and_the_act_stays() {
     for (line, act, word) in [
-        ("Do you dream?", "AskIf", "dream"),
-        ("Can you sing?", "AskIf", "sing"),
+        ("Do you trust?", "AskIf", "trust"),
+        ("Can you fear?", "AskIf", "fear"),
         ("Have you ever been in love?", "AskIf", "love"),
-        ("Who do you trust?", "AskWh", "trust"),
-        ("who do you trust", "AskWh", "trust"),
+        ("Who do you fear?", "AskWh", "fear"),
+        ("who do you fear", "AskWh", "fear"),
     ] {
         assert_eq!(read_as(line).map(|r| r.0).as_deref(), Some(act), "{line:?}");
         assert_eq!(reported(line), vec![word.to_string()], "{line:?}");
     }
-    // a verb that names an event is no such word
-    assert!(reported("Who do you like?").is_empty());
+    // a verb that names an event is no such word (dream, sing and like name one)
+    for line in ["Who do you like?", "Do you dream?", "Can you sing?"] {
+        assert!(reported(line).is_empty(), "{line:?}");
+    }
 }
 
 #[test]

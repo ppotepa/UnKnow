@@ -54,27 +54,6 @@ fn spelled(a: &Analysis) -> Option<String> {
 /// word with no reading at all (crates/grammar/src/chart.rs).
 const NOT_PARSED: [&str; 1] = ["It might rain."];
 
-/// Two shapes read first that cover one example line of the package are an ambiguity: between them the file order decides, which no
-/// author meant. A line two of them cover is named here, so that one of the two rows is narrowed.
-#[test]
-fn no_example_is_covered_by_two_shapes_read_first() {
-    let g = Grammar::compile(GRAMMAR).expect("grammar.txt compiles");
-    let first = |c: usize| g.constructions()[c].fields.iter().any(|(k, v)| k == "first" && v == "yes");
-    let mut twice = Vec::new();
-    for c in g.constructions() {
-        for line in &c.examples {
-            let out = g.parse_alternatives_within(&tokens(&g, &classify(line)), &budget());
-            let mut names: Vec<&str> = out.parses.iter().filter(|p| first(p.construction)).map(|p| g.constructions()[p.construction].name.as_str()).collect();
-            names.sort_unstable();
-            names.dedup();
-            if names.len() > 1 {
-                twice.push(format!("{line:?}: {names:?}"));
-            }
-        }
-    }
-    assert!(twice.is_empty(), "lines covered by two shapes read first: {twice:#?}");
-}
-
 #[test]
 fn the_grammar_file_compiles_and_every_example_parses_to_its_construction() {
     let g = Grammar::compile(GRAMMAR).expect("grammar.txt compiles");

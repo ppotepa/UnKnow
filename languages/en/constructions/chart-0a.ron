@@ -1,0 +1,447 @@
+// Constructions from grammar.txt, part 0a: more sentence shapes of plain talk (packet A2, worker a, 2026-12-22). Each row gives a
+// line the message the town's own facts have, so that the question and the fact are one message with one role asked
+// (`crates/town/src/answers/offers.rs`, `selfmodel/*.rs`, `townmodel.rs`). A row that says `first: true` is read before the older
+// readers (docs/lingua.md 22.22).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // ---- The work and the pay of a job told in the talk. The facts are those of an offer (`answers/offers.rs`): the pay "the job
+        // pays N coins" (`Pay agent:Job recipient amount`), whom to ask "you ask Kana" (`Ask agent recipient`).
+        Rule(name: "TheJobN", alts: ["\"the\" \"job\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"the\" \"work\"", "\"this\" \"work\""]),
+        Rule(name: "TheJob", alts: ["\"it\"", "\"the\" \"job\"", "\"the\" \"work\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"this\" \"work\"", "\"that\" \"work\"", "\"the\" \"pay\""]),
+        Rule(name: "JobNoun", alts: ["\"job\"", "\"work\"", "\"task\"", "\"position\""]),
+        Rule(name: "GetIt", alts: ["\"it\"", "\"this\" JobNoun", "\"that\" JobNoun", "\"the\" JobNoun", "JobNoun"]),
+        // "How do I get this job?": by whom to ask: the fact "you ask the one who needs it".
+        Construction(
+            name: "how-get-the-job",
+            seq: "HowDo Mover \"get\" GetIt END",
+            means: "none",
+            meaning: (
+                head: "AskWh Ask t=now m=should",
+                ignore: ["HowDo", "Mover", "GetIt"],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["How do I get the job?"],
+        ),
+        Construction(
+            name: "what-must-i-do-to-get-it",
+            seq: "\"what\" \"must\" Mover \"do\" \"to\" \"get\" GetIt END",
+            means: "none",
+            meaning: (
+                head: "AskWh Ask t=now m=should",
+                ignore: ["Mover", "GetIt"],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What must I do to get it?"],
+        ),
+        // "What does it pay?", "How much does the job pay?": what the job pays.
+        Construction(
+            name: "what-does-it-pay",
+            seq: "\"what\" \"does\" TheJobN \"pay\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Pay t=now",
+                ignore: ["TheJobN"],
+                fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What does the job pay?"],
+        ),
+        Construction(
+            name: "how-much-does-it-pay",
+            seq: "\"how\" \"much\" \"does\" TheJobN \"pay\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Pay t=now",
+                ignore: ["TheJobN"],
+                fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["How much does the job pay?"],
+        ),
+        Construction(
+            name: "how-much-will-i-get",
+            seq: "\"how\" \"much\" \"will\" Mover \"get\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Pay t=fut",
+                ignore: ["Mover"],
+                fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "speaker"), (role: "amount", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["How much will I get?"],
+        ),
+        // "Does it pay?", "Does the job pay well?": whether the job pays.
+        Rule(name: "Well", alts: ["\"well\"", "\"much\"", "\"anything\""]),
+        Construction(
+            name: "does-it-pay",
+            seq: "\"does\" TheJob \"pay\" Well? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Pay t=now",
+                ignore: ["TheJob", "Well"],
+                fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Does it pay?"],
+        ),
+        // "Will she pay me?": whether the one who needs the work pays the speaker.
+        Construction(
+            name: "will-she-pay-me",
+            seq: "\"will\" Np:S \"pay\" \"me\" END",
+            means: "none",
+            meaning: (
+                head: "AskIf Pay t=fut",
+                bind: [(role: "agent", from: "S", read: "Anaphor")],
+                fixed: [(role: "recipient", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Will she pay me?"],
+        ),
+        // "Who pays well?": the payer asked.
+        Construction(
+            name: "who-pays-well",
+            seq: "\"who\" \"pays\" Well? END",
+            means: "none",
+            meaning: (
+                head: "AskWh Pay t=now",
+                ignore: ["Well"],
+                fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Who pays well?"],
+        ),
+        // "Is anyone hiring?", "Does anyone need a hand?": asks for an offer, as "Who needs help?" does.
+        Construction(
+            name: "anyone-needs-a-hand",
+            seq: "\"does\" \"anyone\" \"need\" \"a\" \"hand\" END",
+            means: "as Who needs help?",
+            first: true,
+            level: A2,
+            examples: ["Does anyone need a hand?"],
+        ),
+        Construction(
+            name: "do-you-know-anyone-who-needs-help",
+            seq: "\"do\" \"you\" \"know\" \"anyone\" \"who\" \"needs\" \"help\" END",
+            means: "as Who needs help?",
+            first: true,
+            level: A2,
+            examples: ["Do you know anyone who needs help?"],
+        ),
+        // "Two cups.", "Just one.": a count after a price, read as "Three, please." is: a request to have that many.
+        Construction(
+            name: "count-alone",
+            seq: "\"just\"? NUM:n END(stop)",
+            means: "as Can I have {n}?",
+            level: A2,
+            examples: ["Just one."],
+        ),
+        // "I want to sell this.", "I have pelts to sell.": an offer to sell, as "I will sell you X." is.
+        // "I can do that.", "I will do it.": after a job was told, the wish for it, as "I want that job." says.
+
+        Rule(name: "ThatIt", alts: ["\"that\"", "\"it\""]),
+        // ---- Shapes that meet the facts of the resident (`answers/selfmodel/*.rs`, `townmodel.rs`).
+        // "What are you afraid of?", "What scares you?": what frightens the addressee.
+        Rule(name: "Afraid", alts: ["\"afraid\"", "\"scared\"", "\"frightened\""]),
+        Rule(name: "Scares", alts: ["\"scares\"", "\"frightens\""]),
+        Construction(
+            name: "what-are-you-afraid-of",
+            seq: "\"what\" COP \"you\" Afraid \"of\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Frighten t=now",
+                ignore: ["COP", "Afraid"],
+                fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What are you afraid of?"],
+        ),
+        Construction(
+            name: "what-do-you-fear",
+            seq: "\"what\" \"do\" \"you\" \"fear\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Frighten t=now",
+                fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What do you fear?"],
+        ),
+        Construction(
+            name: "what-scares-you",
+            seq: "\"what\" Scares \"you\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Frighten t=now",
+                ignore: ["Scares"],
+                fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What scares you?"],
+        ),
+        // "Are you afraid of wolves?", "Do you fear the dark?": whether the kind frightens the addressee.
+        Construction(
+            name: "are-you-afraid-of",
+            seq: "\"are\" \"you\" Afraid \"of\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Frighten t=now",
+                ignore: ["Afraid"],
+                bind: [(role: "agent", from: "o", read: "Ref")],
+                fixed: [(role: "patient", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Are you afraid of wolves?"],
+        ),
+        Construction(
+            name: "do-you-fear",
+            seq: "\"do\" \"you\" \"fear\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Frighten t=now",
+                bind: [(role: "agent", from: "o", read: "Ref")],
+                fixed: [(role: "patient", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you fear wolves?"],
+        ),
+        // "Do you trust Fana?", "Who do you trust?": the resident's trust of a person, as the town says it ("I have trust of Fana").
+        Construction(
+            name: "do-you-trust",
+            seq: "\"do\" \"you\" \"trust\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf graph n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Trust of:n3 | n3 ?o",
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you trust Fana?"],
+        ),
+        Construction(
+            name: "who-do-you-trust",
+            seq: "\"who\" \"do\" \"you\" \"trust\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh graph n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Trust of:n3 | n3 En asked",
+            ),
+            first: true,
+            level: A2,
+            examples: ["Who do you trust?"],
+        ),
+        // "Who do you not like?", "What do you like?": whom or what the addressee likes (the resident's likes and dislikes).
+        Construction(
+            name: "who-do-you-not-like",
+            seq: "ObjWho DO:x \"you\" \"not\" \"like\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Like neg t=@x?",
+                ignore: ["ObjWho"],
+                fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Who do you not like?"],
+        ),
+        // "What do you like to eat?": what is liked, as "What do you like?" asks it.
+        Rule(name: "EatDrink", alts: ["\"eat\"", "\"drink\""]),
+        Construction(
+            name: "what-do-you-like-to-eat",
+            seq: "\"what\" \"do\" \"you\" \"like\" \"to\" EatDrink END",
+            means: "none",
+            meaning: (
+                head: "AskWh Like t=now",
+                ignore: ["EatDrink"],
+                fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What do you like to eat?"],
+        ),
+        // "What happened to Wila?": what befell a person.
+        Construction(
+            name: "what-happened-to",
+            seq: "\"what\" \"happened\" \"to\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskWh Happen t=past",
+                fixed: [(role: "topic", value: "asked")],
+                bind: [(role: "place", from: "o", read: "Ref")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What happened to Wila?"],
+        ),
+        // "Is it safe here?", "Is it quiet here?": the quality of the town, which "here" with "it" names.
+        Construction(
+            name: "is-it-adjective-here",
+            seq: "\"is\" \"it\" ADJ:q \"here\" END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                bind: [(role: "quality", from: "q", read: "Word(Quality)")],
+                fixed: [(role: "theme", value: "desc Town given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Is it safe here?"],
+        ),
+        // "What do you know about Yora?", "What can you tell me about the inn?": what the addressee knows of one named.
+        Construction(
+            name: "what-do-you-know-about",
+            seq: "\"what\" \"do\" \"you\" \"know\" Opin Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskWh Know t=now",
+                ignore: ["Opin"],
+                bind: [(role: "topic", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What do you know about Yora?"],
+        ),
+        Construction(
+            name: "what-can-you-tell-me-about",
+            seq: "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\" Np:o END",
+            means: "as What do you know about {o}?",
+            first: true,
+            level: A2,
+            examples: ["What can you tell me about the inn?"],
+        ),
+        // "How do you feel?": as "How are you?".
+        Construction(
+            name: "how-do-you-feel",
+            seq: "\"how\" \"do\" \"you\" \"feel\" END",
+            means: "as How are you?",
+            first: true,
+            level: A1,
+            examples: ["How do you feel?"],
+        ),
+        Construction(
+            name: "how-are-you-feeling",
+            seq: "\"how\" \"are\" \"you\" \"feeling\" END",
+            means: "as How are you?",
+            first: true,
+            level: A1,
+            examples: ["How are you feeling?"],
+        ),
+        // "Who leads the town?", "Who is in charge here?": who holds the lead of the place, as "Who is the mayor?" asks it.
+        Rule(name: "Leads", alts: ["\"leads\"", "\"runs\"", "\"rules\""]),
+        Rule(name: "TownHere", alts: ["\"the\" \"town\"", "\"this\" \"town\"", "\"here\"", "\"the\" \"place\"", "\"this\" \"place\""]),
+        Construction(
+            name: "who-leads-the-town",
+            seq: "\"who\" Leads TownHere END",
+            means: "as Who is the mayor?",
+            first: true,
+            level: A2,
+            examples: ["Who leads the town?"],
+        ),
+        // "What places are there?", "What is there to see?": as "Tell me about the town.".
+        Construction(
+            name: "what-places-are-there",
+            seq: "\"what\" \"places\" COP \"there\" END",
+            means: "as Tell me about the town.",
+            first: true,
+            level: A2,
+            examples: ["What places are there?"],
+        ),
+        Construction(
+            name: "what-is-there-to-see",
+            seq: "\"what\" COP \"there\" \"to\" \"see\" END",
+            means: "as Tell me about the town.",
+            first: true,
+            level: A2,
+            examples: ["What is there to see?"],
+        ),
+        Construction(
+            name: "what-is-there-in-town",
+            seq: "\"what\" COP \"there\" \"in\" \"town\" END",
+            means: "as Tell me about the town.",
+            first: true,
+            level: A2,
+            examples: ["What is there in town?"],
+        ),
+        // "Do you owe Fana?", "Does Kas owe you?", "Who do you owe?", "Who owes you money?": a debt between two.
+        Construction(
+            name: "do-you-owe",
+            seq: "\"do\" \"you\" \"owe\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Owe t=now",
+                bind: [(role: "recipient", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["Do you owe Fana?"],
+        ),
+        Construction(
+            name: "does-owe-you",
+            seq: "\"does\" Np:S \"owe\" \"you\" END",
+            means: "none",
+            meaning: (
+                head: "AskIf Owe t=now",
+                bind: [(role: "agent", from: "S", read: "Ref")],
+                fixed: [(role: "recipient", value: "addressee")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["Does Kas owe you?"],
+        ),
+        Construction(
+            name: "who-do-you-owe",
+            seq: "\"who\" \"do\" \"you\" \"owe\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Owe t=now",
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "asked")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["Who do you owe?"],
+        ),
+        Construction(
+            name: "who-owes-you",
+            seq: "\"who\" \"owes\" \"you\" \"money\"? END",
+            means: "none",
+            meaning: (
+                head: "AskWh Owe t=now",
+                fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "addressee")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["Who owes you money?"],
+        ),
+        // "How do I get to it?": the place last talked of, as "there" is.
+        Construction(
+            name: "how-get-to-it",
+            seq: "HowDo Mover \"get\" \"to\" ThatIt:d END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                ignore: ["HowDo", "Mover"],
+                bind: [(role: "theme", from: "d", read: "Back(Place)")],
+                fixed: [(role: "place", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["How do I get to it?"],
+        ),
+    ],
+)

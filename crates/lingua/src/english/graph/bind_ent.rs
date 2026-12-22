@@ -26,6 +26,8 @@ pub(super) enum Reader {
     /// `Back(CLASS)`: a lone pronoun that points back to the talk, as a thing of the class already given and nothing more
     /// ("it" read as the given thing). The port puts the entity the conversation names in its place (`english/port/back.rs`).
     Back(Class),
+    /// `Given`: the entity the words say as `Ref` does, made a thing already given ("this" town: the thing pointed at, not the kind).
+    Given,
     /// `Coins`: a sum of money ("three coins"); the node is the amount in coins.
     Coins,
     /// `Name`: a name of one to three capitalised words, one named entity.
@@ -44,6 +46,8 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
     let class = |name: &str| class_of(name).ok_or_else(|| format!("unknown class '{name}'"));
     if token == "Ref" {
         Ok(Some(Reader::Ref(None)))
+    } else if token == "Given" {
+        Ok(Some(Reader::Given))
     } else if token == "Lot" {
         Ok(Some(Reader::Lot))
     } else if let Some(r) = [("Coins", Reader::Coins), ("Name", Reader::Name), ("Poss", Reader::Poss), ("Held", Reader::Held)].iter().find(|(n, _)| *n == token) {
@@ -218,6 +222,11 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
                     _ => Read::No,
                 },
             },
+        },
+        Reader::Given => match entity(w, names) {
+            Some((Ent::Desc { concept, count, qualities, of, .. }, _)) => Read::Got(Ent::Desc { concept, count, qualities, of, given: true }),
+            Some((ent, _)) => Read::Got(ent),
+            None => Read::No,
         },
         Reader::Ref(class) => match entity(w, names) {
             Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
