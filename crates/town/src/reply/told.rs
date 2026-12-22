@@ -35,16 +35,27 @@ pub(in crate::reply) fn told_promise(facts: &[crate::player_facts::Fact], reg: R
     match held {
         Some((pred, good)) => answers::Said::said(Say::new(Act::Assert, pred).agent(Np::Addressee).thing(Np::Bare(good))
             .verb_group(Some(lingua::mcl::Tense::Future), None, lingua::mcl::Modality::None).register(direct(reg))),
-        None => not_done(Concept::Promise, reg),
+        None => not_done(Concept::Promise, Act::AskWh(Wh::What), Some(lingua::mcl::Role::Theme), None, reg),
     }
 }
 
-/// "I don't know what you killed.": a deed of the asker asked about and not held; the bare "I don't know." when the
-/// composer cannot word the question.
-pub(in crate::reply) fn not_done(deed: Concept, reg: Register) -> SpeechPlan {
-    let asked = Say::new(Act::AskWh(Wh::What), deed).agent(Np::Addressee).thing(Np::Asked)
-        .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).register(direct(reg));
-    asked.not_known().unwrap_or_else(|| plan(Act::Assert, None, Certainty::DontKnow, reg))
+/// "I don't know what you killed.", "I don't know where you sold the bread.", "I don't know if you met Jola.": a deed
+/// asked of that nothing held answers, the not-knowing naming the slot that was asked. `thing` is what the question
+/// says the deed was done to, with the role it has there. A question the language cannot say back is "I don't know.".
+pub(in crate::reply) fn not_done(deed: Concept, act: Act, asked: Option<lingua::mcl::Role>, thing: Option<(lingua::mcl::Role, Concept)>, reg: Register) -> SpeechPlan {
+    let say = |act| Say::new(act, deed).agent(Np::Addressee);
+    let done_to = |s: Say| match thing {
+        Some((lingua::mcl::Role::Patient, c)) => s.patient(Np::The(c)),
+        Some((_, c)) => s.thing(Np::The(c)),
+        None => s,
+    };
+    let question = match (act, asked) {
+        (Act::AskIf, _) => done_to(say(Act::AskIf)),
+        (_, Some(lingua::mcl::Role::Place)) => done_to(say(Act::AskWh(Wh::Where))).place(Np::Asked),
+        _ => say(Act::AskWh(Wh::What)).thing(Np::Asked),
+    };
+    question.verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).register(direct(reg))
+        .not_known().unwrap_or_else(|| plan(Act::Assert, None, Certainty::DontKnow, reg))
 }
 
 /// "Your name is Ada.", from the name the asker told; "I don't know." when none was told.
@@ -72,6 +83,10 @@ pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Re
     // A kind of place with its description is kept as the clause told of it, and said back as told.
     if let Some(back) = last.and_then(|f| crate::player_facts::said_back(&f.said, direct(reg))) {
         return back;
+    }
+    // "I am not from here." and "I am new here." name no place: what was told of it is that they are new.
+    if last.is_none() && held(facts, crate::player_facts::Kind::Arrival).is_some() {
+        return answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).quality(lingua::marks::Quality::New).register(direct(reg)));
     }
     let place = last.and_then(|f| crate::player_facts::origin_np(&f.said));
     let said = place.and_then(|place| crate::player_facts::coming_from(Np::Addressee, place));

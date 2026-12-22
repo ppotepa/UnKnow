@@ -48,6 +48,10 @@ pub enum Kind {
     Plan,
     /// "I like fish", "I don't like fish": the thing in `concept`, and "not" in `text` when it is denied (K1, decision 307).
     Like,
+    /// A deed of the speaker that is over, with any verb ("I killed a wolf", "I gave Hera the bread"): the clause in
+    /// `text`, so that a question of it is answered from it. It is not passed on as a fact of the visitor: a deed
+    /// travels as a `Held` claim (`hear.rs`).
+    Deed,
 }
 
 /// Whether a new fact of this kind replaces the held one of the same kind (name, trade, origin, age, state)
@@ -179,7 +183,8 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         (Act::Assert, Concept::Come) if speaker && (thing_is(&c.thing, &[Concept::Road]) || thing_is(&c.place, &[Concept::Road, Concept::Mountains]) || c.quality == Some(Quality::Long)) => {
             // The way come is the last word on where from: the mountains are named, a road or a long way are not.
             let hills = thing_is(&c.place, &[Concept::Mountains]).then_some(Concept::Mountains);
-            out.push(Said { pred: Some(Concept::Come), concept: hills, ..plain(Kind::Arrival, String::new()) });
+            // The clause is kept with it, so that the way is said back as told ("You came by the east road.").
+            out.push(Said { pred: Some(Concept::Come), concept: hills, ..plain(Kind::Arrival, clause::kept(r)) });
         }
         // "I am tired", "I am hungry", "I am cold": a state, which lapses after a day.
         (Act::Assert, Concept::Be) if speaker && c.qty.is_none() && c.quality.is_some_and(|q| state_word(q).is_some()) => {
@@ -339,6 +344,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
     if !way && !out.iter().any(|s| s.kind == Kind::Origin) {
         out.extend(clause::origin(r));
     }
+    out.extend(clause::deed(r));
     out
 }
 
@@ -465,7 +471,7 @@ impl PlayerFacts {
         let theirs = self.held_at(listener, subject, now);
         mine.iter()
             .enumerate()
-            .filter(|(_, f)| f.percent >= 30 && f.hops < 3 && now.since(f.acquired) <= 2 * GameTime::DAY && f.teller != listener && !lapsed(f, now))
+            .filter(|(_, f)| f.said.kind != Kind::Deed && f.percent >= 30 && f.hops < 3 && now.since(f.acquired) <= 2 * GameTime::DAY && f.teller != listener && !lapsed(f, now))
             .filter(|(_, f)| !theirs.iter().any(|g| g.said.same(&f.said)))
             .max_by_key(|(i, f)| (f.acquired, std::cmp::Reverse(*i)))
             .map(|(i, _)| i)
@@ -478,7 +484,7 @@ impl PlayerFacts {
 
     /// Whether `who` may ask `subject` an open question now: nothing held of `subject`, none asked today.
     pub fn may_ask(&self, who: PersonId, subject: PersonId, day: u32) -> bool {
-        self.of(who, subject).is_empty() && self.asked(who, subject).is_none_or(|a| a.day < day)
+        self.of(who, subject).iter().all(|f| f.said.kind == Kind::Deed) && self.asked(who, subject).is_none_or(|a| a.day < day)
     }
 
     /// A line `who` could say now, kept until it is said or the candidates are made again.

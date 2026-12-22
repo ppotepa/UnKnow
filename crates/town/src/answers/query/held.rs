@@ -290,6 +290,8 @@ fn fact_message(f: &Fact) -> Option<Message> {
                 None => deed,
             }
         }
+        // a deed told with any verb is its own clause
+        FactKind::Deed => return crate::player_facts::clause_message(&f.said),
         _ => return None,
     };
     s.lossless().then(|| s.message())
@@ -301,7 +303,8 @@ fn visitor(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         let Some(mut message) = fact_message(fact).and_then(|m| crate::memory::bound(&m, q.asker, q.me)) else { continue };
         // What was told of a deed is of the past whatever tense the reader gave the question ("What did I kill?" reads as present).
         let deed = event(&message).is_some_and(|(c, _, _)| !is_state(c));
-        let fits = matches(q, question, &message) || deed && roles_agree(q, question, &message, &|_| true);
+        // A deed kept with its own tense answers a question of the past only: "Do I sell bread?" is not "I sold bread.".
+        let fits = matches(q, question, &message) || fact.said.kind != FactKind::Deed && deed && roles_agree(q, question, &message, &|_| true);
         if !fits || !told_by(q, &mut message, fact.teller) {
             continue;
         }
@@ -379,7 +382,11 @@ pub(crate) fn answer_early(q: &Query, question: &Message, reg: Register) -> Opti
 /// "Where am I from?", "What do I do?" from one who told it: what they told last answers, in the older arm
 /// (`reply/respond/facts.rs`). The records hold every telling, the ones it replaced too.
 fn own_told(q: &Query, question: &Message) -> bool {
-    let Some((concept, roles, _)) = event(question) else { return false };
+    let Some((concept, roles, attrs)) = event(question) else { return false };
+    // "What did I do yesterday?" asks of deeds, not of the work told
+    if tense(attrs) == Tense::Past {
+        return false;
+    }
     let kind = match lingua::mcl::legend::name_of(concept) {
         "Come" | "Live" => FactKind::Origin,
         "Do" => FactKind::Trade,

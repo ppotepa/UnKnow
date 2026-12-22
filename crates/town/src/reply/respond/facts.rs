@@ -12,10 +12,9 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
     let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && message.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
     let told = |kind| a.tr.facts.iter().any(|f| f.said.kind == kind);
     match legend::name_of(*concept) {
-        "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && a.tr.facts.iter().any(crate::player_facts::of_origin) => Some(origin_asked(a)),
-        "Do" if is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
+        "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && a.tr.facts.iter().any(|f| crate::player_facts::of_origin(f) || f.said.kind == Kind::Arrival) => Some(origin_asked(a)),
+        "Do" if !of_the_past(message) && is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
         "Promise" if is(Role::Agent, Ent::Speaker) && (is(Role::Topic, Ent::Asked) || is(Role::Theme, Ent::Asked)) => Some(promise_asked(a)),
-        "Kill" if is(Role::Agent, Ent::Speaker) && is(Role::Patient, Ent::Asked) => Some(kill_asked(a)),
         _ => None,
     }
 }
@@ -74,11 +73,34 @@ pub(super) fn promise_asked(a: &mut Arm) -> Out {
     Some((said, None, 2 + slow))
 }
 
-/// What the holder believes of the kill answers; else the not-knowing names the deed.
-pub(super) fn kill_asked(a: &mut Arm) -> Out {
-    let Arm { me, asker, g, now, reg, slow, tr, player, message, .. } = *a;
-    let said = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent).unwrap_or_else(|| not_done(Concept::Kill, reg));
-    Some((said, None, 3 + slow))
+/// Whether a question is of the past.
+fn of_the_past(m: &lingua::mcl::Message) -> bool {
+    matches!(m.nodes.first(), Some(lingua::mcl::Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((lingua::mcl::Tense::Past, _))))
+}
+
+/// A question of a past deed of the asker, with any verb, that the query over what is held did not answer: the
+/// not-knowing names the deed and the slot asked. None for any other line.
+pub(super) fn deed_not_held(a: &mut Arm) -> Option<Out> {
+    use lingua::mcl::{Act as MAct, Ent, Node, Role};
+    let Arm { reg, slow, tr, .. } = *a;
+    let message = a.message.as_ref().filter(|m| tr.organic && of_the_past(m))?;
+    let act = match message.act {
+        MAct::AskIf => Act::AskIf,
+        MAct::AskWh => Act::AskWh(Wh::What),
+        _ => return None,
+    };
+    let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
+    let at = |id: &lingua::mcl::NodeId| message.nodes.get(usize::from(id.0));
+    if lingua::mcl::implied::is_state(*concept) || !roles.iter().any(|(r, id)| *r == Role::Agent && at(id) == Some(&Node::En(Ent::Speaker))) {
+        return None;
+    }
+    let deed = lingua::concepts::from_mcl(*concept)?;
+    let asked = roles.iter().find(|(_, id)| at(id) == Some(&Node::En(Ent::Asked))).map(|(r, _)| *r);
+    let thing = roles.iter().filter(|(r, _)| matches!(r, Role::Theme | Role::Patient)).find_map(|(r, id)| match at(id) {
+        Some(Node::En(Ent::Desc { concept, .. })) => lingua::concepts::from_mcl(*concept).map(|c| (*r, c)),
+        _ => None,
+    });
+    Some(Some((not_done(deed, act, asked, thing, reg), None, 2 + slow)))
 }
 
 /// What was told of the asker: the name, the work and the origin, the last of each; none when nothing of these was.
@@ -121,7 +143,7 @@ pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
         // "Do you know my name?" / "Do you remember my name?": the name the asker told, if held (the name is the thing).
         Act::AskIf if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Know | Concept::Remember) && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Name, .. })) => Some(name_known_asked(a)),
         // "What do I do for a living?": the trade the asker told.
-        Act::AskWh(Wh::What) if tr.organic && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => Some(living_asked(a)),
+        Act::AskWh(Wh::What) if tr.organic && !a.message.as_ref().is_some_and(of_the_past) && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => Some(living_asked(a)),
         // "Where am I from?", "Where do I come from?": the origin the asker told (decision 307).
         Act::AskWh(Wh::Where) if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Come | Concept::Live) && c.agent == Arg::Speaker) => Some(origin_asked(a)),
         // "Why am I here?": the purpose the asker told.
