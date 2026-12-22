@@ -150,6 +150,17 @@ pub enum ClarificationStyle {
     Standard,
     NameGap { variant: u64 },
     NoStock,
+    /// A thing the listener knows nothing of, said as what its event asks: a holder or a place is not known.
+    Unknown(Unasked),
+}
+
+/// What a line asked of a thing the listener knows nothing of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unasked {
+    /// Who has it, or who sells it.
+    Holder { sells: bool },
+    /// Where it is.
+    Place,
 }
 
 pub struct ClarificationWords {
