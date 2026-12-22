@@ -2,6 +2,84 @@
 
 use super::*;
 
+/// "Where am I from?", "What do I do?", "Do you remember what I do?" from one who told it, by the message of the line:
+/// the reader takes the first as a question of who or of where, and the last as a question of remembering.
+pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
+    use crate::player_facts::Kind;
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let message = a.message.as_ref().filter(|m| m.act == MAct::AskWh)?;
+    let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
+    let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && message.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
+    let told = |kind| a.tr.facts.iter().any(|f| f.said.kind == kind);
+    match legend::name_of(*concept) {
+        "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && a.tr.facts.iter().any(crate::player_facts::of_origin) => Some(origin_asked(a)),
+        "Do" if is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
+        _ => None,
+    }
+}
+
+/// Questions about the one asked that the reader gives in other shapes than the older arms take, by the message of the
+/// line: "Where are you from?" (read as a question of who), "Do you have a name?", "Name?" and "You are?".
+pub(super) fn itself(a: &mut Arm) -> Option<Out> {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let message = a.message.as_ref()?;
+    let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
+    let of = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| message.nodes.get(usize::from(id.0)));
+    let you = |role: Role| of(role) == Some(&Node::En(Ent::Addressee));
+    match legend::name_of(*concept) {
+        "Come" if message.act == MAct::AskWh && you(Role::Agent) && of(Role::Source) == Some(&Node::En(Ent::Asked)) => {
+            let Arm { me, asker, g, now, reg, slow, tr, c, .. } = *a;
+            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            let mut said = answers::own::reply(&ask, Act::AskWh(Wh::Where), c?)?;
+            said.register = direct(reg);
+            resting_on(tr, crate::basis::Basis::SelfModel);
+            Some(Some((said, None, 3 + slow)))
+        }
+        "Have" if message.act == MAct::AskIf && you(Role::Agent)
+            && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, of: None, .. })) if legend::name_of(*concept) == "Name") => Some(your_name_asked(a)),
+        "Be" if message.act == MAct::AskIf && you(Role::Theme) && roles.len() == 2 && of(Role::Quality) == Some(&Node::En(Ent::Unknown)) && a.utt.content.as_ref().is_some_and(|c| c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None) => Some(your_name_asked(a)),
+        // "Are you Wina?" after a greeting is read as being that name: the own name answers it.
+        "Be" if message.act == MAct::AskIf && you(Role::Theme) && matches!(of(Role::Quality), Some(Node::En(Ent::Name(_)))) => Some(your_name_asked(a)),
+        // "Who are your neighbours?": whoever lives in the nearest home that is not one's own, by the doors of the two.
+        // "What do you know about me?": the reader keeps "me" in the clause, not in the message.
+        "Know" if message.act == MAct::AskWh && a.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Addressee && c.patient == Arg::Speaker) => me_asked(a),
+        "Have" if message.act == MAct::AskWh && matches!(of(Role::Agent), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Neighbour") => neighbour_asked(a),
+        _ => None,
+    }
+}
+
+/// What was told of the asker: the name, the work and the origin, the last of each; none when nothing of these was.
+fn me_asked(a: &mut Arm) -> Option<Out> {
+    use crate::player_facts::Kind;
+    let Arm { asker, reg, slow, tr, .. } = *a;
+    let unknown = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let mut told = [(Kind::Name, told_name(tr.facts, reg, unknown)), (Kind::Trade, told_trade(tr.facts, reg, unknown)), (Kind::Origin, told_origin(tr.facts, reg, unknown))]
+        .into_iter().filter(|(kind, said)| held(tr.facts, *kind).is_some() && said.certainty != Certainty::DontKnow).map(|(_, said)| said);
+    let first = told.next()?;
+    told_ground(tr, &first, asker);
+    if let Some(out) = tr.beside {
+        let more: Vec<_> = told.map(|plan| (plan, crate::basis::Basis::Told(asker))).collect();
+        if !more.is_empty() {
+            out.borrow_mut().get_or_insert_with(Default::default).more = more;
+        }
+    }
+    Some(Some((first, None, 2 + slow)))
+}
+
+fn neighbour_asked(a: &mut Arm) -> Option<Out> {
+    let Arm { me, g, reg, slow, tr, .. } = *a;
+    let world = g.sim.world();
+    let mine = world.people.get(me.index())?.home;
+    let door = world.place(mine).entry;
+    let (who, _) = world.people.iter().filter(|p| p.home != mine).map(|p| {
+        let at = world.place(p.home).entry;
+        (p, (at.x - door.x).abs().max((at.y - door.y).abs()))
+    }).min_by_key(|(p, far)| (*far, p.id.0))?;
+    let said = Say::new(Act::Assert, Concept::Be).agent(Np::Name(who.name.clone())).thing(Np::Det(Concept::Neighbour, lingua::marks::Det::My, None)).register(direct(reg));
+    resting_on(tr, crate::basis::Basis::SelfModel);
+    Some(Some((answers::Said::said(said), None, 3 + slow)))
+}
+
 pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, c, utt, .. } = *a;
     match utt.act {
@@ -57,7 +135,8 @@ pub(super) fn living_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, reading, .. } = *a;
     let ctx = &mut *a.ctx;
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
-    if tr.wide_memory {
+    // What was told of their work answers: the older records hold the trades told before it.
+    if tr.wide_memory && held(tr.facts, crate::player_facts::Kind::Trade).is_none() {
         if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
             resting_on(tr, crate::basis::Basis::Inferred("combined"));
             return Some((p, None, 2 + slow));
@@ -104,7 +183,8 @@ pub(super) fn your_name_asked(a: &mut Arm) -> Out {
     let who = g.sim.world().people.get(me.index())?;
     resting_on(tr, crate::basis::Basis::SelfModel);
     let sociable = u32::from(who.temperament.sociability.0) * 100 / 65_535 >= 35;
-    let tells = w >= 45 && (rel.familiarity >= 10 || sociable);
+    // One it has met and exchanged names with is told again, however guarded it is now.
+    let tells = rel.familiarity >= 10 || (w >= 45 && sociable);
     // "Who are you?" (with `peel`): the trade or the workplace first, always; then the name, or why not, beside it.
     if let (true, true, Act::AskWh(Wh::Who), Some(out)) = (tr.peel, tr.intent, utt.act, tr.beside) {
         let first = answers::own::trade(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: true });

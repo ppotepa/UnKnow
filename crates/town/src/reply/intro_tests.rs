@@ -89,13 +89,12 @@ fn the_resident_gives_its_name_when_unknown() {
 }
 
 #[test]
-fn a_second_name_is_remarked() {
+fn a_second_name_is_greeted_and_the_old_one_is_not_said() {
     // As `PlayerFacts::replace` leaves it: the newer name is the one held, and the older one is `prev_name`.
     let (words, named) = answer_after("My name is Anna.", true, name_held, Some("Tomas"));
     assert!(!named, "{words:?}");
     assert_eq!(words.len(), 1, "{words:?}");
-    assert_eq!(words[0], "Is your name Tomas?", "{words:?}");
-    assert!(!words[0].starts_with("Nice to meet you"), "{words:?}");
+    assert!(words[0].starts_with("Nice to meet you"), "{words:?}");
 }
 
 #[test]

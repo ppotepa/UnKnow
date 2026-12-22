@@ -273,6 +273,13 @@ impl Chat {
                 self.given_names.insert((me.0, u.speaker.0), name);
             }
         }
+        // A new name in a line not understood whole is not kept, and the older one is no longer greeted by.
+        if !delivery.understood && self.mode == SpeechMode::Organic && !g.resident(u.speaker) {
+            let new = analysis.sentences.iter().chain(analysis.readings.first()).find_map(|r| given_name(Some(&r.utt)));
+            if new.is_some_and(|new| self.given_name(me, u.speaker).is_some_and(|held| held != new)) {
+                self.given_names.remove(&(me.0, u.speaker.0));
+            }
+        }
         let known = self.known_names.as_deref();
         let facts = self.facts.of(me, u.speaker);
         let again_plan = self.convs[at].last_said.as_ref().filter(|l| l.0 == me).map(|l| l.1.clone());

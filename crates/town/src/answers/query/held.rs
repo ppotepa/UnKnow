@@ -269,20 +269,11 @@ fn fact_message(f: &Fact) -> Option<Message> {
     let me = Np::Speaker;
     let say = |event: Concept| Say::new(Act::Assert, event);
     let s = match f.said.kind {
+        // work told as a clause is that clause
+        FactKind::Trade if f.said.concept.is_none() => return crate::player_facts::clause_message(&f.said),
         FactKind::Trade => say(Concept::Do).agent(me).thing(Np::A(f.said.concept?)),
         // where one comes from is the source of the coming, as the reader gives it ("Where am I from?")
-        FactKind::Origin => {
-            let s = say(Concept::Come).agent(me).place(Np::Name(f.said.text.clone()));
-            return {
-                let mut m = s.message();
-                if let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() {
-                    for (r, _) in roles.iter_mut().filter(|(r, _)| *r == Role::Place) {
-                        *r = Role::Source;
-                    }
-                }
-                m.validate().is_ok().then_some(m)
-            };
-        }
+        FactKind::Origin => return crate::player_facts::coming_from(me, crate::player_facts::origin_np(&f.said)?),
         FactKind::Kin if f.said.text.is_empty() => say(Concept::Have).agent(me).thing(Np::A(f.said.concept?)),
         FactKind::Age => say(Concept::Have).agent(me).thing(Np::Bare(Concept::Year)).qty(f.said.text.parse().ok()?),
         FactKind::State => {
@@ -379,7 +370,24 @@ pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Tur
 
 /// The early call, before the older arms: the same without the refusal and, for a yes-or-no question, from the self model only.
 pub(crate) fn answer_early(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
+    if own_told(q, question) {
+        return None;
+    }
     answer_from(q, question, reg, keeps(q, question, true))
+}
+
+/// "Where am I from?", "What do I do?" from one who told it: what they told last answers, in the older arm
+/// (`reply/respond/facts.rs`). The records hold every telling, the ones it replaced too.
+fn own_told(q: &Query, question: &Message) -> bool {
+    let Some((concept, roles, _)) = event(question) else { return false };
+    let kind = match lingua::mcl::legend::name_of(concept) {
+        "Come" | "Live" => FactKind::Origin,
+        "Do" => FactKind::Trade,
+        _ => return false,
+    };
+    question.act == MAct::AskWh
+        && roles.iter().any(|(r, id)| *r == Role::Agent && matches!(node(question, *id), Some(Node::En(Ent::Speaker))))
+        && q.tr.facts.iter().any(|f| f.said.kind == kind || (kind == FactKind::Origin && crate::player_facts::of_origin(f)))
 }
 
 #[cfg(test)]

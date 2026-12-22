@@ -195,26 +195,28 @@ pub(super) fn name_told(a: &mut Arm) -> Out {
     let rel = g.soc.minds.relation(me, asker);
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     // Packet O4b: told a name for the first time, the resident gives its own and the bond grows once (`Deed::Named`).
-    // Facts about a visitor (overmind.md): a name told again is "Yes, I know, X."; a different name is remarked on.
+    // A name told is an introduction and is greeted, not recited: a new name as at a first meeting ("Nice to meet you,
+    // Anna."), so that the older one is not said again (decision 307), and a name told again with a greeting by name.
     let given = c.filter(|c| c.owner == Arg::Speaker).and_then(|c| match &c.thing { Arg::Name(n) => Some(n.trim()), _ => None });
     // The tree below is for the visitor only, in every organic profile (no `intent` needed).
     let visitor = tr.organic && asker.index() >= g.sim.bodies().len();
     // The name held before: `tr.facts` already has the line's own fact, so another name is the one that differs.
     let other = given.and_then(|n| tr.prev_name.filter(|old| *old != n));
-    // Only to one hardly met the resident gives its own name; a name told again after that is known, and moves nothing.
+    // Only to one hardly met the resident gives its own name; a name told again after that moves nothing.
     let introduced = rel.familiarity >= 10;
+    // A joined line that was not taken in leaves an older name held, and a greeting would use that one: the name is
+    // said instead, so that nobody is greeted by another's.
+    let stale = given.filter(|n| held(tr.facts, crate::player_facts::Kind::Name).is_some_and(|f| f.said.text != *n));
     match (g.sim.world().people.get(me.index()), given) {
         (Some(who), Some(_)) if visitor => {
-            if let Some(old) = other {
-                let old = old.to_string();
-                // A second name is asked about: "Is your name Tomas?" (the new name is kept by player_facts, decision 307).
-                // "I thought you were Tomas." needs a belief clause in the past, which the composer cannot build yet.
-                let said = Say::new(Act::AskIf, Concept::Name).owner(Np::Addressee).thing(Np::Name(old)).register(direct(reg));
+            if let Some(name) = stale {
+                let said = Say::new(Act::Assert, Concept::Name).owner(Np::Addressee).thing(Np::Name(name.to_string())).register(direct(reg));
                 Some((answers::Said::said(said), None, 2 + slow))
+            } else if other.is_some() {
+                let met = Say::new(Act::Greet, Concept::Meet).agent(Np::Speaker).patient(Np::Addressee).register(direct(reg));
+                Some((answers::Said::said(met), None, 2 + slow))
             } else if introduced {
-                // The name told again, meant as "Yes, I know, Anna."; the composer says "I know you." until lingua has the row.
-                let said = Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Addressee).register(direct(reg));
-                Some((answers::Said::said(said), None, 2 + slow))
+                Some((sure(Act::Greet, None), None, 2 + slow))
             } else {
                 // "I am Bedre.": the resident's own name, given once (the greeting before it is in `respond_one`'s caller).
                 let said = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));

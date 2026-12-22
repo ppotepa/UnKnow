@@ -28,7 +28,7 @@ pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
     let said = |event: Concept| Say::new(Act::Assert, event).certainty(Certainty::Heard);
     let s = match f.kind {
         Kind::Name => said(Concept::Name).owner(who).thing(Np::Name(f.text.clone())),
-        Kind::Origin => said(Concept::Be).agent(Np::Det(Concept::Home, if to_them { Det::Your } else { Det::His }, None)).owner(who).thing(Np::Name(f.text.clone())),
+        Kind::Origin => said(Concept::Be).agent(Np::Det(Concept::Home, if to_them { Det::Your } else { Det::His }, None)).owner(who).thing(super::origin_np(f)?),
         Kind::Trade => said(Concept::Be).agent(who).thing(Np::A(f.concept?)),
         Kind::Need => said(Concept::Need).agent(who).thing(Np::Bare(f.concept?)),
         Kind::Promise => said(f.pred?).agent(who).thing(Np::Bare(f.concept?)).time(f.time.clone()),

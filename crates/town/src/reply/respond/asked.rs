@@ -4,6 +4,13 @@ use super::*;
 
 pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, c, utt, .. } = *a;
+    // Where one comes from and what one does, asked by one who told it: what they told last answers, before the
+    // records of every telling (`facts.rs`).
+    if tr.organic {
+        if let Some(done) = facts::own_told_asked(a).or_else(|| facts::itself(a)) {
+            return Some(done);
+        }
+    }
     if tr.organic {
         if let Some(done) = town_asked(a) {
             return Some(done);
