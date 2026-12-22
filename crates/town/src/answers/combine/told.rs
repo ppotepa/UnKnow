@@ -36,7 +36,8 @@ pub(super) fn reply_told_about_asker(
             }));
     if asks_trade {
         let held = best_held_for_asker(me, asker, g, |m, c, roles, attrs| {
-            if attrs.negative || legend::name_of(c) != "Be" {
+            // A former trade ("I used to be a soldier") is no trade of now.
+            if attrs.negative || legend::name_of(c) != "Be" || matches!(attrs.tense, Some((mcl::Tense::Past, _))) {
                 return false;
             }
             let subj_ok = matches!(

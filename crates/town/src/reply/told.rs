@@ -31,20 +31,22 @@ pub(in crate::reply) fn told_name(facts: &[crate::player_facts::Fact], reg: Regi
     }
 }
 
-/// "You are a cook.", from the trade the asker told; "I don't know." when none was told.
+/// "You are a cook.", from the trade the asker told, or the clause they told of their work said back ("You bake
+/// bread."); "I don't know." when none was told.
 pub(in crate::reply) fn told_trade(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
-    match held(facts, crate::player_facts::Kind::Trade).and_then(|f| f.said.concept) {
+    let Some(f) = held(facts, crate::player_facts::Kind::Trade) else { return dk(reg) };
+    match f.said.concept {
         Some(trade) => answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).thing(Np::A(trade)).register(direct(reg))),
-        None => dk(reg),
+        None => crate::player_facts::said_back(&f.said, direct(reg)).unwrap_or_else(|| dk(reg)),
     }
 }
 
-/// "You come from Varn.", from the place the asker told as home; "I don't know." when none was told.
+/// "You come from Varn." or "You come from a town.", from the place the asker told as home; "I don't know." when none
+/// was told, or the last one told was not taken in.
 pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
-    match held(facts, crate::player_facts::Kind::Origin) {
-        Some(f) => answers::Said::said(Say::new(Act::Assert, Concept::Come).agent(Np::Addressee).place(Np::Name(f.said.text.clone())).register(direct(reg))),
-        None => dk(reg),
-    }
+    let place = held(facts, crate::player_facts::Kind::Origin).and_then(|f| crate::player_facts::origin_np(&f.said));
+    let said = place.and_then(|place| crate::player_facts::coming_from(Np::Addressee, place));
+    said.and_then(|m| crate::speech::default_tongue().plan_of(&m, direct(reg))).unwrap_or_else(|| dk(reg))
 }
 
 /// "You want bread.", from the aim of the purpose the asker told (held in `concept`); "I don't know." when none was told.

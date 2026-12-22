@@ -2,6 +2,22 @@
 
 use super::*;
 
+/// "Where am I from?", "What do I do?", "Do you remember what I do?" from one who told it, by the message of the line:
+/// the reader takes the first as a question of who or of where, and the last as a question of remembering.
+pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
+    use crate::player_facts::Kind;
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let message = a.message.as_ref().filter(|m| m.act == MAct::AskWh)?;
+    let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
+    let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && message.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
+    let told = |kind| a.tr.facts.iter().any(|f| f.said.kind == kind);
+    match legend::name_of(*concept) {
+        "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && told(Kind::Origin) => Some(origin_asked(a)),
+        "Do" if is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
+        _ => None,
+    }
+}
+
 pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, c, utt, .. } = *a;
     match utt.act {
@@ -57,7 +73,9 @@ pub(super) fn living_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, reading, .. } = *a;
     let ctx = &mut *a.ctx;
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
-    if tr.wide_memory {
+    // Work told as a clause is said back as told: the older records hold the trade told before it.
+    let clause = held(tr.facts, crate::player_facts::Kind::Trade).is_some_and(|f| f.said.concept.is_none());
+    if tr.wide_memory && !clause {
         if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
             resting_on(tr, crate::basis::Basis::Inferred("combined"));
             return Some((p, None, 2 + slow));

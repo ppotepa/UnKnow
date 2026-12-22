@@ -56,65 +56,6 @@ pub fn replaces(kind: Kind) -> bool {
     matches!(kind, Kind::Name | Kind::Trade | Kind::Origin | Kind::Age | Kind::State)
 }
 
-/// The states a person can say they are, with the quality each is said as. A fact of kind `State` keeps the word.
-const STATES: &[(&str, Quality)] = &[
-    ("tired", Quality::Tired),
-    ("hungry", Quality::Hungry),
-    ("cold", Quality::Cold),
-    ("sick", Quality::Ill),
-    ("sad", Quality::Sad),
-    ("angry", Quality::Angry),
-    ("poor", Quality::Poor),
-    ("scared", Quality::Afraid),
-    ("fine", Quality::Fine),
-    ("well", Quality::Well),
-    ("busy", Quality::Busy),
-    ("ready", Quality::Ready),
-    ("old", Quality::Old),
-    ("young", Quality::Young),
-];
-
-/// The landmarks and regions a visitor can say they are from, with the word each is kept in (K1).
-const PLACE_WORDS: &[(Concept, &str)] = &[
-    (Concept::North, "north"),
-    (Concept::South, "south"),
-    (Concept::East, "east"),
-    (Concept::West, "west"),
-    (Concept::Coast, "coast"),
-    (Concept::River, "river"),
-    (Concept::Forest, "forest"),
-    (Concept::Mountains, "mountains"),
-    (Concept::Sea, "sea"),
-    (Concept::Town, "town"),
-];
-
-/// The place a line names: a place name, or one of `PLACE_WORDS` ("the north", "the coast"), as the word it is kept in.
-fn place_word(a: &Arg) -> Option<String> {
-    match a {
-        Arg::Name(n) if place_ok(n) => Some(n.trim().to_string()),
-        Arg::Thing { concept, .. } => PLACE_WORDS.iter().find(|(c, _)| c == concept).map(|(_, w)| (*w).to_string()),
-        _ => None,
-    }
-}
-
-fn state_word(q: Quality) -> Option<&'static str> {
-    STATES.iter().find(|(_, s)| *s == q).map(|(w, _)| *w)
-}
-
-fn state_quality(word: &str) -> Option<Quality> {
-    STATES.iter().find(|(w, _)| *w == word).map(|(_, q)| *q)
-}
-
-/// The relatives a person can say they have.
-const KIN: &[Concept] = &[Concept::Child, Concept::Brother, Concept::Spouse, Concept::Sibling];
-
-fn kin_of(a: &Arg) -> Option<Concept> {
-    match a {
-        Arg::Thing { concept, .. } if KIN.contains(concept) => Some(*concept),
-        _ => None,
-    }
-}
-
 /// A fact of a kind that carries only its text.
 fn plain(kind: Kind, text: String) -> Said {
     Said { kind, pred: None, concept: None, text, time: Time::None }
@@ -387,6 +328,15 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         }
         _ => {}
     }
+    // What no arm above holds of the work or the origin is kept from the message, so an older fact is not given for it.
+    if !out.iter().any(|s| s.kind == Kind::Trade) {
+        out.extend(clause::work(r));
+    }
+    // A road, the mountains or a long way is a way come by (K1), and says nothing of where from.
+    let way = c.pred == Concept::Come && (thing_is(&c.thing, &[Concept::Road]) || thing_is(&c.place, &[Concept::Road, Concept::Mountains]) || c.quality == Some(Quality::Long));
+    if !way && !out.iter().any(|s| s.kind == Kind::Origin) {
+        out.extend(clause::origin(r));
+    }
     out
 }
 
@@ -582,10 +532,14 @@ impl PlayerFacts {
     }
 }
 
+mod clause;
 mod plans;
+mod words;
+use words::{kin_of, place_word, state_quality, state_word, PLACE_WORDS};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod recall_tests;
 
+pub use clause::{coming_from, message as clause_message, origin_np, said_back};
 pub use plans::{heard_plan, question_plan};
