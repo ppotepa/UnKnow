@@ -9,16 +9,6 @@ use super::*;
 use crate::english::morph::index::{span, FORM_INDEX};
 use crate::english::peel::{Mark, Sort};
 
-thread_local! {
-    static OFF: Cell<bool> = const { Cell::new(false) };
-}
-
-/// The switch of this layer (this thread): on by default. A test of the older repair, which asks about a word the reader could
-/// not read, turns it off so that the word stays unread.
-pub fn set_respell(on: bool) {
-    OFF.with(|c| c.set(!on));
-}
-
 /// The most words of a line tried, and the most candidates of a rank for one word.
 const MAX_WORDS: usize = 2;
 const MAX_CANDIDATES: usize = 8;
@@ -74,13 +64,25 @@ fn is_form(low: &str) -> bool {
         || hit.verb.is_some()
         || lex::is_function(low)
         || !worldgraph::graph().words.find(low).is_empty()
-        || super::super::composition::grammar_has_word(low)
+        || literal(low)
 }
 
-/// Whether a form, or a name the listener can place, knows the word.
+/// Whether a reader matches the word literally: every grammar the package compiles (the chart, the family questions, the
+/// turns, the compositions) and the rows of the paraphrase classes. Such a word is known, whatever the lexicon says.
+fn literal(low: &str) -> bool {
+    let e = super::super::dialogue::grammar_has_word;
+    super::super::graph::grammar_has_word(low)
+        || super::super::questions::grammar_has_word(low)
+        || e(low)
+        || super::super::composition::grammar_has_word(low)
+        || super::super::intents::has_word(low)
+}
+
+/// Whether a form, or a name the listener can place (the two who talk, a name told in the talk), knows the word.
 fn known(word: &str, cx: &LanguageContext) -> bool {
     let low = word.to_lowercase();
-    is_form(&low) || super::names_in_reach(cx).iter().any(|n| n.to_lowercase() == low)
+    let told = cx.referents.iter().filter_map(|r| r.name.as_deref()).chain(cx.mentions.iter().filter_map(|m| m.name.as_deref()));
+    is_form(&low) || super::names_in_reach(cx).into_iter().chain(told).any(|n| n.to_lowercase() == low)
 }
 
 /// Whether the spelling is a known form of four letters or more.
@@ -140,33 +142,82 @@ fn whole(a: &Analysis) -> bool {
     clean(a) && a.readings.first().is_some_and(|r| r.confidence >= 50)
 }
 
-/// The line with its words of a slip read as the known forms they are one slip from, or none: the line reads whole as typed,
-/// no word of it is a slip, or the candidates of the first rank that reads give readings that differ in meaning.
-/// The analysis stands for the line as typed; each respelled word is a [`Kind::Slip`] mark with its span and the word read.
+/// The most readings of candidate lines one line may cost, over all its words and both ranks of each (a rank holds at most
+/// [`MAX_CANDIDATES`]): the budget of a line of several words nobody knows.
+pub(super) const MAX_READINGS: u32 = 24;
+
+thread_local! {
+    /// The readings left to the line being tried; none outside a try, where a reading of a candidate reaches no second try.
+    static LEFT: Cell<Option<u32>> = const { Cell::new(None) };
+    /// The readings the last try used.
+    static USED: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The readings of candidate lines the last try of this thread used.
+#[cfg(test)]
+pub(super) fn last_readings() -> u32 {
+    USED.with(Cell::get)
+}
+
+/// The line read as typed except for its slips, in the order of the reader: a respelling that makes the line read whole, with
+/// one best candidate, comes first; a line with no such respelling goes on to the readers after this one, and a word they
+/// find to be a thing nobody knows is that unknown thing (the town's own words of "I don't have maps").
+/// The reading of a candidate never reaches this function again, and one line costs at most [`MAX_READINGS`] readings.
 pub(super) fn slip(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
-    // A line that reads whole is not respelled, but for one that opens with a capitalised word nobody knows: the reader takes it for
-    // a name ("Wher is the forge?"), and a name does not open a question word's place. Only that word is tried, and only to a
-    // reading that asks with a question word.
-    if OFF.with(Cell::get) {
+    if LEFT.with(Cell::get).is_some() {
         return None;
     }
+    LEFT.with(|l| l.set(Some(MAX_READINGS)));
+    let found = go(text, direct, cx);
+    USED.with(|u| u.set(MAX_READINGS - LEFT.with(Cell::get).unwrap_or(0)));
+    LEFT.with(|l| l.set(None));
+    found
+}
+
+/// The reading of a candidate line, or none when the line has used its readings.
+fn read_candidate(line: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let left = LEFT.with(Cell::get)?;
+    if left == 0 {
+        return None;
+    }
+    LEFT.with(|l| l.set(Some(left - 1)));
+    Some(read_line(line, cx).0)
+}
+
+/// Whether a capitalised first word that the reader took for a name is no name: the line says it is a thing that is no person
+/// ("Wher is the forge?"), which a name cannot be. A statement about a person ("Whit is my brother.") has no such clash.
+fn name_clashes(direct: &Analysis, word: &str) -> bool {
+    let Some(c) = direct.readings.first().and_then(|r| r.utt.content.as_ref()) else { return false };
+    matches!(&c.agent, Arg::Name(n) if n.eq_ignore_ascii_case(word))
+        && [&c.thing, &c.patient].iter().any(|a| matches!(a, Arg::Thing { concept, .. } if !lex::is_person(*concept)))
+}
+
+/// The line with its words of a slip read as the known forms they are one slip from, or none: no word of it is a slip, or the
+/// candidates of the first rank that reads give readings that differ in meaning.
+/// The analysis stands for the line as typed; each respelled word is a [`Kind::Slip`] mark with its span and the word read.
+fn go(text: &str, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
+    // A line that reads whole is respelled only where its first word is a capitalised word nobody knows that the reader took
+    // for a name, and the line makes that name a thing that is no person ("Wher is the forge?"): that word alone is tried, and
+    // only to a reading that asks with a question word.
     let named = whole(direct);
     let first_letter = text.char_indices().find(|(_, c)| c.is_alphabetic()).map(|(i, _)| i);
     let slips: Vec<Word<'_>> = words(text)
         .into_iter()
         .filter(|w| {
             let inner_capital = w.text.chars().enumerate().any(|(i, c)| c.is_uppercase() && (i > 0 || Some(w.span.0) != first_letter));
-            w.text.chars().count() >= MIN_WORD && !inner_capital && (named || direct.unknown.contains(&w.span)) && !known(w.text, cx)
+            let opens = Some(w.span.0) == first_letter;
+            // a line the reader cannot read whole may open with a word it neither flags as unknown nor reads as a name ("Waht do you sell?")
+            let wanted = if named { opens && name_clashes(direct, w.text) } else { direct.unknown.contains(&w.span) || (opens && direct.unknown.is_empty()) };
+            w.text.chars().count() >= MIN_WORD && !inner_capital && wanted && !known(w.text, cx)
         })
         .take(MAX_WORDS)
         .collect();
-    let slips = if named { slips.into_iter().filter(|w| Some(w.span.0) == first_letter).collect() } else { slips };
     let target = slips.first()?;
     for rank in ranks(target.text) {
         let mut found: Vec<(String, Analysis)> = Vec::new();
         for cand in rank {
             let line = format!("{}{}{}", &text[..target.span.0], cand, &text[target.span.1..]);
-            let (a, _) = read_line(&line, cx);
+            let Some(a) = read_candidate(&line, cx) else { break };
             if named && !(whole(&a) && a.readings.first().is_some_and(|r| matches!(r.utt.act, Act::AskWh(_)))) {
                 continue;
             }
@@ -174,7 +225,7 @@ pub(super) fn slip(text: &str, direct: &Analysis, cx: &LanguageContext) -> Optio
                 found.push((cand, a));
             } else if slips.len() > 1 && !named {
                 // the other word of the line may be a slip too: the same try on the line with this word mended
-                if let Some(a) = slip(&line, &a, cx).filter(whole) {
+                if let Some(a) = go(&line, &a, cx).filter(whole) {
                     found.push((cand, a));
                 }
             }

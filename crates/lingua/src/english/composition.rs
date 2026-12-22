@@ -95,9 +95,9 @@ impl Composition {
     }
 }
 
-/// Whether the grammars of compositions and of dialogue are themselves written with the word (a lower-case word such as "both").
+/// Whether the grammar of compositions (complex.txt) is itself written with the word (a lower-case word such as "both").
 pub(super) fn grammar_has_word(word: &str) -> bool {
-    grammar().grammar.has_literal(word) || super::dialogue::grammar_has_word(word)
+    grammar().grammar.has_literal(word)
 }
 
 /// The grammar of compositions this thread reads with: the loaded one, else the compiled-in one.

@@ -424,12 +424,10 @@ fn a_third_person_cannot_accept_the_price_quoted_to_another() {
 fn a_yes_that_answers_a_repair_question_does_not_close_the_open_sale() {
     let mut f = at_the_counter(1);
     f.life.set_organic(conversation_on());
-    // the older repair asks about a word the reader could not read: the slip of the hand is kept unread here (decision 374)
-    lingua::english::read::set_respell(false);
     f.life.set_lab(true);
     let buyer = f.visitor;
     assert!(asked(&mut f, "How much is bread?").contains("coins"));
-    let check = asked(&mut f, "What is your proffession?");
+    let check = asked(&mut f, "What is your proffesion?");
     assert!(check.contains("mean my profession?"), "{check}");
     let (coins, loaves) = (coins_of(&mut f, buyer), f.stock_of(buyer, Kind::Loaf));
     let _ = asked(&mut f, "Yes, that's what I meant.");

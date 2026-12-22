@@ -88,3 +88,61 @@ fn a_line_that_reads_whole_is_never_respelled() {
         assert!(slip(line, &direct, &cx).is_none(), "{line}");
     }
 }
+
+#[test]
+fn one_line_costs_a_bounded_number_of_readings_and_a_candidate_is_never_respelled_again() {
+    let cx = LanguageContext::everything();
+    // four words nobody knows, each one slip from several known forms
+    let line = "Do you sell tast sant hane bame?";
+    let direct = analyze_plain(line, &cx);
+    let _ = slip(line, &direct, &cx);
+    assert!(last_readings() <= MAX_READINGS, "{}", last_readings());
+    assert!(last_readings() > 0, "the words were tried");
+    // the budget is spent inside one try only: the next line has all of it again
+    let _ = slip("Do you sell tast?", &analyze_plain("Do you sell tast?", &cx), &cx);
+    assert!(last_readings() <= MAX_READINGS);
+}
+
+#[test]
+fn a_name_is_never_turned_into_a_question() {
+    for line in ["Whit is my brother.", "Wren is here.", "Wina is here."] {
+        assert!(slipped(line).is_empty(), "{line}");
+    }
+    // the names of the two who talk, and a name told in the talk, are never respelled
+    let mut cx = LanguageContext::everything();
+    cx.speaker_name = Some("Wher".to_string());
+    assert!(!slip_of("Wher is the forge?", &cx));
+    let mut cx = LanguageContext::everything();
+    cx.referents.push(crate::speech_plan::Referent { id: 7, concept: crate::concepts::Concept::Forge, person: true, name: Some("Wher".to_string()) });
+    assert!(!slip_of("Wher is the forge?", &cx));
+}
+
+fn slip_of(line: &str, cx: &LanguageContext) -> bool {
+    let direct = analyze_plain(line, cx);
+    slip(line, &direct, cx).is_some()
+}
+
+#[test]
+fn a_respelling_that_reads_whole_comes_before_the_unknown_thing() {
+    let cx = LanguageContext::everything();
+    assert_eq!(meaning("Do you sell bascets?"), meaning("Do you sell baskets?"));
+    assert!(slipped("Do you sell bascets?").iter().any(|m| m.text == "baskets"));
+    // no candidate reads: the line stays as it is read, with its unknown word, for the town to answer as an unknown thing
+    let a = analyze("Do you sell zorgons?", &cx);
+    assert!(slipped("Do you sell zorgons?").is_empty());
+    assert!(!a.unknown.is_empty(), "{:?}", a.unknown);
+}
+
+#[test]
+fn the_slips_of_the_lead_read_as_the_lines_typed_right() {
+    for (typed, right) in [
+        ("I want to buy a swrod.", "I want to buy a sword."),
+        ("Do you sell breead?", "Do you sell bread?"),
+        ("Do you sell cnadle?", "Do you sell candle?"),
+        ("Waht do you sell?", "What do you sell?"),
+        ("Whta do you sell?", "What do you sell?"),
+    ] {
+        let want = meaning(right).unwrap_or_else(|| panic!("{right} reads whole"));
+        assert_eq!(meaning(typed).as_deref(), Some(want.as_str()), "{typed}");
+    }
+}

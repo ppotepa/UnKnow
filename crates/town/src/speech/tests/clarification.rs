@@ -57,9 +57,7 @@ fn a_line_cut_short_is_asked_about() {
 fn clarification_completes_the_question_but_keeps_the_players_words() {
     let mut f = at_the_counter(1);
     f.life.set_organic(grammar_on());
-    // the older repair asks about a word the reader could not read: the slip of the hand is kept unread here (decision 374)
-    lingua::english::read::set_respell(false);
-    let q = asked(&mut f, "What is your proffession?");
+    let q = asked(&mut f, "What is your proffesion?");
     assert_eq!(q, "Did you mean my profession?");
     let answer = heard_as(&mut f, "Profession?", "What is your profession?");
     assert!(!answer.is_empty() && !answer.ends_with('?'), "{answer}");
@@ -193,7 +191,7 @@ fn clarification_does_not_survive_expiry_or_a_disabled_reader() {
     f.life.chat.expire(f.sim.now().plus(STALE + 1));
     assert!(f.life.chat.convs.iter().all(|c| c.clarification.is_none()));
     f.life.set_organic(crate::features::Organic { grammar: false, ..grammar_on() });
-    let _ = asked(&mut f, "What is your proffession?");
+    let _ = asked(&mut f, "What is your proffesion?");
     assert!(f.life.chat.convs.iter().all(|c| c.clarification.is_none()));
 }
 

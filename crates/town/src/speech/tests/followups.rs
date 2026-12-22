@@ -125,11 +125,9 @@ fn a_repair_confirmation_cannot_settle_an_earlier_price() {
     for answer in ["Yes.", "No.", "Profession?"] {
         let mut f = at_the_counter(1);
         f.life.set_organic(conversation_on());
-        // the older repair asks about a word the reader could not read: the slip of the hand is kept unread here (decision 374)
-        lingua::english::read::set_respell(false);
         assert!(asked(&mut f, "How much is bread?").contains("coins"));
         let sales = f.life.chat.counters.sales;
-        let check = asked(&mut f, "What is your proffession?");
+        let check = asked(&mut f, "What is your proffesion?");
         assert!(check.contains("mean my profession?"), "{check}");
         let reply = asked(&mut f, answer);
         assert!(if answer == "No." { reply.contains("Go on") } else { reply.contains("host") }, "{answer} => {reply}");
