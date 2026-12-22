@@ -244,7 +244,16 @@ fn can_be_had(k: Concept) -> bool {
 /// question with no content and for one the language cannot carry whole; the bare "I don't know." stands then.
 fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
     let bare = dont_know(a);
-    Say::of_content(act, c).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
+    // The question is said back by the one asked: the one asked is "I" and the one who asked is "you".
+    let turn = |x: &Arg| match x {
+        Arg::Speaker if act == Act::AskIf => Arg::Addressee,
+        Arg::Addressee if act == Act::AskIf => Arg::Speaker,
+        other => other.clone(),
+    };
+    let mut turned = c.clone();
+    (turned.agent, turned.patient, turned.thing, turned.owner, turned.place, turned.source) =
+        (turn(&c.agent), turn(&c.patient), turn(&c.thing), turn(&c.owner), turn(&c.place), turn(&c.source));
+    Say::of_content(act, &turned).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
 }
 
 /// "Who needs a hand?" with nothing held: no one.

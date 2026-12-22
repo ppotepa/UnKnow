@@ -25,6 +25,9 @@ use crate::request::Request;
 use crate::speech::Ground;
 
 mod held;
+mod semantic;
+mod names;
+mod complete;
 /// The one asked, the asker and the moment, with what the town gives to a reply.
 pub(crate) struct Query<'a> {
     pub me: PersonId,
@@ -90,10 +93,13 @@ fn mentions(m: &Message, is: impl Fn(&Ent) -> bool) -> bool {
 
 /// The family of answers a question belongs to: about the one asked (`Own`), or about another person (`People`).
 pub(crate) fn family_of(m: &Message) -> Option<Family> {
-    asked_role(m)?;
+    let yes_no = m.act == MAct::AskIf;
+    if !yes_no {
+        asked_role(m)?;
+    }
     if mentions(m, |e| *e == Ent::Addressee) {
         Some(Family::Own)
-    } else if mentions(m, |e| matches!(e, Ent::Person(_) | Ent::Name(_))) {
+    } else if !yes_no && mentions(m, |e| matches!(e, Ent::Person(_) | Ent::Name(_))) {
         Some(Family::People)
     } else {
         None
@@ -130,11 +136,11 @@ fn who(q: &Query, m: &Message, e: &Ent) -> Who {
     }
 }
 
-/// Kinds a line may name by either word: the notice, its reward and the job; the boar and any beast.
-fn same_kind(a: MConcept, b: MConcept) -> bool {
-    const FAMILIES: [&[&str]; 2] = [&["Notice", "Reward", "Job"], &["Boar", "Animal"]];
-    let (a, b) = (lingua::mcl::legend::name_of(a), lingua::mcl::legend::name_of(b));
-    a == b || FAMILIES.iter().any(|f| f.contains(&a) && f.contains(&b))
+/// Kinds that agree: the same, a kind of it by the world's files, or an alias the files cannot say (the notice and its reward).
+fn same_kind(asked: MConcept, held: MConcept) -> bool {
+    const ALIASES: [&[&str]; 2] = [&["Notice", "Reward", "Job"], &["Boar", "Animal"]];
+    let (a, b) = (lingua::mcl::legend::name_of(asked), lingua::mcl::legend::name_of(held));
+    a == b || semantic::kind_under(held, asked) || ALIASES.iter().any(|f| f.contains(&a) && f.contains(&b))
 }
 
 /// Whether what the question gives for a slot agrees with the record's.
@@ -165,34 +171,9 @@ fn matches(q: &Query, question: &Message, record: &Message) -> bool {
     tense(qattrs) == tense(rattrs) && roles_agree(q, question, record, &|_| true)
 }
 
-/// Whether the record is of the same event and sign as the question, and every role of `used` the question gives agrees
-/// and the asked role is filled. The tense is left to the caller.
-fn roles_agree(q: &Query, question: &Message, record: &Message, used: &dyn Fn(Role) -> bool) -> bool {
-    let (Some((qc, qroles, qattrs)), Some((rc, rroles, rattrs))) = (event(question), event(record)) else { return false };
-    if qc != rc || qattrs.negative != rattrs.negative {
-        return false;
-    }
-    for (role, id) in qroles.iter().filter(|(r, _)| used(*r)) {
-        let Some(asked) = node(question, *id) else { continue };
-        let held = rroles.iter().find(|(r, _)| r == role).and_then(|(_, id)| node(record, *id));
-        let ok = match (asked, held) {
-            (Node::En(Ent::Unknown), _) => true,
-            (Node::En(Ent::Asked), held) => match held {
-                Some(Node::En(e)) => who(q, record, e) != Who::Open,
-                Some(Node::Nu { .. }) => true,
-                _ => false,
-            },
-            (_, None) => false,
-            (Node::En(a), Some(Node::En(b))) => agrees(q, &who(q, question, a), &who(q, record, b)),
-            (Node::Nu { n, coins }, Some(Node::Nu { n: m, coins: c })) => n == m && coins == c,
-            _ => false,
-        };
-        if !ok {
-            return false;
-        }
-    }
-    true
-}
+use semantic::roles_agree;
+pub(crate) use names::unknown_name;
+use super::selfmodel::complete as selfmodel_complete;
 
 fn push(found: &mut Vec<Cand>, source: u8, f: Found) {
     found.push((rank(f.certainty), source, f.message.spell(), f));
@@ -248,6 +229,8 @@ fn requested(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     for r in q.g.requests.iter().filter(|r| knows(q, r)) {
         let past = Some(Tense::Past);
         let told = [
+            // who asked the one asked: the author of the request, said of the resident ("Yora asked me.")
+            person(q, r.author).filter(|_| r.author != q.me).map(|p| Say::new(Act::Assert, Concept::Ask).agent(p).patient(Np::Speaker).verb_group(past, None, Modality::None)),
             person(q, r.author).map(|p| Say::new(Act::Assert, Concept::Post).agent(p).thing(Np::A(Concept::Notice)).verb_group(past, None, Modality::None)),
             if is_beast_kill(r) {
                 r.terms.iter().rev().find(|t| t.answer == crate::report::Answer::Agree).and_then(|t| person(q, t.taker))
@@ -429,6 +412,9 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
     }
     requested(q, question, &mut found);
     for f in super::offers::facts(q) { if matches(q, question, &f.message) { push(&mut found, 3, f); } }
+    if found.is_empty() && q.tr.basis {
+        complete::no(q, question, &mut found);
+    }
     found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
     found.into_iter().map(|(_, _, _, f)| f).collect()
 }
@@ -585,7 +571,7 @@ mod tests {
         let t = town();
         let question = Say::new(Act::AskWh(Wh::HowMuch), Concept::Pay).agent(Np::The(Concept::Notice)).message();
         let f = found(&t, ids(&t)[1], &question);
-        assert!(f.first().is_some_and(|f| memory::amounts(&f.message).1 == 13));
+        assert!(f.first().is_some_and(|f| memory::amounts(&f.message).1 == 13), "{:?}", f.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
     }
 
     #[test]

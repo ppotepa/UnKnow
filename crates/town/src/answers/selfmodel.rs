@@ -48,6 +48,19 @@ fn keep(out: &mut Vec<Message>, say: Say, me: PersonId, asker: PersonId) {
     out.extend(crate::memory::bound(&message, me, asker));
 }
 
+/// Whether the model lists every true fact of an event about the one who answers (needs, wants, fears, the trade, the
+/// home, the work and the habits of a day), and not only the strong cases (likings, trust): a yes-or-no about itself that no
+/// fact agrees with is then a no.
+pub(crate) fn complete(event: lingua::mcl::Concept) -> bool {
+    [Concept::Need, Concept::Want, Concept::Frighten, Concept::Live, Concept::WorkV, Concept::Eat, Concept::Sleep].iter().any(|c| c.mcl() == event)
+}
+
+/// Whether the one who answers keeps itself to itself with this asker: feelings, fears, people and likes are then not listed,
+/// and the lack of a fact says nothing.
+pub(crate) fn private(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) -> bool {
+    Me::of(me, asker, now, g).is_none_or(|state| state.reserved() && state.familiarity < 25)
+}
+
 /// What `me` holds of itself, as messages, for a question of `asker` at `now`.
 pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) -> Vec<Message> {
     let world = g.sim.world();

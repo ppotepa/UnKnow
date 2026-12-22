@@ -158,7 +158,9 @@ fn strict(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
         let record = h.claim.message();
         let Some((concept, _, _)) = event(record) else { continue };
         // The day a question gives is no role of a belief: its time is judged from the claim.
-        if fits_tense(q, qattrs, &h.claim) && roles_agree(q, question, record, &|r| r != Role::Time) {
+        // The reader gives "What did I kill?" the present: what the asker told of a deed of their own answers it all the same.
+        let own_told = question.act == MAct::AskWh && h.teller == Some(q.asker) && h.claim.is_deed() && past_of(&h.claim);
+        if (fits_tense(q, qattrs, &h.claim) || own_told && tense(qattrs) == Tense::Now) && roles_agree(q, question, record, &|r| r != Role::Time) {
             push(found, HELD, found_of(q, h, concept));
         }
     }
@@ -218,6 +220,10 @@ fn about(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
     if tense(qattrs) != Tense::Now || question.act != MAct::AskWh {
         return;
     }
+    // A question of an event of its own ("Does Fana have family?") needs a record of that event, never a belief of another.
+    if !super::semantic::general(qconcept) {
+        return;
+    }
     let topical = matches!(lingua::mcl::legend::name_of(qconcept), "Know" | "Tell" | "Say" | "Hear");
     let after = asked_after(q, question);
     if after.is_empty() {
@@ -271,7 +277,14 @@ fn fact_message(f: &Fact) -> Option<Message> {
             let plan = crate::player_facts::heard_plan(&f.said, &lingua::say::Arg::Speaker, false)?;
             return crate::line::message(&plan).cloned();
         }
-        FactKind::Plan => say(f.said.pred?).agent(me).time(f.said.time.clone()),
+        // The deed told, with what it was done to when the line named it ("I killed a wolf").
+        FactKind::Plan => {
+            let deed = say(f.said.pred?).agent(me).time(f.said.time.clone());
+            match f.said.concept {
+                Some(c) => deed.patient(Np::A(c)),
+                None => deed,
+            }
+        }
         _ => return None,
     };
     s.lossless().then(|| s.message())
@@ -281,7 +294,10 @@ fn fact_message(f: &Fact) -> Option<Message> {
 fn visitor(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     for fact in q.tr.facts {
         let Some(mut message) = fact_message(fact).and_then(|m| crate::memory::bound(&m, q.asker, q.me)) else { continue };
-        if !matches(q, question, &message) || !told_by(q, &mut message, fact.teller) {
+        // What was told of a deed is of the past whatever tense the reader gave the question ("What did I kill?" reads as present).
+        let deed = event(&message).is_some_and(|(c, _, _)| !is_state(c));
+        let fits = matches(q, question, &message) || deed && roles_agree(q, question, &message, &|_| true);
+        if !fits || !told_by(q, &mut message, fact.teller) {
             continue;
         }
         push(found, VISITOR, Found { message, basis: Basis::Told(fact.teller), certainty: certainty_by(fact.percent) });
@@ -291,7 +307,7 @@ fn visitor(q: &Query, question: &Message, found: &mut Vec<Cand>) {
 /// Whether a yes-or-no question leaves a role unsaid ("Are you sure?"): it says too little for a record to agree with it.
 pub(super) fn unsaid(question: &Message) -> bool {
     question.act == MAct::AskIf
-        && event(question).is_some_and(|(_, roles, _)| roles.iter().any(|(_, id)| matches!(node(question, *id), Some(Node::En(Ent::Unknown)))))
+        && event(question).is_some_and(|(_, roles, _)| roles.iter().any(|(r, id)| *r == Role::Quality && matches!(node(question, *id), Some(Node::En(Ent::Unknown)))))
 }
 
 /// The beliefs and the visitor's facts as sources of the query. When no record answers role for role, a yes-or-no question
@@ -327,24 +343,29 @@ pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
     (!found.is_empty()).then(|| Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
 }
 
-/// What may answer: a question of what was done answers from every source; a present question only from the self model, the
-/// town, the board and what the asker told, for the arms of the present state (the stock, where one lives or works, the
-/// ladder) say what the world is now, and a belief or a record of memory of a past day is not that.
-fn keeps(q: &Query, question: &Message) -> impl Fn(&Found) -> bool {
+/// What may answer: a question of what was done answers from every source; a present question word only from the self model,
+/// the town, the board and what the asker told, for the arms of the present state (the stock, where one lives or works, the
+/// ladder) say what the world is now, and a belief or a record of a past day is not that. A yes-or-no question about the one
+/// asked is answered early from the self model only, and at the last resort from every source.
+fn keeps(q: &Query, question: &Message, early: bool) -> impl Fn(&Found) -> bool {
     let past = event(question).is_some_and(|(_, _, a)| tense(a) == Tense::Past);
-    let asker = q.asker;
-    move |f| past || !matches!(f.basis, Basis::Held(_) | Basis::Mem(_)) && !matches!(f.basis, Basis::Told(t) if t != asker)
+    let (asker, yes_no) = (q.asker, question.act == MAct::AskIf);
+    move |f| match (past, yes_no) {
+        (true, _) => true,
+        (false, true) => !early || f.basis == Basis::SelfModel,
+        (false, false) => !matches!(f.basis, Basis::Held(_) | Basis::Mem(_)) && !matches!(f.basis, Basis::Told(t) if t != asker),
+    }
 }
 
 /// The best answer as a turn resting on what it was found in, or none: then today's answer stands. A belief of a deed that
 /// answers but is kept back from the asker is refused, never "I don't know."; only this call, the last resort, says it.
 pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
-    answer_early(q, question, reg).or_else(|| if ask(q, question).is_empty() { refusal(q, question) } else { None })
+    answer_from(q, question, reg, keeps(q, question, false)).or_else(|| if ask(q, question).is_empty() { refusal(q, question) } else { None })
 }
 
-/// The early call, before the older arms: the same without the refusal.
+/// The early call, before the older arms: the same without the refusal and, for a yes-or-no question, from the self model only.
 pub(crate) fn answer_early(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
-    answer_from(q, question, reg, keeps(q, question))
+    answer_from(q, question, reg, keeps(q, question, true))
 }
 
 #[cfg(test)]

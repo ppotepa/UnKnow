@@ -22,7 +22,7 @@ fn needs_tool(me: PersonId, kind: Kind, g: &Ground) -> bool {
 
 /// Whether `me` is short of the good now: its workplace lacks it (`motive::needed_kind`), it stands hungry in an inn with
 /// no food, or a project it works for asks the tool.
-fn needs(me: PersonId, item: Concept, g: &Ground, now: GameTime) -> bool {
+pub(crate) fn needs(me: PersonId, item: Concept, g: &Ground, now: GameTime) -> bool {
     crate::motive::needed_kind(me, item, g, now).is_some()
         || crate::motive::hungry_for(me, item, g).is_some()
         || kind_of(item).is_some_and(|kind| needs_tool(me, kind, g))
