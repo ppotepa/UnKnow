@@ -312,6 +312,8 @@ pub(super) fn job_asked(a: &mut Arm) -> Out {
     resting_on(tr, crate::basis::Basis::World("offers"));
     let what = answers::offers::work_ask(message.as_ref()?)?;
     let op = offer_in_talk(me, asker, &*a.ctx, g, tr, reg)?;
+    // The opening stays the newest matter of the talk while it is asked about.
+    a.ctx.mention(RefKind::Person(op.issuer));
     let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
     let reg = direct(reg);
     // Each question is answered by what the resident holds for it, so that two different questions are never one line.

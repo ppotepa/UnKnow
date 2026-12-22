@@ -69,7 +69,8 @@ pub(in crate::reply) fn offer_in_talk(me: PersonId, asker: PersonId, ctx: &Conte
         let ours = |k: RefKind| match k {
             RefKind::Person(p) => p == op.issuer || p == me || p == asker,
             RefKind::Place(p) => Some(p) == op.place,
-            RefKind::Kind(c) => matches!(lingua::concepts::from_mcl(c), Some(Concept::Job | Concept::Work | Concept::Help)),
+            // A kind named is a new matter only when it is a ware of the world's item table (a reward or a start is none).
+            RefKind::Kind(c) => lingua::concepts::from_mcl(c).is_none_or(|k| kind_of(k).is_none()),
             RefKind::Thing(_) => false,
         };
         seen.iter().filter(|r| r.kind == RefKind::Person(op.issuer)).map(|r| r.turn).max()

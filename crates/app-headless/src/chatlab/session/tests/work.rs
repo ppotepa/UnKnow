@@ -59,7 +59,7 @@ fn a_bare_count_after_a_price_is_priced_and_alone_it_is_asked_about() {
     let mut s = keeper();
     s.apply("How much is a candle?");
     let two = said(&s.apply("Two, please."));
-    assert!(two.len() == 1 && two[0].contains("coins") && two[0].contains('2'), "{two:?}");
+    assert_eq!(two, ["Two candles cost 20 coins."], "{two:?}");
     assert_eq!(said(&keeper().apply("Two, please.")), ["Sorry, what do you mean?"]);
 }
 
@@ -114,4 +114,34 @@ fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
     let work = said(&keeper().apply("I need work."));
     assert!(work[0].contains("needs help") || work[0].contains("work"), "{work:?}");
     assert!(said(&keeper().apply("I need a candle."))[0].contains("costs"));
+}
+
+#[test]
+fn two_please_after_a_countered_price_is_the_sale_of_two() {
+    let mut s = keeper();
+    s.apply("Do you have candles?");
+    s.apply("How much is a candle?");
+    assert_eq!(said(&s.apply("I will give you one coin.")), ["The candle costs 7 coins."]);
+    assert_eq!(said(&s.apply("Two, please.")), ["Here you are."]);
+}
+
+#[test]
+fn the_job_is_the_matter_of_the_talk_until_another_is_answered() {
+    let mut s = keeper();
+    s.apply("Is there any work for me?");
+    s.apply("Where is the inn?");
+    let after = said(&s.apply("I'll do it."));
+    assert!(!after[0].contains("ask Kana Brantham"), "{after:?}");
+    let mut s = keeper();
+    s.apply("Is there any work for me?");
+    assert!(said(&s.apply("I'll do it."))[0].contains("ask Kana Brantham"));
+}
+
+#[test]
+fn different_questions_of_the_job_are_never_one_answer() {
+    let mut s = keeper();
+    s.apply("Is there any work for me?");
+    let each: Vec<String> = ["Where do I begin?", "When can I start?", "How do I get this job?"].iter().map(|l| said(&s.apply(l)).join(" ")).collect();
+    assert!(each.iter().all(|a| !a.contains("already")), "{each:?}");
+    assert!(each[0] != each[1] && each[1] != each[2] && each[0] != each[2], "{each:?}");
 }
