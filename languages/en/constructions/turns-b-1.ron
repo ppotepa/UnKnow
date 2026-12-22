@@ -93,6 +93,9 @@ GrammarFile(
             name: "trade-check",
             seq: "\"is\" ItThatThis \"your\" Calling END",
             means: "ask-occupation",
+            meaning: (
+                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Work of:n3 given | n3 En addressee",
+            ),
             examples: ["Is that your trade?"],
         ),
         // A destination can be overt or supplied by the last answer about a place.
@@ -144,6 +147,11 @@ GrammarFile(
             name: "ask-way-from",
             seq: "\"which\" \"way\" FromHere:origin END",
             means: "bearing",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "place", value: "asked")],
+                ignore: ["origin"],
+            ),
             examples: ["Which way from here?"],
         ),
         Construction(
@@ -201,6 +209,11 @@ GrammarFile(
             name: "walking-time",
             seq: "\"how\" \"long\" \"is\" Walk:journey END",
             means: "duration",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "place", value: "unknown"), (role: "time", value: "asked")],
+                ignore: ["journey"],
+            ),
             examples: ["How long is the walk?"],
         ),
         Construction(
@@ -276,6 +289,10 @@ GrammarFile(
             name: "housemates",
             seq: "\"who\" \"lives\" WithYou:resident END",
             means: "housemates",
+            meaning: (
+                head: "AskWh graph n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Home of:n3 given | n3 En addressee",
+                ignore: ["resident"],
+            ),
             examples: ["Who lives with you?"],
         ),
         // Jobs, places of work and hours have distinct arguments.
@@ -391,24 +408,44 @@ GrammarFile(
             name: "manager-here",
             seq: "\"who\":person \"is\" \"the\" Manager:role \"here\"? END",
             means: "manager-here",
+            meaning: (
+                head: "AskWh Own t=now a=state",
+                fixed: [(role: "agent", value: "asked"), (role: "theme", value: "desc Place given")],
+                ignore: ["person", "role"],
+            ),
             examples: ["Who is the boss?"],
         ),
         Construction(
             name: "manager-question",
             seq: "\"are\" \"you\":worker \"the\" Manager:role \"here\"? END",
             means: "manager-you",
+            meaning: (
+                head: "AskIf Own t=now a=state",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Place given")],
+                ignore: ["worker", "role"],
+            ),
             examples: ["Are you the manager?"],
         ),
         Construction(
             name: "supervisor-work-for",
             seq: "\"who\":person \"do\" \"you\":worker Toil \"for\":role END",
             means: "supervisor",
+            meaning: (
+                head: "AskWh Labour t=now a=hab",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["person", "worker", "role", "Toil"],
+            ),
             examples: ["Who do you work for?"],
         ),
         Construction(
             name: "supervisor",
             seq: "\"who\":person \"is\" \"your\":worker Manager:role END",
             means: "supervisor",
+            meaning: (
+                head: "AskWh Labour t=now a=hab",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+                ignore: ["person", "worker", "role"],
+            ),
             examples: ["Who is your boss?"],
         ),
         Construction(
@@ -538,86 +575,5 @@ GrammarFile(
             ),
             examples: ["Are you open now?"],
         ),
-        Construction(
-            name: "open-up",
-            seq: "Can \"you\":worker \"open\" \"up\" \"please\"? END",
-            means: "open-up",
-            meaning: (
-                head: "Request Open t=fut",
-                direction: Both,
-                ignore: ["Can", "worker"],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown")],
-            ),
-            examples: ["Could you open up?"],
-        ),
-        // An opening or closing is a move in its own right.
-        Rule(name: "DayGreeting", alts: ["\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),
-        Rule(name: "Hail", alts: ["\"hello\" \"there\"?", "\"hi\" \"there\"?", "\"greetings\"", "DayGreeting"]),
-        Rule(name: "Farewell", alts: ["\"bye\"", "\"goodbye\"", "\"farewell\"", "\"good\" \"night\""]),
-        Rule(name: "Address", alts: ["\"friend\"", "\"sir\"", "\"madam\""]),
-        Construction(
-            name: "greeting",
-            seq: "Hail:opening Address:listener? END",
-            means: "greet",
-            // Courtesy and the short answers (a message of an act and no event: its one node is unknown)
-            meaning: (
-                head: "Greet graph n0 En unknown",
-                ignore: ["opening", "listener"],
-            ),
-            examples: ["Hello there, friend."],
-        ),
-        Construction(
-            name: "farewell",
-            seq: "Farewell:closing ToYou:listener? END",
-            means: "farewell",
-            meaning: (
-                head: "Farewell graph n0 En unknown",
-                ignore: ["closing", "listener"],
-            ),
-            examples: ["Good night to you."],
-        ),
-        Rule(name: "ToYou", alts: ["\"to\" \"you\""]),
-        Construction(
-            name: "gratitude",
-            covers: ["a1.function.thanks", "fam.act.thank-plain"],
-            seq: "Thanking:thanks END",
-            means: "thank",
-            meaning: (
-                head: "Thank graph n0 En unknown",
-                ignore: ["thanks"],
-            ),
-            examples: ["Thank you."],
-        ),
-        // Questions about the speaker's own earlier actions. The event reader
-        // resolves dates and arguments. Omission is possible only for the recipient.
-        Rule(name: "PastAsk", alts: ["\"did\":past \"i\":agent \"last\"? \"ask\"", "\"have\":perfect \"i\":agent \"asked\""]),
-        Rule(name: "RelativeDay", alts: ["\"today\"", "\"yesterday\""]),
-        Construction(
-            name: "day-account",
-            seq: "\"what\":theme \"did\" \"you\":agent \"do\" RelativeDay:day END(q)",
-            means: "day-account",
-            // Time and memory
-            meaning: (
-                head: "AskWh Do t=past",
-                ignore: ["theme", "agent"],
-                bind: [(role: "time", from: "day", read: "Word(Time)")],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
-            ),
-            examples: ["What did you do today?", "What did you do yesterday?"],
-        ),
-        Construction(
-            name: "day-account-fronted",
-            seq: "RelativeDay:day \"what\":theme \"did\" \"you\":agent \"do\" END(q)",
-            means: "day-account",
-            meaning: (
-                head: "AskWh Do t=past",
-                direction: Both,
-                ignore: ["theme", "agent"],
-                bind: [(role: "time", from: "day", read: "Word(Time)")],
-                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
-            ),
-            examples: ["Yesterday, what did you do?"],
-        ),
-        Rule(name: "AskTopic", alts: ["\"about\" Ware:topic"]),
     ],
 )

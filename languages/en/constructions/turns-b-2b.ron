@@ -1,0 +1,21 @@
+// Constructions of the turns, the rest of turns-b-2.ron.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // How an errand for a named good stands, asked of the one who was given it or made it. The good is named here; a bare
+        // "What happened?" is the news and stays out of this construction.
+        Rule(name: "TaskAsk", alts: ["\"what\" \"happened\" \"to\"", "\"what\" \"happened\" \"with\"", "\"what\" \"became\" \"of\""]),
+        Construction(
+            name: "task-outcome",
+            seq: "TaskAsk Ware:good END(q)",
+            means: "task-outcome",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                bind: [(role: "theme", from: "good", read: "Ref")],
+                fixed: [(role: "quality", value: "asked")],
+            ),
+            examples: ["What happened to the bread?", "What happened with the bread?", "What became of the bread?"],
+        ),
+    ],
+)

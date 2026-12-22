@@ -21,6 +21,11 @@ GrammarFile(
             name: "story-who-with",
             seq: "\"who\" \"was\" Whole \"with\" END",
             means: "story-who",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "unknown")],
+                ignore: ["Whole"],
+            ),
             examples: ["Who was it with?"],
         ),
         Construction(
@@ -37,6 +42,11 @@ GrammarFile(
             name: "story-when",
             seq: "\"when\" \"was\" Whole END",
             means: "story-when",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "place", value: "unknown"), (role: "time", value: "asked")],
+                ignore: ["Whole"],
+            ),
             examples: ["When was that?"],
         ),
         Construction(
@@ -60,12 +70,22 @@ GrammarFile(
             name: "withdraw-wrong",
             seq: "\"i\" \"was\" Wrong AboutThat? END",
             means: "withdraw-said",
+            meaning: (
+                head: "Assert Be t=past a=state",
+                fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Wrong")],
+                ignore: ["Wrong", "AboutThat"],
+            ),
             examples: ["I was wrong about that.", "I was mistaken."],
         ),
         Construction(
             name: "withdraw-told",
             seq: "ItThatThis \"was\" Wrong \"what\" \"i\" \"told\" \"you\" END",
             means: "withdraw-said",
+            meaning: (
+                head: "Assert Be t=past a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Wrong")],
+                ignore: ["ItThatThis", "Wrong"],
+            ),
             examples: ["That was wrong, what I told you."],
         ),
         // What a dispute was about: a topic cannot hold the asked role of a quarrel, so this is a form of the talk.
@@ -75,6 +95,12 @@ GrammarFile(
             name: "ask-dispute-matter",
             seq: "\"what\" \"did\" Disputer:who V:v OverWhat END",
             means: "dispute-matter",
+            meaning: (
+                head: "AskWh @v:Conflict:base t=past",
+                bind: [(role: "agent", from: "who", read: "Ref")],
+                fixed: [(role: "topic", value: "asked"), (role: "patient", value: "unknown")],
+                ignore: ["OverWhat"],
+            ),
             examples: ["What did you quarrel about?", "What did they fight over?"],
         ),
         Construction(
@@ -96,6 +122,11 @@ GrammarFile(
             name: "held-how-know",
             seq: "\"how\" DidDo \"you\" \"know\" END",
             means: "held-how",
+            meaning: (
+                head: "AskWh Know t=now a=state",
+                fixed: [(role: "agent", value: "addressee"), (role: "topic", value: "unknown"), (role: "cause", value: "asked")],
+                ignore: ["DidDo"],
+            ),
             examples: ["How do you know?"],
         ),
         Construction(
@@ -122,12 +153,22 @@ GrammarFile(
             name: "held-who-else",
             seq: "\"who\" \"else\" Knows END",
             means: "held-else",
+            meaning: (
+                head: "AskWh Know t=now a=state",
+                fixed: [(role: "agent", value: "asked"), (role: "topic", value: "unknown")],
+                ignore: ["Knows"],
+            ),
             examples: ["Who else knows?"],
         ),
         Construction(
             name: "ask-closeness",
             seq: "\"how\" \"well\" \"do\" \"you\" \"know\" NAME:name END",
             means: "closeness",
+            meaning: (
+                head: "AskIf Know t=now a=state",
+                bind: [(role: "topic", from: "name", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             examples: ["How well do you know Yora?"],
         ),
         Construction(
@@ -246,6 +287,11 @@ GrammarFile(
             name: "other-needs",
             seq: "\"anyone\" \"else\":other Trouble:state END",
             means: "other-needs",
+            meaning: (
+                head: "AskIf Need t=now a=state",
+                fixed: [(role: "agent", value: "desc Person"), (role: "theme", value: "desc Help")],
+                ignore: ["other", "state"],
+            ),
             examples: ["Anyone else in trouble?"],
         ),
         Rule(name: "Opening", alts: ["\"jobs\"", "\"work\"", "\"openings\"", "\"job\"", "\"tasks\""]),
@@ -370,34 +416,6 @@ GrammarFile(
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown"), (role: "purpose", value: "asked")],
             ),
             examples: ["What do you need it for?"],
-        ),
-        // What the work pays: the reward of the posting spoken of.
-        Rule(name: "PayAux", alts: ["\"does\"", "\"will\""]),
-        Rule(name: "Posting", alts: ["\"it\"", "\"the\" \"job\"", "\"the\" \"work\"", "\"the\" \"task\""]),
-        Rule(name: "PayNoun", alts: ["\"pay\"", "\"payment\"", "\"reward\""]),
-        Construction(
-            name: "reward-what",
-            seq: "\"what\" PayAux:aux Posting:job \"pay\" END",
-            means: "none",
-            first: true,
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                ignore: ["aux", "job"],
-                fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
-            ),
-            examples: ["What does it pay?", "What will the job pay?", "What does the work pay?"],
-        ),
-        Construction(
-            name: "reward-noun",
-            seq: "\"what\" \"is\" \"the\" PayNoun:noun END",
-            means: "none",
-            first: true,
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                ignore: ["noun"],
-                fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
-            ),
-            examples: ["What is the pay?", "What is the payment?", "What is the reward?"],
         ),
     ],
 )
