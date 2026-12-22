@@ -266,23 +266,6 @@ pub(super) fn come_down(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Gr
     Some((cost_plan(concept, q.thing, q.qty, coins, reg), None, 4 + slow))
 }
 
-/// "Two cups." after a price: the price of that count, at the seller's own rule; the sale waits for "yes".
-#[allow(clippy::too_many_arguments)]
-pub(super) fn requote(me: PersonId, asker: PersonId, count: u32, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: StockView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
-    let q = open_quote(g, me, asker)?;
-    let (kind, concept, _) = standing(me, asker, &q, g, tr)?;
-    ctx.mention(RefKind::Thing(q.thing.0));
-    if count == 0 || count > 99 {
-        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
-    }
-    let stock = sale_stock(g, me, kind);
-    if stock < count {
-        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
-    }
-    let coins = ask_for(kind, count as u16, stock, me, asker, g, tr)?;
-    Some((cost_plan(concept, q.thing, count as u16, coins, reg), None, 4 + slow))
-}
-
 /// The same calculation for a proposed purchase and a non-binding price check.
 pub(super) fn counter_price(offered: u32, standing: u32, ask_now: u32) -> (u32, bool) {
     let floor = floor_of(ask_now);
@@ -330,6 +313,8 @@ pub(super) fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &G
     let site = |id: PlaceId, mine: bool| g.sim.world().places.get(id.index())
         .map(|p| R::GoodsAt { site: p.name.clone(), id: id.0, mine }.plan(direct(reg)));
     match answers::exchange::wares(me, asker, place, g, tr) {
+        // Up to three wares are one clause of the writer's ("I sell cups, candles and baskets."): the first three of the town's order.
+        Wares::Goods(goods) if goods.len() > 1 && joined_wares(&goods, reg).is_some() => joined_wares(&goods, reg).unwrap_or_else(none),
         Wares::Goods(goods) => match goods.split_first() {
             Some((&first, [])) => sells(Np::Bare(first)).plan(),
             Some((&first, others)) => sells(Np::Bare(first))
@@ -341,6 +326,16 @@ pub(super) fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &G
         Wares::NotASeller => place.and_then(|id| site(id, false)).unwrap_or_else(none),
         Wares::Empty => none(),
     }
+}
+
+/// The wares as one statement of the writer's, the first three; none when the writer cannot join them.
+fn joined_wares(goods: &[Concept], reg: Register) -> Option<SpeechPlan> {
+    let tongue = crate::speech::default_tongue();
+    let messages: Vec<lingua::mcl::Message> = goods.iter().take(3)
+        .map(|&c| Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(Np::Bare(c)).message())
+        .collect();
+    let joined = tongue.joined_values(&messages)?;
+    tongue.plan_of(&joined, direct(reg)).filter(|p| tongue.preserves_plan(&joined, p))
 }
 
 /// "How much wheat do you have?": what the resident believes it holds, said even when the belief

@@ -11,9 +11,6 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         // "Who has work?", "Is anyone hiring?": the same answer as to "I need work."
         Act::AskWh(Wh::Who) if player && tr.intent && c.is_some_and(|c| c.pred == Concept::Have && !c.neg && c.agent == Arg::Asked
             && matches!(c.thing, Arg::Thing { concept: Concept::Work | Concept::Job, .. })) => Some(work_asked(a)),
-        // "Two cups." / "Three, please." after a price: the price of that count.
-        Act::Request if player && tr.organic && open_quote(g, me, asker).is_some() && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker
-            && !c.neg && c.qty.is_some() && !matches!(c.thing, Arg::Thing { .. })) => Some(count_asked(a)),
         // "Do you buy grain?", "I'll sell you my grain.": what the resident would pay for it, or no (`bid_for`).
         Act::AskIf | Act::Promise if player && tr.organic && c.is_some_and(|c| !c.neg && matches!(c.thing, Arg::Thing { .. })
             && ((c.pred == Concept::Buy && c.agent == Arg::Addressee && matches!(c.patient, Arg::None | Arg::Speaker))
@@ -253,13 +250,6 @@ pub(super) fn work_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, reg, slow, tr, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("offers"));
     Some((work_step(me, asker, g, tr, reg)?, None, 3 + slow))
-}
-
-pub(super) fn count_asked(a: &mut Arm) -> Out {
-    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
-    let ctx = &mut *a.ctx;
-    resting_on(tr, crate::basis::Basis::World("prices"));
-    requote(me, asker, c?.qty?, ctx, g, reg, slow, tr.stock())
 }
 
 pub(super) fn bid_asked_of(a: &mut Arm) -> Out {
