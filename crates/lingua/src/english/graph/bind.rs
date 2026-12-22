@@ -199,7 +199,7 @@ fn class_of(name: &str) -> Option<Class> {
     CLASSES.iter().copied().find(|c| format!("{c:?}") == name)
 }
 
-fn path_of(text: &str) -> Result<Vec<String>, String> {
+pub(super) fn path_of(text: &str) -> Result<Vec<String>, String> {
     let steps: Vec<String> = text.trim().split('.').map(|s| s.trim().to_string()).collect();
     let ok = |s: &String| !s.is_empty() && s.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '(' | ')'));
     if steps.iter().all(ok) {
@@ -431,7 +431,7 @@ fn sole_token(tree: &Tree, n: usize) -> Option<usize> {
     }
 }
 
-fn steps(path: &[String]) -> Vec<&str> {
+pub(super) fn steps(path: &[String]) -> Vec<&str> {
     path.iter().map(String::as_str).collect()
 }
 

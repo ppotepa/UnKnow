@@ -294,7 +294,7 @@ GrammarFile(
             means: "clause ask",
             level: A1,
             covers: ["a1.question.where", "a1.question.what-is-the-name"],
-            examples: ["Where is the inn?", "Who is the baker?", "What is your name?", "Where are you from?", "Where was Alta this morning?"],
+            examples: ["Where is the inn?", "Who is the baker?", "What is your name?", "Where was Alta this morning?"],
         ),
         Construction(
             name: "copula-question",

@@ -54,6 +54,27 @@ fn spelled(a: &Analysis) -> Option<String> {
 /// word with no reading at all (crates/grammar/src/chart.rs).
 const NOT_PARSED: [&str; 1] = ["It might rain."];
 
+/// Two shapes read first that cover one example line of the package are an ambiguity: between them the file order decides, which no
+/// author meant. A line two of them cover is named here, so that one of the two rows is narrowed.
+#[test]
+fn no_example_is_covered_by_two_shapes_read_first() {
+    let g = Grammar::compile(GRAMMAR).expect("grammar.txt compiles");
+    let first = |c: usize| g.constructions()[c].fields.iter().any(|(k, v)| k == "first" && v == "yes");
+    let mut twice = Vec::new();
+    for c in g.constructions() {
+        for line in &c.examples {
+            let out = g.parse_alternatives_within(&tokens(&g, &classify(line)), &budget());
+            let mut names: Vec<&str> = out.parses.iter().filter(|p| first(p.construction)).map(|p| g.constructions()[p.construction].name.as_str()).collect();
+            names.sort_unstable();
+            names.dedup();
+            if names.len() > 1 {
+                twice.push(format!("{line:?}: {names:?}"));
+            }
+        }
+    }
+    assert!(twice.is_empty(), "lines covered by two shapes read first: {twice:#?}");
+}
+
 #[test]
 fn the_grammar_file_compiles_and_every_example_parses_to_its_construction() {
     let g = Grammar::compile(GRAMMAR).expect("grammar.txt compiles");
@@ -65,7 +86,11 @@ fn the_grammar_file_compiles_and_every_example_parses_to_its_construction() {
             let words = classify(line);
             let out = g.parse(&tokens(&g, &words));
             let first = out.parses.first().map(|p| g.constructions()[p.construction].name.clone());
-            if first.as_deref() != Some(c.name.as_str()) {
+            // A shape read first may share its words with a wider row ("Who do you trust?" is also a "Who do you like?"): it is read before
+            // that row, so it need only be one of the parses of its example.
+            let among = || g.parse_alternatives_within(&tokens(&g, &words), &budget()).parses.iter().any(|p| g.constructions()[p.construction].name == c.name);
+            let is_first = c.fields.iter().any(|(k, v)| k == "first" && v == "yes");
+            if first.as_deref() != Some(c.name.as_str()) && !(is_first && among()) {
                 bad.push(line.clone());
             }
         }
@@ -342,8 +367,11 @@ fn a_line_of_ordinary_talk_is_not_asked_about() {
         let asked = trouble(line, &heard).and_then(|t| question(&t, line));
         assert_eq!(asked, None, "{line}");
     }
-    // "How" asks for no role the clause builder knows, so the chart gives no message rather than a wrong one.
-    assert!(read("How is the harvest?", &cx()).is_none());
+    // "How is X?" asks the quality of the thing (`how-is-thing` of chart-0.ron).
+    let how = read("How is the harvest?", &cx()).expect("how is the harvest is read");
+    let m = crate::english::speech::heard(&how.readings[0]).0;
+    assert!(matches!(m.nodes.first(), Some(crate::mcl::Node::Ev { concept, .. }) if crate::mcl::legend::name_of(*concept) == "Be"), "{}", m.spell());
+    assert_eq!(m.act, crate::mcl::Act::AskWh);
 }
 
 #[test]

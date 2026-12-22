@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod agree;
 mod catalogue;
 mod covers;
+mod first;
 mod forms;
 mod game;
 mod general;
@@ -36,6 +37,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     game::check(p, legend, &mut out);
     catalogue::check(p, &mut out);
     covers::check(p, &mut out);
+    first::check(p, &mut out);
     variation::check(p, legend, &mut out);
     ui::check(p, legend, &mut out);
     out

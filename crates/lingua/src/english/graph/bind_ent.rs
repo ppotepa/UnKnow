@@ -335,6 +335,12 @@ pub(super) enum Form {
 /// The family a view names when it takes the event of whatever verb stands at the path.
 const ANY_VERB: &str = "verb";
 
+/// A verb of cognition ("mean", "know", "think") is a word about the talk itself, not a thing a person does: it is never of this family.
+/// The family of a verb of the lexicon that names no event of the legend itself ("dream", "trust"): the event it stands for is the plainest,
+/// `Do`, so that a question about it is read as a question and not left to a reader that takes its words for a statement.
+const UNNAMED_VERB: &str = "unnamed";
+
+
 /// An event taken from a verb (`@PATH:FAMILY:past|base|any` as the event of the meaning line): the verb at the path, in
 /// the form asked. A named family takes the verb whose view is of the family, and the view must carry the roles. The family
 /// `verb` takes any verb of the lexicon that names an event: its roles must fit one pattern of its valency, or the roles of
@@ -354,6 +360,12 @@ fn event_of(lemma: &str, view: Option<families::ViewId>) -> Option<Concept> {
         .filter_map(|e| e.concept)
         .find(is_event)
         .or_else(|| view.map(|v| families::families().concept(v)).filter(is_event))
+}
+
+/// The event a verb of the lexicon names itself: an entry of the verb with a concept that is an event of the legend. A verb that only
+/// stands in a family of verbs (`trust`, `love` of the family Emotion) names none.
+fn own_event(lemma: &str) -> Option<Concept> {
+    entry::entries_for(lemma).filter(|e| e.cat == morph::Cat::Verb).filter_map(|e| e.concept).find(|c| legend::get(*c).is_some_and(|e| e.class == Class::Event))
 }
 
 /// Whether a verb says every role: the subject, the adjuncts of time and place, and the others by one pattern of the
@@ -398,6 +410,9 @@ impl View {
                 return None;
             }
             let view = table.view_of(reading.lemma);
+            if self.family == UNNAMED_VERB {
+                return (own_event(reading.lemma).is_none() && !frames::valency(reading.lemma).is_some_and(|v| v.class == frames::VerbClass::Cognition)).then(|| legend::concept("Do")).flatten().filter(|_| roles.iter().all(|r| matches!(r, Role::Agent | Role::Theme | Role::Time)));
+            }
             if self.family == ANY_VERB {
                 return event_of(reading.lemma, view).filter(|_| carries(reading.lemma, view, roles));
             }
