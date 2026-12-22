@@ -189,7 +189,7 @@ pub(in crate::reply) fn respond_one(
         .and_then(answers::query::family_of).filter(|family| tr.modes.get(*family) == Mode::Selected);
     if let (Some(m), Some(_)) = (message.as_ref(), query_family) {
         let q = answers::query::Query { me, asker, now, g, tr };
-        if let Some(turn) = answers::query::answer(&q, m, direct(reg)) {
+        if let Some(turn) = answers::query::answer_early(&q, m, direct(reg)) {
             resting_on(tr, turn.parts[turn.main].basis);
             return Some((turn.plan().clone(), None, 2 + slow));
         }
