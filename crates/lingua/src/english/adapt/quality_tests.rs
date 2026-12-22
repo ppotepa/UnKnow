@@ -18,7 +18,7 @@ fn asked(line: &str) -> Message {
     speech::heard(a.readings.first().unwrap_or_else(|| panic!("{line}: no reading"))).0
 }
 
-const THIRTEEN: [&str; 13] = ["Brave", "Clever", "Wise", "Beautiful", "Pretty", "Nice", "Gentle", "Polite", "Friendly", "Lazy", "Stupid", "Ugly", "Foolish"];
+const THIRTEEN: [&str; 12] = ["Brave", "Clever", "Wise", "Beautiful", "Pretty", "Gentle", "Polite", "Friendly", "Lazy", "Stupid", "Ugly", "Foolish"];
 
 fn be(subject: &str, q: &str, neg: bool) -> Message {
     let n = if neg { " neg" } else { "" };

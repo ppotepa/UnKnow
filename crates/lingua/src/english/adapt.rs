@@ -28,6 +28,8 @@ mod read_back;
 mod said_tests;
 #[cfg(test)]
 mod quality_tests;
+#[cfg(test)]
+mod exist_tests;
 
 pub use crate::speech_plan::Lost;
 
