@@ -14,6 +14,87 @@ pub(super) struct RepairRead {
     pub gap: Option<Trouble>,
     /// A line cut short whose trouble is less sure: its question waits for a reply that would be a bare "what".
     pub vague: Option<(String, Trouble)>,
+    /// The question about a word of a line that was read whole: the reply of last resort, said only when nothing else of the
+    /// line was answered (`WordAsk`).
+    pub word: Option<WordAsk>,
+}
+
+/// The question about one word, kept for the end of the turn: it is asked, and counted for the day, only when the reply has
+/// nothing else to say.
+pub(super) struct WordAsk {
+    pub text: String,
+    pub key: u64,
+    /// The word asked about, kept so that a fragment as the next answer teaches it.
+    pub learned: Option<String>,
+}
+
+/// How a thing the resident knows nothing of is answered, by the event of the line (decision 373), and the thing: an entry of
+/// the world's files with no ware behind it (its key), or a word the reader could not name (no key; the line's own word).
+/// The event and its roles are read from the typed message of the best reading, never from words.
+fn strange(language: &dyn Tongue, a: &Analysis) -> Option<(lingua::plan::ClarificationStyle, Option<u32>)> {
+    use lingua::mcl::{legend, select, Ent, Node, Role};
+    use lingua::plan::{ClarificationStyle, Unasked};
+    let best = a.readings.first()?;
+    let m = language.heard(best).0;
+    // "Is there any porridge?" has no event in a message: its content asks, of a thing no word of the reader names, whether any is.
+    let Some((ev, _)) = select::root_event(&m) else {
+        let c = best.utt.content.as_ref()?;
+        let there = best.utt.act == Act::AskIf && c.pred == Concept::Be && !c.neg && c.thing == Arg::Unknown && c.quality.is_none() && c.place == Arg::None;
+        return there.then_some((ClarificationStyle::NoStock, None));
+    };
+    let concept = select::event_concept(&m, ev)?;
+    let is = |name: &str| legend::concept(name) == Some(concept);
+    let thing = match select::role(&m, ev, Role::Theme)? {
+        Node::En(Ent::Entry(k)) => Some(*k),
+        Node::En(Ent::Unknown) => None,
+        _ => return None,
+    };
+    let who = |r: Role| match select::role(&m, ev, r) {
+        Some(Node::En(e)) => Some(e.clone()),
+        _ => None,
+    };
+    let held = is("Have") || is("Sell");
+    let style = match m.act {
+        lingua::mcl::Act::AskWh if who(Role::Agent) == Some(Ent::Asked) && held => ClarificationStyle::Unknown(Unasked::Holder { sells: is("Sell") }),
+        lingua::mcl::Act::AskWh if who(Role::Place) == Some(Ent::Asked) => ClarificationStyle::Unknown(Unasked::Place),
+        lingua::mcl::Act::AskWh if is("Cost") => ClarificationStyle::NoStock,
+        lingua::mcl::Act::AskIf | lingua::mcl::Act::Request if (held || is("Buy")) && who(Role::Agent) == Some(Ent::Addressee) => ClarificationStyle::NoStock,
+        // "Is there any porridge?": a thing and nothing said of it, asked whether it is.
+        lingua::mcl::Act::AskIf if is("Be") && who(Role::Quality) == Some(Ent::Unknown) => ClarificationStyle::NoStock,
+        lingua::mcl::Act::AskIf | lingua::mcl::Act::Request | lingua::mcl::Act::Assert if (is("Need") || is("Want")) && who(Role::Agent) == Some(Ent::Speaker) => ClarificationStyle::NoStock,
+        _ => return None,
+    };
+    Some((style, thing))
+}
+
+/// The denial of an entry of the world's files: its noun, as a count noun said with "a" (so it is told in the plural) or a mass
+/// noun bare, worded as the denial of a word of the line.
+fn entry_denial(language: &dyn Tongue, key: u32, style: lingua::plan::ClarificationStyle) -> Option<lingua::plan::ClarificationWords> {
+    let graph = worldgraph::graph();
+    let lemma = graph.words.noun(graph.by_key(key)?)?;
+    let line = if lemma.mass || lemma.plural_only { lemma.lemma.clone() } else { format!("a {}", lemma.lemma) };
+    let start = line.len() - lemma.lemma.len();
+    language.clarify(&line, lingua::plan::Clarification::Word { start, end: line.len(), class_only: false }, style)
+}
+
+/// Whether the best reading of a line is a whole message to be answered by what it asks for: a question, a request, or a
+/// statement of need or want. A statement of anything else turns on its words and is repaired when one is lacking.
+fn answerable(language: &dyn Tongue, a: &Analysis) -> bool {
+    use lingua::mcl::{legend, select, Ent, Node, Role};
+    let Some(best) = a.readings.first() else { return false };
+    if best.utt.content.is_none() || a.unsupported.is_some() || !a.missing.is_empty() {
+        return false;
+    }
+    match best.utt.act {
+        Act::AskIf | Act::AskWh(_) | Act::Request => true,
+        Act::Assert => {
+            let m = language.heard(best).0;
+            let Some((ev, _)) = select::root_event(&m) else { return false };
+            let wanted = select::event_concept(&m, ev).is_some_and(|c| legend::concept("Need") == Some(c) || legend::concept("Want") == Some(c));
+            wanted && matches!(select::role(&m, ev, Role::Agent), Some(Node::En(Ent::Speaker)))
+        }
+        _ => false,
+    }
 }
 
 /// Why a fragment was or was not bound to a question of the resident's own (`bind_fragment`), kept in the lab.
@@ -204,6 +285,39 @@ impl Chat {
         use lingua::plan::{ClarificationStyle, ClarificationWords};
         let language = &*self.language;
         let repairing = if organic && p.dialogue == reply::Dialogue::Ordinary { language.repair(&p.heard, &reply::open_offers(&open, &g2)) } else { None };
+        // A line read whole is answered by what it asks. The question about its lacking word waits as the reply of last resort.
+        let mut word = None;
+        // A thing of the world's files that no ware stands behind has no word the reader lacks, and is answered the same way.
+        if repairing.is_none() && organic && p.dialogue == reply::Dialogue::Ordinary && answerable(language, &p.heard) {
+            if let Some((style, Some(key))) = strange(language, &p.heard) {
+                if let Some(denial) = entry_denial(language, key, style) {
+                    return RepairRead { repair: Some(denial), hush: false, gap: None, vague: None, word: None };
+                }
+            }
+        }
+        let repairing = match repairing {
+            Some(r @ (lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_))) if answerable(language, &p.heard) => {
+                let denial = strange(language, &p.heard).and_then(|(style, entry)| match entry {
+                    Some(key) => entry_denial(language, key, style),
+                    None => language.clarify(surface, language.clarification(Some(&r)), style),
+                });
+                if denial.is_some() {
+                    return RepairRead { repair: denial, hush: false, gap: None, vague: None, word: None };
+                }
+                if let Some(words) = language.clarify(surface, language.clarification(Some(&r)), ClarificationStyle::Standard) {
+                    let key = repertoire::word_key(&words.text);
+                    let may = self.repertoires.get(&p.me.0).is_none_or(|rep| rep.may_ask(p.speaker.0, key, day));
+                    if may {
+                        // Said as the repair says it when it is the whole reply (`NameGap`), counted by the plain question.
+                        let named = ClarificationStyle::NameGap { variant: g.sim.world().params.seed ^ p.because };
+                        let text = language.clarify(surface, language.clarification(Some(&r)), named).map_or(words.text.clone(), |w| w.text);
+                        word = Some(WordAsk { learned: language.asked_word(&words.text), text, key });
+                    }
+                }
+                None
+            }
+            other => other,
+        };
         // An unknown word is asked about once for each speaker and day; after that, silence.
         let repairing = repairing.filter(|r| match r {
             lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_) => {
@@ -264,7 +378,7 @@ impl Chat {
                 }
             }
         }
-        RepairRead { repair, hush, gap, vague }
+        RepairRead { repair, hush, gap, vague, word }
     }
 }
 
