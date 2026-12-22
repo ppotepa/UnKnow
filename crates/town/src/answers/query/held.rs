@@ -388,7 +388,7 @@ fn own_told(q: &Query, question: &Message) -> bool {
     };
     question.act == MAct::AskWh
         && roles.iter().any(|(r, id)| *r == Role::Agent && matches!(node(question, *id), Some(Node::En(Ent::Speaker))))
-        && q.tr.facts.iter().any(|f| f.said.kind == kind)
+        && q.tr.facts.iter().any(|f| f.said.kind == kind || (kind == FactKind::Origin && crate::player_facts::of_origin(f)))
 }
 
 #[cfg(test)]

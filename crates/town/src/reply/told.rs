@@ -44,7 +44,8 @@ pub(in crate::reply) fn told_trade(facts: &[crate::player_facts::Fact], reg: Reg
 /// "You come from Varn." or "You come from a town.", from the place the asker told as home; "I don't know." when none
 /// was told, or the last one told was not taken in.
 pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
-    let place = held(facts, crate::player_facts::Kind::Origin).and_then(|f| crate::player_facts::origin_np(&f.said));
+    let last = facts.iter().filter(|f| crate::player_facts::of_origin(f) && f.percent >= 30).max_by_key(|f| f.acquired);
+    let place = last.and_then(|f| crate::player_facts::origin_np(&f.said));
     let said = place.and_then(|place| crate::player_facts::coming_from(Np::Addressee, place));
     said.and_then(|m| crate::speech::default_tongue().plan_of(&m, direct(reg))).unwrap_or_else(|| dk(reg))
 }

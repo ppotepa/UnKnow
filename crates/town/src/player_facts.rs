@@ -179,7 +179,9 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         // "I came by the road", "I came over the mountains", "I've come a long way", "I came from the east road":
         // an arrival by a road or the mountains (K1), not an origin.
         (Act::Assert, Concept::Come) if speaker && (thing_is(&c.thing, &[Concept::Road]) || thing_is(&c.place, &[Concept::Road, Concept::Mountains]) || c.quality == Some(Quality::Long)) => {
-            out.push(plain(Kind::Arrival, String::new()));
+            // The way come is the last word on where from: the mountains are named, a road or a long way are not.
+            let hills = thing_is(&c.place, &[Concept::Mountains]).then_some(Concept::Mountains);
+            out.push(Said { pred: Some(Concept::Come), concept: hills, ..plain(Kind::Arrival, String::new()) });
         }
         // "I am tired", "I am hungry", "I am cold": a state, which lapses after a day.
         (Act::Assert, Concept::Be) if speaker && c.qty.is_none() && c.quality.is_some_and(|q| state_word(q).is_some()) => {
@@ -362,6 +364,11 @@ fn place_ok(n: &str) -> bool {
 
 fn pct(p: i32) -> i32 {
     p.clamp(0, 100)
+}
+
+/// Whether a fact is the visitor's last word on where they are from: an origin, or the way they came.
+pub fn of_origin(f: &Fact) -> bool {
+    f.said.kind == Kind::Origin || (f.said.kind == Kind::Arrival && f.said.pred == Some(Concept::Come))
 }
 
 /// A state held for longer than a game day has lapsed: it is no longer held (decision 307).
