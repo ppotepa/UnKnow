@@ -462,3 +462,18 @@ fn what_the_asker_told_of_a_deed_answers_the_role_asked_not_only_yes_or_no() {
     assert!(!yes_no.is_empty() && !what.is_empty(), "the yes-or-no and the role asked find the told deed: {yes_no:?} {what:?}");
     assert_eq!(what[0].basis, yes_no[0].basis);
 }
+
+#[test]
+fn a_yes_or_no_of_a_neighbours_trade_is_answered_from_what_is_known_of_their_trade() {
+    let t = town();
+    let me = p(1);
+    let world = t.sim.world();
+    let other = world.people.iter().find(|x| x.id != me && crate::concepts::mcl_of_trade(&x.trade).and_then(lingua::concepts::from_mcl).is_some()).expect("a neighbour with a trade");
+    let trade = crate::concepts::mcl_of_trade(&other.trade).and_then(lingua::concepts::from_mcl).unwrap();
+    let wrong = [Concept::Baker, Concept::Smith, Concept::Farmer].into_iter().find(|c| *c != trade).unwrap();
+    let is = |c: Concept| Say::new(Act::AskIf, Concept::Be).agent(Np::Name(other.name.clone())).thing(Np::A(c)).message();
+    let yes = answers(&t, me, &is(trade));
+    let no = answers(&t, me, &is(wrong));
+    assert!(yes.first().is_some_and(|f| f.message.names.contains(&other.name)), "{:?}", yes.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
+    assert!(no.first().is_some_and(|f| f.message.names.contains(&other.name)), "the trade the person has is said: {:?}", no.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
+}

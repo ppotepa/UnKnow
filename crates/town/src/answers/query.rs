@@ -99,7 +99,7 @@ pub(crate) fn family_of(m: &Message) -> Option<Family> {
     }
     if mentions(m, |e| *e == Ent::Addressee) {
         Some(Family::Own)
-    } else if !yes_no && mentions(m, |e| matches!(e, Ent::Person(_) | Ent::Name(_))) {
+    } else if mentions(m, |e| matches!(e, Ent::Person(_) | Ent::Name(_))) {
         Some(Family::People)
     } else {
         None
@@ -156,6 +156,11 @@ fn agrees(q: &Query, asked: &Who, held: &Who) -> bool {
         }
         (Who::Name(n), Who::Person(p)) | (Who::Person(p), Who::Name(n)) => held::is_named(q, *p, n),
         (Who::Name(n), Who::Place(p)) | (Who::Place(p), Who::Name(n)) => world.places.iter().any(|x| x.id.0 == *p && &x.name == n),
+        // Two names of a person: the same, or the first name of one full name when no other person has it.
+        (Who::Name(a), Who::Name(b)) => {
+            let first = |n: &str| n.split_whitespace().next().unwrap_or("").to_string();
+            a == b || (first(b) == *a && world.people.iter().filter(|p| first(&p.name) == *a).count() == 1)
+        }
         (a, b) => a == b,
     }
 }
@@ -414,6 +419,9 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
     for f in super::offers::facts(q) { if matches(q, question, &f.message) { push(&mut found, 3, f); } }
     if found.is_empty() && q.tr.basis {
         complete::no(q, question, &mut found);
+        if found.is_empty() {
+            complete::neighbour(q, question, &mut found);
+        }
     }
     found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
     found.into_iter().map(|(_, _, _, f)| f).collect()
@@ -572,6 +580,20 @@ mod tests {
         let question = Say::new(Act::AskWh(Wh::HowMuch), Concept::Pay).agent(Np::The(Concept::Notice)).message();
         let f = found(&t, ids(&t)[1], &question);
         assert!(f.first().is_some_and(|f| memory::amounts(&f.message).1 == 13), "{:?}", f.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn who_asked_one_who_was_asked_is_the_author_of_the_request() {
+        // "Who asked you?": the doer asked, the one asked as the patient, with or without the deed named
+        let t = town();
+        let asked = |named: bool| {
+            let s = Say::new(Act::AskWh(Wh::Who), Concept::Ask).agent(Np::Asked).patient(Np::Addressee).verb_group(Some(Tense::Past), None, Modality::None);
+            if named { s.thing(Np::A(Concept::Notice)) } else { s }
+        };
+        let f = found(&t, ids(&t)[1], &asked(false).message());
+        assert_eq!(f.len(), 1, "{:?}", f.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
+        assert!(f[0].message.names.contains(&t.sim.world().people[0].name));
+        assert_eq!(f[0].basis, Basis::World("requests"));
     }
 
     #[test]

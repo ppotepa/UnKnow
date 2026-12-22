@@ -280,6 +280,8 @@ fn fact_message(f: &Fact) -> Option<Message> {
         // The deed told, with what it was done to when the line named it ("I killed a wolf").
         FactKind::Plan => {
             let deed = say(f.said.pred?).agent(me).time(f.said.time.clone());
+            // where it was done, when the line or the answer to the resident's own question gave a place
+            let deed = if f.said.text.is_empty() { deed } else { deed.place(Np::Name(f.said.text.clone())) };
             match f.said.concept {
                 Some(c) => deed.patient(Np::A(c)),
                 None => deed,
@@ -343,7 +345,7 @@ pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
     (!found.is_empty()).then(|| Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
 }
 
-/// What may answer: a question of what was done answers from every source; a present question word only from the self model,
+/// What may answer: a question of what was done answers from every source; a present question word only from the self model and the town model,
 /// the town, the board and what the asker told, for the arms of the present state (the stock, where one lives or works, the
 /// ladder) say what the world is now, and a belief or a record of a past day is not that. A yes-or-no question about the one
 /// asked is answered early from the self model only, and at the last resort from every source.
@@ -352,7 +354,7 @@ fn keeps(q: &Query, question: &Message, early: bool) -> impl Fn(&Found) -> bool 
     let (asker, yes_no) = (q.asker, question.act == MAct::AskIf);
     move |f| match (past, yes_no) {
         (true, _) => true,
-        (false, true) => !early || f.basis == Basis::SelfModel,
+        (false, true) => !early || matches!(f.basis, Basis::SelfModel | Basis::World("town")),
         (false, false) => !matches!(f.basis, Basis::Held(_) | Basis::Mem(_)) && !matches!(f.basis, Basis::Told(t) if t != asker),
     }
 }

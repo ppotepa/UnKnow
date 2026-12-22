@@ -8,10 +8,13 @@ use crate::answers::Said as _;
 /// the canon, or the one who asks.
 fn placed(q: &Query, name: &str) -> bool {
     let world = q.g.sim.world();
-    let first = |n: &str| n.split_whitespace().next().unwrap_or("").to_string();
-    world.people.iter().any(|p| p.name == name || first(&p.name) == name)
-        || world.places.iter().any(|p| p.name == name)
-        || world.canon.entries.iter().any(|e| e.name.as_deref() == Some(name))
+    // A name is placed by the whole or by any word of it ("Brantham" for Bedre Brantham).
+    let hit = |n: &str| n == name || n.split_whitespace().any(|w| w == name);
+    world.people.iter().any(|p| hit(&p.name))
+        || world.places.iter().any(|p| hit(&p.name))
+        || world.canon.entries.iter().any(|e| e.name.as_deref().is_some_and(hit))
+        // what the one who asks told of themself, the name of the asker included
+        || q.tr.facts.iter().any(|f| hit(&f.said.text))
 }
 
 /// The line for the first name of the question that is bound to nothing, as a turn; none when every name is placed or the
@@ -20,10 +23,8 @@ pub(crate) fn unknown_name(q: &Query, question: &Message, reg: Register) -> Opti
     if !matches!(question.act, MAct::AskWh | MAct::AskIf) {
         return None;
     }
-    let name = question.nodes.iter().find_map(|n| match n {
-        Node::En(Ent::Name(k)) => question.names.get(usize::from(*k)).filter(|name| !placed(q, name)),
-        _ => None,
-    })?;
+    // every name the message carries, whether or not a node points at it
+    let name = question.names.iter().find(|name| !placed(q, name))?;
     let plan = Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(name.clone())).no().register(reg).said();
     Some(Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
 }

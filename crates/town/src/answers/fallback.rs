@@ -246,8 +246,8 @@ fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
     let bare = dont_know(a);
     // The question is said back by the one asked: the one asked is "I" and the one who asked is "you".
     let turn = |x: &Arg| match x {
-        Arg::Speaker if act == Act::AskIf => Arg::Addressee,
-        Arg::Addressee if act == Act::AskIf => Arg::Speaker,
+        Arg::Speaker => Arg::Addressee,
+        Arg::Addressee => Arg::Speaker,
         other => other.clone(),
     };
     let mut turned = c.clone();
@@ -364,7 +364,7 @@ mod tests {
         let mut attack = asked(Concept::Attack, Arg::Addressee, Arg::None);
         attack.patient = Arg::Speaker;
         attack.time = lingua::english::Time::Earlier;
-        assert_eq!(say(&t, me, Act::AskWh(Wh::When), Some(&attack), None), "I don't know when you attacked me.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::When), Some(&attack), None), "I don't know when I attacked you.");
         assert_eq!(say(&t, me, Act::AskWh(Wh::When), None, None), "I don't know.");
         // a kind that cannot be had is not asked back about
         let mut wolf = about(Concept::Wolf);

@@ -48,8 +48,8 @@ fn filled(q: &Query, record: &Message, r: Option<&Node>) -> bool {
 
 /// Whether the record's event answers the question's: the same, or a kind of it by the dictionary.
 pub(super) fn event_agrees(asked: MConcept, held: MConcept) -> bool {
-    // A kind of the event stands for it only when the question asks of any deed ("What did you do?").
-    asked == held || (lingua::mcl::legend::name_of(asked) == "Do" && dict::is_a(held, asked))
+    // A kind of the event stands for it only when the question's event is a general one ("What did you do?").
+    asked == held || (general(asked) && dict::is_a(held, asked))
 }
 
 /// Whether the record is of the same event and every role of `used` the question gives agrees and the asked role is filled.
@@ -81,6 +81,8 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
             (_, None) => false,
             (Node::En(a), Some(Node::En(b))) => agrees(q, &who(q, question, a), &who(q, record, b)),
             (Node::Nu { n, coins }, Some(Node::Nu { n: m, coins: c })) => n == m && coins == c,
+            // any other node (an empty proposition, an operator) agrees when it is the same
+            (a, Some(b)) => a == b,
             _ => false,
         };
         if !ok {
@@ -90,9 +92,9 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
     true
 }
 
-/// The events that ask about a person or a thing at large and not about one deed or state of it: being, knowing, telling about,
-/// happening, doing (the dictionary has no class of them, so they are named here once). A question of one of these with
-/// nothing else asked is answered by what is held about whom it asks after; any other event has to find its own record.
+/// The events that stand over others in the dictionary: no kind of anything above them, and kinds of them below ("do" over every
+/// deed). A question of such an event with nothing else asked takes what is held of whom it asks after, and a record of a
+/// kind of it stands for it; any other event has to find its own record.
 pub(super) fn general(event: MConcept) -> bool {
-    matches!(lingua::mcl::legend::name_of(event), "Be" | "Know" | "Tell" | "Say" | "Hear" | "Talk" | "Happen" | "Do")
+    dict::related(event, dict::Rel::KindOf).is_empty() && !dict::inverse(event, dict::Rel::KindOf).is_empty()
 }
