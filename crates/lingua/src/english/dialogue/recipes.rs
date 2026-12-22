@@ -89,6 +89,11 @@ pub(super) fn all() -> &'static Compiled {
     RECIPES.get_or_init(|| compile_all(grammar().constructions(), TEXT))
 }
 
+/// The turns that have a recipe, each with it.
+pub(in crate::english) fn turns_with_recipes() -> impl Iterator<Item = (&'static grammar::Construction, &'static bind::Recipe)> {
+    grammar().constructions().iter().zip(&all().recipes).filter_map(|(c, r)| r.as_ref().map(|r| (c, r)))
+}
+
 /// The message of a parse of the construction by its recipe; none when it has no recipe or the tree is not its shape.
 pub(super) fn message(construction: usize, tree: &Tree, words: &[Word]) -> Option<Message> {
     let recipe = all().recipes.get(construction)?.as_ref()?;

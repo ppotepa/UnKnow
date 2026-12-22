@@ -51,6 +51,11 @@ pub(super) fn get() -> Option<&'static Prepared> {
     LOADED.with(Cell::get)
 }
 
+/// Whether this thread reads with a loaded dialogue grammar.
+pub(in crate::english) fn is_loaded() -> bool {
+    LOADED.with(|l| l.get().is_some())
+}
+
 /// Compiles and checks a dialogue grammar text and a recipe text. A text left out is the one this thread reads with now
 /// (the loaded one, else the compiled-in one). A recipe that does not compile, or names no construction of the grammar,
 /// is an error. Nothing changes on the thread.

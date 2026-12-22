@@ -17,6 +17,7 @@
 use super::simple::{Got, B};
 use super::{shape, Kind, Piece, Who};
 use crate::english::compose::Style;
+use crate::english::dialogue;
 use crate::english::graph::{self, bind::{self, Fix, Happening, Slot, Spoken}};
 use crate::english::noungroup::noun_words;
 use crate::english::plan::{Arg, Case, ClauseType, NounHead, Number, Person};
@@ -106,6 +107,8 @@ struct Row {
     id: String,
     items: Vec<Item>,
     spec: Spoken,
+    /// Whether the row is a turn of the dialogue grammar, whose rules are its own, and not a row of the chart.
+    turn: bool,
     /// The examples of the construction: where a closed word list says which of its words the row means.
     examples: Vec<String>,
 }
@@ -113,8 +116,8 @@ struct Row {
 thread_local! {
     /// A construction the check of speaking treats as if its recipe said `direction both` (see [`say_forced`]).
     static FORCED: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
-    /// The rows of the grammar this thread reads with, and the number of that grammar.
-    static ROWS: std::cell::RefCell<Option<(u64, Rc<Vec<Row>>)>> = const { std::cell::RefCell::new(None) };
+    /// The rows this thread can say, and the grammars they are of: the number of the chart, the place of the dialogue grammar.
+    static ROWS: std::cell::RefCell<Option<((u64, usize), Rc<Vec<Row>>)>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Whether the construction's recipe lines say `direction both` or `direction output`, or the check forces it.
@@ -142,20 +145,38 @@ fn row_of(c: &Construction) -> Option<Row> {
     } else {
         bind::compile(c).ok()??
     };
-    Some(Row { id: c.name.clone(), items: items(&c.seq)?, spec: bind::spoken(&recipe)?, examples: c.examples.clone() })
+    Some(Row { id: c.name.clone(), items: items(&c.seq)?, spec: bind::spoken(&recipe)?, turn: false, examples: c.examples.clone() })
 }
 
-/// The rows of the loaded grammar that can be said, in the order of the text.
-fn rows() -> Rc<Vec<Row>> {
-    let compiled = || Rc::new(graph::with_grammar(|g| g.constructions().iter().filter(|c| says(c)).filter_map(row_of).collect()).unwrap_or_default());
-    if FORCED.with(|f| f.borrow().is_some()) {
-        return compiled();
+/// The turns of the dialogue grammar that can be said, when it is the grammar beside the chart this thread reads with: a chart
+/// loaded alone (a test, the check of speaking) speaks for itself.
+fn turns() -> Vec<Row> {
+    if graph::is_loaded() && !dialogue::is_loaded() {
+        return Vec::new();
     }
-    let now = graph::generation();
+    dialogue::turns_with_recipes()
+        .filter_map(|(c, r)| Some(Row { id: c.name.clone(), items: items(&c.seq)?, spec: bind::spoken(r)?, turn: true, examples: c.examples.clone() }))
+        .collect()
+}
+
+/// Runs `f` on the grammar the row is of.
+fn grammar_of<R>(row: &Row, f: impl FnOnce(&grammar::Grammar) -> R) -> Option<R> {
+    if row.turn { Some(f(dialogue::grammar())) } else { graph::with_grammar(f) }
+}
+
+/// The rows that can be said, in the order of the text: those of the chart, then the turns.
+fn rows() -> Rc<Vec<Row>> {
+    let compiled = || -> Vec<Row> { graph::with_grammar(|g| g.constructions().iter().filter(|c| says(c)).filter_map(row_of).collect()).unwrap_or_default() };
+    if FORCED.with(|f| f.borrow().is_some()) {
+        return Rc::new(compiled());
+    }
+    let now = (graph::generation(), std::ptr::from_ref(dialogue::grammar()) as usize);
     if let Some(kept) = ROWS.with(|r| r.borrow().as_ref().filter(|(n, _)| *n == now).map(|(_, rows)| Rc::clone(rows))) {
         return kept;
     }
-    let made = compiled();
+    let mut all = compiled();
+    all.extend(turns());
+    let made = Rc::new(all);
     ROWS.with(|r| *r.borrow_mut() = Some((now, Rc::clone(&made))));
     made
 }
@@ -466,8 +487,13 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
                     used[*place] = true;
                     continue;
                 }
+                // the class `N` is one noun: a number, a quality or an owner of the thing has no word there
+                let plural = crate::english::adapt::plural_quality();
+                if item.sym == "N" && path.len() == 1 && matches!(b.m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { count, qualities, of, .. })) if count.is_some() || of.is_some() || qualities.iter().any(|q| Some(*q) != plural)) {
+                    return Err(format!("item {key}: one noun cannot say the whole group"));
+                }
                 let case = if Some(*place) == subject_place { Case::Subject } else { Case::Object };
-                let (words, ..) = said(b, id, case, item.sym == "N", graph::with_grammar(|g| g.rule_uses_class(&item.sym, "NUM")).unwrap_or(false)).ok_or_else(|| format!("item {key}: the filler of {role:?} cannot be said"))?;
+                let (words, ..) = said(b, id, case, item.sym == "N", grammar_of(row, |g| g.rule_uses_class(&item.sym, "NUM")).unwrap_or(false)).ok_or_else(|| format!("item {key}: the filler of {role:?} cannot be said"))?;
                 if path.len() > 2 || (path.len() == 2 && path[1] != "h") {
                     // a phrase: the preposition is the one the row requires at the same place
                     let mut prep = path[..path.len() - 1].to_vec();
@@ -516,7 +542,7 @@ fn listed_words(row: &Row, item: &Item) -> Option<Vec<String>> {
     if item.lit.is_some() {
         return None;
     }
-    let alts: Option<Option<Vec<Vec<String>>>> = graph::with_grammar(|g| {
+    let alts: Option<Option<Vec<Vec<String>>>> = grammar_of(row, |g| {
         g.literal_alternatives(&item.sym).map(|a| a.into_iter().map(|w| w.into_iter().map(str::to_string).collect()).collect())
     });
     // a class named for its one word (`PLEASE`), when the row's own example uses it
