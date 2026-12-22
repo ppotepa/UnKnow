@@ -162,6 +162,12 @@ impl Picture {
         }
     }
 
+    /// True when the picture already holds a report of the same measure, source kind and day that is worse (a lower
+    /// value): the day's report is the worst felt, so a milder one of the same day does not replace it.
+    pub fn holds_worse(&self, r: &Report) -> bool {
+        self.reports.iter().any(|o| o.measure == r.measure && o.evidence == r.evidence && o.day == r.day && o.value < r.value)
+    }
+
     pub fn len(&self) -> usize {
         self.reports.len()
     }

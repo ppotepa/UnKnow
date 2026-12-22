@@ -68,8 +68,12 @@ impl<'a> B<'a> {
      if feel_be && get(Role::Patient).is_some() {
             return Err(Gap::Unsupported("a feeling about someone"));
         }
-        let be_like = concept_name == "Be" || name_theme || feel_be || cost_be;
-        // What a thing is, said as a kind or as an entry of the world's files: "A wolf is a beast."
+        // What exists, said of one that is not known: "There is a king.", "There is no king.", "There are wolves in the forest."
+        // A definite or named one keeps the verb ("The old mill still exists.").
+        let exist_there = concept_name == "Exist"
+            && shape.kind == Kind::Statement
+            && get(Role::Agent).is_some_and(|a| matches!(self.node(a), Some(Node::En(Ent::Kind(_) | Ent::Entry(_) | Ent::Desc { given: false, of: None, .. }))));
+        let be_like = concept_name == "Be" || name_theme || feel_be || cost_be || exist_there;        // What a thing is, said as a kind or as an entry of the world's files: "A wolf is a beast."
         let kind_quality = concept_name == "Be" && get(Role::Quality).is_some_and(|q| matches!(self.node(q), Some(Node::En(Ent::Kind(_) | Ent::Entry(_)))));
         let lemma: &'static str = if be_like {
             "be"
@@ -77,6 +81,8 @@ impl<'a> B<'a> {
             verb_lemma(*concept).ok_or(Gap::NoWord(*concept))?
         };
         let negative = attrs.negative || negated || shape.negate;
+        let said_negative = negative;
+        let negative = negative && !exist_there;
         // The passive (6L1): a statement whose doer is not known and whose thing is known ("The bread was
         // stolen.", "Mara was attacked."): the thing is the subject and the unknown doer is not said.
         // What somebody should or must do is not told in the passive: "Someone should kill the boar."
@@ -153,8 +159,17 @@ impl<'a> B<'a> {
                     Got::Skip => bare_noun(if subject_role == Role::Theme { "something" } else { "someone" }),
                 },
             };
-            if !command {
-                args.push((Function::Subject, subject));
+            match subject {
+                Arg::Noun(mut group) if exist_there && !command => {
+                    let number = if group.number == Number::Plural || group.and.is_some() { Number::Plural } else { Number::Singular };
+                    if said_negative {
+                        group.det = Det::No;
+                    }
+                    args.push((Function::Subject, there(number)));
+                    args.push((Function::Complement, Arg::Noun(group)));
+                }
+                subject if !command => args.push((Function::Subject, subject)),
+                _ => {}
             }
         }
 
@@ -381,7 +396,8 @@ impl<'a> B<'a> {
                     })
                     .map(|(r, _)| *r)
                     .collect();
-                let said: Vec<Said> = args.iter().map(|(f, _)| said_slot(f)).collect();
+                // the one that exists is the agent, said after the "there" as the complement
+                                let said: Vec<Said> = args.iter().map(|(f, _)| if exist_there && *f == Function::Complement { Said::Subject } else { said_slot(f) }).collect();
                 if table.binding().lost(view, &present, &said).is_some() {
                     return Err(Gap::Unsupported("a role of its family that the clause leaves unsaid"));
                 }

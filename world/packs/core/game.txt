@@ -333,6 +333,7 @@ in_code legend See Stay Meet Open Ruin Feel Offer Store Believe Examine Post Avo
 in_code legend Lose Happen Start Hear Use Exist Refuse BusinessOpen BusinessClose
 in_code legend Trade Wait Earn Stop Get Sing Die Dream Swim Laugh Cry Smile Marry Ride Wear Repair Hate Teach Heal Forget Run Climb Visit
 in_code legend Good Fine Bad Best Better Ready Interesting Hard High Long Far Near Nearest Free Late Early
+in_code legend Brave Clever Wise Beautiful Pretty Gentle Polite Friendly Lazy Stupid Ugly Foolish
 in_code legend Plural Often Daily Earlier Distance Duration ClockHour
 
 # -- what can be held: world::things::Kind

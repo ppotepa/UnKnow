@@ -14,6 +14,16 @@ pub(super) fn kinds_of(c: Concept) -> Option<Vec<PlaceKind>> {
     (!ks.is_empty()).then(|| ks.to_vec())
 }
 
+/// Whether a place is of the kind a question names. A kind of the world's own (an inn, a shop, a workshop) is any place
+/// of that kind. A finer kind (a forge, a mill, a field, a market) is only a place whose workers show it, by the trades
+/// the dictionary finds there (`townmodel::kinds_of`): the nearest workshop is not "the forge". What is no kind of
+/// place itself (the notice board) is found by the kind it stands on.
+pub(super) fn is_of(world: &world::World, place: &Place, kinds: &[PlaceKind], concept: Concept) -> bool {
+    kinds.contains(&place.kind)
+        && (crate::concepts::place_kinds_of_mcl(concept.mcl()).is_empty()
+            || crate::answers::townmodel::kinds_of(world, place).contains(&concept.mcl()))
+}
+
 pub(super) fn trade_of(c: Concept) -> Option<&'static [&'static str]> {
     match c {
         Concept::Host | Concept::Cook => Some(&["host", "cook"]),
