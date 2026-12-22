@@ -251,22 +251,21 @@ GrammarFile(
             level: A2,
             examples: ["Who keeps the inn?"],
         ),
-        // "What is the baker like?", "What are deer like?": what the thing is.
+        // "What is a boar like?", "What are deer like?": the same request as "Tell me about a boar.", so that a kind, a name
+        // and a pronoun ("What is he like?", the older reader's) are asked about alike.
         Rule(name: "LikeNp", alts: ["DET N", "N"]),
         Construction(
             name: "what-is-it-like",
             seq: "\"what\" COP LikeNp:o \"like\" END",
-            means: "as What is {o}?",
+            means: "as Tell me about {o}.",
             first: true,
             level: A2,
             examples: ["What is a boar like?"],
         ),
-        // "What is there to do in town?": what the speaker can do here.
-        Rule(name: "ToDo", alts: ["\"do\"", "\"see\""]),
-        Rule(name: "InTown", alts: ["\"in\" \"town\"", "\"in\" \"the\" \"town\"", "\"here\""]),
+        // "What is there to do in town?": what the speaker can do here (`InTown` is chart-0a's; "to see" asks about the town there).
         Construction(
             name: "what-is-there-to-do",
-            seq: "\"what\" COP \"there\" \"to\" ToDo InTown? END",
+            seq: "\"what\" COP \"there\" \"to\" \"do\" InTown? END",
             means: "as What can I do here?",
             first: true,
             level: A2,

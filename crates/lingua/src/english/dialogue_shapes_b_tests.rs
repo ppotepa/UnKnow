@@ -103,11 +103,14 @@ fn two_things_joined_are_one_message() {
 }
 
 #[test]
-fn what_a_kind_is_like_asks_what_it_is() {
+fn what_a_kind_is_like_asks_to_be_told_about_it() {
     for line in ["What is a boar like?", "What are deer like?"] {
         assert!(read_as(line).is_some(), "{line:?}");
     }
-    assert_eq!(read_as("What is a boar like?"), read_as("What is a boar?"));
+    assert_eq!(read_as("What is a boar like?"), read_as("Tell me about a boar."));
+    assert_eq!(read_as("What are deer like?"), read_as("Tell me about deer."));
+    // "to see" asks about the town (the other shape lane's row), with or without the place
+    assert_eq!(read_as("What is there to see in town?"), read_as("What is there to see?"));
     // a pronoun is the reference lane's: "What is he like?" keeps its reading
     assert_ne!(act_of("What is he like?"), Some("AskWh".to_string()));
 }

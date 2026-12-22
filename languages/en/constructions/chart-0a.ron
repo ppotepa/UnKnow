@@ -347,9 +347,10 @@ GrammarFile(
             level: A2,
             examples: ["What places are there?"],
         ),
+        Rule(name: "InTown", alts: ["\"in\" \"town\"", "\"in\" \"the\" \"town\"", "\"here\""]),
         Construction(
             name: "what-is-there-to-see",
-            seq: "\"what\" COP \"there\" \"to\" \"see\" END",
+            seq: "\"what\" COP \"there\" \"to\" \"see\" InTown? END",
             means: "as Tell me about the town.",
             first: true,
             level: A2,
