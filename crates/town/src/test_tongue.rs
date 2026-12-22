@@ -82,6 +82,9 @@ impl<P: LanguagePort> LanguagePort for Over<P> {
     fn unmodelled_goods(&self, line: &str, request: Clarification<'_>) -> bool {
         self.port.unmodelled_goods(line, request)
     }
+    fn knows_words(&self, text: &str) -> bool {
+        self.port.knows_words(text)
+    }
 }
 
 impl<P: LanguagePort> Plans for Over<P> {

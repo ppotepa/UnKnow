@@ -238,6 +238,12 @@ pub trait LanguagePort {
         None
     }
 
+    /// Whether every word of `text` is a word of the language, with a meaning held for it or not. An adapter that cannot
+    /// tell says no, so that the word is asked about.
+    fn knows_words(&self, _text: &str) -> bool {
+        false
+    }
+
     /// Recognises the language's compatibility vocabulary for named goods without world IDs.
     fn unmodelled_goods(&self, _line: &str, _request: Clarification<'_>) -> bool {
         false

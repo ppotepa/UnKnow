@@ -17,6 +17,9 @@ pub(super) struct RepairRead {
     /// The question about a word of a line that was read whole: the reply of last resort, said only when nothing else of the
     /// line was answered (`WordAsk`).
     pub word: Option<WordAsk>,
+    /// A word the reader holds no meaning for is one the language writes, and was not asked about: a reply that would be a
+    /// bare "what?" is an honest one instead (`honest`).
+    pub written: bool,
 }
 
 /// The question about one word, kept for the end of the turn: it is asked, and counted for the day, only when the reply has
@@ -284,7 +287,7 @@ impl Chat {
         let organic = self.mode == SpeechMode::Organic;
         // A bare count with a price open ("Three, please.") is the count for that price, not a line to ask about.
         if organic && p.dialogue == reply::Dialogue::Ordinary && (!open.is_empty() || g2.quote.is_some()) && p.heard.readings.first().is_some_and(|r| reply::names_a_count(r.utt.act, r.utt.content.as_ref())) {
-            return RepairRead { repair: None, hush: false, gap: None, vague: None, word: None };
+            return RepairRead { repair: None, hush: false, gap: None, vague: None, word: None, written: false };
         }
         let mut gap = None;
         let mut vague = None;
@@ -299,10 +302,14 @@ impl Chat {
         if repairing.is_none() && organic && p.dialogue == reply::Dialogue::Ordinary && answerable(language, &p.heard) {
             if let Some((style, Some(key))) = strange(language, &p.heard, false) {
                 if let Some(denial) = entry_denial(language, key, style) {
-                    return RepairRead { repair: Some(denial), hush: false, gap: None, vague: None, word: None };
+                    return RepairRead { repair: Some(denial), hush: false, gap: None, vague: None, word: None, written: false };
                 }
             }
         }
+        // A word the language writes is not asked about (one known by its class only is a guess, and still is): the line is answered as far as it was read, and "What is a ...?" is
+        // kept for a word nobody has heard. The denial of a thing nobody has ("I don't have cheese.") is still given.
+        let written = |r: &lingua::speech_plan::Repair| matches!(r, lingua::speech_plan::Repair::UnknownWord((from, to)) if surface.get(*from..*to).is_some_and(|w| language.knows_words(w)));
+        let was_written = repairing.as_ref().is_some_and(written);
         let repairing = match repairing {
             Some(r @ (lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_))) if answerable(language, &p.heard) => {
                 let denial = strange(language, &p.heard, true).and_then(|(style, entry)| match entry {
@@ -310,9 +317,9 @@ impl Chat {
                     None => language.clarify(surface, language.clarification(Some(&r)), style),
                 });
                 if denial.is_some() {
-                    return RepairRead { repair: denial, hush: false, gap: None, vague: None, word: None };
+                    return RepairRead { repair: denial, hush: false, gap: None, vague: None, word: None, written: false };
                 }
-                if let Some(words) = language.clarify(surface, language.clarification(Some(&r)), ClarificationStyle::Standard) {
+                if let Some(words) = language.clarify(surface, language.clarification(Some(&r)), ClarificationStyle::Standard).filter(|_| !written(&r)) {
                     let key = repertoire::word_key(&words.text);
                     let may = self.repertoires.get(&p.me.0).is_none_or(|rep| rep.may_ask(p.speaker.0, key, day));
                     if may {
@@ -324,7 +331,7 @@ impl Chat {
                 }
                 None
             }
-            other => other,
+            other => other.filter(|r| !written(r)),
         };
         // An unknown word is asked about once for each speaker and day; after that, silence.
         let repairing = repairing.filter(|r| match r {
@@ -366,7 +373,7 @@ impl Chat {
         // is less sure, the question waits for a reply that would be a bare "Sorry, what do you mean?".
         let from_player = p.speaker.index() >= g.sim.bodies().len();
         let mut repair = repair;
-        if organic && self.organic.grammar && from_player && !hush && !p.looking && p.completed.is_none() {
+        if organic && self.organic.grammar && from_player && !hush && !p.looking && p.completed.is_none() && !was_written {
             if let Some(t) = p.gap.clone() {
                 if let Some(words) = &repair {
                     // The older reader can ask about the same unknown argument first.
@@ -386,7 +393,7 @@ impl Chat {
                 }
             }
         }
-        RepairRead { repair, hush, gap, vague, word }
+        RepairRead { repair, hush, gap, vague, word, written: was_written }
     }
 }
 
@@ -408,6 +415,28 @@ pub(super) fn corrected(earlier: Option<&lingua::mcl::Message>, fix: &lingua::mc
     match know::context::amend(earlier, fix, wrong) {
         know::context::Amend::Changed(m) => Corrected::Move(m),
         know::context::Amend::Ask => Corrected::Ask,
+    }
+}
+
+/// Whether a line was read with nothing of it left unread or unsettled: whatever has no answer to it was understood.
+pub(super) fn read_whole(a: &Analysis) -> bool {
+    a.unknown.is_empty() && a.class_only.is_empty() && a.unsupported.is_none() && a.missing.is_empty() && !a.ambiguous_ref
+        && a.readings.first().is_some_and(|r| r.confidence >= 50)
+}
+
+/// The honest reply to a line that was read, holds only words of the language and has no answer: a question or a request
+/// is one it does not know the answer to, a statement is taken in. None for a line with no reading, which was not
+/// understood, for a reading of a courtesy and for a request of a deed.
+pub(super) fn honest(a: &Analysis) -> Option<lingua::speech_plan::SpeechPlan> {
+    let best = a.readings.first()?;
+    // A request to be told something is answered like a question; any other deed asked for is not a thing to know.
+    let told = best.utt.content.as_ref().filter(|c| c.pred == Concept::Tell);
+    best.utt.content.as_ref()?;
+    match best.utt.act {
+        Act::Request if told.is_none() => None,
+        Act::AskIf | Act::AskWh(_) | Act::Request => Some(Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan()),
+        Act::Assert | Act::Offer | Act::Promise => Some(Say::new(Act::Exclaim, Concept::See).agent(Np::Speaker).thing(Np::Dummy).plan()),
+        _ => None,
     }
 }
 

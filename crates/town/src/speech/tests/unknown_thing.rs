@@ -53,18 +53,18 @@ fn a_known_ware_in_the_place_of_the_word_is_answered_as_before() {
 #[test]
 fn a_line_that_turns_on_the_word_asks_about_it_once_a_day() {
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "I am a tinker."), "What is a tinker?");
-    let again = said(&mut f, "I am a tinker.");
-    assert_ne!(again, "What is a tinker?", "the same question is not asked twice the same day");
-    assert!(!again.contains("tinker"), "{again}");
+    assert_eq!(said(&mut f, "I am a zorgon."), "What is a zorgon?");
+    let again = said(&mut f, "I am a zorgon.");
+    assert_ne!(again, "What is a zorgon?", "the same question is not asked twice the same day");
+    assert!(!again.contains("zorgon"), "{again}");
 }
 
 #[test]
 fn a_line_nothing_of_which_is_read_still_asks_about_its_only_unknown_word() {
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "I lost my saddle."), "What is a saddle?");
+    assert_eq!(said(&mut f, "I lost my zorgon."), "What is a zorgon?");
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "My brother is a tinker."), "What is a tinker?");
+    assert_eq!(said(&mut f, "My brother is a zorgon."), "What is a zorgon?");
 }
 
 /// The fix round: each row is one line and the exact words the resident says.
@@ -83,7 +83,7 @@ fn a_question_of_existence_or_of_being_is_never_a_stock_denial() {
 #[test]
 fn a_span_of_several_words_is_no_thing_and_the_older_reply_stays() {
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "Is the lake deep?"), "What do you mean, lake deep?");
+    assert_eq!(said(&mut f, "Is the zorb flarn?"), "What do you mean, zorb flarn?");
 }
 
 #[test]

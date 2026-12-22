@@ -132,6 +132,8 @@ impl Chat {
         let mut said: Option<String> = None;
         let vague;
         let mut word_ask;
+        let written;
+        let asked;
         let mut gap;
         let surface = p.completed.as_deref().unwrap_or(&p.line);
         let family_trace = self.lab.as_ref().filter(|lab| lab.trace_families)
@@ -161,6 +163,8 @@ impl Chat {
             gap = found.gap;
             vague = found.vague;
             word_ask = found.word;
+            written = found.written;
+            asked = repair.is_some();
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
             let again_plan = self.convs[ci].last_said.as_ref().filter(|l| l.0 == p.me).map(|l| l.1.clone());
             let listening = self.organic.listening.then(|| {
@@ -194,6 +198,16 @@ impl Chat {
         // The asker was still there to hear it: only now does the question about the new form stand, and "yes" can answer it.
         if let Some(guess) = asking {
             self.convs[ci].guess = Some(guess);
+        }
+        // A line that was read, of words the language writes, with nothing to answer it is met honestly, not with a "what?".
+        let blank = turn.parts.len() == 1 && super::age_check::is_blank_answer(&turn.parts[turn.main].said.plan);
+        let whole = turn.parts.first().is_some_and(|part| part.said.plan.utt.act == Act::Clarify) && super::repair::read_whole(&p.heard);
+        if blank && (written || whole) && !asked && !fixed && !p.looking && p.dialogue == reply::Dialogue::Ordinary {
+            if let Some(answer) = super::repair::honest(&p.heard) {
+                let part = &mut turn.parts[turn.main];
+                part.said.plan = answer;
+                part.response = None;
+            }
         }
         // The ground a part was given after the decision (`news::grounded`) is the one the trace shows.
         if let (Some(done), Some(part)) = (stages.as_mut(), turn.parts.first()) {

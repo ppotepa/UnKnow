@@ -31,6 +31,8 @@ pub use self::lines::expletive_it;
 mod reading;
 mod edge;
 mod respell;
+mod known;
+pub(crate) use self::known::knows_words;
 mod parts;
 pub use self::parts::trouble_by_sentences;
 mod first;
