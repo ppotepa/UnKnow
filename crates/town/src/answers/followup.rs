@@ -168,9 +168,20 @@ fn copy(src: &Message, id: NodeId, out: &mut Vec<Node>, at: Option<usize>, keep:
 /// what to whom: "Vad Venner helped Fana Haskley at Venn Joinery." for "Where?".
 fn restated(t: &Told, role: Role, reg: Register) -> Option<SpeechPlan> {
     let mut nodes = vec![Node::Nx { start: 0, len: 0 }];
-    copy(t.m, NodeId(t.event as u8), &mut nodes, Some(0), &|r| core(r) || r == role)?;
+    let keep = |r: Role| core(r) || r == role;
+    match t.teller {
+        // A report stays a report: what was only heard is not said as the resident's own claim.
+        Some(teller) => {
+            let who = copy(t.m, teller, &mut nodes, None, &|_| true)?;
+            let event = copy(t.m, NodeId(t.event as u8), &mut nodes, None, &keep)?;
+            nodes[0] = Node::Op { op: lingua::mcl::Op::Says, args: vec![who, event] };
+        }
+        None => {
+            copy(t.m, NodeId(t.event as u8), &mut nodes, Some(0), &keep)?;
+        }
+    }
     let m = Message {
-        act: MAct::Assert,
+        act: if t.teller.is_some() { MAct::Report } else { MAct::Assert },
         speaker: Ent::Speaker,
         addressee: Ent::Addressee,
         certainty: if t.m.certainty == lingua::mcl::Certainty::DontKnow { lingua::mcl::Certainty::Sure } else { t.m.certainty },
@@ -233,7 +244,9 @@ fn source_of(a: &Ask, plan: &SpeechPlan, t: &Told) -> Option<SpeechPlan> {
         return Some(past(Say::new(Act::Assert, Concept::Tell).agent(np).patient(Np::Speaker)));
     }
     match &t.m.source {
-        Source::Saw | Source::Did => Some(past(Say::new(Act::Assert, Concept::See).agent(Np::Speaker).thing(Np::Third(2)))),
+        Source::Saw => Some(past(Say::new(Act::Assert, Concept::See).agent(Np::Speaker).thing(Np::Third(2)))),
+        // What one did oneself was not seen: the older arms answer.
+        Source::Did => None,
         _ if t.m.certainty == C::DontKnow || plan.certainty == lingua::marks::Certainty::DontKnow => {
             let mut again = plan.clone();
             again.register = Register::Plain;

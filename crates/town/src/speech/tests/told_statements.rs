@@ -76,3 +76,40 @@ fn a_resident_telling_a_resident_gets_no_reaction() {
     let back: Vec<_> = f.wait(30).into_iter().filter(|s| s.utter.to == Some(other)).collect();
     assert!(back.is_empty(), "{:?}", back.iter().map(|s| &s.utter.text).collect::<Vec<_>>());
 }
+
+/// What the host says to one line in a talk of its own.
+fn alone(line: &str) -> String {
+    said(&mut organic(), line)
+}
+
+#[test]
+fn a_statement_about_the_listener_is_answered_as_its_question_is() {
+    for (statement, question, reply) in [
+        ("You are the smith.", "Are you the smith?", "I am not a smith."),
+        ("You are a baker.", "Are you a baker?", "I am not a baker."),
+    ] {
+        assert_eq!(alone(question), reply, "{question}");
+        assert_eq!(alone(statement), reply, "{statement}");
+    }
+}
+
+#[test]
+fn what_the_host_sells_is_agreed_to_and_what_the_visitor_says_of_themself_is_not_weighed() {
+    assert_eq!(alone("You sell bread."), "I know.");
+    for (line, reply) in [("I sell bread.", "Sorry, what do you mean?"), ("I am a baker.", "Just so you know, we don't have bakers.")] {
+        assert_eq!(alone(line), reply, "{line}");
+    }
+}
+
+#[test]
+fn kin_the_visitor_tells_is_acknowledged_and_not_asked_what_it_means() {
+    assert_eq!(alone("I have a brother."), "I see.");
+    assert_eq!(alone("I have two children."), "I see.");
+}
+
+#[test]
+fn an_answer_off_the_topic_is_answered_as_itself() {
+    let mut f = organic();
+    assert_eq!(said(&mut f, "I killed a wolf yesterday."), "Where did you kill the wolf?");
+    assert!(said(&mut f, "Do you sell bread?").starts_with(&alone("Do you sell bread?")), "the line off the topic is answered as itself");
+}

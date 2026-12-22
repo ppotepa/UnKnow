@@ -48,8 +48,11 @@ impl Fx {
     /// What `me` says to the told line, as text; `None` when no rule holds.
     fn says(&self, me: PersonId, text: &str, ctx: &mut Context, tr: &Trade) -> Option<Vec<String>> {
         let g = self.ground();
-        let t = Told { me, asker: self.visitor(), now: now(), reg: Register::Plain, g: &g, tr };
-        react(&t, &self.reading(text), ctx).map(|r| r.plans.iter().map(|p| tongue().realize(p, &LanguageContext::everything()).text).collect())
+        let heard = tongue().analyze(text, &LanguageContext::everything());
+        let r = heard.readings.first().cloned().unwrap_or_else(|| panic!("{text:?} gives no reading"));
+        let t = Told { me, asker: self.visitor(), now: now(), reg: Register::Plain, g: &g, tr, heard: &heard, whole: true, bias: 0 };
+        ctx.owner = Some(self.visitor());
+        react(&t, &r, ctx).map(|r| r.plans.iter().map(|p| tongue().realize(p, &LanguageContext::everything()).text).collect())
     }
     /// The claim a told line makes for a listener.
     fn held_claim(&self, text: &str) -> know::claim::Claim {
@@ -121,7 +124,7 @@ fn a_belief_taken_in_with_this_very_line_is_not_yet_known() {
     f.tell(me, "I killed a wolf yesterday.");
     let g = f.ground();
     let tr = Trade { heard: Some(GameTime(GameTime::DAY + GameTime::HOUR)), ..Trade::OLD };
-    let t = Told { me, asker: f.visitor(), now: GameTime(GameTime::DAY + GameTime::HOUR), reg: Register::Plain, g: &g, tr: &tr };
+    let t = Told { me, asker: f.visitor(), now: GameTime(GameTime::DAY + GameTime::HOUR), reg: Register::Plain, g: &g, tr: &tr, heard: &Analysis::default(), whole: true, bias: 0 };
     let r = react(&t, &f.reading("I killed a wolf yesterday."), &mut Context::new(1)).expect("asked");
     assert!(tongue().realize(&r.plans[0], &LanguageContext::everything()).text.starts_with("Where"));
 }
@@ -144,7 +147,7 @@ fn a_fact_of_the_canon_is_known_and_its_contrary_corrected() {
     let (me, said) = canon_statement(&f).expect("a resident holds a present belief of the canon");
     let g = f.ground();
     let tr = Trade { canon: true, ..Trade::OLD };
-    let t = Told { me, asker: f.visitor(), now: now(), reg: Register::Plain, g: &g, tr: &tr };
+    let t = Told { me, asker: f.visitor(), now: now(), reg: Register::Plain, g: &g, tr: &tr, heard: &Analysis::default(), whole: true, bias: 0 };
     let agreed = check(&t, &said).expect("the held record agrees");
     assert_eq!(agreed.plans.len(), 1);
     let corrected = check(&t, &flipped(&said)).expect("the same record contradicts");
@@ -192,4 +195,61 @@ fn only_the_ladder_to_good_and_bad_gives_a_side() {
     assert_eq!(side(c("Like")), Some(true));
     assert_eq!(side(c("Hate")), Some(false));
     assert_eq!(side(c("Honest")), None);
+}
+
+/// The trade of the game: every organic switch the dispatch reads.
+fn game_trade() -> Trade<'static> {
+    Trade { organic: true, intent: true, ladder: true, repair: true, wide_memory: true, focus_on: true, basis: true, canon: true, peel: true, ..Trade::OLD }
+}
+
+#[test]
+fn weighing_a_statement_leaves_no_trace_in_the_talk() {
+    let f = fx();
+    let tr = game_trade();
+    for line in ["You will give me bread.", "You have bread for me.", "You sell bread.", "You are the smith."] {
+        let mut ctx = Context::new(1);
+        ctx.owner = Some(f.visitor());
+        let before = ctx.clone();
+        let _ = f.says(PersonId(0), line, &mut ctx, &tr);
+        assert_eq!(ctx, before, "{line}: the talk's context changed");
+    }
+}
+
+#[test]
+fn a_statement_whose_question_would_do_something_is_met_as_before_and_leaves_the_talk_alone() {
+    let f = fx();
+    let tr = game_trade();
+    for line in ["You will give me bread.", "You have bread for me."] {
+        let mut ctx = Context::new(1);
+        ctx.owner = Some(f.visitor());
+        let before = ctx.clone();
+        assert_eq!(f.says(PersonId(0), line, &mut ctx, &tr), None, "{line}");
+        assert_eq!(ctx, before, "{line}");
+    }
+}
+
+#[test]
+fn a_denial_of_what_was_stated_is_the_reply_and_what_the_speaker_says_of_themself_is_not_weighed() {
+    let f = fx();
+    let tr = game_trade();
+    let me = PersonId(0);
+    let denied = f.says(me, "You are a baker.", &mut Context::new(1), &tr);
+    assert_eq!(denied, Some(vec!["I am not a baker.".to_string()]));
+    assert_eq!(f.says(me, "I am a baker.", &mut Context::new(1), &tr), None);
+}
+
+#[test]
+fn a_lie_told_while_the_question_is_answered_dry_is_kept_off_the_turn() {
+    let f = fx();
+    let g = f.ground();
+    let lies = std::cell::RefCell::new(Vec::new());
+    let tr = Trade { og: crate::deceit::Og { deceit: true, presume: true, out: Some(&lies), ..crate::deceit::Og::OFF }, ..game_trade() };
+    for line in ["Do you sell bread?", "Do you have bread?", "Are you the smith?"] {
+        let heard = tongue().analyze(line, &LanguageContext::everything());
+        let r = heard.readings.first().cloned().expect("a reading");
+        let mut ctx = Context::new(1);
+        ctx.owner = Some(f.visitor());
+        let _ = crate::reply::dry_answer(PersonId(0), &heard, &r, true, &ctx, &g, now(), 0, &tr);
+    }
+    assert!(lies.borrow().is_empty(), "a lie of the dry run reached the turn");
 }

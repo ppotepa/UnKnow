@@ -81,6 +81,41 @@ fn who_told_you_names_the_teller_of_the_line() {
     assert_eq!(text(&said), "Fana Haskley told me.");
 }
 
+/// "How do you know?" as the reader's contract gives it: the source of the line is asked.
+fn asking_source() -> Message {
+    let mut q = asking(Role::Agent);
+    q.nodes[0] = Node::Ev { concept: legend::concept("Tell").unwrap(), roles: vec![(Role::Agent, NodeId(1)), (Role::Recipient, NodeId(2))], attrs: lingua::mcl::Attrs::NONE };
+    q.nodes.push(Node::En(Ent::Addressee));
+    q
+}
+
+/// The own deed of the resident, said with the given source of the line.
+fn own_line(source: Source) -> SpeechPlan {
+    let mut plan = Say::new(Act::Assert, Concept::HelpV).agent(Np::Speaker).patient(Np::Name("Fana Haskley".into()))
+        .verb_group(Some(Tense::Past), None, Modality::None).plan();
+    let frame = plan.utt.content.as_mut().and_then(|c| c.frame.as_mut()).expect("the plan carries its message");
+    frame.message.as_mut().expect("a message").source = source;
+    plan
+}
+
+#[test]
+fn a_line_seen_is_known_by_sight_and_a_deed_of_ones_own_is_not() {
+    let seen = own_line(Source::Saw);
+    assert_eq!(text(&answer(&ask(&seen), None, None, Some(&asking_source())).expect("an answer")), "I saw it.");
+    let done = own_line(Source::Did);
+    assert_eq!(answer(&ask(&done), None, None, Some(&asking_source())), None, "the older arms answer how one knows what one did");
+}
+
+#[test]
+fn a_report_stays_a_report_when_the_event_is_said_again_and_a_line_of_ones_own_does_not() {
+    let words = text(&answer(&ask(&news()), None, None, Some(&asking(Role::Place))).expect("an answer"));
+    assert!(words.starts_with("Fana Haskley said that") && words.contains("Venn Joinery"), "{words}");
+    let own = Say::new(Act::Assert, Concept::HelpV).agent(Np::Name("Vad Venner".into())).patient(Np::Name("Fana Haskley".into()))
+        .place(Np::Name("Venn Joinery".into())).verb_group(Some(Tense::Past), None, Modality::None).plan();
+    let words = text(&answer(&ask(&own), None, None, Some(&asking(Role::Place))).expect("an answer"));
+    assert!(!words.contains("said that") && words.contains("Venn Joinery"), "{words}");
+}
+
 #[test]
 fn a_line_with_no_event_told_leaves_the_question_to_the_older_arms() {
     let state = Say::new(Act::Assert, Concept::Be).agent(Np::The(Concept::Smith)).thing(Np::Name("Alta Garr".into())).plan();

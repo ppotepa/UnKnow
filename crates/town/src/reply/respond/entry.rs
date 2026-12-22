@@ -257,12 +257,44 @@ pub(in crate::reply) fn join_sentence_answers_of(mut parts: Vec<(u8, Turn)>, lef
     (!turn.parts.is_empty()).then_some(turn)
 }
 
+/// What the resident would answer to `reading` and nothing of it done: the plan and the ground it rests on. The talk's context
+/// is a copy, the trade leaves nothing beside, and an answer that would do something (sell, promise, ask) is no answer here.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dry_answer(me: PersonId, heard: &Analysis, reading: &Reading, whole: bool, ctx: &Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<(SpeechPlan, crate::basis::Basis)> {
+    let ground = std::cell::RefCell::new(None);
+    // A lie told while the question is answered dry is kept off the real turn: it goes to a cell of its own, and an answer
+    // that lies is no answer here.
+    let lies = std::cell::RefCell::new(Vec::new());
+    let dry = Trade { recalled: None, beside: Some(&ground), trace: None, family_trace: None, og: crate::deceit::Og { out: Some(&lies), ..tr.og }, ..*tr };
+    let turn = reply_to(me, heard, Some(reading), whole, &mut ctx.clone(), g, now, bias, &dry)?;
+    let [part] = turn.parts.as_slice() else { return None };
+    if !lies.borrow().is_empty() {
+        return None;
+    }
+    if turn.deed().is_some() {
+        return None;
+    }
+    let basis = ground.borrow().as_ref().map_or(crate::basis::Basis::Unset, |b| b.basis);
+    let basis = if basis != crate::basis::Basis::Unset { basis } else { part.basis };
+    Some((part.said.plan.clone(), if basis == crate::basis::Basis::Unset { crate::basis::Basis::Formula } else { basis }))
+}
+
 /// The answer to one reading: the plan of `respond_one`, or for a statement of the player's that
 /// the rules above leave unanswered, a reaction.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option<&Reading>, whole: bool, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
     // What is meant, by a rule over what was said (intention.rs, docs/lingua.md 20.7): the answer is to the intention.
     // For the player's lines only; what residents say to one another is answered as said.
+    // A role the reader reports missing while it stands in another slot of the content (the kin of "I have a brother." is
+    // the patient, the thing is left empty) is no gap.
+    let covered;
+    let heard = match reading.filter(|r| matches!(r.utt.act, Act::Assert | Act::AskIf)).and_then(|r| r.utt.content.as_ref()) {
+        Some(c) if whole && heard.missing.contains(&lingua::speech_plan::Role::Thing) && c.thing == Arg::None && matches!(c.patient, Arg::Thing { .. }) => {
+            covered = Analysis { missing: heard.missing.iter().copied().filter(|r| *r != lingua::speech_plan::Role::Thing).collect(), ..heard.clone() };
+            &covered
+        }
+        _ => heard,
+    };
     let history = tr.intent && tr.memory.is_some() && reading.is_some_and(|r|
         matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && ctx.owner.is_some_and(|asker|
             answers::recall::asks(g.sim.world(), me, asker, &crate::speech::default_tongue().heard(r).0)));
@@ -414,7 +446,7 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
     // Only the plain acknowledgement gives way: a line that says a feeling (sorrow, gladness) stays.
     let plain = older.parts.first().and_then(|part| part.said.plan.utt.content.as_ref()).is_some_and(|c| c.pred == Concept::See);
     if tr.organic && r.utt.act == Act::Assert && bare && plain {
-        let told = answers::statement::Told { me, asker, now, reg, g, tr };
+        let told = answers::statement::Told { me, asker, now, reg, g, tr, heard, whole, bias };
         if let Some(said) = answers::statement::react(&told, r, ctx) {
             resting_on(tr, said.basis);
             return Some(Turn::of(said.plans, 0, None, 2 + slowness(me, g)).with_basis(said.basis));
