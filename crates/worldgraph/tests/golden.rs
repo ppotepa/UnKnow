@@ -20,10 +20,10 @@ fn setup() -> (Graph, World) { let g = worldgraph::load(Some(&["core"])).unwrap(
 #[test]
 fn counts() {
     let (g, _) = setup();
-    assert_eq!(g.nodes.len(), 1103);
+    assert_eq!(g.nodes.len(), 1116);
     assert_eq!(g.frames.len(), 40);
     assert_eq!(g.acts.len(), 139, "every activity has its own roles");
-    assert!(g.leaves.iter().all(|&n| g.meanings[n as usize].is_some()), "every leaf has a meaning");
+    assert!(g.leaves.iter().all(|&n| g.meanings[n as usize].is_some()), "every leaf has a meaning: {:?}", g.leaves.iter().filter(|&&n| g.meanings[n as usize].is_none()).map(|&n| g.node(n).id.clone()).collect::<Vec<_>>());
 }
 
 #[test]

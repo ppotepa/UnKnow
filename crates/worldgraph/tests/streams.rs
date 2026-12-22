@@ -64,7 +64,7 @@ fn the_parts_of_a_concept_file_are_read_next_to_each_other_in_order() {
     assert_eq!(plain, names);
     // The graph built from them has what the single files gave (`tests/golden.rs::counts` pins the same numbers).
     let g = worldgraph::load(Some(&["core"])).unwrap();
-    assert_eq!((g.nodes.len(), g.frames.len(), g.acts.len()), (1103, 40, 139));
+    assert_eq!((g.nodes.len(), g.frames.len(), g.acts.len()), (1116, 40, 139));
 }
 
 #[test]
@@ -76,10 +76,10 @@ fn the_split_meanings_and_hints_make_the_stream_of_the_single_files() {
     let mut found: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| format!("packs/core/en/{}", e.unwrap().file_name().to_string_lossy())).filter(|p| source::kind(p).is_some()).collect();
     found.sort_by(|a, b| source::order(a, b));
     let names: Vec<&str> = found.iter().map(|p| p.rsplit('/').next().unwrap()).collect();
-    assert_eq!(names, ["hints-1.txt", "hints-2.txt", "meanings-1.txt", "meanings-2.txt", "words.txt"]);
+    assert_eq!(names, ["hints-1.txt", "hints-2.txt", "meanings-1.txt", "meanings-2.txt", "words-1.txt", "words-2.txt", "words-3.txt"]);
     let kinds: Vec<_> = found.iter().map(|p| source::kind(p).unwrap().0).collect();
     use source::Kind::{Hints, Meanings, Words};
-    assert_eq!(kinds, [Hints, Hints, Meanings, Meanings, Words]);
+    assert_eq!(kinds, [Hints, Hints, Meanings, Meanings, Words, Words, Words]);
     // A single file is still read; a part with no number, two digits or another name is not.
     for (name, read) in [("meanings.txt", true), ("hints.txt", true), ("meanings-9.txt", true), ("meanings-10.txt", false), ("meanings-.txt", false), ("meanings-0.txt", false), ("meaningsx.txt", false), ("hints-a.txt", false)] {
         assert_eq!(source::kind(&format!("packs/core/en/{name}")).is_some(), read, "{name}");
