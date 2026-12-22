@@ -104,6 +104,11 @@ fn placeholder() -> Arg {
     })
 }
 
+/// The "there" of an existential, agreeing in number with what exists.
+fn there(number: Number) -> Arg {
+    Arg::Noun(NounGroup { det: Det::None, adjectives: Vec::new(), head: NounHead::Noun(super::super::noungroup::THERE), number, quantity: None, of: None, relative: None, and: None })
+}
+
 fn bare_noun(lemma: &'static str) -> Arg {
     Arg::Noun(NounGroup {
         det: Det::None,
