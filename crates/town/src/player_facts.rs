@@ -48,6 +48,8 @@ pub enum Kind {
     Plan,
     /// "I like fish", "I don't like fish": the thing in `concept`, and "not" in `text` when it is denied (K1, decision 307).
     Like,
+    /// "I gave Wina the bread.": something done to or for someone, the clause in `text`.
+    Deed,
 }
 
 /// Whether a new fact of this kind replaces the held one of the same kind (name, trade, origin, age, state)
@@ -337,6 +339,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
     if !way && !out.iter().any(|s| s.kind == Kind::Origin) {
         out.extend(clause::origin(r));
     }
+    out.extend(clause::deed(r));
     out
 }
 

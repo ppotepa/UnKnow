@@ -18,6 +18,66 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
     }
 }
 
+/// Questions about the one asked that the reader gives in other shapes than the older arms take, by the message of the
+/// line: "Where are you from?" (read as a question of who), "Do you have a name?", "Name?" and "You are?".
+pub(super) fn itself(a: &mut Arm) -> Option<Out> {
+    use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    let message = a.message.as_ref()?;
+    let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
+    let of = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| message.nodes.get(usize::from(id.0)));
+    let you = |role: Role| of(role) == Some(&Node::En(Ent::Addressee));
+    match legend::name_of(*concept) {
+        "Come" if message.act == MAct::AskWh && you(Role::Agent) && of(Role::Source) == Some(&Node::En(Ent::Asked)) => {
+            let Arm { me, asker, g, now, reg, slow, tr, c, .. } = *a;
+            let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            let mut said = answers::own::reply(&ask, Act::AskWh(Wh::Where), c?)?;
+            said.register = direct(reg);
+            resting_on(tr, crate::basis::Basis::SelfModel);
+            Some(Some((said, None, 3 + slow)))
+        }
+        "Have" if message.act == MAct::AskIf && you(Role::Agent)
+            && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, of: None, .. })) if legend::name_of(*concept) == "Name") => Some(your_name_asked(a)),
+        "Be" if message.act == MAct::AskIf && you(Role::Theme) && roles.len() == 2 && of(Role::Quality) == Some(&Node::En(Ent::Unknown)) && a.utt.content.as_ref().is_some_and(|c| c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None) => Some(your_name_asked(a)),
+        // "Who are your neighbours?": whoever lives in the nearest home that is not one's own, by the doors of the two.
+        // "What do you know about me?": the reader keeps "me" in the clause, not in the message.
+        "Know" if message.act == MAct::AskWh && a.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Addressee && c.patient == Arg::Speaker) => me_asked(a),
+        "Have" if message.act == MAct::AskWh && matches!(of(Role::Agent), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Neighbour") => neighbour_asked(a),
+        _ => None,
+    }
+}
+
+/// What was told of the asker: the name, the work and the origin, the last of each; none when nothing of these was.
+fn me_asked(a: &mut Arm) -> Option<Out> {
+    use crate::player_facts::Kind;
+    let Arm { asker, reg, slow, tr, .. } = *a;
+    let unknown = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let mut told = [(Kind::Name, told_name(tr.facts, reg, unknown)), (Kind::Trade, told_trade(tr.facts, reg, unknown)), (Kind::Origin, told_origin(tr.facts, reg, unknown))]
+        .into_iter().filter(|(kind, said)| held(tr.facts, *kind).is_some() && said.certainty != Certainty::DontKnow).map(|(_, said)| said);
+    let first = told.next()?;
+    told_ground(tr, &first, asker);
+    if let Some(out) = tr.beside {
+        let more: Vec<_> = told.map(|plan| (plan, crate::basis::Basis::Told(asker))).collect();
+        if !more.is_empty() {
+            out.borrow_mut().get_or_insert_with(Default::default).more = more;
+        }
+    }
+    Some(Some((first, None, 2 + slow)))
+}
+
+fn neighbour_asked(a: &mut Arm) -> Option<Out> {
+    let Arm { me, g, reg, slow, tr, .. } = *a;
+    let world = g.sim.world();
+    let mine = world.people.get(me.index())?.home;
+    let door = world.place(mine).entry;
+    let (who, _) = world.people.iter().filter(|p| p.home != mine).map(|p| {
+        let at = world.place(p.home).entry;
+        (p, (at.x - door.x).abs().max((at.y - door.y).abs()))
+    }).min_by_key(|(p, far)| (*far, p.id.0))?;
+    let said = Say::new(Act::Assert, Concept::Be).agent(Np::Name(who.name.clone())).thing(Np::Det(Concept::Neighbour, lingua::marks::Det::My, None)).register(direct(reg));
+    resting_on(tr, crate::basis::Basis::SelfModel);
+    Some(Some((answers::Said::said(said), None, 3 + slow)))
+}
+
 pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
     let Arm { tr, c, utt, .. } = *a;
     match utt.act {
