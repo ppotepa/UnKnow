@@ -29,14 +29,13 @@ GrammarFile(
 
         // "How do I get there?", "How do I get to the mill?": the way to a place, as "Which way to the inn?" asks it.
         Rule(name: "HowDo", alts: ["\"how\" \"do\"", "\"how\" \"can\"", "\"how\" \"could\""]),
-        Rule(name: "Mover", alts: ["\"i\"", "\"we\""]),
         Construction(
             name: "how-get-there",
-            seq: "HowDo Mover \"get\" THERE:d END",
+            seq: "HowDo IWe \"get\" THERE:d END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "d", read: "Back(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -55,15 +54,16 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question about the place last spoken of",
             examples: ["What can I do there?"],
         ),
         Construction(
             name: "how-get-to",
-            seq: "HowDo Mover \"get\" \"to\" Np:o END",
+            seq: "HowDo IWe \"get\" \"to\" Np:o END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "o", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -73,11 +73,11 @@ GrammarFile(
         // "How do I get this job?" asks by what means the speaker comes by it.
         Construction(
             name: "how-get-thing",
-            seq: "HowDo Mover \"get\" Np:o END",
+            seq: "HowDo IWe \"get\" Np:o END",
             means: "none",
             meaning: (
                 head: "AskWh Get t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "o", read: "Thing|Material")],
                 fixed: [(role: "agent", value: "speaker"), (role: "instrument", value: "asked")],
             ),
@@ -128,16 +128,48 @@ GrammarFile(
             examples: ["How is the smith?"],
         ),
         // "What do you think of the smith?" asks what "Do you like the smith?" asks: the town answers it from its opinion of him.
-        Rule(name: "Opin", alts: ["\"of\"", "\"about\""]),
         Rule(name: "ObjWho", alts: ["\"who\"", "\"whom\""]),
         Rule(name: "ObjWhat", alts: ["\"what\"", "\"who\"", "\"whom\""]),
+        // One thought of a person is how the addressee likes them, of anything else how they like it: the message of
+        // "Do you like {o}?". The person's row stands first.
         Construction(
             name: "what-do-you-think-of",
-            seq: "\"what\" \"do\" \"you\" \"think\" Opin Np:o END",
-            means: "as Do you like {o}?",
+            seq: "\"what\" \"do\" \"you\" \"think\" OfAbout Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=now",
+                direction: Input,
+                ignore: ["OfAbout"],
+                bind: [(role: "patient", from: "o", read: "Ref(Person)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             first: true,
             level: B1,
-            examples: ["What do you think of the smith?", "What do you think about the mill?"],
+            examples: ["What do you think of the smith?", "What do you think about the baker?", "What do you think of Yora?"],
+        ),
+        Construction(
+            name: "what-do-you-think-of-thing",
+            seq: "\"what\" \"do\" \"you\" \"think\" OfAbout Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Like t=now",
+                direction: Input,
+                ignore: ["OfAbout"],
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["What do you think of the mill?", "What do you think about this town?", "What do you think of my bread?"],
+        ),
+        Construction(
+            name: "what-do-you-think-of-pronoun",
+            seq: "\"what\" \"do\" \"you\" \"think\" OfAbout PRON:o END",
+            means: "as Do you like {o}?",
+            older: "who or what a pronoun stands for is found in the talk by the reference reader; no recipe reader does that for him, her and them",
+            first: true,
+            level: B1,
+            examples: ["What do you think of him?", "What do you think about her?", "What do you think of them?"],
         ),
         // A question about the object of a verb, with do: "Who do you like?", "What do you sell?", "Who do you trust?".
         Construction(
@@ -294,21 +326,6 @@ GrammarFile(
             level: A2,
             examples: ["Is the smith a good man?"],
         ),
-        // The weather and the day: "It is cold today.", "Nice weather today.", "Long day?".
-        Construction(
-            name: "it-is-adjective-time",
-            seq: "\"it\" COP ADJ:q TIME:t END",
-            means: "none",
-            meaning: (
-                head: "Assert Be t=now a=state",
-                ignore: ["COP"],
-                bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)")],
-                fixed: [(role: "theme", value: "desc Weather given")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["It is cold today."],
-        ),
         Construction(
             name: "adjective-weather-time",
             seq: "ADJ:q \"weather\" TIME:t? END",
@@ -333,46 +350,83 @@ GrammarFile(
             level: A2,
             examples: ["Long day?"],
         ),
-        // "You look tired.": the addressee is tired, by how they look.
-        Rule(name: "Looks", alts: ["\"look\"", "\"looks\"", "\"seem\"", "\"seems\""]),
-        Construction(
-            name: "looks-adjective",
-            seq: "Np:S Looks ADJ:q END",
-            means: "none",
-            meaning: (
-                head: "Assert Be t=now a=state",
-                ignore: ["Looks"],
-                bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["You look tired."],
-        ),
         // "You got bread?", "Got any bread?": whether the addressee has it, as "Do you have bread?" asks.
         Rule(name: "YouGot", alts: ["\"you\" \"got\"", "\"u\" \"got\""]),
+        // Slang, so only read: residents say "Do you have ...?".
         Construction(
             name: "you-got",
             seq: "YouGot Np:o END(q)",
-            means: "as Do you have {o}?",
+            means: "none",
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                direction: Input,
+                ignore: ["YouGot"],
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             first: true,
             level: A2,
-            examples: ["You got bread?"],
+            examples: ["You got bread?", "u got rope?", "You got any salt?"],
+        ),
+        Construction(
+            name: "what-you-got",
+            seq: "\"what\" YouGot END",
+            means: "none",
+            meaning: (
+                head: "AskWh Have t=now a=state",
+                direction: Input,
+                ignore: ["YouGot"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+            ),
+            formula: "slang for asking what one has to offer; no word of it names another kind",
+            level: A2,
+            examples: ["What you got?", "what u got", "What you got?"],
         ),
         // "I would like a meal." wants it, as "I want a meal." does.
         Construction(
             name: "would-like",
             seq: "\"i\" \"would\" \"like\" Np:o END",
-            means: "as I want {o}.",
+            means: "none",
+            meaning: (
+                head: "Assert Want t=now a=state",
+                direction: Input,
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
             level: A2,
-            examples: ["I would like a meal."],
+            examples: ["I would like a meal.", "I would like some bread.", "I would like a new axe."],
+        ),
+        // "I want that one.", "I'll take this one.": the thing already pointed at.
+        Rule(name: "IWantIt", alts: ["\"i\" \"want\"", "\"i\" \"would\" \"like\"", "\"i\" \"will\" \"take\""]),
+        Construction(
+            name: "want-that-one",
+            seq: "IWantIt ItThatThis:o \"one\" END",
+            means: "none",
+            meaning: (
+                head: "Assert Want t=now a=state",
+                direction: Input,
+                ignore: ["IWantIt"],
+                bind: [(role: "theme", from: "o", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: A2,
+            examples: ["I want that one.", "I would like this one.", "I will take that one."],
         ),
         // "Is there anything to eat?" asks for food.
+        // "Is there anything to eat?", "What is there to eat?" ask for food.
+        Rule(name: "EatAsk", alts: ["COP \"there\" \"anything\"", "\"what\" COP \"there\""]),
         Construction(
             name: "anything-to-eat",
-            seq: "COP \"there\" \"anything\" \"to\" \"eat\" END",
-            means: "as Do you have food?",
+            seq: "EatAsk \"to\" \"eat\" HereInTown? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                direction: Input,
+                ignore: ["EatAsk", "HereInTown"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Food")],
+            ),
             level: A2,
-            examples: ["Is there anything to eat?"],
+            examples: ["Is there anything to eat?", "What is there to eat?", "Is there anything to eat here?"],
         ),
         // "What is north of here?": what lies in a direction.
         Rule(name: "Compass", alts: ["\"north\"", "\"south\"", "\"east\"", "\"west\""]),
@@ -464,13 +518,26 @@ GrammarFile(
         ),
         // Work for the speaker: "Do you have any work for me?" asks whether the town has work, and "Can I work for you?" offers the
         // speaker's own.
+        // Work for the speaker: whether the town has work.
+        Rule(name: "WorkAsk", alts: [
+            "\"do\" \"you\" \"have\" \"any\"? \"work\" \"for\" \"me\"",
+            "\"do\" \"you\" \"have\" \"a\" \"job\" \"for\" \"me\"",
+            "\"is\" \"there\" \"any\"? \"work\" \"in\" \"town\"",
+        ]),
         Construction(
             name: "any-work-for-me",
-            seq: "\"do\" \"you\" \"have\" \"any\"? \"work\" \"for\" \"me\" END",
-            means: "as Is there any work in town?",
+            seq: "WorkAsk END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                direction: Input,
+                ignore: ["WorkAsk"],
+                fixed: [(role: "theme", value: "desc Work"), (role: "place", value: "desc Town given")],
+            ),
+            formula: "the set ways of asking for work; each says the same and no word of one can be another kind",
             first: true,
             level: A2,
-            examples: ["Do you have any work for me?"],
+            examples: ["Do you have any work for me?", "Do you have a job for me?", "Is there any work in town?"],
         ),
         Construction(
             name: "work-for-you",
@@ -482,16 +549,26 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "the set way of offering oneself for work",
             examples: ["Can I work for you?"],
         ),
         // "That is too much." objects to the price, as "That is too expensive." does.
+        // A price objected to, however it is put: the price is dear.
+        Rule(name: "PriceIs", alts: ["\"that\" COP", "\"it\" COP", "\"that\" \"costs\"", "\"it\" \"costs\""]),
+        Rule(name: "PriceHigh", alts: ["\"too\" \"much\"", "\"too\"? \"expensive\"", "\"too\"? \"dear\""]),
         Construction(
             name: "too-much-price",
-            seq: "\"that\" COP \"too\" \"much\" END",
-            means: "as That is too expensive.",
+            seq: "PriceIs PriceHigh END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                direction: Both,
+                ignore: ["PriceIs", "PriceHigh"],
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Dear")],
+            ),
             first: true,
             level: A2,
-            examples: ["That is too much."],
+            examples: ["That is too much.", "It costs too much.", "That is expensive."],
         ),
     ],
 )

@@ -15,28 +15,30 @@ GrammarFile(
         // "How do I get this job?": by whom to ask: the fact "you ask the one who needs it".
         Construction(
             name: "how-get-the-job",
-            seq: "HowDo Mover \"get\" GetIt END",
+            seq: "HowDo IWe \"get\" GetIt END",
             means: "none",
             meaning: (
                 head: "AskWh Ask t=now m=should",
-                ignore: ["HowDo", "Mover", "GetIt"],
+                ignore: ["HowDo", "IWe", "GetIt"],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
             ),
             first: true,
             level: A2,
+            formula: "asking how to come by the work just told; GetIt names no other thing",
             examples: ["How do I get the job?"],
         ),
         Construction(
             name: "what-must-i-do-to-get-it",
-            seq: "\"what\" \"must\" Mover \"do\" \"to\" \"get\" GetIt END",
+            seq: "\"what\" \"must\" IWe \"do\" \"to\" \"get\" GetIt END",
             means: "none",
             meaning: (
                 head: "AskWh Ask t=now m=should",
-                ignore: ["Mover", "GetIt"],
+                ignore: ["IWe", "GetIt"],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
             ),
             first: true,
             level: A2,
+            formula: "the same question in its long form",
             examples: ["What must I do to get the job?"],
         ),
         // "What does it pay?", "How much does the job pay?": what the job pays.
@@ -51,6 +53,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "the pay of the job just told",
             examples: ["What does the job pay?"],
         ),
         Construction(
@@ -64,6 +67,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "the pay of the job just told",
             examples: ["How much does the job pay?"],
         ),
         // "Does it pay?", "Does the job pay well?": whether the job pays.
@@ -79,6 +83,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "whether the job just told pays",
             examples: ["Does the job pay?"],
         ),
         // "Will she pay me?": whether the one who needs the work pays the speaker.
@@ -107,32 +112,40 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question for a payer",
             examples: ["Who pays well?"],
         ),
         // "Is anyone hiring?", "Does anyone need a hand?": asks for an offer, as "Who needs help?" does.
+        // "Does anyone need a hand?", "Is anybody hiring?", "Do you know anyone who needs help?": who needs help.
+        Rule(name: "AnyHelp", alts: [
+            "\"does\" SomeOne \"need\" \"a\" \"hand\"",
+            "\"does\" SomeOne \"need\" \"help\"",
+            "\"is\" SomeOne \"hiring\"",
+            "\"do\" \"you\" \"know\" SomeOne \"who\" \"needs\" \"help\"",
+            "\"do\" \"you\" \"know\" SomeOne \"who\" \"needs\" \"a\" \"hand\"",
+        ]),
         Construction(
             name: "anyone-needs-a-hand",
-            seq: "\"does\" \"anyone\" \"need\" \"a\" \"hand\" END",
-            means: "as Who needs help?",
+            seq: "AnyHelp END",
+            means: "none",
+            meaning: (
+                head: "AskWh Need t=now a=state",
+                direction: Input,
+                ignore: ["AnyHelp"],
+                fixed: [(role: "agent", value: "asked"), (role: "theme", value: "desc Help")],
+            ),
             first: true,
             level: A2,
-            examples: ["Does anyone need a hand?"],
-        ),
-        Construction(
-            name: "do-you-know-anyone-who-needs-help",
-            seq: "\"do\" \"you\" \"know\" \"anyone\" \"who\" \"needs\" \"help\" END",
-            means: "as Who needs help?",
-            first: true,
-            level: A2,
-            examples: ["Do you know anyone who needs help?"],
+            examples: ["Does anyone need a hand?", "Is somebody hiring?", "Do you know anyone who needs help?"],
         ),
         // "Two cups.", "Just one.": a count after a price, read as "Three, please." is: a request to have that many.
         Construction(
             name: "count-alone",
             seq: "\"just\"? NUM:n END(stop)",
             means: "as Can I have {n}?",
+            older: "no recipe reader gives a bare count as an amount (Coins reads money, Lot needs a noun)",
             level: A2,
-            examples: ["Just one."],
+            examples: ["Just one.", "Two.", "Just three."],
         ),
         // "I want to sell this.", "I have pelts to sell.": an offer to sell, as "I will sell you X." is.
         // "I can do that.", "I will do it.": after a job was told, the wish for it, as "I want that job." says.
@@ -153,6 +166,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question of fear; its words are synonyms",
             examples: ["What are you afraid of?"],
         ),
         Construction(
@@ -165,6 +179,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question of fear",
             examples: ["Who do you fear?"],
         ),
         Construction(
@@ -177,6 +192,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question of fear",
             examples: ["What do you fear?"],
         ),
         Construction(
@@ -190,6 +206,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question of fear",
             examples: ["What scares you?"],
         ),
         // "Are you afraid of wolves?", "Do you fear the dark?": whether the kind frightens the addressee.
@@ -241,6 +258,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question of trust",
             examples: ["Who do you trust?"],
         ),
         // "Who do you not like?", "What do you like?": whom or what the addressee likes (the resident's likes and dislikes).
@@ -255,6 +273,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question of dislike",
             examples: ["Who do you not like?"],
         ),
         // "What do you like to eat?": what is liked, as "What do you like?" asks it.
@@ -270,6 +289,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question of taste",
             examples: ["What do you like to eat?"],
         ),
         // "What happened to Wila?": what befell a person.
@@ -288,44 +308,30 @@ GrammarFile(
             examples: ["Is it safe here?"],
         ),
         // "What do you know about Yora?", "What can you tell me about the inn?": what the addressee knows of one named.
+        Rule(name: "KnowAsk", alts: ["\"what\" \"do\" \"you\" \"know\"", "\"what\" \"can\" \"you\" \"tell\" \"me\""]),
         Construction(
             name: "what-do-you-know-about",
-            seq: "\"what\" \"do\" \"you\" \"know\" Opin Np:o END",
+            seq: "KnowAsk OfAbout Np:o END",
             means: "none",
             meaning: (
                 head: "AskWh Know t=now",
-                ignore: ["Opin"],
+                direction: Both,
+                ignore: ["KnowAsk", "OfAbout"],
                 bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
             first: true,
             level: A2,
-            examples: ["What do you know about Yora?"],
+            examples: ["What do you know about Yora?", "What can you tell me about the inn?", "What do you know of the forest?"],
         ),
         Construction(
             name: "what-can-you-tell-me-about",
-            seq: "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\" Np:o END",
+            seq: "\"what\" \"can\" \"you\" \"tell\" \"me\" \"about\" PRON:o END",
             means: "as What do you know about {o}?",
+            older: "who or what a pronoun stands for is found in the talk by the reference reader",
             first: true,
             level: A2,
-            examples: ["What can you tell me about the inn?"],
-        ),
-        // "How do you feel?": as "How are you?".
-        Construction(
-            name: "how-do-you-feel",
-            seq: "\"how\" \"do\" \"you\" \"feel\" END",
-            means: "as How are you?",
-            first: true,
-            level: A1,
-            examples: ["How do you feel?"],
-        ),
-        Construction(
-            name: "how-are-you-feeling",
-            seq: "\"how\" \"are\" \"you\" \"feeling\" END",
-            means: "as How are you?",
-            first: true,
-            level: A1,
-            examples: ["How are you feeling?"],
+            examples: ["What can you tell me about him?", "What can you tell me about her?", "What can you tell me about it?"],
         ),
         // "Who leads the town?", "Who is in charge here?": who holds the lead of the place, as "Who is the mayor?" asks it.
         Rule(name: "Leads", alts: ["\"leads\"", "\"runs\"", "\"rules\""]),
@@ -333,36 +339,38 @@ GrammarFile(
         Construction(
             name: "who-leads-the-town",
             seq: "\"who\" Leads TownHere END",
-            means: "as Who is the mayor?",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                direction: Input,
+                ignore: ["Leads", "TownHere"],
+                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Mayor given")],
+            ),
             first: true,
             level: A2,
-            examples: ["Who leads the town?"],
+            examples: ["Who leads the town?", "Who runs this place?", "Who rules here?"],
         ),
         // "What places are there?", "What is there to see?": as "Tell me about the town.".
-        Construction(
-            name: "what-places-are-there",
-            seq: "\"what\" \"places\" COP \"there\" END",
-            means: "as Tell me about the town.",
-            first: true,
-            level: A2,
-            examples: ["What places are there?"],
-        ),
-        Rule(name: "InTown", alts: ["\"in\" \"town\"", "\"in\" \"the\" \"town\"", "\"here\""]),
+        // "What places are there?", "What is there to see?", "What is there in town?": as "Tell me about the town.".
+        Rule(name: "SeeAsk", alts: [
+            "\"places\" COP \"there\" HereInTown?",
+            "COP \"there\" \"to\" \"see\" HereInTown?",
+            "COP \"there\" \"in\" \"town\"",
+        ]),
         Construction(
             name: "what-is-there-to-see",
-            seq: "\"what\" COP \"there\" \"to\" \"see\" InTown? END",
-            means: "as Tell me about the town.",
+            seq: "\"what\" SeeAsk END",
+            means: "none",
+            meaning: (
+                head: "Order Tell",
+                direction: Input,
+                ignore: ["SeeAsk"],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "topic", value: "desc Town given")],
+            ),
+            formula: "the set ways of asking what the town holds",
             first: true,
             level: A2,
-            examples: ["What is there to see?"],
-        ),
-        Construction(
-            name: "what-is-there-in-town",
-            seq: "\"what\" COP \"there\" \"in\" \"town\" END",
-            means: "as Tell me about the town.",
-            first: true,
-            level: A2,
-            examples: ["What is there in town?"],
+            examples: ["What places are there?", "What is there to see in town?", "What is there in town?"],
         ),
         // "Do you owe Fana?", "Does Kas owe you?", "Who do you owe?", "Who owes you money?": a debt between two.
         Construction(
@@ -401,6 +409,7 @@ GrammarFile(
             ),
             first: true,
             level: B1,
+            formula: "a fixed question of debt",
             examples: ["Who do you owe?"],
         ),
         Construction(
@@ -413,16 +422,17 @@ GrammarFile(
             ),
             first: true,
             level: B1,
+            formula: "a fixed question of debt",
             examples: ["Who owes you money?"],
         ),
         // "How do I get to it?": the place last talked of, as "there" is.
         Construction(
             name: "how-get-to-it",
-            seq: "HowDo Mover \"get\" \"to\" ThatIt:d END",
+            seq: "HowDo IWe \"get\" \"to\" ThatIt:d END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "d", read: "Back(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),

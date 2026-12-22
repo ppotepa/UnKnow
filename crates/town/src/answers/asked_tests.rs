@@ -337,7 +337,7 @@ fn repeat_says_the_last_line_again_and_the_reasoned_one_shorter() {
     for line in ["Pardon?", "Repeat that.", "I do not understand."] {
         assert_eq!(talk_says(&f, p, Some(&last), line), "I won't come.", "{line}");
     }
-    assert_eq!(talk_says(&f, p, None, "Pardon?"), "(none)", "with nothing said, the old answer stands");
+    assert_eq!(talk_says(&f, p, None, "Pardon?"), "I didn't say a thing.", "with nothing said there is no line to give back, and that is said");
 }
 
 #[test]
