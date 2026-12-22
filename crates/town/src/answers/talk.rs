@@ -87,6 +87,12 @@ pub fn mend(meta: Meta, last: &[SpeechPlan]) -> Option<Vec<SpeechPlan>> {
     }
 }
 
+/// "I didn't say a thing.": what a request about the last line is met with when there is none.
+fn nothing_said(reg: Register) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Say).agent(Np::Speaker).thing(Np::A(Concept::Thing)).no()
+        .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).register(reg).said()
+}
+
 /// The answer to a line of this file's; none when there is nothing of their own to go back to (the caller keeps
 /// its old answer: "Sorry, what do you mean?").
 #[cfg(test)]
@@ -121,7 +127,12 @@ pub fn reply_with(a: &Ask, act: Act, c: Option<&Content>, ladder: bool) -> Optio
         }
     }
     Some(match meta {
-        Meta::Repeat => a.again?.clone(),
+        // With nothing said yet, a request to say it again or to explain it is met with that: there is no line to give back.
+        Meta::Repeat => match a.again {
+            Some(p) => p.clone(),
+            None => nothing_said(a.reg),
+        },
+        Meta::Reword if a.again.is_none() => nothing_said(a.reg),
         Meta::Reword => {
             let mut p = a.again.filter(|p| !matches!(p.utt.act, Act::Clarify))?.clone();
             if let Some(c) = p.utt.content.as_mut() {

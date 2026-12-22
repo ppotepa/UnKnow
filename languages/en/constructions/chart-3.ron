@@ -159,7 +159,7 @@ GrammarFile(
         Construction(
             name: "opinion-of",
             seq: "\"what\" COP \"your\" \"opinion\" Opinion2 Np:o END",
-            means: "as Do you like {o}?",
+            means: "as What do you think of {o}?",
             first: true,
             level: A2,
             examples: ["What is your opinion of the smith?"],
@@ -168,7 +168,7 @@ GrammarFile(
         Construction(
             name: "how-do-you-find",
             seq: "\"how\" \"do\" \"you\" \"find\" Np:o END",
-            means: "as Do you like {o}?",
+            means: "as What do you think of {o}?",
             first: true,
             level: A2,
             examples: ["How do you find the town?"],
@@ -265,6 +265,18 @@ GrammarFile(
             first: true,
             level: A2,
             examples: ["Do you like it here?"],
+        ),
+        // "My surname is Vale.": a part of a name, heard and not taken for what the speaker is called.
+        Construction(
+            name: "my-surname",
+            seq: "\"my\" \"surname\" \"is\" NAME:n END",
+            means: "none",
+            meaning: (
+                head: "Confirm graph n0 En unknown", ignore: ["n"],
+            ),
+            first: true,
+            level: A2,
+            examples: ["My surname is Vale."],
         ),
     ],
 )
