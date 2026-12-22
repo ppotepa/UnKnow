@@ -412,6 +412,7 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
     let bio = a.g.sim.world().bio(a.me)?;
     let mine: Vec<Concept> = bio.likes.iter().flatten().map(|&l| liking_concept(l)).collect();
     let like = |c: Concept| Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::Bare(c)).register(a.reg);
+    let trade_opinion = asked.and_then(|c| trade::opinion_of_trade(a, c));
     Some(match asked {
         // Work is no liking of the bio: nothing against it (no worry, anger or sadness over the bars, and a routine that works)
         // is no dislike either, so it is "It is work." and not "I don't like work.".
@@ -430,7 +431,7 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
             }
         }
         // A trade is the person of it the resident knows, when it knows one.
-        Some(c) if trade::opinion_of_trade(a, c).is_some() => trade::opinion_of_trade(a, c)?,
+        Some(c) if trade_opinion.is_some() => trade_opinion?,
         // A kind the world's files call dangerous is not liked.
         Some(c) if selfmodel::fears::danger_of(c) >= selfmodel::fears::DANGEROUS_AT => like(c).negated(true).said(),
         // Anything else: not among what the person is fond of.

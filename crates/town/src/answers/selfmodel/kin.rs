@@ -94,7 +94,7 @@ fn liked(a: &Ask) -> Vec<kernel::PersonId> {
 /// "Do you have friends?" says whether it has any, and names the one it likes most when it tells the asker openly; "Who are
 /// your friends?" is refused to one it does not tell.
 fn friends(a: &Ask, me: &Me, who: bool) -> Option<SpeechPlan> {
-    if me.reserved() && me.familiarity < 25 {
+    if who && me.reserved() && me.familiarity < 25 {
         return Some(refuse_kin(a));
     }
     let openly = tells(a.g.soc.minds.relation(a.me, a.asker).trust) == Tells::Openly;

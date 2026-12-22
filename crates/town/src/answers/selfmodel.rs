@@ -24,6 +24,7 @@ mod daily;
 mod kin;
 mod people;
 mod safety;
+pub(crate) mod traits;
 pub(crate) mod wants;
 #[cfg(test)]
 mod tests;
@@ -105,6 +106,7 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
     people::add(&mut out, &cx);
     day::add(&mut out, &cx);
     safety::add(&mut out, &cx);
+    traits::add(&mut out, &cx);
     likes::add(&mut out, &cx);
     out
 }
@@ -113,5 +115,5 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
 /// holds and always answered: its doings (`habits`), its day (`daily`), its friends and kin (`kin`). `None` when the line is
 /// none of these.
 pub(crate) fn lived(a: &super::own::Ask, m: &Message, graph_on: bool) -> Option<lingua::speech_plan::SpeechPlan> {
-    habits::answer(a, m, graph_on).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m))
+    habits::answer(a, m, graph_on).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m)).or_else(|| traits::answer(a, m))
 }

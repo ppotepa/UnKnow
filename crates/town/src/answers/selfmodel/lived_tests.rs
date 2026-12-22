@@ -194,3 +194,87 @@ fn friends_and_liked_persons_come_from_the_bonds() {
     let said = t.ask(me, 12, &likes).expect("answered");
     assert!(!is_no(&said), "{said}");
 }
+
+fn are_you(quality: &str) -> String {
+    format!("{IF} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En addressee | n2 En D {quality}")
+}
+
+/// Sets every number of the temperament and the sheet to the fraction or the attribute given.
+fn set_numbers(t: &mut Town, me: PersonId, unit: u16, attribute: u8) {
+    let p = &mut t.soc.people[me.index()];
+    p.temperament = Temperament { openness: Unit(unit), discipline: Unit(unit), sociability: Unit(unit), warmth: Unit(unit), neuroticism: Unit(unit) };
+    p.sheet.attributes = [attribute; 7];
+}
+
+#[test]
+fn each_row_of_the_traits_says_its_quality_high_and_denies_it_low() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    for (quality, high_holds) in [("Brave", true), ("Clever", true), ("Friendly", true), ("Kind", true), ("Gentle", true), ("Polite", true), ("Lazy", false)] {
+        let word = quality.to_lowercase();
+        set_numbers(&mut t, me, 65535, 10);
+        let said = t.ask(me, 12, &are_you(quality)).expect("answered");
+        assert_eq!(said, if high_holds { format!("I am {word}.") } else { format!("I am not {word}.") }, "{quality} high");
+        set_numbers(&mut t, me, 0, 1);
+        let said = t.ask(me, 12, &are_you(quality)).expect("answered");
+        assert_eq!(said, if high_holds { format!("I am not {word}.") } else { format!("I am {word}.") }, "{quality} low");
+    }
+}
+
+#[test]
+fn an_opposite_of_the_dictionary_follows_its_row() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    set_numbers(&mut t, me, 65535, 10);
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am not cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref(), Some("I am not stupid."));
+    set_numbers(&mut t, me, 0, 1);
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Stupid")).as_deref(), Some("I am stupid."));
+}
+
+#[test]
+fn a_quality_with_no_number_gives_no_answer_of_this_table() {
+    let t = town();
+    let me = t.who("keeper").expect("a keeper");
+    for quality in ["Beautiful", "Pretty", "Ugly", "Honest"] {
+        assert_eq!(t.ask(me, 12, &are_you(quality)), None, "{quality}");
+    }
+}
+
+#[test]
+fn the_facts_of_the_traits_are_the_questions_round_trip() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    set_numbers(&mut t, me, 65535, 10);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let asker = PersonId(t.sim.world().people.len() as u32);
+    let facts = super::facts(me, asker, t.sim.now(), &g);
+    let said: Vec<String> = facts.iter().filter(|m| m.spell().contains("D Brave")).map(|m| m.spell()).collect();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(!said[0].contains(" neg"), "{said:?}");
+}
+
+#[test]
+fn a_self_description_names_the_trade_and_the_strongest_good_qualities_only() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    let describe = |t: &Town| {
+        let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+        let asker = PersonId(t.sim.world().people.len() as u32);
+        let a = Ask { me, asker, now: t.sim.now(), reg: lingua::marks::Register::Plain, g: &g, intent: true };
+        super::traits::describe(&a).map(|p| say(&p))
+    };
+    // every number at the top: good qualities are named; the bad ones (lazy, cruel, stupid) never are
+    set_numbers(&mut t, me, 65535, 10);
+    let said = describe(&t).expect("a description");
+    println!("{said}");
+    assert!(said.contains("shopkeeper"), "{said}");
+    assert!(!said.contains("lazy") && !said.contains("cruel") && !said.contains("stupid"), "{said}");
+    assert_eq!(Some(said), describe(&t), "the same text twice");
+    // every number at the bottom: nothing good is past the bar, the trade alone
+    set_numbers(&mut t, me, 0, 1);
+    let said = describe(&t).expect("a description");
+    println!("{said}");
+    assert!(said.contains("shopkeeper") && !said.contains("friendly") && !said.contains("kind") && !said.contains("lazy"), "{said}");
+}
