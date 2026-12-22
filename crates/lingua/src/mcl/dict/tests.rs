@@ -219,5 +219,5 @@ fn opposite_is_symmetric() {
 fn the_table_of_the_tsv_has_the_rows_it_had_and_the_new_events() {
     let rows = (0..CONCEPTS.len()).filter(|&i| !relations(Concept(i as u16)).is_empty()).count();
     let links: usize = (0..CONCEPTS.len()).map(|i| relations(Concept(i as u16)).len()).sum();
-    assert_eq!((rows, links), (379, 851));
+    assert_eq!((rows, links), (391, 872));
 }

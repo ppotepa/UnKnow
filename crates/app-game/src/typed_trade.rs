@@ -25,6 +25,12 @@ impl Game {
         let held = self.conv.as_ref().and_then(|c| c.deal).map(|d| d.item);
         let Some(keeper) = open.or(to).filter(|&k| k != self.player && k.index() < self.soc.goods.len() && self.is_keeper(k)) else { return false };
         let Some(act) = read_line(line, held) else { return false };
+        // With the living world on and no window open, the town answers a typed trade line by speech: it quotes, takes
+        // the offer and, through `Deed::Sell`, moves the coins and the loaves in the ledger and the things. The window
+        // moves only the old holdings, so it is not opened by a line; one already open still reads its own lines.
+        if open.is_none() && self.life.living().is_some() {
+            return false;
+        }
         // A window is opened by the first line that asks for wares or names a price; the greeting that comes with it is
         // the window's own, as when the menu's Trade row is chosen.
         if open.is_none() {
@@ -82,7 +88,20 @@ impl Game {
 
     /// True when the keeper holds some of `item` to sell.
     fn stocked(&self, keeper: PersonId, item: Item) -> bool {
-        self.soc.goods[keeper.index()].count(item) > 0
+        self.soc.goods[keeper.index()].count(item) > 0 && self.on_the_shelf(keeper, item)
+    }
+
+    /// Matters only for a window opened from the menu (a typed line opens none while the living world is on). Bread is the only item
+    /// the living world keeps as things, so it is the only one checked here: the loaves the town really holds for the keeper to sell: the ones the keeper
+    /// carries and those in the room of their workplace. The window's own counts are the old holdings, which a store
+    /// that sells no bread still carries; a line the town would answer "I don't have bread." must not buy any.
+    fn on_the_shelf(&self, keeper: PersonId, item: Item) -> bool {
+        use world::things::{At, Kind};
+        let (Some(l), Item::Bread) = (self.life.living(), item) else { return true };
+        let work = self.sim.world().person(keeper).work;
+        l.things.ids().into_iter().filter_map(|id| l.things.get(id).map(|t| (id, t))).any(|(id, t)| {
+            t.kind == Kind::Loaf && t.qty > 0 && (l.things.held_by(keeper).contains(&id) || matches!(l.things.root(id), At::Room(r, _) if r == work))
+        })
     }
 
     /// The window back at its first stage, the wares, whatever stage it stood at.

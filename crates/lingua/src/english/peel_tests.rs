@@ -150,8 +150,8 @@ fn the_formulas_of_talk_are_in_the_file() {
 /// The adverbs the reader of verb groups passes over: each is a word of talk of the file, or means something and is here.
 #[test]
 fn the_adverbs_of_the_verb_group_are_in_the_file_or_mean_something() {
-    const MEANS: [&str; 16] = [
-        "possibly", "also", "never", "still", "even", "probably", "quite", "only", "already", "ever", "rather", "certainly", "definitely", "finally",
+    const MEANS: [&str; 15] = [
+        "possibly", "also", "never", "still", "even", "probably", "quite", "only", "already", "ever", "certainly", "definitely", "finally",
         "soon", "perhaps",
     ];
     for w in super::segment::ADVERBS {

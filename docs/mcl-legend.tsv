@@ -434,3 +434,15 @@ Scrub	event	agent [theme place time]	scrub; docs/lingua.md 22.22
 Charge	event	agent [recipient theme amount place time]	charge; docs/lingua.md 22.22
 Rent	event	agent [theme recipient source amount place time]	rent; docs/lingua.md 22.22
 Seem	event	theme [quality topic place time]	seem; docs/lingua.md 22.22
+Brave	quality	-	new; docs/lingua.md 22.22
+Clever	quality	-	new; docs/lingua.md 22.22
+Wise	quality	-	new; docs/lingua.md 22.22
+Beautiful	quality	-	new; docs/lingua.md 22.22
+Pretty	quality	-	new; docs/lingua.md 22.22
+Gentle	quality	-	new; docs/lingua.md 22.22
+Polite	quality	-	new; docs/lingua.md 22.22
+Friendly	quality	-	new; docs/lingua.md 22.22
+Lazy	quality	-	new; docs/lingua.md 22.22
+Stupid	quality	-	new; docs/lingua.md 22.22
+Ugly	quality	-	new; docs/lingua.md 22.22
+Foolish	quality	-	new; docs/lingua.md 22.22

@@ -181,7 +181,15 @@ fn only_the_ladder_to_good_and_bad_gives_a_side() {
     assert_eq!(side(c("Good")), Some(true));
     assert_eq!(side(c("Better")), Some(true));
     assert_eq!(side(c("Bad")), Some(false));
-    // the mood concepts have no side in the data yet: nothing is guessed
-    assert_eq!(side(c("Kind")), None);
-    assert_eq!(side(c("Cruel")), None);
+    // a mood has the side its row of the dictionary gives it (`KindOf Good` or `KindOf Bad`); a word with no row has none
+    for good in ["Kind", "Brave", "Clever", "Wise", "Beautiful", "Pretty", "Gentle", "Polite", "Friendly"] {
+        assert_eq!(side(c(good)), Some(true), "{good}");
+    }
+    for bad in ["Cruel", "Lazy", "Stupid", "Ugly", "Foolish"] {
+        assert_eq!(side(c(bad)), Some(false), "{bad}");
+    }
+    // the events of feeling toward someone ("love" is a word of Like)
+    assert_eq!(side(c("Like")), Some(true));
+    assert_eq!(side(c("Hate")), Some(false));
+    assert_eq!(side(c("Honest")), None);
 }

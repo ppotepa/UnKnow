@@ -864,3 +864,25 @@ Wake	Opposite	Sleep
 Charge	KindOf	Do
 Rent	KindOf	Do
 Seem	KindOf	Be
+# Qualities and a side of the say lane (S3).
+Beautiful	KindOf	Good
+Beautiful	Opposite	Ugly
+Brave	KindOf	Good
+Clever	KindOf	Good
+Clever	Opposite	Stupid
+Cruel	KindOf	Bad
+Foolish	KindOf	Bad
+Foolish	Opposite	Wise
+Friendly	KindOf	Good
+Gentle	KindOf	Good
+Hate	KindOf	Bad
+Kind	KindOf	Good
+Lazy	KindOf	Bad
+Polite	KindOf	Good
+Pretty	KindOf	Good
+Stupid	KindOf	Bad
+Stupid	Opposite	Clever
+Ugly	KindOf	Bad
+Ugly	Opposite	Beautiful
+Wise	KindOf	Good
+Wise	Opposite	Foolish

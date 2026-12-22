@@ -174,13 +174,19 @@ fn every_english_concept_maps_to_the_legend_and_back() {
             assert!(from_mcl(mcl::Concept(i as u16)).is_some(), "{} has no English concept", e.name);
         }
     }
-    // Every quality of the legend has a reader's quality, except the four of the lexicon that
-    // are not read as a quality (cheap, dear, far, near).
+    // Every quality of the legend is a variant of the reader's `Quality`, or is sayable from its row of the lexicon: the
+    // adjective of that name, said in "I am X." (packet S3). Four of the lexicon are not read as a quality.
     for (i, e) in legend::CONCEPTS.iter().enumerate() {
         if e.class == K::Quality && !matches!(e.name, "Cheap" | "Dear" | "Far" | "Near" | "Plural") {
-            let q = Quality::from_mcl(mcl::Concept(i as u16));
-            assert!(q.is_some(), "{} has no quality", e.name);
-            assert_eq!(q.unwrap().mcl(), Some(mcl::Concept(i as u16)));
+            match Quality::from_mcl(mcl::Concept(i as u16)) {
+                Some(q) => assert_eq!(q.mcl(), Some(mcl::Concept(i as u16))),
+                None => {
+                    let line = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En speaker | n2 En D {}", e.name);
+                    let m = mcl::Message::parse(&line).expect("a message");
+                    let said = crate::english::speech::realize_message(&m, crate::marks::Register::Plain, &crate::english::LanguageContext::everything(), crate::english::Variation::default(), 0);
+                    assert_eq!(said.map(|r| r.text), Some(format!("I am {}.", e.name.to_lowercase())), "{} is neither a variant nor sayable from its row", e.name);
+                }
+            }
         }
     }
     // The verbs are the verbs.
@@ -544,7 +550,7 @@ fn qualities_read_before_a_noun_and_after_is() {
 #[test]
 fn legend_version_and_growth() {
     assert_eq!(mcl::VERSION, 2);
-    assert_eq!(legend::CONCEPTS.len(), 435);
+    assert_eq!(legend::CONCEPTS.len(), 447);
     // The rows of version 1 keep their places.
     assert_eq!(legend::name_of(mcl::Concept(0)), "Be");
     assert_eq!(legend::name_of(mcl::Concept(231)), "LoreSkill");
