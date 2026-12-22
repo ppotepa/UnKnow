@@ -211,19 +211,29 @@ fn telling_says(g: &Graph, subject: &Ent, n: GraphNode, t: &Telling, hear: bool)
 /// The nearest kind above an entry that the language can say, as "X is a kind": the first one the legend names and whose statement
 /// the writer words as it stands (an entry without a name in the legend is no quality the writer can say).
 fn is_a(g: &Graph, subject: &Ent, n: GraphNode, hear: bool, can_say: &dyn Fn(&Message) -> bool) -> Option<Message> {
-    let mut up = g.node(n).parent;
-    while let Some(p) = up {
-        let node = g.node(p);
-        if node.parent.is_some() {
-            if let kind @ Ent::Desc { .. } = ent(g, p, false) {
-                if let Some(m) = message(false, "Be", vec![(Role::Theme, subject.clone()), (Role::Quality, kind)], hear) {
-                    if can_say(&m) {
-                        return Some(m);
+    // The nearest kind above that the writer can say: first one the legend names (but "a thing" says nothing), then one that is
+    // itself an entry of the files ("silver is a metal"), which is said by its word, and last "a thing".
+    let thing = legend_concept("Thing");
+    for pass in 0..3 {
+        let mut up = g.node(n).parent;
+        while let Some(p) = up {
+            let node = g.node(p);
+            if node.parent.is_some() {
+                let kind = ent(g, p, false);
+                let fits = match &kind {
+                    Ent::Desc { concept, .. } => (Some(*concept) == thing) == (pass == 2) && pass != 1,
+                    _ => pass == 1,
+                };
+                if fits {
+                    if let Some(m) = message(false, "Be", vec![(Role::Theme, subject.clone()), (Role::Quality, kind)], hear) {
+                        if can_say(&m) {
+                            return Some(m);
+                        }
                     }
                 }
             }
+            up = node.parent;
         }
-        up = node.parent;
     }
     None
 }
@@ -257,9 +267,12 @@ fn read_in(g: &Graph, m: &Message, can_say: &dyn Fn(&Message) -> bool) -> Option
         (!sentences.is_empty()).then_some(Told { sentences, basis })
     };
     match (m.act, event) {
-        (MAct::AskWh, "Be") if asked(Role::Quality) => {
-            let n = kind_in(g, m, role(Role::Theme)?)?;
-            let (subject, hear) = (ent_of(Role::Theme)?, hearsay(g, n));
+        // "What is a hoe?" is read with the kind as the theme; "What is silver?" or "What is soup?", where the reader takes the entry
+        // for what is asked about, with the kind as the quality: the same question, so the kind is the one defined.
+        (MAct::AskWh, "Be") if asked(Role::Quality) || asked(Role::Theme) => {
+            let of = if asked(Role::Quality) { Role::Theme } else { Role::Quality };
+            let n = kind_in(g, m, role(of)?)?;
+            let (subject, hear) = (ent_of(of)?, hearsay(g, n));
             let plural = ent(g, n, true);
             let first = is_a(g, &subject, n, hear, can_say);
             let more = tellings(g, n, true, 1).iter().map(|t| telling_says(g, &plural, n, t, hear)).collect::<Vec<_>>();
