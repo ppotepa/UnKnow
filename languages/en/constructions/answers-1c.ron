@@ -8,7 +8,7 @@ GrammarFile(
         // Goods: whether they are stocked, what is sold, what they cost.
         Rule(name: "AnsStockAsk", alts: ["\"do\" \"you\" \"have\"", "\"have\" \"you\"", "\"have\" \"you\" \"got\"", "\"do\" \"you\" \"got\"", "\"you\" \"got\"", "\"u\" \"got\"", "\"got\"", "\"do\" \"you\" \"sell\"", "\"do\" \"you\" \"stock\"", "\"do\" \"you\" \"carry\""]),
         Rule(name: "AnsSaleTail", alts: ["\"for\" \"sale\"", "\"to\" \"sell\"", "\"in\" \"stock\"", "\"available\"", "\"today\"", "\"left\""]),
-        Rule(name: "AnsShelf", alts: ["\"for\" \"sale\"", "\"available\"", "\"in\" \"stock\"", "\"left\""]),
+        Rule(name: "AnsShelf", alts: ["\"for\" \"sale\"", "\"available\"", "\"in\" \"stock\""]),
         Rule(name: "AnsForSale", alts: ["\"for\" \"sale\"", "\"available\"", "\"in\" \"stock\""]),
         Rule(name: "AnsOnOffer", alts: ["\"for\" \"sale\"", "\"to\" \"sell\"", "\"in\" \"stock\""]),
         Rule(name: "AnsHaveGot", alts: ["\"have\"", "\"got\""]),
@@ -42,7 +42,7 @@ GrammarFile(
                 ignore: ["q", "tail"],
             ),
             level: A2,
-            examples: ["Is there any bread left?", "Is there a hammer for sale?", "Is there some wheat in stock?"],
+            examples: ["Is there any bread for sale?", "Is there a hammer for sale?", "Is there some wheat in stock?"],
         ),
         Construction(
             name: "ans-stock-is",
