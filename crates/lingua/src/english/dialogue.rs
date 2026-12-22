@@ -12,7 +12,8 @@ mod loaded;
 mod meaning;
 mod recipes;
 use self::meaning::meaning;
-pub(super) use self::loaded::{install, prepare};
+pub(super) use self::loaded::{install, is_loaded, prepare};
+pub(super) use self::recipes::turns_with_recipes;
 
 thread_local! {
     /// Whether this thread's dialogue read gives the message of a recipe beside the form (on by default).

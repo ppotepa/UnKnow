@@ -55,7 +55,7 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (a, "lead");
     }
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
-    if let Some(mut a) = super::graph::read_first(text, cx) {
+    if let Some(mut a) = super::graph::read_first(text, cx).or_else(|| super::graph::bind::dialogue_read::read_first(text, cx)) {
         a.seq = super::sequence::read(text, &a, cx);
         return (a, "shape");
     }

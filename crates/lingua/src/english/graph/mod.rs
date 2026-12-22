@@ -115,6 +115,11 @@ pub(super) fn install(g: Option<Grammar>) {
     CHANGED.with(|c| c.set(c.get() + 1));
 }
 
+/// Whether this thread reads with a grammar [`load`] gave and not with the compiled-in one.
+pub(super) fn is_loaded() -> bool {
+    LOADED.with(|l| l.borrow().is_some())
+}
+
 /// The number of the grammar this thread reads with: another number is another grammar.
 pub(super) fn generation() -> u64 {
     CHANGED.with(|c| c.get())
