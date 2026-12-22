@@ -77,6 +77,8 @@ pub enum Omitted {
     SecondDeed,
     /// Nothing was decided to say to it.
     NoAnswer,
+    /// Its answer was said by another sentence's, or was a plain acknowledgement or a request to say it again beside an answer.
+    Redundant,
 }
 
 /// What became of one sentence of the line.

@@ -197,7 +197,10 @@ pub(in crate::reply) fn supposed(heard: &Analysis) -> bool {
 }
 
 pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
-    if tr.organic && heard.sentences.len() >= 2 {
+    // A courtesy before words that were not read ("Thank you, that is all.") is answered as the part it is: the rest is not asked about.
+    let lead_only = matches!(heard.sentences.as_slice(), [r] if heard.unsupported.is_some() && r.utt.content.is_none()
+        && matches!(r.utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Accept) && r.confidence >= 50);
+    if tr.organic && (heard.sentences.len() >= 2 || lead_only) {
         let mut parts: Vec<(u8, Turn)> = Vec::new();
         // What of the line is not answered is written down, with the reason, and never dropped without a trace.
         let mut left: Vec<(u8, Omitted)> = Vec::new();
@@ -218,9 +221,33 @@ pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut 
             }
             parts.push((sentence, part));
         }
+        let parts = settle_parts(parts, &mut left);
         return join_sentence_answers_of(parts, left);
     }
     reply_to(me, heard, heard.readings.first(), true, ctx, g, now, bias, tr)
+}
+
+/// The answers to the sentences of a line, with nothing said twice and nothing said to no use: of two answers of the same plan the
+/// first is kept, and a plain acknowledgement or a request to say it again gives way when another sentence was answered. The
+/// answer of a sentence that does a deed is never dropped. What is dropped is written in `left`.
+fn settle_parts(parts: Vec<(u8, Turn)>, left: &mut Vec<(u8, Omitted)>) -> Vec<(u8, Turn)> {
+    let plain = |t: &Turn| t.parts.iter().all(|p| {
+        let plan = &p.said.plan;
+        Disposition::of_plan(plan) == Disposition::NeedsClarification
+            || (plan.utt.act == Act::Exclaim && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::See))
+    });
+    let substantive = parts.iter().any(|(_, t)| !plain(t));
+    let mut kept: Vec<(u8, Turn)> = Vec::new();
+    for (sentence, turn) in parts {
+        let same = turn.deed().is_none() && kept.iter().any(|(_, k)| k.parts.len() == turn.parts.len()
+            && k.parts.iter().zip(&turn.parts).all(|(a, b)| a.said.plan == b.said.plan));
+        if same || (substantive && turn.deed().is_none() && plain(&turn)) {
+            left.push((sentence, Omitted::Redundant));
+            continue;
+        }
+        kept.push((sentence, turn));
+    }
+    kept
 }
 
 /// Keep one answer per accepted sentence before spending space on extras (answers numbered in the order given).
