@@ -42,10 +42,15 @@ pub(super) fn by_sentences(text: &str, cx: &LanguageContext) -> Option<Analysis>
             super::super::reference::note(&mut told.mentions, &r.utt);
         }
         let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
-        out.unknown.extend(a.unknown.iter().map(shift));
-        out.class_only.extend(a.class_only.iter().map(shift));
+        // A sentence none of whose words make a reading is let go whole when another sentence is read: its words are not asked
+        // about, and the line says that part was not understood.
+        let unread = a.sentences.is_empty() && a.readings.is_empty();
+        if !unread {
+            out.unknown.extend(a.unknown.iter().map(shift));
+            out.class_only.extend(a.class_only.iter().map(shift));
+        }
         if out.unsupported.is_none() {
-            out.unsupported = a.unsupported.as_ref().map(shift);
+            out.unsupported = if unread { Some(shift(&(0, piece.trim_end().len()))) } else { a.unsupported.as_ref().map(shift) };
         }
         out.ambiguous_ref |= a.ambiguous_ref;
         out.marks.extend(a.marks.iter().cloned().map(|mut m| {
@@ -108,6 +113,19 @@ pub fn trouble_by_sentences(text: &str) -> Option<Option<crate::verdict::Trouble
     Some(None)
 }
 
+/// A line whose pieces around a comma are each a clause that reads alone, when the line does not read whole: "I need a room, how
+/// much is it?" is a statement and a question. The first piece is answered; a second piece that reads nothing is let go. A comma
+/// inside one clause (a list, a name called, "If you can, help me.") leaves a piece that does not read alone, and the line stays whole.
+fn clause_pair(text: &str, comma: usize, whole: Analysis, lead: Analysis, rest: Analysis) -> Analysis {
+    let clause = matches!(lead.sentences.as_slice(), [r] if r.confidence >= 50 && r.utt.content.is_some() && !social(r.utt.act))
+        && lead.unknown.is_empty() && lead.unsupported.is_none() && lead.missing.is_empty() && !lead.ambiguous_ref;
+    let reads = rest.sentences.iter().all(|r| r.confidence >= 50) && rest.unsupported.is_none();
+    if whole.unsupported.is_none() || !clause || !reads {
+        return whole;
+    }
+    assemble(text, comma + 1, whole, lead, rest)
+}
+
 /// The first comma of a sentence that is not inside words in quotation marks.
 fn first_comma(text: &str) -> Option<usize> {
     let mut quoted = false;
@@ -121,13 +139,12 @@ fn first_comma(text: &str) -> Option<usize> {
     None
 }
 
-/// A line of one sentence whose own reading is a courtesy or fails ("Thank you, that is all.", "OK, thanks.") cut at its first
-/// comma, when what stands before the comma reads alone as a whole line of an act with no content (a greeting, thanks, an
-/// apology, an agreement): the lead-in is a part of its own and the rest is read by itself. A line the reader gives a reading
-/// that is no courtesy ("Hello, do you sell bread?", "If you can, help me.") stays as it was read.
+/// A line of one sentence cut at its first comma when what stands before the comma reads alone as a whole line of an act with
+/// no content (a greeting, thanks, an apology, a farewell, an acknowledgement): the lead-in is a part of its own and the rest is
+/// read by itself, whatever reading the line had whole ("Thank you, that is all.", "Sorry, where is the forge?"). A head that is
+/// no such act ("If you can, help me.") leaves the line whole; so does an agreement before a rest that is no courtesy.
 pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Analysis {
-    let courtesy_first = whole.readings.first().is_some_and(|r| social(r.utt.act) && r.utt.content.is_none());
-    if whole.sentences.len() > 1 || !(whole.unsupported.is_some() || courtesy_first) {
+    if whole.sentences.len() > 1 {
         return whole;
     }
     let Some(comma) = first_comma(text) else { return whole };
@@ -138,21 +155,33 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     let lead = analyze(head, cx);
     let alone = matches!(lead.sentences.as_slice(), [r] if social(r.utt.act) && r.utt.content.is_none() && r.confidence >= 50)
         && lead.unknown.is_empty() && lead.unsupported.is_none();
-    if !alone {
-        return whole;
-    }
     let from = comma + 1;
     let rest = analyze(tail, cx);
-    // A courtesy that the reader read whole stands unless what follows the comma is a courtesy too ("OK, thanks."): "Yes, I will buy it."
-    // is one acceptance, whole.
+    if !alone {
+        return clause_pair(text, comma, whole, lead, rest);
+    }
     let thanks = |r: &Reading| matches!(r.utt.act, Act::Thank | Act::Greet) && r.utt.content.is_none();
-    if whole.unsupported.is_none() && !rest.sentences.iter().all(thanks) {
+    // A rest that read nothing is no courtesy: an empty list of sentences is not "all courtesies".
+    let courtesy_rest = !rest.sentences.is_empty() && rest.sentences.iter().all(thanks);
+    // An agreement or a refusal answers what was asked ("Yes, I will buy it.", "Yes, that is what I meant."): it stands whole unless
+    // what follows is a courtesy. Any other lead that reads alone is a part of its own, and the rest is read by itself.
+    let agrees = matches!(lead.sentences[0].utt.act, Act::Accept | Act::Refuse);
+    // A rest that does something (asks, requests, offers, promises) is a part of its own after any lead; a plain statement after a lead
+    // the reader read whole stays whole ("Thanks, I should be going now." is one farewell), and so does an apology before a question
+    // ("Sorry, where is the inn?"): the lead adds nothing the line does not say.
+    let rest_acts = rest.sentences.first().is_some_and(|r| r.utt.act != Act::Assert);
+    let unread_rest = rest.sentences.is_empty() && !rest.unknown.is_empty();
+    let widen = lead.sentences[0].utt.act != Act::Apologize && !whole.readings.first().is_some_and(|r| r.utt.act == Act::Farewell);
+    let cut = courtesy_rest || if agrees { rest_acts } else { whole.unsupported.is_some() || (widen && (rest_acts || unread_rest)) };
+    if !cut {
         return whole;
     }
-    // An agreement or a refusal before words not read ("Yes, that is what I meant.") answers what was asked: it stays one line.
-    if !matches!(lead.sentences[0].utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Farewell | Act::Praise) && !rest.sentences.iter().all(thanks) {
-        return whole;
-    }
+    assemble(text, comma + 1, whole, lead, rest)
+}
+
+/// The analysis of a line cut at `from` (just after a comma) into its lead and its rest, each read by itself.
+fn assemble(text: &str, from: usize, whole: Analysis, lead: Analysis, rest: Analysis) -> Analysis {
+    let tail = &text[from..];
     let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
     let mut out = Analysis::default();
     out.sentences = lead.sentences.clone();
@@ -160,8 +189,10 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     let mut found = lead.readings.clone();
     found.extend(rest.readings.iter().cloned());
     out.readings = found.iter().filter(|r| !social(r.utt.act)).chain(found.iter().filter(|r| social(r.utt.act))).cloned().collect();
-    out.unknown = rest.unknown.iter().map(shift).collect();
-    out.class_only = rest.class_only.iter().map(shift).collect();
+    // The words of a rest that read nothing are let go with it, not asked about.
+    let rest_read = !rest.readings.is_empty();
+    out.unknown = rest.unknown.iter().filter(|_| rest_read).map(shift).collect();
+    out.class_only = rest.class_only.iter().filter(|_| rest_read).map(shift).collect();
     out.unsupported = rest.unsupported.as_ref().map(shift).or_else(|| {
         // The rest read nothing: the part of the line that is not understood is that rest.
         rest.readings.is_empty().then_some((from + (tail.len() - tail.trim_start().len()), text.trim_end().len()))
@@ -174,6 +205,7 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     append(&mut out.seq, &rest.seq, from);
     out
 }
+
 
 /// The messages and choices of `more`, read from a piece of the line that starts at byte `from`, added after those of `seq`.
 fn append(seq: &mut super::super::sequence::Sequence, more: &super::super::sequence::Sequence, from: usize) {

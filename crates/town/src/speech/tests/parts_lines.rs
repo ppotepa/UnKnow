@@ -138,7 +138,6 @@ fn row_i_have_no_coins_can_i_work_for_you() {
 // Waiting for the reader (the sentence is not read alone): "I am well too. And you, are you busy?", "Well, I need bread and a lamp.",
 // "Excuse me, do you know the smith?" (the object is lost) and "Thanks for the bread. It was good." ("bread" is not kept by the thanks).
 
-#[test]
 // "Goodbye, I am leaving at dawn somehow." still asks what "somehow" means: one unknown word is asked about before the line is cut.
 #[test]
 fn the_read_part_is_answered_as_it_is_alone_and_the_unread_part_is_let_go() {
@@ -174,4 +173,29 @@ fn a_line_between_two_residents_is_answered_by_parts_too() {
         assert!(said.iter().all(|s| !s.utter.text.contains("What do you mean")), "seed {seed}: {said:?}");
     }
     assert!(tried > 0);
+}
+
+/// "Do you sell bread and candles?" as one reading whose clause is joined to a second of the same act (the reading the rows of the
+/// chart give): each joined thing is answered as it is alone, in order, and nothing is lost to "I don't know".
+#[test]
+fn things_joined_by_and_are_answered_one_by_one() {
+    use lingua::english::LanguageEngine;
+    use lingua::speech_plan::{Analysis, LanguageContext};
+    let cx = LanguageContext::everything();
+    let engine = lingua::english::Engine;
+    let read = |line: &str| engine.analyze(line, &cx).readings.into_iter().next().expect("a reading");
+    let f = at_the_counter(1);
+    let (host, visitor) = (f.host, f.visitor);
+    let mut first = read("Do you sell bread?");
+    let second = read("Do you sell candles?");
+    let other = second.utt.content.clone().expect("a clause");
+    first.utt.content.as_mut().expect("a clause").link = Some(Box::new(lingua::speech_plan::Link { op: lingua::mcl::Op::And, others: vec![other], holder: lingua::say::Arg::None }));
+    let heard = Analysis { readings: vec![first.clone()], sentences: vec![first], ..Analysis::default() };
+    let g = Ground { sim: &f.sim, soc: &f.soc, living: f.life.living.as_ref(), projects: f.life.projects(), stands: vec![f.host_stand(), f.visitor_stand()], quote: None, requests: &[] };
+    let tr = crate::reply::Trade { organic: true, ..crate::reply::Trade::OLD };
+    let mut ctx = know::context::Context::new(1);
+    ctx.owner = Some(visitor);
+    let turn = crate::reply::respond(host, &heard, &mut ctx, &g, f.sim.now(), 0, &tr).expect("an answer");
+    assert_eq!(turn.accounts().len(), 2, "each joined thing has its own account: {:?}", turn.coverage);
+    assert!(turn.parts.iter().all(|p| p.said.plan.utt.act != Act::Clarify), "{:?}", turn.parts.iter().map(|p| p.said.plan.utt.act).collect::<Vec<_>>());
 }

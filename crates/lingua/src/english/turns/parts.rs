@@ -288,7 +288,13 @@ fn read_turn_unnoted(text: &str, settings: &LanguageContext, leads: u8) -> (Turn
         }
     }
     // a complete composition of the whole line is the reading, as in the town
+    let (gaps_before, truncated_before) = (gaps.len(), truncated);
     let whole = composed_parts(text, 0, settings, &mut gaps, &mut truncated);
+    // A line of several sentences whose coordination of whole sentences is not complete ("Do you have bread? How much is it?": the
+    // second question asks about a thing only the first names) is no search that failed: each sentence is read as it is alone, below.
+    if whole.is_empty() && sentences.len() > 1 && gaps.len() == gaps_before {
+        truncated = truncated_before;
+    }
     if !whole.is_empty() {
         let mut turns: Vec<Turn> = whole.into_iter().map(Part::turn).collect();
         turns.sort_by_key(|t| Reverse(t.confidence));
