@@ -31,7 +31,7 @@ pub(super) struct WordAsk {
 /// How a thing the resident knows nothing of is answered, by the event of the line (decision 373), and the thing: an entry of
 /// the world's files with no ware behind it (its key), or a word the reader could not name (no key; the line's own word).
 /// The event and its roles are read from the typed message of the best reading, never from words.
-fn strange(language: &dyn Tongue, a: &Analysis) -> Option<(lingua::plan::ClarificationStyle, Option<u32>)> {
+fn strange(language: &dyn Tongue, a: &Analysis, by_word: bool) -> Option<(lingua::plan::ClarificationStyle, Option<u32>)> {
     use lingua::mcl::{legend, select, Ent, Node, Role};
     use lingua::plan::{ClarificationStyle, Unasked};
     let best = a.readings.first()?;
@@ -39,14 +39,16 @@ fn strange(language: &dyn Tongue, a: &Analysis) -> Option<(lingua::plan::Clarifi
     // "Is there any porridge?" has no event in a message: its content asks, of a thing no word of the reader names, whether any is.
     let Some((ev, _)) = select::root_event(&m) else {
         let c = best.utt.content.as_ref()?;
-        let there = best.utt.act == Act::AskIf && c.pred == Concept::Be && !c.neg && c.thing == Arg::Unknown && c.quality.is_none() && c.place == Arg::None;
-        return there.then_some((ClarificationStyle::NoStock, None));
+        let there = best.utt.act == Act::AskIf && c.pred == Concept::Be && !c.neg && c.thing == Arg::Unknown && c.quality.is_none();
+        return there.then_some((ClarificationStyle::Unknown(Unasked::Exists), None));
     };
     let concept = select::event_concept(&m, ev)?;
     let is = |name: &str| legend::concept(name) == Some(concept);
     let thing = match select::role(&m, ev, Role::Theme)? {
         Node::En(Ent::Entry(k)) => Some(*k),
         Node::En(Ent::Unknown) => None,
+        // A word the reader lacks, or knows by its class only, stands for its class in the message: it is a stranger all the same.
+        Node::En(Ent::Desc { .. }) if by_word => None,
         _ => return None,
     };
     let who = |r: Role| match select::role(&m, ev, r) {
@@ -56,11 +58,13 @@ fn strange(language: &dyn Tongue, a: &Analysis) -> Option<(lingua::plan::Clarifi
     let held = is("Have") || is("Sell");
     let style = match m.act {
         lingua::mcl::Act::AskWh if who(Role::Agent) == Some(Ent::Asked) && held => ClarificationStyle::Unknown(Unasked::Holder { sells: is("Sell") }),
-        lingua::mcl::Act::AskWh if who(Role::Place) == Some(Ent::Asked) => ClarificationStyle::Unknown(Unasked::Place),
+        // Where it is: an event of being somewhere or of finding, buying, selling or having, never of coming from or making.
+        lingua::mcl::Act::AskWh if who(Role::Place) == Some(Ent::Asked) && (is("Be") || is("Find") || held || is("Buy")) => ClarificationStyle::Unknown(Unasked::Place),
         lingua::mcl::Act::AskWh if is("Cost") => ClarificationStyle::NoStock,
         lingua::mcl::Act::AskIf | lingua::mcl::Act::Request if (held || is("Buy")) && who(Role::Agent) == Some(Ent::Addressee) => ClarificationStyle::NoStock,
-        // "Is there any porridge?": a thing and nothing said of it, asked whether it is.
-        lingua::mcl::Act::AskIf if is("Be") && who(Role::Quality) == Some(Ent::Unknown) => ClarificationStyle::NoStock,
+        // "Is there a doctor here?": a thing and nothing said of it, asked whether it is; "Is the barn red?": what it is like.
+        lingua::mcl::Act::AskIf if is("Be") && (who(Role::Quality) == Some(Ent::Unknown) || (select::role(&m, ev, Role::Quality).is_none() && who(Role::Place).is_some_and(|p| p != Ent::Asked))) => ClarificationStyle::Unknown(Unasked::Exists),
+        lingua::mcl::Act::AskIf if is("Be") && select::role(&m, ev, Role::Quality).is_some() => ClarificationStyle::Unknown(Unasked::Being),
         lingua::mcl::Act::AskIf | lingua::mcl::Act::Request | lingua::mcl::Act::Assert if (is("Need") || is("Want")) && who(Role::Agent) == Some(Ent::Speaker) => ClarificationStyle::NoStock,
         _ => return None,
     };
@@ -289,7 +293,7 @@ impl Chat {
         let mut word = None;
         // A thing of the world's files that no ware stands behind has no word the reader lacks, and is answered the same way.
         if repairing.is_none() && organic && p.dialogue == reply::Dialogue::Ordinary && answerable(language, &p.heard) {
-            if let Some((style, Some(key))) = strange(language, &p.heard) {
+            if let Some((style, Some(key))) = strange(language, &p.heard, false) {
                 if let Some(denial) = entry_denial(language, key, style) {
                     return RepairRead { repair: Some(denial), hush: false, gap: None, vague: None, word: None };
                 }
@@ -297,7 +301,7 @@ impl Chat {
         }
         let repairing = match repairing {
             Some(r @ (lingua::speech_plan::Repair::UnknownWord(_) | lingua::speech_plan::Repair::ClassWord(_))) if answerable(language, &p.heard) => {
-                let denial = strange(language, &p.heard).and_then(|(style, entry)| match entry {
+                let denial = strange(language, &p.heard, true).and_then(|(style, entry)| match entry {
                     Some(key) => entry_denial(language, key, style),
                     None => language.clarify(surface, language.clarification(Some(&r)), style),
                 });

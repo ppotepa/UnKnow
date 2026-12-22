@@ -161,6 +161,10 @@ pub enum Unasked {
     Holder { sells: bool },
     /// Where it is.
     Place,
+    /// Whether there is one here.
+    Exists,
+    /// What it is, or what it is like: the thing itself is not known.
+    Being,
 }
 
 pub struct ClarificationWords {

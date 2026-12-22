@@ -27,7 +27,7 @@ fn a_thing_nobody_here_holds_is_answered_by_the_event_of_the_line() {
         ("I need a saddle.", "I don't have saddles."),
         ("Who has a saddle?", "I don't know who has saddles."),
         ("Where can I find a map?", "I don't know where maps are."),
-        ("Is there any porridge?", "I don't have porridge."),
+        ("Is there any porridge?", "I don't know of any porridge here."),
         ("Do you sell zorgons?", "I don't have zorgons."),
         ("How much are zorgons?", "I don't have zorgons."),
         ("I want a zorgon.", "I don't have zorgons."),
@@ -65,4 +65,58 @@ fn a_line_nothing_of_which_is_read_still_asks_about_its_only_unknown_word() {
     assert_eq!(said(&mut f, "I lost my saddle."), "What is a saddle?");
     let mut f = full_fix();
     assert_eq!(said(&mut f, "My brother is a tinker."), "What is a tinker?");
+}
+
+/// The fix round: each row is one line and the exact words the resident says.
+#[test]
+fn a_question_of_existence_or_of_being_is_never_a_stock_denial() {
+    for (line, reply) in [
+        ("Is there a doctor here?", "I don't know of a doctor here."),
+        ("Is there any porridge?", "I don't know of any porridge here."),
+        ("Is there a healer in town?", "I don't know of a healer here."),
+    ] {
+        let mut f = full_fix();
+        assert_eq!(said(&mut f, line), reply, "{line}");
+    }
+}
+
+#[test]
+fn a_span_of_several_words_is_no_thing_and_the_older_reply_stays() {
+    let mut f = full_fix();
+    assert_eq!(said(&mut f, "Is the lake deep?"), "What do you mean, lake deep?");
+}
+
+#[test]
+fn the_place_of_a_thing_keeps_its_article_and_number() {
+    for (line, reply) in [
+        ("Where is the barn?", "I don't know where the barn is."),
+        ("Where can I find a map?", "I don't know where maps are."),
+    ] {
+        let mut f = full_fix();
+        assert_eq!(said(&mut f, line), reply, "{line}");
+    }
+}
+
+#[test]
+fn a_singular_that_ends_in_s_is_pluralised_by_the_morphology() {
+    let mut f = full_fix();
+    assert_eq!(said(&mut f, "Do you have a glass?"), "I don't have glasses.");
+}
+
+#[test]
+fn a_word_known_by_class_is_met_as_a_word_nobody_knows() {
+    for (line, reply) in [
+        ("Where is the harbor?", "I don't know where the harbor is."),
+        ("Is there a healer in town?", "I don't know of a healer here."),
+    ] {
+        let mut f = full_fix();
+        assert_eq!(said(&mut f, line), reply, "{line}");
+    }
+}
+
+#[test]
+fn where_a_thing_comes_from_is_not_a_question_of_where_it_is() {
+    let mut f = full_fix();
+    let reply = said(&mut f, "Where does wool come from?");
+    assert!(!reply.starts_with("I don't know where wool"), "{reply}");
 }
