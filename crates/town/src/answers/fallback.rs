@@ -223,7 +223,9 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     }
     // (3) a question back, once: not when the last line said was one, and only about what can be had
     let asked_back = a.again.is_some_and(|p| matches!(p.utt.act, Act::Clarify | Act::AskIf | Act::AskWh(_)));
-    if !asked_back {
+    // Only a line of dealing (having, wanting, buying, selling, price): what a ware is for or made of is not an offer.
+    let dealing = matches!(c.pred, Concept::Have | Concept::Want | Concept::Need | Concept::Buy | Concept::Sell | Concept::Pay | Concept::Cost | Concept::Price | Concept::Give | Concept::Take | Concept::Find);
+    if !asked_back && dealing {
         if let Some(k) = kind.filter(|&k| can_be_had(k)) {
             return Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::The(k)).register(Register::Plain).said();
         }

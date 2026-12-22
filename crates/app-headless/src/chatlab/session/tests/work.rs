@@ -63,3 +63,25 @@ fn a_bare_count_after_a_price_is_priced_and_alone_it_is_asked_about() {
     assert!(two.len() == 1 && two[0].contains("coins") && two[0].contains('2'), "{two:?}");
     assert_eq!(said(&keeper().apply("Two, please.")), ["Sorry, what do you mean?"]);
 }
+
+#[test]
+fn a_question_of_what_a_ware_is_for_is_no_offer_and_dealing_lines_are_unchanged() {
+    let said_of = |line: &str| said(&keeper().apply(line));
+    assert_ne!(said_of("What is salt used for?"), ["Do you want the salt?"]);
+    assert_eq!(said_of("Do you have salt?"), ["I don't have salt."]);
+    assert_eq!(said_of("How much is salt?"), ["I don't have salt."]);
+}
+
+#[test]
+fn coins_promised_after_a_ware_are_an_offer_for_it_and_alone_they_are_a_gift() {
+    let mut s = keeper();
+    s.apply("Do you have bread?");
+    s.apply("How much is it?");
+    assert_eq!(said(&s.apply("I will give you one coin.")), ["I don't have bread."]);
+    let mut s = keeper();
+    s.apply("Do you have a candle?");
+    s.apply("How much is it?");
+    let told = said(&s.apply("I will give you one coin."));
+    assert!(told.len() == 1 && told[0].contains("coins") && !told[0].contains("thanks"), "{told:?}");
+    assert_eq!(said(&keeper().apply("I will give you one coin.")), ["Many thanks."]);
+}

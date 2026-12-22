@@ -15,6 +15,9 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
         Act::Request if player && tr.organic && last_quote(g, tr, me, asker).is_some() && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker
             && !c.neg && c.qty.is_some() && !matches!(c.thing, Arg::Thing { .. })) => Some(count_asked(a)),
 
+        // "I will give you one coin." with a ware the talk of: an offer for that ware, answered as the line taking it is.
+        Act::Promise if player && tr.organic && open_quote(g, me, asker).is_none() && c.is_some_and(coins_given) && ware_in_talk(a).is_some() => Some(ware_offered(a)),
+
         // "I want that job.", "I will take the job.": the work this resident has just told is taken (`take_offer`).
         Act::Assert | Act::Promise | Act::Offer if player && tr.intent && open_quote(g, me, asker).is_none() && c.is_some_and(takes_offer)
             && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(offer_taken(a)),
@@ -316,4 +319,27 @@ pub(super) fn how_to_get(a: &mut Arm) -> Out {
     resting_on(tr, crate::basis::Basis::World("offers"));
     let op = offer_in_talk(me, asker, g, tr, reg)?;
     ask_whom(me, asker, &op, g, reg, slow)
+}
+
+/// A promise of coins to the addressee, with nothing named that they are for.
+fn coins_given(c: &Content) -> bool {
+    c.agent == Arg::Speaker && c.pred == Concept::Give && !c.neg && c.coins.is_some() && c.link.is_none()
+        && matches!(c.time, Time::None | Time::Now) && matches!(c.patient, Arg::None | Arg::Addressee)
+}
+
+/// The ware that was last the topic of this talk: a kind in focus that this resident's trade knows.
+fn ware_in_talk(a: &Arm) -> Option<Concept> {
+    a.ctx.focus_concepts().into_iter().filter_map(lingua::concepts::from_mcl)
+        .find(|k| crate::reply::goods::kind_for(*k, a.me, a.g, true).is_some())
+}
+
+pub(super) fn ware_offered(a: &mut Arm) -> Out {
+    let ware = ware_in_talk(a)?;
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    let mut k = Content::new(Concept::Buy);
+    k.thing = Arg::Thing { concept: ware, det: Det::Bare, referent: None };
+    k.coins = c?.coins;
+    unquoted(me, asker, &k, ctx, g, reg, slow, tr.quote())
 }
