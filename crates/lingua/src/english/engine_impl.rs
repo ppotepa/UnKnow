@@ -29,7 +29,8 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
         }
     }
     if let Some(c) = c {
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) {
+        // The empty "it" of an exclamation ("Never mind.", "No harm done.") refers to nothing: it is no referent to ask about.
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim {
             return Some(Repair::UnresolvedReferent);
         }
     }
@@ -97,6 +98,9 @@ fn is_verb_of_clause(line: &str, at: usize) -> bool {
 pub fn repair_question(r: &Repair, line: &str) -> String {
     match r {
         Repair::UnknownWord((s, e)) | Repair::ClassWord((s, e)) => {
+            if !super::clarify::on_boundaries(line, (*s, *e)) {
+                return "What do you mean?".to_string();
+            }
             let w = line.get(*s..*e).unwrap_or("").trim().to_lowercase();
             // A verb known by class: "What do you mean, disagree?", never "What is a disagree?".
             let class_only = matches!(r, Repair::ClassWord(_));
@@ -107,7 +111,7 @@ pub fn repair_question(r: &Repair, line: &str) -> String {
             if askable(&w) && is_verb_of_clause(line, *s) {
                 return format!("What do you mean, {w}?");
             }
-            noun_repair_question(&w).unwrap_or_else(|| "What do you mean?".to_string())
+            if askable(&w) { super::clarify::word_question(line, (*s, *e), &w) } else { "What do you mean?".to_string() }
         }
         Repair::Ambiguous(q) => q.clone(),
         _ => "Which one do you mean?".to_string(),

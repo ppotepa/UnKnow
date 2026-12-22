@@ -115,6 +115,16 @@ impl Said {
         if lingua::voice::speech(*manner) == lingua::voice::Speech::Whole {
             return None;
         }
+        // A courtesy or an exclamation is a formula ("You are welcome.", "I see."): its message says what it means ("I help
+        // you."), not how it is said, so a speaker under stress says the formula, never the message.
+        if matches!(self.plan.utt.act, Act::Exclaim | Act::Thank | Act::Apologize | Act::Greet | Act::Farewell) {
+            return None;
+        }
+        // A message that lost part of the plan ("I see." has a thing no message holds) would be worded as another sentence
+        // ("I see something."): a speaker under stress says the same words shortly, never other words.
+        if self.lost.iter().any(|l| *l != "cue") {
+            return None;
+        }
         let sex = |_: &lingua::mcl::Ent| None;
         let who = Who { speaker: &lingua::mcl::Ent::Speaker, addressee: &lingua::mcl::Ent::Addressee, sex: &sex, name: &nobody };
         let style = lingua::voice::Style { contract: manner.register != English::Curt };
@@ -148,6 +158,14 @@ impl Said {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_courtesy_is_not_reworded_by_a_manner() {
+        use lingua::say::{Np, Say};
+        let welcome = Say::new(Act::Exclaim, Concept::HelpV).agent(Np::Speaker).patient(Np::Addressee).plan();
+        let broken = Manner { register: English::Plain, brevity: 3, broken: true, cut_off: false };
+        assert_eq!(Said::of(welcome, None).in_manner(broken).mannered(), None, "a formula stays the formula under stress");
+    }
+
     #[test]
     fn exact_age_keeps_the_compatibility_meaning_and_its_separate_brevity() {
         for brief in [false, true] {

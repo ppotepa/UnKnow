@@ -222,6 +222,7 @@ fn print(g: &Game) -> String {
             (g.board_view.paper, g.board_view.noted.len(), g.toast.as_ref().map(|t| t.0.clone())),
             (g.side.pick.get(), g.side.scroll.get()),
             crate::windows::state(g),
+            crate::minimap::shown(g),
         )
     )
 }

@@ -28,6 +28,7 @@ pub use self::composer::composer_on;
 pub use self::composer::set_from_grammar;
 pub use self::composer::from_grammar;
 pub(super) use self::composer::composed;
+pub(super) use self::composer::hesitated;
 pub(super) use self::composer::realize_with;
 pub(super) use self::composer::realize_by;
 pub(super) use self::composer::realize_composed;
@@ -36,6 +37,8 @@ mod old;
 pub use self::old::old_realizer_calls;
 use self::old::realize_inner;
 use self::old::greeting_for;
+#[cfg(test)]
+pub(in crate::english) use self::old::pruned;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Per {

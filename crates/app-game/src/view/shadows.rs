@@ -313,7 +313,7 @@ mod tests {
         clock_at(&mut g16, 23);
         let scene = |shadows: bool| Scene { level: [Light::default(); 5], points: vec![point(shadows)], windows: Vec::new(), sun: false, bounds: None };
         let view = (0, 0, 300, 300);
-        let behind = |sh: &Shadows| (210..=214).any(|x| (230..=234).any(|y| sh.lamp_hidden(0, x, y)));
+        let behind = |sh: &Shadows| (128..=134).any(|x| (202..=208).any(|y| sh.lamp_hidden(0, x, y)));
         let cast = shadows(&g16, std::slice::from_ref(&wall), &scene(true), view, 1);
         assert!(behind(&cast), "a point that casts is cut off behind the wall");
         let none = shadows(&g16, std::slice::from_ref(&wall), &scene(false), view, 1);

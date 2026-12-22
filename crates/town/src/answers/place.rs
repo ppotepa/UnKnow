@@ -86,6 +86,10 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
     c.is_some_and(|c| target(act, c).is_some())
 }
 
+mod town;
+pub(crate) use self::town::holdings;
+pub(crate) use town::reply as town_reply;
+
 fn at(g: &Ground, who: PersonId) -> Option<world::things::Stand> {
     g.stands.iter().find(|s| s.who == who).copied()
 }

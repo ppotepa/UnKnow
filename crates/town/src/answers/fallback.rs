@@ -221,15 +221,30 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
             }
         }
     }
-    // (3) a question back, once: not when the last line said was one
+    // (3) a question back, once: not when the last line said was one, and only about what can be had
     let asked_back = a.again.is_some_and(|p| matches!(p.utt.act, Act::Clarify | Act::AskIf | Act::AskWh(_)));
     if !asked_back {
-        if let Some(k) = kind {
+        if let Some(k) = kind.filter(|&k| can_be_had(k)) {
             return Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::The(k)).register(Register::Plain).said();
         }
     }
-    // (4)
-    dont_know(a)
+    // (4) the question itself, under "I don't know"
+    not_known(a, act, c).unwrap_or_else(|| dont_know(a))
+}
+
+/// Whether a kind of thing is one a person can hold or buy: a thing or a material of the legend, never a person, an animal, a
+/// place, a time, a feeling or a trade ("Do you want the wolf?" is no question). Every concept has a legend class, so the
+/// class alone decides.
+fn can_be_had(k: Concept) -> bool {
+    use lingua::mcl::legend::{get, Class};
+    matches!(get(k.mcl()).map(|e| e.class), Some(Class::Thing | Class::Material))
+}
+
+/// "I don't know where the boar is.": the question under a denial of knowing, said as the speaker is wont to say it. None for a
+/// question with no content and for one the language cannot carry whole; the bare "I don't know." stands then.
+fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
+    let bare = dont_know(a);
+    Say::of_content(act, c).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
 }
 
 /// "Who needs a hand?" with nothing held: no one.
@@ -270,6 +285,7 @@ mod tests {
     }
 
     fn say(t: &Town, me: PersonId, act: Act, c: Option<&Content>, again: Option<&SpeechPlan>) -> String {
+        let _ = crate::answer::old_composer();
         let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
         let a = Lad { me, asker: PersonId(t.sim.world().people.len() as u32), now: GameTime(40_000), reg: Register::Plain, g: &g, again };
         crate::test_tongue::tongue().realize(&ladder(&a, act, c), &LanguageContext::everything()).text
@@ -315,10 +331,40 @@ mod tests {
         let c = about(Concept::Book);
         assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&c), None), "Do you want the book?");
         let back = Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::The(Concept::Book)).plan();
-        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&c), Some(&back)), "I don't know.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Who), Some(&c), Some(&back)), "I don't know who sells books.");
         assert_eq!(say(&t, me, Act::AskWh(Wh::Who), None, None), "I don't know.");
         // "Really?" with nothing said before it asks what is meant
         assert_eq!(say(&t, me, Act::AskIf, None, None), "What do you mean?");
+    }
+
+    fn asked(pred: Concept, agent: Arg, place: Arg) -> Content {
+        let mut c = Content::new(pred);
+        c.agent = agent;
+        c.place = place;
+        c
+    }
+
+    #[test]
+    fn rung_four_names_the_question_it_cannot_answer() {
+        let t = town();
+        let me = PersonId(0);
+        let boar = Arg::Thing { concept: Concept::Boar, det: lingua::marks::Det::The, referent: None };
+        let where_boar = asked(Concept::Be, boar, Arg::Asked);
+        assert_eq!(say(&t, me, Act::AskWh(Wh::Where), Some(&where_boar), None), "I don't know where the boar is.");
+        // a time asked for is named as any other role; a "when" with nothing else stays bare
+        let mut attack = asked(Concept::Attack, Arg::Addressee, Arg::None);
+        attack.patient = Arg::Speaker;
+        attack.time = lingua::english::Time::Earlier;
+        assert_eq!(say(&t, me, Act::AskWh(Wh::When), Some(&attack), None), "I don't know when you attacked me.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::When), None, None), "I don't know.");
+        // a kind that cannot be had is not asked back about
+        let mut wolf = about(Concept::Wolf);
+        wolf.pred = Concept::Be;
+        assert!(!say(&t, me, Act::AskWh(Wh::What), Some(&wolf), None).contains("Do you want"));
+        let smith_is_here = asked(Concept::Be, Arg::Thing { concept: Concept::Smith, det: lingua::marks::Det::The, referent: None }, Arg::Thing { concept: Concept::Inn, det: lingua::marks::Det::The, referent: None });
+        // a yes-or-no question is held in doubt, in the words of the speaker's register
+        let doubt = say(&t, me, Act::AskIf, Some(&smith_is_here), None);
+        assert!(doubt.contains("the smith is at the inn") && !doubt.contains("Do you"), "{doubt}");
     }
 
     #[test]

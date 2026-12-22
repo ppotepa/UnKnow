@@ -98,7 +98,7 @@ pub(super) fn sayable(c: Concept, cx: &LanguageContext) -> bool {
 }
 
 /// The plan with the roles in `lost` left out, its message to be made again from what is left (6L8).
-pub(super) fn pruned(plan: &SpeechPlan, lost: &[Role]) -> Option<SpeechPlan> {
+pub(in crate::english) fn pruned(plan: &SpeechPlan, lost: &[Role]) -> Option<SpeechPlan> {
     let mut p = plan.clone();
     let c = p.utt.content.as_mut()?;
     for r in lost {
@@ -118,7 +118,10 @@ pub(super) fn pruned(plan: &SpeechPlan, lost: &[Role]) -> Option<SpeechPlan> {
             }
         }
     }
-    if let Some(f) = c.frame.as_mut() {
+    // A plan that stands in for an event the English side has no concept of (`Do`) cannot be made again from what is left:
+    // its message stays, and is worded whole.
+    let standin = c.pred == Concept::Do && c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| super::super::adapt::is_standin(m));
+    if let Some(f) = c.frame.as_mut().filter(|_| !standin) {
         f.message = None;
     }
     Some(p)
