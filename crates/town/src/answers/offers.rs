@@ -232,6 +232,16 @@ pub(crate) fn work_ask(m: &Message) -> Option<WorkAsk> {
     }
 }
 
+/// Who the work is for, as the offer holds it: where the one who needs the help is, else that they need it.
+pub(crate) fn employer_line(q: &Query, op: &Opportunity, reg: lingua::marks::Register) -> Option<SpeechPlan> {
+    let who = person(q, op.issuer)?;
+    let say = match op.place {
+        Some(p) => Say::new(Act::Assert, Concept::Be).agent(who).place(Np::site(q.g.sim.world().place(p).name.clone(), p.0)),
+        None => need_line(q, op)?,
+    };
+    Some(say.certainty(Certainty::Sure).register(reg).plan())
+}
+
 /// What the offer holds of what is asked, as a line: where the job is, what it pays. What it does not hold is no line, and is
 /// sent to the issuer by the caller.
 pub(crate) fn held_line(q: &Query, op: &Opportunity, what: WorkAsk, reg: lingua::marks::Register) -> Option<SpeechPlan> {

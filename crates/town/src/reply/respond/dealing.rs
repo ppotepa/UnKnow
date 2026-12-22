@@ -302,23 +302,29 @@ pub(super) fn count_asked(a: &mut Arm) -> Out {
 }
 
 /// The price this pair last had open: the one of the talk now, else the last of those still standing.
-fn last_quote(g: &Ground, tr: &Trade, me: PersonId, asker: PersonId) -> Option<Quote> {
+pub(super) fn last_quote(g: &Ground, tr: &Trade, me: PersonId, asker: PersonId) -> Option<Quote> {
     g.quote.into_iter().chain(tr.open.iter().rev().copied()).find(|q| q.me == me && q.asker == asker && sale_stands(g, me, q.thing, q.qty))
 }
 
 pub(super) fn job_asked(a: &mut Arm) -> Out {
     use answers::offers::WorkAsk;
-    let Arm { me, asker, g, reg, slow, tr, message, .. } = *a;
+    let Arm { me, asker, g, reg, slow, tr, message, utt, c, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("offers"));
     let what = answers::offers::work_ask(message.as_ref()?)?;
     let op = offer_in_talk(me, asker, &*a.ctx, g, tr, reg)?;
     let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
-    if let Some(said) = answers::offers::held_line(&q, &op, what, direct(reg)) {
-        return Some((said, None, 3 + slow));
-    }
-    // What the town does not hold is sent to the employer by name. Two forms, so that two questions asked one after the
-    // other are not answered as one asked twice.
-    ask_whom(me, asker, &op, g, reg, slow, !matches!(what, WorkAsk::How | WorkAsk::Whom))
+    let reg = direct(reg);
+    // Each question is answered by what the resident holds for it, so that two different questions are never one line.
+    let said = match what {
+        WorkAsk::Where | WorkAsk::Pay => answers::offers::held_line(&q, &op, what, reg),
+        WorkAsk::What => answers::offers::tell_line(&q, &op, reg),
+        WorkAsk::Whom => answers::offers::employer_line(&q, &op, reg),
+        WorkAsk::How => return ask_whom(me, asker, &op, g, reg, slow),
+        WorkAsk::When => None,
+    };
+    // What the resident does not hold, it says it does not know.
+    let said = said.or_else(|| Say::of_content(utt.act, c?).not_known().map(|p| SpeechPlan { register: reg, ..p }));
+    Some((said.unwrap_or_else(|| plan(Act::Assert, None, Certainty::DontKnow, reg)), None, 3 + slow))
 }
 
 /// A promise of coins to the addressee, with nothing named that they are for.

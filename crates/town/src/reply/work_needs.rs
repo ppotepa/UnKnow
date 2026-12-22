@@ -62,13 +62,26 @@ fn offered_work(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Regi
 pub(in crate::reply) fn offer_in_talk(me: PersonId, asker: PersonId, ctx: &Context, g: &Ground, tr: &Trade, reg: Register) -> Option<crate::opportunity::Opportunity> {
     let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
     let op = answers::offers::first_to_tell(&q)?;
-    // The talk has named the one who needs the help: the opening stays its topic whatever was said since.
-    let named = op.issuer != me && ctx.referents().iter().any(|r| r.kind == RefKind::Person(op.issuer));
+    // The opening stays the matter of the talk while the one who needs the help is the newest thing named in it, bar the work,
+    // the place of it and the two who talk: a ware priced, a place asked about or another person asked about ends it.
+    let named = op.issuer != me && {
+        let seen = ctx.referents();
+        let ours = |k: RefKind| match k {
+            RefKind::Person(p) => p == op.issuer || p == me || p == asker,
+            RefKind::Place(p) => Some(p) == op.place,
+            RefKind::Kind(c) => matches!(lingua::concepts::from_mcl(c), Some(Concept::Job | Concept::Work | Concept::Help)),
+            RefKind::Thing(_) => false,
+        };
+        seen.iter().filter(|r| r.kind == RefKind::Person(op.issuer)).map(|r| r.turn).max()
+            .is_some_and(|since| !seen.iter().any(|r| r.turn > since && !ours(r.kind)))
+    };
     let Some(said) = tr.again.and_then(|p| p.utt.content.as_ref()) else { return named.then_some(op) };
     let whole = answers::offers::tell_line(&q, &op, direct(reg)).and_then(|p| p.utt.content);
-    // The line the world's hearsay gave is a need of help as well ("Kana Brantham needs help."): it names the opening told.
+    // The line the world's hearsay gave is a need of help as well ("Kana Brantham needs help."): it names the opening told; so
+    // do the lines of its pay, its place and whom to ask.
+    let job = |a: &Arg| matches!(a, Arg::Thing { concept: Concept::Job | Concept::Work, .. });
     let need = said.pred == Concept::Need && matches!(said.thing, Arg::Thing { concept: Concept::Help, .. });
-    let fact = matches!(said.pred, Concept::Need | Concept::Pay | Concept::Ask | Concept::Be);
+    let fact = matches!(said.pred, Concept::Pay | Concept::Ask) || (said.pred == Concept::Be && job(&said.agent));
     (whole.as_ref() == Some(said) || need || fact || named).then_some(op)
 }
 
@@ -96,19 +109,15 @@ pub(in crate::reply) fn take_offer(me: PersonId, asker: PersonId, op: &crate::op
             _ => {}
         }
     }
-    ask_whom(me, asker, op, g, reg, slow, false)
+    ask_whom(me, asker, op, g, reg, slow)
 }
 
 /// Whom to ask about an offer, and where: "You should ask Kana at Sarner Goods." The way to a job one is not given outright.
-pub(in crate::reply) fn ask_whom(me: PersonId, asker: PersonId, op: &crate::opportunity::Opportunity, g: &Ground, reg: Register, slow: u32, imperative: bool) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+pub(in crate::reply) fn ask_whom(me: PersonId, asker: PersonId, op: &crate::opportunity::Opportunity, g: &Ground, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let world = g.sim.world();
     let issuer = world.people.get(op.issuer.index())?;
     let who = if op.issuer == asker { Np::Addressee } else if op.issuer == me { Np::Speaker } else { Np::Name(issuer.name.clone()) };
-    let mut say = if imperative {
-        Say::new(Act::Request, Concept::Ask).agent(Np::Addressee).patient(who).command()
-    } else {
-        Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(who).verb_group(None, None, lingua::mcl::Modality::Should)
-    };
+    let mut say = Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(who).verb_group(None, None, lingua::mcl::Modality::Should);
     if let Some(p) = op.place {
         say = say.place(Np::site(world.place(p).name.clone(), p.0));
     }
