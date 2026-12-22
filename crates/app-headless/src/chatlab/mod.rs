@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn after_a_line_that_draws_a_question_no_prompt_comes_before_the_next_line() {
-        let (transcript, _) = run_script("", "Hello.\nthis is not your fault.\n/wait 20m\n");
+        let (transcript, _) = run_script("", "Hello.\nDo you like it?\n/wait 20m\n");
         let (before, after) = transcript.split_once("> /wait 20m").unwrap();
         assert!(before.contains("Wina: Which one?"), "{transcript}");
         assert!(!before.contains("Well?"), "{transcript}");
