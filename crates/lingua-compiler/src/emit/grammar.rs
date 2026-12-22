@@ -20,6 +20,13 @@ pub(super) fn text(g: &Grammar) -> String {
         for item in &file.items {
             match item {
                 Item::Rule(r) => out.push_str(&format!("rule {} := {}\n", r.name, r.alts.join(" | "))),
+                Item::Part(p) => {
+                    let says: Vec<&str> = p.alts.iter().map(|a| a.say.as_str()).collect();
+                    out.push_str(&format!("rule {} := {}\n", p.name, says.join(" | ")));
+                    for alt in &p.alts {
+                        out.push_str(&format!("gives {} {} = {}\n", p.name, alt.say, alt.gives));
+                    }
+                }
                 Item::Template(b) => block(&mut out, "template", b, true),
                 Item::Construction(b) => block(&mut out, "construction", b, g.recipes.is_none()),
             }

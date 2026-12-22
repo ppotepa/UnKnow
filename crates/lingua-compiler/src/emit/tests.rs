@@ -27,6 +27,7 @@ fn package(grammars: Vec<Grammar>, sections: Vec<(String, String, Sections)>) ->
         valency: Vec::new(),
         function: ("f.ron".to_string(), read("f.ron", "FunctionWords(rows: [])")),
         grammars,
+        parts: Vec::new(),
         families: ("fa.ron".to_string(), read("fa.ron", "Families(items: [])")),
         sections,
         morphology: None,

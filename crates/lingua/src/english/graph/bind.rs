@@ -36,6 +36,9 @@
 //! "this" or "there" is the entity the talk gives, an unknown). Round W8 added `: Back(CLASS)` (a lone "it", "that" or "he"
 //! read as the thing, person or place already given: the port names the entity, `port/back.rs`).
 //!
+//! Parts (22.24): `: Part(CLASS)` is the concept the phrase of a part stands for (`gives` lines of the grammar), and `Ref`,
+//! `Given`, `Held`, `Anaphor` read a whole noun group, its number, qualities and possessor with it (bind_group.rs).
+//!
 //! Round W6 added three readers of a phrase, in bind_money.rs: `: Coins` (a sum of coins), `: Name` (a name of up to three
 //! capitalised words) and `: Poss` (a possessor and its noun: the thing, and the owner it points to).
 
@@ -52,6 +55,8 @@ use grammar::{Capture, Construction, Grammar, Tree};
 mod ent;
 #[path = "bind_graph.rs"]
 mod graphs;
+#[path = "bind_group.rs"]
+mod group;
 #[path = "bind_money.rs"]
 mod money;
 #[cfg(test)]
@@ -64,6 +69,7 @@ mod cache;
 #[allow(unused_imports)]
 pub(crate) use cache::{faults, recipe};
 pub(crate) use ent::generic;
+pub(in crate::english) use group::PartValue;
 pub(in crate::english) use ent::{degree_marks, noun_group};
 #[cfg(test)]
 pub(in crate::english) use ent::graded;
@@ -71,7 +77,7 @@ pub(in crate::english) use ent::graded;
 pub(in crate::english) mod dialogue_read;
 #[path = "bind_speak.rs"]
 mod speak;
-pub(in crate::english) use speak::{spoken, Fix, Spoken, TenseSpec};
+pub(in crate::english) use speak::{spoken, Fix, Happening, Slot, Spoken, TenseSpec};
 #[cfg(test)]
 #[path = "bind_tests.rs"]
 mod tests;
@@ -180,6 +186,8 @@ pub(crate) struct Recipe {
     requires: Vec<Require>,
     ignore: Vec<String>,
     direction: Direction,
+    /// What the phrases of the parts the construction reaches stand for (`: Part(CLASS)`).
+    parts: Vec<group::PartValue>,
 }
 
 impl Recipe {
@@ -331,6 +339,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     let mut r = Recipe {
         act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false,
         fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input,
+        parts: group::parts_of(c).map_err(|why| fault(head, why))?,
     };
     let mut tail: Vec<&str> = words.collect();
     if name == "graph" {
@@ -446,39 +455,6 @@ fn literal_of<'a>(tree: &Tree, n: usize, words: &'a [Word]) -> Option<&'a str> {
     (node.label.is_none()).then(|| words[leaf.token].text.as_str())
 }
 
-/// A noun phrase a bind reaches: its concept and whether the hearer is held to know it.
-struct Phrase {
-    concept: Concept,
-    given: bool,
-}
-
-/// The noun phrase at the end of a bind's path: a node of the phrase (its head `h` and determiner `d` are its kids,
-/// and no other kid may stand) or the head leaf itself (its determiner is then a kid of its parent).
-fn phrase(b: &Bind, tree: &Tree, words: &[Word], at: usize) -> Option<Phrase> {
-    let (head, owner) = if tree.nodes[at].leaf.is_some() {
-        let owner = match b.path.len() {
-            1 => 0,
-            n => match tree.capture(0, &steps(&b.path[..n - 1])) {
-                Capture::One(o) => o,
-                _ => return None,
-            },
-        };
-        (at, owner)
-    } else {
-        if tree.nodes[at].kids.iter().any(|&k| !matches!(tree.nodes[k].label.as_deref(), Some("h" | "d")) && literal_of(tree, k, words).is_none()) {
-            return None;
-        }
-        (tree.kid(at, "h")?, at)
-    };
-    let (concept, _) = crate::english::lexicon::lookup(&words[token_of(tree, head)?].text).noun?;
-    let concept = concept.mcl();
-    if !b.classes.contains(&legend::get(concept)?.class) {
-        return None;
-    }
-    let det = tree.kid(owner, "d").and_then(|d| token_of(tree, d)).map(|t| words[t].text.as_str()).or_else(|| tree.nodes[owner].kids.iter().find_map(|&k| literal_of(tree, k, words)));
-    Some(Phrase { concept, given: det.is_some_and(ent::definite) })
-}
-
 /// Whether every kid of every node the recipe walks through is named by it: a bind, a require, an ignore, or (under
 /// the root only) a leaf that is no item of its own (the words of the pattern, the end of the line).
 fn covered(r: &Recipe, tree: &Tree, words: &[Word]) -> bool {
@@ -523,7 +499,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
         }
     }
     if let Some(g) = &r.graph {
-        return g.fill(tree, words);
+        return g.fill(tree, words, &r.parts);
     }
     let mut names: Vec<String> = Vec::new();
     let mut ents: Vec<Node> = Vec::new();
@@ -545,7 +521,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     }
     for b in &r.binds {
         if let Some(reader) = b.reader {
-            match ent::read(reader, &b.path, tree, words, &mut names, ents.len() + 1) {
+            match ent::read(reader, &b.path, tree, words, &mut names, ents.len() + 1, &r.parts) {
                 ent::Read::Got(e) => push(b.role, Node::En(e), &mut ents),
                 ent::Read::Nodes(mut nodes) => match nodes.pop() {
                     Some(last) => {
@@ -565,7 +541,7 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
             Capture::Missing => lacking.push(b.role),
             Capture::Many(_) => return Lowered::NoMatch,
             Capture::One(n) => {
-                let Some(p) = phrase(b, tree, words, n) else { return Lowered::NoMatch };
+                let Some(p) = group::phrase(b, tree, words, n) else { return Lowered::NoMatch };
                 let desc = Ent::Desc { concept: p.concept, count: None, qualities: Vec::new(), of: None, given: p.given };
                 push(b.role, Node::En(desc), &mut ents);
             }

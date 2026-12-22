@@ -1,7 +1,7 @@
 //! Reads the text of a grammar line by line and compiles it into rules, productions and constructions.
 //! The syntax is described in the crate comment (lib.rs).
 
-use crate::{Grammar, Sym};
+use crate::{Given, Grammar, Sym};
 
 mod resolve;
 
@@ -129,6 +129,8 @@ struct Source {
     features: Vec<String>,
     open: Vec<(usize, String)>,
     rules: Vec<RawRule>,
+    /// The `gives` lines, with the line each was written on.
+    gives: Vec<(usize, Given)>,
     templates: Vec<Template>,
     constructions: Vec<RawConstruction>,
 }
@@ -204,6 +206,7 @@ impl Grammar {
                 "classes" => s.add_classes(line, rest)?,
                 "features" => s.add_features(line, rest)?,
                 "open" => s.add_open(line, rest),
+                "gives" => s.add_gives(line, rest)?,
                 "rule" => last_rule = Some(s.add_rule(line, rest)?),
                 "template" => block = Some(s.open_template(line, rest)?),
                 "construction" => block = Some(s.open_construction(line, rest)?),
@@ -274,6 +277,29 @@ impl Source {
             alts,
         });
         Ok(self.rules.len() - 1)
+    }
+
+    /// Adds a `gives NAME "w" "w" = VALUE` line. The rule is looked up at resolution, so the order of the lines is free.
+    fn add_gives(&mut self, line: usize, rest: &str) -> Result<(), String> {
+        let bad = || format!("line {line}: gives needs 'NAME \"word\" ... = VALUE'");
+        let (left, value) = rest.rsplit_once('=').ok_or_else(bad)?;
+        let (rule, words) = split_word(left.trim());
+        check_name(rule, line)?;
+        let value = value.trim();
+        check_name(value, line)?;
+        let words = words
+            .split_whitespace()
+            .map(|w| w.strip_prefix('"').and_then(|w| w.strip_suffix('"')).filter(|w| !w.is_empty()).map(str::to_string).ok_or_else(bad))
+            .collect::<Result<Vec<String>, String>>()?;
+        if words.is_empty() {
+            return Err(bad());
+        }
+        let given = Given { rule: rule.to_string(), words, value: value.to_string() };
+        if self.gives.iter().any(|(_, g)| g.rule == given.rule && g.words == given.words) {
+            return Err(format!("line {line}: {rule} \"{}\" is given twice", given.words.join(" ")));
+        }
+        self.gives.push((line, given));
+        Ok(())
     }
 
     fn open_template(&mut self, line: usize, rest: &str) -> Result<Block, String> {
