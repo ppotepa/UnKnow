@@ -323,7 +323,7 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     let Some(Node::Ev { attrs, .. }) = b.m.nodes.get(usize::from(hit.ev.0)) else { return Err("the message has no event".into()) };
     // `Can` is an auxiliary only where the recipe has a modality and a verb item; else it is a list of words (`Could you open up?`)
     let verb_at = items.iter().position(|i| i.lit.is_none() && i.sym == "V");
-    let aux_at = items.iter().position(|i| i.lit.is_none() && AUX.contains(&i.sym.as_str()) && !(i.sym == "Can" && (spec.modality == crate::mcl::Modality::None || verb_at.is_none())));
+    let aux_at = items.iter().position(|i| i.lit.is_none() && AUX.contains(&i.sym.as_str()) && !(matches!(i.sym.as_str(), "Can" | "CanCould" | "DoDid") && (spec.modality == crate::mcl::Modality::None || verb_at.is_none())));
     let node_at = |place: usize| hit.slots.get(place).copied().flatten();
     // the subject is the place named S, else the agent; an agent no words of the row name still gives the verb its person
     let named = |s: &str| spec.binds.iter().position(|b| b.path.first().is_some_and(|p| p == s));
