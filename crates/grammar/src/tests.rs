@@ -11,6 +11,7 @@ mod search;
 mod semantics;
 mod agreement;
 mod nesting;
+mod gives;
 
 /// A grammar's text from its lines.
 fn text(lines: &[&str]) -> String {

@@ -16,7 +16,7 @@ pub mod variation;
 pub mod ui;
 
 pub use general::{Catalogue, CatalogueRow, General, GeneralClass, Lists, OwnWord, PairList, WordList};
-pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Recipe, Require, Rule, TemplateUse};
+pub use grammar::{Bind, Block, Direction, Fixed, GrammarFile, Header, Item, Part, Phrase, Recipe, Require, Rule, TemplateUse};
 pub use lexicon::{Cat, Comp, Form, FunctionWord, FunctionWords, Game, Level, Lexicon, Overlay, OverlayVerb, Pattern, Register, Role, Valency, VerbClass, VerbValency, Word};
 pub use morphology::Morphology;
 pub use tables::{Families, FamilyItem, FamilyRole, Section, Sections};
@@ -39,6 +39,10 @@ pub struct Manifest {
     pub valency: Vec<String>,
     /// The function words and their token classes (emitted as `classes.tsv`).
     pub function: String,
+    /// The files of parts every grammar may use: rules and parts, no header, no construction. Each grammar takes the ones it
+    /// names, directly or through another part.
+    #[serde(default)]
+    pub parts: Vec<String>,
     /// The grammars, each emitted as one text of the engine.
     pub grammars: Vec<GrammarEntry>,
     /// The families of events (emitted as `families.txt`).

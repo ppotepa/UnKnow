@@ -94,7 +94,7 @@ fn grammar_group(grammar: &Grammar) -> Group {
     for (_, file) in &grammar.files {
         for item in &file.items {
             match item {
-                Item::Rule(_) => rules += 1,
+                Item::Rule(_) | Item::Part(_) => rules += 1,
                 Item::Template(_) => templates += 1,
                 Item::Construction(block) => {
                     if block.meaning.as_ref().is_some_and(|recipe| recipe.direction.is_some()) {

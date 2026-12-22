@@ -29,6 +29,7 @@ pub struct Header {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub enum Item {
     Rule(Rule),
+    Part(Part),
     Template(Block),
     Construction(Block),
 }
@@ -39,6 +40,23 @@ pub enum Item {
 pub struct Rule {
     pub name: String,
     pub alts: Vec<String>,
+}
+
+/// A rule whose every alternative is literal words that stand for a concept of the legend: a part of a construction that
+/// carries its own meaning ("just arrived": `New`). It is read as a rule, and `Part(CLASS)` in a `bind` gives the concept.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Part {
+    pub name: String,
+    pub alts: Vec<Phrase>,
+}
+
+/// One alternative of a part: the literal words (`"\"just\" \"arrived\""`) and the concept they stand for.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Phrase {
+    pub say: String,
+    pub gives: String,
 }
 
 /// A template or a construction. A template has `params`; a construction may be made from a template.
@@ -82,6 +100,12 @@ pub struct Block {
     pub reports: Option<String>,
     #[serde(default)]
     pub examples: Vec<String>,
+    /// Why no word of the line can be exchanged for another: a construction with no slot is a formula and says so.
+    #[serde(default)]
+    pub formula: Option<String>,
+    /// Why the construction still hands its line to an older reader (`means: "as <line>"`) instead of saying what it means.
+    #[serde(default)]
+    pub older: Option<String>,
 }
 
 /// The way a construction of a block works: it reads what is said, writes what is meant, or does both.

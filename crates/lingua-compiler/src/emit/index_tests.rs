@@ -42,6 +42,7 @@ fn package(words: &str) -> Package {
         valency: Vec::new(),
         function: ("function.ron".to_string(), FunctionWords { rows: Vec::new() }),
         grammars: Vec::new(),
+        parts: Vec::new(),
         families: ("families.ron".to_string(), Families { items: Vec::new() }),
         sections: Vec::new(),
         morphology: Some(("rules.ron".to_string(), morphology)),

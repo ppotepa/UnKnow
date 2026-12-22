@@ -23,6 +23,7 @@ mod package;
 mod parse;
 mod pins;
 mod stats;
+mod swap;
 mod validate;
 mod words;
 mod words_add;

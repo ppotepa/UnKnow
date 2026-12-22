@@ -36,7 +36,7 @@ pub const USAGE: &str = concat!(
     "       LANG en generate \"MCL\" [--json]     (the English wording of a message, read back: round-trip same|differs)\n",
     "       LANG en explain \"SENTENCE\" [--json] (the first reading of a line, its gaps, the construction the chart took)\n",
     "       LANG en graph \"SENTENCE\" [--json]   (the MCL graph of a line, one node a line)\n",
-    "       LANG test [--construction NAME] [--file REL] [--failing]          (the package from disk)\n",
+    "       LANG test [--construction NAME] [--file REL] [--failing] [--swap] (the package from disk)\n",
     "       LANG levels [--json] | LANG features [--json]\n",
     "       words add and constructions add write one row or block, check the package from disk and take it back when it breaks"
 );

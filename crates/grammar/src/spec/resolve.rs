@@ -2,7 +2,7 @@
 //! alternative becomes productions (the expansion is in `expand`).
 
 use crate::spec::{parse_item, RawSym, ResItem, Source};
-use crate::{Agreement, Construction, Elem, Grammar, Prod, Rule, Sym};
+use crate::{Agreement, Construction, Elem, Given, Grammar, Prod, Rule, Sym};
 
 mod expand;
 mod nest;
@@ -16,6 +16,13 @@ impl Source {
                 .class_id(name)
                 .ok_or_else(|| format!("line {line}: open class {name} is not declared"))?;
             open.push(id);
+        }
+        for (line, g) in &self.gives {
+            let known = self.rules.iter().find(|r| r.name == g.rule).ok_or_else(|| format!("line {line}: gives names no rule {}", g.rule))?;
+            let quoted: Vec<String> = g.words.iter().map(|w| format!("\"{w}\"")).collect();
+            if !known.alts.iter().any(|(_, alt)| *alt == quoted) {
+                return Err(format!("line {line}: {} has no alternative {}", g.rule, quoted.join(" ")));
+            }
         }
         let nested = self.nested()?;
         let mut res = Resolver::new(self, &nested);
@@ -55,6 +62,7 @@ impl Source {
                 agreements,
                 examples: c.examples.clone(),
                 fields: c.other.clone(),
+                gives: self.reached(&c.seq, c.seq_line)?,
             });
         }
         let Resolver { rules, prods, .. } = res;
@@ -65,7 +73,31 @@ impl Source {
             rules,
             prods,
             constructions,
+            gives: self.gives.iter().map(|(_, g)| g.clone()).collect(),
         })
+    }
+
+    /// The `gives` lines of the rules a `seq` reaches, directly, through other rules and through `@NAME`.
+    fn reached(&self, seq: &str, line: usize) -> Result<Vec<Given>, String> {
+        if self.gives.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut seen: Vec<String> = Vec::new();
+        let mut open: Vec<String> = seq.split_whitespace().map(str::to_string).collect();
+        while let Some(word) = open.pop() {
+            let RawSym::Name(name, _) = parse_item(&word, line)?.sym else { continue };
+            if seen.contains(&name) {
+                continue;
+            }
+            if let Some(inner) = name.strip_prefix('@') {
+                let nested = self.constructions.iter().find(|c| c.name == inner);
+                open.extend(nested.into_iter().flat_map(|c| c.seq.split_whitespace().map(str::to_string)));
+            }
+            let rule = self.rules.iter().find(|r| r.name == name);
+            open.extend(rule.into_iter().flat_map(|r| r.alts.iter().flat_map(|(_, alt)| alt.iter().cloned())));
+            seen.push(name);
+        }
+        Ok(self.gives.iter().filter(|(_, g)| seen.contains(&g.rule)).map(|(_, g)| g.clone()).collect())
     }
 
     fn class_id(&self, name: &str) -> Option<u16> {

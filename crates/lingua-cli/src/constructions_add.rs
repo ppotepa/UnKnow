@@ -108,7 +108,8 @@ pub fn answer(dir: &Path, request: &Request) -> Result<(i32, String), String> {
     let rel = match &request.file {
         Some(file) if grammar.files.iter().any(|(rel, _)| rel == file) => file.clone(),
         Some(file) => return Err(format!("--file {file} is no file of grammar {}", request.grammar)),
-        None => grammar.files.last().map(|(rel, _)| rel.clone()).ok_or("the grammar names no file")?,
+        // the shared parts a grammar takes stand after its own files, and hold no construction
+        None => grammar.files.iter().rfind(|(rel, _)| !package.manifest.parts.contains(rel)).map(|(rel, _)| rel.clone()).ok_or("the grammar names no file")?,
     };
     let text = add::read(dir, &rel)?;
     let (new_text, line, item) = add::insert(&text, "items: [", |indent| block(indent, request))?;

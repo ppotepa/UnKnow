@@ -1,8 +1,9 @@
-//! `lingua en test [--construction NAME] [--file REL] [--failing]`: reads every example sentence of every construction (a
+//! `lingua en test [--construction NAME] [--file REL] [--failing] [--swap]`: reads every example sentence of every construction (a
 //! block without `params`) with the reader of `parse`, and prints one line a sentence:
 //! `FILE<TAB>CONSTRUCTION<TAB>VERDICT<TAB>SENTENCE<TAB>BEST MESSAGE`. The verdict is `read` when a message has a weight of
 //! `READ_AT` or more, `weak` when a message has less, and `none` when the reader gives none. Then the counts of the
 //! selection: `count<TAB>read<TAB>N`, `count<TAB>weak<TAB>N`, `count<TAB>none<TAB>N`. `--failing` drops the `read` lines.
+//! `--swap` reads each example again with one of its words exchanged for another of the same class (see `swap`).
 //! The package is loaded from disk, as `coverage` loads it; the reader has the package as it was built (see `parse`).
 //! Exit 0 whenever the package loads: a sentence that is not read is a finding, not a failure of the tool.
 
@@ -23,6 +24,7 @@ pub struct Request {
     pub construction: Option<String>,
     pub file: Option<String>,
     pub failing: bool,
+    pub swap: bool,
 }
 
 /// Reads the options after `test`.
@@ -34,7 +36,8 @@ pub fn parse(options: &[String]) -> Result<Request, String> {
             "--construction" => request.construction = Some(reader.value(option)?.to_string()),
             "--file" => request.file = Some(reader.value(option)?.to_string()),
             "--failing" => request.failing = true,
-            other => return Err(format!("test takes --construction, --file and --failing; not {other}")),
+            "--swap" => request.swap = true,
+            other => return Err(format!("test takes --construction, --file, --failing and --swap; not {other}")),
         }
     }
     Ok(request)
@@ -50,10 +53,10 @@ pub fn verdict(reading: &Reading) -> &'static str {
 }
 
 /// One example sentence and the construction it belongs to.
-struct Example {
-    file: String,
-    construction: String,
-    sentence: String,
+pub struct Example {
+    pub file: String,
+    pub construction: String,
+    pub sentence: String,
 }
 
 /// Every example of every construction of the package, in the order of its grammars and files.
@@ -94,6 +97,9 @@ pub fn answer(package: &Package, request: &Request) -> Result<String, String> {
         request.construction.as_ref().is_none_or(|name| *name == e.construction)
             && request.file.as_ref().is_none_or(|file| *file == e.file)
     });
+    if request.swap {
+        return Ok(crate::swap::answer(package, selected, request.failing));
+    }
     let (mut read, mut weak, mut none) = (0usize, 0usize, 0usize);
     let mut out = String::new();
     for example in selected {
@@ -189,7 +195,7 @@ mod tests {
     #[test]
     fn the_verdict_limit_is_the_inventory_s() {
         assert_eq!(READ_AT, 50);
-        assert_eq!(parse(&argv(&["--frob"])), Err("test takes --construction, --file and --failing; not --frob".to_string()));
+        assert_eq!(parse(&argv(&["--frob"])), Err("test takes --construction, --file, --failing and --swap; not --frob".to_string()));
         assert_eq!(parse(&argv(&["--file"])), Err("--file needs a value".to_string()));
     }
 }
