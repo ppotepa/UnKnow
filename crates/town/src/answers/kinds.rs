@@ -211,18 +211,17 @@ fn telling_says(g: &Graph, subject: &Ent, n: GraphNode, t: &Telling, hear: bool)
 /// The nearest kind above an entry that the language can say, as "X is a kind": the first one the legend names and whose statement
 /// the writer words as it stands (an entry without a name in the legend is no quality the writer can say).
 fn is_a(g: &Graph, subject: &Ent, n: GraphNode, hear: bool, can_say: &dyn Fn(&Message) -> bool) -> Option<Message> {
-    // The nearest kind above that the writer can say: first one the legend names (but "a thing" says nothing), then one that is
-    // itself an entry of the files ("silver is a metal"), which is said by its word, and last "a thing".
-    let thing = legend_concept("Thing");
-    for pass in 0..3 {
+    // The nearest kind above that the writer can say: first one the legend names (but "a thing" says nothing; the legend has no marker of its root, Person and Place are roots of their ladders too, so it is named), then one that is
+    // itself an entry of the files ("silver is a metal"), which is said by its word, "Silver is a metal." is not said: the plan cannot carry an entry in the quality slot, so the nearest parent with a word is said.
+    for pass in 0..2 {
         let mut up = g.node(n).parent;
         while let Some(p) = up {
             let node = g.node(p);
             if node.parent.is_some() {
                 let kind = ent(g, p, false);
                 let fits = match &kind {
-                    Ent::Desc { concept, .. } => (Some(*concept) == thing) == (pass == 2) && pass != 1,
-                    _ => pass == 1,
+                    Ent::Desc { concept, .. } => legend::name_of(*concept) != "Thing" && pass == 0,
+                    _ => pass == 1 && g.words.noun(p).is_some(),
                 };
                 if fits {
                     if let Some(m) = message(false, "Be", vec![(Role::Theme, subject.clone()), (Role::Quality, kind)], hear) {

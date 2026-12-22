@@ -490,7 +490,6 @@ dump = a place outside the town where rubbish is thrown away
 breakfast = the first meal of the day
 hand = the part at the end of the arm, with fingers, that holds and gives
 world = everything there is, all the land and all who live in it
-idea = a thought that comes to the mind
 hero = someone who does a brave deed that people tell of for years
 thief = someone who takes what is not theirs, in secret
 song = words and a tune that people sing

@@ -195,7 +195,6 @@ General(classes: [
         ],
         own: [
             (word: "cure", concept: "Heal"),
-            (word: "forge", concept: "Forge"),
         ],
     ),
     (

@@ -1,4 +1,4 @@
-//! Constant dictionary of semantic relations over all 327 rows of [`CONCEPTS`](super::table::CONCEPTS) (docs/lingua.md 16.6).
+//! Constant dictionary of semantic relations over the concepts of [`CONCEPTS`](super::table::CONCEPTS), whose rows are the data files `docs/mcl-dict-1.tsv` to `-3.tsv` (docs/lingua.md 16.6).
 
 use super::legend::{self, Class};
 use super::table::CONCEPTS;
