@@ -252,6 +252,8 @@ impl Chat {
                             if c.reports.len() == 8 { c.reports.remove(0); }
                             c.reports.push(id);
                         }
+                        // A report told is what "Tell me more." and "What else?" go on from, however the news was asked.
+                        c.anchor = interpret::Anchor::News;
                     }
                     if p.understood && p.before.question.is_none() {
                         // Only the question just answered can have been taken for the wrong one of the two.
