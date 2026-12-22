@@ -3,7 +3,7 @@
 use super::*;
 
 /// "I won't say." (kin beyond the household, a likes and years are not in the world, so they are not told).
-pub(super) fn refuse_kin(a: &Ask) -> SpeechPlan {
+pub(crate) fn refuse_kin(a: &Ask) -> SpeechPlan {
     if a.intent { refusal(a) } else { plain_refusal() }
 }
 
