@@ -331,7 +331,7 @@ legend Sunday = sunday
 in_code legend Be Have Want Need Know Say Give Take Bring Cost Cut Make Go Come Live Do Own Find Look
 in_code legend See Stay Meet Open Ruin Feel Offer Store Believe Examine Post Avoid Shun Support Like
 in_code legend Lose Happen Start Hear Use Exist Refuse BusinessOpen BusinessClose
-in_code legend Trade Wait Earn Stop Get Sing Die Dream Swim Laugh Cry Smile Marry Ride Wear Repair Hate Teach Heal Forget Run Climb Visit
+in_code legend Trade Wait Earn Stop Get Sing Die Dream Swim Laugh Cry Smile Marry Ride Wear Repair Hate Teach Heal Forget Run Climb Visit Harm Conceal Reap Scrub Jump Fly Fall Stand Wake Return Enter Follow Save Watch Smell Taste Touch Throw Catch Push Pull Close Dig Plant Grow Feed Sew Read Write Greet Thank Try Choose Decide Win Burn Cross Punish Forgive Join Invite Welcome Miss Worry Lock Count Pray Play Dance Protect Charge Rent Seem Tall Short Strong Weak Fast Slow Soft Easy Alive Dead Mean Dark Mad Common Rare True False Right Wrong Sweet Sour Bitter Salty Alone Famous Important Lucky Sure Sorry Glad Proud Calm Simple Same Different Quick Sleepy Healthy Wounded Scared Strange Dull Whole Tasty Sober Certain Ashamed Worried Great Terrible Useless Perfect Blue Green Black White Yellow Brown Grey Golden Wooden
 in_code legend Good Fine Bad Best Better Ready Interesting Hard High Long Far Near Nearest Free Late Early
 in_code legend Brave Clever Wise Beautiful Pretty Gentle Polite Friendly Lazy Stupid Ugly Foolish
 in_code legend Plural Often Daily Earlier Distance Duration ClockHour

@@ -219,3 +219,42 @@ west
 
 song
   is: idea
+
+# --- everyday words (B3)
+
+menu
+  is: writing
+  made_of: paper 80
+  found_at: tavern 70
+  coins: 1
+
+pint
+  is: thing
+  used_for: drink 80
+
+pair
+  is: idea
+
+service
+  is: idea
+
+warning
+  is: idea
+  used_for: danger 70
+
+valley
+  is: region
+  near: hills 80, river 60
+
+dump
+  is: place
+
+breakfast
+  is: dish
+  coins: 1
+
+hand
+  is: thing
+
+world
+  is: place

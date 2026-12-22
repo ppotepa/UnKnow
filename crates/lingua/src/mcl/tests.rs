@@ -532,7 +532,7 @@ fn invalid_list_is_refused_with_a_reason() {
 fn syntax_errors_are_named() {
     assert!(matches!(Message::parse(""), Err(Error::Syntax { .. })));
     assert!(matches!(Message::parse("mcl2 Greet sp:speaker ad:addressee c:Sure s:None | n0 En speaker"), Err(Error::Syntax { .. })));
-    assert!(matches!(Message::parse(&msg("n0 Ev Fly agent:n1 | n1 En speaker")), Err(Error::UnknownConcept(c)) if c == "Fly"));
+    assert!(matches!(Message::parse(&msg("n0 Ev Flurp agent:n1 | n1 En speaker")), Err(Error::UnknownConcept(c)) if c == "Flurp"));
     assert!(matches!(Message::parse(&msg("n0 Ev Sleep agent:n1 | n2 En speaker")), Err(Error::Syntax { .. })));
     assert!(matches!(Message::parse(&msg("n0 Nu 99999999999")), Err(Error::Syntax { .. })));
     assert!(matches!(Message::parse(&msg("n300 Nu 3")), Err(Error::Syntax { .. })));

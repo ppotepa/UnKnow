@@ -424,7 +424,7 @@ pub fn kind(path: &str) -> Option<(Kind, &str, &str)> {
         ["packs", pack, "frames.txt"] => Some((Kind::Frames, pack, "")),
         ["packs", pack, "game.txt"] => Some((Kind::Game, pack, "")),
         ["packs", pack, "concepts", f] if f.ends_with(".txt") => Some((Kind::Concepts, pack, "")),
-        ["packs", pack, lang, "words.txt"] => Some((Kind::Words, pack, lang)),
+        ["packs", pack, lang, f] if part_of(f, "words") => Some((Kind::Words, pack, lang)),
         ["packs", pack, lang, f] if part_of(f, "meanings") => Some((Kind::Meanings, pack, lang)),
         ["packs", pack, lang, f] if part_of(f, "hints") => Some((Kind::Hints, pack, lang)),
         _ => None,

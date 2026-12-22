@@ -185,7 +185,7 @@ fn every_kind_of_invalid_message_is_refused_alike_by_validate_and_by_its_bytes()
         }
     }
     // a concept that is not in the legend is refused where the text is read
-    assert!(matches!(Message::parse(&msg("n0 Ev Fly agent:n1 | n1 En speaker")), Err(Error::UnknownConcept(c)) if c == "Fly"));
+    assert!(matches!(Message::parse(&msg("n0 Ev Flurp agent:n1 | n1 En speaker")), Err(Error::UnknownConcept(c)) if c == "Flurp"));
 }
 
 #[test]

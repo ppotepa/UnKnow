@@ -44,7 +44,7 @@ fn a_word_has_its_part_of_speech_and_its_forms() {
     assert_eq!(noun("fairy"), "fairy | fairies");
     // every activity has a verb and every other leaf a word: the build stops otherwise
     let count = |p: Pos| g.words.lexemes.iter().filter(|l| l.pos == p).count();
-    assert_eq!((count(Pos::Noun), count(Pos::Verb), count(Pos::Adj), count(Pos::Adv), count(Pos::Phrase)), (874, 139, 83, 6, 10));
+    assert_eq!((count(Pos::Noun), count(Pos::Verb), count(Pos::Adj), count(Pos::Adv), count(Pos::Phrase)), (905, 139, 83, 6, 10));
     for &n in &g.leaves {
         let l = g.words.first(n).unwrap_or_else(|| panic!("{} has no word", g.node(n).id));
         assert_eq!(l.lemma, g.node(n).word);
@@ -88,7 +88,7 @@ fn a_trade_leads_to_its_verb() {
 fn a_pack_adds_to_the_world_with_no_code() {
     let (core, g) = (core(), worldgraph::load(None).unwrap());
     let w = World::load(&g);
-    assert_eq!((core.nodes.len(), g.nodes.len()), (1103, 1111));
+    assert_eq!((core.nodes.len(), g.nodes.len()), (1116, 1124));
     // what the core says of its own concepts stays; a new activity may add to it: the river is
     // where one ferries
     for (i, n) in core.nodes.iter().enumerate() {
@@ -308,7 +308,7 @@ fn the_code_has_names_for_what_the_files_describe() {
 #[test]
 fn the_core_pack_fits_the_game() {
     let g = core();
-    let lists = [("legend", 364), ("thing", 22), ("material", 7), ("item", 12), ("trade", 17), ("place", 8), ("beast", 4), ("kin", 4), ("doing", 7)];
+    let lists = [("legend", 508), ("thing", 22), ("material", 7), ("item", 12), ("trade", 17), ("place", 8), ("beast", 4), ("kin", 4), ("doing", 7)];
     for (list, many) in lists { assert_eq!(g.names_in(list).count(), many, "{list}"); }
     let of = |list: &str, name: &str| match g.named(list, name) { Some(Named::Concept(n)) => n, x => panic!("{list} {name}: {x:?}") };
     for (name, coins, attack, defence, calms, heals) in [

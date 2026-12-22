@@ -16,9 +16,9 @@ Buy	event	agent theme [source amount beneficiary]	english Buy
 Sell	event	agent theme [recipient amount beneficiary]	english Sell; reply::Deed::Sell
 Pay	event	agent recipient [amount purpose]	english Pay; Op::Pay
 Cost	event	theme amount	english Cost; Price
-Build	event	agent theme [place]	english Build; project Road
-Cut	event	agent theme [instrument]	english Cut; Recipe::Saw
-Make	event	agent theme [source instrument]	english Make; Recipe::Mill Bake Stew
+Build	event	agent [theme place]	english Build; project Road
+Cut	event	agent [theme instrument]	english Cut; Recipe::Saw
+Make	event	agent [theme source instrument]	english Make; Recipe::Mill Bake Stew
 Go	event	agent goal [source time]	english Go; report::Act::Go
 Come	event	agent goal [source time]	english Come
 Live	event	agent place	english Live
@@ -26,7 +26,7 @@ Do	event	agent theme	english Do
 Own	event	agent theme	english Own; Have
 Find	event	agent theme [place]	english Find
 Look	event	agent theme|place	english Look
-Eat	event	agent theme	english Eat; Op::Use on food
+Eat	event	agent [theme]	english Eat; Op::Use on food
 Sleep	event	agent [place time]	english Sleep
 Labour	event	agent [place theme]	english WorkV; Op::Practise
 Promise	event	agent recipient topic:p	english Promise; commitment
@@ -38,7 +38,7 @@ Open	event	agent theme	english Open; Deed::Open; Close is Open under not
 Attack	event	agent patient [instrument side topic]	Op::Wound
 Flee	event	agent source	
 Kill	event	agent patient	
-Hunt	event	agent patient	
+Hunt	event	agent [patient]	
 Steal	event	agent theme source	
 Insult	event	agent patient	Social::Insult
 Lie	event	agent recipient topic:p	admit::Intent::Deceive
@@ -54,7 +54,7 @@ Store	event	agent theme place	Op::Store; Deed::Put
 Remember	event	agent topic:p	Op::Remember
 Believe	event	agent topic:p	Op::Believe
 Learn	event	agent topic:p [source]	Op::Practise; know Learnt
-Examine	event	agent theme	Deed::Examine
+Examine	event	agent [theme]	Deed::Examine
 Post	event	agent topic|theme:p [place]	intent::Kind::Post; board
 Avoid	event	agent patient|place	intent::Kind::Avoid
 Arrive	event	agent goal [time]	Happening::Arrived
@@ -381,6 +381,59 @@ Forget	event	agent [theme topic]	to forget; forget; docs/lingua.md 22.22
 Run	event	agent [goal source place time]	to run; run; docs/lingua.md 22.22
 Climb	event	agent [goal place time]	to climb; climb; docs/lingua.md 22.22
 Visit	event	agent [patient goal place time]	to visit; visit; docs/lingua.md 22.22
+Jump	event	agent [source place time]	jump; docs/lingua.md 22.22
+Fly	event	agent [goal place time]	fly; docs/lingua.md 22.22
+Fall	event	agent [goal source place time]	fall; docs/lingua.md 22.22
+Stand	event	agent [theme place time]	stand; docs/lingua.md 22.22
+Wake	event	agent [theme place time]	wake; docs/lingua.md 22.22
+Return	event	agent [goal recipient theme place time]	return; docs/lingua.md 22.22
+Enter	event	agent [goal place time]	enter; docs/lingua.md 22.22
+Follow	event	agent [goal theme place time]	follow; docs/lingua.md 22.22
+Save	event	agent [recipient theme place time]	save; docs/lingua.md 22.22
+Watch	event	agent [theme topic place time]	watch; docs/lingua.md 22.22
+Smell	event	agent [quality theme place time]	smell; docs/lingua.md 22.22
+Taste	event	agent [quality theme place time]	taste; docs/lingua.md 22.22
+Touch	event	agent [patient place time]	touch; docs/lingua.md 22.22
+Throw	event	agent [goal recipient theme place time]	throw; docs/lingua.md 22.22
+Catch	event	agent [theme place time]	catch; docs/lingua.md 22.22
+Push	event	agent [goal theme place time]	push; docs/lingua.md 22.22
+Pull	event	agent [source theme place time]	pull; docs/lingua.md 22.22
+Close	event	agent [theme place time]	close; docs/lingua.md 22.22
+Dig	event	agent [theme place time]	dig; docs/lingua.md 22.22
+Plant	event	agent [theme place time]	plant; docs/lingua.md 22.22
+Grow	event	agent [quality theme place time]	grow; docs/lingua.md 22.22
+Feed	event	agent [patient theme place time]	feed; docs/lingua.md 22.22
+Sew	event	agent [theme place time]	sew; docs/lingua.md 22.22
+Read	event	agent [recipient theme topic place time]	read; docs/lingua.md 22.22
+Write	event	agent [recipient theme place time]	write; docs/lingua.md 22.22
+Greet	event	agent [recipient place time]	greet; docs/lingua.md 22.22
+Thank	event	agent [recipient topic place time]	thank; docs/lingua.md 22.22
+Try	event	agent [theme topic place time]	try; docs/lingua.md 22.22
+Choose	event	agent [theme place time]	choose; docs/lingua.md 22.22
+Decide	event	agent [topic place time]	decide; docs/lingua.md 22.22
+Win	event	agent [source theme place time]	win; docs/lingua.md 22.22
+Burn	event	agent [theme place time]	burn; docs/lingua.md 22.22
+Cross	event	agent [theme place time]	cross; docs/lingua.md 22.22
+Punish	event	agent [patient topic place time]	punish; docs/lingua.md 22.22
+Forgive	event	agent [patient topic place time]	forgive; docs/lingua.md 22.22
+Join	event	agent [patient theme place time]	join; docs/lingua.md 22.22
+Invite	event	agent [goal recipient topic place time]	invite; docs/lingua.md 22.22
+Welcome	event	agent [goal patient place time]	welcome; docs/lingua.md 22.22
+Miss	event	agent [patient place time]	miss; docs/lingua.md 22.22
+Worry	event	agent [topic place time]	worry; docs/lingua.md 22.22
+Lock	event	agent [theme place time]	lock; docs/lingua.md 22.22
+Count	event	agent [theme place time]	count; docs/lingua.md 22.22
+Pray	event	agent [theme place time]	pray; docs/lingua.md 22.22
+Play	event	agent [theme place time]	play; docs/lingua.md 22.22
+Dance	event	agent [theme place time]	dance; docs/lingua.md 22.22
+Protect	event	agent [theme place time]	protect; docs/lingua.md 22.22
+Harm	event	agent [theme place time]	harm; docs/lingua.md 22.22
+Conceal	event	agent [theme place time]	conceal; docs/lingua.md 22.22
+Reap	event	agent [theme place time]	reap; docs/lingua.md 22.22
+Scrub	event	agent [theme place time]	scrub; docs/lingua.md 22.22
+Charge	event	agent [recipient theme amount place time]	charge; docs/lingua.md 22.22
+Rent	event	agent [theme recipient source amount place time]	rent; docs/lingua.md 22.22
+Seem	event	theme [quality topic place time]	seem; docs/lingua.md 22.22
 Brave	quality	-	new; docs/lingua.md 22.22
 Clever	quality	-	new; docs/lingua.md 22.22
 Wise	quality	-	new; docs/lingua.md 22.22
@@ -393,3 +446,64 @@ Lazy	quality	-	new; docs/lingua.md 22.22
 Stupid	quality	-	new; docs/lingua.md 22.22
 Ugly	quality	-	new; docs/lingua.md 22.22
 Foolish	quality	-	new; docs/lingua.md 22.22
+Tall	quality	-	new; docs/lingua.md 22.22
+Short	quality	-	new; docs/lingua.md 22.22
+Strong	quality	-	new; docs/lingua.md 22.22
+Weak	quality	-	new; docs/lingua.md 22.22
+Fast	quality	-	new; docs/lingua.md 22.22
+Slow	quality	-	new; docs/lingua.md 22.22
+Soft	quality	-	new; docs/lingua.md 22.22
+Easy	quality	-	new; docs/lingua.md 22.22
+Alive	quality	-	new; docs/lingua.md 22.22
+Dead	quality	-	new; docs/lingua.md 22.22
+Mean	quality	-	new; docs/lingua.md 22.22
+Dark	quality	-	new; docs/lingua.md 22.22
+Mad	quality	-	new; docs/lingua.md 22.22
+Common	quality	-	new; docs/lingua.md 22.22
+Rare	quality	-	new; docs/lingua.md 22.22
+True	quality	-	new; docs/lingua.md 22.22
+False	quality	-	new; docs/lingua.md 22.22
+Right	quality	-	new; docs/lingua.md 22.22
+Wrong	quality	-	new; docs/lingua.md 22.22
+Sweet	quality	-	new; docs/lingua.md 22.22
+Sour	quality	-	new; docs/lingua.md 22.22
+Bitter	quality	-	new; docs/lingua.md 22.22
+Salty	quality	-	new; docs/lingua.md 22.22
+Alone	quality	-	new; docs/lingua.md 22.22
+Famous	quality	-	new; docs/lingua.md 22.22
+Important	quality	-	new; docs/lingua.md 22.22
+Lucky	quality	-	new; docs/lingua.md 22.22
+Sure	quality	-	new; docs/lingua.md 22.22
+Sorry	quality	-	new; docs/lingua.md 22.22
+Glad	quality	-	new; docs/lingua.md 22.22
+Proud	quality	-	new; docs/lingua.md 22.22
+Calm	quality	-	new; docs/lingua.md 22.22
+Simple	quality	-	new; docs/lingua.md 22.22
+Same	quality	-	new; docs/lingua.md 22.22
+Different	quality	-	new; docs/lingua.md 22.22
+Quick	quality	-	new; docs/lingua.md 22.22
+Sleepy	quality	-	new; docs/lingua.md 22.22
+Healthy	quality	-	new; docs/lingua.md 22.22
+Wounded	quality	-	new; docs/lingua.md 22.22
+Scared	quality	-	new; docs/lingua.md 22.22
+Strange	quality	-	new; docs/lingua.md 22.22
+Dull	quality	-	new; docs/lingua.md 22.22
+Whole	quality	-	new; docs/lingua.md 22.22
+Tasty	quality	-	new; docs/lingua.md 22.22
+Sober	quality	-	new; docs/lingua.md 22.22
+Certain	quality	-	new; docs/lingua.md 22.22
+Ashamed	quality	-	new; docs/lingua.md 22.22
+Worried	quality	-	new; docs/lingua.md 22.22
+Great	quality	-	new; docs/lingua.md 22.22
+Terrible	quality	-	new; docs/lingua.md 22.22
+Useless	quality	-	new; docs/lingua.md 22.22
+Perfect	quality	-	new; docs/lingua.md 22.22
+Blue	quality	-	new; docs/lingua.md 22.22
+Green	quality	-	new; docs/lingua.md 22.22
+Black	quality	-	new; docs/lingua.md 22.22
+White	quality	-	new; docs/lingua.md 22.22
+Yellow	quality	-	new; docs/lingua.md 22.22
+Brown	quality	-	new; docs/lingua.md 22.22
+Grey	quality	-	new; docs/lingua.md 22.22
+Golden	quality	-	new; docs/lingua.md 22.22
+Wooden	quality	-	new; docs/lingua.md 22.22
