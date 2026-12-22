@@ -237,7 +237,8 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
     // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
     let dealt = tr.again.is_some_and(|p| {
         matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
-            || crate::line::has_pred(p, &[Concept::Sell, Concept::Cost, Concept::Give, Concept::Bring, Concept::Lend, Concept::Pay])
+            // what is only heard or not known of a sale ("I believe Fana sells books.") is no deal of the two
+            || (p.certainty == Certainty::Sure && crate::line::has_pred(p, &[Concept::Sell, Concept::Cost, Concept::Give, Concept::Bring, Concept::Lend, Concept::Pay]))
     });
     if tr.organic && !dealt {
         let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
