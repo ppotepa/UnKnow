@@ -105,6 +105,20 @@ GrammarFile(
             level: A1,
             examples: ["Thank you for your help.", "Thanks very much for letting me know.", "Cheers for the tip."],
         ),
+        // "Lovely, thanks." thanks; it is no judgement of thanks.
+        Rule(name: "Gladdened", alts: ["\"lovely\"", "\"nice\"", "\"wonderful\"", "\"splendid\"", "\"great\"", "\"fine\"", "\"good\"", "\"perfect\""]),
+        Construction(
+            name: "thank-gladly",
+            seq: "Gladdened \"thanks\" END",
+            means: "none",
+            meaning: (
+                head: "Thank graph n0 En unknown",
+                ignore: ["Gladdened"],
+            ),
+            first: true,
+            level: A1,
+            examples: ["Lovely, thanks.", "Great, thanks.", "Fine, thanks."],
+        ),
         // ---- Apologies ----
         Rule(name: "Regret", alts: ["\"apologise\"", "\"apologize\""]),
         Rule(name: "RegretFor", alts: ["\"for\" \"that\"", "\"to\" \"you\"", "\"for\" \"it\""]),

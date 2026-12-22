@@ -50,7 +50,7 @@ GrammarFile(
                 ignore: ["IsNotIt"],
                 bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "theme", value: "desc Weather given")],
-                direction: Both,
+                // Input: a resident says "It is cold."
             ),
             first: true,
             level: A2,
