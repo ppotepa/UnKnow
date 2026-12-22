@@ -145,7 +145,7 @@ pub(in super::super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: V
     let mut out: Result<String, super::constructions::Gap> = Ok(String::new());
     let style = super::compose::Style { contract: plan.register != Register::Curt };
     for (i, part) in crate::mcl::profile::simplify(&message, &var.profile).iter().enumerate() {
-        match say_set(part, &who, style, register, &set) {
+        match super::constructions::with_merged_values(|| say_set(part, &who, style, register, &set)) {
             Ok(t) => {
                 if let Ok(all) = out.as_mut() {
                     if i > 0 {

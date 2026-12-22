@@ -83,6 +83,12 @@ fn kinds_answer(a: &Arm) -> Out {
     }
     let (first, more, basis) = answers::kinds::read_reply(message.as_ref()?, direct(reg))?;
     resting_on(tr, basis);
+    // then what the town holds of that kind, when it is a trade or a kind of place
+    let q = answers::query::Query { me: a.me, asker, now: a.now, g, tr };
+    let held = answers::kinds::kind_told(message.as_ref()?).and_then(|k| answers::place::holdings(&q, k, direct(reg)));
+    // the reply stays within three sentences: what the town holds takes the place of the last told
+    let room = if held.is_some() { 1 } else { more.len() };
+    let more: Vec<_> = more.into_iter().take(room).chain(held).collect();
     if let (Some(out), false) = (tr.beside, more.is_empty()) {
         out.borrow_mut().get_or_insert_with(Default::default).more = more.into_iter().map(|plan| (plan, basis)).collect();
     }

@@ -331,19 +331,41 @@ fn about(g: &Graph, m: &Message, topic: NodeId, can_say: &dyn Fn(&Message) -> bo
     (!sentences.is_empty()).then_some(Told { sentences, basis })
 }
 
+/// The kind a question of what it is or what it does is about, as a concept of the legend: the one the town can then tell its
+/// holdings of.
+pub(crate) fn kind_told(m: &Message) -> Option<Concept> {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let (event, of) = (legend::name_of(*concept), |r: Role| roles.iter().find(|x| x.0 == r).map(|x| x.1));
+    let id = match (m.act, event) {
+        (MAct::AskWh, "Be") => of(Role::Theme)?,
+        (MAct::AskWh, "Do") => of(Role::Agent)?,
+        _ => return None,
+    };
+    match node(m, id)? {
+        Node::En(Ent::Desc { concept, of: None, given: false, .. } | Ent::Kind(concept)) => Some(*concept),
+        _ => None,
+    }
+}
+
 /// How many sentences an answer says at most.
 const SENTENCES: usize = 3;
 
-/// The plans of a told answer in the order they are said, at most [`SENTENCES`]: the writer has no sentence with several values
-/// ("sells candles and lamps"), so each statement is one sentence, and the first of every group is said before the second of any.
+/// The plans of a told answer in the order they are said, at most [`SENTENCES`]: the statements of one relation are one sentence
+/// where the writer joins them ("sells candles and lamps", `Plans::joined_values`), else each is a sentence of its own, and the
+/// first of every group is said before the second of any.
 pub(crate) fn plans(told: &Told, reg: Register) -> Vec<SpeechPlan> {
     let tongue = crate::speech::default_tongue();
-    let mut out = Vec::new();
-    let longest = told.sentences.iter().map(Vec::len).max().unwrap_or(0);
-    for round in 0..longest {
-        for sentence in &told.sentences {
-            out.extend(sentence.get(round).and_then(|m| tongue.plan_of(m, reg)));
+    let groups: Vec<Vec<SpeechPlan>> = told.sentences.iter().map(|sentence| {
+        let joined = tongue.joined_values(sentence).and_then(|m| tongue.plan_of(&m, reg).filter(|p| tongue.preserves_plan(&m, p)));
+        match joined {
+            Some(plan) => vec![plan],
+            None => sentence.iter().filter_map(|m| tongue.plan_of(m, reg)).collect(),
         }
+    }).collect();
+    let mut out = Vec::new();
+    let longest = groups.iter().map(Vec::len).max().unwrap_or(0);
+    for round in 0..longest {
+        out.extend(groups.iter().filter_map(|g| g.get(round).cloned()));
     }
     out.truncate(SENTENCES);
     out
@@ -361,3 +383,7 @@ pub(crate) fn read_reply(m: &Message, reg: Register) -> Option<(SpeechPlan, Vec<
 #[cfg(test)]
 #[path = "kinds_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "kinds_town_tests.rs"]
+mod town_tests;
