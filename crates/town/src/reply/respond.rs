@@ -101,7 +101,7 @@ pub(in crate::reply) fn respond_one(
     });
     let recalled = match (tr.organic, tr.memory, message.as_ref().filter(|_| followed.is_none())) {
         (true, Some(memory), Some(message)) => {
-            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis };
+            let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis, said: tr.again.is_some() };
             answers::recall::answer(&ask, message)
         }
         _ => None,

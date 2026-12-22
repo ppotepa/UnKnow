@@ -124,4 +124,6 @@ pub enum Dialogue {
     /// question is asked again (`naming.rs`).
     NotAName,
     Unclear,
+    /// A request to go on after a list that was told whole (what is sold): there is nothing more.
+    Whole,
 }

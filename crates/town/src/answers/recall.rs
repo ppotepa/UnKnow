@@ -41,6 +41,8 @@ pub struct Ask<'a> {
     pub last_question: Option<u64>,
     /// Whether "Why did you refuse?" is answered from the decisions remembered (`Organic.basis`).
     pub basis: bool,
+    /// Whether the resident has said something in this talk before the question.
+    pub said: bool,
 }
 
 /// A question about who: of the people seen, of those at a kind of place, of the buyers of a thing.

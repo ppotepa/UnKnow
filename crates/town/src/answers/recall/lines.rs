@@ -217,6 +217,11 @@ pub(super) fn why_answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
             let plan = Say::bare(Act::Assert).certainty(Certainty::Sure).register(reg).said();
             (plan, Line { text: because_said(&reason, why), question: None, basis: crate::basis::Basis::Mem(r.fp) })
         }
+        // The resident has just said something: it has no reason to give for it, and says so.
+        None if a.said => {
+            use lingua::response::Response as R;
+            (R::NoReason.plan(reg), Line { text: R::NoReason.words(), question: None, basis: crate::basis::Basis::Formula })
+        }
         None => {
             let plan = Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(reg).said();
             (plan, Line { text: "Why what?".to_string(), question: None, basis: crate::basis::Basis::Formula })
