@@ -14,7 +14,7 @@ fn known_of(a: &Ask, c: Concept) -> Option<String> {
     world
         .people
         .iter()
-        .filter(|p| p.id != a.me && crate::concepts::eng_of_trade(&p.trade) == Some(c))
+        .filter(|p| p.id != a.me && p.id != a.asker && crate::concepts::eng_of_trade(&p.trade) == Some(c))
         .map(|p| (a.g.soc.minds.relation(a.me, p.id).familiarity, std::cmp::Reverse(p.id), &p.name))
         .filter(|(f, ..)| *f > 0)
         .max_by_key(|(f, r, _)| (*f, *r))
