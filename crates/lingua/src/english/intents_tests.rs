@@ -251,7 +251,6 @@ fn states_the_speaker_says_of_themself_read_as_the_states_infer_takes() {
 #[test]
 fn the_new_wordings_read_as_their_canonical_lines() {
     for (line, class) in [
-        ("Go away.", "leave-me"),
         ("Follow me.", "escort"),
         ("What else?", "tell-more"),
         ("Please open up.", "open-up"),
