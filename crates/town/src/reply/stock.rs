@@ -67,8 +67,80 @@ pub(in crate::reply) fn sale_lots(g: &Ground, me: PersonId, kind: Kind) -> Vec<(
     lots
 }
 
+/// The lots of a kind that are for sale: those the trade rules and flat prices serve (bread, grain, flour) as they
+/// are, and any other good only when it lies on a counter or a shelf of the seller's workplace, owned by the place,
+/// the seller or a co-worker of the seller (what the town lays out to be sold, as `answers::exchange::sells_at`
+/// reads the room): the bowls on a tavern's tables, a notebook of a regular and a bench's tools are not offered.
+pub(in crate::reply) fn shelf_lots(g: &Ground, me: PersonId, kind: Kind) -> Vec<(ThingId, u16)> {
+    let mut lots = sale_lots(g, me, kind);
+    if item_of(kind).is_none() && !matches!(kind, Kind::Grain | Kind::Flour) {
+        lots.retain(|&(id, _)| laid_out(g, me, id));
+    }
+    lots
+}
+
 pub(in crate::reply) fn sale_stock(g: &Ground, me: PersonId, kind: Kind) -> u32 {
-    sale_lots(g, me, kind).into_iter().map(|(_, quantity)| u32::from(quantity)).sum()
+    shelf_lots(g, me, kind).into_iter().map(|(_, quantity)| u32::from(quantity)).sum()
+}
+
+/// Whether a lot lies on a counter or shelf of the room `me` works in, and belongs to the place, to `me` or to
+/// someone who works there.
+fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool {
+    use world::things::At;
+    let Some(l) = g.living else { return false };
+    let world = g.sim.world();
+    let Some(work) = workplace(world, &g.stands, me) else { return false };
+    let Some(t) = l.things.get(id) else { return false };
+    let on_sales_surface = matches!(t.at, At::On(s) if l.things.get(s).is_some_and(|s| matches!(s.kind, Kind::Counter | Kind::Shelf)));
+    let owned = match t.owner {
+        Owner::Place(p) => p == work,
+        Owner::Person(o) => o == me || world.people.get(o.index()).is_some_and(|p| p.work == work),
+        Owner::Nobody => false,
+    };
+    on_sales_surface && owned && matches!(l.things.root(id), At::Room(r, _) if r == work)
+}
+
+/// Whether a sale of `qty` of lot `thing` can be carried out: the lot is there for the whole count, or the count is
+/// met from the seller's other lots for sale (`sale_plan`).
+pub fn sale_stands(g: &Ground, me: PersonId, thing: ThingId, qty: u16) -> bool {
+    if in_stock(g, me, thing, qty) {
+        return true;
+    }
+    let Some(held) = g.living.and_then(|l| l.things.get(thing)).map(|t| t.qty) else { return false };
+    held < qty && in_stock(g, me, thing, held) && !sale_plan(g, me, thing, qty, 0).is_empty()
+}
+
+/// The lots that meet a sale of `qty` of the kind of lot `first`, with the coins of each: the lot itself, and when
+/// it holds fewer than `qty`, the seller's other lots for sale in id order. Coins are split by count and sum to
+/// `coins`. Empty when the seller's stock does not reach `qty`.
+pub fn sale_plan(g: &Ground, me: PersonId, first: ThingId, qty: u16, coins: u32) -> Vec<(ThingId, u16, u32)> {
+    let Some(t) = g.living.and_then(|l| l.things.get(first)) else { return Vec::new() };
+    if t.qty >= qty {
+        return vec![(first, qty, coins)];
+    }
+    let kind = t.kind;
+    let mut lots = shelf_lots(g, me, kind);
+    lots.sort_by_key(|&(id, _)| (id != first, id));
+    let mut left = qty;
+    let mut plan: Vec<(ThingId, u16)> = Vec::new();
+    for (id, held) in lots {
+        if left == 0 {
+            break;
+        }
+        let take = held.min(left);
+        plan.push((id, take));
+        left -= take;
+    }
+    if left > 0 || plan.is_empty() {
+        return Vec::new();
+    }
+    let mut paid = 0u32;
+    let last = plan.len() - 1;
+    plan.into_iter().enumerate().map(|(i, (id, n))| {
+        let c = if i == last { coins - paid } else { (u64::from(coins) * u64::from(n) / u64::from(qty.max(1))) as u32 };
+        paid += c;
+        (id, n, c)
+    }).collect()
 }
 
 /// What `me` holds or owns of a kind, with the quantities, in id order. A resident at their

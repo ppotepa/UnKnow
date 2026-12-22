@@ -197,7 +197,7 @@ impl Chat {
 
     /// Whether the lot is in stock and whether the buyer holds the coins; `standing` says the price of the lot stands.
     fn sale_ground(gm: &GroundMut, me: PersonId, buyer: PersonId, thing: ThingId, qty: u16, coins: u32, standing: bool) -> (bool, Option<bool>) {
-        let stock = standing && reply::in_stock(&gm.ground(), me, thing, qty);
+        let stock = standing && reply::sale_stands(&gm.ground(), me, thing, qty);
         let funds = gm.living.as_deref().map(|l| l.ledger.coins(crate::ledger::Account::Person(buyer)) >= coins);
         (stock, funds)
     }
@@ -245,17 +245,21 @@ impl Chat {
                 true
             }
             Deed::Sell { thing, qty, coins } => {
+                // A count the first lot cannot meet is met from the seller's other lots for sale.
+                let parts = reply::sale_plan(&gm.ground(), me, *thing, *qty, *coins);
                 let Some(l) = gm.living.as_deref_mut() else { return false };
                 let kind = l.things.get(*thing).map(|t| t.kind);
                 let place_goods = l.things.get(*thing).is_some_and(|t| matches!(t.owner, world::things::Owner::Place(_)));
-                let ok = if place_goods {
-                    reply::sell_from_place(l, gm.sim.world(), &gm.stands, *thing, *qty, me, asker, *coins, self.next_id as u32)
-                } else {
-                    {
-                        let seller = reply::seller_of_stock(l, *thing, me);
-                        l.ledger.sell(gm.sim.world(), &mut l.things, *thing, *qty, seller, asker, *coins, self.next_id as u32).is_ok()
-                    }
-                };
+                let mut ok = !parts.is_empty();
+                for &(lot, n, c) in &parts {
+                    let lot_ok = if l.things.get(lot).is_some_and(|t| matches!(t.owner, world::things::Owner::Place(_))) {
+                        reply::sell_from_place(l, gm.sim.world(), &gm.stands, lot, n, me, asker, c, self.next_id as u32)
+                    } else {
+                        let seller = reply::seller_of_stock(l, lot, me);
+                        l.ledger.sell(gm.sim.world(), &mut l.things, lot, n, seller, asker, c, self.next_id as u32).is_ok()
+                    };
+                    ok &= lot_ok;
+                }
                 self.counters.sales += ok as u32;
                 if ok && self.organic.memory {
                     let item = kind.and_then(reply::concept_of).map_or("Thing".to_string(), |c| format!("{c:?}"));

@@ -56,7 +56,14 @@ pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organ
     let l = g.living?;
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
     let by_id = |id: u32| l.things.get(ThingId(id)).filter(|t| in_stock(g, me, t.id, count)).map(|t| (t.id, t.kind));
-    let lot = |kind| sale_lots(g, me, kind).into_iter().find(|&(_, qty)| qty >= count).map(|(id, _)| (id, kind));
+    let lot = |kind| {
+        // The lots for sale first; a kind with none on offer still has the lots held, which the price then refuses.
+        let mut lots = shelf_lots(g, me, kind);
+        if lots.is_empty() {
+            lots = sale_lots(g, me, kind);
+        }
+        lots.into_iter().find(|&(_, qty)| qty >= count).map(|(id, _)| (id, kind))
+    };
     let (id, kind) = match &c.thing {
         Arg::Thing { referent: Some(id), .. } => by_id(*id)?,
         Arg::Thing { concept, .. } => {
@@ -168,7 +175,8 @@ pub(super) fn price(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Contex
 }
 
 /// The total a seller asks for `count` of a kind: the trade rule for what has an item, a flat
-/// unit price for grain in organic mode, and nothing for what is not for sale.
+/// unit price for grain and flour in organic mode, the world's worth for any other good when a visitor asks
+/// (the residents' own trade keeps the rules it had), and nothing for what is not for sale.
 pub(super) fn ask_for(kind: Kind, count: u16, stock: u32, me: PersonId, asker: PersonId, g: &Ground, tr: StockView) -> Option<u32> {
     let have = u16::try_from(stock).unwrap_or(u16::MAX);
     match item_of(kind) {
@@ -178,8 +186,25 @@ pub(super) fn ask_for(kind: Kind, count: u16, stock: u32, me: PersonId, asker: P
             let unit = if g.soc.minds.relation(me, asker).liking >= 10 { FLOUR_NEIGHBOUR } else { FLOUR_OTHER };
             Some(unit * u32::from(count))
         }
+        None if tr.organic && count > 0 && have >= count && asker.index() >= g.sim.bodies().len() => world_unit(kind, stock, g).map(|unit| unit * u32::from(count)),
         None => None,
     }
+}
+
+/// Lots on a shelf this large are the usual supply of a good (`worldgraph::USUAL` of 100): each lot short of it
+/// makes the good dearer, each one over it cheaper.
+const USUAL_LOT: u32 = 3;
+
+/// The unit price of a kind the trade rules and flat prices leave out, from the worth the world's files give it
+/// (`coins:` of its entry, found through the `thing` list of `game.txt`), the seller's stock as the supply and the
+/// season. A kind whose entry gives no worth has no price.
+fn world_unit(kind: Kind, stock: u32, g: &Ground) -> Option<u32> {
+    let graph = worldgraph::graph();
+    let Some(worldgraph::Named::Concept(entry)) = graph.named("thing", kind.graph_name()) else { return None };
+    graph.number(entry, "coins")?;
+    let supply = i32::try_from((stock.min(USUAL_LOT * 2) * worldgraph::price::USUAL as u32) / USUAL_LOT).unwrap_or(100);
+    let winter = g.sim.now().season() == kernel::Season::Winter;
+    u32::try_from(graph.price(entry, supply, winter).price).ok()
 }
 
 /// Whether `me` would name a price to `asker` for one of a kind: they hold some and it is a thing they sell.
@@ -194,7 +219,7 @@ pub(crate) fn would_sell_at(kind: Kind, me: PersonId, asker: PersonId, at: Optio
         Some(place) => {
             let Some(l) = g.living else { return false };
             if workplace(g.sim.world(), &g.stands, me) != Some(place) { return false; }
-            sale_lots(g, me, kind).into_iter()
+            shelf_lots(g, me, kind).into_iter()
                 .filter(|(id, _)| l.things.get(*id).is_some_and(|t| place_stock(l, g.sim.world(), place, t)))
                 .map(|(_, qty)| u32::from(qty)).sum()
         }
@@ -360,8 +385,8 @@ pub(super) fn buy(me: PersonId, asker: PersonId, wanted: Option<u32>, ctx: &mut 
         return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
     }
     let n = if tr.organic { wanted.map_or(q.qty, |w| w as u16) } else { q.qty };
-    if tr.organic && t.qty < n {
-        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(u32::from(t.qty)).register(reg).plan(), None, 3 + slow));
+    if tr.organic && stock < u32::from(n) {
+        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
     }
     if n != q.qty && !q.coins.is_multiple_of(u32::from(q.qty.max(1))) {
         let coins = ask_for(t.kind, n, stock, me, asker, g, tr)?;

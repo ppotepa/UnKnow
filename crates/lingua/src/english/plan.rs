@@ -143,8 +143,8 @@ pub enum NounHead {
 ///
 /// `and` is the group joined to this one by "and": "Mira and Tom", "you and I", "the smith and
 /// the baker". Two heads joined by "and" are plural for the verb, whatever the number of each, and
-/// take the first person before the second and the second before the third ("you and I are"). Two
-/// heads are all that one group holds; the plan check refuses a second head that has its own `and`.
+/// take the first person before the second and the second before the third ("you and I are"). Three
+/// heads in a chain ("bread, stew and ale") are all that one group holds; the plan check refuses a fourth.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NounGroup {
     pub det: Det,
@@ -303,8 +303,9 @@ fn check_noun(n: &NounGroup) -> Result<(), &'static str> {
         if super::order::is_placeholder_group(a) {
             return Err("the asked argument cannot be joined with \"and\"");
         }
-        if a.and.is_some() {
-            return Err("a noun group joins two heads at most");
+        // three heads at most: "bread, stew and ale"
+        if a.and.as_deref().is_some_and(|b| b.and.is_some()) {
+            return Err("a noun group joins three heads at most");
         }
         check_noun(a)?;
     }

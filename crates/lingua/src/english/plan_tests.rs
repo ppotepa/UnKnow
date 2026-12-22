@@ -188,9 +188,11 @@ fn a_subject_of_two_heads_joined_by_and_checks_but_two_separate_subjects_do_not(
     assert!(matches!(&coordinated.args[0].1, Arg::Noun(n) if n.and.is_some()), "the second head is in the plan");
     // Two subject arguments with no joining: still refused.
     assert_eq!(sleep(vec![(Function::Subject, smith()), (Function::Subject, baker())]).check(), Err("two subjects"));
-    // A second head with a third joined to it is refused: two heads at most.
+    // Three heads in a chain are accepted, a fourth is refused: three heads at most.
     let three = joined(smith(), joined(baker(), np(Det::None, "miller")));
-    assert_eq!(sleep(vec![(Function::Subject, three)]).check(), Err("a noun group joins two heads at most"));
+    assert!(sleep(vec![(Function::Subject, three)]).check().is_ok());
+    let four = joined(smith(), joined(baker(), joined(np(Det::None, "miller"), np(Det::None, "cook"))));
+    assert_eq!(sleep(vec![(Function::Subject, four)]).check(), Err("a noun group joins three heads at most"));
     // The asked argument is never one head of a pair.
     let asked = joined(smith(), np(Det::None, "?"));
     assert_eq!(sleep(vec![(Function::Subject, asked)]).check(), Err("the asked argument cannot be joined with \"and\""));

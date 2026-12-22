@@ -12,6 +12,7 @@ pub(crate) mod takeup_done;
 pub(crate) mod query;
 pub(crate) mod offers;
 pub(crate) mod selfmodel;
+pub(crate) mod townmodel;
 pub(crate) mod canon;
 pub(crate) mod coined;
 pub(crate) mod frames_q;
@@ -53,6 +54,7 @@ pub(crate) mod sources;
 mod owing;
 mod ways;
 pub(crate) mod visitor;
+pub(crate) mod statement;
 
 #[cfg(test)]
 mod asked_tests;
