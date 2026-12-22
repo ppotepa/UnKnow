@@ -21,6 +21,7 @@ pub mod fallback;
 pub mod recall;
 pub(crate) mod day;
 pub mod talk;
+pub(crate) mod followup;
 pub mod time;
 pub mod news;
 pub(crate) mod notice;
