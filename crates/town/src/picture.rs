@@ -121,7 +121,10 @@ pub fn board_reports(board: &Board, day: u32) -> Vec<Report> {
 /// The observer's picture after reading the board today.
 pub fn read_board(picture: &mut Picture, board: &Board, day: u32) {
     for r in board_reports(board, day) {
-        picture.take(r);
+        // A told shortage of the same day (`Chain::reports`) stays: the board's milder notice does not take its place.
+        if !picture.holds_worse(&r) {
+            picture.take(r);
+        }
     }
 }
 

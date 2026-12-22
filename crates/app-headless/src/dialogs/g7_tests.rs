@@ -232,8 +232,8 @@ fn one_report_changes_one_decision() {
             match pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks)) {
                 Pair::Eligible { differs } => {
                     eligible += 1;
-                    assert!(differs, "seed {seed} against {control:?}: eligible but no different decision: told {:?} {:?} tasks {:?}, control {:?} {:?} tasks {:?}",
-                        told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
+                    assert!(differs, "seed {seed} against {control:?}: eligible but no different decision: decision {:?} believed {:?} told {:?} {:?} tasks {:?}, control {:?} {:?} tasks {:?}",
+                        told.morning.decision, told.morning.believed, told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
                     assert_eq!((told.morning.food_reports.len(), told.morning.tasks.len()), (1, 1), "one report, one decision: {:?}", told.morning);
                     assert!(quiet.morning.food_reports.is_empty() && quiet.morning.tasks.is_empty(), "the control made no Food report or task: {:?}", quiet.morning);
                     // The chain's own account: the telling was the whole cause, and the leader's act turned it into that task.

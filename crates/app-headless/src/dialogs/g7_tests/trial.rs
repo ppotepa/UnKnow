@@ -249,6 +249,8 @@ pub(super) struct Morning {
     pub selected: Selected,
     /// What the leader's act did with Food: nothing believed, calm, blocked by a live task, or a task made.
     pub decision: Option<Decision>,
+    /// The belief the decision rested on: the picture's most confident Food report (value, confidence, evidence, age).
+    pub believed: Option<overmind::picture::Belief>,
 }
 
 /// What happened after the target morning, up to the horizon.
@@ -394,8 +396,11 @@ fn morning_of(town: &Town, log_from: usize) -> Morning {
         .filter(|t| t.cause.measure == Measure::Food && t.made_on == day)
         .map(|t| TaskObs { id: t.id, deed: format!("{:?}", t.deed), budget: t.budget, made_on: t.made_on })
         .collect();
-    let decision = run.chain.decision_on(day).map(|d| d.0);
-    Morning { day, office: true, food_reports, cause, tasks, hungry_share: u32::from(selected.share), selected, decision }
+    let (decision, believed) = match run.chain.decision_on(day) {
+        Some((d, b)) => (Some(d), b),
+        None => (None, None),
+    };
+    Morning { day, office: true, food_reports, cause, tasks, hungry_share: u32::from(selected.share), selected, decision, believed }
 }
 
 fn later_of(town: &Town, log_from: usize, deliveries_from: usize, ledger_from: usize) -> Later {
