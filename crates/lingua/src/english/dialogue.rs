@@ -79,6 +79,11 @@ pub(super) fn grammar() -> &'static Grammar {
         .expect("checked English dialogue grammar"))
 }
 
+/// Whether the dialogue grammar is itself written with the word.
+pub(super) fn grammar_has_word(word: &str) -> bool {
+    grammar().has_literal(word)
+}
+
 /// Parse a whole addressed turn. A quoted or coordinated sentence cannot
 /// masquerade as an invitation or commitment when punctuation is discarded.
 pub fn candidates(text: &str) -> Vec<Candidate> {

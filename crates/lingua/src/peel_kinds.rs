@@ -21,4 +21,6 @@ pub enum Kind {
     Often,
     /// Courtesy round the line: "could you tell me", "..., thanks".
     Soft,
+    /// A word mistyped and read as a known form one slip away: `text` is the word read, `span` the word as typed.
+    Slip,
 }
