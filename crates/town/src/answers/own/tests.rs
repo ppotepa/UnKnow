@@ -432,3 +432,16 @@ fn a_refusal_to_a_stranger_says_the_reason_and_to_one_known_is_the_plain_refusal
     t.soc.minds.adjust(me, asker, 30, 0, 0);
     assert_eq!(said(&t), "I won't say.");
 }
+
+#[test]
+fn the_asker_is_not_the_known_person_of_a_trade() {
+    let mut t = town();
+    let world = t.sim.world();
+    let smith = world.people.iter().find(|p| p.trade == "smith").expect("a smith").id;
+    let me = world.people.iter().find(|p| p.trade != "smith").expect("another").id;
+    t.soc.minds.adjust(me, smith, 80, 30, 0);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let by = |asker: PersonId| Ask { me, asker, now: t.now, reg: Register::Plain, g: &g, intent: false };
+    assert!(trade::opinion_of_trade(&by(PersonId(t.sim.world().people.len() as u32)), Concept::Smith).is_some());
+    assert!(trade::opinion_of_trade(&by(smith), Concept::Smith).is_none());
+}

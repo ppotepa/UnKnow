@@ -256,7 +256,7 @@ fn the_facts_of_the_traits_are_the_questions_round_trip() {
 }
 
 #[test]
-fn a_self_description_names_the_trade_and_the_strongest_good_qualities_only() {
+fn a_self_description_names_the_clearest_good_quality_or_the_trade() {
     let mut t = town();
     let me = t.who("keeper").expect("a keeper");
     let describe = |t: &Town| {
@@ -265,16 +265,67 @@ fn a_self_description_names_the_trade_and_the_strongest_good_qualities_only() {
         let a = Ask { me, asker, now: t.sim.now(), reg: lingua::marks::Register::Plain, g: &g, intent: true };
         super::traits::describe(&a).map(|p| say(&p))
     };
-    // every number at the top: good qualities are named; the bad ones (lazy, cruel, stupid) never are
+    // every number at the top: a good quality is named, never a bad one
     set_numbers(&mut t, me, 65535, 10);
-    let said = describe(&t).expect("a description");
-    println!("{said}");
-    assert!(said.contains("shopkeeper"), "{said}");
-    assert!(!said.contains("lazy") && !said.contains("cruel") && !said.contains("stupid"), "{said}");
-    assert_eq!(Some(said), describe(&t), "the same text twice");
-    // every number at the bottom: nothing good is past the bar, the trade alone
+    assert_eq!(describe(&t).as_deref(), Some("I am brave."));
+    assert_eq!(describe(&t), describe(&t), "the same text twice");
+    // every number at the bottom: nothing good is clear, the trade alone
     set_numbers(&mut t, me, 0, 1);
-    let said = describe(&t).expect("a description");
-    println!("{said}");
-    assert!(said.contains("shopkeeper") && !said.contains("friendly") && !said.contains("kind") && !said.contains("lazy"), "{said}");
+    assert_eq!(describe(&t).as_deref(), Some("I am a shopkeeper."));
+}
+
+#[test]
+fn a_number_in_the_middle_is_thought_and_the_bad_end_is_only_thought() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    // kindness (warmth 0.6 and 0.4 of the range: leaning, not clear)
+    set_numbers(&mut t, me, 39321, 5);
+    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I think I am kind."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am not cruel."));
+    set_numbers(&mut t, me, 26214, 5);
+    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I think I am not kind."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I am not cruel."));
+    // clear ends: plain for the good quality, thought for the bad one
+    set_numbers(&mut t, me, 6553, 5);
+    assert_eq!(t.ask(me, 12, &are_you("Kind")).as_deref(), Some("I am not kind."));
+    assert_eq!(t.ask(me, 12, &are_you("Cruel")).as_deref(), Some("I think I am cruel."));
+    assert_eq!(t.ask(me, 12, &are_you("Lazy")).as_deref(), Some("I think I am lazy."));
+    // discipline 0.4 is not low enough to be called lazy
+    set_numbers(&mut t, me, 26214, 5);
+    assert_eq!(t.ask(me, 12, &are_you("Lazy")).as_deref(), Some("I am not lazy."));
+}
+
+#[test]
+fn kind_and_gentle_answer_from_one_number() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    for unit in [0, 20000, 26214, 39321, 50000, 65535] {
+        set_numbers(&mut t, me, unit, 5);
+        let kind = t.ask(me, 12, &are_you("Kind")).expect("answered");
+        let gentle = t.ask(me, 12, &are_you("Gentle")).expect("answered");
+        assert_eq!(kind.replace("kind", "gentle"), gentle, "{unit}");
+    }
+}
+
+#[test]
+fn friends_are_asked_whether_even_by_a_reserved_resident() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    t.soc.people[me.index()].temperament.sociability = Unit(0);
+    let have = format!("{IF} | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Friend q:Plural");
+    let who = format!("{WH} | n0 Ev Have agent:n1 theme:n3 t:now a:state | n1 En D Friend of:n2 given | n2 En addressee | n3 En asked");
+    let said = t.ask(me, 12, &have).expect("answered");
+    assert!(said.contains("friends"), "{said}");
+    let _ = t.ask(me, 12, &who).expect("answered");
+}
+
+#[test]
+fn what_it_eats_is_never_a_place() {
+    let t = town();
+    let me = t.who("keeper").expect("a keeper");
+    let line = format!("{WH} | n0 Ev Eat agent:n1 theme:n2 t:now | n1 En addressee | n2 En asked");
+    // with nothing in the books the line is no answer of the day; no place answers a "what"
+    if let Some(said) = t.ask(me, 12, &line) {
+        assert!(!said.contains(" at "), "{said}");
+    }
 }
