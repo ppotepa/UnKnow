@@ -1,14 +1,29 @@
 // Goods: stock, price, buying, haggling, bringing and lack (lane answers).
-// Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
+// A row says `first: true` only where an older reader takes its line wrongly. Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
 // stands in the older rows of the chart and the turns.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 GrammarFile(
     items: [
         // Goods: whether they are stocked, what is sold, what they cost.
-        Rule(name: "AnsStockAsk", alts: ["\"do\" \"you\" \"have\"", "\"have\" \"you\"", "\"have\" \"you\" \"got\"", "\"do\" \"you\" \"got\"", "\"you\" \"got\"", "\"u\" \"got\"", "\"got\"", "\"do\" \"you\" \"sell\"", "\"do\" \"you\" \"stock\"", "\"do\" \"you\" \"carry\""]),
+        Rule(name: "AnsStockAsk", alts: ["\"do\" \"you\" \"have\"", "\"have\" \"you\"", "\"have\" \"you\" \"got\"", "\"do\" \"you\" \"sell\"", "\"do\" \"you\" \"stock\""]),
+        Rule(name: "AnsGotAsk", alts: ["\"do\" \"you\" \"got\"", "\"you\" \"got\"", "\"u\" \"got\"", "\"got\""]),
+        Construction(
+            name: "ans-stock-got",
+            seq: "AnsGotAsk:ask AnsSomeAny:q Np:T AnsSaleTail:tail? END",
+            means: "none",
+            first: true,
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                bind: [(role: "theme", from: "T", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["ask", "q", "tail"],
+            ),
+            level: A2,
+            examples: ["Got any bread?", "You got some apples?", "Got any wood for sale?"],
+        ),
         Rule(name: "AnsSaleTail", alts: ["\"for\" \"sale\"", "\"to\" \"sell\"", "\"in\" \"stock\"", "\"available\"", "\"today\"", "\"left\""]),
-        Rule(name: "AnsShelf", alts: ["\"for\" \"sale\"", "\"available\"", "\"in\" \"stock\"", "\"left\""]),
+        Rule(name: "AnsShelf", alts: ["\"for\" \"sale\"", "\"available\"", "\"in\" \"stock\""]),
         Rule(name: "AnsForSale", alts: ["\"for\" \"sale\"", "\"available\"", "\"in\" \"stock\""]),
         Rule(name: "AnsOnOffer", alts: ["\"for\" \"sale\"", "\"to\" \"sell\"", "\"in\" \"stock\""]),
         Rule(name: "AnsHaveGot", alts: ["\"have\"", "\"got\""]),
@@ -17,10 +32,23 @@ GrammarFile(
         Rule(name: "AnsIf", alts: ["\"if\"", "\"whether\""]),
         Rule(name: "AnsKeep", alts: ["\"have\"", "\"sell\"", "\"stock\"", "\"carry\""]),
         Construction(
+            name: "ans-stock-have-you-got",
+            seq: "\"have\" \"you\" \"got\" AnsSomeAny:q? Np:T END",
+            means: "none",
+            first: true,
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                bind: [(role: "theme", from: "T", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["q"],
+            ),
+            level: A2,
+            examples: ["Have you got bread?", "Have you got any apples?", "Have you got a hammer?"],
+        ),
+        Construction(
             name: "ans-stock-asked",
             seq: "AnsStockAsk:ask AnsSomeAny:q? Np:T AnsSaleTail:tail? END",
             means: "none",
-            first: true,
             meaning: (
                 head: "AskIf Have t=now a=state",
                 bind: [(role: "theme", from: "T", read: "Ref")],
@@ -118,7 +146,6 @@ GrammarFile(
             name: "ans-stock-left",
             seq: "\"any\" Np:T \"left\" END",
             means: "none",
-            first: true,
             meaning: (
                 head: "AskIf Have t=now a=state",
                 bind: [(role: "theme", from: "T", read: "Ref")],
@@ -160,8 +187,8 @@ GrammarFile(
             name: "ans-wares-selling",
             seq: "\"what\" \"are\" \"you\" \"selling\" END",
             means: "none",
-            formula: "the set question of a stall",
             first: true,
+            formula: "the set question of a stall",
             meaning: (
                 head: "AskWh Sell t=now",
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
@@ -173,8 +200,8 @@ GrammarFile(
             name: "ans-wares-for-sale",
             seq: "\"what\" \"is\" \"for\" \"sale\" \"here\"? END",
             means: "none",
-            formula: "the set question of what is on sale",
             first: true,
+            formula: "the set question of what is on sale",
             meaning: (
                 head: "AskWh Sell t=now",
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
