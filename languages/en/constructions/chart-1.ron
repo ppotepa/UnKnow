@@ -30,7 +30,6 @@ GrammarFile(
             means: "clause ask",
             level: A1,
         ),
-        // Said so, and whole, though the verb usually takes an object.
         Construction(
             name: "i-see",
             seq: "PRON:S \"see\" END",
@@ -355,7 +354,6 @@ GrammarFile(
             level: A2,
             examples: ["Who was at the market this morning?"],
         ),
-        // Orders.
         Construction(
             name: "command",
             meaning: (

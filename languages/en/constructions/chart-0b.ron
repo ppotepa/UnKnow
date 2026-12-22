@@ -6,14 +6,13 @@ GrammarFile(
     items: [
         // "Where can I find her?", "Where do I find the smith?": where the person is, as "Where is she?" asks.
         Rule(name: "WhereCan", alts: ["\"where\" \"can\"", "\"where\" \"could\"", "\"where\" \"do\"", "\"where\" \"will\""]),
-        Rule(name: "Seeker", alts: ["\"i\"", "\"we\""]),
         Construction(
             name: "where-find",
-            seq: "WhereCan Seeker \"find\" Subj:o END",
+            seq: "WhereCan IWe \"find\" Subj:o END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["WhereCan", "Seeker"],
+                ignore: ["WhereCan", "IWe"],
                 bind: [(role: "theme", from: "o", read: "Ref(Person)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -25,12 +24,12 @@ GrammarFile(
         Rule(name: "HimHer", alts: ["\"him\"", "\"her\""]),
         Construction(
             name: "where-find-them",
-            seq: "WhereCan Seeker \"find\" HimHer END",
+            seq: "WhereCan IWe \"find\" HimHer END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                direction: Both,
-                ignore: ["WhereCan", "Seeker", "HimHer"],
+                direction: Input,
+                ignore: ["WhereCan", "IWe", "HimHer"],
                 fixed: [(role: "theme", value: "desc Person given"), (role: "place", value: "asked")],
             ),
             first: true,
@@ -100,22 +99,6 @@ GrammarFile(
             level: B1,
             examples: ["Have you ever met the mayor?", "Have you ever seen the sea?"],
         ),
-        // "You are very kind.", "It is so cold.": the degree word adds nothing the message has a place for.
-        Rule(name: "Degree", alts: ["\"very\"", "\"so\"", "\"really\"", "\"quite\"", "\"rather\""]),
-        Construction(
-            name: "copula-degree-adjective",
-            seq: "Np:S COP:x Degree ADJ:q END",
-            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
-            means: "none",
-            meaning: (
-                head: "Assert Be t=@x?",
-                ignore: ["Degree"],
-                bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["You are very kind.", "I am really tired."],
-        ),
         // "Can you make it cheaper?", "Can you lower the price?", "A little less?": a request to change the price, as an objection to it.
         Rule(name: "Lower", alts: ["\"make\" \"it\" \"cheaper\"", "\"lower\" \"the\" \"price\"", "\"go\" \"lower\"", "\"go\" \"down\"", "\"come\" \"down\""]),
         // A request to the seller, so only read.
@@ -154,7 +137,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Sell t=now",
-                direction: Both,
+                direction: Input,
                 ignore: ["COP"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "asked")],
@@ -204,7 +187,7 @@ GrammarFile(
             name: "pardon-me",
             seq: "\"pardon\" \"me\" END(stop)",
             means: "none",
-            meaning: (head: "Apologise graph n0 En unknown", direction: Both),
+            meaning: (head: "Apologise graph n0 En unknown", direction: Input),
             formula: "a polite formula said as one piece",
             first: true,
             level: A1,
@@ -268,7 +251,7 @@ GrammarFile(
             name: "that-is-all",
             seq: "AllDone ThanksTail? END",
             means: "none",
-            meaning: (head: "Refuse graph n0 En unknown", direction: Both, ignore: ["AllDone", "ThanksTail"]),
+            meaning: (head: "Refuse graph n0 En unknown", direction: Input, ignore: ["AllDone", "ThanksTail"]),
             formula: "the set ways of ending an order",
             first: true,
             level: A2,
@@ -283,7 +266,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Own t=now a=state",
-                direction: Both,
+                direction: Input,
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "asked")],
             ),
@@ -316,7 +299,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Do t=now m=can",
-                direction: Both,
+                direction: Input,
                 ignore: ["COP", "HereInTown"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked")],
             ),
@@ -331,7 +314,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Know t=now a=state",
-                direction: Both,
+                direction: Input,
                 bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -345,7 +328,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Know t=now a=state",
-                direction: Both,
+                direction: Input,
                 bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -411,7 +394,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Do t=now m=should",
-                direction: Both,
+                direction: Input,
                 ignore: ["AdviceAsk"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked")],
             ),

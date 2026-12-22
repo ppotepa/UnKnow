@@ -15,11 +15,11 @@ GrammarFile(
         // "How do I get this job?": by whom to ask: the fact "you ask the one who needs it".
         Construction(
             name: "how-get-the-job",
-            seq: "HowDo Mover \"get\" GetIt END",
+            seq: "HowDo IWe \"get\" GetIt END",
             means: "none",
             meaning: (
                 head: "AskWh Ask t=now m=should",
-                ignore: ["HowDo", "Mover", "GetIt"],
+                ignore: ["HowDo", "IWe", "GetIt"],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
             ),
             first: true,
@@ -29,11 +29,11 @@ GrammarFile(
         ),
         Construction(
             name: "what-must-i-do-to-get-it",
-            seq: "\"what\" \"must\" Mover \"do\" \"to\" \"get\" GetIt END",
+            seq: "\"what\" \"must\" IWe \"do\" \"to\" \"get\" GetIt END",
             means: "none",
             meaning: (
                 head: "AskWh Ask t=now m=should",
-                ignore: ["Mover", "GetIt"],
+                ignore: ["IWe", "GetIt"],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
             ),
             first: true,
@@ -130,7 +130,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Need t=now a=state",
-                direction: Both,
+                direction: Input,
                 ignore: ["AnyHelp"],
                 fixed: [(role: "agent", value: "asked"), (role: "theme", value: "desc Help")],
             ),
@@ -333,24 +333,6 @@ GrammarFile(
             level: A2,
             examples: ["What can you tell me about him?", "What can you tell me about her?", "What can you tell me about it?"],
         ),
-        // "How do you feel?": as "How are you?".
-        // "How do you feel?", "How are you feeling today?": the message of "How are you?".
-        Rule(name: "FeelAsk", alts: ["\"how\" \"do\" \"you\" \"feel\"", "\"how\" \"are\" \"you\" \"feeling\""]),
-        Construction(
-            name: "how-do-you-feel",
-            seq: "FeelAsk TIME:t? END",
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                direction: Both,
-                ignore: ["FeelAsk"],
-                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
-                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Fine")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["How do you feel?", "How are you feeling?", "How are you feeling today?"],
-        ),
         // "Who leads the town?", "Who is in charge here?": who holds the lead of the place, as "Who is the mayor?" asks it.
         Rule(name: "Leads", alts: ["\"leads\"", "\"runs\"", "\"rules\""]),
         Rule(name: "TownHere", alts: ["\"the\" \"town\"", "\"this\" \"town\"", "\"here\"", "\"the\" \"place\"", "\"this\" \"place\""]),
@@ -360,7 +342,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                direction: Both,
+                direction: Input,
                 ignore: ["Leads", "TownHere"],
                 fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Mayor given")],
             ),
@@ -446,11 +428,11 @@ GrammarFile(
         // "How do I get to it?": the place last talked of, as "there" is.
         Construction(
             name: "how-get-to-it",
-            seq: "HowDo Mover \"get\" \"to\" ThatIt:d END",
+            seq: "HowDo IWe \"get\" \"to\" ThatIt:d END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "d", read: "Back(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),

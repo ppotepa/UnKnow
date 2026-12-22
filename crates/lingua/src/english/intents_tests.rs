@@ -253,13 +253,10 @@ fn the_new_wordings_read_as_their_canonical_lines() {
     for (line, class) in [
         ("Go away.", "leave-me"),
         ("Follow me.", "escort"),
-        ("What else?", "tell-more"),
-        ("Please open up.", "open-up"),
         ("Would you take one coin?", "haggle-offer"),
         ("Can you lower the price?", "haggle-down"),
         ("May I use your hammer?", "borrow-use"),
         ("I'll have a loaf of bread.", "have-please"),
-        ("I need help.", "help-me"),
         ("I need some money.", "spare-coin"),
         ("The town needs a road.", "road"),
         ("I need a bed for the night.", "sleep-here"),

@@ -29,14 +29,13 @@ GrammarFile(
 
         // "How do I get there?", "How do I get to the mill?": the way to a place, as "Which way to the inn?" asks it.
         Rule(name: "HowDo", alts: ["\"how\" \"do\"", "\"how\" \"can\"", "\"how\" \"could\""]),
-        Rule(name: "Mover", alts: ["\"i\"", "\"we\""]),
         Construction(
             name: "how-get-there",
-            seq: "HowDo Mover \"get\" THERE:d END",
+            seq: "HowDo IWe \"get\" THERE:d END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "d", read: "Back(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -60,11 +59,11 @@ GrammarFile(
         ),
         Construction(
             name: "how-get-to",
-            seq: "HowDo Mover \"get\" \"to\" Np:o END",
+            seq: "HowDo IWe \"get\" \"to\" Np:o END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "o", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -74,11 +73,11 @@ GrammarFile(
         // "How do I get this job?" asks by what means the speaker comes by it.
         Construction(
             name: "how-get-thing",
-            seq: "HowDo Mover \"get\" Np:o END",
+            seq: "HowDo IWe \"get\" Np:o END",
             means: "none",
             meaning: (
                 head: "AskWh Get t=now a=state",
-                ignore: ["HowDo", "Mover"],
+                ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "o", read: "Thing|Material")],
                 fixed: [(role: "agent", value: "speaker"), (role: "instrument", value: "asked")],
             ),
@@ -139,7 +138,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Like t=now",
-                direction: Both,
+                direction: Input,
                 ignore: ["OfAbout"],
                 bind: [(role: "patient", from: "o", read: "Ref(Person)")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -154,7 +153,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Like t=now",
-                direction: Both,
+                direction: Input,
                 ignore: ["OfAbout"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -327,21 +326,6 @@ GrammarFile(
             level: A2,
             examples: ["Is the smith a good man?"],
         ),
-        // The weather and the day: "It is cold today.", "Nice weather today.", "Long day?".
-        Construction(
-            name: "it-is-adjective-time",
-            seq: "\"it\" COP ADJ:q TIME:t END",
-            means: "none",
-            meaning: (
-                head: "Assert Be t=now a=state",
-                ignore: ["COP"],
-                bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)")],
-                fixed: [(role: "theme", value: "desc Weather given")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["It is cold today."],
-        ),
         Construction(
             name: "adjective-weather-time",
             seq: "ADJ:q \"weather\" TIME:t? END",
@@ -365,21 +349,6 @@ GrammarFile(
             ),
             level: A2,
             examples: ["Long day?"],
-        ),
-        // "You look tired.": the addressee is tired, by how they look.
-        Rule(name: "Looks", alts: ["\"look\"", "\"looks\"", "\"seem\"", "\"seems\""]),
-        Construction(
-            name: "looks-adjective",
-            seq: "Np:S Looks ADJ:q END",
-            means: "none",
-            meaning: (
-                head: "Assert Be t=now a=state",
-                ignore: ["Looks"],
-                bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["You look tired."],
         ),
         // "You got bread?", "Got any bread?": whether the addressee has it, as "Do you have bread?" asks.
         Rule(name: "YouGot", alts: ["\"you\" \"got\"", "\"u\" \"got\""]),
@@ -420,7 +389,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "Assert Want t=now a=state",
-                direction: Both,
+                direction: Input,
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
@@ -435,7 +404,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "Assert Want t=now a=state",
-                direction: Both,
+                direction: Input,
                 ignore: ["IWantIt"],
                 bind: [(role: "theme", from: "o", read: "Back(Thing)")],
                 fixed: [(role: "agent", value: "speaker")],
@@ -452,7 +421,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Have t=now a=state",
-                direction: Both,
+                direction: Input,
                 ignore: ["EatAsk", "HereInTown"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Food")],
             ),
@@ -561,7 +530,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Be t=now a=state",
-                direction: Both,
+                direction: Input,
                 ignore: ["WorkAsk"],
                 fixed: [(role: "theme", value: "desc Work"), (role: "place", value: "desc Town given")],
             ),
