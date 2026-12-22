@@ -3,7 +3,7 @@
 //! the constructions that fit it and not as much as the whole grammar.
 
 use crate::{Prod, Rule, Sym, Token};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The terminals a production may begin with, as bits over `terms`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -12,6 +12,8 @@ pub(crate) struct Firsts {
     literals: BTreeMap<String, usize>,
     prods: Vec<Vec<u64>>,
     words: usize,
+    /// Every literal word of the grammar, wherever it stands.
+    written: BTreeSet<String>,
 }
 
 impl Firsts {
@@ -28,6 +30,7 @@ impl Firsts {
             }
             next += 1;
         }
+        out.written = prods.iter().flat_map(|p| &p.items).filter_map(|e| if let Sym::Lit(s) = &e.sym { Some(s.clone()) } else { None }).collect();
         out.words = next.div_ceil(64);
         let mut by_rule = vec![vec![0u64; out.words]; rules.len()];
         loop {
@@ -58,6 +61,11 @@ impl Firsts {
             Sym::Class(c, f) => self.classes.iter().find(|(d, g, _)| (d, g) == (c, f)).map(|(_, _, at)| bit(*at)),
             Sym::Lit(s) => self.literals.get(s).map(|at| bit(*at)),
         }
+    }
+
+    /// Whether the grammar is written with the word.
+    pub(crate) fn written(&self, word: &str) -> bool {
+        self.written.contains(word)
     }
 
     /// The terminals the token can be read as; `open` says which classes a word with no reading may stand for.
