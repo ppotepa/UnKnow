@@ -73,9 +73,8 @@ pub(super) fn living_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, reading, .. } = *a;
     let ctx = &mut *a.ctx;
     let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
-    // Work told as a clause is said back as told: the older records hold the trade told before it.
-    let clause = held(tr.facts, crate::player_facts::Kind::Trade).is_some_and(|f| f.said.concept.is_none());
-    if tr.wide_memory && !clause {
+    // What was told of their work answers: the older records hold the trades told before it.
+    if tr.wide_memory && held(tr.facts, crate::player_facts::Kind::Trade).is_none() {
         if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
             resting_on(tr, crate::basis::Basis::Inferred("combined"));
             return Some((p, None, 2 + slow));
