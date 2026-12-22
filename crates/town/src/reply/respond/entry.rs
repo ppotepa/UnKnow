@@ -410,5 +410,15 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
             return Some(Turn::one(plan, None, 2 + slowness(me, g)));
         }
     }
+    // What is told and nothing above took: what the resident holds decides the reaction (`answers/statement.rs`).
+    // Only the plain acknowledgement gives way: a line that says a feeling (sorrow, gladness) stays.
+    let plain = older.parts.first().and_then(|part| part.said.plan.utt.content.as_ref()).is_some_and(|c| c.pred == Concept::See);
+    if tr.organic && r.utt.act == Act::Assert && bare && plain {
+        let told = answers::statement::Told { me, asker, now, reg, g, tr };
+        if let Some(said) = answers::statement::react(&told, r, ctx) {
+            resting_on(tr, said.basis);
+            return Some(Turn::of(said.plans, 0, None, 2 + slowness(me, g)).with_basis(said.basis));
+        }
+    }
     Some(older)
 }
