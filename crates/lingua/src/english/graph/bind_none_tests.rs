@@ -112,12 +112,12 @@ fn who_runs_the_mill_is_the_ownership_question_without_a_rewrite_of_the_sentence
     assert!(crate::english::frame::worded_as(&m, "Who owns the mill?"), "the recipe says what the rewritten line says: {}", m.spell());
     assert_eq!(by_the_canonical_line("Who runs the mill?", "Who owns the mill?").map(|o| root_event(&o)), Some(root_event(&m)));
     let _off = Off::new();
-    assert_eq!(read_by("Who runs the mill?", "keeper-question"), Got::Line("Who owns the mill?".to_string()));
+    assert_eq!(read_by("Who runs the mill?", "keeper-question"), Got::Nothing, "the row has a meaning of its own and no older line");
 }
 
 #[test]
-fn who_runs_it_keeps_the_older_line_because_a_pronoun_is_no_thing_of_the_lexicon() {
-    assert_eq!(read_by("Who runs it?", "keeper-question"), Got::Line("Who owns it?".to_string()));
+fn who_runs_it_is_no_message_because_a_pronoun_is_no_thing_of_the_lexicon() {
+    assert_eq!(read_by("Who runs it?", "keeper-question"), Got::Nothing);
 }
 
 #[test]

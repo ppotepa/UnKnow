@@ -344,18 +344,19 @@ pub fn measure(text: &str) -> Option<(SearchWork, SearchWork)> {
     })
 }
 
-/// A relational noun has no stand-alone concept. Its lexical entry is
-/// evidence only when the chart supplies the required event and roles.
+/// The spans of the line's words a parse reads as words the construction itself is written with ("runs" of "Who runs the mill?").
+fn written(p: &grammar::Parse, words: &[Word]) -> Vec<(usize, usize)> {
+    p.tree.nodes.iter().filter_map(|n| n.leaf.as_ref()).filter(|l| l.lex.is_none() && !l.unknown).map(|l| words[l.token].span).collect()
+}
+
+/// The reading of the line by a construction that covers it whole. A word nobody knows (`unknown`) is no gap where the construction
+/// is itself written with it. A relational noun has no stand-alone concept: its lexical entry is evidence only when the chart
+/// supplies the required event and roles.
 pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize, usize)]) -> Option<Analysis> {
     // The chart builds its clauses with the frame reader: with that reader off (the older parsers alone), so is this one.
     if !enabled() || !super::frame::enabled() {
         return None;
     }
-    let required = match unknown {
-        [] => None,
-        &[(start, end)] => Some(classes::relation_noun(&text.get(start..end)?.to_ascii_lowercase())?),
-        _ => return None,
-    };
     let words = classify(text);
     if content_words(&words) > MAX_WORDS {
         return None;
@@ -363,6 +364,16 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
     with_grammar(|g| {
         let out = run(g, text, &words).outcome;
         for p in &out.parses {
+            let own = written(p, &words);
+            let gaps: Vec<_> = unknown.iter().filter(|span| !own.contains(span)).collect();
+            let required = match gaps.as_slice() {
+                [] => None,
+                [&(start, end)] => match text.get(start..end).and_then(|w| classes::relation_noun(&w.to_ascii_lowercase())) {
+                    Some(rel) => Some(rel),
+                    None => continue,
+                },
+                _ => continue,
+            };
             match meaning::of(g, p, &words, text, cx) {
                 Ok(meaning::Meaning::Reading(r, m)) => {
                     // The chart reads prepositions with no table: a phrase the table gives a role the deed's view cannot

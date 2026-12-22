@@ -168,9 +168,10 @@ fn event(m: &Message, id: NodeId, concept: Concept, roles: &[(Role, NodeId)]) ->
         }
         let held = &m.nodes[child.0 as usize];
         if *role == Role::Topic {
-            // "What happened?", "What are people talking about?": what happens or is talked of may be the thing asked
+            // "What happened?", "What are people talking about?", "What did I promise?": what happens, is talked of or promised may
+            // be the thing asked
             let asked = (matches!(held, Node::En(Ent::Asked | Ent::Unknown)) && matches!(legend::name_of(concept), "Happen" | "Talk"))
-                || (matches!(held, Node::En(Ent::Asked)) && legend::name_of(concept) == "Say");
+                || (matches!(held, Node::En(Ent::Asked)) && matches!(legend::name_of(concept), "Say" | "Promise"));
             // "Do you know the baker?", "I don't know of a road.": one knows a person or a thing as well as a fact
             // (decision 55, 2026-12-17)
             // and, as `Know`, one remembers a person ("Do you remember me?"), asks, tells or talks about a thing
