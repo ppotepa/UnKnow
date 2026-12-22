@@ -60,11 +60,11 @@ fn trade_person_resolves_he_for_where_and_what_is_he_like() {
         a3.readings[0].utt.content.as_ref().unwrap().thing,
         Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None }
     );
+    // "What do you think of him?" asks what "Do you like him?" asks, of the smith (`what-do-you-think-of` of chart-0.ron)
     let a4 = Engine.analyze("What do you think of him?", &cx);
-    assert_eq!(
-        a4.readings[0].utt.content.as_ref().unwrap().thing,
-        Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None }
-    );
+    let (u4, c4) = (&a4.readings[0].utt, a4.readings[0].utt.content.as_ref().unwrap());
+    assert_eq!((u4.act, c4.pred), (Act::AskIf, Concept::Like));
+    assert_eq!(c4.patient, Arg::Thing { concept: Concept::Smith, det: Det::The, referent: None });
 
     record(&mut cx, "Who is the farmer?");
     record(&mut cx, "Hera is the farmer.");

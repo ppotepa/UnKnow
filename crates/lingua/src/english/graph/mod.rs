@@ -23,11 +23,13 @@ pub(in crate::english) mod defaults;
 mod meaning;
 mod noted;
 mod search;
+mod shape;
 pub(in crate::english) mod bind;
 pub use bind::{native, set_native};
 pub(crate) use bind::generic;
 
 pub use complete::complete;
+pub(super) use shape::read_first;
 pub(super) use complete::near;
 pub use search::{Alt, Note, Tie, Touch};
 pub(super) use search::{tie_of, Watching};
@@ -400,6 +402,8 @@ pub fn trouble(text: &str, heard: &Analysis) -> Option<Trouble> {
         let mut needs = None;
         for p in &out.parses {
             match meaning::of(g, p, &words, text, &cx) {
+                // a shape read first vouches for a line only by reading it: where its recipe does not fit the words it says nothing
+                Ok(meaning::Meaning::Nothing) if shape::is_first(g, p.construction) => {}
                 Ok(_) => return None,
                 Err(meaning::Fail::Unknown { token, class }) => {
                     unknown.get_or_insert((token, class));

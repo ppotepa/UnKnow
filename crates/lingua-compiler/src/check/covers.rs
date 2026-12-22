@@ -62,4 +62,4 @@ fn covers(p: &Package, rel: &str, block: &Block, line: u32, cursor: &Cursor<'_>,
 
 #[cfg(test)]
 #[path = "covers_tests.rs"]
-mod tests;
+pub(super) mod tests;

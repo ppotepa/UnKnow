@@ -164,6 +164,7 @@ fn the_real_data_parses() {
         words += lists.words.len();
         pairs += lists.pairs.len();
     }
-    assert_eq!(words, 89);
+    // 89 and the casual forms of yes and no (the talk wave, 2026-12-21)
+    assert_eq!(words, 90);
     assert_eq!(pairs, 2);
 }
