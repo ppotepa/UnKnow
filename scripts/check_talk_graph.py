@@ -22,7 +22,8 @@ def buying_desire(message, projection):
     """Follow both the desire holder and the controlled purchase agent."""
     expected_buyer, expected_goods = BUY_PROJECTIONS[projection]
     header, *records = message.split(" | ")
-    if header != "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None":
+    # A question is read with the certainty of one who does not know.
+    if not re.fullmatch(r"mcl1 AskIf sp:speaker ad:addressee c:(?:Sure|DontKnow) s:None", header):
         return False
     nodes = {}
     for record in records:
