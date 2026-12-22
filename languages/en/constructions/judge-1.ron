@@ -115,14 +115,13 @@ GrammarFile(
             examples: ["That is not true.", "That is wrong.", "This is very good."],
         ),
         // ---- How one looks, and being glad to have come ----
-        Rule(name: "Seeming", alts: ["\"look\"", "\"looks\"", "\"seem\"", "\"seems\""]),
         Construction(
             name: "judge-seems",
-            seq: "Np:S Seeming DegreeWord? ADJ:q END",
+            seq: "Np:S Seems DegreeWord? ADJ:q END",
             means: "none",
             meaning: (
                 head: "Assert Be t=now a=state",
-                ignore: ["Seeming", "DegreeWord"],
+                ignore: ["Seems", "DegreeWord"],
                 bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
                 direction: Both,
             ),

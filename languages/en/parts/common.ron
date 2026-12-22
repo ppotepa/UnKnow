@@ -4,6 +4,9 @@
 // HereInTown: InTown and TownHere (chart-0a), Around (turns-a-1). Greeting: Hail (turns-b-1, complex), DayGreeting (turns-b-1).
 // Thanking: Thanks (turns-a-1), ThanksTail (chart-0b). DegreeWord: Degree (chart-0b). SomeOne: Awaited (turns-a-2).
 // OfAbout: Opin (chart-0). IWe: Mover (chart-0), Seeker (chart-0b). A copy can differ from the part: look before you swap.
+// YouOrI: Asker (chart-1), WayWho (turns-a-2). PersonName: Address (complex), NamedPerson (turns-b-1b).
+// CanCould: Can (questions-1, turns-a-1). DoDid: Do (questions-1), DidDo (turns-a-2). Seems: Looks (chart-0).
+// Near copies, not equal: InTown (chart-0a), Around (turns-a-1); Hail (complex), DayGreeting (turns-b-1).
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 GrammarFile(
@@ -18,5 +21,10 @@ GrammarFile(
         Rule(name: "OfAbout", alts: ["\"of\"", "\"about\""]),
         Rule(name: "SomeOne", alts: ["\"someone\"", "\"somebody\"", "\"anyone\"", "\"anybody\""]),
         Rule(name: "IWe", alts: ["\"i\"", "\"we\""]),
+        Rule(name: "YouOrI", alts: ["\"you\"", "\"i\""]),
+        Rule(name: "PersonName", alts: ["NAME NAME?"]),
+        Rule(name: "CanCould", alts: ["\"can\"", "\"could\""]),
+        Rule(name: "DoDid", alts: ["\"do\"", "\"does\"", "\"did\""]),
+        Rule(name: "Seems", alts: ["\"look\"", "\"looks\"", "\"seem\"", "\"seems\""]),
     ],
 )
