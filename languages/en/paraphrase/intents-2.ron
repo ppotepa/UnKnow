@@ -253,7 +253,6 @@ Sections(
             "(i see|oh i see|ah ok|ah okay) (thanks|thank you)",
             "(i|we) (understand|see) (now|that|you)",
             "noted",
-            "(fine|alright|all right|very well) [then]",
             "(that is|thats|that sounds) (fine|good|great|alright|all right|ok|okay|clear|helpful)",
         ]),
         // ---- the town, work, a bed and a meal ----
