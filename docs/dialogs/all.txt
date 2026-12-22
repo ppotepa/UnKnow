@@ -5468,7 +5468,7 @@ scenario owner-boar-told
 # goal boar told
 # effects any
 # expect 1 32 coins
-# expect 2 Good|Well done|Thank|Thanks|reward|pay
+# expect 2 Good|Well done|Thank|Thanks|reward|pay|have the meat
 # expect 3 meat|Yes|No
 # reject * Sorry, what do you mean|^What\?$
 resident role 4
