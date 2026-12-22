@@ -128,7 +128,9 @@ fn small_questions_read_as_the_line_they_ask() {
 
 #[test]
 fn news_in_other_words_and_a_lower_price_and_more_shapes_are_read() {
-    reads(&["Anything new?", "Anything interesting?"], "AskWh", "Happen", &["Topic"]);
+    reads(&["Anything interesting?"], "AskWh", "Happen", &["Topic"]);
+    // "Anything new?" is a way of asking for the news (self-2.ron)
+    reads(&["Anything new?"], "AskWh", "Be", &["Theme", "Quality"]);
     for line in ["Who keeps the inn?", "Do you know the baker well?", "The inn, is it far?", "And the smith, who is that?"] {
         assert!(read_as(line).is_some(), "{line:?}");
     }
