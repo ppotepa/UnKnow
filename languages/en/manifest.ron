@@ -9,7 +9,7 @@ Manifest(
     valency: ["valency/verbs-1.ron", "valency/verbs-2.ron", "valency/verbs-3.ron"],
     function: "function/classes.ron",
     grammars: [
-        GrammarEntry(emit: "grammar.txt", files: ["constructions/chart-0.ron", "constructions/chart-0a.ron", "constructions/chart-0a2.ron", "constructions/weather-1.ron", "constructions/chart-0b.ron", "constructions/chart-1.ron", "constructions/chart-2.ron"]),
+        GrammarEntry(emit: "grammar.txt", files: ["constructions/chart-0.ron", "constructions/chart-0a.ron", "constructions/chart-0a2.ron", "constructions/weather-1.ron", "constructions/chart-0b.ron", "constructions/chart-3.ron", "constructions/chart-1.ron", "constructions/chart-2.ron"]),
         GrammarEntry(emit: "questions.txt", files: ["constructions/questions-1.ron"]),
         GrammarEntry(emit: "turns.txt", files: ["constructions/turns-a-1.ron", "constructions/turns-a-1b.ron", "constructions/turns-a-2.ron", "constructions/turns-b-1.ron", "constructions/turns-b-1b.ron", "constructions/turns-b-2.ron", "constructions/turns-source.ron"], recipes: "turns-meaning.txt"),
         GrammarEntry(emit: "complex.txt", files: ["constructions/complex.ron"]),

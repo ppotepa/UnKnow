@@ -6,6 +6,12 @@ pub(super) fn names_arg(c: &Content, f: impl Fn(&Arg) -> bool) -> bool {
     [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].into_iter().any(f)
 }
 
+/// Whether the line asks to be told the last thing again ("Repeat that.", "Say that again."): "that" is the listener's own
+/// last line, which the talk holds, and no referent to ask about.
+fn says_again(act: Act, c: &Content) -> bool {
+    act == Act::Request && c.pred == Concept::Tell && c.agent == Arg::Addressee && c.patient == Arg::Speaker && c.thing == Arg::Third(2)
+}
+
 /// What must be repaired before the best reading can be used; none when it is
 /// clear. Nothing is invented: an unknown word or an unresolved pronoun is
 /// reported, never replaced by a guess. A bare "yes" or "OK, deal" with two or
@@ -30,7 +36,7 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
     }
     if let Some(c) = c {
         // The empty "it" of an exclamation ("Never mind.", "No harm done.") refers to nothing: it is no referent to ask about.
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim && !says_again(best.utt.act, c) {
             return Some(Repair::UnresolvedReferent);
         }
     }

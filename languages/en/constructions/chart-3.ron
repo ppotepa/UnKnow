@@ -1,0 +1,40 @@
+// Constructions from grammar.txt, part 3: plain lines of talk. Each shape names a kind of line by its classes and the
+// meaning is the recipe beside it (docs/lingua.md 22.22); read before part 1, so the narrower shape stands first.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // ---- A request to mend the talk (`reference::repair_request`): to hear the last line again, or to have it
+        // made plainer. "Repeat that.", "Could you say it again, please?"; "Can you explain?", "What does that mean?".
+        Rule(name: "MendAsk", alts: ["\"can\" \"you\"", "\"could\" \"you\"", "\"would\" \"you\"", "\"will\" \"you\""]),
+        Rule(name: "MendIt", alts: ["\"that\"", "\"it\"", "\"this\""]),
+        Construction(
+            name: "not-heard-repeat",
+            seq: "PLEASE? MendAsk? PLEASE? \"repeat\" MendIt? \"again\"? PLEASE? END",
+            means: "none",
+            level: A2,
+            examples: ["Repeat that.", "Can you repeat that?", "Could you repeat it again, please?"],
+        ),
+        Construction(
+            name: "not-heard-say-again",
+            seq: "PLEASE? MendAsk? PLEASE? \"say\" MendIt \"again\" PLEASE? END",
+            means: "none",
+            level: A2,
+            examples: ["Say that again.", "Can you say it again?"],
+        ),
+        Construction(
+            name: "not-followed-explain",
+            seq: "PLEASE? MendAsk? PLEASE? \"explain\" MendIt? PLEASE? END",
+            means: "none",
+            level: A2,
+            examples: ["Can you explain?", "Explain that, please."],
+        ),
+        Construction(
+            name: "not-followed-meaning",
+            seq: "\"what\" \"does\" MendIt \"mean\" END",
+            means: "none",
+            level: A2,
+            examples: ["What does that mean?"],
+        ),
+    ],
+)

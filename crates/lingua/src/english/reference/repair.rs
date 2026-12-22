@@ -13,9 +13,10 @@ use super::LanguageContext;
 pub use crate::mentions::{RepairRequest};
 
 /// The constructions of the grammar that are a request to hear the line again.
-const NOT_HEARD: [&str; 4] = ["not-heard-pardon", "not-heard-sorry", "not-heard-again", "not-heard-missed"];
+const NOT_HEARD: [&str; 6] =
+    ["not-heard-pardon", "not-heard-sorry", "not-heard-again", "not-heard-missed", "not-heard-repeat", "not-heard-say-again"];
 /// The constructions of the grammar that are a request to have the line made plainer.
-const NOT_FOLLOWED: [&str; 2] = ["not-followed-follow", "not-followed-get"];
+const NOT_FOLLOWED: [&str; 4] = ["not-followed-follow", "not-followed-get", "not-followed-explain", "not-followed-meaning"];
 
 /// The request a whole line makes, or none when the chart reads it as no such request. The line is the whole turn: a request
 /// with something else said after it is not one. `cx` is the reader's context; no part of it changes the kind.
