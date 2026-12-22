@@ -175,12 +175,12 @@ fn a_notebook_of_another_person_is_never_offered() {
     let shelf = match l.things.get(lamp).map(|t| t.at) { Some(At::On(s)) => s, _ => panic!("the lamp lies on a shelf") };
     let stranger = f.sim.world().people.iter().map(|p| p.id).find(|&p| f.sim.world().people[p.index()].work != store).expect("someone elsewhere");
     let book = l.things.spawn(Kind::Notebook, At::On(shelf), 1, Owner::Person(stranger)).expect("a notebook");
-    let mate = l.things.spawn(Kind::Notebook, At::On(shelf), 1, Owner::Person(clerk)).ok();
+    let mate = l.things.spawn(Kind::Notebook, At::On(shelf), 1, Owner::Person(clerk)).expect("a co-worker's notebook");
     f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
     let g = Ground { living: Some(&l), ..f.ground() };
     let lots = shelf_lots(&g, owner, Kind::Notebook);
     assert!(!lots.iter().any(|&(id, _)| id == book), "a stranger's notebook is not for sale at this store");
-    assert!(mate.is_none_or(|m| lots.iter().any(|&(id, _)| id == m) || l.things.get(m).is_none()), "a co-worker's lot may be");
+    assert!(lots.iter().any(|&(id, _)| id == mate), "a co-worker's notebook is offered: {lots:?}");
 }
 
 #[test]
@@ -200,13 +200,63 @@ fn a_count_is_met_from_two_lots_and_things_and_coins_are_conserved() {
     };
     assert_eq!(parts.iter().map(|p| u32::from(p.1)).sum::<u32>(), 2);
     assert_eq!(parts.iter().map(|p| p.2).sum::<u32>(), 17, "the coins of the parts sum to the price");
-    assert!(parts.iter().any(|p| p.0 == lamp) && parts.iter().any(|p| p.0 == second || p.0 != lamp));
+    assert_eq!(parts[0].0, lamp, "the lot asked for goes first");
+    assert!(parts.len() == 2 && parts[1].0 != lamp && parts[1].0 > lamp, "then the next lot in id order: {parts:?} (the new lot is {second:?})");
     let total = |l: &Living| [owner, buyer].map(|p| l.ledger.coins(Account::Person(p))).iter().sum::<u32>();
     let (coins, lamps) = (total(&l), l.things.ids().iter().filter(|&&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Lamp)).count());
-    for &(lot, n, c) in &parts {
-        l.ledger.sell(f.sim.world(), &mut l.things, lot, n, owner, buyer, c, 0).expect("each lot sells");
-    }
+    assert!(sell_lots(&mut l, f.sim.world(), &f.stands, &parts, owner, buyer, 0), "the sale stands");
     assert_eq!(total(&l), coins);
     assert_eq!(l.things.ids().iter().filter(|&&i| l.things.get(i).is_some_and(|t| t.kind == Kind::Lamp)).count(), lamps);
     assert!(parts.iter().all(|p| l.things.get(p.0).is_some_and(|t| t.at == At::Held(buyer))));
+}
+
+#[test]
+fn a_failed_sale_of_several_lots_moves_nothing() {
+    let (mut f, mut l, store, lamp, owner, _) = store_fixture();
+    let tile = tile_of(&l, lamp);
+    let buyer = f.player();
+    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
+    let shelf = match l.things.get(lamp).map(|t| t.at) { Some(At::On(s)) => s, _ => panic!("on a shelf") };
+    l.things.spawn(Kind::Lamp, At::On(shelf), 1, Owner::Person(owner)).expect("a second lamp");
+    l.ledger.open(Account::Person(buyer), 50);
+    let parts = sale_plan(&Ground { living: Some(&l), ..f.ground() }, owner, lamp, 2, 17);
+    assert_eq!(parts.len(), 2);
+    // The second lot is gone from the shelf by the time the sale reaches it: the first lot must stay.
+    l.things.move_to(parts[1].0, At::Held(buyer)).expect("the second lot is taken away");
+    let (things, ledger) = (l.things.clone(), l.ledger.clone());
+    assert!(!sell_lots(&mut l, f.sim.world(), &f.stands, &parts, owner, buyer, 0));
+    assert_eq!(l.things.get(lamp).map(|t| (t.at, t.owner)), things.get(lamp).map(|t| (t.at, t.owner)), "the first lot did not move");
+    assert_eq!(l.ledger.coins(Account::Person(buyer)), ledger.coins(Account::Person(buyer)));
+    assert_eq!(l.ledger.coins(Account::Person(owner)), ledger.coins(Account::Person(owner)));
+    // Too few coins: nothing moves either.
+    let poor = f.sim.world().people.iter().map(|p| p.id).find(|&p| p != buyer && p != owner && l.ledger.coins(Account::Person(p)) < 17).expect("a poor buyer");
+    let snap = l.things.get(lamp).map(|t| (t.at, t.owner));
+    assert!(!sell_lots(&mut l, f.sim.world(), &f.stands, &parts, owner, poor, 0));
+    assert_eq!(l.things.get(lamp).map(|t| (t.at, t.owner)), snap);
+}
+
+#[test]
+fn a_quote_for_a_count_that_several_lots_meet_is_priced_and_stands() {
+    let (mut f, l, store, lamp, owner, _) = store_fixture();
+    let tile = tile_of(&l, lamp);
+    let buyer = f.player();
+    f.stands.iter_mut().filter(|s| s.who == owner).for_each(|s| { s.place = Some(store); s.tile = tile; });
+    let g = Ground { living: Some(&l), ..f.ground() };
+    let tr = organic();
+    let lots = sale_lots(&g, owner, Kind::Lamp);
+    assert!(lots.len() >= 2 && lots.iter().all(|&(_, n)| n == 1), "the store lays out single lamps: {lots:?}");
+    let mut ask = Content::new(Concept::Cost);
+    ask.thing = Arg::Thing { concept: Concept::Candle, det: Det::Bare, referent: None };
+    ask.qty = Some(2);
+    let mut ctx = know::context::Context::new(1);
+    let (said, deed, _) = price(owner, buyer, &ask, &mut ctx, &g, Register::Plain, 0, tr.quote()).expect("a quote for two");
+    let c = said.utt.content.as_ref().expect("a cost");
+    assert_eq!((said.utt.act, c.pred, c.qty), (Act::Assert, Concept::Cost, Some(2)), "{said:?}");
+    assert!(deed.is_none());
+    let one = ask_for(Kind::Lamp, 1, sale_stock(&g, owner, Kind::Lamp), owner, buyer, &g, tr.stock()).expect("a unit price");
+    assert_eq!(c.coins, Some(one * 2), "the price of the count is the unit price times the count");
+    // The quote stands though no single lot holds the count.
+    let q = Quote { me: owner, asker: buyer, thing: lots[0].0, qty: 2, coins: one * 2 };
+    assert!(open_quote(&g.with_quote(Some(q)), owner, buyer).is_some());
+    assert!(!in_stock(&g, owner, lots[0].0, 2), "no one lot holds two");
 }

@@ -5,6 +5,16 @@ use super::*;
 pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
     let Arm { me, asker, g, tr, c, utt, player, .. } = *a;
     match utt.act {
+        // "I want that job.", "I will take the job.": the work this resident has just told is taken (`take_offer`).
+        Act::Assert | Act::Promise | Act::Offer if player && tr.intent && open_quote(g, me, asker).is_none() && c.is_some_and(takes_offer)
+            && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(offer_taken(a)),
+        // "Who has work?", "Is anyone hiring?": the same answer as to "I need work."
+        Act::AskWh(Wh::Who) if player && tr.intent && c.is_some_and(|c| c.pred == Concept::Have && !c.neg && c.agent == Arg::Asked
+            && matches!(c.thing, Arg::Thing { concept: Concept::Work | Concept::Job, .. })) => Some(work_asked(a)),
+        // "Do you buy grain?", "I'll sell you my grain.": what the resident would pay for it, or no (`bid_for`).
+        Act::AskIf | Act::Promise if player && tr.organic && c.is_some_and(|c| !c.neg && matches!(c.thing, Arg::Thing { .. })
+            && ((c.pred == Concept::Buy && c.agent == Arg::Addressee && matches!(c.patient, Arg::None | Arg::Speaker))
+                || (c.pred == Concept::Sell && c.agent == Arg::Speaker && matches!(c.patient, Arg::None | Arg::Addressee)))) => Some(bid_asked_of(a)),
         Act::AskWh(Wh::Whose) => Some(whose_asked(a)),
         Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => Some(have_asked(a)),
         Act::AskWh(Wh::HowMuch) | Act::Request
@@ -219,4 +229,31 @@ pub(super) fn build_status(a: &mut Arm) -> Out {
     let Arm { me, g, reg, slow, tr, c, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("works"));
     Some((status(me, c?, g, reg), None, 3 + slow))
+}
+
+/// A statement of taking up the work named: "I want that job.", "I will take the job."; what is taken is the offer told.
+fn takes_offer(c: &Content) -> bool {
+    c.agent == Arg::Speaker && !c.neg && c.link.is_none() && match c.pred {
+        Concept::Do | Concept::Take | Concept::Want => matches!(c.thing, Arg::Thing { concept: Concept::Job | Concept::Work, .. }),
+        _ => false,
+    }
+}
+
+pub(super) fn offer_taken(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("offers"));
+    let op = offer_in_talk(me, asker, g, tr, reg)?;
+    take_offer(me, asker, &op, g, tr, reg, slow)
+}
+
+pub(super) fn work_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("offers"));
+    Some((work_step(me, asker, g, tr, reg)?, None, 3 + slow))
+}
+
+pub(super) fn bid_asked_of(a: &mut Arm) -> Out {
+    let Arm { me, g, now, reg, slow, tr, c, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("stock"));
+    bid_for(me, c?, g, now, reg, slow)
 }

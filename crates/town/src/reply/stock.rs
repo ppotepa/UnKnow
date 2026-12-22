@@ -85,7 +85,7 @@ pub(in crate::reply) fn sale_stock(g: &Ground, me: PersonId, kind: Kind) -> u32 
 
 /// Whether a lot lies on a counter or shelf of the room `me` works in, and belongs to the place, to `me` or to
 /// someone who works there.
-fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool {
+pub(in crate::reply) fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool {
     use world::things::At;
     let Some(l) = g.living else { return false };
     let world = g.sim.world();
@@ -111,7 +111,7 @@ pub fn sale_stands(g: &Ground, me: PersonId, thing: ThingId, qty: u16) -> bool {
 }
 
 /// The lots that meet a sale of `qty` of the kind of lot `first`, with the coins of each: the lot itself, and when
-/// it holds fewer than `qty`, the seller's other lots for sale in id order. Coins are split by count and sum to
+/// it holds fewer than `qty`, the seller's other lots laid out for sale in id order. Coins are split by count and sum to
 /// `coins`. Empty when the seller's stock does not reach `qty`.
 pub fn sale_plan(g: &Ground, me: PersonId, first: ThingId, qty: u16, coins: u32) -> Vec<(ThingId, u16, u32)> {
     let Some(t) = g.living.and_then(|l| l.things.get(first)) else { return Vec::new() };
@@ -119,7 +119,9 @@ pub fn sale_plan(g: &Ground, me: PersonId, first: ThingId, qty: u16, coins: u32)
         return vec![(first, qty, coins)];
     }
     let kind = t.kind;
+    // The lot asked for goes first; the others complete the count only when they lie out for sale, never from a pocket.
     let mut lots = shelf_lots(g, me, kind);
+    lots.retain(|&(id, _)| id == first || laid_out(g, me, id));
     lots.sort_by_key(|&(id, _)| (id != first, id));
     let mut left = qty;
     let mut plan: Vec<(ThingId, u16)> = Vec::new();
@@ -141,6 +143,39 @@ pub fn sale_plan(g: &Ground, me: PersonId, first: ThingId, qty: u16, coins: u32)
         paid += c;
         (id, n, c)
     }).collect()
+}
+
+/// Carries out the lots of `sale_plan` for `buyer`, all or nothing: when any lot fails, the things and the ledger
+/// are as they were before the first.
+#[allow(clippy::too_many_arguments)]
+pub fn sell_lots(l: &mut crate::living::Living, world: &world::World, stands: &[Stand], parts: &[(ThingId, u16, u32)], me: PersonId, buyer: PersonId, why: u32) -> bool {
+    if parts.is_empty() {
+        return false;
+    }
+    let owed: u32 = parts.iter().map(|p| p.2).sum();
+    if l.ledger.coins(crate::ledger::Account::Person(buyer)) < owed {
+        return false;
+    }
+    let snap = (parts.len() > 1).then(|| (l.things.clone(), l.ledger.clone()));
+    let mut ok = true;
+    for &(lot, n, c) in parts {
+        ok = if l.things.get(lot).is_some_and(|t| matches!(t.owner, Owner::Place(_))) {
+            sell_from_place(l, world, stands, lot, n, me, buyer, c, why)
+        } else {
+            let seller = seller_of_stock(l, lot, me);
+            l.ledger.sell(world, &mut l.things, lot, n, seller, buyer, c, why).is_ok()
+        };
+        if !ok {
+            break;
+        }
+    }
+    if !ok {
+        if let Some((things, ledger)) = snap {
+            l.things = things;
+            l.ledger = ledger;
+        }
+    }
+    ok
 }
 
 /// What `me` holds or owns of a kind, with the quantities, in id order. A resident at their
