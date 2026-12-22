@@ -107,8 +107,14 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
         return Some(Reaction { plans: vec![plan], basis });
     }
     let (said, _) = crate::speech::default_tongue().said(&plan);
-    if !matches!(said.act, MAct::Assert | MAct::Refuse) || !same_matter(stated, &said) {
+    // An answer that says the resident does not know affirms nothing of the line.
+    if !matches!(said.act, MAct::Assert | MAct::Refuse) || said.certainty == lingua::mcl::Certainty::DontKnow || !same_matter(stated, &said) {
         return None;
+    }
+    match super::otherwise(stated, &said) {
+        Some(true) => return Some(Reaction { plans: vec![plan], basis }),
+        Some(false) => return None,
+        None => {}
     }
     // A refusal of the thing stated ('I don't sell the cup.') denies it as a negated record does.
     let denies = negative(&said) || said.act == MAct::Refuse;

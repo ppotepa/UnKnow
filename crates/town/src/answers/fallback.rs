@@ -205,7 +205,8 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         }
     }
     // (2) who would know
-    if let Some(trade) = kind.and_then(|k| trade_of_topic_for(a, k)) {
+    let referable = referable(act, c);
+    if let Some(trade) = kind.filter(|_| referable).and_then(|k| trade_of_topic_for(a, k)) {
         let own = a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade);
         if !own && lives(a, trade) {
             if let Some(t) = trade_concept(trade) {
@@ -214,7 +215,7 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         }
     }
     // (2b) a trade `me` knows nobody of: the keeper, the warden or the host (if known) may know
-    if let Some(trade) = kind.and_then(|k| trade_of_topic_for(a, k)) {
+    if let Some(trade) = kind.filter(|_| referable).and_then(|k| trade_of_topic_for(a, k)) {
         let own = has_wide_claims(a) && a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade);
         if !own && !lives(a, trade) {
             let might = ["keeper", "warden", "host", "clerk"].into_iter().find(|t| *t != trade && lives(a, t) && a.g.sim.world().people.get(a.me.index()).is_none_or(|p| p.trade != *t));
@@ -234,6 +235,21 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     }
     // (4) the question itself, under "I don't know"
     not_known(a, act, c).unwrap_or_else(|| dont_know(a))
+}
+
+/// Whether another could answer the line: a question of where, who or what of a thing, or whether there is one. Not a
+/// statement, not why or when, not how a thing is or what the visitor should do, and not a line of which a part was not
+/// taken in.
+fn referable(act: Act, c: &Content) -> bool {
+    use lingua::mcl::{Ent, Node};
+    let unread = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown))));
+    match act {
+        Act::AskWh(Wh::Why | Wh::When) => false,
+        Act::AskWh(_) => true,
+        Act::AskIf => !unread && c.quality.is_none() && c.pred != Concept::Want,
+        Act::Request => true,
+        _ => false,
+    }
 }
 
 /// Whether a kind of thing is one a person can hold or buy: a thing or a material of the legend, never a person, an animal, a
