@@ -148,6 +148,10 @@ fn a_resident_asker_gets_nothing() {
     let tr = Trade { offers: &offers, ..Trade::OLD };
     let q = Query { me: PersonId(5), asker: PersonId(6), now: GameTime(70 * 86_400 + 40_000), g: &g, tr: &tr };
     assert!(facts(&q).is_empty() && first_to_tell(&q).is_none());
+    // The opening the world's hearsay tells of is the visitor's too: a talk of two residents never holds one.
+    let none = Trade::OLD;
+    let q2 = Query { tr: &none, ..q };
+    assert!(first_to_tell(&q2).is_none() && facts(&q2).is_empty());
     let q = Query { asker: asker(&t), ..q };
     assert!(!facts(&q).is_empty() && first_to_tell(&q).is_some());
 }

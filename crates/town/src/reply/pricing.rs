@@ -279,9 +279,11 @@ pub(super) fn requote(me: PersonId, asker: PersonId, count: u32, ctx: &mut Conte
     if stock < count {
         return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
     }
-    // A price the seller came down to is agreed: the count is taken at that unit price, the sale (`buy`).
+    // A price the seller came down to stands: the count is priced at that unit price (the sale waits for "yes": a bare count
+    // carries no binding for the deed, `speech/interpret.rs::Binding`).
     if ask_for(kind, q.qty, stock, me, asker, g, tr).is_some_and(|ask| q.coins < ask) {
-        return buy(me, asker, Some(count), ctx, g, reg, slow, tr);
+        let unit = q.coins / u32::from(q.qty.max(1));
+        return Some((cost_plan(concept, q.thing, count as u16, unit * count, reg), None, 4 + slow));
     }
     let coins = ask_for(kind, count as u16, stock, me, asker, g, tr)?;
     Some((cost_plan(concept, q.thing, count as u16, coins, reg), None, 4 + slow))
