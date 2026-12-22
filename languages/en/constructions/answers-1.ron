@@ -181,7 +181,7 @@ GrammarFile(
             examples: ["Do you need a hand?", "Do you need any help?", "Do you need extra hands?"],
         ),
         Rule(name: "AnsPayAux", alts: ["\"does\"", "\"will\""]),
-        Rule(name: "AnsPosting", alts: ["\"it\"", "\"the\" \"job\"", "\"the\" \"work\"", "\"the\" \"task\""]),
+        Rule(name: "AnsPosting", alts: ["\"it\"", "\"the\" \"job\"", "\"the\" \"work\"", "\"the\" \"task\"", "\"the\" \"notice\""]),
         Rule(name: "AnsPayNoun", alts: ["\"pay\"", "\"payment\""]),
         Construction(
             name: "ans-reward-how-much",
@@ -234,6 +234,19 @@ GrammarFile(
             ),
             level: A2,
             examples: ["What is the pay?", "What is the payment?"],
+        ),
+        Construction(
+            name: "ans-reward-notice",
+            seq: "\"how\" \"much\" \"does\" \"the\" \"notice\" \"pay\" END",
+            means: "none",
+            formula: "the set question of a posted notice",
+            first: true,
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Reward given")],
+            ),
+            level: A2,
+            examples: ["How much does the notice pay?"],
         ),
         Rule(name: "AnsTheThis", alts: ["\"the\"", "\"this\"", "\"that\""]),
         Rule(name: "AnsTheThisA", alts: ["\"the\"", "\"this\"", "\"that\"", "\"a\""]),

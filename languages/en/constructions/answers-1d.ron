@@ -171,7 +171,7 @@ GrammarFile(
         Rule(name: "AnsPrice", alts: ["\"lower\"", "\"drop\"", "\"cut\""]),
         Rule(name: "AnsComeGo", alts: ["\"come\"", "\"go\""]),
         Rule(name: "AnsABit", alts: ["\"a\" \"bit\"", "\"a\" \"little\""]),
-        Rule(name: "AnsDear", alts: ["\"expensive\"", "\"dear\"", "\"pricey\"", "\"steep\""]),
+        Rule(name: "AnsDear", alts: ["\"expensive\"", "\"dear\"", "\"pricey\"", "\"steep\"", "\"much\""]),
         Rule(name: "AnsItIs", alts: ["\"that\" \"is\"", "\"it\" \"is\""]),
         Construction(
             name: "ans-lower-the-price",
@@ -211,6 +211,32 @@ GrammarFile(
             ),
             level: A2,
             examples: ["Can you do better?", "Could you do any better?", "Can you do any better?"],
+        ),
+        Construction(
+            name: "ans-make-cheaper",
+            seq: "AskYouTo:ask \"make\" \"it\" \"cheaper\" END",
+            means: "none",
+            first: true,
+            meaning: (
+                head: "Refuse Buy",
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
+                ignore: ["ask"],
+            ),
+            level: A2,
+            examples: ["Can you make it cheaper?", "Could you make it cheaper?", "Would you make it cheaper?"],
+        ),
+        Construction(
+            name: "ans-price-let-know",
+            seq: "\"let\" \"me\" \"know\" \"the\" \"price\" END",
+            means: "none",
+            formula: "the set request for a price",
+            first: true,
+            meaning: (
+                head: "AskWh Cost t=now a=state",
+                fixed: [(role: "theme", value: "desc Thing given"), (role: "amount", value: "asked")],
+            ),
+            level: A2,
+            examples: ["Let me know the price."],
         ),
         Construction(
             name: "ans-too-dear",
