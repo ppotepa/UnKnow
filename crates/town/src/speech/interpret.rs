@@ -218,6 +218,13 @@ impl Anchor {
                 }
             }
         }
+        // An answer that names a place (who works there) leaves the place of the talk where it was: "it" and "there" still
+        // mean the place asked about before.
+        if let (Self::Place { .. }, Some(c)) = (previous, &plan.utt.content) {
+            if plan.utt.act == Act::Assert && matches!(c.place, Arg::Name(_) | Arg::Thing { referent: Some(_), .. }) {
+                return previous;
+            }
+        }
         match plan.utt.act {
             Act::Clarify if dialogue == Dialogue::Ordinary => Self::Words,
             _ => Self::None,

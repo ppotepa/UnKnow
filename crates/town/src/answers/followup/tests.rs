@@ -102,6 +102,11 @@ mod subject {
 
     /// What resident 0 says to `line`, the visitor having just heard `referents` named. Also the reading's agent.
     fn said(line: &str, referents: Vec<Referent>) -> (String, lingua::say::Arg) {
+        said_with(line, referents, Vec::new())
+    }
+
+    /// As `said`, the talk holding also the places and things it has `mentioned` (the game keeps both records).
+    fn said_with(line: &str, referents: Vec<Referent>, mentioned: Vec<lingua::mentions::Mention>) -> (String, lingua::say::Arg) {
         let _ = crate::answer::old_composer();
         let world = genesis::generate(&Params { seed: 1, ..Params::default() });
         let asker = PersonId(world.people.len() as u32);
@@ -113,7 +118,7 @@ mod subject {
         stands.push(Stand { who: asker, place: None, tile: Pos::new(0, 0) });
         let projects = crate::project::Projects::new();
         let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
-        let cx = LanguageContext { referents, ..LanguageContext::everything() };
+        let cx = LanguageContext { referents, mentions: mentioned, ..LanguageContext::everything() };
         let analysis = crate::speech::default_tongue().analyze(line, &cx);
         let agent = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).map_or(lingua::say::Arg::None, |c| c.agent.clone());
         let tr = Trade { organic: true, intent: true, ladder: true, repair: true, wide_memory: true, focus_on: true, basis: true, canon: true, peel: true, ..Trade::OLD };
@@ -210,12 +215,26 @@ mod subject {
         assert!(differ.is_empty(), "pronoun and name answered differently: {differ:?}");
     }
 
-    #[test]
-    fn there_and_it_bound_to_a_place_answer_as_the_name_does() {
+    /// The inn of the world, as the talk has just named it: a referent and a mention, as the game keeps them.
+    fn inn_named() -> (String, Vec<Referent>, Vec<lingua::mentions::Mention>) {
         let world = genesis::generate(&Params { seed: 1, ..Params::default() });
         let place = world.places.iter().find(|p| matches!(p.kind, world::PlaceKind::Tavern)).expect("a tavern");
         let (id, name) = (place.id.0, place.name.clone());
         let refs = vec![Referent { id, concept: Concept::Inn, person: false, name: Some(name.clone()) }];
+        let mention = lingua::mentions::Mention { kind: lingua::mentions::Kind::Place, concept: Concept::Inn, name: Some(name.clone()), id: Some(id),
+            coins: None, plural: false, said: None, quality: None };
+        (name, refs, vec![mention])
+    }
+
+    /// Whether a reply is an answer: not a question back, not a bare "I don't know".
+    fn answered(reply: &str) -> bool {
+        !reply.is_empty() && !reply.contains('?') && !reply.starts_with("I don't know") && !reply.starts_with("Sorry") && !reply.starts_with("Which")
+            && !reply.starts_with("What do you mean")
+    }
+
+    #[test]
+    fn there_and_it_bound_to_a_place_answer_as_the_name_does() {
+        let (name, refs, mentioned) = inn_named();
         let pairs = [
             ("Who works there?", "Who works at {}?"),
             ("Who runs it?", "Who runs {}?"),
@@ -225,18 +244,19 @@ mod subject {
             ("What can I do there?", "What can I do at {}?"),
         ];
         let mut differ = Vec::new();
+        let mut unanswered = Vec::new();
         for (pronoun, named) in pairs {
-            let (a, _) = said(pronoun, refs.clone());
-            let (b, _) = said(&named.replace("{}", &name), refs.clone());
+            let (a, _) = said_with(pronoun, refs.clone(), mentioned.clone());
+            let (b, _) = said_with(&named.replace("{}", &name), refs.clone(), mentioned.clone());
             println!("{pronoun:?} -> {a:?} | {named:?} -> {b:?}");
             if a != b {
                 differ.push(pronoun);
             }
+            if !answered(&a) {
+                unanswered.push(pronoun);
+            }
         }
-        // "Is it far?" and "What can I do there?" read the place as a thing and are worded by other arms (the query and
-        // the place answers, not this file's); "How do I get there?" is no answer for the pronoun or the name alike.
-        let known = ["Is it far?", "What can I do there?"];
-        let worse: Vec<_> = differ.iter().filter(|line| !known.contains(line)).collect();
-        assert!(worse.is_empty(), "pronoun and name answered differently: {worse:?}");
+        assert!(differ.is_empty(), "pronoun and name answered differently: {differ:?}");
+        assert!(unanswered.is_empty(), "no answer to: {unanswered:?}");
     }
 }

@@ -23,6 +23,7 @@ mod language_adapter;
 mod message_route;
 mod memory;
 mod places;
+mod place_talk;
 mod quotes;
 mod repair_flow;
 mod requests_stance;

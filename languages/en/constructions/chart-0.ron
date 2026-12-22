@@ -43,6 +43,20 @@ GrammarFile(
             level: A2,
             examples: ["How do I get there?"],
         ),
+        // "What can I do there?": what one can do at the place last spoken of ("here" is the town, and has its own readings).
+        Construction(
+            name: "what-can-i-do-there",
+            seq: "\"what\" \"can\" \"i\" \"do\" \"there\":d END",
+            means: "none",
+            meaning: (
+                head: "AskWh Do t=now m=can",
+                ignore: ["d"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked"), (role: "place", value: "desc Place given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What can I do there?"],
+        ),
         Construction(
             name: "how-get-to",
             seq: "HowDo Mover \"get\" \"to\" Np:o END",

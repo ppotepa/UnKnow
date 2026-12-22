@@ -190,6 +190,10 @@ fn same(a: &Mention, b: &Mention) -> bool {
     if a.kind != b.kind || a.kind == Kind::Refusal || a.kind == Kind::Price {
         return false;
     }
+    // one place of the world is one however it was named ("the inn", "The Ember Plow")
+    if a.kind == Kind::Place && b.kind == Kind::Place && a.id.is_some() && a.id == b.id {
+        return true;
+    }
     let ids_ok = a.id == b.id || a.id.is_none() || b.id.is_none();
     if !ids_ok || a.concept != b.concept {
         return false;

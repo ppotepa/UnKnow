@@ -3,13 +3,49 @@ use super::{me::Me, own::Ask};
 use lingua::concepts::Concept;
 use lingua::asked::{Hours, Work};
 use lingua::response::Response;
+use lingua::acts::Act;
+use lingua::marks::{Certainty, Det};
+use lingua::mcl::dict::{self, Rel};
+use lingua::say::{Arg, Np, Say};
+use lingua::speech_plan::SpeechPlan;
+use super::Said;
 use world::Activity;
+
+/// The place a question of work or hours means: the one bound when the line was heard, else the nearest one the resident
+/// knows of the kind asked (`place::meant`, the resolver every question about a place shares).
+fn resolve(a: &Ask, question: Work, id: Option<u32>) -> Option<u32> {
+    id.or_else(|| {
+        let kind = question.site().filter(|k| !matches!(k, Concept::Place | Concept::Work | Concept::Home))?;
+        let at = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
+        super::place::meant(&at, &Arg::Thing { concept: kind, det: Det::The, referent: None }).map(|p| p.0)
+    })
+}
+
+/// Who runs a place: the people of the town the resident knows whose trade the dictionary finds at this kind of place and
+/// who work there (the host at the inn, the keeper at the store). One plan for each; none when the resident knows none.
+pub fn owners(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Vec<SpeechPlan>> {
+    let Work::Owner(_) = question else { return None };
+    let world = a.g.sim.world();
+    let place = world.places.get(resolve(a, question, site_id)? as usize)?;
+    let runs = |trade: &str| crate::concepts::mcl_of_trade(trade).is_some_and(|t| {
+        dict::related(t, Rel::FoundAt).into_iter().any(|c| crate::concepts::place_kinds_of_mcl(c).contains(&place.kind))
+    });
+    let plans: Vec<SpeechPlan> = world.people.iter()
+        .filter(|p| p.work == place.id && runs(&p.trade) && (p.id == a.me || a.g.soc.minds.relation(a.me, p.id).familiarity > 0))
+        .map(|p| {
+            let who = if p.id == a.me { Np::Speaker } else { Np::Name(p.name.clone()) };
+            Say::new(Act::Assert, Concept::Own).agent(who).thing(Np::Name(place.name.clone())).certainty(Certainty::Sure).register(a.reg).said()
+        })
+        .collect();
+    (!plans.is_empty()).then_some(plans)
+}
 
 pub fn answer(a: &Ask, question: Work, site_id: Option<u32>) -> Option<Response> {
     let world = a.g.sim.world();
     let person = world.people.get(a.me.index())?;
     let work = world.places.get(person.work.index())?;
     let state = Me::of(a.me, a.asker, a.now, a.g)?;
+    let site_id = if matches!(question, Work::Hours { .. }) { resolve(a, question, site_id) } else { site_id };
     let matches_work = |site: Concept| match site {
         Concept::Forge => person.trade == "smith" && work.kind == world::PlaceKind::Workshop,
         Concept::Mill => false,

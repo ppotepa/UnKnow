@@ -413,7 +413,17 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
             && (matches!(c.quality, Some(Quality::Far | Quality::Near | Quality::Shut))
                 || matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. })))
             || c.pred == Concept::Open;
+        // "How do I get there?": the place left open by "there" is the place last spoken of
+        let asks_where = c.pred == Concept::Be && c.place == Arg::Asked;
         each_arg(c, &mut |x| match x {
+            Arg::Thing { concept: Concept::Place, det: Det::The, referent: None } if asks_where && place.is_some() => {
+                if let Some(m) = place {
+                    *x = thing_arg_in(m, cx);
+                    if track {
+                        used_place = true;
+                    }
+                }
+            }
             Arg::Third(2) if !expletive => {
                 if wants_place {
                     if let Some(m) = place {

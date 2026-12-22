@@ -97,7 +97,8 @@ fn going(a: &Ask, e: &Event) -> Option<Reply> {
                 Who::Kind(c) => {
                     let kinds = crate::concepts::place_kinds_of_mcl(*c);
                     (!kinds.is_empty()).then(|| {
-                        a.g.sim.world().places.iter().filter(|p| kinds.contains(&p.kind)).map(|p| p.id).collect::<Vec<_>>()
+                        let world = a.g.sim.world();
+                        world.places.iter().filter(|p| crate::answers::place::is_of_mcl(world, p, kinds, *c)).map(|p| p.id).collect::<Vec<_>>()
                     })
                 }
                 _ => None,

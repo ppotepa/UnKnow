@@ -156,7 +156,8 @@ fn bound(w: &str, cx: &LanguageContext) -> Ent {
     match w {
         "he" | "him" => newest(&|r| r.person && r.id % 2 == 1).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
         "she" | "her" => newest(&|r| r.person && r.id % 2 == 0).or_else(|| newest(&|r| r.person)).map_or(Ent::Unknown, |r| Ent::Person(r.id)),
-        "it" => newest(&|r| !r.person && !place(r)).map_or(Ent::Unknown, |r| Ent::Thing(r.id)),
+        // "it" is the newest thing or place spoken of that is no person (decision 376)
+        "it" => newest(&|r| !r.person).map_or(Ent::Unknown, |r| if place(r) { Ent::Place(r.id) } else { Ent::Thing(r.id) }),
         // "here" is the place where the line is said, when the context says it (docs/lingua.md 19.6)
         "here" if cx.here.is_some() => cx.here.map_or(Ent::Unknown, Ent::Place),
         // "there" is the place last spoken of in the talk: a named place over a kind of place

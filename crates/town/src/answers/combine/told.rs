@@ -326,7 +326,9 @@ pub(super) fn resolve_target_place(
     let world = g.sim.world();
     let from = g.stands.iter().find(|s| s.who == me).map(|s| s.tile);
     let dist = |a: world::Pos, b: world::Pos| (a.x - b.x).abs().max((a.y - b.y).abs());
-    let nearest_of_kinds = |kinds: &[PlaceKind]| -> Option<PlaceId> {
+    let nearest_of_kinds = |kind: lingua::mcl::Concept| -> Option<PlaceId> {
+        let kinds = concepts::place_kinds_of_mcl(kind);
+        let is_kind = |p: &world::Place| crate::answers::place::is_of_mcl(world, p, kinds, kind);
         if kinds.is_empty() {
             return None;
         }
@@ -334,7 +336,7 @@ pub(super) fn resolve_target_place(
         for rec in ctx.referents() {
             if let RefKind::Place(pid) = rec.kind {
                 if known_places.contains(&pid)
-                    && world.places.get(pid.index()).is_some_and(|p| kinds.contains(&p.kind))
+                    && world.places.get(pid.index()).is_some_and(is_kind)
                 {
                     return Some(pid);
                 }
@@ -344,7 +346,7 @@ pub(super) fn resolve_target_place(
             .iter()
             .copied()
             .filter_map(|pid| world.places.get(pid.index()))
-            .filter(|p| kinds.contains(&p.kind))
+            .filter(|p| is_kind(p))
             .min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id))
             .map(|p| p.id)
     };
@@ -377,7 +379,7 @@ pub(super) fn resolve_target_place(
                             return Some(here);
                         }
                     }
-                } else if let Some(pid) = nearest_of_kinds(concepts::place_kinds_of_mcl(*pc)) {
+                } else if let Some(pid) = nearest_of_kinds(*pc) {
                     return Some(pid);
                 }
             }
@@ -405,7 +407,7 @@ pub(super) fn resolve_target_place(
                 }
             }
             Arg::Thing { concept, .. } => {
-                if let Some(pid) = nearest_of_kinds(concepts::place_kinds_of_mcl(concept.mcl())) {
+                if let Some(pid) = nearest_of_kinds(concept.mcl()) {
                     return Some(pid);
                 }
             }
@@ -428,7 +430,7 @@ pub(super) fn resolve_target_place(
     }
 
     for fc in ctx.focus_concepts() {
-        if let Some(pid) = nearest_of_kinds(concepts::place_kinds_of_mcl(fc)) {
+        if let Some(pid) = nearest_of_kinds(fc) {
             return Some(pid);
         }
     }
