@@ -66,10 +66,9 @@ impl Game {
 
     /// T in organic normal play opens the typed line (decision 364): addressed to the partner of the open talk while
     /// that talk is not closed (the town's own state, `Chat::engaged`) and the partner stands in reach of a word,
-    /// whoever stands nearer; to the nearest person in reach only when no talk is open.
+    /// unless another stands within the nearest reach and the partner does not; the nearest person when no talk is open.
     pub(super) fn type_to_nearest(&mut self) {
-        let partner = self.life.chat().engaged(self.player).filter(|&p| crate::side::say::slash::in_reach(self, p));
-        match partner.or_else(|| self.nearest()) {
+        match self.addressee_for_typing() {
             Some(who) => self.open_line_to(who),
             None => self.open_line(),
         }

@@ -179,23 +179,75 @@ fn t_in_organic_play_opens_the_typed_line_addressed_to_the_nearest_person() {
     assert_eq!(g.say.to, Some(near), "the line is addressed to the nearest person");
 }
 
-/// Decision 364: a typed line stays with the partner of the open talk; the nearest is addressed only when none is open.
-#[test]
-fn a_person_who_steps_nearer_does_not_take_the_next_line_of_an_open_talk() {
-    let mut g = in_the_tavern();
-    let a = someone_in_reach(&mut g);
+/// Decision 364: a typed line stays with the partner of the open talk while in reach; the one walked up to (within the
+/// nearest reach, two tiles) takes it only when the partner is not within it; with no talk open the nearest is addressed.
+/// Outdoors, the player stands at the feet of a person `a` with another `b` for whom `at(g, a, b)` gives the place the
+/// player then stands at; a talk is opened with `a` first. `b` is `None` when no two people in the town fit.
+fn talk_then_stand(at: impl Fn(&Game, PersonId, PersonId) -> Option<(i32, i32)>) -> (Game, PersonId, Option<PersonId>) {
+    let mut g = session(&options("", 120), false);
+    let everyone: Vec<PersonId> = (0..g.player.0).map(PersonId).collect();
+    let mut found = None;
+    'search: for &a in &everyone {
+        (g.x, g.y) = g.feet(a);
+        if !g.with_player(a) {
+            continue;
+        }
+        for &b in &everyone {
+            if b != a && g.with_player(b) {
+                if let Some(xy) = at(&g, a, b) {
+                    found = Some((a, b, xy));
+                    break 'search;
+                }
+            }
+        }
+    }
+    let Some((a, b, xy)) = found else { return (g, PersonId(0), None) };
+    (g.x, g.y) = g.feet(a);
     assert_eq!(g.life.chat().engaged(g.player), None, "no talk is open yet");
     feed(&mut g, "T");
     assert_eq!(g.say.to, Some(a), "with no talk open the nearest is addressed");
     feed(&mut g, "type:Hello|Z");
     frames(&mut g, 2 * crate::bubbles::HOLD_MAX as u32);
     assert_eq!(g.life.chat().engaged(g.player), Some(a), "the talk with the one addressed is open");
-    // A second person, standing in the room, is nearer by the next line.
-    let b = (0..g.player.0).map(PersonId).find(|&p| p != a && g.with_player(p)).expect("a second person in the room");
-    (g.x, g.y) = g.feet(b);
-    assert_eq!(g.nearest(), Some(b), "the second person is the nearest now");
+    // People move while the talk runs: the place is asked for again, at where they stand now.
+    (g.x, g.y) = at(&g, a, b).unwrap_or(xy);
+    (g, a, Some(b))
+}
+
+fn gap(g: &Game, p: PersonId, q: PersonId) -> i32 {
+    let (a, b) = (g.feet(p), g.feet(q));
+    (a.0 - b.0).abs().max((a.1 - b.1).abs())
+}
+
+#[test]
+fn the_partner_keeps_the_line_when_nobody_else_is_within_two_tiles() {
+    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * g.tile).then(|| g.feet(a)));
+    b.expect("a second person farther than two tiles from the partner");
+    assert!(g.close_by(a).is_some() && g.close_by(b.unwrap()).is_none());
     feed(&mut g, "T");
-    assert_eq!(g.say.to, Some(a), "the line stays with the partner of the open talk");
+    assert_eq!(g.say.to, Some(a));
+}
+
+#[test]
+fn the_partner_keeps_the_line_when_both_are_within_two_tiles() {
+    // The player stands a third of the way from the second person to the partner: both within two tiles, the second nearer.
+    let (mut g, a, b) = talk_then_stand(|g, a, b| {
+        let (pa, pb) = (g.feet(a), g.feet(b));
+        (gap(g, a, b) > 0 && gap(g, a, b) <= 3 * g.tile).then(|| (pb.0 + (pa.0 - pb.0) / 3, pb.1 + (pa.1 - pb.1) / 3))
+    });
+    let b = b.expect("a second person within three tiles of the partner");
+    assert!(g.close_by(a).is_some() && g.close_by(b).is_some() && g.nearest() == Some(b));
+    feed(&mut g, "T");
+    assert_eq!(g.say.to, Some(a), "two people near: the partner, not the nearest");
+}
+
+#[test]
+fn the_one_walked_up_to_takes_the_line_when_the_partner_is_farther_than_two_tiles() {
+    let (mut g, a, b) = talk_then_stand(|g, a, b| (gap(g, a, b) > 2 * g.tile).then(|| g.feet(b)));
+    let b = b.expect("a second person farther than two tiles from the partner");
+    assert!(g.close_by(a).is_none() && g.nearest() == Some(b));
+    feed(&mut g, "T");
+    assert_eq!(g.say.to, Some(b));
 }
 
 #[test]
@@ -471,4 +523,16 @@ fn a_second_talk_does_not_greet_again() {
     g.talk_to(who);
     assert_eq!(g.say.history.len(), n, "a second Talk greeted again");
     assert!(g.say.line && g.say.to == Some(who));
+}
+
+/// `nearest()` and the partner rule read one distance (`close_by`): someone is nearest exactly when someone is close by.
+#[test]
+fn the_nearest_and_the_walked_up_to_share_one_distance() {
+    let mut g = session(&options("", 120), false);
+    for i in 0..g.player.0 {
+        (g.x, g.y) = g.feet(PersonId(i));
+        let close: Vec<PersonId> = (0..g.player.0).map(PersonId).filter(|&p| g.close_by(p).is_some()).collect();
+        assert_eq!(g.nearest().is_some(), !close.is_empty());
+        assert!(g.nearest().is_none_or(|n| close.contains(&n)));
+    }
 }
