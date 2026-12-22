@@ -40,7 +40,7 @@ fn root() -> PathBuf {
 #[test]
 fn the_split_concept_files_make_the_stream_of_the_single_files() {
     let dir = root().join("../../world/packs/core/concepts");
-    check(&dir, &["20-people.txt", "21-people-kin.txt"], 10334, 698, 0xb7a9_426a_a958_83c3);
+    check(&dir, &["20-people.txt", "21-people-kin.txt"], 11041, 708, 0xce60_8171_e615_97af);
     check(&dir, &["30-items.txt", "31-items-home.txt", "32-items-goods.txt"], 16645, 1163, 0x96fa_45a2_e08f_d549);
     check(&dir, &["80-activities.txt", "81-activities-social.txt"], 13274, 971, 0x68c3_7284_3066_65d2);
 }
@@ -70,8 +70,8 @@ fn the_parts_of_a_concept_file_are_read_next_to_each_other_in_order() {
 #[test]
 fn the_split_meanings_and_hints_make_the_stream_of_the_single_files() {
     let dir = root().join("../../world/packs/core/en");
-    check(&dir, &["meanings-1.txt", "meanings-2.txt"], 50815, 1025, 0x6987_abff_50af_6479);
-    check(&dir, &["hints-1.txt", "hints-2.txt"], 88409, 992, 0x6db9_014b_5239_ba45);
+    check(&dir, &["meanings-1.txt", "meanings-2.txt"], 51794, 1041, 0x7240_5994_2e99_5436);
+    check(&dir, &["hints-1.txt", "hints-2.txt"], 88573, 994, 0xbfee_2f62_2a66_3021);
     // The reader takes the parts in this order, next to each other, and nothing else of the folder between them.
     let mut found: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| format!("packs/core/en/{}", e.unwrap().file_name().to_string_lossy())).filter(|p| source::kind(p).is_some()).collect();
     found.sort_by(|a, b| source::order(a, b));
