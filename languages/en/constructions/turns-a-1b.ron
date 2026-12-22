@@ -208,6 +208,10 @@ GrammarFile(
             name: "story-last",
             seq: "\"what\" \"was\" \"the\" \"last\" \"thing\" END",
             means: "story-last",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                fixed: [(role: "theme", value: "asked"), (role: "place", value: "unknown")],
+            ),
             formula: "a fixed phrase that steers the telling of a story",
             examples: ["What was the last thing?"],
         ),
