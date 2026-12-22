@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::lines::Source;
-use kernel::GameTime;
+use kernel::{GameTime, PersonId};
 
 /// Emissions per two-hour window from 06:00, stepping like the native loop.
 fn windows(params: Params, until_hour: u32) -> Vec<u64> {
@@ -85,6 +85,11 @@ fn enter(g: &mut Game, name: &str) {
     let start = g.sim.now().0;
     while g.sim.now().0 < start + 180 {
         g.step();
+    }
+    // The player walks up to the one who keeps the place, as a buyer does: decision 364 gives a line to the one
+    // walked up to when the talk's partner is farther than the nearest reach.
+    if let Some(keeper) = (0..g.player.0).map(PersonId).find(|&p| g.sim.world().person(p).work == id && g.with_player(p)) {
+        (g.x, g.y) = g.feet(keeper);
     }
 }
 
@@ -246,7 +251,7 @@ mod quantity {
     }
 
     fn lines(g: &Game) -> Vec<String> {
-        g.lines.today().iter().map(|l| l.text.clone()).collect()
+        g.lines.today().iter().map(|l| format!("{:?}:{}", l.speaker, l.text)).collect()
     }
 
     fn at_inn(first: &str) -> Game {
