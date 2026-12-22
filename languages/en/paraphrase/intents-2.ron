@@ -18,7 +18,7 @@ Sections(
             "(i am|im) (much|very|really|truly|so) (obliged|grateful|thankful)",
             "(i|we) [really|truly|do] appreciate (it|that|this|your help)",
             "(that is|it is|its) [very|really|so|most] (kind|nice|good|generous|sweet) of you",
-            "cheers [mate|friend|then|all|everyone]",
+            "!cheers [mate|friend|then|all|everyone]",
             "(thank you|thanks|cheers) for (telling|letting) me [know]",
             "(thank you|thanks) [so|very] much for (telling|letting) me [know]",
             "(thank you|thanks) for (the|your) (help|advice|tip|tips|information|directions|time)",

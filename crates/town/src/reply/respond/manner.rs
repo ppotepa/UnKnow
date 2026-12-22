@@ -11,6 +11,11 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
         // is answered from the person's needs and mood.
         Act::Thank if tr.organic => Some(thanked(a)),
         Act::Apologize if tr.organic => Some(apologised(a)),
+        // A wish or praise (a class of the language's data, `paraphrase/intents-3.ron`) is thanked, never met with silence.
+        Act::Praise if tr.organic => Some(thanked_for_goodwill(a)),
+        // "No problem." and "My pleasure." answer the resident's own thanks: nothing more is needed. Said to a resident
+        // who has not thanked, they are taken in with a nod (the arm of last resort).
+        Act::Accept if tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Thank) => Some(None),
         // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
         _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply_with(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c, tr.ladder).is_some() => Some(talk_about_talk(a)),
         // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
@@ -43,6 +48,11 @@ pub(super) fn farewell_said(a: &mut Arm) -> Out {
 pub(super) fn thanked(a: &mut Arm) -> Out {
     let Arm { reg, slow, .. } = *a;
     Some((welcome(reg), None, 1 + slow))
+}
+
+pub(super) fn thanked_for_goodwill(a: &mut Arm) -> Out {
+    let Arm { reg, slow, .. } = *a;
+    Some((plan(Act::Thank, None, Certainty::Sure, reg), None, 1 + slow))
 }
 
 pub(super) fn apologised(a: &mut Arm) -> Out {

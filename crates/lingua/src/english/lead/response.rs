@@ -129,6 +129,8 @@ impl Response {
             Self::AwaitsNobody => "I'm not waiting for anyone.",
             Self::StaysYet => "I don't have to go yet.",
             Self::WasThere => "I was there.",
+            Self::KnownToAll => "Everyone knows that.",
+            Self::KnowsThem => "I know them.",
             Self::Matter(c) => return format!("It was about the {}.", noun(c)),
             Self::MatterOf(name) => return format!("It was about {name}."),
             Self::WhenItComes => "We'll talk about it when it comes to that.",

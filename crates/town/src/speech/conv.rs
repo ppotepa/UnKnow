@@ -48,6 +48,8 @@ pub(super) struct Conv {
     /// The plans of all the parts of the last reply a resident said here that arrived whole, who said it: what "Pardon?" and "I don't
     /// follow." go back to (`answers::talk::mend`; in no hash).
     pub(super) last_parts: Option<(PersonId, Vec<SpeechPlan>)>,
+    /// What the last part a resident said here rests on, and the memory it was told from: what "How do you know?" asks about.
+    pub(super) last_ground: Option<(crate::basis::Basis, Option<u64>)>,
     /// The novel forms residents said in this talk, waiting for the exchange to settle: who, the form, the line and when
     /// (`Variants::settle_form`; bounded by `FORMS_WAIT_MAX`, in no hash).
     pub(super) forms: Vec<FormWait>,
@@ -460,6 +462,7 @@ mod tests {
             haggled: 0,
             last_said: None,
             last_parts: None,
+            last_ground: None,
             forms: Vec::new(),
             dispute: None,
             locations: Vec::new(),

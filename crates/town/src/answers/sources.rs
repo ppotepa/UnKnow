@@ -24,6 +24,7 @@ use super::claims::{self, Stands};
 use super::families::{cannot_say, disclosed_person, Ask, Reply};
 use super::news::{SURE_AT, THINK_AT};
 use crate::memory::Ev;
+use crate::basis::{Basis, Origin};
 use crate::reply::Known;
 
 /// How wary of the asker a resident is from here on (`Trade::suspicion`, 0 to 100): it keeps back what it holds of others.
@@ -69,18 +70,30 @@ fn withhold(a: &Ask) -> Option<Reply> {
 }
 
 /// A question about what was said last in this talk: a thing of the account just told, which rests on the resident's
-/// own memory, or a claim it told. `None` when the last thing said was neither, so there is nothing to ask about.
+/// own memory, a claim it told, or the ground the last part it said rests on (`Trade::said_on`). `None` only when the last
+/// thing said was none of these, so there is nothing to ask about.
 pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
-    let told = a.tr.recent.last().filter(|_| !a.tr.aside)
-        .and_then(|&source| a.memory?.of(a.me).into_iter().find(|m| m.fp == source));
+    let from_story = a.tr.recent.last().filter(|_| !a.tr.aside).copied();
+    // The part just said rests on a memory: the story's, else the one the part names.
+    let source = from_story.or_else(|| match a.tr.said_on? {
+        (Basis::Mem(fp), _) | (_, Some(fp)) => Some(fp),
+        _ => None,
+    });
+    let told = source.and_then(|source| a.memory?.of(a.me).into_iter().find(|m| m.fp == source));
     if let Some(record) = told {
-        return match (record.ev, question) {
-            (Ev::Did | Ev::Got | Ev::Saw, Known::HowKnow | Known::WhoSays) => Reply::fixed(a, Response::WasThere),
-            (Ev::Told, Known::HowKnow | Known::WhoSays) => match record.from {
-                Some(p) => Reply::of(says(a, teller(a, p), true)),
-                None => cannot_say(a),
-            },
+        return match (record.ev, record.from) {
+            (Ev::Did | Ev::Got | Ev::Saw, _) => Reply::fixed(a, Response::WasThere),
+            (Ev::Told, Some(p)) => by_teller(a, question, teller(a, p), false),
             _ => cannot_say(a),
+        };
+    }
+    if let Some((basis, _)) = a.tr.said_on.filter(|_| from_story.is_none()) {
+        return match basis.origin() {
+            Origin::Teller(p) => by_teller(a, question, teller(a, p), false),
+            Origin::Hearsay => by_teller(a, question, Np::Unknown, true),
+            Origin::Own => Reply::fixed(a, Response::WasThere),
+            Origin::Acquaintance => Reply::fixed(a, Response::KnowsThem),
+            Origin::Common => Reply::fixed(a, Response::KnownToAll),
         };
     }
     let news = super::news::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, mentioned: &[] };
@@ -90,7 +103,14 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
         Known::WhoSays => who_says(a, &claim),
         Known::SameSay(whom) => same_as(a, whom, &claim),
         Known::WhoElse => who_else(a, &claim),
+        Known::Saw | Known::Heard => how_known(a, &claim),
     }
+}
+
+/// What a source question gets when the resident was told by `who`, or heard it around (`heard`, no teller named): the teller.
+/// To "Did you see it?" it is the answer too: the one who told it is the one who saw it, not the resident.
+fn by_teller(a: &Ask, _question: Known, who: Np, _heard: bool) -> Option<Reply> {
+    Reply::of(says(a, who, true))
 }
 
 /// A teller as the answer says them: "you" for the asker, a name for a person met, else somebody.

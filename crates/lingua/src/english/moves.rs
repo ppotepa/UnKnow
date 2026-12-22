@@ -156,6 +156,8 @@ pub fn held(question: &super::dialogue::Held) -> Analysis {
         Held::WhoSays => { c = Content::new(Concept::Say); c.agent = Arg::Asked; Act::AskWh(Wh::Who) }
         Held::SameSay { name } => { c = Content::new(Concept::Say); c.agent = Arg::Name(name.clone()); Act::AskIf }
         Held::WhoElse => { c.agent = Arg::Asked; Act::AskWh(Wh::Who) }
+        Held::Saw => { c = Content::new(Concept::See); c.agent = Arg::Addressee; Act::AskIf }
+        Held::Heard => { c = Content::new(Concept::Hear); c.agent = Arg::Addressee; Act::AskWh(Wh::Where) }
     };
     analysis(act, Some(c))
 }

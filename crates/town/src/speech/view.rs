@@ -193,6 +193,7 @@ mod tests {
             haggled: 0,
             last_said: None,
             last_parts: None,
+            last_ground: None,
             forms: Vec::new(),
             locations: Vec::new(),
             anchor: Anchor::None,

@@ -29,9 +29,13 @@ mod canon;
 pub use self::canon::canonical;
 pub use self::canon::respelled;
 
-/// The texts the build writes for the package (`intents.txt`, `intents-2.txt`), each within the line limit. The text is the
+/// The texts the build writes for the package (`intents.txt`, `intents-2.txt`, `intents-3.txt`), each within the line limit. The text is the
 /// parts one after the other: a part ends at a line break, so the lines and their order are those of one file.
-pub(crate) const PARTS: [&str; 2] = [include_str!(concat!(env!("OUT_DIR"), "/en/intents.txt")), include_str!(concat!(env!("OUT_DIR"), "/en/intents-2.txt"))];
+pub(crate) const PARTS: [&str; 3] = [
+    include_str!(concat!(env!("OUT_DIR"), "/en/intents.txt")),
+    include_str!(concat!(env!("OUT_DIR"), "/en/intents-2.txt")),
+    include_str!(concat!(env!("OUT_DIR"), "/en/intents-3.txt")),
+];
 
 /// The whole text of the file.
 pub(crate) fn text() -> &'static str {

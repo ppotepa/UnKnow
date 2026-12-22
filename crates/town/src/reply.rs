@@ -106,6 +106,8 @@ pub struct Trade<'a> {
     pub assertion: Option<&'a lingua::mcl::Message>,
     /// Fingerprints of reports heard in this conversation.
     pub reports: &'a [u64],
+    /// What the last part the resident said in this talk rests on, with the memory it was told from.
+    pub said_on: Option<(crate::basis::Basis, Option<u64>)>,
     /// Where an answer made from the memory leaves the line it says; the turn carries it to the delivery.
     pub recalled: Option<&'a std::cell::RefCell<Option<answers::recall::Line>>>,
     /// The account of a day was left for something else since it was last told.
@@ -174,7 +176,7 @@ impl<'a> Trade<'a> {
 
 impl Trade<'_> {
     /// The old mode: nothing but the one quote the ground carries.
-    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, offers: &[], trace: None };
+    pub const OLD: Trade<'static> = Trade { guard_sales: false, organic: false, infer: false, og: crate::deceit::Og::OFF, open: &[], suspicion: 0, known: None, facts: &[], prev_name: None, again: None, ladder: false, repair: false, wide_memory: false, focus_on: false, listening: None, memory: None, heard: None, told: &[], recent: &[], since: None, last_question: None, debts: &[], chain: None, episodes: None, assertion: None, reports: &[], said_on: None, recalled: None, aside: false, beside: None, modes: Modes::SELECTED, family_trace: None, dispute: None, intent: false, canon: false, norms: false, learning: false, basis: false, worldgraph: false, peel: false, offers: &[], trace: None };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
