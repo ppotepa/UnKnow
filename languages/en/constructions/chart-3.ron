@@ -159,7 +159,7 @@ GrammarFile(
         Construction(
             name: "opinion-of",
             seq: "\"what\" COP \"your\" \"opinion\" Opinion2 Np:o END",
-            means: "as What do you think of {o}?",
+            means: "as Do you like {o}?",
             first: true,
             level: A2,
             examples: ["What is your opinion of the smith?"],
@@ -168,7 +168,7 @@ GrammarFile(
         Construction(
             name: "how-do-you-find",
             seq: "\"how\" \"do\" \"you\" \"find\" Np:o END",
-            means: "as What do you think of {o}?",
+            means: "as Do you like {o}?",
             first: true,
             level: A2,
             examples: ["How do you find the town?"],
