@@ -13,6 +13,15 @@ pub(super) fn is_first(g: &Grammar, construction: usize) -> bool {
     g.constructions()[construction].fields.iter().any(|(k, v)| k == "first" && v == "yes")
 }
 
+/// The span in the line of the word a construction `reports`: the label its row names, when the parse has one there.
+fn reported(g: &Grammar, p: &grammar::Parse, words: &[super::classes::Word]) -> Option<(usize, usize)> {
+    let (_, label) = g.constructions()[p.construction].fields.iter().find(|(k, _)| k == "reports")?;
+    let path = super::bind::path_of(label).ok()?;
+    let grammar::Capture::One(n) = p.tree.capture(0, &super::bind::steps(&path)) else { return None };
+    let node = &p.tree.nodes[n];
+    Some((words.get(node.from)?.span.0, words.get(node.to.checked_sub(1)?)?.span.1))
+}
+
 /// The reading of a line by a construction that is read first, or none: the line is no such shape, or the chart is off.
 pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     if !enabled() || !super::super::frame::enabled() {
@@ -34,7 +43,10 @@ pub fn read_first(text: &str, cx: &LanguageContext) -> Option<Analysis> {
                     if super::super::attach::declared_unsaid(&m, text, 0).is_some() {
                         continue;
                     }
-                    return Some(Analysis::from_reading(r));
+                    let mut a = Analysis::from_reading(r);
+                    // A word of the lexicon the hearer has no concept for is reported as a word known by its class only: the act stays, the word is asked about.
+                    a.class_only.extend(reported(g, p, &words));
+                    return Some(a);
                 }
                 Ok(meaning::Meaning::Line(line)) => {
                     if let Some(a) = super::super::read::analyze_canonical(text, &line, cx) {

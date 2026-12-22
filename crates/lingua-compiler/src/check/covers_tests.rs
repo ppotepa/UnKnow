@@ -23,7 +23,7 @@ fn read<T: DeserializeOwned>(file: &str, text: &str) -> T {
 }
 
 /// A package with the catalogue (when `catalogue` is set) and the grammar file `grammar`, one construction file.
-fn package(catalogue: bool, grammar: &str) -> Package {
+pub(crate) fn package(catalogue: bool, grammar: &str) -> Package {
     let named = if catalogue { r#", catalogue: ["catalogue/a1.ron"]"# } else { "" };
     let manifest_text = format!(
         r#"Manifest(language: "en", legend: "l.tsv", lexicon: [], overlay: "o.ron", valency: [], function: "f.ron", grammars: [], families: "fa.ron", sections: []{named})"#
@@ -70,7 +70,7 @@ fn found(catalogue: bool, grammar: &str) -> Vec<Diag> {
 }
 
 /// The `Diag` in a file whose message holds every word; it has a line above 0.
-fn has<'a>(diags: &'a [Diag], file: &str, words: &[&str]) -> &'a Diag {
+pub(crate) fn has<'a>(diags: &'a [Diag], file: &str, words: &[&str]) -> &'a Diag {
     let diag = diags
         .iter()
         .find(|d| d.file.ends_with(file) && words.iter().all(|w| d.message.contains(w)))

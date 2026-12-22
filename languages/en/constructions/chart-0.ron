@@ -128,11 +128,12 @@ GrammarFile(
         // A question about the object of a verb, with do: "Who do you like?", "What do you sell?", "Who do you trust?".
         Construction(
             name: "wh-object-patient",
-            seq: "ObjWho DO:x Np:S V(base):L END",
+            seq: "ObjWho:w DO:x Np:S V(base):L END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskWh @L:verb:base t=@x?",
+                ignore: ["w"],
                 bind: [(role: "agent", from: "S", read: "Anaphor")],
                 fixed: [(role: "patient", value: "asked")],
             ),
@@ -141,16 +142,35 @@ GrammarFile(
         ),
         Construction(
             name: "wh-object-theme",
-            seq: "ObjWhat DO:x Np:S V(base):L END",
+            seq: "ObjWhat:w DO:x Np:S V(base):L END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
-                head: "AskWh @L:verb-or-do:base t=@x?",
+                head: "AskWh @L:verb:base t=@x?",
+                ignore: ["w"],
                 bind: [(role: "agent", from: "S", read: "Anaphor")],
                 fixed: [(role: "theme", value: "asked")],
             ),
             level: A2,
-            examples: ["What do you love?"],
+            examples: ["What do you sell?"],
+        ),
+        // "Who do you trust?", "What do you love?": the verb names no event of the legend, so the question is about what the addressee
+        // does, and the verb is reported as a word the hearer has no concept for.
+        Construction(
+            name: "wh-object-unnamed-verb",
+            seq: "ObjWhat:w DO:x Np:S V(base):L END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                head: "AskWh @L:unnamed:base t=@x?",
+                ignore: ["w"],
+                bind: [(role: "agent", from: "S", read: "Anaphor")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            first: true,
+            reports: "L",
+            level: B1,
+            examples: ["Who do you trust?"],
         ),
         // A question with do and a verb that names no event of the legend ("Do you dream?", "Can you sing?") asks whether the addressee
         // does something: a question about the verb, never a statement about a thing of the same name.
@@ -165,6 +185,7 @@ GrammarFile(
                 fixed: [(role: "theme", value: "unknown")],
             ),
             first: true,
+            reports: "L",
             level: B1,
             examples: ["Do you dream?"],
         ),
@@ -179,6 +200,7 @@ GrammarFile(
                 require: [(at: "x", words: ["can", "could"])],
             ),
             first: true,
+            reports: "L",
             level: B1,
             examples: ["Can you sing?"],
         ),
@@ -210,22 +232,25 @@ GrammarFile(
             examples: ["Do you believe me?"],
         ),
         // "Have you ever been in love?": whether the addressee has felt it, as far as the legend can say it.
+        Rule(name: "Love", alts: ["\"love\""]),
         Construction(
             name: "ever-in-love",
-            seq: "HAVE:x Np:S \"ever\" \"been\" \"in\" \"love\" END",
+            seq: "HAVE:x Np:S \"ever\" \"been\" \"in\" Love:L END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskIf Do t=past a=done",
-                ignore: ["x"],
+                ignore: ["x", "L"],
                 bind: [(role: "agent", from: "S", read: "Anaphor")],
                 fixed: [(role: "theme", value: "unknown")],
             ),
             first: true,
+            reports: "L",
             level: B1,
             examples: ["Have you ever been in love?"],
         ),
         // "Is the smith a good man?", "Is this a good town?": the adjective is the quality asked of the subject.
+        Rule(name: "Subj", alts: ["NAME:h NAME?", "\"the\" N:h"]),
         Construction(
             name: "is-this-a-adjective-noun",
             seq: "\"is\" \"this\" DET ADJ:q N:n END",
@@ -239,9 +264,9 @@ GrammarFile(
             level: A2,
             examples: ["Is this a good town?"],
         ),
-Construction(
+        Construction(
             name: "is-subject-a-adjective-noun",
-            seq: "\"is\" Np:S DET ADJ:q N END",
+            seq: "\"is\" Subj:S DET ADJ:q N END",
             means: "none",
             meaning: (
                 head: "AskIf Be t=now a=state",
@@ -310,7 +335,7 @@ Construction(
         Rule(name: "YouGot", alts: ["\"you\" \"got\"", "\"u\" \"got\""]),
         Construction(
             name: "you-got",
-            seq: "YouGot Np:o END",
+            seq: "YouGot Np:o END(q)",
             means: "as Do you have {o}?",
             first: true,
             level: A2,
@@ -405,6 +430,20 @@ Construction(
             first: true,
             level: A1,
             examples: ["Where are you from?", "Where am I from?"],
+        ),
+        Construction(
+            name: "where-do-you-come-from",
+            seq: "\"where\" DO:x Np:S \"come\" \"from\" END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                head: "AskWh Come t=@x?",
+                bind: [(role: "agent", from: "S", read: "Ref")],
+                fixed: [(role: "goal", value: "unknown"), (role: "source", value: "asked")],
+            ),
+            first: true,
+            level: A1,
+            examples: ["Where do you come from?"],
         ),
         // Work for the speaker: "Do you have any work for me?" asks whether the town has work, and "Can I work for you?" offers the
         // speaker's own.

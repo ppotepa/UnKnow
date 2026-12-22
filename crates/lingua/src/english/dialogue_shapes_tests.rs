@@ -139,3 +139,31 @@ fn work_for_me_asks_for_work_and_offers_it() {
     assert_eq!(read_as("Do you have any work for me?"), read_as("Is there any work in town?"));
     reads(&["Can I work for you?", "can i work for you"], "Offer", "Labour", &["Agent"]);
 }
+
+/// The words of the line the analysis reports as known by their class only: what the hearer asks about.
+fn reported(line: &str) -> Vec<String> {
+    let a = Engine.analyze(line, &LanguageContext::everything());
+    a.class_only.iter().map(|&(s, e)| line[s..e].to_lowercase()).collect()
+}
+
+#[test]
+fn a_verb_with_no_event_is_reported_and_the_act_stays() {
+    for (line, act, word) in [
+        ("Do you dream?", "AskIf", "dream"),
+        ("Can you sing?", "AskIf", "sing"),
+        ("Have you ever been in love?", "AskIf", "love"),
+        ("Who do you trust?", "AskWh", "trust"),
+        ("who do you trust", "AskWh", "trust"),
+    ] {
+        assert_eq!(read_as(line).map(|r| r.0).as_deref(), Some(act), "{line:?}");
+        assert_eq!(reported(line), vec![word.to_string()], "{line:?}");
+    }
+    // a verb that names an event is no such word
+    assert!(reported("Who do you like?").is_empty());
+}
+
+#[test]
+fn you_got_is_a_question_only_as_one() {
+    assert_eq!(read_as("You got bread?").map(|r| (r.0, r.1)), Some(("AskIf".into(), "Have".into())));
+    assert_ne!(read_as("You got the bread.").map(|r| r.0).as_deref(), Some("AskIf"));
+}

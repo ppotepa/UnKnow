@@ -81,7 +81,7 @@ fn where_from_asks_where_one_comes_from() {
         assert_eq!((c.pred, c.agent), (Concept::Come, who), "{text}");
         let m = crate::english::speech::heard(&r).0;
         let asked = |role: crate::mcl::Role| matches!(&m.nodes[0], crate::mcl::Node::Ev { roles, .. } if roles.iter().any(|(r, id)| *r == role && matches!(m.nodes[usize::from(id.0)], crate::mcl::Node::En(crate::mcl::Ent::Asked))));
-        assert!(asked(crate::mcl::Role::Source) || asked(crate::mcl::Role::Place), "{text}: {}", m.spell());
+        assert!(asked(crate::mcl::Role::Source), "{text}: {}", m.spell());
     }
 }
 
