@@ -188,6 +188,11 @@ mod pairs;
 mod dialogue_shapes_tests;
 #[cfg(test)]
 mod u1_probe_tests;
+#[cfg(test)]
+mod dialogue_shapes_a_tests;
+
+#[cfg(test)]
+mod dialogue_shapes_b_tests;
 
 #[cfg(test)]
 mod checklist;
