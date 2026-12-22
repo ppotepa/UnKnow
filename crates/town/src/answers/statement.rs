@@ -4,6 +4,8 @@
 //! 1. A present statement about the listener, the town or the world is put to the query as the yes-or-no question with the
 //!    same content (`query::ask`): a record that agrees is confirmed (the record said back to a remark about the listener;
 //!    "I know." of a fact of the town), a record that contradicts is the correction ("I am not tired.").
+//!    Where the query holds nothing, the same statement as a question goes through the whole dispatch of a typed question,
+//!    dry (`weigh`): an answer that denies what was said is the correction.
 //! 2. A statement that values the listener, or what is theirs, by a quality or a verb with a good or a bad side (the
 //!    dictionary's ladder to Good and Bad, `lingua::mcl::dict`) is thanked, or met curtly.
 //! 3. A statement the resident already holds (a belief that covers the claim, a record of the memory) is known: "I know.",
@@ -23,7 +25,7 @@ use lingua::mcl::rungs::Facet;
 use lingua::mcl::dict::{self, Rel};
 use lingua::mcl::{Act as MAct, Ent, Message, Modality, Node, NodeId, Role, Tense};
 use lingua::say::{Np, Say};
-use lingua::speech_plan::{LanguageContext, Reading, SpeechPlan};
+use lingua::speech_plan::{Analysis, LanguageContext, Reading, SpeechPlan};
 
 use super::query::{self, Found, Query};
 use super::Said as _;
@@ -39,6 +41,11 @@ pub(crate) struct Told<'a> {
     pub reg: Register,
     pub g: &'a Ground<'a>,
     pub tr: &'a Trade<'a>,
+    /// The line as analysed, and what the reply to it was given, so that the statement can be put as a question to the
+    /// same dispatch (`weigh`).
+    pub heard: &'a Analysis,
+    pub whole: bool,
+    pub bias: i8,
 }
 
 /// What is said to the statement, part by part, and what it rests on.
@@ -53,10 +60,10 @@ pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction
     if msg.act != MAct::Assert || msg.validate().is_err() {
         return None;
     }
-    check(t, &msg).or_else(|| valued(t, &msg)).or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx))
+    check(t, &msg).or_else(|| valued(t, &msg)).or_else(|| weigh::through_dispatch(t, r, &msg, ctx)).or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx))
 }
 
-fn event(m: &Message) -> Option<(&Vec<(Role, NodeId)>, &lingua::mcl::Attrs)> {
+pub(super) fn event(m: &Message) -> Option<(&Vec<(Role, NodeId)>, &lingua::mcl::Attrs)> {
     match m.nodes.first() {
         Some(Node::Ev { roles, attrs, .. }) => Some((roles, attrs)),
         _ => None,
@@ -76,7 +83,7 @@ fn flipped(m: &Message) -> Message {
     out
 }
 
-fn negative(m: &Message) -> bool {
+pub(super) fn negative(m: &Message) -> bool {
     event(m).is_some_and(|(_, attrs)| attrs.negative)
 }
 
@@ -101,6 +108,8 @@ fn check(t: &Told, msg: &Message) -> Option<Reaction> {
     let plans = if agrees && !about_listener { vec![know(t.reg)] } else { vec![said] };
     Some(Reaction { plans, basis: record.basis })
 }
+
+mod weigh;
 
 /// Which side a concept stands on: good when the dictionary's ladder leads from it to Good, or from its opposite to Bad;
 /// bad the other way round. `None` where the data gives no side (a mood such as Kind and Cruel has none yet).
@@ -161,7 +170,7 @@ fn valued(t: &Told, msg: &Message) -> Option<Reaction> {
 }
 
 /// "I know.": the statement is held already.
-fn know(reg: Register) -> SpeechPlan {
+pub(super) fn know(reg: Register) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).register(reg).said()
 }
 
