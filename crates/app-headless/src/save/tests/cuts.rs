@@ -121,7 +121,8 @@ fn open_between(s: &Session, host: kernel::PersonId) -> bool {
 }
 
 /// The first town (of twelve seeds) where, at noon, the one in the inn is asked "I want" and the play shows all three
-/// moments: a reply pending with no question open, then a question open, then, after "Bread.", the question closed.
+/// moments: a reply pending with no question open (in the second of the line), then a question open, then, after
+/// "Bread.", the question closed.
 fn visitor_scene() -> (Params, Options, String, u64) {
     let mut o = opts("rules", "off", false, true);
     o.living = true;
@@ -142,7 +143,8 @@ fn visitor_scene() -> (Params, Options, String, u64) {
         let name = s.town.sim.world().people[who].name.clone();
         let host = kernel::PersonId(who as u32);
         s.input(say(start, Some(&name), "I want"));
-        s.advance_to(start + 1);
+        // The host's question is open a second after the line: the pending reply is seen in the second of the line.
+        s.advance_to(start);
         let pending = s.town.life.chat().waiting() && !open_between(&s, host);
         s.advance_to(start + 14);
         let asked = open_between(&s, host);
@@ -150,7 +152,7 @@ fn visitor_scene() -> (Params, Options, String, u64) {
         s.advance_to(start + 29);
         let bound = !open_between(&s, host);
         tried.push((seed, match (pending, asked, bound) {
-            (false, _, _) => "no reply pending (or a question already open) a second after the line",
+            (false, _, _) => "no reply pending (or a question already open) in the second of the line",
             (_, false, _) => "no question open after fourteen seconds",
             (_, _, false) => "the question is still open after the answer",
             _ => "all three",
@@ -170,7 +172,7 @@ fn visitor_inputs(name: &str, start: u64) -> Vec<Cmd> {
 fn a_save_cut_before_a_clarification_resumes_to_the_uninterrupted_play() {
     let (p, o, name, start) = visitor_scene();
     let mk = || Session::new(&p, &o, false).unwrap();
-    let c = cut(&mk, &visitor_inputs(&name, start), start + 1, start + 120);
+    let c = cut(&mk, &visitor_inputs(&name, start), start, start + 120);
     // The cut is before the question: the play still has the question, the answer and the later reply to say.
     assert!(c.straight.events.len() > c.at_cut.events.len(), "nothing was printed after the cut");
     assert!(c.straight.spoken.len() >= c.at_cut.spoken.len() + 2, "the clarification and what follows were said after the cut");

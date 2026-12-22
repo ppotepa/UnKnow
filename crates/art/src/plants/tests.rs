@@ -88,22 +88,25 @@ fn a_broadleaf_has_fewer_leaf_pixels_in_winter_than_in_summer() {
 
 #[test]
 fn no_crown_has_a_checker() {
-    // A checker of two colours laid by a per-pixel autumn mix: a two-by-two block of alternating colours
-    // that goes on into the block beside it. A one-pixel diagonal rim crosses a single block and is no checker.
+    // No 2x2 block of two alternating colours inside the crown. The outline ring is excepted: a block with a
+    // pixel that touches clear ground (eight neighbours) lies on the rim, where a one-pixel diagonal is the edge itself.
+    let mut found: Vec<String> = Vec::new();
     for species in SPECIES {
         for season in 0..=2 {
             let c = tree_of(&spec(species, 4, season, 0, 21), 32);
-            let checker = |x: i32, y: i32| {
-                let (a, b, d, e) = (c.get(x, y), c.get(x + 1, y), c.get(x, y + 1), c.get(x + 1, y + 1));
-                [a, b, d, e].iter().all(|&v| v != CLEAR) && a == e && b == d && a != b
-            };
-            for y in 0..c.h - 2 {
-                for x in 0..c.w - 2 {
-                    assert!(!(checker(x, y) && checker(x + 1, y) && checker(x, y + 1) && checker(x + 1, y + 1)), "{:?} season {} checkers at {},{}", species, season, x, y);
+            let on_ring = |x: i32, y: i32| (-1..=1).any(|dy| (-1..=1).any(|dx| c.get(x + dx, y + dy) == CLEAR));
+            for y in 0..c.h - 1 {
+                for x in 0..c.w - 1 {
+                    let (a, b, d, e) = (c.get(x, y), c.get(x + 1, y), c.get(x, y + 1), c.get(x + 1, y + 1));
+                    let checker = [a, b, d, e].iter().all(|&v| v != CLEAR) && a == e && b == d && a != b;
+                    if checker && ![(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)].iter().any(|&(px, py)| on_ring(px, py)) {
+                        found.push(format!("{species:?} season {season} at {x},{y}"));
+                    }
                 }
             }
         }
     }
+    assert!(found.is_empty(), "{} checkers inside crowns: {found:?}", found.len());
 }
 
 #[test]

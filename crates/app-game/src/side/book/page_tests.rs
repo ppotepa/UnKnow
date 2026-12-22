@@ -71,9 +71,13 @@ fn every_page_opens_by_its_key_and_by_a_click_on_its_tab() {
 #[test]
 fn a_click_on_a_row_of_a_read_page_chooses_it() {
     for (w, h) in SIZES {
+        // The Self page is the character's portrait and has no rows; the Things page lists what is carried.
         let mut g = at(w, h);
-        tap(&mut g, Key::Page(0));
-        assert!(model(&g).self_lines.len() > 3);
+        for item in [Item::Bread, Item::Wood, Item::Hide, Item::Herbs] {
+            g.soc.goods[g.player.index()].add(item, 1);
+        }
+        tap(&mut g, Key::Page(1));
+        assert!(model(&g).things.len() > 3, "{:?}", model(&g).things);
         let (x, y) = row_at(&g, 2).expect("row 2 is drawn");
         click_at(&mut g, x, y);
         assert_eq!(cursor(&g), Some(2), "at {w}");
