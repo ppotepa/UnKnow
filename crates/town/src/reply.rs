@@ -346,6 +346,12 @@ thread_local! {
     static TURNS: std::cell::RefCell<Vec<(Turn, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// How many parts the last turn `respond` gave has (tests of the whole pipeline).
+#[cfg(test)]
+pub(crate) fn last_turn_parts() -> Option<usize> {
+    TURNS.with(|c| c.borrow().last().map(|(t, _)| t.parts.len()))
+}
+
 /// The register of an answer to a direct question: no "well," or "just so you know," in front.
 pub(crate) fn direct(reg: Register) -> Register {
     if reg == Register::Curt {

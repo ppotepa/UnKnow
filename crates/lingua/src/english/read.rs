@@ -31,6 +31,8 @@ pub use self::lines::expletive_it;
 mod reading;
 mod edge;
 mod respell;
+mod parts;
+pub use self::parts::trouble_by_sentences;
 mod first;
 mod unknown_role;
 mod age_guess;
@@ -466,7 +468,10 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if let Some(repaired) = super::composition::repaired_line(text, cx) {
         return repaired;
     }
-    let a = analyze_line(text, cx);
+    if let Some(a) = parts::by_sentences(text, cx) {
+        return a;
+    }
+    let a = parts::lead_in(text, analyze_line(text, cx), cx);
     let Some((why, bare)) = super::recall::why_reading(text) else { return a };
     // A bare "Why?" keeps the reading it has when that asks why, and gains the message of the cause asked; the other
     // lines of the question are read whole.

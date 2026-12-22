@@ -1,7 +1,7 @@
 //! `English` as a `Tongue`: each method is the function its comment in `bridge.rs` names.
 
 use super::port::English;
-use super::{clarify, compat, dialogue, entry, families, graph, intents, learn, lexicon, manner, morph, noungroup, reference};
+use super::{clarify, compat, dialogue, entry, families, graph, intents, learn, lexicon, manner, morph, noungroup, read, reference};
 use super::{speech, vocative, Engine, LanguageEngine, Register};
 use crate::asked::Form;
 use crate::bridge::{Lines, Plans, PortSettings, Reader, Switches, Tongue, Words};
@@ -115,7 +115,7 @@ impl Reader for English<'_> {
         graph::complete(original, t, text, cx)
     }
     fn trouble(&self, text: &str, a: &Analysis) -> Option<Trouble> {
-        graph::trouble(text, a)
+        read::trouble_by_sentences(text).unwrap_or_else(|| graph::trouble(text, a))
     }
     fn immediate_transaction(&self, event: &Node) -> bool {
         families::families().immediate_transaction(event)

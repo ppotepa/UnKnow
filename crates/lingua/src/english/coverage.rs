@@ -168,7 +168,7 @@ dev {
     farewell_p2: "farewell", "p2", "Bye.", None, 0 => say(Act::Farewell);
     farewell_p3: "farewell", "p3", "Good night.", None, 0 => say(Act::Farewell);
     farewell_p4: "farewell", "p4", "Farewell, friend.", None, 0 => say(Act::Farewell);
-    farewell_n1: "farewell", "n1", "Goodbye, where is the river?", None, 0 => say(Act::AskWh(Wh::Where)), gap "known gap: a farewell followed by a question gives no reading";
+    farewell_n1: "farewell", "n1", "Goodbye, where is the river?", None, 0 => say(Act::AskWh(Wh::Where));
 
     // thanks
     thanks_p1: "thanks", "p1", "Thank you.", None, 0 => say(Act::Thank);

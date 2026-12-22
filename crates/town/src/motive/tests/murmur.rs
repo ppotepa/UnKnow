@@ -19,6 +19,14 @@ mod slow {
         let n = f.sim.world().people.len() as u32;
         let cook = (0..n).map(PersonId).find(|&p| p != other && f.life.living().expect("living").hunger(p) >= HUNGRY).expect("someone is hungry");
         assert!(f.life.living().expect("living").hunger(cook) >= HUNGRY, "the cook is hungry");
+        // What the neighbours told in the days before (no bread) is forgotten here: this test is about the day's asks, not the beliefs.
+        let believe_bread = |f: &mut Fix| {
+            let now = f.sim.now();
+            for p in (0..n).map(PersonId).filter(|&p| p != cook) {
+                f.soc.minds.observe_state(cook, person_key(Stuff::Loaf, p), 2, now, now, Stability::Mutable);
+            }
+        };
+        believe_bread(&mut f);
         let asks = |f: &mut Fix| candidates_beside(f, cook, other).into_iter().filter(|c| c.kind == CandKind::ExpressNeed && c.motive == Motive::Hunger && c.target != SpeechTarget::Open).collect::<Vec<_>>();
         let mut asked = Vec::new();
         for _ in 0..40 {
@@ -33,6 +41,7 @@ mod slow {
         assert!(f.life.chat().motives().outcomes().iter().any(|o| o.who == cook && o.kind == Stuff::Loaf && o.ending == Ending::Unmet && o.at.day() == now.day()));
         // The next day each may be asked again.
         f.run(24 * 60);
+        believe_bread(&mut f);
         assert!(!asks(&mut f).is_empty(), "a new day lifts it");
     }
 

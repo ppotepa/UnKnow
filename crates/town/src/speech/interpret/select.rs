@@ -20,6 +20,9 @@ impl Chat {
         // The port's standing on the whole line, from the one rule `TurnReadings::standing` (plan/turn.rs). `base` keeps
         // only repair hints on a refusal, so the refusal is read from the turns, not from `base`.
         let refused = graph.standing() == lingua::plan::Standing::Refused;
+        // A line of several sentences each read by itself is answered as its parts, not asked about as one coordination that
+        // cannot be resolved ("Do you have bread? How much is it?": the second names a thing only the first gives).
+        let in_parts = base.sentences.len() > 1;
         let mut base = Some(base);
         let mut single = |line: &str, pending, site, projected, form: Option<&(String, Form)>| {
             self.interpret_one(listener, u, line, cx, pending, addressed, profile, g, now, site, projected, form, if line == text { base.take() } else { None }, refused)
@@ -46,7 +49,9 @@ impl Chat {
             trace: self.lab.is_some().then(|| format!("unresolved {}", best.name())),
         };
         let preferred = || turns.iter().take_while(|turn| turn.rank() == best.rank());
-        if preferred().any(lingua::turn_parts::Turn::is_incomplete) { return unclear(); }
+        if preferred().any(lingua::turn_parts::Turn::is_incomplete) {
+            return if in_parts { single(text, question, None, None, None) } else { unclear() };
+        }
         let eligible = preferred()
             .filter_map(|turn| self.bind_questions(turn, listener, profile, g, |q, site| {
                 let local_question = match (q.form.as_ref(), site.and_then(Anchor::site)) {
@@ -62,7 +67,11 @@ impl Chat {
                 choice.reading.completed = Some(completion.to_owned());
                 Some(choice)
             })).collect();
-        select_questions(eligible).unwrap_or_else(unclear)
+        match select_questions(eligible) {
+            Some(choice) => choice,
+            None if in_parts => single(text, question, None, None, None),
+            None => unclear(),
+        }
     }
 
     pub(super) fn bind_questions(

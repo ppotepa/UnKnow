@@ -197,17 +197,33 @@ pub(in crate::reply) fn supposed(heard: &Analysis) -> bool {
 }
 
 pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
-    if tr.organic && heard.sentences.len() >= 2 {
+    // One part of the line read and another not ("Goodbye, I am leaving at dawn somehow.", "Do you sell bread? Quux blah."): the read part
+    // is answered, as it is alone, and the unread part is let go (written in `left`, not asked about). A line none of whose parts is read
+    // has no sentence here and is asked about as a whole.
+    let unread = heard.unsupported.is_some() && heard.seq.messages.iter().any(|m| !m.clear());
+    let lead_only = matches!(heard.sentences.as_slice(), [r] if unread && r.confidence >= 50) && !heard.ambiguous_ref;
+    // One act over things joined by "and" ("Do you sell bread and candles?"): each joined event is a part of its own.
+    let events: Vec<Reading> = match heard.sentences.as_slice() {
+        [] => heard.readings.first().map(joined_events).unwrap_or_default(),
+        [one] => joined_events(one),
+        _ => Vec::new(),
+    };
+    let joined = events.len() > 1;
+    if tr.organic && (heard.sentences.len() >= 2 || lead_only || joined) {
         let mut parts: Vec<(u8, Turn)> = Vec::new();
         // What of the line is not answered is written down, with the reason, and never dropped without a trace.
         let mut left: Vec<(u8, Omitted)> = Vec::new();
-        for (ordinal, r) in heard.sentences.iter().enumerate() {
+        if unread {
+            left.push((u8::try_from(heard.sentences.len()).unwrap_or(u8::MAX), Omitted::Unread));
+        }
+        let sentences: &[Reading] = if joined { &events } else { &heard.sentences };
+        for (ordinal, r) in sentences.iter().enumerate() {
             let sentence = u8::try_from(ordinal).unwrap_or(u8::MAX);
             if ordinal >= PARTS {
                 left.push((sentence, Omitted::OverBudget));
                 continue;
             }
-            let Some(part) = reply_to(me, heard, Some(r), false, ctx, g, now, bias, tr) else {
+            let Some(part) = reply_to(me, heard, Some(r), joined, ctx, g, now, bias, tr) else {
                 left.push((sentence, Omitted::NoAnswer));
                 continue;
             };
@@ -218,9 +234,57 @@ pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut 
             }
             parts.push((sentence, part));
         }
+        let parts = settle_parts(parts, &mut left);
         return join_sentence_answers_of(parts, left);
     }
     reply_to(me, heard, heard.readings.first(), true, ctx, g, now, bias, tr)
+}
+
+/// The events of a reading of one act over things joined by "and": the reading itself for anything else. The events share the act, the
+/// predicate and the agent and differ in what they are about; each is a reading of its own, as typed alone. A statement that the engine
+/// answers as one whole ("I sell bread and candles.") is not split.
+fn joined_events(r: &Reading) -> Vec<Reading> {
+    let whole = || vec![r.clone()];
+    let Some(c) = r.utt.content.as_ref() else { return whole() };
+    let Some(link) = c.link.as_deref().filter(|l| l.op == lingua::mcl::Op::And && !l.others.is_empty() && l.others.len() <= 2) else { return whole() };
+    let asks = matches!(r.utt.act, Act::AskIf | Act::AskWh(_));
+    if !(asks || (r.utt.act == Act::Assert && c.pred != Concept::Sell)) {
+        return whole();
+    }
+    if !link.others.iter().all(|o| o.pred == c.pred && o.agent == c.agent && o.neg == c.neg && o.link.is_none()) {
+        return whole();
+    }
+    let alone = |content: &lingua::speech_plan::Content| {
+        let mut part = r.clone();
+        let mut own = content.clone();
+        own.link = None;
+        part.utt.content = Some(own);
+        part
+    };
+    std::iter::once(c).chain(&link.others).map(alone).collect()
+}
+
+/// The answers to the sentences of a line, with nothing said twice and nothing said to no use: of two answers of the same plan the
+/// first is kept, and a plain acknowledgement or a request to say it again gives way when another sentence was answered. The
+/// answer of a sentence that does a deed is never dropped. What is dropped is written in `left`.
+fn settle_parts(parts: Vec<(u8, Turn)>, left: &mut Vec<(u8, Omitted)>) -> Vec<(u8, Turn)> {
+    let plain = |t: &Turn| t.parts.iter().all(|p| {
+        let plan = &p.said.plan;
+        Disposition::of_plan(plan) == Disposition::NeedsClarification
+            || (plan.utt.act == Act::Exclaim && plan.utt.content.as_ref().is_some_and(|c| c.pred == Concept::See))
+    });
+    let substantive = parts.iter().any(|(_, t)| !plain(t));
+    let mut kept: Vec<(u8, Turn)> = Vec::new();
+    for (sentence, turn) in parts {
+        let same = turn.deed().is_none() && kept.iter().any(|(_, k)| k.parts.len() == turn.parts.len()
+            && k.parts.iter().zip(&turn.parts).all(|(a, b)| a.said.plan == b.said.plan));
+        if same || (substantive && turn.deed().is_none() && plain(&turn)) {
+            left.push((sentence, Omitted::Redundant));
+            continue;
+        }
+        kept.push((sentence, turn));
+    }
+    kept
 }
 
 /// Keep one answer per accepted sentence before spending space on extras (answers numbered in the order given).

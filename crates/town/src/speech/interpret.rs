@@ -297,7 +297,14 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
     let turn = graph.only()?;
     if turn.moves.iter().all(|m| m.scope == Scope::Direct && matches!(m.meaning.act, M::Thank | M::Farewell))
         && turn.moves.iter().any(|m| m.meaning.act == M::Farewell) { return Some(Binding::Farewell); }
-    let [mv] = turn.moves.as_slice() else { return None };
+    // A courtesy or a question beside the one move that acts ("Nice to meet you. My name is Anna.", "I am Anna. Who are you?") binds
+    // nothing and takes nothing away: the line binds what its one other move binds.
+    // A line of one move keeps it, whatever it is: only a move beside another is set aside.
+    let mut acting: Vec<_> = turn.moves.iter().filter(|m| turn.moves.len() == 1 || !(m.scope == Scope::Direct && matches!(m.meaning.act, M::Greet | M::Thank | M::AskIf | M::AskWh))).collect();
+    // The same thing said twice is one thing.
+    acting.dedup_by(|a, b| a.meaning == b.meaning && a.scope == b.scope);
+    let [mv] = acting.as_slice() else { return None };
+    let mv = *mv;
     if mv.scope != Scope::Direct || mv.meaning.validate().is_err() { return None; }
     let Node::Ev { concept, attrs, .. } = mv.meaning.nodes.first()? else { return None };
     if attrs.negative { return None; }
