@@ -217,7 +217,7 @@ GrammarFile(
             formula: "a set request for news",
             examples: ["Tell me something new."],
         ),
-        Rule(name: "IntNew", alts: ["\"interesting\"", "\"new\""]),
+        Rule(name: "IntNew", alts: ["\"interesting\""]),
         Construction(
             name: "anything-interesting",
             seq: "\"anything\" IntNew END(q)",
@@ -229,7 +229,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["Anything interesting?", "Anything new?"],
+            examples: ["Anything interesting?"],
         ),
         Construction(
             name: "what-is-new",

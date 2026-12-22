@@ -487,35 +487,6 @@ GrammarFile(
             level: A2,
             examples: ["What should I do first?"],
         ),
-        // "Where are you from?": the source of a person, not a goal they have.
-        Construction(
-            name: "where-from",
-            seq: "\"where\" COP Np:S \"from\" END",
-            means: "none",
-            meaning: (
-                head: "AskWh Come t=now",
-                ignore: ["COP"],
-                bind: [(role: "agent", from: "S", read: "Ref")],
-                fixed: [(role: "goal", value: "unknown"), (role: "source", value: "asked")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["Where are you from?", "Where am I from?"],
-        ),
-        Construction(
-            name: "where-do-you-come-from",
-            seq: "\"where\" DO:x Np:S \"come\" \"from\" END",
-            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
-            means: "none",
-            meaning: (
-                head: "AskWh Come t=@x?",
-                bind: [(role: "agent", from: "S", read: "Ref")],
-                fixed: [(role: "goal", value: "unknown"), (role: "source", value: "asked")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["Where do you come from?"],
-        ),
         // Work for the speaker: "Do you have any work for me?" asks whether the town has work, and "Can I work for you?" offers the
         // speaker's own.
         // Work for the speaker: whether the town has work.

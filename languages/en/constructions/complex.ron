@@ -10,10 +10,9 @@ GrammarFile(
     ),
     items: [
         Rule(name: "Hail", alts: ["\"hi\"", "\"hello\"", "\"hey\"", "\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),
-        Rule(name: "Address", alts: ["NAME NAME?"]),
         Rule(name: "Denial", alts: ["\"no\"", "\"nope\""]),
         Rule(name: "Courtesy", alts: ["\"excuse\" \"me\"", "\"pardon\" \"me\""]),
-        Rule(name: "Opening", alts: ["Hail:greeting Address:listener? END?", "Courtesy END?", "\"i\" \"mean\" END?", "\"i\" \"meant\" END?"]),
+        Rule(name: "Opening", alts: ["Hail:greeting PersonName:listener? END?", "Courtesy END?", "\"i\" \"mean\" END?", "\"i\" \"meant\" END?"]),
         Rule(name: "Tell", alts: ["\"tell\" \"me\"", "\"let\" \"me\" \"know\""]),
         Rule(name: "Ask", alts: ["\"can\"", "\"could\"", "\"would\"", "\"will\""]),
         Rule(name: "Request", alts: ["Ask \"you\" \"please\"? Tell", "\"please\"? Tell", "\"do\" \"you\" \"know\"", "\"do\" \"you\" \"happen\" \"to\" \"know\"", "\"have\" \"you\" \"any\" \"idea\"", "\"any\" \"idea\"", "\"i\" \"need\" \"to\" \"know\"", "\"i\" \"wonder\"", "\"i\" \"was\" \"wondering\"", "\"i\" \"would\" \"like\" \"to\" \"know\"", "\"i\" \"am\" \"asking\"", "\"i\" \"was\" \"asking\"", "\"i\" \"asked\"", "\"i\" \"want\" \"to\" \"know\"", "\"i\" \"meant\" \"to\" \"ask\"", "\"may\" \"i\" \"ask\"", "\"can\" \"i\" \"ask\"", "\"would\" \"you\" \"mind\" \"telling\" \"me\""]),
