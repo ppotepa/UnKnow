@@ -184,7 +184,9 @@ mod tests {
         assert!(!refused && !words.contains("(info) no reply"), "{words}");
         let after = words.split_once("> Food at the inn?").unwrap().1;
         assert!(after.contains("Ev Eat agent:n1 theme:n2 place:n3") && after.contains("D Food") && after.contains("D Inn given"), "{after}");
-        assert!(words.contains("The Quiet Hound tonight.") && after.contains("a meal at The Quiet Hound.") && after.contains("No problem."), "{words}");
+        assert!(words.contains("The Quiet Hound tonight.") && after.contains("a meal at The Quiet Hound."), "{words}");
+        // The thanks is answered by its meaning (the speaker aided the addressee), whichever words the wording gives it.
+        assert!(after.contains("reply: mcl1 Exclaim sp:speaker ad:addressee c:Sure s:None | n0 Ev Aid agent:n1 recipient:n2"), "{after}");
         assert_eq!(after.matches("change: none").count(), 2, "{after}");
     }
 
