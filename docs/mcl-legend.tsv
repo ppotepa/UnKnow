@@ -381,3 +381,16 @@ Forget	event	agent [theme topic]	to forget; forget; docs/lingua.md 22.22
 Run	event	agent [goal source place time]	to run; run; docs/lingua.md 22.22
 Climb	event	agent [goal place time]	to climb; climb; docs/lingua.md 22.22
 Visit	event	agent [patient goal place time]	to visit; visit; docs/lingua.md 22.22
+Brave	quality	-	new; docs/lingua.md 22.22
+Clever	quality	-	new; docs/lingua.md 22.22
+Wise	quality	-	new; docs/lingua.md 22.22
+Beautiful	quality	-	new; docs/lingua.md 22.22
+Pretty	quality	-	new; docs/lingua.md 22.22
+Nice	quality	-	new; docs/lingua.md 22.22
+Gentle	quality	-	new; docs/lingua.md 22.22
+Polite	quality	-	new; docs/lingua.md 22.22
+Friendly	quality	-	new; docs/lingua.md 22.22
+Lazy	quality	-	new; docs/lingua.md 22.22
+Stupid	quality	-	new; docs/lingua.md 22.22
+Ugly	quality	-	new; docs/lingua.md 22.22
+Foolish	quality	-	new; docs/lingua.md 22.22

@@ -26,6 +26,8 @@ mod build;
 mod read_back;
 #[cfg(test)]
 mod said_tests;
+#[cfg(test)]
+mod quality_tests;
 
 pub use crate::speech_plan::Lost;
 
