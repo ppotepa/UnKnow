@@ -348,5 +348,33 @@ GrammarFile(
             examples: ["The inn, is it far?"],
         ),
         // "How long have you lived here?": the time of living at the place.
+        // "What are you like?", "What kind of person are you?": the lasting quality of the one addressed asked, as a habit of
+        // being (the passing state "How are you?" asks is the same event as a state).
+        Construction(
+            name: "what-like-you",
+            seq: "\"what\" \"are\" \"you\" \"like\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=hab",
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What are you like?"],
+        ),
+        Rule(name: "KindWord", alts: ["\"kind\"", "\"sort\"", "\"type\""]),
+        Construction(
+            name: "what-kind-of-person",
+            seq: "\"what\" KindWord \"of\" \"person\" \"are\" \"you\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=hab",
+                ignore: ["KindWord"],
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What kind of person are you?", "What sort of person are you?"],
+        ),
     ],
 )

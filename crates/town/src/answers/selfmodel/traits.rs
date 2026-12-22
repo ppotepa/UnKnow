@@ -15,6 +15,7 @@ use world::Attribute;
 
 use super::Cx;
 use crate::answers::own::Ask;
+use crate::answers::Said;
 use crate::speech::default_tongue;
 use lingua::speech_plan::SpeechPlan;
 
@@ -49,21 +50,40 @@ const ROWS: [Row; 7] = [
     Row { quality: "Clever", number: |p| attribute(p, Attribute::Wits), high: true },
     // Sociability is how readily one seeks and keeps company.
     Row { quality: "Friendly", number: |p| unit(p.temperament.sociability), high: true },
-    // Warmth is the care one shows others.
+    // The temperament's warmth is the number the simulation uses for how a resident treats others (its liking of a person
+    // it meets, `overmind::rules`), so it is the one number of kindness and gentleness alike. The sheet's attribute Warmth
+    // (a skill root, for speech) is left unused here so that the two never contradict each other.
     Row { quality: "Kind", number: |p| unit(p.temperament.warmth), high: true },
-    // The attribute Warmth is the same care as it shows in manner: a soft hand.
-    Row { quality: "Gentle", number: |p| attribute(p, Attribute::Warmth), high: true },
+    Row { quality: "Gentle", number: |p| unit(p.temperament.warmth), high: true },
     // Discipline is how well one keeps to rules and duties: manners are rules kept.
     Row { quality: "Polite", number: |p| unit(p.temperament.discipline), high: true },
     // Low discipline is shirking one's duties.
     Row { quality: "Lazy", number: |p| unit(p.temperament.discipline), high: false },
 ];
 
-/// A quality the table says of the person: its name in the legend, whether it holds, and how strongly (0 to 100).
+/// A quality the table says of the person: its name in the legend, whether it holds, whether it is said plainly (the number
+/// is clearly on one side) or only as what the resident thinks (the number is in the middle band), and the strength.
 pub(crate) struct Trait {
     pub quality: &'static str,
     pub holds: bool,
+    pub sure: bool,
     pub strength: i32,
+}
+
+/// Whether the quality is a bad one (a side of the dictionary: `KindOf Bad`).
+fn is_bad(quality: &str) -> bool {
+    legend::concept(quality).zip(legend::concept("Bad")).is_some_and(|(q, b)| dict::is_a(q, b))
+}
+
+/// What the number `side` (positive when it is on the side of the quality) makes of a quality: a good quality is plain
+/// when clearly on either side and thought in the middle band; a bad one (the opposite of a good row, or a bad row) holds
+/// only when clearly at its end, and then is only thought, never plainly said; in the middle it is denied.
+fn band(quality: &str, side: i32) -> (bool, bool) {
+    if is_bad(quality) {
+        (side >= TOLD_AT, side < TOLD_AT)
+    } else {
+        (side > 0, side.abs() >= TOLD_AT)
+    }
 }
 
 /// Every quality of the table and its dictionary opposites, in the order of the table.
@@ -73,11 +93,14 @@ pub(crate) fn traits_of(p: &Persona) -> Vec<Trait> {
         let score = (row.number)(p);
         let side = if row.high { score } else { -score };
         let strength = score.abs();
-        out.push(Trait { quality: row.quality, holds: side > 0, strength });
+        let (holds, sure) = band(row.quality, side);
+        out.push(Trait { quality: row.quality, holds, sure, strength });
         let Some(concept) = legend::concept(row.quality) else { continue };
         for opposite in dict::related(concept, Rel::Opposite) {
-            if !ROWS.iter().any(|r| r.quality == legend::name_of(opposite)) {
-                out.push(Trait { quality: legend::name_of(opposite), holds: side <= 0, strength });
+            let name = legend::name_of(opposite);
+            if !ROWS.iter().any(|r| r.quality == name) {
+                let (holds, sure) = band(name, -side);
+                out.push(Trait { quality: name, holds, sure, strength });
             }
         }
     }
@@ -85,9 +108,10 @@ pub(crate) fn traits_of(p: &Persona) -> Vec<Trait> {
 }
 
 /// "I am brave." or "I am not brave.", as the reader gives "Are you brave?" its answer.
-fn message(quality: &str, holds: bool) -> Option<Message> {
+fn message(quality: &str, holds: bool, sure: bool) -> Option<Message> {
     let neg = if holds { "" } else { " neg" };
-    let text = format!("mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state{neg} | n1 En speaker | n2 En D {quality}");
+    let certainty = if sure { "Sure" } else { "Think" };
+    let text = format!("mcl1 Assert sp:speaker ad:addressee c:{certainty} s:None | n0 Ev Be theme:n1 quality:n2 t:now a:state{neg} | n1 En speaker | n2 En D {quality}");
     let m = Message::parse(&text).ok()?;
     m.validate().ok()?;
     Some(m)
@@ -96,25 +120,25 @@ fn message(quality: &str, holds: bool) -> Option<Message> {
 pub(super) fn add(out: &mut Vec<Message>, cx: &Cx) {
     let Some(persona) = cx.g.soc.people.get(cx.me.index()) else { return };
     for t in traits_of(persona) {
-        if let Some(m) = message(t.quality, t.holds).and_then(|m| crate::memory::bound(&m, cx.me, cx.asker)) {
+        if let Some(m) = message(t.quality, t.holds, t.sure).and_then(|m| crate::memory::bound(&m, cx.me, cx.asker)) {
             out.push(m);
         }
     }
 }
 
-/// The qualities a self-description names: the good ones that hold, from `TOLD_AT`, the two strongest (ties in the order of
-/// the table).
+/// The qualities a self-description names: the good ones that hold plainly, from `TOLD_AT`, at most three, the clearest first
+/// (ties in the order of the table).
 pub(crate) fn told(p: &Persona) -> Vec<&'static str> {
     let good = legend::concept("Good");
     let mut held: Vec<(i32, usize, &'static str)> = traits_of(p)
         .into_iter()
         .enumerate()
-        .filter(|(_, t)| t.holds && t.strength >= TOLD_AT)
+        .filter(|(_, t)| t.holds && t.sure && t.strength >= TOLD_AT)
         .filter(|(_, t)| legend::concept(t.quality).zip(good).is_some_and(|(q, g)| dict::is_a(q, g)))
         .map(|(i, t)| (-t.strength, i, t.quality))
         .collect();
     held.sort_unstable();
-    held.into_iter().take(2).map(|(_, _, q)| q).collect()
+    held.into_iter().take(3).map(|(_, _, q)| q).collect()
 }
 
 /// The quality a yes-or-no question about the one asked names: "Are you brave?".
@@ -135,29 +159,34 @@ fn asked(m: &Message) -> Option<&'static str> {
 
 /// "Are you brave?": the answer the number gives, "I am brave." or "I am not brave.".
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    if asks_like(m) {
+        return describe(a);
+    }
     let quality = asked(m)?;
     let persona = a.g.soc.people.get(a.me.index())?;
     let t = traits_of(persona).into_iter().find(|t| t.quality == quality)?;
-    default_tongue().plan_of(&message(t.quality, t.holds)?, a.reg)
+    default_tongue().plan_of(&message(t.quality, t.holds, t.sure)?, a.reg)
 }
 
 
-/// What it says of itself when asked what it is like: the trade, with the two strongest good qualities that hold well past
-/// the middle ("I am a friendly kind shopkeeper."); the trade alone when none does. A line of this kind is the reader's to give
-/// (`What are you like?` has no reading yet), so nothing calls this but the dispatch that reads one.
-#[allow(dead_code)]
+/// What it says of itself when asked what it is like: the clearest good quality it has ("I am clever."), else its trade ("I am
+/// a shopkeeper."). The writer joins no two qualities of one subject ("I am clever and polite." has no message), so one is told.
 pub(crate) fn describe(a: &Ask) -> Option<SpeechPlan> {
-    use lingua::mcl::{Ent, Node};
+    let persona = a.g.soc.people.get(a.me.index())?;
+    if let Some(quality) = told(persona).first() {
+        return default_tongue().plan_of(&message(quality, true, true)?, a.reg);
+    }
     let world = a.g.sim.world();
     let trade = crate::concepts::mcl_of_trade(&world.people.get(a.me.index())?.trade).and_then(lingua::concepts::from_mcl)?;
-    let persona = a.g.soc.people.get(a.me.index())?;
-    let qualities: Vec<_> = told(persona).into_iter().filter_map(legend::concept).collect();
-    let mut m = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(trade)).message();
-    for node in &mut m.nodes {
-        if let Node::En(Ent::Desc { qualities: q, .. }) = node {
-            q.clone_from(&qualities);
-        }
-    }
-    m.validate().ok()?;
-    default_tongue().plan_of(&m, a.reg)
+    Some(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(trade)).register(a.reg).said())
+}
+
+/// Whether the line asks what the one asked is like: the quality of the addressee asked, as a lasting state ("What are you
+/// like?", "What kind of person are you?"). "How are you?" is the same event as a passing state.
+fn asks_like(m: &Message) -> bool {
+    use lingua::mcl::{Act as MAct, Aspect, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    m.act == MAct::AskWh && !attrs.negative && legend::name_of(*concept) == "Be" && attrs.aspect == Some(Aspect::Habit)
+        && matches!(at(Role::Theme), Some(Node::En(Ent::Addressee))) && matches!(at(Role::Quality), Some(Node::En(Ent::Asked)))
 }
