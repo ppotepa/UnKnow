@@ -11,6 +11,7 @@
 //! open     N V                             classes an unknown word may stand for (penalty 5)
 //! rule Np := PRON:h | DET:d? ADJ:q* N:h    a sub-sequence; a following "| ..." line adds alternatives
 //! template name<P1, P2>                    a block of fields, with parameters
+//! gives NAME "w" "w" = VALUE              what the alternative of rule NAME made of these literal words stands for
 //! construction name                        a block: seq, means, level, penalty, example, other fields
 //! construction name = template<A1, A2>     the template's fields, every whole word of a parameter
 //!                                          replaced by its argument; the block's own fields follow
@@ -64,6 +65,16 @@ pub struct Grammar {
     rules: Vec<Rule>,
     prods: Vec<Prod>,
     constructions: Vec<Construction>,
+    gives: Vec<Given>,
+}
+
+/// What an alternative of a rule stands for (`gives NAME "w" "w" = VALUE`): the words of the alternative, all literal, and a
+/// value the crate keeps as text and never reads.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Given {
+    pub rule: String,
+    pub words: Vec<String>,
+    pub value: String,
 }
 
 /// One construction of the text, with its fields (`seq` and `means` are required; `level` defaults to
@@ -87,6 +98,9 @@ pub struct Construction {
     pub agreements: Vec<Agreement>,
     pub examples: Vec<String>,
     pub fields: Vec<(String, String)>,
+    /// The `gives` lines of every rule the construction reaches, in the order of the text, so that whoever compiles its
+    /// meaning needs no grammar beside it.
+    pub gives: Vec<Given>,
 }
 
 /// An agreement between two slots of a construction: the paths (labels from the root) and the features compared.
@@ -380,6 +394,11 @@ impl Grammar {
     /// The constructions, in the order of the text.
     pub fn constructions(&self) -> &[Construction] {
         &self.constructions
+    }
+
+    /// The `gives` lines, in the order of the text.
+    pub fn gives(&self) -> &[Given] {
+        &self.gives
     }
 
     /// Whether the word is a literal of some production: a word the grammar itself is written with.

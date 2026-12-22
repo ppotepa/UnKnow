@@ -44,7 +44,7 @@ pub(super) fn name(words: &[Word], names: &mut Vec<String>) -> Option<Ent> {
 /// The possessor the words before the noun stand for: the speaker for the first-person determiner, the listener for the
 /// second (a word of the class POSS), or a name with the possessive ending, which the tokenizer makes a word of its own
 /// ("Tom" "'s").
-fn possessor(before: &[Word], names: &mut Vec<String>) -> Option<Ent> {
+pub(super) fn possessor(before: &[Word], names: &mut Vec<String>) -> Option<Ent> {
     match before {
         [det] if has(det, "POSS") => match det.text.as_str() {
             "my" => Some(Ent::Speaker),

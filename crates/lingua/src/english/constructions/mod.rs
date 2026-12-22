@@ -31,6 +31,11 @@ pub use voice::{Idiom, Setting, IDIOM_SIZES};
 pub(in crate::english) use joined::with_merged_values;
 pub(in crate::english) use simple::with_recipient_after_to;
 
+/// The verb that says an event of the legend.
+pub(in crate::english) fn lemma_of(event: crate::mcl::Concept) -> Option<&'static str> {
+    simple::verb_lemma(event)
+}
+
 /// Whether the line is being composed in the town's voice, which contracts only a negation ("don't"),
 /// never "I'm" or "I'll".
 pub fn town_voice() -> bool {
