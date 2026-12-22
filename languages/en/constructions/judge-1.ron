@@ -1,0 +1,7 @@
+// Constructions of judgements and descriptions.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+    ],
+)

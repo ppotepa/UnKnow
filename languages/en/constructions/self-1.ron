@@ -1,0 +1,7 @@
+// Constructions of who one is, told and asked.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+    ],
+)

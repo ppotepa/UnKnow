@@ -1,0 +1,22 @@
+// Parts shared by every grammar of the package, each written once (docs/lingua.md 22.24). A grammar takes the ones it uses.
+// Old copies that give way to the part of the name: AskYouTo: MendAsk (chart-3), You (turns-a-1), Ask "you" (complex).
+// ItThatThis: ThatIt (chart-0a, turns-source), Pronoun (turns-b-2), Whole (turns-a-1b), MendIt (chart-3).
+// HereInTown: InTown and TownHere (chart-0a), Around (turns-a-1). Greeting: Hail (turns-b-1, complex), DayGreeting (turns-b-1).
+// Thanking: Thanks (turns-a-1), ThanksTail (chart-0b). DegreeWord: Degree (chart-0b). SomeOne: Awaited (turns-a-2).
+// OfAbout: Opin (chart-0). IWe: Mover (chart-0), Seeker (chart-0b). A copy can differ from the part: look before you swap.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "AskYouTo", alts: ["\"can\" \"you\"", "\"could\" \"you\"", "\"would\" \"you\"", "\"will\" \"you\""]),
+        Rule(name: "ItThatThis", alts: ["\"that\"", "\"it\"", "\"this\""]),
+        Rule(name: "HereInTown", alts: ["\"here\"", "\"around\" \"here\"", "\"in\" \"town\"", "\"in\" \"the\" \"town\"", "\"in\" \"this\" \"town\""]),
+        Rule(name: "Greeting", alts: ["\"hi\" \"there\"?", "\"hello\" \"there\"?", "\"hey\" \"there\"?", "\"greetings\"", "\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),
+        Rule(name: "Thanking", alts: ["\"thanks\"", "\"thank\" \"you\""]),
+        Rule(name: "DegreeWord", alts: ["\"very\"", "\"so\"", "\"really\"", "\"quite\"", "\"rather\"", "\"pretty\""]),
+        Rule(name: "DayEdge", alts: ["\"before\"", "\"after\""]),
+        Rule(name: "OfAbout", alts: ["\"of\"", "\"about\""]),
+        Rule(name: "SomeOne", alts: ["\"someone\"", "\"somebody\"", "\"anyone\"", "\"anybody\""]),
+        Rule(name: "IWe", alts: ["\"i\"", "\"we\""]),
+    ],
+)

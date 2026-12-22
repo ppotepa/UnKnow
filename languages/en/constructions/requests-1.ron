@@ -1,0 +1,7 @@
+// Constructions of requests, offers and what one can or will do.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+    ],
+)

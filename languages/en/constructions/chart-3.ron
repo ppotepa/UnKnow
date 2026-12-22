@@ -174,7 +174,6 @@ GrammarFile(
             examples: ["How do you find the town?"],
         ),
         Rule(name: "ComeWith", alts: ["\"come\" \"back\"", "\"come\" \"here\"", "\"come\" \"along\""]),
-        Rule(name: "AskYouTo", alts: ["\"can\" \"you\"", "\"could\" \"you\"", "\"would\" \"you\"", "\"will\" \"you\""]),
         Construction(
             name: "come-here",
             seq: "ComeWith PLEASE? END",
