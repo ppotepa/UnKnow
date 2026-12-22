@@ -241,7 +241,7 @@ GrammarFile(
             meaning: (head: "AskIf Have t=now a=state", ignore: ["AnsDoDoes"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "k", read: "Ref")], direction: Both),
             examples: ["Do you have a brother?", "Do I have a sister?", "Does she have a son?"]),
         Rule(name: "MemHousehold", alts: ["\"a\" \"wife\"", "\"a\" \"husband\"", "\"children\"", "\"kids\"", "\"any\" \"children\"", "\"any\" \"kids\"", "\"a\" \"family\"", "\"any\" \"family\"", "\"family\""]),
-        Construction(name: "mem-family-ask", seq: "AnsDoDoes MemWho:s \"have\" MemHousehold END", means: "none", level: A2,
+        Construction(name: "mem-family-ask", first: true, seq: "AnsDoDoes MemWho:s \"have\" MemHousehold END", means: "none", level: A2,
             meaning: (head: "AskIf Have t=now a=state", ignore: ["AnsDoDoes", "MemHousehold"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")]),
             examples: ["Do you have a family?", "Do you have children?", "Does he have a wife?"]),
         Rule(name: "MemGotAny", alts: ["\"got\"", "\"any\"", "\"got\" \"any\""]),
