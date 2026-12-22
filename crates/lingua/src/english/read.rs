@@ -468,13 +468,10 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if let Some(repaired) = super::composition::repaired_line(text, cx) {
         return repaired;
     }
-    if let Some(a) = super::constructions::introduced::introduced(text, cx) {
-        return a;
-    }
-    if let Some(a) = parts::by_sentences(text, cx) {
-        return a;
-    }
-    let a = parts::lead_in(text, analyze_line(text, cx), cx);
+    let a = match parts::by_sentences(text, cx) {
+        Some(a) => return super::constructions::introduced::introduced(text, a, cx),
+        None => super::constructions::introduced::introduced(text, parts::lead_in(text, analyze_line(text, cx), cx), cx),
+    };
     let Some((why, bare)) = super::recall::why_reading(text) else { return a };
     // A bare "Why?" keeps the reading it has when that asks why, and gains the message of the cause asked; the other
     // lines of the question are read whole.

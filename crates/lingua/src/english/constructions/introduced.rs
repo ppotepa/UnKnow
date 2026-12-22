@@ -13,9 +13,14 @@ fn social(act: Act) -> bool {
     matches!(act, Act::Greet | Act::Farewell | Act::Thank | Act::Praise | Act::Apologize | Act::Accept | Act::Refuse | Act::Exclaim)
 }
 
-/// The analysis of a line that states the speaker's name in one of its clauses: the name first, then the other clauses
-/// that read alone, in the order said; a clause that reads nothing is let go. None for a line of one clause or with no name.
-pub(crate) fn introduced(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+/// `whole` as it is when it reads the name without loss or the line states none; else the analysis made of the line's
+/// clauses: the name first, then the other clauses that read alone, in the order said; one that reads nothing is let go.
+pub(crate) fn introduced(text: &str, whole: Analysis, cx: &LanguageContext) -> Analysis {
+    let clean = whole.unknown.is_empty() && whole.unsupported.is_none() && whole.readings.first().is_some_and(|r| says_own_name(&r.utt));
+    if clean { whole } else { by_clauses(text, cx).unwrap_or(whole) }
+}
+
+fn by_clauses(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     let clauses = clauses(text);
     if clauses.len() < 2 || clauses.len() > MOST {
         return None;
