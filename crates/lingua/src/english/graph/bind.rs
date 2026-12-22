@@ -64,6 +64,7 @@ mod cache;
 #[allow(unused_imports)]
 pub(crate) use cache::{faults, recipe};
 pub(crate) use ent::generic;
+pub(in crate::english) use ent::{degree_marks, graded, noun_group};
 #[path = "bind_dialogue.rs"]
 pub(in crate::english) mod dialogue_read;
 #[path = "bind_speak.rs"]
