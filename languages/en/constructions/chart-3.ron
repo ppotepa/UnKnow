@@ -258,5 +258,13 @@ GrammarFile(
             level: A2,
             examples: ["How long will it take?"],
         ),
+        Construction(
+            name: "like-it-here",
+            seq: "\"do\" \"you\" \"like\" \"it\" \"here\" END",
+            means: "as Do you like the town?",
+            first: true,
+            level: A2,
+            examples: ["Do you like it here?"],
+        ),
     ],
 )
