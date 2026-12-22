@@ -321,8 +321,8 @@ General(classes: [
     (
         name: "colour adjective", cat: Adj, concept: "Fine",
         plain: [
-            "pale", "vivid", "dim", "golden", "silver", "brown", "grey", "gray", "pink", "purple", "orange",
-            "yellow", "violet", "scarlet", "crimson", "navy", "amber", "ochre", "tan",
+            "pale", "vivid", "dim", "silver", "pink", "purple", "orange",
+            "violet", "scarlet", "crimson", "navy", "amber", "ochre", "tan",
         ],
     ),
     (
@@ -375,7 +375,7 @@ General(classes: [
     ),
     (
         name: "speed adjective", cat: Adj, concept: "Busy",
-        plain: ["swift", "rapid", "quick", "brisk", "speedy", "hasty"],
+        plain: ["swift", "rapid", "brisk", "speedy", "hasty"],
         own: [
             (word: "sluggish", concept: "Quiet"),
             (word: "leisurely", concept: "Quiet"),
@@ -429,8 +429,6 @@ General(classes: [
         own: [
             (word: "miserable", concept: "Sad"),
             (word: "upset", concept: "Sad"),
-            (word: "worried", concept: "Afraid"),
-            (word: "scared", concept: "Afraid"),
             (word: "terrified", concept: "Afraid"),
             (word: "alarmed", concept: "Afraid"),
             (word: "nervous", concept: "Afraid"),
@@ -442,14 +440,13 @@ General(classes: [
     ),
     (
         name: "health adjective", cat: Adj, concept: "Fine",
-        plain: ["healthy", "hale", "skilled", "gifted", "capable"],
+        plain: ["hale", "skilled", "gifted", "capable"],
         own: [
             (word: "unwell", concept: "Ill"),
             (word: "poorly", concept: "Ill"),
             (word: "sore", concept: "Ill"),
             (word: "dizzy", concept: "Ill"),
             (word: "injured", concept: "Broken"),
-            (word: "wounded", concept: "Broken"),
             (word: "bruised", concept: "Broken"),
         ],
     ),
@@ -488,7 +485,6 @@ General(classes: [
         name: "truth adjective", cat: Adj, concept: "Fine",
         plain: ["real", "actual", "genuine", "accurate", "exact", "correct"],
         own: [
-            (word: "wrong", concept: "Bad"),
             (word: "mistaken", concept: "Bad"),
             (word: "untrue", concept: "Bad"),
             (word: "doubtful", concept: "Bad"),
@@ -500,7 +496,6 @@ General(classes: [
         name: "usefulness adjective", cat: Adj, concept: "Good",
         plain: ["useful", "helpful", "valuable", "necessary", "vital"],
         own: [
-            (word: "useless", concept: "Bad"),
             (word: "worthless", concept: "Bad"),
             (word: "incompetent", concept: "Bad"),
             (word: "clumsy", concept: "Bad"),
@@ -517,7 +512,6 @@ General(classes: [
             (word: "grubby", concept: "Dirty"),
             (word: "grimy", concept: "Dirty"),
             (word: "muddy", concept: "Dirty"),
-            (word: "dull", concept: "Dirty"),
             (word: "plain", concept: "Bad"),
         ],
     ),
