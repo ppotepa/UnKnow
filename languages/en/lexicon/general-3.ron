@@ -44,7 +44,7 @@ General(classes: [
     ),
     (
         name: "law and office noun", cat: Noun, concept: "Mayor", reading: "Mayor",
-        plain: ["authority", "leader", "chief", "ruler", "prince", "princess", "duke", "baron", "count"],
+        plain: ["authority", "leader", "chief", "ruler", "prince", "princess", "duke", "baron"],
         own: [
             (word: "law", concept: "Thing"),
             (word: "rule", concept: "Thing"),
@@ -314,7 +314,7 @@ General(classes: [
     (
         name: "shape adjective", cat: Adj, concept: "Thing",
         plain: [
-            "curved", "bent", "crooked", "twisted", "straight", "level", "angular", "oval", "circular",
+            "curved", "bent", "crooked", "twisted", "straight", "angular", "oval", "circular",
             "rounded",
         ],
     ),
@@ -442,7 +442,7 @@ General(classes: [
     ),
     (
         name: "health adjective", cat: Adj, concept: "Fine",
-        plain: ["healthy", "hale", "able", "skilled", "gifted", "capable"],
+        plain: ["healthy", "hale", "skilled", "gifted", "capable"],
         own: [
             (word: "unwell", concept: "Ill"),
             (word: "poorly", concept: "Ill"),
@@ -550,6 +550,6 @@ General(classes: [
     ),
     (
         name: "frequency adverb", cat: Adv, concept: "Often",
-        plain: ["rarely", "seldom", "frequently", "sometimes", "occasionally", "normally", "typically"],
+        plain: ["rarely", "seldom", "frequently", "occasionally", "normally", "typically"],
     ),
 ])

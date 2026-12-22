@@ -6,7 +6,7 @@ General(classes: [
         name: "time adverb", cat: Adv, concept: "Day",
         plain: [
             "daily", "weekly", "yearly", "nightly", "hourly", "lately", "recently", "previously", "currently",
-            "presently", "shortly", "later", "tonight", "earlier", "afterwards", "beforehand", "meanwhile",
+            "presently", "shortly", "tonight", "earlier", "afterwards", "beforehand", "meanwhile",
             "subsequently",
         ],
     ),
