@@ -1133,6 +1133,7 @@ n   produce [mass] = produce
 n   vegetable = produce
 n   doctor = healer
 n   street = road
+n   church = shrine
 n   tower = old_tower
 n   thief (thieves) = thief
 n   hero (heroes) = hero

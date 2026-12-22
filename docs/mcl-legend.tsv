@@ -364,3 +364,20 @@ Stop	event	agent [theme time]	to cease; stop; docs/lingua.md 22.22
 Get	event	agent theme|quality [source instrument]	to come by a thing, by any means; get; docs/lingua.md 22.22
 Herb	thing	[amount holder place]	english Herb; items Herbs
 Sing	event	agent [theme recipient place time]	to sing; sing; docs/lingua.md 22.22
+Die	event	agent [cause place time]	to die; die; docs/lingua.md 22.22
+Dream	event	agent [topic place time]	to dream; dream; docs/lingua.md 22.22
+Swim	event	agent [goal place time]	to swim; swim; docs/lingua.md 22.22
+Laugh	event	agent [cause place time]	to laugh; laugh; docs/lingua.md 22.22
+Cry	event	agent [cause place time]	to weep; cry; docs/lingua.md 22.22
+Smile	event	agent [recipient place time]	to smile; smile; docs/lingua.md 22.22
+Marry	event	agent patient [place time]	to wed; marry; docs/lingua.md 22.22
+Ride	event	agent [theme goal place time]	to ride; ride; docs/lingua.md 22.22
+Wear	event	agent theme [place time]	to have on; wear; docs/lingua.md 22.22
+Repair	event	agent theme [instrument place time]	to mend; fix, mend; docs/lingua.md 22.22
+Hate	event	agent patient|theme|topic	to feel hatred; hate; docs/lingua.md 22.22
+Teach	event	agent [theme recipient patient topic]	to teach; teach; docs/lingua.md 22.22
+Heal	event	agent [patient theme]	to heal; heal, cure; docs/lingua.md 22.22
+Forget	event	agent [theme topic]	to forget; forget; docs/lingua.md 22.22
+Run	event	agent [goal source place time]	to run; run; docs/lingua.md 22.22
+Climb	event	agent [goal place time]	to climb; climb; docs/lingua.md 22.22
+Visit	event	agent [patient goal place time]	to visit; visit; docs/lingua.md 22.22
