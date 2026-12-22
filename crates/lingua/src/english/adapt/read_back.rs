@@ -191,6 +191,8 @@ impl<'a> Rd<'a> {
         }
         let mut owner: Option<Arg> = None;
         let mut have_name = false;
+        // The said or asked name of "My name is Ada." and "What is your name?" (`Be` with a name description as theme).
+        let mut be_name: Option<Arg> = None;
         for (role, rid) in roles {
             let mut of: Option<Arg> = None;
             match role {
@@ -235,6 +237,12 @@ impl<'a> Rd<'a> {
                     }
                     _ => self.lose("role"),
                 }
+                continue;
+            }
+            let named = *role == Role::Quality && name == "Be" && matches!(self.node(*rid), Some(Node::En(Ent::Asked | Ent::Name(_))))
+                && roles.iter().any(|(r, n)| *r == Role::Theme && matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, of: Some(_), .. })) if legend::name_of(*concept) == "Name"));
+            if named {
+                be_name = Some(self.thing_arg(*rid, &mut of));
                 continue;
             }
             if *role == Role::Quality {
@@ -293,6 +301,12 @@ impl<'a> Rd<'a> {
             c.thing = Arg::Thing { concept: pred, det: Det::Bare, referent: None };
             c.pred = EConcept::Need;
             c.qty = None;
+        }
+        if let Some(said) = be_name {
+            // Read as the clause with the predicate Name: whose, and what.
+            c.pred = EConcept::Name;
+            c.thing = said;
+            c.agent = Arg::None;
         }
         if have_name {
             // "I have a name" read back as the clause with the predicate Name.

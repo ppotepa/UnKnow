@@ -135,7 +135,7 @@ fn the_name_told_is_told_back() {
     let mut g = Fix::new();
     g.life.set_speech_mode(crate::organic::SpeechMode::Organic);
     let (_, s) = g.ask_host("What is my name?");
-    assert_eq!(only(s).utter.text, "I don't know.");
+    assert_eq!(only(s).utter.text, "I don't know your name.");
 }
 
 #[test]
