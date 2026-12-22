@@ -59,15 +59,17 @@ fn offered_work(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Regi
 
 /// The offer this resident has just told the asker: the first one they may tell, when their last line in the talk
 /// was its line or one of its facts (the need, the pay, whom to ask).
-pub(in crate::reply) fn offer_in_talk(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<crate::opportunity::Opportunity> {
+pub(in crate::reply) fn offer_in_talk(me: PersonId, asker: PersonId, ctx: &Context, g: &Ground, tr: &Trade, reg: Register) -> Option<crate::opportunity::Opportunity> {
     let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
     let op = answers::offers::first_to_tell(&q)?;
-    let said = tr.again?.utt.content.as_ref()?;
+    // The talk has named the one who needs the help: the opening stays its topic whatever was said since.
+    let named = op.issuer != me && ctx.referents().iter().any(|r| r.kind == RefKind::Person(op.issuer));
+    let Some(said) = tr.again.and_then(|p| p.utt.content.as_ref()) else { return named.then_some(op) };
     let whole = answers::offers::tell_line(&q, &op, direct(reg)).and_then(|p| p.utt.content);
     // The line the world's hearsay gave is a need of help as well ("Kana Brantham needs help."): it names the opening told.
     let need = said.pred == Concept::Need && matches!(said.thing, Arg::Thing { concept: Concept::Help, .. });
     let fact = matches!(said.pred, Concept::Need | Concept::Pay | Concept::Ask | Concept::Be);
-    (whole.as_ref() == Some(said) || need || fact).then_some(op)
+    (whole.as_ref() == Some(said) || need || fact || named).then_some(op)
 }
 
 /// "I want that job." said after an offer was told. A request is taken up by the engine's own speech operation

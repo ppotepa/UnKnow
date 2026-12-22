@@ -10,7 +10,7 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
         // "Can I work for you?", "I can work for you.": one who offers their labour seeks work of this resident.
         Act::Offer | Act::AskIf | Act::Request | Act::Promise if player && tr.intent && c.is_some_and(offers_labour) => Some(labour_offered(a)),
         // "What does it pay?", "Where do I begin?", "How do I get this job?": the facts of the opening told, else whom to ask.
-        Act::AskWh(_) | Act::AskIf if player && tr.intent && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(job_asked(a)),
+        Act::AskWh(_) | Act::AskIf if player && tr.intent && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(job_asked(a)),
         // "Three, please." after a price: the price of that count (`speech/repair.rs` lets the line through).
         Act::Request if player && tr.organic && last_quote(g, tr, me, asker).is_some() && names_a_count(utt.act, c) => Some(count_asked(a)),
 
@@ -19,7 +19,7 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
 
         // "I want that job.", "I will take the job.": the work this resident has just told is taken (`take_offer`).
         Act::Assert | Act::Promise | Act::Offer if player && tr.intent && open_quote(g, me, asker).is_none() && c.is_some_and(takes_offer)
-            && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(offer_taken(a)),
+            && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(offer_taken(a)),
         _ => None,
     }
 }
@@ -263,7 +263,7 @@ fn takes_offer(c: &Content) -> bool {
 pub(super) fn offer_taken(a: &mut Arm) -> Out {
     let Arm { me, asker, g, reg, slow, tr, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("offers"));
-    let op = offer_in_talk(me, asker, g, tr, reg)?;
+    let op = offer_in_talk(me, asker, &*a.ctx, g, tr, reg)?;
     take_offer(me, asker, &op, g, tr, reg, slow)
 }
 
@@ -311,7 +311,7 @@ pub(super) fn job_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, reg, slow, tr, message, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("offers"));
     let what = answers::offers::work_ask(message.as_ref()?)?;
-    let op = offer_in_talk(me, asker, g, tr, reg)?;
+    let op = offer_in_talk(me, asker, &*a.ctx, g, tr, reg)?;
     let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
     if let Some(said) = answers::offers::held_line(&q, &op, what, direct(reg)) {
         return Some((said, None, 3 + slow));

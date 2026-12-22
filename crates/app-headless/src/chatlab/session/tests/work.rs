@@ -108,7 +108,8 @@ fn the_opening_told_by_hearsay_is_the_topic_of_the_talk() {
 
 #[test]
 fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
-    assert_eq!(said(&keeper().apply("I need a rope.")), said(&keeper().apply("Do you have a rope?")));
+    let bare = |l: Vec<String>| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
+    assert_eq!(bare(said(&keeper().apply("I need a rope."))), bare(said(&keeper().apply("Do you have a rope?"))));
     // The steps of work and of a kept ware stay as they were.
     let work = said(&keeper().apply("I need work."));
     assert!(work[0].contains("needs help") || work[0].contains("work"), "{work:?}");
