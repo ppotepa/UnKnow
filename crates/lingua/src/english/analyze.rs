@@ -363,6 +363,18 @@ impl<'a> P<'a> {
 
 }
 
+/// What the reader of parts shares with this one.
+mod parts {
+    use super::*;
+
+    /// Whether an utterance states the speaker's own name ("My name is Anna", "I am Anna", "Call me Anna").
+    pub(in super::super) fn says_own_name(u: &Utterance) -> bool {
+        u.act == Act::Assert
+            && u.content.as_ref().is_some_and(|c| c.pred == Concept::Name && !c.neg && c.owner == Arg::Speaker && matches!(c.thing, Arg::Name(_)))
+    }
+}
+pub(super) use parts::says_own_name;
+
 pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     let toks = tokenize(text);
     let mut cue = None;
@@ -448,6 +460,10 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
         }
         let mut p = P { cx, w: words, i: 0, ambiguous: false, unsup: None, nothing: false, low: 0, alt: None, attr: None };
         let res = p.sentence(end);
+        // A statement of the speaker's own name is read whole by the forms that say it: their words are no words not known.
+        if res.as_ref().is_some_and(|(u, _)| parts::says_own_name(u)) {
+            spans.clear();
+        }
         let n_unknown = spans.len() as u32;
         unknown.extend(spans);
         ambiguous_ref |= p.ambiguous;

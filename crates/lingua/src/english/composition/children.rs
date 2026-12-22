@@ -103,7 +103,9 @@ fn asks_a_favour(surface: &str) -> bool {
 /// wording is the direct line. None when the chart reads nothing, or its search was cut short.
 fn graph_questions(tree: &Tree, words: &[Word], tokens: &[Token], id: usize, at: (usize, usize)) -> Option<Vec<Question>> {
     let surface = direct_surface(&direct_words(tree, words, tokens, id)?)?;
-    if asks_a_favour(&surface) {
+    // A question the dialogue constructions know is read as the line alone is read ("Good morning, what is your name?" asks
+    // what "What is your name?" asks): the older route takes its plain wording, so the chart's own graph of it stands back.
+    if asks_a_favour(&surface) || preferred_forms(dialogue::child_candidates(&classify(&surface)), |_| true).is_some() {
         return None;
     }
     let readings = graph::child_readings(&surface, &english::LanguageContext::everything())?;

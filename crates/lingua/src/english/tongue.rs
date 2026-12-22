@@ -1,6 +1,7 @@
 //! `English` as a `Tongue`: each method is the function its comment in `bridge.rs` names.
 
 use super::port::English;
+use super::analyze;
 use super::{clarify, compat, dialogue, entry, families, graph, intents, learn, lexicon, manner, morph, noungroup, read, reference};
 use super::{speech, vocative, Engine, LanguageEngine, Register};
 use crate::asked::Form;
@@ -115,6 +116,10 @@ impl Reader for English<'_> {
         graph::complete(original, t, text, cx)
     }
     fn trouble(&self, text: &str, a: &Analysis) -> Option<Trouble> {
+        // A line whose name was taken is not asked about for the rest it says.
+        if a.readings.first().is_some_and(|r| analyze::says_own_name(&r.utt)) {
+            return None;
+        }
         read::trouble_by_sentences(text).unwrap_or_else(|| graph::trouble(text, a))
     }
     fn immediate_transaction(&self, event: &Node) -> bool {

@@ -163,6 +163,8 @@ fn mend_message(m: &Message, fix: &Fix, said: &[u32]) -> Option<Option<Message>>
             }
             hits
         }
+        // no thing is in the message of a bare number: it is built again from the mended clause
+        (Fix::Counted(..), _) if !m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { .. }))) => return Some(None),
         (Fix::Arg(_), _) => return Some(None),
         _ => 0,
     };
@@ -209,6 +211,12 @@ fn mend_slots(c: &mut Content, fix: &Fix, said: &[u32]) -> Mend {
             _ => Mend::Blocked,
         },
         Fix::Counted(n, noun) => {
+            // A clause that is only a number ("Two, sorry, three loaves.") names no thing yet: the replacement names it.
+            if matches!(said, [one] if c.qty == Some(*one)) && [&c.thing, &c.patient].into_iter().all(|a| matches!(a, Arg::None | Arg::Unknown)) {
+                c.qty = Some(*n);
+                c.thing = Arg::Thing { concept: *noun, det: Det::Bare, referent: None };
+                return Mend::Done;
+            }
             let named = [&c.thing, &c.patient].into_iter().any(|a| matches!(a, Arg::Thing { concept, .. } if concept == noun));
             match said {
                 _ if c.qty.is_none() => Mend::Unfit,
