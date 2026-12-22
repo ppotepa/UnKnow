@@ -74,7 +74,8 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
         let held = found.and_then(|(_, n)| n);
         let ok = match (asked, held) {
             // What was done is the answer to "what did you do?": a record of a kind of the event stands for it.
-            (Node::En(Ent::Asked), None) if general => true,
+            // ... but only when the record has no object of its own that the asked role would stand for ("I like milk" is no deed asked by "What do you want?")
+            (Node::En(Ent::Asked), None) if general => !rroles.iter().any(|(r, _)| core(*r) && !taken.contains(r) && !qroles.iter().any(|(x, _)| x == r) && *r != Role::Agent),
             // An open slot of a yes-or-no question must be filled by the record; in a question word it only leaves the role unsaid.
             (asked, held) if (open_slot(asked) && question.act == MAct::AskIf) || matches!(asked, Node::En(Ent::Asked)) => filled(q, record, held),
             (Node::En(Ent::Unknown), _) => true,
