@@ -26,4 +26,6 @@ pub enum Kind {
     /// A comparative or a superlative the reader bound to the quality it is a form of ("safest" to "safe"); the grade is 1 for the
     /// comparative and 2 for the superlative.
     Degree,
+    /// A word mistyped and read as a known form one slip away: `text` is the word read, `span` the word as typed.
+    Slip,
 }

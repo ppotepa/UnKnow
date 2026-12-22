@@ -207,7 +207,8 @@ mod tests {
         for misspelling in ["proffession", "profesison"] {
             let original = format!("What is your {misspelling}?");
             let cx = LanguageContext::everything();
-            let heard = read::analyze(&original, &cx);
+            // the line as the plain reader hears it: `read::analyze` reads a word one slip from a known form as that form (`read::respell`)
+            let heard = read::analyze_plain(&original, &cx);
             let trouble = super::super::trouble(&original, &heard).unwrap();
             let rebuilt = complete(&original, &trouble, "Profession?", &cx).unwrap();
             assert_eq!(rebuilt.0, "What is your Profession?");

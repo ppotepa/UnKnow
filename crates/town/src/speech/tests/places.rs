@@ -332,3 +332,17 @@ fn a_trade_invitation_does_not_take_an_outstanding_offer() {
         assert_eq!(f.life.chat.convs[i].open, quotes);
     }
 }
+
+#[test]
+fn a_slip_of_the_hand_gets_the_answer_to_the_question_typed_right() {
+    // "Wher" is read as "Where" (decision 374): the resident answers where the inn is, and asks nothing about the word.
+    // The town's chart reads the typed line itself and may word the place differently ("right here"), so the words are not compared.
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    let slip = asked(&mut f, "Wher is the inn?");
+    assert!(slip.contains("inn") && !slip.contains("mean") && !slip.contains("certain") && !slip.contains("Wher"), "{slip}");
+    let mut g = at_the_counter(1);
+    g.life.set_organic(conversation_on());
+    let right = asked(&mut g, "Where is the inn?");
+    assert!(right.contains("here") || right.contains("inn"), "{right}");
+}

@@ -382,6 +382,11 @@ impl Grammar {
         &self.constructions
     }
 
+    /// Whether the word is a literal of some production: a word the grammar itself is written with.
+    pub fn has_literal(&self, word: &str) -> bool {
+        self.prods.iter().any(|p| p.items.iter().any(|e| matches!(&e.sym, Sym::Lit(w) if w == word)))
+    }
+
     /// The spellings of a rule made entirely of one-literal alternatives.
     pub fn literal_choices(&self, name: &str) -> Option<Vec<&str>> {
         let rule = self.rules.iter().find(|rule| rule.name == name)?;

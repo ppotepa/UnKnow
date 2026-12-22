@@ -108,6 +108,10 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
                 }
             }
         }
+        // A word nobody knows, one slip of the hand from a known form, is read as that form (decision 374).
+        if let Some(a) = super::respell::slip(text, &direct, cx) {
+            return (a, "slip");
+        }
     }
     // The rules this person has learnt come after the file's own: the line is read as the canonical line of the first that fits.
     // A word the reader knows only by its class is not read for what the rule says it means: the rule is the nearer reading.

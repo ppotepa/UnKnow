@@ -57,6 +57,8 @@ fn a_line_cut_short_is_asked_about() {
 fn clarification_completes_the_question_but_keeps_the_players_words() {
     let mut f = at_the_counter(1);
     f.life.set_organic(grammar_on());
+    // the older repair asks about a word the reader could not read: the slip of the hand is kept unread here (decision 374)
+    lingua::english::read::set_respell(false);
     let q = asked(&mut f, "What is your proffession?");
     assert_eq!(q, "Did you mean my profession?");
     let answer = heard_as(&mut f, "Profession?", "What is your profession?");
