@@ -88,7 +88,7 @@ pub fn mend(meta: Meta, last: &[SpeechPlan]) -> Option<Vec<SpeechPlan>> {
 }
 
 /// "I didn't say a thing.": what a request about the last line is met with when there is none.
-fn nothing_said(reg: Register) -> SpeechPlan {
+pub(crate) fn nothing_said(reg: Register) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Say).agent(Np::Speaker).thing(Np::A(Concept::Thing)).no()
         .verb_group(Some(lingua::mcl::Tense::Past), None, lingua::mcl::Modality::None).register(reg).said()
 }
