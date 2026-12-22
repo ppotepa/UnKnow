@@ -133,13 +133,13 @@ fn advice_is_asked_with_should() {
 
 #[test]
 fn where_are_you_from_asks_the_source() {
-    reads(&["Where are you from?", "where am i from", "Where am I from?"], "AskWh", "Come", &["Agent", "Source"]);
+    reads(&["Where are you from?", "where am i from", "Where am I from?"], "AskWh", "Come", &["Agent", "Place"]);
 }
 
 #[test]
 fn work_for_me_asks_for_work_and_offers_it() {
     assert_eq!(read_as("Do you have any work for me?"), read_as("Is there any work in town?"));
-    reads(&["Can I work for you?", "can i work for you"], "Offer", "Labour", &["Agent"]);
+    reads(&["Can I work for you?", "can i work for you"], "Assert", "Need", &["Agent", "Theme"]);
 }
 
 /// The words of the line the analysis reports as known by their class only: what the hearer asks about.

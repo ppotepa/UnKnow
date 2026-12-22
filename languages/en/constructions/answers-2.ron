@@ -158,7 +158,8 @@ GrammarFile(
             examples: ["I am looking for the inn.", "I need to get to the well.", "I am trying to find the farm."],
         ),
         Rule(name: "AnsFarLead", alts: ["\"how\" \"far\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"away\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"to\""]),
-        Rule(name: "AnsLong", alts: ["\"does\" \"it\" \"take\"", "\"is\" \"the\" \"walk\""]),
+        Rule(name: "AnsReach", alts: ["\"get\"", "\"walk\"", "\"go\"", "\"ride\"", "\"travel\""]),
+        Rule(name: "AnsLong", alts: ["\"does\" \"it\" \"take\"", "\"will\" \"it\" \"take\"", "\"would\" \"it\" \"take\"", "\"is\" \"the\" \"walk\""]),
         Construction(
             name: "ans-far-from-here",
             seq: "\"how\" \"far\" \"is\" Np:P \"from\" \"here\" END",
@@ -188,14 +189,14 @@ GrammarFile(
         ),
         Construction(
             name: "ans-far-walk",
-            seq: "\"how\" \"long\" AnsLong:how \"to\" \"get\" \"to\" Np:P END",
+            seq: "\"how\" \"long\" AnsLong:how \"to\" AnsReach:go \"to\" Np:P END",
             means: "none",
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "quality", value: "asked")],
-                ignore: ["how"],
+                ignore: ["how", "go"],
             ),
             level: A2,
             examples: ["How long does it take to get to the inn?", "How long is the walk to get to the well?", "How long does it take to get to the farm?"],

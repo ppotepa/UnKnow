@@ -563,10 +563,9 @@ GrammarFile(
         // A pointer back to an earlier question, before what is said of it: "About the bread you asked, it costs two coins.", "Back to
         // the price -". The chart vouches for the lead-in; what it points at is read from the line and the open questions
         // (`reference::back_reference`), never from the words alone. What follows the lead-in is read as a line of its own.
-        Rule(name: "Asker", alts: ["\"you\"", "\"i\""]),
         Construction(
             name: "back-reference-about",
-            seq: "\"about\" Np:o Asker:a \"asked\" END",
+            seq: "\"about\" Np:o YouOrI:a \"asked\" END",
             means: "none",
             level: B1,
             examples: ["About the bread you asked.", "About the price I asked."],
