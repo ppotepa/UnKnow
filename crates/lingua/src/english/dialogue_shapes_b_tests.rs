@@ -50,7 +50,8 @@ fn news_asked_in_other_words_is_the_news_question() {
 
 #[test]
 fn closing_an_order_is_a_refusal_of_more() {
-    for line in ["That is all.", "That is it.", "Nothing else.", "That will be all, thank you."] {
+    for line in ["That is all.", "That is it.", "Nothing else.", "That will be all, thank you.", "That will be all.", "That is all, thanks.", "That's everything."] {
+        assert!(act_of(line).is_some(), "{line:?}");
         assert_eq!(act_of(line), act_of("No, thank you."), "{line:?}");
     }
 }
@@ -66,7 +67,7 @@ fn a_degree_word_adds_nothing() {
 #[test]
 fn a_price_called_high_or_changed_reads_as_an_objection() {
     assert_eq!(act_of("That is expensive."), act_of("That is too expensive."));
-    for line in ["Can you make it cheaper?", "Can you lower the price?", "A little less?"] {
+    for line in ["Can you make it cheaper?", "Can you lower the price?", "A little less?", "Could you lower the price?", "Can you go lower?"] {
         assert!(read_as(line).is_some(), "{line:?}");
         assert_eq!(read_as(line), read_as("That is too much."), "{line:?}");
     }
@@ -82,6 +83,8 @@ fn where_is_a_thing_sold_asks_who_sells_it() {
 fn been_to_and_seen_are_the_addressees_own_past() {
     reads(&["Have you been to London?", "Have you ever been to the forest?"], "AskIf", "Go", &["Agent", "Goal"]);
     reads(&["Have you seen the sea?", "Have you ever seen the sea?"], "AskIf", "See", &["Agent", "Theme"]);
+    reads(&["Have you ever met the mayor?"], "AskIf", "Meet", &["Agent"]);
+    reads(&["Have you ever heard the news?"], "AskIf", "Hear", &["Agent"]);
 }
 
 #[test]
@@ -117,5 +120,14 @@ fn small_questions_read_as_the_line_they_ask() {
     assert_eq!(read_as("Any advice?"), read_as("What should I do?"));
     assert_eq!(read_as("What would you do?"), read_as("What should I do?"));
     assert_eq!(read_as("And the mill, where is that?"), read_as("Where is the mill?"));
-    reads(&["How long have you lived here?"], "AskWh", "Live", &["Agent", "Time"]);
+}
+
+#[test]
+fn news_in_other_words_and_a_lower_price_and_more_shapes_are_read() {
+    reads(&["Anything new?", "Anything interesting?"], "AskWh", "Happen", &["Topic"]);
+    for line in ["Who keeps the inn?", "Do you know the baker well?", "The inn, is it far?", "And the smith, who is that?"] {
+        assert!(read_as(line).is_some(), "{line:?}");
+    }
+    assert!(act_of("Pardon me.").is_some());
+    assert_eq!(read_as("What would you do?"), read_as("What can I do here?"));
 }

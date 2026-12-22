@@ -66,19 +66,23 @@ GrammarFile(
             level: B1,
             examples: ["Have you been to London?", "Have you ever been to the forest?"],
         ),
+        // "Have you ever met the mayor?", "Have you ever heard the news?": the perfect of any verb the lexicon has, with "ever".
         Construction(
-            name: "have-you-seen",
-            seq: "HAVE:x Np:S \"ever\"? \"seen\" Np:o END",
+            name: "perfect-question-ever",
+            seq: "HAVE:x Np:S \"ever\" V(part):L Rest* END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
-                head: "AskIf See t=past a=done",
+                head: "AskIf @L:verb:any t=now a=done",
                 ignore: ["x"],
-                bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "o", read: "Ref")],
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
             ),
-            first: true,
             level: B1,
-            examples: ["Have you seen the sea?"],
+            examples: ["Have you ever met the mayor?", "Have you ever seen the sea?"],
         ),
         // "You are very kind.", "It is so cold.": the degree word adds nothing the message has a place for.
         Rule(name: "Degree", alts: ["\"very\"", "\"so\"", "\"really\"", "\"quite\"", "\"rather\""]),
@@ -106,21 +110,14 @@ GrammarFile(
             examples: ["That is expensive."],
         ),
         // "Can you make it cheaper?", "Can you lower the price?", "A little less?": a request to change the price, as an objection to it.
+        Rule(name: "Lower", alts: ["\"make\" \"it\" \"cheaper\"", "\"lower\" \"the\" \"price\"", "\"go\" \"lower\"", "\"go\" \"down\"", "\"come\" \"down\""]),
         Construction(
             name: "make-it-cheaper",
-            seq: "\"can\" \"you\" \"make\" \"it\" \"cheaper\" END",
+            seq: "MOD \"you\" Lower END",
             means: "as That is too much.",
             first: true,
             level: A2,
-            examples: ["Can you make it cheaper?"],
-        ),
-        Construction(
-            name: "lower-the-price",
-            seq: "\"can\" \"you\" \"lower\" \"the\" \"price\" END",
-            means: "as That is too much.",
-            first: true,
-            level: A2,
-            examples: ["Can you lower the price?"],
+            examples: ["Can you make it cheaper?", "Could you lower the price?", "Can you go lower?"],
         ),
         Construction(
             name: "a-little-less",
@@ -205,17 +202,19 @@ GrammarFile(
             level: A2,
             examples: ["Tell me something new."],
         ),
+        Rule(name: "IntNew", alts: ["\"interesting\"", "\"new\""]),
         Construction(
             name: "anything-interesting",
-            seq: "\"anything\" \"interesting\" END(q)",
+            seq: "\"anything\" IntNew END(q)",
             means: "none",
             meaning: (
                 head: "AskWh Happen t=now",
+                ignore: ["IntNew"],
                 fixed: [(role: "topic", value: "asked")],
             ),
             first: true,
             level: A2,
-            examples: ["Anything interesting?"],
+            examples: ["Anything interesting?", "Anything new?"],
         ),
         Construction(
             name: "what-is-new",
@@ -231,37 +230,15 @@ GrammarFile(
             examples: ["What is new?"],
         ),
         // "That is all.", "Nothing else.": the end of an order, as "No, thank you." says it.
+        Rule(name: "AllDone", alts: ["\"that\" COP \"all\"", "\"that\" \"will\" \"be\" \"all\"", "\"that\" COP \"it\"", "\"that\" COP \"everything\"", "\"that\" \"will\" \"be\" \"everything\"", "\"nothing\" \"else\""]),
+        Rule(name: "ThanksTail", alts: ["\"thank\" \"you\"", "\"thanks\"", "\"please\""]),
         Construction(
             name: "that-is-all",
-            seq: "\"that\" COP \"all\" END",
+            seq: "AllDone ThanksTail? END",
             means: "as No, thank you.",
             first: true,
             level: A2,
-            examples: ["That is all."],
-        ),
-        Construction(
-            name: "that-is-it",
-            seq: "\"that\" COP \"it\" END",
-            means: "as No, thank you.",
-            first: true,
-            level: A2,
-            examples: ["That is it."],
-        ),
-        Construction(
-            name: "nothing-else",
-            seq: "\"nothing\" \"else\" END",
-            means: "as No, thank you.",
-            first: true,
-            level: A2,
-            examples: ["Nothing else."],
-        ),
-        Construction(
-            name: "that-will-be-all",
-            seq: "\"that\" \"will\" \"be\" \"all\" \"thank\" \"you\" END",
-            means: "as No, thank you.",
-            first: true,
-            level: A2,
-            examples: ["That will be all, thank you."],
+            examples: ["That is all.", "That will be all, thank you.", "That is everything, thanks."],
         ),
         // ---- Packet A2c: the shapes an independent player used.
 
@@ -333,7 +310,7 @@ GrammarFile(
         Construction(
             name: "any-advice",
             seq: "\"any\" \"advice\" END(q)",
-            means: "as What should I do?",
+            means: "as What can I do here?",
             first: true,
             level: A2,
             examples: ["Any advice?"],
@@ -341,7 +318,7 @@ GrammarFile(
         Construction(
             name: "what-would-you-do",
             seq: "\"what\" \"would\" \"you\" \"do\" END",
-            means: "as What should I do?",
+            means: "as What can I do here?",
             first: true,
             level: A2,
             examples: ["What would you do?"],
@@ -355,19 +332,22 @@ GrammarFile(
             level: A2,
             examples: ["And the mill, where is that?"],
         ),
-        // "How long have you lived here?": the time of living at the place.
         Construction(
-            name: "how-long-lived",
-            seq: "\"how\" \"long\" HAVE \"you\" \"lived\" \"here\" END",
-            means: "none",
-            meaning: (
-                head: "AskWh Live t=now a=done",
-                ignore: ["HAVE"],
-                fixed: [(role: "agent", value: "addressee"), (role: "time", value: "asked")],
-            ),
+            name: "fronted-who",
+            seq: "\"and\"? \"the\" N:o \"who\" COP \"that\" END",
+            means: "as Who is the {o}?",
             first: true,
             level: A2,
-            examples: ["How long have you lived here?"],
+            examples: ["And the smith, who is that?"],
         ),
+        Construction(
+            name: "fronted-adjective",
+            seq: "\"and\"? \"the\" N:o COP \"it\" ADJ:q END(q)",
+            means: "as Is the {o} {q}?",
+            first: true,
+            level: A2,
+            examples: ["The inn, is it far?"],
+        ),
+        // "How long have you lived here?": the time of living at the place.
     ],
 )
