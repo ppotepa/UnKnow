@@ -145,7 +145,12 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     let rest = analyze(tail, cx);
     // A courtesy that the reader read whole stands unless what follows the comma is a courtesy too ("OK, thanks."): "Yes, I will buy it."
     // is one acceptance, whole.
-    if whole.unsupported.is_none() && !rest.sentences.iter().all(|r| social(r.utt.act) && r.utt.content.is_none()) {
+    let thanks = |r: &Reading| matches!(r.utt.act, Act::Thank | Act::Greet) && r.utt.content.is_none();
+    if whole.unsupported.is_none() && !rest.sentences.iter().all(thanks) {
+        return whole;
+    }
+    // An agreement or a refusal before words not read ("Yes, that is what I meant.") answers what was asked: it stays one line.
+    if !matches!(lead.sentences[0].utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Farewell | Act::Praise) && !rest.sentences.iter().all(thanks) {
         return whole;
     }
     let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);

@@ -197,13 +197,18 @@ pub(in crate::reply) fn supposed(heard: &Analysis) -> bool {
 }
 
 pub(in crate::reply) fn respond_inner(me: PersonId, heard: &Analysis, ctx: &mut Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<Turn> {
-    // A courtesy before words that were not read ("Thank you, that is all.") is answered as the part it is: the rest is not asked about.
-    let lead_only = matches!(heard.sentences.as_slice(), [r] if heard.unsupported.is_some() && r.utt.content.is_none()
-        && matches!(r.utt.act, Act::Greet | Act::Thank | Act::Apologize | Act::Accept) && r.confidence >= 50);
+    // One part of the line read and another not ("Goodbye, I am leaving at dawn somehow.", "Do you sell bread? Quux blah."): the read part
+    // is answered, as it is alone, and the unread part is let go (written in `left`, not asked about). A line none of whose parts is read
+    // has no sentence here and is asked about as a whole.
+    let unread = heard.unsupported.is_some() && heard.seq.messages.iter().any(|m| !m.clear());
+    let lead_only = matches!(heard.sentences.as_slice(), [r] if unread && r.confidence >= 50) && heard.unknown.is_empty() && !heard.ambiguous_ref;
     if tr.organic && (heard.sentences.len() >= 2 || lead_only) {
         let mut parts: Vec<(u8, Turn)> = Vec::new();
         // What of the line is not answered is written down, with the reason, and never dropped without a trace.
         let mut left: Vec<(u8, Omitted)> = Vec::new();
+        if unread {
+            left.push((u8::try_from(heard.sentences.len()).unwrap_or(u8::MAX), Omitted::Unread));
+        }
         for (ordinal, r) in heard.sentences.iter().enumerate() {
             let sentence = u8::try_from(ordinal).unwrap_or(u8::MAX);
             if ordinal >= PARTS {

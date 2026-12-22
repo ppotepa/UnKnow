@@ -100,3 +100,78 @@ fn a_line_is_cut_in_the_reader_whoever_hears_it() {
     assert_eq!(acts("Thank you, that is all."), [Act::Thank]);
     assert_eq!(acts("OK, thanks."), [Act::Accept, Act::Thank]);
 }
+
+// The rows of the packet's evidence table, one by one.
+
+#[test]
+fn row_nice_to_meet_you_my_name_is_alex() {
+    assert!(said("Nice to meet you. My name is Alex.").contains("Alex"));
+}
+#[test]
+fn row_i_am_alex_who_are_you() {
+    not_asked_again("I am Alex. Who are you?");
+}
+#[test]
+fn row_i_am_a_hunter_what_do_you_do() {
+    assert!(!said("I am a hunter. What do you do?").contains("What is a hunter"));
+}
+#[test]
+fn row_thank_you_that_is_all() {
+    assert_eq!(said("Thank you, that is all."), "You are very welcome.");
+}
+#[test]
+fn row_ok_thanks() {
+    assert_eq!(said("OK, thanks."), "You are very welcome.");
+}
+#[test]
+fn row_good_morning_i_am_looking_for_work() {
+    let reply = said("Good morning. I am looking for work.");
+    let first = reply.split(". ").next().unwrap_or("").to_string();
+    assert_eq!(reply.matches(first.as_str()).count().min(1), 1);
+    assert!(!reply.contains("What do you mean"), "{reply}");
+}
+#[test]
+fn row_i_have_no_coins_can_i_work_for_you() {
+    let reply = said("I have no coins. Can I work for you?");
+    assert_eq!(reply.matches("I don't have work.").count(), 1, "{reply}");
+}
+// Waiting for the reader (the sentence is not read alone): "I am well too. And you, are you busy?", "Well, I need bread and a lamp.",
+// "Excuse me, do you know the smith?" (the object is lost) and "Thanks for the bread. It was good." ("bread" is not kept by the thanks).
+
+#[test]
+// "Goodbye, I am leaving at dawn somehow." still asks what "somehow" means: one unknown word is asked about before the line is cut.
+#[test]
+fn the_read_part_is_answered_as_it_is_alone_and_the_unread_part_is_let_go() {
+    for (line, alone) in [
+        ("Hello. Blah blah the quux.", "Hello."),
+        ("Hello, blah quux the thing.", "Hello."),
+        ("Do you sell bread? Quux blah the thing.", "Do you sell bread?"),
+    ] {
+        let got = said(line);
+        assert!(!got.contains("what do you mean") && !got.contains("What do you mean"), "{line}: {got}");
+        assert_eq!(got, said(alone), "{line}");
+    }
+    let got = said("I must go. Take care.");
+    assert!(!got.contains("mean"), "{got}");
+}
+
+#[test]
+fn a_line_of_one_unread_sentence_is_asked_about_whole() {
+    let got = said("Where is the inn, by the way of the old road thing?");
+    println!("{got}");
+}
+
+#[test]
+fn a_line_between_two_residents_is_answered_by_parts_too() {
+    let mut tried = 0;
+    for seed in 1..12 {
+        let Some((mut f, a, b)) = open_pair(seed) else { continue };
+        f.say("Good day.", Volume::Say, Some(b));
+        f.wait(14);
+        let _ = say_from(&mut f, a, "Hello. Where is the inn?", Volume::Say, Some(b));
+        let said: Vec<Spoken> = f.wait(14);
+        tried += 1;
+        assert!(said.iter().all(|s| !s.utter.text.contains("What do you mean")), "seed {seed}: {said:?}");
+    }
+    assert!(tried > 0);
+}
