@@ -98,7 +98,12 @@ pub(in crate::reply) fn respond_one(
     });
     // A question about what was seen, said, sold or talked of: answered from the memory when it is on. The reading of such a
     // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.
-    let recalled = match (tr.organic, tr.memory, message.as_ref()) {
+    // A follow-up that leans on the line this resident said last ("Where?", "Who told you?") is answered from that line
+    // (answers/followup.rs), before the memory is asked.
+    let followed = message.as_ref().filter(|_| player && tr.organic && !grudge).and_then(|m| {
+        answers::followup::answer(&answers::followup::Ask { asker, reg: direct(reg), name_of: &|p| g.sim.world().people.get(p as usize).map(|x| x.name.clone()), again: tr.again }, reading.map(|r| r.utt.act), reading.and_then(|r| r.utt.content.as_ref()), Some(m))
+    });
+    let recalled = match (tr.organic, tr.memory, message.as_ref().filter(|_| followed.is_none())) {
         (true, Some(memory), Some(message)) => {
             let ask = answers::recall::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg, g, memory, since: tr.since, last_question: tr.last_question, basis: tr.basis };
             answers::recall::answer(&ask, message)
@@ -120,7 +125,7 @@ pub(in crate::reply) fn respond_one(
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
         families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
     });
-    let clear = (clear && !guessed) || ((recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+    let clear = (clear && !guessed) || ((followed.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
@@ -139,6 +144,10 @@ pub(in crate::reply) fn respond_one(
     }
     // Both sides of a past transaction can have the same roles as a
     // present bid. A supported event reading has already resolved them.
+    if let Some(answer) = followed {
+        resting_on(tr, crate::basis::Basis::Formula);
+        return Some((answer, None, 2 + slow));
+    }
     if let Some((answer, line)) = recalled {
         if let Some(out) = tr.recalled { *out.borrow_mut() = Some(line); }
         return Some((answer, None, 2 + slow));
