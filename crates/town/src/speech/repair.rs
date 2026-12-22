@@ -282,6 +282,10 @@ impl Chat {
     /// Organic: what cannot be acted on is asked about, never guessed at. `g2` is the ground with the quote of the talk.
     pub(super) fn read_repair(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, g2: &Ground<'_>, open: &[Quote], surface: &str) -> RepairRead {
         let organic = self.mode == SpeechMode::Organic;
+        // A bare count with a price open ("Three, please.") is the count for that price, not a line to ask about.
+        if organic && p.dialogue == reply::Dialogue::Ordinary && !open.is_empty() && p.heard.readings.first().is_some_and(|r| reply::names_a_count(r.utt.act, r.utt.content.as_ref())) {
+            return RepairRead { repair: None, hush: false, gap: None, vague: None, word: None };
+        }
         let mut gap = None;
         let mut vague = None;
         let mut hush = false;

@@ -158,3 +158,41 @@ fn with_no_offers_nothing_is_found() {
     assert!(found(&t, &[], 5, &where_is_the_job()).is_empty());
     assert!(found(&t, &[], 5, &what_does_the_job_pay()).is_empty());
 }
+
+fn parsed(text: &str) -> Message {
+    Message::parse(&format!("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | {text}")).expect(text)
+}
+
+#[test]
+fn the_questions_of_the_job_are_read_from_the_event_and_its_asked_role() {
+    use super::WorkAsk::*;
+    let table = [
+        ("n0 Ev Start agent:n1 place:n2 t:now | n1 En speaker | n2 En asked", Some(Where)),
+        ("n0 Ev Start agent:n1 time:n2 t:now m:can | n1 En speaker | n2 En asked", Some(When)),
+        ("n0 Ev Pay agent:n1 theme:n2 t:now | n1 En unknown | n2 En asked", Some(Pay)),
+        ("n0 Ev Do agent:n1 theme:n2 t:now | n1 En speaker | n2 En asked", Some(What)),
+        ("n0 Ev Bring agent:n1 theme:n2 t:now | n1 En speaker | n2 En asked", Some(What)),
+        ("n0 Ev Labour agent:n1 beneficiary:n2 t:now | n1 En speaker | n2 En asked", Some(Whom)),
+        ("n0 Ev Get agent:n1 theme:n2 instrument:n3 t:now a:state | n1 En speaker | n2 En D Job given | n3 En asked", Some(How)),
+        ("n0 Ev Be theme:n1 place:n2 t:now a:state | n1 En unknown | n2 En asked", None),
+    ];
+    for (text, want) in table {
+        assert_eq!(work_ask(&parsed(text)), want, "{text}");
+    }
+}
+
+#[test]
+fn what_the_offer_holds_is_said_and_what_it_does_not_is_left_to_its_issuer() {
+    let t = town();
+    let farm = t.sim.world().places[0].id;
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &Projects::new(), stands: resident_stands(&t.sim), quote: None, requests: &t.requests };
+    let tr = Trade::OLD;
+    let q = Query { me: PersonId(5), asker: asker(&t), now: GameTime(70 * 86_400 + 40_000), g: &g, tr: &tr };
+    let paid = offer(Origin::Shift, 3, Some(farm), Vec::new(), 4, Channels::BOARD);
+    let unpaid = offer(Origin::Shift, 3, None, Vec::new(), 0, Channels::BOARD);
+    let reg = lingua::marks::Register::Plain;
+    assert!(held_line(&q, &paid, WorkAsk::Pay, reg).is_some_and(|p| p.utt.content.is_some_and(|c| c.coins == Some(4))));
+    assert!(held_line(&q, &paid, WorkAsk::Where, reg).is_some());
+    assert!(held_line(&q, &unpaid, WorkAsk::Pay, reg).is_none() && held_line(&q, &unpaid, WorkAsk::Where, reg).is_none());
+    assert!(held_line(&q, &paid, WorkAsk::When, reg).is_none());
+}

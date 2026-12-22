@@ -37,3 +37,81 @@ fn the_visitor_is_told_the_price_of_a_count_across_the_shelf_and_may_name_the_co
     let bought = s.apply("I'll take two.");
     assert_eq!(said(&bought), ["Here you are."]);
 }
+
+#[test]
+fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
+    // The same sentence as "Do you have work for me?" gets, up to the lead-in ("Well,") the register may put before it.
+    let bare = |l: &[String]| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
+    let plain = bare(&said(&keeper().apply("Do you have work for me?")));
+    assert_eq!(plain.len(), 1);
+    for line in ["Can I work here?", "Can I work for you?", "I can work for you."] {
+        assert_eq!(bare(&said(&keeper().apply(line))), plain, "{line}");
+    }
+    // With an offer of their own they tell it, as to "I need work.".
+    let mut s = keeper();
+    s.apply("/offer Bread 2 4");
+    assert_eq!(bare(&said(&s.apply("Can I work for you?"))), ["I need two loaves at Sarner Goods for 4 coins."]);
+    assert_eq!(said(&s.apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
+}
+
+#[test]
+fn a_bare_count_after_a_price_is_priced_and_alone_it_is_asked_about() {
+    let mut s = keeper();
+    s.apply("How much is a candle?");
+    let two = said(&s.apply("Two, please."));
+    assert!(two.len() == 1 && two[0].contains("coins") && two[0].contains('2'), "{two:?}");
+    assert_eq!(said(&keeper().apply("Two, please.")), ["Sorry, what do you mean?"]);
+}
+
+#[test]
+fn a_question_of_what_a_ware_is_for_is_no_offer_and_dealing_lines_are_unchanged() {
+    let said_of = |line: &str| said(&keeper().apply(line));
+    assert_ne!(said_of("What is salt used for?"), ["Do you want the salt?"]);
+    assert_eq!(said_of("Do you have salt?"), ["I don't have salt."]);
+    assert_eq!(said_of("How much is salt?"), ["I don't have salt."]);
+}
+
+#[test]
+fn coins_promised_after_a_ware_are_an_offer_for_it_and_alone_they_are_a_gift() {
+    let mut s = keeper();
+    s.apply("Do you have bread?");
+    s.apply("How much is it?");
+    assert_eq!(said(&s.apply("I will give you one coin.")), ["I don't have bread."]);
+    let mut s = keeper();
+    s.apply("Do you have a candle?");
+    s.apply("How much is it?");
+    let told = said(&s.apply("I will give you one coin."));
+    assert!(told.len() == 1 && told[0].contains("coins") && !told[0].contains("thanks"), "{told:?}");
+    assert_eq!(said(&keeper().apply("I will give you one coin.")), ["Many thanks."]);
+}
+
+#[test]
+fn the_opening_told_by_hearsay_is_the_topic_of_the_talk() {
+    let mut s = keeper();
+    let told = said(&s.apply("Is there any work for me?"));
+    assert!(told[0].contains("needs help"), "{told:?}");
+    let place = said(&s.apply("Where do I begin?"));
+    assert!(place[0].contains("The job is at"), "{place:?}");
+    let when = said(&s.apply("When can I start?"));
+    assert!(when[0].contains("ask") || when[0].contains("Ask"), "{when:?}");
+    let how = said(&s.apply("How do I get this job?"));
+    assert_ne!(how, when);
+    assert!(!how[0].contains("already") && !when[0].contains("already"), "{when:?} {how:?}");
+    // "it" is the work just told (after a line of facts; after one that names the employer the reference lane's ambiguity
+    // asks "Which one?", `speech/route.rs`).
+    let mut s = keeper();
+    s.apply("Is there any work for me?");
+    s.apply("Where do I begin?");
+    let taken = said(&s.apply("I'll do it."));
+    assert!(taken[0].contains("ask Kana Brantham"), "{taken:?}");
+}
+
+#[test]
+fn a_need_of_a_ware_not_kept_is_denied_as_the_question_of_having_it_is() {
+    let bare = |l: Vec<String>| l.iter().map(|x| x.strip_prefix("Well, ").unwrap_or(x).to_string()).collect::<Vec<_>>();
+    assert_eq!(bare(said(&keeper().apply("I need a rope."))), bare(said(&keeper().apply("Do you have a rope?"))));
+    // The steps of work and of a kept ware stay as they were.
+    let work = said(&keeper().apply("I need work."));
+    assert!(work[0].contains("needs help") || work[0].contains("work"), "{work:?}");
+    assert!(said(&keeper().apply("I need a candle."))[0].contains("costs"));
+}

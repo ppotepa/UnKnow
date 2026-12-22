@@ -223,7 +223,9 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     }
     // (3) a question back, once: not when the last line said was one, and only about what can be had
     let asked_back = a.again.is_some_and(|p| matches!(p.utt.act, Act::Clarify | Act::AskIf | Act::AskWh(_)));
-    if !asked_back {
+    // Only a line of dealing (a typed trade act: having, selling, buying, a price): what a ware is for or made of is not an offer.
+    let dealing = crate::speech::typed_trade::classify(act, Some(c)).is_some();
+    if !asked_back && dealing {
         if let Some(k) = kind.filter(|&k| can_be_had(k)) {
             return Say::new(Act::AskIf, Concept::Want).agent(Np::Addressee).thing(Np::The(k)).register(Register::Plain).said();
         }
@@ -235,7 +237,7 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
 /// Whether a kind of thing is one a person can hold or buy: a thing or a material of the legend, never a person, an animal, a
 /// place, a time, a feeling or a trade ("Do you want the wolf?" is no question). Every concept has a legend class, so the
 /// class alone decides.
-fn can_be_had(k: Concept) -> bool {
+pub(crate) fn can_be_had(k: Concept) -> bool {
     use lingua::mcl::legend::{get, Class};
     matches!(get(k.mcl()).map(|e| e.class), Some(Class::Thing | Class::Material))
 }
