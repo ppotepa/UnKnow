@@ -67,9 +67,10 @@ fn a_degree_word_adds_nothing() {
 #[test]
 fn a_price_called_high_or_changed_reads_as_an_objection() {
     assert_eq!(act_of("That is expensive."), act_of("That is too expensive."));
-    for line in ["Can you make it cheaper?", "Can you lower the price?", "A little less?", "Could you lower the price?", "Can you go lower?"] {
-        assert!(read_as(line).is_some(), "{line:?}");
-        assert_eq!(read_as(line), read_as("That is too much."), "{line:?}");
+    assert_eq!(read_as("A little less?"), read_as("That is too much."));
+    // a request to lower the price is the refusal of it as it stands (the trade rows of answers-1d.ron)
+    for line in ["Can you make it cheaper?", "Can you lower the price?", "Could you lower the price?", "Can you go lower?"] {
+        assert_eq!(read_as(line).map(|r| r.0).as_deref(), Some("Refuse"), "{line:?}");
     }
 }
 
