@@ -150,12 +150,11 @@ GrammarFile(
             level: A2,
             examples: ["Fine, I will take it.", "Alright, I will take them.", "Deal, I will take that."],
         ),
-        Rule(name: "AnsWouldWill", alts: ["\"would\"", "\"will\"", "\"could\"", "\"can\""]),
         Rule(name: "AnsCoinSum", alts: ["NUM:count N:unit"]),
         Rule(name: "AnsForIt", alts: ["\"for\" \"it\"", "\"for\" \"that\""]),
         Construction(
             name: "ans-take-coins",
-            seq: "AnsWouldWill:aux \"you\" \"take\" AnsCoinSum:price AnsForIt:goods? END",
+            seq: "AskYouTo:aux \"take\" AnsCoinSum:price AnsForIt:goods? END",
             means: "none",
             first: true,
             meaning: (

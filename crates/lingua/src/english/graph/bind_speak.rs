@@ -75,23 +75,26 @@ pub(in crate::english) struct Spoken {
     parts: Vec<PartValue>,
 }
 
+/// Whether the verb of the event, with these roles, is one the view takes.
+fn says(view: &View, event: Concept, roles: &[Role]) -> bool {
+    let Some(lemma) = crate::english::constructions::lemma_of(event) else { return false };
+    if !morph::analyse(lemma).iter().any(|a| a.cat == morph::Cat::Verb) {
+        return false;
+    }
+    let table = families::families();
+    let of = table.view_of(lemma);
+    if view.family == ent::ANY_VERB {
+        return ent::carries(lemma, of, roles);
+    }
+    of.is_some_and(|v| table.family_name(v) == view.family && table.concept(v) == event && roles.iter().all(|r| table.carried(v, *r).is_some()))
+}
+
 impl Happening {
     /// Whether the event with these roles is one the row says.
     pub fn takes(&self, event: Concept, roles: &[Role]) -> bool {
         match self {
             Happening::Is(concept) => *concept == event,
-            Happening::Verb(Verbs(view)) => {
-                let Some(lemma) = crate::english::constructions::lemma_of(event) else { return false };
-                if !morph::analyse(lemma).iter().any(|a| a.cat == morph::Cat::Verb) {
-                    return false;
-                }
-                let table = families::families();
-                let of = table.view_of(lemma);
-                if view.family == ent::ANY_VERB {
-                    return ent::carries(lemma, of, roles);
-                }
-                of.is_some_and(|v| table.family_name(v) == view.family && table.concept(v) == event && roles.iter().all(|r| table.carried(v, *r).is_some()))
-            }
+            Happening::Verb(Verbs(view)) => says(view, event, roles),
         }
     }
 }
@@ -175,7 +178,9 @@ impl Fit<'_> {
         match (&g.skeleton.nodes[k], there) {
             (Node::Ev { concept: a, roles: r, attrs: x }, Node::Ev { concept: b, roles: s, attrs: y }) => {
                 let free = g.tenses.iter().any(|(n, _)| *n == k);
-                a == b
+                let held: Vec<Role> = s.iter().map(|(role, _)| *role).collect();
+                let verb = g.verbs.iter().find(|(n, _)| *n == k);
+                verb.map_or(a == b, |(_, view)| says(view, *b, &held))
                     && attrs_same(x, y, free)
                     && r.len() == s.len()
                     && r.iter().all(|(role, n)| s.iter().find(|(q, _)| q == role).is_some_and(|(_, to)| self.same(usize::from(n.0), *to)))
@@ -210,10 +215,10 @@ fn attrs_same(a: &Attrs, b: &Attrs, free: bool) -> bool {
     tense && a.aspect == b.aspect && a.negative == b.negative && a.modality == b.modality
 }
 
-/// The event of a graph that the verb and the auxiliary of the row stand for: the one whose tense the auxiliary gives, else
-/// the first.
+/// The event of a graph that the verb and the auxiliary of the row stand for: that of its verb, else the one whose tense the
+/// auxiliary gives, else the first.
 fn event_at(g: &GraphSpec) -> Option<usize> {
-    g.tenses.first().map(|(k, _)| *k).or_else(|| g.skeleton.nodes.iter().position(|n| matches!(n, Node::Ev { .. })))
+    g.verbs.first().map(|(k, _)| *k).or_else(|| g.tenses.first().map(|(k, _)| *k)).or_else(|| g.skeleton.nodes.iter().position(|n| matches!(n, Node::Ev { .. })))
 }
 
 /// The recipe's speaking side; none for a recipe that only reads (`input`, `lossy`) or that says what its agent wants
@@ -268,6 +273,10 @@ pub(in crate::english) fn spoken(r: &Recipe) -> Option<Spoken> {
 fn of_graph(r: &Recipe, g: &GraphSpec, requires: Vec<(Vec<String>, Vec<String>)>) -> Option<Spoken> {
     let nodes = &g.skeleton.nodes;
     let at = event_at(g)?;
+    // the words of a row have one verb to give a form to: a graph with two, or with its auxiliary on another event, only reads
+    if g.verbs.len() > 1 || (!g.verbs.is_empty() && g.tenses.iter().any(|(k, _)| *k != at)) {
+        return None;
+    }
     let Node::Ev { concept, roles, attrs } = &nodes[at] else { return None };
     let role_of = |k: usize| {
         let under = |n: &Node| match n {
@@ -287,7 +296,7 @@ fn of_graph(r: &Recipe, g: &GraphSpec, requires: Vec<(Vec<String>, Vec<String>)>
         .collect();
     Some(Spoken {
         act: r.act,
-        event: Happening::Is(*concept),
+        event: g.verbs.first().map_or(Happening::Is(*concept), |(_, view)| Happening::Verb(Verbs(view.clone()))),
         negative: negated || attrs.negative,
         tense: if g.tenses.is_empty() { attrs.tense.map(|(t, _)| TenseSpec::Is(t)) } else { Some(TenseSpec::Aux) },
         aspect: attrs.aspect,

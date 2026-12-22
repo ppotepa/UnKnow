@@ -23,7 +23,7 @@
 //! - `meaning ACT @PATH:FAMILY:past|base`: the event is that of the verb under the path, in that form, when its view is of
 //!   the family and carries every role of the recipe (the families table, `families.ron`).
 //! - `meaning ACT graph TEXT`: the MCL text of the nodes (`n0 Op Not n1 | n1 Ev ...`) with holes `n3 ?a`, `n3 ?g:Place`,
-//!   `n3 ?q:Quality` and `t:@x`, compiled once with the text parser of MCL and filled from captures (see bind_graph.rs).
+//!   `n3 ?q:Quality`, `t:@x` and an event `Ev @L:verb:base` of the verb under `L`, compiled once with the text parser of MCL and filled from captures (see bind_graph.rs).
 //! - `ignore` names a label, or the symbol of an item with no label (`Can`, `Do`); a literal word of a rule that no path
 //!   reads is a word of the pattern and is covered.
 //! A construction may keep its `means` beside the recipe: the older reader serves it when the native switch is off or the
@@ -561,6 +561,11 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
         (None, None) => return Lowered::NoMatch,
     };
     let Some(attrs) = r.attrs.resolve(r.negative, tree, words) else { return Lowered::NoMatch };
+    // what a verb of motion leaves unsaid is unknown; a recipe that names its event says all its roles itself
+    if r.view.is_some() {
+        let more = graphs::unsaid(concept, &mut roles, ents.len() + 1);
+        ents.extend(more);
+    }
     let mut nodes = vec![Node::Ev { concept, roles, attrs }];
     nodes.extend(ents);
     let certainty = if matches!(r.act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else { Certainty::Sure };

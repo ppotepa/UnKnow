@@ -121,6 +121,16 @@ fn the_graph_of_a_recipe_is_compiled_with_holes_and_refused_when_it_is_no_messag
 }
 
 #[test]
+fn an_event_of_a_graph_may_be_that_of_the_verb_under_a_label() {
+    let text = "n0 Op SoThat n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev @L:verb:base agent:n3 theme:n5 t:now | n3 En speaker | n4 ?t | n5 ?o";
+    let g = GraphSpec::compile(text, Act::Assert).expect("a graph with a verb compiles");
+    assert_eq!(g.verbs.len(), 1);
+    assert!(g.paths().iter().any(|p| p.join(".") == "L"), "the verb is a path of the graph");
+    let err = GraphSpec::compile("n0 Ev @L:verb agent:n1 | n1 ?a", Act::Assert).expect_err("a view has three parts");
+    assert!(err.contains("@PATH:FAMILY"), "{err}");
+}
+
+#[test]
 fn a_hole_that_the_words_cannot_fill_is_no_match_and_the_message_is_never_a_text() {
     let g = grammar();
     // "anyone" is a description of a person

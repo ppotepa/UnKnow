@@ -1,6 +1,6 @@
 // Sentences that carry another: a question reported, a condition, a purpose; how long and how far; a thing asked for by number;
 // what is asked for a time; and a stock that has run out (docs/lingua.md 22.22). The verb is a slot where the recipe can take it
-// (`@L:verb:...`); a graph names its events, so a condition or a purpose has a row for each event it joins.
+// (`@L:verb:...`), also inside a graph; a row that names its verb has roles that only this verb takes.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 GrammarFile(
@@ -9,26 +9,15 @@ GrammarFile(
         Rule(name: "Teller", alts: ["\"he\"", "\"she\"", "\"they\"", "NAME NAME?"]),
         Rule(name: "DidSay", alts: ["\"did\" Teller:s \"say\"", "\"has\" Teller:s \"said\""]),
         Construction(
-            name: "reported-coming",
-            seq: "DidSay:d \"when\" Teller:t COP:x \"coming\" END",
+            name: "reported-doing",
+            seq: "DidSay:d \"when\" Teller:t COP:x V(ing):L END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev Come agent:n1 goal:n3 time:n4 t:now a:ong | n3 En unknown | n4 En asked",
+                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev @L:verb:any agent:n1 time:n3 t:now a:ong | n3 En asked",
                 ignore: ["t", "x"],
             ),
             level: A2,
-            examples: ["Did he say when he is coming?", "Did she say when she is coming?", "Did Bran say when he is coming?"],
-        ),
-        Construction(
-            name: "reported-leaving",
-            seq: "DidSay:d \"when\" Teller:t COP:x \"leaving\" END",
-            means: "none",
-            meaning: (
-                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev Leave agent:n1 source:n3 time:n4 t:now a:ong | n3 En unknown | n4 En asked",
-                ignore: ["t", "x"],
-            ),
-            level: A2,
-            examples: ["Did he say when he is leaving?", "Did she say when she is leaving?", "Did Yora say when she is leaving?"],
+            examples: ["Did he say when he is coming?", "Did she say when she is leaving?", "Did Bran say when he is coming?"],
         ),
         Construction(
             name: "reported-where",
@@ -86,13 +75,12 @@ GrammarFile(
             examples: ["Do you know how to make bread?", "Do you know how to cut wood?", "Do you know how to build a house?"],
         ),
         // Conditionals: "n0 Op If" takes the condition first and what follows from it second. A comma is no token.
-        Rule(name: "CondAsk", alts: ["\"will\"", "\"would\"", "\"can\"", "\"could\""]),
         Construction(
             name: "if-bring-will-pay",
-            seq: "\"if\" \"i\" \"bring\" \"you\"? Np:o CondAsk:m \"you\" \"pay\" \"me\" END",
+            seq: "\"if\" \"i\" \"bring\" \"you\"? Np:o AskYouTo:m \"pay\" \"me\" END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n3 En speaker | n4 ?o | n5 En addressee | n2 Ev Pay agent:n5 recipient:n3 t:fut",
+                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n2 Ev Pay agent:n5 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee",
                 ignore: ["m"],
             ),
             level: A2,
@@ -100,10 +88,10 @@ GrammarFile(
         ),
         Construction(
             name: "will-pay-if-bring",
-            seq: "CondAsk:m \"you\" \"pay\" \"me\" \"if\" \"i\" \"bring\" \"you\"? Np:o END",
+            seq: "AskYouTo:m \"pay\" \"me\" \"if\" \"i\" \"bring\" \"you\"? Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n3 En speaker | n4 ?o | n5 En addressee | n2 Ev Pay agent:n5 recipient:n3 t:fut",
+                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n2 Ev Pay agent:n5 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee",
                 ignore: ["m"],
             ),
             level: A2,
@@ -111,21 +99,32 @@ GrammarFile(
         ),
         Construction(
             name: "if-bring-will-give",
-            seq: "\"if\" \"i\" \"bring\" \"you\"? Np:o CondAsk:m \"you\" \"give\" \"me\" Np:g END",
+            seq: "\"if\" \"i\" \"bring\" \"you\"? Np:o AskYouTo:m \"give\" \"me\" Np:g END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n3 En speaker | n4 ?o | n5 En addressee | n6 ?g | n2 Ev Give agent:n5 theme:n6 recipient:n3 t:fut",
+                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n2 Ev Give agent:n5 theme:n6 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee | n6 ?g",
                 ignore: ["m"],
             ),
             level: A2,
             examples: ["If I bring you wood, will you give me bread?", "If I bring you a fish, will you give me two coins?", "If I bring water, would you give me food?"],
         ),
         Construction(
-            name: "if-help-will-pay",
-            seq: "\"if\" \"i\" \"help\" \"you\" CondAsk:m \"you\" \"pay\" \"me\" END",
+            name: "if-do-will-pay",
+            seq: "\"if\" \"i\" V(base):L Np:o AskYouTo:m \"pay\" \"me\" END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Aid agent:n3 recipient:n4 t:now | n3 En speaker | n4 En addressee | n2 Ev Pay agent:n4 recipient:n3 t:fut",
+                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev @L:verb:base agent:n3 theme:n4 t:now | n2 Ev Pay agent:n5 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee",
+                ignore: ["m"],
+            ),
+            level: A2,
+            examples: ["If I cut the wood, will you pay me?", "If I repair the roof, would you pay me?", "If I find the axe, will you pay me?"],
+        ),
+        Construction(
+            name: "if-help-will-pay",
+            seq: "\"if\" \"i\" \"help\" \"you\" AskYouTo:m \"pay\" \"me\" END",
+            means: "none",
+            meaning: (
+                head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Aid agent:n3 recipient:n4 t:now | n2 Ev Pay agent:n4 recipient:n3 t:fut | n3 En speaker | n4 En addressee",
                 ignore: ["m"],
             ),
             level: A2,
@@ -136,7 +135,7 @@ GrammarFile(
             seq: "\"if\" \"you\" \"give\" \"me\" Np:o \"i\" \"will\" \"give\" \"you\" Np:g END",
             means: "none",
             meaning: (
-                head: "Assert graph n0 Op If.open n1 n2 | n1 Ev Give agent:n3 theme:n4 recipient:n5 t:now | n3 En addressee | n4 ?o | n5 En speaker | n6 ?g | n2 Ev Give agent:n5 theme:n6 recipient:n3 t:fut",
+                head: "Assert graph n0 Op If.open n1 n2 | n1 Ev Give agent:n3 theme:n4 recipient:n5 t:now | n2 Ev Give agent:n5 theme:n6 recipient:n3 t:fut | n3 En addressee | n4 ?o | n5 En speaker | n6 ?g",
             ),
             level: A2,
             examples: ["If you give me ten coins, I will give you bread.", "If you give me wood, I will give you a knife.", "If you give me two eggs, I will give you a coin."],
@@ -146,121 +145,54 @@ GrammarFile(
             seq: "\"if\" \"you\" \"had\" Np:o \"would\" \"you\" \"sell\" \"me\" Np:g END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Have agent:n3 theme:n4 t:now a:state | n3 En addressee | n4 ?o | n5 En speaker | n6 ?g | n2 Ev Sell agent:n3 theme:n6 recipient:n5 t:now",
+                head: "AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Have agent:n3 theme:n4 t:now a:state | n2 Ev Sell agent:n3 theme:n6 recipient:n5 t:now | n3 En addressee | n4 ?o | n5 En speaker | n6 ?g",
             ),
             level: A2,
             examples: ["If you had bread, would you sell me two loaves?", "If you had an axe, would you sell me the axe?", "If you had fish, would you sell me three fish?"],
         ),
         Construction(
-            name: "need-to-cut",
-            seq: "IWe \"need\" Np:t \"to\" \"cut\" Np:o END",
+            name: "need-to-do",
+            seq: "IWe \"need\" Np:t \"to\" V(base):L Np:o END",
             means: "none",
             meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev Cut agent:n3 theme:n5 t:now | n3 En speaker | n4 ?t | n5 ?o",
+                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev @L:verb:base agent:n3 theme:n5 t:now | n3 En speaker | n4 ?t | n5 ?o",
                 ignore: ["IWe"],
             ),
             level: A2,
-            examples: ["I need a tool to cut wood.", "I need a saw to cut planks.", "We need an axe to cut the tree."],
-        ),
-        Construction(
-            name: "need-to-make",
-            seq: "IWe \"need\" Np:t \"to\" \"make\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev Make agent:n3 theme:n5 t:now | n3 En speaker | n4 ?t | n5 ?o",
-                ignore: ["IWe"],
-            ),
-            level: A2,
-            examples: ["I need flour to make bread.", "I need wood to make a table.", "We need iron to make nails."],
-        ),
-        Construction(
-            name: "need-to-build",
-            seq: "IWe \"need\" Np:t \"to\" \"build\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev Build agent:n3 theme:n5 t:now | n3 En speaker | n4 ?t | n5 ?o",
-                ignore: ["IWe"],
-            ),
-            level: A2,
-            examples: ["I need wood to build a house.", "I need stone to build a wall.", "We need planks to build a bridge."],
-        ),
-        Construction(
-            name: "need-to-repair",
-            seq: "IWe \"need\" Np:t \"to\" \"repair\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev Repair agent:n3 theme:n5 t:now | n3 En speaker | n4 ?t | n5 ?o",
-                ignore: ["IWe"],
-            ),
-            level: A2,
-            examples: ["I need a hammer to repair the roof.", "I need nails to repair the door.", "We need wood to repair the bridge."],
+            examples: ["I need a tool to cut wood.", "I need flour to make bread.", "I need stone to build a wall.", "We need wood to repair the bridge."],
         ),
         Rule(name: "CameTo", alts: ["\"i\" \"came\" \"to\"", "\"i\" \"have\" \"come\" \"to\"", "\"i\" \"am\" \"here\" \"to\""]),
         Construction(
-            name: "came-to-find",
-            seq: "CameTo \"find\" Np:o END",
+            name: "came-to-do",
+            seq: "CameTo V(base):L Np:o END",
             means: "none",
             meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Come agent:n3 goal:n4 t:past | n2 Ev Find agent:n3 theme:n5 t:now | n3 En speaker | n4 En unknown | n5 ?o",
+                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Come agent:n3 goal:n4 t:past | n2 Ev @L:verb:base agent:n3 theme:n5 t:now | n3 En speaker | n4 En unknown | n5 ?o",
                 ignore: ["CameTo"],
             ),
             level: A2,
-            examples: ["I came to find work.", "I have come to find my brother.", "I am here to find a bed."],
+            examples: ["I came to find work.", "I came to see the market.", "I have come to buy an axe.", "I am here to sell grain."],
         ),
         Construction(
-            name: "came-to-see",
-            seq: "CameTo \"see\" Np:o END",
+            name: "pay-you-to-do",
+            seq: "IWe \"will\" \"pay\" \"you\" \"to\" V(base):L Np:o END",
             means: "none",
             meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Come agent:n3 goal:n4 t:past | n2 Ev See agent:n3 theme:n5 t:now | n3 En speaker | n4 En unknown | n5 ?o",
-                ignore: ["CameTo"],
-            ),
-            level: A2,
-            examples: ["I came to see the market.", "I came to see the mayor.", "I am here to see the smith."],
-        ),
-        Construction(
-            name: "came-to-buy",
-            seq: "CameTo \"buy\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Come agent:n3 goal:n4 t:past | n2 Ev Buy agent:n3 theme:n5 t:now | n3 En speaker | n4 En unknown | n5 ?o",
-                ignore: ["CameTo"],
-            ),
-            level: A2,
-            examples: ["I came to buy bread.", "I have come to buy an axe.", "I am here to buy wood."],
-        ),
-        Construction(
-            name: "came-to-sell",
-            seq: "CameTo \"sell\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Come agent:n3 goal:n4 t:past | n2 Ev Sell agent:n3 theme:n5 t:now | n3 En speaker | n4 En unknown | n5 ?o",
-                ignore: ["CameTo"],
-            ),
-            level: A2,
-            examples: ["I came to sell fish.", "I have come to sell my knife.", "I am here to sell grain."],
-        ),
-        Construction(
-            name: "pay-you-to-cut",
-            seq: "IWe \"will\" \"pay\" \"you\" \"to\" \"cut\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Promise graph n0 Op SoThat n1 n2 | n1 Ev Pay agent:n3 recipient:n4 t:fut | n2 Ev Cut agent:n4 theme:n5 t:now | n3 En speaker | n4 En addressee | n5 ?o",
+                head: "Promise graph n0 Op SoThat n1 n2 | n1 Ev Pay agent:n3 recipient:n4 t:fut | n2 Ev @L:verb:base agent:n4 theme:n5 t:now | n3 En speaker | n4 En addressee | n5 ?o",
                 ignore: ["IWe"],
             ),
             level: A2,
-            examples: ["I'll pay you to cut wood.", "I will pay you to cut the tree.", "We will pay you to cut planks."],
+            examples: ["I will pay you to cut the tree.", "I will pay you to repair the roof.", "We will pay you to build a wall."],
         ),
         // How long a thing takes, how to get somewhere, what a thing is.
         Rule(name: "HowLong", alts: ["\"how\" \"long\" \"does\" \"it\" \"take\" \"to\"", "\"how\" \"long\" \"will\" \"it\" \"take\" \"to\"", "\"how\" \"long\" \"would\" \"it\" \"take\" \"to\""]),
-        Rule(name: "GoVerb", alts: ["\"walk\"", "\"get\"", "\"go\"", "\"ride\"", "\"travel\""]),
         Construction(
             name: "how-long-to-there",
-            seq: "HowLong GoVerb \"there\" END",
+            seq: "HowLong TravelVerb \"there\" END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
-                ignore: ["HowLong", "GoVerb"],
+                ignore: ["HowLong", "TravelVerb"],
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "asked")],
             ),
             level: A2,

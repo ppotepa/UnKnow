@@ -25,6 +25,7 @@ GrammarFile(
         Rule(name: "PersonName", alts: ["NAME NAME?"]),
         Rule(name: "CanCould", alts: ["\"can\"", "\"could\""]),
         Rule(name: "DoDid", alts: ["\"do\"", "\"does\"", "\"did\""]),
+        Rule(name: "TravelVerb", alts: ["\"walk\"", "\"get\"", "\"go\"", "\"ride\"", "\"travel\""]),
         Rule(name: "Seems", alts: ["\"look\"", "\"looks\"", "\"seem\"", "\"seems\""]),
     ],
 )

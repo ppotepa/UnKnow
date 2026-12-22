@@ -158,7 +158,6 @@ GrammarFile(
             examples: ["I am looking for the inn.", "I need to get to the well.", "I am trying to find the farm."],
         ),
         Rule(name: "AnsFarLead", alts: ["\"how\" \"far\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"away\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"to\""]),
-        Rule(name: "AnsReach", alts: ["\"get\"", "\"walk\"", "\"go\"", "\"ride\"", "\"travel\""]),
         Rule(name: "AnsLong", alts: ["\"does\" \"it\" \"take\"", "\"will\" \"it\" \"take\"", "\"would\" \"it\" \"take\"", "\"is\" \"the\" \"walk\""]),
         Construction(
             name: "ans-far-from-here",
@@ -189,7 +188,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-far-walk",
-            seq: "\"how\" \"long\" AnsLong:how \"to\" AnsReach:go \"to\" Np:P END",
+            seq: "\"how\" \"long\" AnsLong:how \"to\" TravelVerb:go \"to\" Np:P END",
             means: "none",
             first: true,
             meaning: (

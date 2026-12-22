@@ -5,13 +5,15 @@
 //!
 //! A hole is a whole node: `n3 ?a` (the entity the words under `a` say), `n3 ?g:Place` (that, and it must be a place),
 //! `n3 ?q:Quality` (the word under `q` names a quality), `n3 ?p:Part(Quality)` or any other reader of a `bind`. `t:@x` in an event takes the tense of the auxiliary under `x`.
+//! The event itself can be that of any verb: `n2 Ev @L:verb:base agent:n3 theme:n5` is the event of the verb under `L`, by the
+//! same views as `@PATH:FAMILY:form` on a plain `meaning` line, so that a purpose or a condition is one row for every verb.
 
-use super::ent::{self, Read, Reader};
+use super::ent::{self, Read, Reader, View};
 use super::group::PartValue;
 use super::{class_of, path_of, Lowered};
 use crate::english::graph::classes::Word;
-use crate::mcl::legend::Class;
-use crate::mcl::{Act, Message, Node};
+use crate::mcl::legend::{self, Class};
+use crate::mcl::{Act, Concept, Ent, Message, Node, NodeId, Role};
 use grammar::Tree;
 
 /// A node of the graph that a capture fills.
@@ -22,12 +24,40 @@ pub(super) struct Hole {
     pub reader: Reader,
 }
 
-/// A compiled graph: the message with every hole an unknown entity, and where the holes and the tenses are.
+/// A compiled graph: the message with every hole an unknown entity and every verb some event of its roles, and where the holes,
+/// the tenses and the verbs are.
 #[derive(Clone, Debug)]
 pub(super) struct GraphSpec {
     pub skeleton: Message,
     pub holes: Vec<Hole>,
     pub tenses: Vec<(usize, Vec<String>)>,
+    pub verbs: Vec<(usize, View)>,
+}
+
+/// An event of the legend that these roles make whole: it stands in the skeleton where a verb of the line gives the event.
+fn stand_in(roles: &[Role]) -> Option<&'static str> {
+    (0..).map_while(|i| legend::get(Concept(i)).map(|e| (Concept(i), e))).filter(|(_, e)| e.class == Class::Event).find_map(|(c, e)| {
+        let sig = legend::signature(c);
+        let allowed = |r: &Role| matches!(r, Role::Time | Role::Place) || sig.may.contains(r) || sig.needs.iter().any(|a| a.contains(r));
+        let whole = sig.needs.iter().all(|a| a.iter().any(|r| roles.contains(r)));
+        (whole && roles.iter().all(allowed) && !sig.proposition.iter().any(|r| roles.contains(r))).then_some(e.name)
+    })
+}
+
+/// The goal or the source a motion needs and the line does not say ("I will leave tomorrow."), as unknown entities: the nodes to
+/// add from the number `next` on. Any other lack stays a lack.
+pub(super) fn unsaid(event: Concept, roles: &mut Vec<(Role, NodeId)>, next: usize) -> Vec<Node> {
+    let mut out = Vec::new();
+    for need in legend::signature(event).needs {
+        let motion = need.iter().all(|r| matches!(r, Role::Goal | Role::Source));
+        if motion && !need.iter().any(|r| roles.iter().any(|(k, _)| k == r)) {
+            let Ok(id) = u8::try_from(next + out.len()) else { return out };
+            roles.push((need[0], NodeId(id)));
+            out.push(Node::En(Ent::Unknown));
+        }
+    }
+    roles.sort_by_key(|(r, _)| *r);
+    out
 }
 
 fn hole_of(node: usize, spec: &str) -> Result<Hole, String> {
@@ -50,7 +80,7 @@ fn hole_of(node: usize, spec: &str) -> Result<Hole, String> {
 impl GraphSpec {
     /// The graph of the text, for the act; the first fault is the error.
     pub(super) fn compile(text: &str, act: Act) -> Result<GraphSpec, String> {
-        let (mut parts, mut holes, mut tenses) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut parts, mut holes, mut tenses, mut verbs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for part in text.split(" | ") {
             let (id, rest) = part.trim().split_once(' ').ok_or("a graph node is 'n<k> <kind> ...'")?;
             let k: usize = id.strip_prefix('n').and_then(|n| n.parse().ok()).ok_or_else(|| format!("'{id}' is no node number"))?;
@@ -63,6 +93,11 @@ impl GraphSpec {
                     holes.push(hole_of(k, spec)?);
                     words = vec!["En".to_string(), "unknown".to_string()];
                 }
+            }
+            if let Some(view) = words.get(1).filter(|_| words[0] == "Ev").and_then(|w| w.strip_prefix('@')) {
+                verbs.push((k, View::parse(view)?));
+                let roles: Vec<Role> = words[2..].iter().filter_map(|w| w.split_once(":n")).filter(|(_, n)| n.parse::<u8>().is_ok()).filter_map(|(r, _)| Role::from_name(r)).collect();
+                words[1] = stand_in(&roles).ok_or_else(|| format!("no event of the legend has just the roles of n{k}"))?.to_string();
             }
             for word in &mut words {
                 if let Some(label) = word.strip_prefix("t:@") {
@@ -85,12 +120,12 @@ impl GraphSpec {
                 return Err(format!("t:@{} is on n{k}, which is no event", path.join(".")));
             }
         }
-        Ok(GraphSpec { skeleton, holes, tenses })
+        Ok(GraphSpec { skeleton, holes, tenses, verbs })
     }
 
-    /// The paths the graph reads: the holes and the auxiliaries of its tenses.
+    /// The paths the graph reads: the holes, the auxiliaries of its tenses and its verbs.
     pub(super) fn paths(&self) -> Vec<&[String]> {
-        self.holes.iter().map(|h| h.path.as_slice()).chain(self.tenses.iter().map(|(_, p)| p.as_slice())).collect()
+        self.holes.iter().map(|h| h.path.as_slice()).chain(self.tenses.iter().map(|(_, p)| p.as_slice())).chain(self.verbs.iter().map(|(_, v)| v.path.as_slice())).collect()
     }
 
     /// The message of a parse: the holes set to what the captures read.
@@ -116,6 +151,18 @@ impl GraphSpec {
             if let Node::Ev { attrs, .. } = &mut m.nodes[*k] {
                 attrs.tense = Some((tense, None));
             }
+        }
+        for (k, view) in &self.verbs {
+            let Node::Ev { roles, .. } = &m.nodes[*k] else { return Lowered::NoMatch };
+            let used: Vec<Role> = roles.iter().map(|(r, _)| *r).collect();
+            let Some(event) = view.event(&used, tree, words) else { return Lowered::NoMatch };
+            let next = m.nodes.len();
+            let mut more = Vec::new();
+            if let Node::Ev { concept, roles, .. } = &mut m.nodes[*k] {
+                *concept = event;
+                more = unsaid(event, roles, next);
+            }
+            m.nodes.extend(more);
         }
         m.names = names;
         if m.validate().is_ok() {
