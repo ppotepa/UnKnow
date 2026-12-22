@@ -72,6 +72,14 @@ pub struct Block {
     pub direction: Option<BlockDirection>,
     #[serde(default)]
     pub penalty: Option<u32>,
+    /// A shape read before the older readers: a line the construction covers whole is read by it, whatever an older reader makes of
+    /// the same words (`graph::shape`, docs/lingua.md 22.22). Only a construction of a narrow shape says so.
+    #[serde(default)]
+    pub first: bool,
+    /// The label of a word the reader has no concept for ("dream" of `Do you dream?`): the reading reports it as unknown, so the
+    /// hearer can ask about it. Only a construction that is read first says so.
+    #[serde(default)]
+    pub reports: Option<String>,
     #[serde(default)]
     pub examples: Vec<String>,
 }

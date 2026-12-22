@@ -216,3 +216,6 @@ east
 
 west
   is: direction
+
+song
+  is: idea
