@@ -23,7 +23,7 @@ use super::Said;
 use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
-use lingua::marks::{Certainty, Quality, Register};
+use lingua::marks::{Certainty, Quality, Register, Time};
 use lingua::say::Arg;
 use lingua::speech_plan::{Content, SpeechPlan};
 
@@ -36,9 +36,11 @@ pub struct Ask {
     pub calendar: bool,
 }
 
-/// What a question wants to know.
+/// What a question or a statement is about.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Target {
+    /// "Is it cold?", "It is cold today.": a quality of the weather of a day (the day's table, `day_qualities`).
+    Sky(Quality),
     /// "When is it?", "Is it evening?": the part of the day now.
     Part,
     /// "Is it late?"
@@ -117,6 +119,8 @@ fn target(act: Act, c: &Content, calendar: bool) -> Option<Target> {
         // The calendar: "What day of the week is it?", "What year is it?" (only with the calendar told).
         Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Week, .. }) => Some(Target::Weekday),
         Act::AskWh(Wh::What) if calendar && c.thing == Arg::Asked && matches!(c.agent, Arg::Thing { concept: Concept::Year, .. }) => Some(Target::Year),
+        // "Is it cold?", "It is cold today.": a quality of the day, said of the weather.
+        Act::AskIf | Act::Assert if is_weather(&c.agent) => c.quality.filter(|q| is_sky(*q)).map(Target::Sky),
         Act::AskIf if c.agent == Arg::Third(2) => {
             if c.quality == Some(Quality::Late) {
                 return Some(Target::Late);
@@ -137,6 +141,11 @@ pub fn asks(act: Act, c: Option<&Content>, calendar: bool) -> bool {
     c.is_some_and(|c| target(act, c, calendar).is_some())
 }
 
+/// Whether the line is a statement of this file's: a quality of the day, told ("It is cold today.").
+pub fn tells(act: Act, c: Option<&Content>) -> bool {
+    act == Act::Assert && c.is_some_and(|c| matches!(target(act, c, false), Some(Target::Sky(_))))
+}
+
 /// A statement "It is the morning." (or "It is the winter.") of a part or a season.
 fn the(concept: Concept) -> Say {
     Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::The(concept))
@@ -149,17 +158,84 @@ pub fn reply(a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
     reply_in(0, a, act, c)
 }
 
+/// What is true of a day, from its weather and its season: the one table that pairs them (the world holds no
+/// temperature). The first quality is the one the day is told with ("How is the weather?"); the others are what a
+/// question about the day ("Is it cold?", "Is it nice?") is answered from.
+fn day_qualities(w: Weather, season: Season) -> &'static [Quality] {
+    use Quality::*;
+    match (w, season) {
+        (Weather::Clear, Season::Summer) => &[Warm, Hot, Fine, Good, Dry],
+        (Weather::Clear, Season::Winter) => &[Cold, Fine, Good, Dry],
+        (Weather::Clear, Season::Spring) => &[Fine, Good, Warm, Dry],
+        (Weather::Clear, Season::Autumn) => &[Fine, Good, Cool, Dry],
+        (Weather::Cloudy, Season::Summer) => &[Cloudy, Warm, Dry],
+        (Weather::Cloudy, Season::Winter) => &[Cloudy, Cold, Dry],
+        (Weather::Cloudy, _) => &[Cloudy, Cool, Dry],
+        (Weather::Rain, Season::Summer) => &[Rainy, Warm, Wet],
+        (Weather::Rain, Season::Winter) => &[Rainy, Cold, Wet],
+        (Weather::Rain, _) => &[Rainy, Cool, Wet],
+        (Weather::Snow, _) => &[Snowy, Cold, Wet],
+        (Weather::Fog, Season::Summer) => &[Foggy, Warm, Wet],
+        (Weather::Fog, Season::Winter) => &[Foggy, Cold, Wet],
+        (Weather::Fog, _) => &[Foggy, Cool, Wet],
+    }
+}
+
 /// The quality that says the weather of a day in a season.
 fn weather_quality(w: Weather, season: Season) -> Quality {
-    match (w, season) {
-        (Weather::Clear, Season::Summer) => Quality::Warm,
-        (Weather::Clear, Season::Winter) => Quality::Cold,
-        (Weather::Clear, _) => Quality::Fine,
-        (Weather::Cloudy, _) => Quality::Cloudy,
-        (Weather::Rain, _) => Quality::Rainy,
-        (Weather::Snow, _) => Quality::Snowy,
-        (Weather::Fog, _) => Quality::Foggy,
+    day_qualities(w, season)[0]
+}
+
+/// Whether a quality is one a day has (a question about it is the weather's).
+fn is_sky(q: Quality) -> bool {
+    use Quality::*;
+    matches!(q, Hot | Cold | Warm | Cool | Wet | Dry | Fine | Good | Cloudy | Rainy | Snowy | Foggy)
+}
+
+/// Whether the clause is about the weather itself (the theme the reader gives "It is cold today.").
+fn is_weather(a: &Arg) -> bool {
+    matches!(a, Arg::Thing { concept: Concept::Weather, .. })
+}
+
+/// The day a question about the weather is of: today, or yesterday (known); tomorrow's is not known to a resident.
+fn day_of(now: GameTime, t: &Time) -> Option<GameTime> {
+    match t {
+        Time::Yesterday => now.0.checked_sub(GameTime::DAY).map(GameTime),
+        Time::Tomorrow | Time::Later | Time::Day(_) | Time::Weekday(_) | Time::Until(_) => None,
+        _ => Some(now),
     }
+}
+
+/// What is said of a quality of the weather: the fact stated ("It is cold.", "It isn't cold."), or "I don't know." of a
+/// day that is not known. A question that finds the quality false is followed by the day's weather (`sky_more`).
+fn sky(seed: u64, a: &Ask, q: Quality, t: &Time, told: bool) -> SpeechPlan {
+    let Some(day) = day_of(a.now, t) else {
+        return Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said();
+    };
+    let held = day_qualities(weather_of(seed, day.day(), day.season()), day.season());
+    let yes = held.contains(&q);
+    // A statement that is false is met with the weather as it is.
+    let (said, neg) = if told && !yes { (held[0], false) } else { (q, !yes) };
+    let mut say = Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(said).negated(neg);
+    if *t == Time::Yesterday {
+        say = say.time(Time::Yesterday);
+    }
+    say.certainty(Certainty::Sure).register(a.reg).said()
+}
+
+/// The sentence after "It isn't cold.": the weather of the day as it is.
+pub fn sky_more(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan> {
+    let Some(Target::Sky(q)) = target(act, c, a.calendar) else { return None };
+    let day = day_of(a.now, &c.time).filter(|_| act == Act::AskIf)?;
+    let held = day_qualities(weather_of(seed, day.day(), day.season()), day.season());
+    if held.contains(&q) {
+        return None;
+    }
+    let mut say = Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(held[0]);
+    if c.time == Time::Yesterday {
+        say = say.time(Time::Yesterday);
+    }
+    Some(say.certainty(Certainty::Sure).register(a.reg).said())
 }
 
 /// `reply` for the world of a seed: the weather is that world's (`reply` uses seed 0, for a caller
@@ -168,6 +244,7 @@ pub fn reply_in(seed: u64, a: &Ask, act: Act, c: &Content) -> Option<SpeechPlan>
     let t = target(act, c, a.calendar)?;
     let now = a.now;
     let say = match t {
+        Target::Sky(q) => return Some(sky(seed, a, q, &c.time, act == Act::Assert)),
         Target::Part => the(part(now)),
         Target::Weekday => Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).thing(Np::Name(weekday_word(now.weekday()).to_string())),
         // Year 0 of the world is year 1.
@@ -276,6 +353,87 @@ mod tests {
         assert_ne!(crate::test_tongue::tongue().realize(&reply(&a, Act::AskIf, &k).expect("a question"), &LanguageContext::everything()).text, DONT);
     }
 
+    /// What `me` hears said of a line at a moment of the world of seed 1, the second sentence after the first.
+    fn said_in(line: &str, at: GameTime) -> String {
+        let analysis = crate::test_tongue::tongue().analyze(line, &LanguageContext::everything());
+        let a = Ask { now: at, reg: Register::Plain, calendar: false };
+        let Some(r) = analysis.readings.first() else { return "(unread)".to_string() };
+        let Some(c) = r.utt.content.as_ref() else { return "(no content)".to_string() };
+        let Some(plan) = reply_in(1, &a, r.utt.act, c) else { return "(not of the time)".to_string() };
+        let mut text = crate::test_tongue::tongue().realize(&plan, &LanguageContext::everything()).text;
+        if let Some(more) = sky_more(1, &a, r.utt.act, c) {
+            text = format!("{text} {}", crate::test_tongue::tongue().realize(&more, &LanguageContext::everything()).text);
+        }
+        text
+    }
+
+    /// Four days of seed 1 of different weather and season, found with `weather_of`.
+    fn four_days() -> Vec<u64> {
+        let mut found: Vec<(Weather, Season, u64)> = Vec::new();
+        for d in 0..112 {
+            let (w, s) = (weather_of(1, d, at(d, 9).season()), at(d, 9).season());
+            if !found.iter().any(|f| f.0 == w) {
+                found.push((w, s, d));
+            }
+        }
+        assert!(found.len() >= 4, "four kinds of weather in a year");
+        found.iter().take(4).map(|f| f.2).collect()
+    }
+
+    #[test]
+    fn a_question_of_a_quality_gets_the_fact_of_the_day() {
+        for d in four_days() {
+            let now = at(d, 9);
+            let held = day_qualities(weather_of(1, d, now.season()), now.season());
+            for (line, q, word) in [("Is it cold?", Quality::Cold, "cold"), ("Is it cold today?", Quality::Cold, "cold"), ("Is it hot?", Quality::Hot, "hot"), ("Is it wet?", Quality::Wet, "wet"), ("Is it dry?", Quality::Dry, "dry"), ("Is it warm?", Quality::Warm, "warm")] {
+                let said = said_in(line, now);
+                if held.contains(&q) {
+                    assert_eq!(said, format!("It is {word}."), "{line} on day {d}");
+                } else {
+                    // no, then the weather as it is
+                    assert!(said.starts_with(&format!("It isn't {word}. It is ")), "{line} on day {d}: {said}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_statement_and_its_question_read_as_one_event() {
+        let read = |line: &str| {
+            let a = crate::test_tongue::tongue().analyze(line, &LanguageContext::everything());
+            let c = a.readings.first().and_then(|r| r.utt.content.clone()).expect(line);
+            (c.pred, c.agent, c.quality)
+        };
+        let said = read("It is cold.");
+        assert_eq!(said, read("Is it cold?"));
+        assert_eq!(said, read("Is it cold today?"));
+        assert!(is_weather(&said.1), "{:?}", said.1);
+        assert_eq!(read("It is a nice day.").1, said.1);
+        assert_eq!(read("Nice weather today.").1, said.1);
+        assert_eq!(read("It is hot.").2, read("Is it hot?").2);
+    }
+
+    #[test]
+    fn a_statement_is_agreed_with_or_met_with_the_weather() {
+        // Find a cold day and a day that is not cold.
+        let cold = (0..112).find(|d| day_qualities(weather_of(1, *d, at(*d, 9).season()), at(*d, 9).season()).contains(&Quality::Cold)).expect("a cold day");
+        let warm = (0..112).find(|d| !day_qualities(weather_of(1, *d, at(*d, 9).season()), at(*d, 9).season()).contains(&Quality::Cold)).expect("a day not cold");
+        assert_eq!(said_in("It is cold today.", at(cold, 9)), "It is cold.");
+        let head = weather_quality(weather_of(1, warm, at(warm, 9).season()), at(warm, 9).season());
+        let said = said_in("It is cold today.", at(warm, 9));
+        assert!(!said.contains("isn't"), "{said}");
+        let word = crate::test_tongue::tongue().realize(&Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(head).said(), &LanguageContext::everything()).text;
+        assert_eq!(said, word, "a false statement is met with the weather as it is");
+    }
+
+    #[test]
+    fn yesterday_is_known_and_tomorrow_is_not() {
+        let now = at(60, 9);
+        let yesterday = said_in("Was it cold yesterday?", now);
+        assert!(yesterday.contains("was") || yesterday.contains("wasn't"), "{yesterday}");
+        assert_eq!(said_in("Is it cold tomorrow?", now), DONT);
+    }
+
     #[test]
     fn the_reader_reads_the_questions_of_time_and_weather() {
         // 5L3: the lines of the gap list, now read, are answered from the clock and the calendar.
@@ -289,9 +447,10 @@ mod tests {
 
     #[test]
     fn other_questions_are_not_taken() {
-        assert_eq!(ask("Is it cold?", at(60, 9)), "(not a question of the time)");
         assert_eq!(ask("Where do you work?", at(60, 9)), "(not a question of the time)");
-        assert_eq!(ask("Is it hot?", at(60, 9)), "(not a question of the time)");
+        // A quality that is no quality of a day is the talk's "it", not the weather's.
+        assert_eq!(ask("Is it far?", at(60, 9)), "(not a question of the time)");
+        assert_eq!(ask("Is it good?", at(60, 9)), "(not a question of the time)");
         // 5L3b: the season is read, and told from the calendar of the world.
         assert_eq!(ask("What season is it?", at(60, 9)), "It is autumn.");
         assert_eq!(ask("What season is it?", at(28, 9)), "It is summer.");
