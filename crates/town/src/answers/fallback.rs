@@ -68,7 +68,7 @@ fn trade_of_topic_for(a: &Lad, c: Concept) -> Option<&'static str> {
     trade_of_topic(c)
 }
 
-const GENERIC: [Concept; 10] =
+pub(crate) const GENERIC: [Concept; 10] =
     [Concept::Person, Concept::Thing, Concept::Place, Concept::Town, Concept::Help, Concept::Work, Concept::Job, Concept::News, Concept::Man, Concept::Woman];
 
 /// What a question is about: a name, and a kind of thing. A verb kept in a role (the inner verb of "want to buy" sits

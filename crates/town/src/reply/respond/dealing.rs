@@ -75,6 +75,8 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
 enum Wish {
     Buys(Concept),
     Sells(Option<Content>),
+    /// "I would like to buy something."
+    Browses,
 }
 
 /// The wish of a statement: "I will buy flour.", "I want to sell my knife.", and a ware named on its own ("Some flour."),
@@ -85,6 +87,12 @@ fn wished(a: &Arm) -> Option<Wish> {
         return None;
     }
     match (&c.pred, &c.thing) {
+        (Concept::Want, Arg::Thing { concept: Concept::Buy, .. }) => match &c.patient {
+            Arg::Thing { concept: Concept::Thing, .. } | Arg::None => Some(Wish::Browses),
+            Arg::Thing { concept, .. } => kind_for(*concept, a.me, a.g, true).map(|_| Wish::Buys(*concept)),
+            _ => None,
+        },
+        (Concept::Buy, Arg::Thing { concept: Concept::Thing, .. }) => Some(Wish::Browses),
         (Concept::Buy, Arg::Thing { concept, .. }) => kind_for(*concept, a.me, a.g, true).map(|_| Wish::Buys(*concept)),
         (Concept::Want, Arg::Thing { concept: Concept::Sell, .. }) => Some(Wish::Sells(answers::buying::for_bid(c))),
         (Concept::Talk, _) if matches!(c.time, Time::None | Time::Now) => {
@@ -116,6 +124,10 @@ pub(super) fn wish_met(a: &mut Arm) -> Out {
             let mut k = Content::new(Concept::Cost);
             k.thing = Arg::Thing { concept, det: Det::The, referent: None };
             price(me, asker, &k, ctx, g, reg, slow, tr.quote())
+        }
+        Wish::Browses => {
+            resting_on(tr, crate::basis::Basis::World("stock"));
+            Some((wares(me, asker, None, g, reg, tr), None, 3 + slow))
         }
         Wish::Sells(k) => {
             resting_on(tr, crate::basis::Basis::World("stock"));

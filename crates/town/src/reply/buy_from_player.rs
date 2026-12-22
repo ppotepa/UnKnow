@@ -99,6 +99,11 @@ pub(in crate::reply) fn budget(me: PersonId, asker: PersonId, coins: u32, g: &Gr
 #[allow(clippy::too_many_arguments)]
 pub(in crate::reply) fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ctx: &mut Context, g: &Ground, reg: Register, latency: u32, tr: &Trade) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let slow = latency.saturating_sub(2);
+    // "I need your help.": a need of no ware in particular; what it is to be is asked. Work has its own step.
+    if c.pred == Concept::Need && c.agent == Arg::Speaker && !c.neg && c.link.is_none() && matches!(c.inner_agent, Arg::None)
+        && matches!(c.thing, Arg::Thing { concept, .. } if answers::fallback::GENERIC.contains(&concept) && !lingua::mcl::dict::is_a(concept.mcl(), Concept::Work.mcl())) {
+        return Some((ask_need(direct(reg)), None, latency));
+    }
     // "I'd like to buy two loaves": the thing wanted is the patient, and the thing is the act of buying.
     // "I want you to buy bread" is another's purchase, and no order of the speaker's.
     if c.pred == Concept::Want && c.agent == Arg::Speaker && !c.neg && is_thing(&c.thing, Concept::Buy) && matches!(c.patient, Arg::Thing { .. })

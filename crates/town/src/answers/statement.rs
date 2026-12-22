@@ -101,7 +101,7 @@ fn check(t: &Told, msg: &Message) -> Option<Reaction> {
     let (_, attrs) = event(msg)?;
     let present = attrs.tense.is_none_or(|(tense, _)| tense == Tense::Now) && attrs.modality == Modality::None;
     let open = mentions(msg, |e| matches!(e, Ent::Unknown | Ent::Asked));
-    if !present || open || mentions(msg, |e| *e == Ent::Speaker) {
+    if !present || open || weigh::describes(msg) || mentions(msg, |e| *e == Ent::Speaker) {
         return None;
     }
     let about_listener = mentions(msg, |e| *e == Ent::Addressee);
