@@ -48,7 +48,7 @@ pub(crate) struct Reaction {
 }
 
 /// The reaction to a told line, or none: then the bare acknowledgement stands.
-pub(crate) fn react(t: &Told, r: &Reading, ctx: &Context) -> Option<Reaction> {
+pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction> {
     let (msg, _) = crate::speech::default_tongue().heard(r);
     if msg.act != MAct::Assert || msg.validate().is_err() {
         return None;
@@ -195,7 +195,7 @@ fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
 }
 
 /// Rule 3: a past deed the resident did not know of is asked about: where it was done, or who did it.
-fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &Context) -> Option<Reaction> {
+fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &mut Context) -> Option<Reaction> {
     let (roles, attrs) = event(msg)?;
     if attrs.negative || !matches!(attrs.tense, Some((Tense::Past, _))) {
         return None;
@@ -213,20 +213,21 @@ fn deed_asked(t: &Told, r: &Reading, msg: &Message, ctx: &Context) -> Option<Rea
         Stance::Asks(Facet::Agent) => Role::Agent,
         _ => return None,
     };
-    // Once in a talk: a question of this kind of deed is still open.
+    // Once in a talk: a question of this kind of deed was put, answered or not (the talk's own derived state).
     let verb = match msg.nodes.first() {
         Some(Node::Ev { concept, .. }) => *concept,
         _ => return None,
     };
-    if ctx.open_messages().any(|m| m.act == MAct::AskWh && matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if *concept == verb)) {
+    if ctx.deed_asked(verb) {
         return None;
     }
     let question = said_question(msg, role)?;
     let tongue = crate::speech::default_tongue();
-    let plan = tongue.plan_of(&question, t.reg)?;
+    let plan = tongue.plan_of(&question, crate::reply::direct(t.reg))?;
     if tongue.realize(&plan, &LanguageContext::everything()).text.trim().is_empty() {
         return None;
     }
+    ctx.note_deed_asked(verb);
     Some(Reaction { plans: vec![plan], basis: Basis::Formula })
 }
 
@@ -246,7 +247,8 @@ fn said_question(told: &Message, role: Role) -> Option<Message> {
     let asked = NodeId(u8::try_from(m.nodes.len()).ok()?);
     m.nodes.push(Node::En(Ent::Asked));
     let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() else { return None };
-    roles.retain(|(r, _)| *r != role);
+    // Only what names the deed stays (the doer, the verb, the thing); the time the visitor gave does not ride along.
+    roles.retain(|(r, _)| *r != role && !matches!(r, Role::Time | Role::Until));
     roles.push((role, asked));
     m.act = MAct::AskWh;
     m.certainty = lingua::mcl::Certainty::Sure;

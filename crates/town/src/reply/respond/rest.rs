@@ -236,3 +236,24 @@ pub(super) fn not_understood(a: &mut Arm) -> Out {
         Some((sure(Act::Clarify, None), None, 2 + slow))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lingua::speech_plan::LanguageContext;
+
+    fn told(text: &str) -> Content {
+        let a = crate::test_tongue::tongue().analyze(text, &LanguageContext::everything());
+        a.readings.into_iter().next().and_then(|r| r.utt.content).expect(text)
+    }
+
+    #[test]
+    fn a_told_good_asks_its_price_and_kin_a_question_or_time_do_not() {
+        for line in ["I have two loaves.", "I have grain.", "I have bread."] {
+            assert!(told_good(&told(line)), "{line}");
+        }
+        for line in ["I have a brother.", "I have time."] {
+            assert!(!told_good(&told(line)), "{line}");
+        }
+    }
+}

@@ -46,7 +46,7 @@ impl Fx {
         tongue().analyze(text, &LanguageContext::everything()).readings.into_iter().next().unwrap_or_else(|| panic!("{text:?} gives no reading"))
     }
     /// What `me` says to the told line, as text; `None` when no rule holds.
-    fn says(&self, me: PersonId, text: &str, ctx: &Context, tr: &Trade) -> Option<Vec<String>> {
+    fn says(&self, me: PersonId, text: &str, ctx: &mut Context, tr: &Trade) -> Option<Vec<String>> {
         let g = self.ground();
         let t = Told { me, asker: self.visitor(), now: now(), reg: Register::Plain, g: &g, tr };
         react(&t, &self.reading(text), ctx).map(|r| r.plans.iter().map(|p| tongue().realize(p, &LanguageContext::everything()).text).collect())
@@ -76,23 +76,20 @@ fn a_deed_told_is_asked_about_once_and_never_twice_in_a_talk() {
     let f = fx();
     let me = PersonId(0);
     let mut ctx = Context::new(1);
-    let said = f.says(me, "I killed a wolf yesterday.", &ctx, &Trade::OLD).expect("a question");
+    let said = f.says(me, "I killed a wolf yesterday.", &mut ctx, &Trade::OLD).expect("a question");
     assert_eq!(said.len(), 1);
-    assert!(said[0] == "Where did you kill the wolf yesterday?", "{said:?}");
-    // The question is in the talk once it is said; the next deed of the kind is not asked about again.
-    let g = f.ground();
-    let t = Told { me, asker: f.visitor(), now: now(), reg: Register::Plain, g: &g, tr: &Trade::OLD };
-    let r = react(&t, &f.reading("I killed a wolf yesterday."), &ctx).expect("asked");
-    ctx.ingest_message(&tongue().said(&r.plans[0]).0, me);
-    assert_eq!(f.says(me, "I killed a boar yesterday.", &ctx, &Trade::OLD), None);
+    // A direct question in every register, naming the doer, the verb and the thing, not the time the visitor gave.
+    assert_eq!(said[0], "Where did you kill the wolf?");
+    // Asked once in the talk: the next deed of the kind is not asked about again.
+    assert_eq!(f.says(me, "I killed a boar yesterday.", &mut ctx, &Trade::OLD), None);
 }
 
 #[test]
 fn a_state_a_kin_or_a_time_told_asks_nothing_about_a_deed() {
     let f = fx();
-    let ctx = Context::new(1);
+    let mut ctx = Context::new(1);
     for line in ["I have a brother.", "I have time.", "I am tired."] {
-        assert_eq!(f.says(PersonId(0), line, &ctx, &Trade::OLD), None, "{line}");
+        assert_eq!(f.says(PersonId(0), line, &mut ctx, &Trade::OLD), None, "{line}");
     }
 }
 
@@ -100,20 +97,20 @@ fn a_state_a_kin_or_a_time_told_asks_nothing_about_a_deed() {
 fn what_is_held_is_known_with_or_without_the_teller() {
     let mut f = fx();
     let (me, other) = (PersonId(0), PersonId(1));
-    let ctx = Context::new(1);
+    let mut ctx = Context::new(1);
     f.tell(me, "I killed a wolf yesterday.");
-    let said = f.says(me, "I killed a wolf yesterday.", &ctx, &Trade::OLD).expect("known");
+    let said = f.says(me, "I killed a wolf yesterday.", &mut ctx, &Trade::OLD).expect("known");
     assert_eq!(said.len(), 2, "{said:?}");
     assert!(said[0].contains("know") && said[1].contains("told me"), "{said:?}");
     // one who holds it from no one in particular says no teller
     let mut held = know::Held { claim: f.held_claim("I killed a wolf yesterday."), confidence: Unit::from_percent(70), evidence: world::Evidence::Hearsay, teller: None, via: None, hops: 1, acquired: GameTime(GameTime::DAY), worn: 0 };
     held.teller = None;
     f.soc.minds.learn_held(other, held);
-    let said = f.says(other, "I killed a wolf yesterday.", &ctx, &Trade::OLD).expect("known");
+    let said = f.says(other, "I killed a wolf yesterday.", &mut ctx, &Trade::OLD).expect("known");
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("know"), "{said:?}");
     // one who holds nothing asks
-    assert!(f.says(PersonId(2), "I killed a wolf yesterday.", &ctx, &Trade::OLD).is_some_and(|s| s[0].starts_with("Where")));
+    assert!(f.says(PersonId(2), "I killed a wolf yesterday.", &mut ctx, &Trade::OLD).is_some_and(|s| s[0].starts_with("Where")));
 }
 
 #[test]
@@ -125,7 +122,7 @@ fn a_belief_taken_in_with_this_very_line_is_not_yet_known() {
     let g = f.ground();
     let tr = Trade { heard: Some(GameTime(GameTime::DAY + GameTime::HOUR)), ..Trade::OLD };
     let t = Told { me, asker: f.visitor(), now: GameTime(GameTime::DAY + GameTime::HOUR), reg: Register::Plain, g: &g, tr: &tr };
-    let r = react(&t, &f.reading("I killed a wolf yesterday."), &Context::new(1)).expect("asked");
+    let r = react(&t, &f.reading("I killed a wolf yesterday."), &mut Context::new(1)).expect("asked");
     assert!(tongue().realize(&r.plans[0], &LanguageContext::everything()).text.starts_with("Where"));
 }
 
@@ -160,9 +157,9 @@ fn a_fact_of_the_canon_is_known_and_its_contrary_corrected() {
 #[test]
 fn a_statement_about_another_person_gets_no_thanks_and_no_curtness() {
     let f = fx();
-    let ctx = Context::new(1);
+    let mut ctx = Context::new(1);
     for line in ["Fana is good.", "Fana is bad."] {
-        let said = f.says(PersonId(0), line, &ctx, &Trade::OLD);
+        let said = f.says(PersonId(0), line, &mut ctx, &Trade::OLD);
         assert!(said.as_ref().is_none_or(|s| s != &["Thank you.".to_string()]), "{line}: {said:?}");
     }
 }
@@ -170,12 +167,12 @@ fn a_statement_about_another_person_gets_no_thanks_and_no_curtness() {
 #[test]
 fn what_is_good_of_the_listener_is_thanked_and_what_is_bad_is_met_curtly() {
     let f = fx();
-    let ctx = Context::new(1);
-    assert_eq!(f.says(PersonId(0), "You are good.", &ctx, &Trade::OLD), Some(vec!["Thank you.".to_string()]));
-    let bad = f.says(PersonId(0), "You are bad.", &ctx, &Trade::OLD).expect("met");
+    let mut ctx = Context::new(1);
+    assert_eq!(f.says(PersonId(0), "You are good.", &mut ctx, &Trade::OLD), Some(vec!["Thank you.".to_string()]));
+    let bad = f.says(PersonId(0), "You are bad.", &mut ctx, &Trade::OLD).expect("met");
     assert_ne!(bad, vec!["Thank you.".to_string()]);
     // a denial turns the side about
-    assert_eq!(f.says(PersonId(0), "You are not bad.", &ctx, &Trade::OLD), Some(vec!["Thank you.".to_string()]));
+    assert_eq!(f.says(PersonId(0), "You are not bad.", &mut ctx, &Trade::OLD), Some(vec!["Thank you.".to_string()]));
 }
 
 #[test]
