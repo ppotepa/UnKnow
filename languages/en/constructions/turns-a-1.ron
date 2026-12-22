@@ -14,6 +14,10 @@ GrammarFile(
         features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p"],
     ),
     items: [
+        Rule(name: "Afoot", alts: ["\"happening\"", "\"new\"", "\"going\" \"on\""]),
+        Rule(name: "Weary", alts: ["\"tired\"", "\"weary\"", "\"sleepy\""]),
+        Rule(name: "NoneWord", alts: ["\"none\"", "\"nothing\""]),
+        Rule(name: "AnswerWord", alts: ["\"answer\"", "\"reply\""]),
         Rule(name: "Can", alts: ["\"can\"", "\"could\""]),
         Rule(name: "Propose", alts: ["Can \"we\"", "\"shall\" \"we\"", "\"should\" \"we\"", "\"let\" \"us\""]),
         Rule(name: "Offer", alts: ["\"do\" \"you\" \"want\" \"to\"", "\"would\" \"you\" \"like\" \"to\"", "\"would\" \"you\" \"want\" \"to\""]),
@@ -86,6 +90,7 @@ GrammarFile(
             name: "ask-grounds",
             seq: "\"why\" \"not\":negative? END(q)",
             means: "why",
+            formula: "the bare question of grounds",
             meaning: (
                 head: "AskWh Refuse t=past",
                 fixed: [(role: "agent", value: "addressee"), (role: "cause", value: "asked")],
@@ -97,6 +102,7 @@ GrammarFile(
             name: "ask-location",
             seq: "\"where\":location END(q)",
             means: "where",
+            formula: "the bare question word, with nothing to exchange",
             meaning: (
                 head: "AskWh graph n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En asked",
                 ignore: ["location"],
@@ -143,6 +149,7 @@ GrammarFile(
             name: "unfinished-repair",
             seq: "\"i\" \"mean\" \"that\"? END",
             means: "rephrase",
+            formula: "a fixed phrase that breaks off to say it anew",
             meaning: (
                 head: "Clarify graph n0 En unknown",
             ),
@@ -163,7 +170,7 @@ GrammarFile(
         ),
         Construction(
             name: "previous-answer",
-            seq: "\"what\" \"was\" \"your\" \"answer\" END",
+            seq: "\"what\" \"was\" \"your\" AnswerWord END",
             means: "ask-previous-answer",
             meaning: (
                 head: "AskWh Say t=past",
@@ -213,7 +220,7 @@ GrammarFile(
         Rule(name: "Counted", alts: ["NUM:count N:item"]),
         Construction(
             name: "check-quantity",
-            seq: "\"is\" Pronoun:thing \"for\" Counted:goods END",
+            seq: "\"is\" ItThatThis:thing \"for\" Counted:goods END",
             means: "check-quantity",
             meaning: (
                 head: "AskIf Cost t=now a=state",
@@ -286,7 +293,7 @@ GrammarFile(
         ),
         Construction(
             name: "confirm-empty",
-            seq: "\"none\" \"at\" \"all\" END(q)",
+            seq: "NoneWord \"at\" \"all\" END(q)",
             means: "available",
             examples: ["None at all?"],
         ),
@@ -303,7 +310,7 @@ GrammarFile(
         ),
         Construction(
             name: "sale-status",
-            seq: "\"is\" Pronoun:thing \"for\" \"sale\" END",
+            seq: "\"is\" ItThatThis:thing \"for\" \"sale\" END",
             means: "for-sale",
             meaning: (
                 head: "AskIf Sell t=now a=hab",
@@ -394,21 +401,20 @@ GrammarFile(
             examples: ["I'll pay you back tomorrow.", "I will pay you back later.", "I will pay you back tomorrow."],
         ),
         // Closing remarks and short forms of social questions.
-        Rule(name: "Thanks", alts: ["\"thanks\"", "\"thank\" \"you\""]),
         Rule(name: "Appreciation", alts: ["\"anyway\"", "\"for\" \"the\" \"directions\"", "\"for\" \"showing\" \"the\" \"way\"", "\"for\" \"the\" \"news\"", "\"for\" \"your\" \"time\""]),
         Construction(
             name: "thank-for",
-            seq: "Thanks Appreciation:reason END",
+            seq: "Thanking Appreciation:reason END",
             means: "give-thanks",
             meaning: (
                 head: "Thank graph n0 En unknown",
-                ignore: ["Thanks", "reason"],
+                ignore: ["Thanking", "reason"],
             ),
-            examples: ["Thanks for the directions."],
+            examples: ["Thanking for the directions."],
         ),
         Construction(
             name: "ask-real-name",
-            seq: "\"is\" \"that\" \"your\" \"real\" \"name\" END",
+            seq: "\"is\" ItThatThis \"your\" \"real\" \"name\" END",
             means: "ask-name",
             examples: ["Is that your real name?"],
         ),
@@ -428,7 +434,7 @@ GrammarFile(
         Rule(name: "ListenerState", alts: ["\"are\" \"you\"", "\"you\""]),
         Construction(
             name: "confirm-health",
-            seq: "\"are\" \"you\":person \"well\":state \"today\":time? END",
+            seq: "\"are\" \"you\":person \"well\":state DayNow:time? END",
             means: "condition",
             meaning: (
                 head: "AskIf Be",
@@ -439,7 +445,7 @@ GrammarFile(
         ),
         Construction(
             name: "tired",
-            seq: "\"still\" \"tired\" \"today\"? END(q)",
+            seq: "\"still\" Weary DayNow? END(q)",
             means: "ask-tired",
             meaning: (
                 head: "AskIf Be t=now a=state",
@@ -450,7 +456,7 @@ GrammarFile(
         ),
         Construction(
             name: "repeat-news",
-            seq: "\"anything\" \"else\" \"happening\" END",
+            seq: "\"anything\" \"else\" Afoot END",
             means: "more-news",
             meaning: (
                 head: "AskIf Happen",
@@ -460,7 +466,7 @@ GrammarFile(
         ),
         Construction(
             name: "local-news",
-            seq: "\"more\" \"news\" \"from\" \"town\" END",
+            seq: "\"more\" Talk \"from\" \"town\" END",
             means: "more-news",
             meaning: (
                 head: "Request Tell",
@@ -573,7 +579,7 @@ GrammarFile(
             ),
             examples: ["How much would you pay?", "How much would you pay for it?"],
         ),
-        Rule(name: "ForIt", alts: ["\"for\" Pronoun:item-ref"]),
+        Rule(name: "ForIt", alts: ["\"for\" ItThatThis:item-ref"]),
         Rule(name: "Measure", alts: ["\"measure\"", "\"measures\""]),
         Rule(name: "AskLot", alts: ["NUM:count Measure:units"]),
         Rule(name: "AskedCoins", alts: ["NUM:sum Coins:currency"]),

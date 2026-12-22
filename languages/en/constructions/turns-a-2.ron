@@ -3,6 +3,9 @@
 
 GrammarFile(
     items: [
+        Rule(name: "Knows", alts: ["\"knows\"", "\"has\" \"heard\""]),
+        Rule(name: "Require", alts: ["\"need\"", "\"require\""]),
+        Rule(name: "Hiring", alts: ["\"hiring\"", "\"looking\" \"for\" \"workers\"", "\"looking\" \"for\" \"help\""]),
         Construction(
             name: "story-who",
             seq: "\"who\" \"was\" Whole:subject END",
@@ -22,7 +25,7 @@ GrammarFile(
         ),
         Construction(
             name: "story-why",
-            seq: "\"why\" \"did\" \"you\" \"do\" \"that\" END",
+            seq: "\"why\" \"did\" \"you\" \"do\" Whole END",
             means: "story-why",
             meaning: (
                 head: "AskWh Do t=past",
@@ -48,7 +51,6 @@ GrammarFile(
             examples: ["Where was that?"],
         ),
         // Questions the town answers from what it knows of the talk: closeness, waiting, leaving and the ways to goods.
-        Rule(name: "Awaited", alts: ["\"someone\"", "\"somebody\"", "\"anyone\"", "\"anybody\""]),
         Rule(name: "Left", alts: ["\"walk\" \"away\"", "\"leave\"", "\"go\" \"away\"", "\"walk\" \"off\""]),
         Rule(name: "WayWho", alts: ["\"i\"", "\"you\""]),
         // The visitor takes back what it said last. "That isn't true." is something else and is not read here.
@@ -62,7 +64,7 @@ GrammarFile(
         ),
         Construction(
             name: "withdraw-told",
-            seq: "\"that\" \"was\" \"wrong\" \"what\" \"i\" \"told\" \"you\" END",
+            seq: "ItThatThis \"was\" Wrong \"what\" \"i\" \"told\" \"you\" END",
             means: "withdraw-said",
             examples: ["That was wrong, what I told you."],
         ),
@@ -118,7 +120,7 @@ GrammarFile(
         ),
         Construction(
             name: "held-who-else",
-            seq: "\"who\" \"else\" \"knows\" END",
+            seq: "\"who\" \"else\" Knows END",
             means: "held-else",
             examples: ["Who else knows?"],
         ),
@@ -130,12 +132,12 @@ GrammarFile(
         ),
         Construction(
             name: "ask-waiting",
-            seq: "\"are\" \"you\" \"waiting\" \"for\" Awaited END",
+            seq: "\"are\" \"you\" \"waiting\" \"for\" SomeOne END",
             means: "waiting",
             meaning: (
                 head: "AskIf Wait t=now a=ong",
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Person")],
-                ignore: ["Awaited"],
+                ignore: ["SomeOne"],
             ),
             examples: ["Are you waiting for someone?"],
         ),
@@ -177,6 +179,7 @@ GrammarFile(
             name: "story-again",
             seq: "\"start\" \"again\" END",
             means: "story-again",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Start",
                 fixed: [(role: "agent", value: "addressee")],
@@ -187,6 +190,7 @@ GrammarFile(
             name: "story-from-start",
             seq: "\"tell\" \"me\" \"from\" \"the\" \"beginning\" END",
             means: "story-again",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Start",
                 fixed: [(role: "agent", value: "addressee")],
@@ -197,6 +201,7 @@ GrammarFile(
             name: "story-enough",
             seq: "\"that\" \"is\" \"enough\" END",
             means: "story-stop",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Stop",
                 fixed: [(role: "agent", value: "addressee")],
@@ -207,6 +212,7 @@ GrammarFile(
             name: "story-stop-there",
             seq: "\"you\" \"can\" \"stop\" \"there\" END",
             means: "story-stop",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Permit Stop",
                 fixed: [(role: "agent", value: "addressee")],
@@ -226,7 +232,7 @@ GrammarFile(
         ),
         Construction(
             name: "daily-news",
-            seq: "\"what\" \"happened\" \"today\":time END",
+            seq: "\"what\" \"happened\" DayNow:time END",
             means: "today",
             meaning: (
                 head: "AskWh Happen t=past",
@@ -298,7 +304,7 @@ GrammarFile(
         ),
         Construction(
             name: "hire-me",
-            seq: "\"are\" \"you\":employer \"hiring\" END",
+            seq: "\"are\" \"you\":employer Hiring END",
             means: "hiring-here",
             meaning: (
                 head: "AskIf Hire t=now a=ong",
@@ -333,7 +339,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-personal-need",
-            seq: "\"what\" \"do\" \"you\":agent \"need\" END",
+            seq: "\"what\" \"do\" \"you\":agent Require END",
             means: "need",
             meaning: (
                 head: "AskWh Need t=now a=state",
@@ -356,7 +362,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-about-tool",
-            seq: "\"what\" \"do\" \"you\":agent \"need\" \"it\":theme \"for\" END",
+            seq: "\"what\" \"do\" \"you\":agent Require \"it\":theme \"for\" END",
             means: "purpose",
             meaning: (
                 head: "AskWh Need t=now a=state",

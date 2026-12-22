@@ -71,6 +71,7 @@ GrammarFile(
             name: "previous-meeting",
             seq: "\"have\" \"we\":participants \"met\" \"before\":time? END",
             means: "past-meeting",
+            formula: "the set question of a first meeting",
             meaning: (
                 head: "AskIf Meet t=past a=done",
                 direction: Both,

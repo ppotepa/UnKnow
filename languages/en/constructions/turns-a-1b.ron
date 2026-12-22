@@ -3,7 +3,8 @@
 
 GrammarFile(
     items: [
-        Rule(name: "NoDeal", alts: ["\"no\" Thanks", "\"no\" \"deal\"", "\"never\" \"mind\" \"then\""]),
+        Rule(name: "DayNow", alts: ["\"today\"", "\"tonight\""]),
+        Rule(name: "NoDeal", alts: ["\"no\" Thanking", "\"no\" \"deal\"", "\"never\" \"mind\" \"then\""]),
         Construction(
             name: "withdraw",
             seq: "NoDeal:refusal END",
@@ -30,7 +31,7 @@ GrammarFile(
         ),
         Construction(
             name: "cannot-pay",
-            seq: "\"i\" \"can\" \"not\":negative \"pay\" \"today\":time END",
+            seq: "\"i\" \"can\" \"not\":negative \"pay\" DayNow:time END",
             means: "cannot-pay",
             meaning: (
                 head: "Assert Pay neg t=now m=can",
@@ -59,6 +60,7 @@ GrammarFile(
             name: "continue-report",
             seq: "\"tell\" \"me\" \"more\" END",
             means: "continue",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -70,6 +72,7 @@ GrammarFile(
             name: "story-and-then",
             seq: "\"and\" \"then\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -79,6 +82,7 @@ GrammarFile(
             name: "story-what-next",
             seq: "\"what\" \"happened\" \"next\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "AskWh graph n0 Ev Happen topic:n1 t:past | n1 En asked",
             ),
@@ -88,6 +92,7 @@ GrammarFile(
             name: "story-go-on",
             seq: "\"go\" \"on\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -97,6 +102,7 @@ GrammarFile(
             name: "story-what-else",
             seq: "\"what\" \"else\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -106,6 +112,7 @@ GrammarFile(
             name: "story-anything-else",
             seq: "\"anything\" \"else\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -115,6 +122,7 @@ GrammarFile(
             name: "story-what-more",
             seq: "\"what\" \"more\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -124,6 +132,7 @@ GrammarFile(
             name: "story-first",
             seq: "\"what\" \"was\" \"the\" \"first\" \"thing\" END",
             means: "story-first",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "AskWh Be",
                 fixed: [(role: "theme", value: "desc Thing given"), (role: "quality", value: "asked")],
@@ -134,6 +143,7 @@ GrammarFile(
             name: "story-last",
             seq: "\"what\" \"was\" \"the\" \"last\" \"thing\" END",
             means: "story-last",
+            formula: "a fixed phrase that steers the telling of a story",
             examples: ["What was the last thing?"],
         ),
     ],

@@ -3,6 +3,12 @@
 
 GrammarFile(
     items: [
+        Rule(name: "Growing", alts: ["\"grow\"", "\"plant\"", "\"farm\""]),
+        Rule(name: "Toil", alts: ["\"work\"", "\"labour\""]),
+        Rule(name: "Calling", alts: ["\"trade\"", "\"work\"", "\"job\""]),
+        Rule(name: "ThereHere", alts: ["\"there\"", "\"here\""]),
+        Rule(name: "TownWord", alts: ["\"town\"", "\"village\"", "\"place\""]),
+        Rule(name: "Glad", alts: ["\"glad\"", "\"happy\"", "\"pleased\""]),
         // Social statements often contain a pronoun that does not name goods.
         Rule(name: "PartOfDay", alts: ["\"morning\"", "\"evening\"", "\"night\""]),
         Rule(name: "Already", alts: ["\"already\"", "\"yet\""]),
@@ -32,7 +38,7 @@ GrammarFile(
         ),
         Construction(
             name: "glad",
-            seq: "\"glad\" \"to\" \"hear\" \"it\" END",
+            seq: "Glad \"to\" \"hear\" \"it\" END",
             means: "glad",
             meaning: (
                 head: "Assert Feel t=now a=state",
@@ -43,7 +49,7 @@ GrammarFile(
         ),
         Construction(
             name: "origin-town",
-            seq: "\"are\" \"you\" \"from\" \"this\" \"town\" END",
+            seq: "\"are\" \"you\" \"from\" \"this\" TownWord END",
             means: "origin",
             meaning: (
                 head: "AskIf Be",
@@ -75,7 +81,7 @@ GrammarFile(
         ),
         Construction(
             name: "occupation-there",
-            seq: "\"what\" \"do\" \"you\" \"do\" \"there\" END",
+            seq: "\"what\" \"do\" \"you\" \"do\" ThereHere END",
             means: "ask-occupation",
             meaning: (
                 head: "AskWh Do",
@@ -85,7 +91,7 @@ GrammarFile(
         ),
         Construction(
             name: "trade-check",
-            seq: "\"is\" \"that\" \"your\" \"trade\" END",
+            seq: "\"is\" ItThatThis \"your\" Calling END",
             means: "ask-occupation",
             examples: ["Is that your trade?"],
         ),
@@ -395,7 +401,7 @@ GrammarFile(
         ),
         Construction(
             name: "supervisor-work-for",
-            seq: "\"who\":person \"do\" \"you\":worker \"work\" \"for\":role END",
+            seq: "\"who\":person \"do\" \"you\":worker Toil \"for\":role END",
             means: "supervisor",
             examples: ["Who do you work for?"],
         ),
@@ -407,7 +413,7 @@ GrammarFile(
         ),
         Construction(
             name: "farm-crop",
-            seq: "\"what\":crop \"do\" \"you\":worker \"grow\" END",
+            seq: "\"what\":crop \"do\" \"you\":worker Growing END",
             means: "crop",
             meaning: (
                 head: "AskWh Labour t=now",
@@ -574,7 +580,7 @@ GrammarFile(
         Construction(
             name: "gratitude",
             covers: ["a1.function.thanks", "fam.act.thank-plain"],
-            seq: "Thanks:thanks END",
+            seq: "Thanking:thanks END",
             means: "thank",
             meaning: (
                 head: "Thank graph n0 En unknown",

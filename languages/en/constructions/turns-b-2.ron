@@ -3,6 +3,10 @@
 
 GrammarFile(
     items: [
+        Rule(name: "YesWord", alts: ["\"yes\"", "\"yeah\"", "\"aye\""]),
+        Rule(name: "ClockWord", alts: ["\"time\"", "\"hour\""]),
+        Rule(name: "Turning", alts: ["\"actually\"", "\"so\"", "\"anyway\""]),
+        Rule(name: "Leadin", alts: ["\"and\"", "\"so\""]),
         Construction(
             name: "met-resident",
             seq: "MeetSomeone:event NamedPerson:patient MeetingTime:time? END",
@@ -17,7 +21,7 @@ GrammarFile(
         ),
         Construction(
             name: "previous-words",
-            seq: "\"and\":link? \"what\":topic \"did\" \"you\":agent \"say\" END",
+            seq: "Leadin:link? \"what\":topic \"did\" \"you\":agent \"say\" END",
             means: "said",
             meaning: (
                 head: "AskWh Say t=past",
@@ -76,7 +80,7 @@ GrammarFile(
             examples: ["May I borrow your axe?"],
         ),
         Rule(name: "Bid", alts: ["AskYouTo \"take\"", "AskYouTo \"accept\""]),
-        Rule(name: "ForThat", alts: ["\"for\" Pronoun:item-ref"]),
+        Rule(name: "ForThat", alts: ["\"for\" ItThatThis:item-ref"]),
         Construction(
             name: "counteroffer",
             seq: "Bid:recipient CoinSum:price ForThat:goods? END",
@@ -105,7 +109,7 @@ GrammarFile(
         ),
         Construction(
             name: "take-single",
-            seq: "AcceptGoods:purchase Pronoun:item-ref \"please\"? END(stop)",
+            seq: "AcceptGoods:purchase ItThatThis:item-ref \"please\"? END(stop)",
             means: "take-single",
             meaning: (
                 head: "Promise Take t=fut",
@@ -159,7 +163,7 @@ GrammarFile(
         // Questions with an overt change of subject and conventional ellipsis.
         Construction(
             name: "change-profession",
-            seq: "\"actually\":link \"what\" \"do\" \"you\":worker \"do\" END",
+            seq: "Turning:link \"what\" \"do\" \"you\":worker \"do\" END",
             means: "ask-occupation",
             meaning: (
                 head: "AskWh Do",
@@ -170,7 +174,7 @@ GrammarFile(
         ),
         Construction(
             name: "another-name",
-            seq: "\"and\":link? \"your\" \"name\":topic END(q)",
+            seq: "Leadin:link? \"your\" \"name\":topic END(q)",
             means: "ask-name",
             meaning: (
                 head: "AskWh Have",
@@ -181,7 +185,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-condition-today",
-            seq: "\"how\" \"are\" \"you\":person \"feeling\":state? \"today\":time? END",
+            seq: "\"how\" \"are\" \"you\":person \"feeling\":state? DayNow:time? END",
             means: "condition",
             meaning: (
                 head: "AskWh Feel t=now",
@@ -205,13 +209,13 @@ GrammarFile(
         ),
         Construction(
             name: "time-known",
-            seq: "\"do\" \"you\" \"know\" \"the\" \"time\":topic END",
+            seq: "\"do\" \"you\" \"know\" \"the\" ClockWord:topic END",
             means: "ask-clock",
             examples: ["Do you know the time?"],
         ),
         Construction(
             name: "calendar-day",
-            seq: "\"what\" \"is\" \"today\":day \"'s\" \"date\":topic END",
+            seq: "\"what\" \"is\" DayNow:day \"'s\" \"date\":topic END",
             means: "ask-calendar",
             meaning: (
                 head: "AskWh Be",
@@ -261,7 +265,7 @@ GrammarFile(
         ),
         Construction(
             name: "affirmation",
-            seq: "\"yes\" \"please\"? END(stop)",
+            seq: "YesWord \"please\"? END(stop)",
             means: "yes",
             meaning: (
                 head: "Confirm graph n0 En unknown",
@@ -314,8 +318,7 @@ GrammarFile(
             ),
             examples: ["I'll give you two coins."],
         ),
-        Rule(name: "Pronoun", alts: ["\"it\"", "\"that\"", "\"this\""]),
-        Rule(name: "PriceOf", alts: ["\"is\" Pronoun:item-ref", "\"would\" Pronoun:item-ref \"cost\"", "\"does\" Pronoun:item-ref \"cost\""]),
+        Rule(name: "PriceOf", alts: ["\"is\" ItThatThis:item-ref", "\"would\" ItThatThis:item-ref \"cost\"", "\"does\" ItThatThis:item-ref \"cost\""]),
         Construction(
             name: "price-of-topic",
             seq: "\"how\" \"much\" PriceOf:query END",
