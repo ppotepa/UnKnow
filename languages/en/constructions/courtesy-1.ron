@@ -318,13 +318,14 @@ GrammarFile(
             level: A1,
             examples: ["I am going to go.", "I am about to leave.", "I am about to head off."],
         ),
+        Rule(name: "BeGone", alts: ["\"going\"", "\"off\"", "\"leaving\"", "\"on\" \"my\" \"way\""]),
         Construction(
             name: "leaving-will-be",
-            seq: "IWillShort \"be\" OffNow LeaveWhen? END",
+            seq: "IWillShort \"be\" BeGone LeaveWhen? END",
             means: "none",
             meaning: (
                 head: "Farewell graph n0 En unknown",
-                ignore: ["IWillShort", "OffNow", "LeaveWhen"],
+                ignore: ["IWillShort", "BeGone", "LeaveWhen"],
             ),
             first: true,
             level: A1,

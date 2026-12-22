@@ -388,7 +388,7 @@ GrammarFile(
             examples: ["How are you?", "How is everything going?", "How do you feel today?"],
         ),
         Rule(name: "AskWell", alts: ["\"are\" \"you\"", "\"is\" \"everything\"", "\"is\" \"all\"", "\"you\""]),
-        Rule(name: "Alright", alts: ["\"well\"", "\"ok\"", "\"okay\"", "\"alright\"", "\"all\" \"right\"", "\"fine\"", "\"good\"", "\"doing\" \"well\"", "\"doing\" \"ok\"", "\"feeling\" \"well\"", "\"feeling\" \"ok\""]),
+        Rule(name: "Alright", alts: ["\"well\"", "\"ok\"", "\"okay\"", "\"alright\"", "\"all\" \"right\"", "\"fine\"", "\"good\"", "\"doing\" \"well\"", "\"doing\" \"ok\"", "\"feeling\" \"well\"", "\"feeling\" \"ok\"", "\"right\""]),
         Construction(
             name: "wellbeing-alright",
             seq: "AskWell Alright END",
