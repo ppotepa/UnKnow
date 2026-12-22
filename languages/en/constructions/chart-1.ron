@@ -50,6 +50,7 @@ GrammarFile(
             seq: "\"pardon\" \"me\"? END",
             means: "none",
             level: A1,
+            formula: "a set request to hear a line again",
             examples: ["Pardon?", "Pardon me?"],
         ),
         Construction(
@@ -58,20 +59,24 @@ GrammarFile(
             means: "none",
             level: A1,
             covers: ["a1.function.apology", "fam.act.apologise-plain", "fam.act.apologise-curt"],
+            formula: "a set request to hear a line again",
             examples: ["Sorry?"],
         ),
+        Rule(name: "Again", alts: ["\"come\" \"again\"", "\"what\"", "\"sorry\" \"what\"", "\"what\" \"was\" \"that\""]),
         Construction(
             name: "not-heard-again",
-            seq: "\"come\" \"again\" END",
+            seq: "Again END(q)",
             means: "none",
+            formula: "the set ways of asking to hear a line again",
             level: A1,
-            examples: ["Come again?"],
+            examples: ["Come again?", "Sorry, what?", "What was that?"],
         ),
         Construction(
             name: "not-heard-missed",
             seq: "\"sorry\"? \"i\" DO NOT Missed Said? END",
             means: "none",
             level: A2,
+            formula: "a set way of saying a line was not heard",
             examples: ["I didn't catch that.", "Sorry, I didn't hear you."],
         ),
         Construction(
@@ -79,6 +84,7 @@ GrammarFile(
             seq: "\"i\" DO NOT \"follow\" Said? END",
             means: "none",
             level: A2,
+            formula: "a set way of saying a line was not followed",
             examples: ["I don't follow.", "I don't follow you."],
         ),
         Construction(
@@ -86,6 +92,7 @@ GrammarFile(
             seq: "\"i\" DO NOT \"get\" \"it\" END",
             means: "none",
             level: A2,
+            formula: "a set way of saying a line was not followed",
             examples: ["I don't get it."],
         ),
         // "run" in the sense of keeping a site (a mill, an inn) asks who owns it. The verb "run" is a verb of motion in the table
@@ -96,7 +103,7 @@ GrammarFile(
         Construction(
             name: "keeper-question",
             seq: "\"who\" \"runs\" KeptThing:o END",
-            means: "as Who owns {o}?",
+            means: "none",
             meaning: (
                 head: "AskWh Own t=now a=state",
                 bind: [(role: "theme", from: "o.h", read: "Thing|Place|Material")],
@@ -506,14 +513,14 @@ GrammarFile(
         Construction(
             name: "how-much-fragment",
             seq: "Np:o \"how\" \"much\" END",
-            means: "as How much is {o}?",
+            means: "none",
             meaning: (
                 head: "AskWh Cost t=now a=state",
-                bind: [(role: "theme", from: "o", read: "Thing|Material")],
+                bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),
             level: A1,
-            examples: ["One loaf, how much?"],
+            examples: ["One loaf, how much?", "Bread how much?", "Two lamps, how much?"],
         ),
         Rule(name: "AgeDegree", alts: ["\"how\" \"old\""]),
         Construction(
@@ -533,27 +540,27 @@ GrammarFile(
         Construction(
             name: "please-fragment",
             seq: "Np:o PLEASE END",
-            means: "as Can I have {o}?",
+            means: "none",
             meaning: (
                 head: "Request Have t=now m=can",
                 direction: Both,
-                bind: [(role: "theme", from: "o", read: "Thing|Material")],
+                bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
             level: A1,
-            examples: ["Bread, please.", "Two loaves, please."],
+            examples: ["Bread, please.", "Two loaves, please.", "A lamp, please."],
         ),
         Construction(
             name: "any-chance",
             seq: "\"any\" \"chance\" \"of\" Np:o END",
-            means: "as Can I have {o}?",
+            means: "none",
             meaning: (
                 head: "Request Have t=now m=can",
-                bind: [(role: "theme", from: "o", read: "Thing|Material")],
+                bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
             level: B1,
-            examples: ["Any chance of some bread?"],
+            examples: ["Any chance of some bread?", "Any chance of a lamp?", "Any chance of some water?"],
         ),
         // A pointer back to an earlier question, before what is said of it: "About the bread you asked, it costs two coins.", "Back to
         // the price -". The chart vouches for the lead-in; what it points at is read from the line and the open questions

@@ -23,25 +23,21 @@ GrammarFile(
         ),
 
         // ---- A task someone gave: the doer of the asking, sending or telling asked.
+        Rule(name: "Tasked", alts: ["\"asked\"", "\"sent\""]),
         Construction(
             name: "who-asked-you",
-            seq: "\"who\" \"asked\" \"you\" END",
+            seq: "\"who\" Tasked \"you\" END",
             means: "none",
             meaning: (
                 head: "AskWh Ask t=past",
+                direction: Both,
+                ignore: ["Tasked"],
                 fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "addressee"), (role: "topic", value: "unknown")],
             ),
+            formula: "who gave the task one is on; asked and sent say one thing here",
             first: true,
             level: A2,
-            examples: ["Who asked you?"],
-        ),
-        Construction(
-            name: "who-sent-you",
-            seq: "\"who\" \"sent\" \"you\" END",
-            means: "as Who asked you?",
-            first: true,
-            level: A2,
-            examples: ["Who sent you?"],
+            examples: ["Who asked you?", "Who sent you?", "who sent you"],
         ),
         Construction(
             name: "what-is-your-task",
@@ -54,6 +50,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
+            formula: "a fixed question about the task one was given",
             examples: ["What is your task?"],
         ),
     ],
