@@ -94,6 +94,7 @@ impl<P: LanguagePort> Plans for Over<P> {
     fn realize_many(&self, ps: &[SpeechPlan], cx: &LanguageContext, v: Variation) -> Realization { self.english.realize_many(ps, cx, v) }
     fn realize_message(&self, m: &Message, reg: Register, cx: &LanguageContext, v: Variation, phrase: u32) -> Option<Realization> { self.english.realize_message(m, reg, cx, v, phrase) }
     fn asserted_together(&self, ps: &[SpeechPlan]) -> Option<Message> { self.english.asserted_together(ps) }
+    fn joined_values(&self, ms: &[Message]) -> Option<Message> { self.english.joined_values(ms) }
     fn said_back(&self, m: &Message) -> Option<String> { self.english.said_back(m) }
     fn preserves_plan(&self, m: &Message, p: &SpeechPlan) -> bool { self.english.preserves_plan(m, p) }
     fn age_plan(&self, years: u8, brief: bool, reg: Register) -> SpeechPlan { self.english.age_plan(years, brief, reg) }

@@ -8,4 +8,9 @@
 Overlay(verbs: [
     (lemma: "hand", concept: "Give"),
     (lemma: "weave", concept: "Make"),
+    (lemma: "earn", concept: "Earn"),
+    (lemma: "hire", concept: "Hire"),
+    (lemma: "stop", concept: "Stop"),
+    (lemma: "trade", concept: "Trade"),
+    (lemma: "obtain", concept: "Get"),
 ])
