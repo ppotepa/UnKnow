@@ -1,6 +1,7 @@
 //! The build script of `lingua`. It writes into `OUT_DIR`:
 //!
 //! - `mcl_legend.rs`, the table of MCL concepts, from `docs/mcl-legend.tsv`;
+//! - `mcl_dict_rows.rs`, the relations of the dictionary of concepts, from `docs/mcl-dict.tsv`;
 //! - `entries.rs` and `valency.rs`, the lexicon and valency tables, the other tables of `emit::rust`, and `en/<name>`, every text the English engine
 //!   reads (the grammar texts, the recipe text, `classes.tsv`, `families.txt`, the section tables). All of these are made
 //!   by `lingua-compiler` from the package `languages/en`, which it loads and checks first.
@@ -19,12 +20,14 @@ use std::{
 use lingua_compiler::{check, emit, inputs, load, Diag, Legend};
 
 const LEGEND: &str = "../../docs/mcl-legend.tsv";
+const DICT: &str = "../../docs/mcl-dict.tsv";
 /// The English package folder, relative to this package.
 const PACKAGE: &str = "../../languages/en";
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={LEGEND}");
+    println!("cargo:rerun-if-changed={DICT}");
     // The folder itself, so that a file added to it is seen.
     println!("cargo:rerun-if-changed={PACKAGE}");
     let package_dir = Path::new(PACKAGE);
@@ -33,12 +36,13 @@ fn main() {
     }
     let target = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output directory"));
 
-    legend(&target);
+    let names = legend(&target);
+    dict(&target, &names);
     package(package_dir, &target);
 }
 
 /// `docs/mcl-legend.tsv` as the table `CONCEPTS` of `mcl_legend.rs`.
-fn legend(target: &Path) {
+fn legend(target: &Path) -> BTreeSet<String> {
     let text = fs::read_to_string(LEGEND).expect("read the MCL legend");
     let mut names = BTreeSet::new();
     let mut entries = String::new();
@@ -69,6 +73,44 @@ fn legend(target: &Path) {
         names.len()
     );
     fs::write(target.join("mcl_legend.rs"), table).expect("write the MCL legend");
+    names.into_iter().map(str::to_string).collect()
+}
+
+/// The relations a row of `docs/mcl-dict.tsv` may name: the variants of `Rel` in `src/mcl/dict.rs`.
+const RELATIONS: [&str; 9] = ["KindOf", "UnitOf", "MadeFrom", "SoldBy", "MadeAt", "FoundAt", "UsedFor", "Eases", "Opposite"];
+
+/// `docs/mcl-dict.tsv` (`Name<TAB>Rel<TAB>Target` a line, `#` for a comment) as the table `TABLE` of `mcl_dict_rows.rs`, one row
+/// per concept in the order of its first line. A name that is no concept of the legend, an unknown relation or a repeated
+/// line stops the build with the file and line.
+fn dict(target: &Path, names: &BTreeSet<String>) {
+    let text = fs::read_to_string(DICT).expect("read the dictionary of concepts");
+    let mut order: Vec<&str> = Vec::new();
+    let mut links: Vec<(&str, &str, &str, usize)> = Vec::new();
+    for (index, row) in text.lines().enumerate() {
+        let line = index + 1;
+        if row.trim().is_empty() || row.starts_with('#') {
+            continue;
+        }
+        let fields: Vec<&str> = row.split('\t').collect();
+        let [name, rel, to] = fields.as_slice() else {
+            panic!("{DICT}:{line}: expected concept, relation and target");
+        };
+        assert!(names.contains(*name), "{DICT}:{line}: {name} is no concept of the legend");
+        assert!(names.contains(*to), "{DICT}:{line}: {to} is no concept of the legend");
+        assert!(RELATIONS.contains(rel), "{DICT}:{line}: unknown relation {rel}");
+        assert!(!links.iter().any(|l| (l.0, l.1, l.2) == (*name, *rel, *to)), "{DICT}:{line}: {name} {rel} {to} is written twice");
+        if !order.contains(name) {
+            order.push(name);
+        }
+        links.push((name, rel, to, line));
+    }
+    let mut table = String::from("const TABLE: [&[(Rel, Concept)]; CONCEPTS.len()] = build_table(&[\n");
+    for name in order {
+        let pairs: Vec<String> = links.iter().filter(|l| l.0 == name).map(|l| format!("{}: {:?}", l.1, l.2)).collect();
+        writeln!(table, "    row!({name:?} => [{}]),", pairs.join(", ")).unwrap();
+    }
+    table.push_str("]);\n");
+    fs::write(target.join("mcl_dict_rows.rs"), table).expect("write the dictionary rows");
 }
 
 /// Stops the build with every problem of one step, a line each.

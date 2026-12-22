@@ -67,7 +67,7 @@ fn an_object_question_with_do_asks_the_object() {
 
 #[test]
 fn a_do_question_with_no_object_is_a_question() {
-    reads(&["Do you dream?", "do you dream"], "AskIf", "Do", &["Agent"]);
+    reads(&["Do you care?", "do you care"], "AskIf", "Do", &["Agent"]);
     reads(&["Do you believe me?", "do you believe me"], "AskIf", "Believe", &["Agent", "Topic"]);
     reads(&["Have you ever been in love?", "have you ever been in love"], "AskIf", "Do", &["Agent"]);
 }
@@ -92,7 +92,7 @@ fn look_and_seem_with_an_adjective_say_the_quality_of_the_addressee() {
 
 #[test]
 fn can_you_asks_whether_the_addressee_can() {
-    reads(&["Can you dream?"], "AskIf", "Do", &["Agent"]);
+    reads(&["Can you care?"], "AskIf", "Do", &["Agent"]);
 }
 
 #[test]
@@ -149,8 +149,8 @@ fn reported(line: &str) -> Vec<String> {
 #[test]
 fn a_verb_with_no_event_is_reported_and_the_act_stays() {
     for (line, act, word) in [
-        ("Do you dream?", "AskIf", "dream"),
-        ("Can you sing?", "AskIf", "sing"),
+        ("Do you care?", "AskIf", "care"),
+        ("Do you mind?", "AskIf", "mind"),
         ("Have you ever been in love?", "AskIf", "love"),
         ("Who do you trust?", "AskWh", "trust"),
         ("who do you trust", "AskWh", "trust"),

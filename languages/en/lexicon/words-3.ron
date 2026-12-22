@@ -8,7 +8,7 @@ Lexicon(words: [
     (lemma: "care", cat: Noun, level: A2),
     (lemma: "care", cat: Verb, level: A2),
     (lemma: "charge", cat: Noun, level: B1),
-    (lemma: "charge", cat: Verb, level: B1),
+    (lemma: "charge", cat: Verb, concept: "Charge", level: B1),
     (lemma: "color", cat: Noun, level: A1),
     (lemma: "colour", cat: Noun, level: A1),
     (lemma: "mind", cat: Noun, level: A2),
@@ -42,4 +42,6 @@ Lexicon(words: [
     (lemma: "put", cat: Verb, concept: "Store", past: "put", part: "put", class: Contact, level: A1),
     (lemma: "love", cat: Verb, concept: "Like", class: Emotion, level: A1),
     (lemma: "begin", cat: Verb, concept: "Start", past: "began", part: "begun", class: Change, level: A1),
+    (lemma: "lock", cat: Verb, concept: "Lock", level: A2),
+    (lemma: "count", cat: Verb, concept: "Count", level: A2),
 ])

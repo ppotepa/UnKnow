@@ -122,7 +122,10 @@ General(classes: [
         name: "asking verb", cat: Verb, concept: "Ask", reading: "Ask",
         plain: [
             "question", "quiz", "query", "interrogate", "request", "petition", "implore", "demand", "plead",
-            "consult", "enquire", "solicit", "appeal", "entreat", "summon", "pray",
+            "consult", "enquire", "solicit", "appeal", "entreat", "summon", 
+        ],
+        own: [
+            (word: "pray", concept: "Pray"),
         ],
     ),
     (
@@ -185,10 +188,14 @@ General(classes: [
         name: "making verb", cat: Verb, concept: "Make", reading: "Make",
         plain: [
             "knead", "roast", "fry", "boil", "grill", "simmer", "toast", "mash", "grate", "whisk", "stir",
-            "mix", "blend", "pour", "bottle", "pickle", "craft", "forge", "shape", "mould", "whittle",
-            "polish", "sand", "varnish", "glaze", "glue", "weld", "solder", "smoke", "cure", "ferment",
+            "mix", "blend", "pour", "bottle", "pickle", "craft", "shape", "mould", "whittle",
+            "polish", "sand", "varnish", "glaze", "glue", "weld", "solder", "smoke", "ferment",
             "distil", "churn", "ladle", "season", "sweeten", "infuse", "steep", "soak", "marinate", "stuff",
             "dye", "tan", "strain", "engrave",
+        ],
+        own: [
+            (word: "cure", concept: "Heal"),
+            (word: "forge", concept: "Forge"),
         ],
     ),
     (
@@ -286,8 +293,12 @@ General(classes: [
     (
         name: "supporting verb", cat: Verb, concept: "Support", reading: "Do",
         plain: [
-            "shelter", "protect", "defend", "shield", "champion", "sustain", "maintain", "endorse", "second",
+            "shelter", "shield", "champion", "sustain", "maintain", "endorse", "second",
             "encourage", "reassure",
+        ],
+        own: [
+            (word: "defend", concept: "Protect"),
+            (word: "protect", concept: "Protect"),
         ],
     ),
     (
@@ -342,7 +353,11 @@ General(classes: [
     ),
     (
         name: "searching verb", cat: Verb, concept: "Look", reading: "Look",
-        plain: ["search", "rummage", "comb", "explore", "browse", "pry", "grope"],
+        plain: ["rummage", "comb", "browse", "pry", "grope"],
+        own: [
+            (word: "search", concept: "Examine"),
+            (word: "explore", concept: "Examine"),
+        ],
     ),
     (
         name: "examining verb", cat: Verb, concept: "Examine", reading: "Look",
@@ -364,8 +379,12 @@ General(classes: [
     (
         name: "playing verb", cat: Verb, concept: "Do", reading: "Do",
         plain: [
-            "play", "dance", "juggle", "gamble", "wrestle", "box", "fence", "joke", "romp", "frolic",
+            "juggle", "gamble", "wrestle", "box", "fence", "joke", "romp", "frolic",
             "gambol", "cavort", "prank",
+        ],
+        own: [
+            (word: "play", concept: "Play"),
+            (word: "dance", concept: "Dance"),
         ],
     ),
     (
