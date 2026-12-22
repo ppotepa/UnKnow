@@ -28,7 +28,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         Dialogue::Take(q) if g.quote == Some(q) && tr.open == [q] => Some(q),
         Dialogue::Select(q) if tr.open.contains(&q) => Some(q),
         _ => None,
-    }.filter(|q| ctx.owner == Some(q.asker) && q.me == me && in_stock(g, me, q.thing, q.qty));
+    }.filter(|q| ctx.owner == Some(q.asker) && q.me == me && sale_stands(g, me, q.thing, q.qty));
     let family = match dialogue {
         Dialogue::Family(question) => Some(question.answer_family()),
         Dialogue::AskedToBuy => Some(AnswerFamily::Exchange),
@@ -408,6 +408,16 @@ pub(in crate::reply) fn reply_to(me: PersonId, heard: &Analysis, reading: Option
         if let Some(plan) = answers::visitor::react(&ask, &told, tr.facts) {
             told_ground(tr, &plan, asker);
             return Some(Turn::one(plan, None, 2 + slowness(me, g)));
+        }
+    }
+    // What is told and nothing above took: what the resident holds decides the reaction (`answers/statement.rs`).
+    // Only the plain acknowledgement gives way: a line that says a feeling (sorrow, gladness) stays.
+    let plain = older.parts.first().and_then(|part| part.said.plan.utt.content.as_ref()).is_some_and(|c| c.pred == Concept::See);
+    if tr.organic && r.utt.act == Act::Assert && bare && plain {
+        let told = answers::statement::Told { me, asker, now, reg, g, tr };
+        if let Some(said) = answers::statement::react(&told, r, ctx) {
+            resting_on(tr, said.basis);
+            return Some(Turn::of(said.plans, 0, None, 2 + slowness(me, g)).with_basis(said.basis));
         }
     }
     Some(older)

@@ -68,6 +68,52 @@ fn offered_work(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Regi
     answers::offers::tell_line(&q, op, direct(reg))
 }
 
+/// The offer this resident has just told the asker: the first one they may tell, when their last line in the talk
+/// was its line or one of its facts (the need, the pay, whom to ask).
+pub(in crate::reply) fn offer_in_talk(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<crate::opportunity::Opportunity> {
+    let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
+    let op = answers::offers::first_to_tell(&q)?;
+    let said = tr.again?.utt.content.as_ref()?;
+    let whole = answers::offers::tell_line(&q, op, direct(reg)).and_then(|p| p.utt.content);
+    let fact = matches!(said.pred, Concept::Need | Concept::Pay | Concept::Ask);
+    (whole.as_ref() == Some(said) || fact).then(|| op.clone())
+}
+
+/// "I want that job." said after an offer was told. A request is taken up by the engine's own speech operation
+/// (`answers::takeup`, as "I will do it" to the one who backs it); a spoken offer is taken through `Life::accept_spoken`
+/// (`Deed::TakeOffer`); work the resident does not give, or that cannot be taken, is answered by whom to ask and where.
+pub(in crate::reply) fn take_offer(me: PersonId, asker: PersonId, op: &crate::opportunity::Opportunity, g: &Ground, tr: &Trade, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    use crate::opportunity::Origin;
+    let now = g.sim.now();
+    if op.issuer == me {
+        match op.origin {
+            Origin::Request(_) => {
+                let mut k = Content::new(Concept::Do);
+                k.agent = Arg::Speaker;
+                let ask = answers::takeup::Ask { me, asker, now, reg: direct(reg), g, again: tr.again };
+                let (said, deed) = answers::takeup::reply(&ask, Act::Promise, &k)?;
+                return Some((said, deed, 3 + slow));
+            }
+            Origin::Spoken(_) => {
+                if crate::opportunity::can_accept_at(op, asker, now).is_err() {
+                    return Some((plan(Act::Refuse, None, Certainty::Sure, reg), None, 3 + slow));
+                }
+                return Some((plan(Act::Accept, None, Certainty::Sure, reg), Some(Deed::TakeOffer { id: op.id.0 }), 3 + slow));
+            }
+            _ => {}
+        }
+    }
+    let world = g.sim.world();
+    let issuer = world.people.get(op.issuer.index())?;
+    let who = if op.issuer == asker { Np::Addressee } else { Np::Name(issuer.name.clone()) };
+    let mut say = Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(who)
+        .verb_group(None, None, lingua::mcl::Modality::Should);
+    if let Some(p) = op.place {
+        say = say.place(Np::site(world.place(p).name.clone(), p.0));
+    }
+    Some((say.certainty(Certainty::Sure).register(direct(reg)).plan(), None, 3 + slow))
+}
+
 /// A work-seeker hears who needs a hand, or receives a short answer when no work is known.
 pub(crate) fn work_step(me: PersonId, asker: PersonId, g: &Ground, tr: &Trade, reg: Register) -> Option<SpeechPlan> {
     if let Some(said) = offered_work(me, asker, g, tr, reg) {

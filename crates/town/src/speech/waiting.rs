@@ -384,7 +384,7 @@ impl Chat {
         self.settle_episodes(now);
         let kept = self.episodes.recent_quotes(me, asker, now).map(<[Quote]>::to_vec);
         if let Some(mut open) = kept {
-            open.retain(|q| q.me == me && q.asker == asker && reply::in_stock(g, me, q.thing, q.qty));
+            open.retain(|q| q.me == me && q.asker == asker && reply::sale_stands(g, me, q.thing, q.qty));
             let c = &mut self.convs[ci];
             c.quote = open.last().copied();
             c.open = open;

@@ -29,7 +29,8 @@ pub(super) fn rest_group(a: &mut Arm) -> Option<Out> {
         // Organic: a price said to one who is short of the thing is taken or called too much; what another says it holds
         // is taken in, and a buyer asks its price. An understood statement is never answered with "Pardon?".
         Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Cost && c.coins.is_some()) => Some(price_told(a)),
-        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg) => Some(holds_told(a)),
+        // Only a good the town trades is asked its price; "I have a brother." and "I have time." are told, not offered (`answers/telling.rs`).
+        Act::Assert if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && told_good(c)) => Some(holds_told(a)),
         // "Can I have bread?": a request to have a thing is the buyer's question of the price (as "Give me bread.").
         Act::Request if tr.organic && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { .. })) => Some(have_requested(a)),
         // A request that parsed but nothing grounds is refused with the reason the hour or the body gives; with none, the
@@ -82,6 +83,12 @@ fn kinds_answer(a: &Arm) -> Out {
     }
     let (first, more, basis) = answers::kinds::read_reply(message.as_ref()?, direct(reg))?;
     resting_on(tr, basis);
+    // then what the town holds of that kind, when it is a trade or a kind of place
+    let q = answers::query::Query { me: a.me, asker, now: a.now, g, tr };
+    let held = answers::kinds::kind_told(message.as_ref()?).and_then(|k| answers::place::holdings(&q, k, direct(reg)));
+    // the reply stays within three sentences: what the town holds takes the place of the last told
+    let room = if held.is_some() { 1 } else { more.len() };
+    let more: Vec<_> = more.into_iter().take(room).chain(held).collect();
     if let (Some(out), false) = (tr.beside, more.is_empty()) {
         out.borrow_mut().get_or_insert_with(Default::default).more = more.into_iter().map(|plan| (plan, basis)).collect();
     }
@@ -149,6 +156,11 @@ pub(super) fn price_told(a: &mut Arm) -> Out {
     let Arm { me, g, now, reg, slow, tr, c, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("prices"));
     weigh_price(me, c?, g, now, reg, slow)
+}
+
+/// Whether what a clause says is held is a good the town trades: the test the selling arms use for a kind of goods.
+fn told_good(c: &Content) -> bool {
+    matches!(c.thing, Arg::Thing { concept, .. } if crate::reply::kind_of(concept).is_some())
 }
 
 pub(super) fn holds_told(a: &mut Arm) -> Out {
@@ -228,5 +240,26 @@ pub(super) fn not_understood(a: &mut Arm) -> Out {
         None
     } else {
         Some((sure(Act::Clarify, None), None, 2 + slow))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lingua::speech_plan::LanguageContext;
+
+    fn told(text: &str) -> Content {
+        let a = crate::test_tongue::tongue().analyze(text, &LanguageContext::everything());
+        a.readings.into_iter().next().and_then(|r| r.utt.content).expect(text)
+    }
+
+    #[test]
+    fn a_told_good_asks_its_price_and_kin_a_question_or_time_do_not() {
+        for line in ["I have two loaves.", "I have grain.", "I have bread."] {
+            assert!(told_good(&told(line)), "{line}");
+        }
+        for line in ["I have a brother.", "I have time."] {
+            assert!(!told_good(&told(line)), "{line}");
+        }
     }
 }

@@ -109,6 +109,7 @@ pub struct Context {
     pending: Vec<Question>,
     qud_messages: Vec<(u32, Message)>,
     topic_message: Option<(u32, Message)>,
+    deeds_asked: Vec<MclConcept>,
 }
 
 fn is_person_concept(c: MclConcept) -> bool {
@@ -184,6 +185,7 @@ impl Context {
             pending: Vec::new(),
             qud_messages: Vec::new(),
             topic_message: None,
+            deeds_asked: Vec::new(),
         }
     }
 
@@ -215,6 +217,21 @@ impl Context {
     /// Latest open question (QUD), if any.
     pub fn top_question(&self) -> Option<&Question> {
         self.pending.last()
+    }
+
+    /// Whether a question about a deed of this concept was put in this talk, answered or not.
+    pub fn deed_asked(&self, deed: MclConcept) -> bool {
+        self.deeds_asked.contains(&deed)
+    }
+
+    /// Notes that a question about a deed of this concept was put. Derived state of the talk: in no hash, never saved.
+    pub fn note_deed_asked(&mut self, deed: MclConcept) {
+        if !self.deeds_asked.contains(&deed) {
+            if self.deeds_asked.len() >= 16 {
+                self.deeds_asked.remove(0);
+            }
+            self.deeds_asked.push(deed);
+        }
     }
 
     fn push_referent(&mut self, r: RefKind, salience: u8) {
