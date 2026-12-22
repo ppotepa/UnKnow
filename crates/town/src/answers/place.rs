@@ -226,10 +226,10 @@ pub(crate) fn meant(a: &Ask, arg: &Arg) -> Option<PlaceId> {
         Arg::Thing { concept: Concept::Place, .. } => stands,
         Arg::Thing { concept, .. } => {
             let kinds = kinds_of(*concept)?;
-            let fits = |id: &PlaceId| world.places.get(id.index()).is_some_and(|p| kinds.contains(&p.kind));
+            let fits = |id: &PlaceId| world.places.get(id.index()).is_some_and(|p| is_of(world, p, &kinds, *concept));
             let own = world.people.get(a.me.index()).map(|p| p.work);
             own.into_iter().chain(stands).find(fits)
-                .or_else(|| nearest(a, &known_places(a), |p| kinds.contains(&p.kind)).map(|p| p.id))
+                .or_else(|| nearest(a, &known_places(a), |p| is_of(world, p, &kinds, *concept)).map(|p| p.id))
         }
         _ => None,
     }
@@ -374,7 +374,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
             sure(a, Say::new(Act::Assert, Concept::Be).agent(the(Concept::Town)).thing(Np::Name(world.name.clone())))
         }
         Target::Kind(kinds, concept) => {
-            let p = nearest(a, &known, |p| kinds.contains(&p.kind))?;
+            let p = nearest(a, &known, |p| is_of(world, p, &kinds, concept))?;
             // A place that is called by its kind ("The Well") is not named again: where it stands is said.
             if ladder && p.name.to_lowercase().trim_start_matches("the ") == format!("{concept:?}").to_lowercase() {
                 let s = Say::new(Act::Assert, Concept::Be).agent(the(concept));
@@ -401,7 +401,7 @@ fn told(a: &Ask, t: Target, ladder: bool) -> Told {
             }
             // the place asked about, as far as the one asked knows it; "it" has no place the town can name
             let p = match target_of(&arg)? {
-                Target::Kind(kinds, _) => nearest(a, &known, |p| kinds.contains(&p.kind))?,
+                Target::Kind(kinds, concept) => nearest(a, &known, |p| is_of(world, p, &kinds, concept))?,
                 Target::Trade(trades, _) => {
                     let works = known_trade_works(a, trades);
                     nearest(a, &known, |p| works.contains(&p.id))?

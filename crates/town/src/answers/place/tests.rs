@@ -355,3 +355,30 @@ fn mill_does_not_resolve_to_an_unrelated_workshop() {
     let t = town();
     assert!(route_for(&t, PersonId(0), t.visitor, Concept::Mill, false).is_none());
 }
+
+/// "Where is the forge?" as the general question of a kind (the reading a line of several parts gives it): the forge is
+/// the workshop a smith works at, never the nearest workshop, and no workshop is a mill while no miller works in the town.
+#[test]
+fn a_finer_kind_of_place_is_the_one_its_workers_show() {
+    let mut t = town();
+    let world = t.sim.world();
+    let smith = world.people.iter().find(|p| p.trade == "smith").expect("a smith");
+    let carpenter = world.people.iter().find(|p| p.trade == "carpenter").expect("a carpenter");
+    assert!(!world.people.iter().any(|p| p.trade == "miller"), "the fixture has no miller");
+    let (me, smith_id) = (carpenter.id, smith.id);
+    let forge = world.place(smith.work).name.clone();
+    let joinery = world.place(carpenter.work).name.clone();
+    assert_ne!(forge, joinery);
+    t.soc.minds.adjust(me, smith_id, 20, 0, 0);
+    // the test's language has no noun for the finer kind and words it as a place; the name is what is checked
+    let said = t.ask(me, "Where is the forge?", 1);
+    assert!(said.ends_with(&format!(" is {forge}.")), "{said}");
+    assert!(!t.ask(me, "Is the forge far?", 1).contains(&joinery));
+    for line in ["Where is the mill?", "Is the mill far?"] {
+        let said = t.ask(me, line, 1);
+        assert!(!said.contains(&joinery) && !said.contains(&forge), "{line}: {said}");
+    }
+    // a kind of the world's own is still any place of the kind: the carpenter's own workshop is the nearest
+    let said = t.ask(me, "Where is the workshop?", 1);
+    assert!(said.ends_with(&format!(" is {joinery}.")), "{said}");
+}
