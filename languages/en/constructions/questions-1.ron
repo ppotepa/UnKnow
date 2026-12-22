@@ -14,8 +14,6 @@ GrammarFile(
     ),
     items: [
         Rule(name: "Be", alts: ["\"is\"", "\"are\"", "\"am\"", "\"was\"", "\"were\""]),
-        Rule(name: "Can", alts: ["\"can\"", "\"could\""]),
-        Rule(name: "Do", alts: ["\"do\"", "\"does\"", "\"did\""]),
         Rule(name: "Ref", alts: ["\"you\"", "\"i\"", "\"me\"", "\"anyone\"", "\"someone\"", "\"somebody\"", "NAME", "DET? N", "QUANT N"]),
         Rule(name: "Prep", alts: ["\"with\"", "\"against\"", "\"alongside\"", "\"over\"", "\"about\"", "\"for\"", "\"in\"", "\"at\""]),
         Rule(name: "State", alts: ["\"hungry\"", "\"busy\"", "\"tired\"", "\"hurt\"", "\"ill\"", "\"afraid\"", "\"angry\"", "\"sad\"", "\"happy\"", "\"free\"", "\"late\""]),
@@ -79,12 +77,12 @@ GrammarFile(
         ),
         Construction(
             name: "q-can-see-from",
-            seq: "Can Ref:a \"see\" Ref:b \"from\" \"here\" END",
+            seq: "CanCould Ref:a \"see\" Ref:b \"from\" \"here\" END",
             means: "can-see-from",
             meaning: (
                 head: "AskIf See m=can",
                 direction: Both,
-                ignore: ["Can"],
+                ignore: ["CanCould"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "place", value: "desc Place given")],
             ),
@@ -92,11 +90,11 @@ GrammarFile(
         ),
         Construction(
             name: "q-can-reach",
-            seq: "Can Ref:a \"reach\" Ref:b END",
+            seq: "CanCould Ref:a \"reach\" Ref:b END",
             means: "can-reach",
             meaning: (
                 head: "AskIf Take m=can",
-                ignore: ["Can"],
+                ignore: ["CanCould"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
             ),
             examples: ["Can you reach the axe?"],
@@ -113,11 +111,11 @@ GrammarFile(
         // Obligations and holdings
         Construction(
             name: "q-owe-any",
-            seq: "Do Ref:a \"owe\" Ref:b \"anything\" END",
+            seq: "DoDid Ref:a \"owe\" Ref:b \"anything\" END",
             means: "owe-any",
             meaning: (
                 head: "AskIf Owe t=now a=state",
-                ignore: ["Do"],
+                ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "recipient", from: "b", read: "Ref")],
                 fixed: [(role: "theme", value: "desc Thing")],
             ),
@@ -125,11 +123,11 @@ GrammarFile(
         ),
         Construction(
             name: "q-owe-what",
-            seq: "\"what\" Do Ref:a \"owe\" Ref:b END",
+            seq: "\"what\" DoDid Ref:a \"owe\" Ref:b END",
             means: "owe-what",
             meaning: (
                 head: "AskWh Owe t=now a=state",
-                ignore: ["Do"],
+                ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "recipient", from: "b", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
             ),
@@ -137,12 +135,12 @@ GrammarFile(
         ),
         Construction(
             name: "q-give-back-when",
-            seq: "\"when\" Do Ref:a \"have\" \"to\" \"give\" Ref:b \"back\" END",
+            seq: "\"when\" DoDid Ref:a \"have\" \"to\" \"give\" Ref:b \"back\" END",
             means: "give-back-when",
             meaning: (
                 head: "AskWh Give t=fut m=must",
                 direction: Both,
-                ignore: ["Do"],
+                ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "recipient", value: "unknown"), (role: "time", value: "asked")],
             ),
@@ -198,22 +196,22 @@ GrammarFile(
         ),
         Construction(
             name: "q-can-make",
-            seq: "Can Ref:a \"make\" Ref:b END",
+            seq: "CanCould Ref:a \"make\" Ref:b END",
             means: "can-make",
             meaning: (
                 head: "AskIf Make m=can",
-                ignore: ["Can"],
+                ignore: ["CanCould"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
             ),
             examples: ["Can you make bread?"],
         ),
         Construction(
             name: "q-need-to-make",
-            seq: "\"what\" Do Ref:a \"need\" \"to\" \"make\" Ref:b END",
+            seq: "\"what\" DoDid Ref:a \"need\" \"to\" \"make\" Ref:b END",
             means: "need-to-make",
             meaning: (
                 head: "AskWh Make m=must",
-                ignore: ["Do"],
+                ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "source", value: "asked")],
             ),
@@ -254,12 +252,12 @@ GrammarFile(
         ),
         Construction(
             name: "q-look-after",
-            seq: "\"who\" Do Ref:a \"look\" \"after\" END",
+            seq: "\"who\" DoDid Ref:a \"look\" \"after\" END",
             means: "look-after",
             meaning: (
                 head: "AskWh Aid t=now a=hab",
                 direction: Both,
-                ignore: ["Do"],
+                ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "recipient", value: "asked")],
             ),
@@ -291,11 +289,11 @@ GrammarFile(
         ),
         Construction(
             name: "q-still-need",
-            seq: "\"what\" Do Ref:a \"still\" \"need\" END",
+            seq: "\"what\" DoDid Ref:a \"still\" \"need\" END",
             means: "still-need",
             meaning: (
                 head: "AskWh Need t=now a=state",
-                ignore: ["Do"],
+                ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
             ),
@@ -337,21 +335,21 @@ GrammarFile(
         // People, talk and leaving
         Construction(
             name: "q-trust",
-            seq: "Do Ref:a \"trust\" Ref:b END",
+            seq: "DoDid Ref:a \"trust\" Ref:b END",
             means: "trust",
             meaning: (
                 head: "AskIf graph n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 ?a | n2 En D Trust of:n3 | n3 ?b",
-                ignore: ["Do"],
+                ignore: ["DoDid"],
             ),
             examples: ["Do you trust Yora?"],
         ),
         Construction(
             name: "q-have-to-go",
-            seq: "Do Ref:a \"have\" \"to\" \"go\" END",
+            seq: "DoDid Ref:a \"have\" \"to\" \"go\" END",
             means: "have-to-go",
             meaning: (
                 head: "AskIf Go t=now m=must",
-                ignore: ["Do"],
+                ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "goal", value: "unknown")],
             ),

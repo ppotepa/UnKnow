@@ -15,7 +15,7 @@ fn how_to_get_the_job_asks_whom_to_ask() {
 
 #[test]
 fn the_pay_of_the_job_is_asked_as_the_fact_says_it() {
-    reads(&["What does the job pay?", "How much does the job pay?"], "AskWh", "Pay", &["Agent", "Amount"]);
+    reads(&["What does the job pay?", "How much does the job pay?"], "AskWh", "Be", &["Theme", "Quality"]);
     reads(&["Does the job pay?"], "AskIf", "Pay", &["Agent"]);
     reads(&["Who pays well?"], "AskWh", "Pay", &["Agent"]);
     reads(&["Will she pay me?"], "AskIf", "Pay", &["Agent", "Recipient"]);

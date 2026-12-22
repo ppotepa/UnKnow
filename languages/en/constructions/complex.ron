@@ -10,19 +10,18 @@ GrammarFile(
     ),
     items: [
         Rule(name: "Hail", alts: ["\"hi\"", "\"hello\"", "\"hey\"", "\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),
-        Rule(name: "Address", alts: ["NAME NAME?"]),
         Rule(name: "Denial", alts: ["\"no\"", "\"nope\""]),
         Rule(name: "Courtesy", alts: ["\"excuse\" \"me\"", "\"pardon\" \"me\""]),
-        Rule(name: "Opening", alts: ["Hail:greeting Address:listener? END?", "Courtesy END?", "\"i\" \"mean\" END?", "\"i\" \"meant\" END?"]),
+        Rule(name: "Opening", alts: ["Hail:greeting PersonName:listener? END?", "Courtesy END?", "\"i\" \"mean\" END?", "\"i\" \"meant\" END?"]),
         Rule(name: "Tell", alts: ["\"tell\" \"me\"", "\"let\" \"me\" \"know\""]),
         Rule(name: "Ask", alts: ["\"can\"", "\"could\"", "\"would\"", "\"will\""]),
-        Rule(name: "Request", alts: ["Ask \"you\" \"please\"? Tell", "\"please\"? Tell", "\"do\" \"you\" \"know\"", "\"i\" \"wonder\"", "\"i\" \"was\" \"wondering\"", "\"i\" \"would\" \"like\" \"to\" \"know\"", "\"i\" \"am\" \"asking\"", "\"i\" \"was\" \"asking\"", "\"i\" \"asked\"", "\"i\" \"want\" \"to\" \"know\"", "\"i\" \"meant\" \"to\" \"ask\"", "\"may\" \"i\" \"ask\"", "\"can\" \"i\" \"ask\"", "\"would\" \"you\" \"mind\" \"telling\" \"me\""]),
+        Rule(name: "Request", alts: ["Ask \"you\" \"please\"? Tell", "\"please\"? Tell", "\"do\" \"you\" \"know\"", "\"do\" \"you\" \"happen\" \"to\" \"know\"", "\"have\" \"you\" \"any\" \"idea\"", "\"any\" \"idea\"", "\"i\" \"need\" \"to\" \"know\"", "\"i\" \"wonder\"", "\"i\" \"was\" \"wondering\"", "\"i\" \"would\" \"like\" \"to\" \"know\"", "\"i\" \"am\" \"asking\"", "\"i\" \"was\" \"asking\"", "\"i\" \"asked\"", "\"i\" \"want\" \"to\" \"know\"", "\"i\" \"meant\" \"to\" \"ask\"", "\"may\" \"i\" \"ask\"", "\"can\" \"i\" \"ask\"", "\"would\" \"you\" \"mind\" \"telling\" \"me\""]),
         // A direct clause is bound by the sentence and dialogue charts on its own
         // span. A conjunction needs a new interrogative head on its right.
         Rule(name: "Head", alts: ["WH", "DO", "COP", "HAVE", "MOD"]),
         Rule(name: "Direct", alts: ["Head:head ATOM*"]),
         Rule(name: "Subject", alts: ["PRON", "NAME NAME?", "DET? ADJ* N", "POSS ADJ* N"]),
-        Rule(name: "Degree", alts: ["\"how\" \"old\"", "\"how\" \"much\"", "\"how\" \"many\"", "\"how\" \"far\""]),
+        Rule(name: "Degree", alts: ["\"how\" \"old\"", "\"how\" \"much\"", "\"how\" \"many\"", "\"how\" \"far\"", "\"how\" \"long\""]),
         Rule(name: "QuestionWord", alts: ["Degree:degree", "\"what\" \"time\"", "\"what\" \"day\"", "WH"]),
         Rule(name: "Polar", alts: ["\"if\"", "\"whether\""]),
         Rule(name: "Auxiliary", alts: ["COP", "MOD"]),
