@@ -14,11 +14,14 @@ GrammarFile(
         features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p"],
     ),
     items: [
-        Rule(name: "Can", alts: ["\"can\"", "\"could\""]),
-        Rule(name: "Propose", alts: ["Can \"we\"", "\"shall\" \"we\"", "\"should\" \"we\"", "\"let\" \"us\""]),
+        Rule(name: "Afoot", alts: ["\"happening\"", "\"new\"", "\"going\" \"on\""]),
+        Rule(name: "Weary", alts: ["\"tired\"", "\"weary\"", "\"sleepy\""]),
+        Rule(name: "NoneWord", alts: ["\"none\"", "\"nothing\""]),
+        Rule(name: "AnswerWord", alts: ["\"answer\"", "\"reply\""]),
+        Rule(name: "Propose", alts: ["CanCould \"we\"", "\"shall\" \"we\"", "\"should\" \"we\"", "\"let\" \"us\""]),
         Rule(name: "Offer", alts: ["\"do\" \"you\" \"want\" \"to\"", "\"would\" \"you\" \"like\" \"to\"", "\"would\" \"you\" \"want\" \"to\""]),
-        Rule(name: "You", alts: ["Can \"you\"", "\"will\" \"you\"", "\"would\" \"you\"", "Offer"]),
-        Rule(name: "May", alts: ["Can \"i\"", "\"may\" \"i\""]),
+        Rule(name: "You", alts: ["CanCould \"you\"", "\"will\" \"you\"", "\"would\" \"you\"", "Offer"]),
+        Rule(name: "May", alts: ["CanCould \"i\"", "\"may\" \"i\"", "\"might\" \"i\""]),
         Rule(name: "Exchange", alts: ["\"trade\"", "\"barter\""]),
         Rule(name: "WithMe", alts: ["\"with\" \"me\""]),
         Rule(name: "WithYou", alts: ["\"with\" \"you\""]),
@@ -80,12 +83,17 @@ GrammarFile(
             name: "question-referral",
             seq: "\"why\" Article? N:trade END",
             means: "referral",
+            meaning: (
+                head: "AskWh graph n0 Ev Ask agent:n1 recipient:n2 topic:n3 cause:n4 | n1 En speaker | n2 ?trade | n3 Nx 0+0 | n4 En asked",
+                ignore: ["Article"],
+            ),
             examples: ["Why the clerk?"],
         ),
         Construction(
             name: "ask-grounds",
             seq: "\"why\" \"not\":negative? END(q)",
             means: "why",
+            formula: "the bare question of grounds",
             meaning: (
                 head: "AskWh Refuse t=past",
                 fixed: [(role: "agent", value: "addressee"), (role: "cause", value: "asked")],
@@ -97,6 +105,7 @@ GrammarFile(
             name: "ask-location",
             seq: "\"where\":location END(q)",
             means: "where",
+            formula: "the bare question word, with nothing to exchange",
             meaning: (
                 head: "AskWh graph n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En asked",
                 ignore: ["location"],
@@ -110,12 +119,22 @@ GrammarFile(
             name: "repair-listener",
             seq: "MeantListener END",
             means: "roles-listener",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "addressee")],
+                ignore: ["MeantListener"],
+            ),
             examples: ["You, not me."],
         ),
         Construction(
             name: "repair-speaker",
             seq: "MeantSpeaker END",
             means: "roles-speaker",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "speaker")],
+                ignore: ["MeantSpeaker"],
+            ),
             examples: ["Me, not you."],
         ),
         Rule(name: "About", alts: ["\"and\"", "\"what\" \"about\"", "\"how\" \"about\""]),
@@ -137,12 +156,18 @@ GrammarFile(
             name: "challenge-set",
             seq: "Total:scope END",
             means: "all",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Whole")],
+                ignore: ["scope"],
+            ),
             examples: ["Every single one."],
         ),
         Construction(
             name: "unfinished-repair",
             seq: "\"i\" \"mean\" \"that\"? END",
             means: "rephrase",
+            formula: "a fixed phrase that breaks off to say it anew",
             meaning: (
                 head: "Clarify graph n0 En unknown",
             ),
@@ -163,7 +188,7 @@ GrammarFile(
         ),
         Construction(
             name: "previous-answer",
-            seq: "\"what\" \"was\" \"your\" \"answer\" END",
+            seq: "\"what\" \"was\" \"your\" AnswerWord END",
             means: "ask-previous-answer",
             meaning: (
                 head: "AskWh Say t=past",
@@ -176,7 +201,8 @@ GrammarFile(
         Rule(name: "Ware", alts: ["Article? N:item"]),
         Rule(name: "Cost", alts: ["\"cost\"", "\"be\""]),
         Rule(name: "Quantity", alts: ["\"how\" \"many\"", "\"how\" \"much\""]),
-        Rule(name: "Got", alts: ["\"have\" \"you\" \"got\"", "\"do\" \"you\" \"have\""]),
+        Rule(name: "Got", alts: ["\"have\" \"you\" \"got\"", "\"do\" \"you\" \"have\"", "\"you\" \"got\"", "\"got\"", "\"have\" \"you\""]),
+        Rule(name: "OnOffer", alts: ["\"for\" \"sale\"", "\"to\" \"sell\"", "\"in\" \"stock\"", "\"available\"", "\"today\"", "\"left\"", "\"here\"", "\"from\" \"you\""]),
         Rule(name: "Around", alts: ["\"here\"", "\"around\" \"here\"", "\"in\" \"town\""]),
         Construction(
             name: "ask-rate",
@@ -207,13 +233,25 @@ GrammarFile(
             name: "price-for-count",
             seq: "\"how\" \"much\" \"for\" NUM:count END(q)",
             means: "price",
-            examples: ["How much for three?"],
+            meaning: (
+                head: "AskWh Cost t=now a=state",
+                fixed: [(role: "theme", value: "desc Thing given"), (role: "amount", value: "asked")],
+                ignore: ["count"],
+            ),
+            examples: ["How much for three?", "How much for two?", "How much for five?"],
         ),
+        Rule(name: "Counted", alts: ["NUM:count N:item"]),
         Construction(
             name: "check-quantity",
-            seq: "\"is\" \"that\" \"for\" NUM:count N:item END",
+            seq: "\"is\" ItThatThis:thing \"for\" Counted:goods END",
             means: "check-quantity",
-            examples: ["Is that for one loaf?"],
+            meaning: (
+                head: "AskIf Cost t=now a=state",
+                bind: [(role: "theme", from: "goods", read: "Lot")],
+                fixed: [(role: "amount", value: "unknown")],
+                ignore: ["thing"],
+            ),
+            examples: ["Is that for one loaf?", "Is this for two apples?", "Is it for three hammers?"],
         ),
         Construction(
             name: "stock-count",
@@ -232,7 +270,12 @@ GrammarFile(
             name: "remaining-stock",
             seq: "Quantity:amount Remaining:state END",
             means: "stock",
-            examples: ["How many are left?"],
+            meaning: (
+                head: "AskWh Have t=now a=state",
+                ignore: ["amount", "state"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing given"), (role: "amount", value: "asked")],
+            ),
+            examples: ["How many are left?", "How much can you spare?", "How many do you have left?"],
         ),
         Construction(
             name: "remaining-ware",
@@ -249,15 +292,16 @@ GrammarFile(
         Rule(name: "Some", alts: ["\"some\"", "\"any\""]),
         Construction(
             name: "stock-available",
-            seq: "Got Some:quantity? Ware:goods END",
+            seq: "Got Some:quantity? Ware:goods OnOffer:offer? END",
             means: "available",
             meaning: (
                 head: "AskIf Have t=now a=state",
-                ignore: ["Got", "quantity"],
+                direction: Both,
+                ignore: ["Got", "quantity", "offer"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
-            examples: ["Do you have any bread?"],
+            examples: ["Do you have any bread?", "Got some apples left?", "Have you got a hammer for sale?"],
         ),
         Construction(
             name: "stock-now",
@@ -272,8 +316,13 @@ GrammarFile(
         ),
         Construction(
             name: "confirm-empty",
-            seq: "\"none\" \"at\" \"all\" END(q)",
+            seq: "NoneWord \"at\" \"all\" END(q)",
             means: "available",
+            meaning: (
+                head: "AskIf Have neg t=now a=state",
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing given")],
+                ignore: ["NoneWord"],
+            ),
             examples: ["None at all?"],
         ),
         Construction(
@@ -289,9 +338,15 @@ GrammarFile(
         ),
         Construction(
             name: "sale-status",
-            seq: "\"is\" \"it\" \"for\" \"sale\" END",
+            seq: "\"is\" ItThatThis:thing \"for\" \"sale\" END",
             means: "for-sale",
-            examples: ["Is it for sale?"],
+            meaning: (
+                head: "AskIf Sell t=now a=hab",
+                direction: Both,
+                bind: [(role: "theme", from: "thing", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["Is it for sale?", "Is that for sale?", "Is this for sale?"],
         ),
         Construction(
             name: "local-seller",
@@ -306,7 +361,7 @@ GrammarFile(
             ),
             examples: ["Who sells apples around here?"],
         ),
-        Rule(name: "Agree", alts: ["\"all\" \"right\"", "\"ok\"", "\"okay\"", "\"fine\"", "\"yes\""]),
+        Rule(name: "Agree", alts: ["\"all\" \"right\"", "\"alright\"", "\"ok\"", "\"okay\"", "\"fine\"", "\"yes\"", "\"deal\"", "\"done\"", "\"very\" \"well\"", "\"good\""]),
         Rule(name: "Plural", alts: ["\"them\"", "\"both\"", "\"both\" \"of\" \"them\""]),
         Construction(
             name: "take-plural",
@@ -332,19 +387,31 @@ GrammarFile(
             ),
             examples: ["Can I use yours instead?"],
         ),
-        Rule(name: "LoanLimit", alts: ["\"only\"? \"until\" \"tomorrow\"", "\"i\" \"only\"? \"need\" \"it\" \"until\" \"tomorrow\""]),
+        Rule(name: "DeferTime", alts: ["TIME:time", "\"later\""]),
+        Rule(name: "LoanLimit", alts: ["\"only\"? \"until\" DeferTime:when", "\"i\" \"only\"? \"need\" \"it\" \"until\" DeferTime:when"]),
         Rule(name: "Return", alts: ["\"i\" \"can\" \"give\" \"it\" \"back\"", "\"i\" \"will\" \"give\" \"it\" \"back\"", "\"i\" \"will\" \"return\" \"it\""]),
         Construction(
             name: "brief-loan",
             seq: "LoanLimit:term END",
             means: "short-loan",
-            examples: ["Only until tomorrow."],
+            meaning: (
+                head: "Assert Borrow t=fut",
+                bind: [(role: "until", from: "term.when.time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "source", value: "addressee")],
+            ),
+            examples: ["Only until tomorrow.", "Until later.", "I only need it until tomorrow."],
         ),
         Construction(
             name: "return-date",
-            seq: "Return:commitment \"tomorrow\":time END",
+            seq: "Return:commitment DeferTime:when END",
             means: "short-loan",
-            examples: ["I can give it back tomorrow."],
+            meaning: (
+                head: "Promise Give t=fut",
+                bind: [(role: "time", from: "when.time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "recipient", value: "addressee")],
+                ignore: ["commitment"],
+            ),
+            examples: ["I can give it back tomorrow.", "I will return it later.", "I will give it back tomorrow."],
         ),
         Rule(name: "Coins", alts: ["\"coin\"", "\"coins\""]),
         Rule(name: "CoinSum", alts: ["NUM:count Coins:unit"]),
@@ -363,33 +430,35 @@ GrammarFile(
         ),
         Construction(
             name: "promise-repayment",
-            seq: "\"i\" \"will\" \"pay\" \"you\" \"back\" \"tomorrow\":time END",
+            seq: "\"i\" \"will\" \"pay\" \"you\" \"back\" DeferTime:when END",
             means: "repay",
             meaning: (
                 head: "Promise Pay t=fut",
                 direction: Both,
-                bind: [(role: "time", from: "time", read: "Word(Time)")],
+                bind: [(role: "time", from: "when.time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
             ),
-            examples: ["I'll pay you back tomorrow."],
+            examples: ["I'll pay you back tomorrow.", "I will pay you back later.", "I will pay you back tomorrow."],
         ),
         // Closing remarks and short forms of social questions.
-        Rule(name: "Thanks", alts: ["\"thanks\"", "\"thank\" \"you\""]),
         Rule(name: "Appreciation", alts: ["\"anyway\"", "\"for\" \"the\" \"directions\"", "\"for\" \"showing\" \"the\" \"way\"", "\"for\" \"the\" \"news\"", "\"for\" \"your\" \"time\""]),
         Construction(
             name: "thank-for",
-            seq: "Thanks Appreciation:reason END",
+            seq: "Thanking Appreciation:reason END",
             means: "give-thanks",
             meaning: (
                 head: "Thank graph n0 En unknown",
-                ignore: ["Thanks", "reason"],
+                ignore: ["Thanking", "reason"],
             ),
-            examples: ["Thanks for the directions."],
+            examples: ["Thanking for the directions."],
         ),
         Construction(
             name: "ask-real-name",
-            seq: "\"is\" \"that\" \"your\" \"real\" \"name\" END",
+            seq: "\"is\" ItThatThis \"your\" \"real\" \"name\" END",
             means: "ask-name",
+            meaning: (
+                head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En D True | n3 En addressee",
+            ),
             examples: ["Is that your real name?"],
         ),
         Construction(
@@ -408,7 +477,7 @@ GrammarFile(
         Rule(name: "ListenerState", alts: ["\"are\" \"you\"", "\"you\""]),
         Construction(
             name: "confirm-health",
-            seq: "\"are\" \"you\":person \"well\":state \"today\":time? END",
+            seq: "\"are\" \"you\":person \"well\":state DayNow:time? END",
             means: "condition",
             meaning: (
                 head: "AskIf Be",
@@ -419,7 +488,7 @@ GrammarFile(
         ),
         Construction(
             name: "tired",
-            seq: "\"still\" \"tired\" \"today\"? END(q)",
+            seq: "\"still\" Weary DayNow? END(q)",
             means: "ask-tired",
             meaning: (
                 head: "AskIf Be t=now a=state",
@@ -430,7 +499,7 @@ GrammarFile(
         ),
         Construction(
             name: "repeat-news",
-            seq: "\"anything\" \"else\" \"happening\" END",
+            seq: "\"anything\" \"else\" Afoot END",
             means: "more-news",
             meaning: (
                 head: "AskIf Happen",
@@ -440,13 +509,28 @@ GrammarFile(
         ),
         Construction(
             name: "local-news",
-            seq: "\"more\" \"news\" \"from\" \"town\" END",
+            seq: "\"more\" Talk \"from\" \"town\" END",
             means: "more-news",
             meaning: (
                 head: "Request Tell",
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "topic", value: "desc News")],
             ),
             examples: ["More news from town?"],
+        ),
+        Rule(name: "Lodging", alts: ["\"bed\"", "\"room\""]),
+        Rule(name: "Nightly", alts: ["\"for\" \"the\" \"night\"", "\"for\" \"tonight\"", "\"tonight\"", "\"free\""]),
+        Rule(name: "Wanting", alts: ["\"i\" \"need\"", "\"i\" \"want\"", "\"i\" \"would\" \"like\"", "\"is\" \"there\""]),
+        Construction(
+            name: "lodging-wanted",
+            seq: "Wanting:wish Article:det Lodging:facility Nightly:time? END",
+            means: "sleep-tonight",
+            first: true,
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                ignore: ["wish", "det", "facility", "time"],
+                fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Bed"), (role: "time", value: "desc Night")],
+            ),
+            examples: ["I need a bed for the night.", "Is there a room free?", "I would like a room tonight."],
         ),
         Construction(
             name: "room",
@@ -489,94 +573,5 @@ GrammarFile(
             examples: ["Do you buy grain?"],
         ),
         Rule(name: "OwnedWare", alts: ["\"my\":owner N:item"]),
-        Construction(
-            name: "ask-buyer-owned",
-            seq: "WillBuy:buyer Buy OwnedWare:goods END",
-            means: "bid-owned",
-            meaning: (
-                head: "Request Buy",
-                direction: Both,
-                ignore: ["buyer", "Buy"],
-                bind: [(role: "theme", from: "goods", read: "Poss")],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            examples: ["Would you buy my grain?"],
-        ),
-        Construction(
-            name: "ask-buyer-pronoun",
-            seq: "WillBuy:buyer Buy \"it\":pronoun END",
-            means: "bid",
-            meaning: (
-                head: "Request Buy",
-                ignore: ["buyer", "Buy"],
-                bind: [(role: "theme", from: "pronoun", read: "Back(Thing)")],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            examples: ["Would you buy it?"],
-        ),
-        Construction(
-            name: "player-sells",
-            seq: "\"i\":seller \"have\" \"some\"? N:item \"to\" \"sell\" END",
-            means: "offer-sale",
-            meaning: (
-                head: "Offer Sell t=now",
-                direction: Both,
-                ignore: ["seller"],
-                bind: [(role: "theme", from: "item", read: "Ref")],
-                fixed: [(role: "agent", value: "speaker")],
-            ),
-            examples: ["I have wheat to sell."],
-        ),
-        Construction(
-            name: "buyers-price",
-            seq: "\"how\" \"much\" \"would\" \"you\":buyer \"pay\" ForIt:goods? END",
-            means: "bid-amount",
-            meaning: (
-                head: "AskWh Pay",
-                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
-                ignore: ["buyer", "goods"],
-            ),
-            examples: ["How much would you pay?", "How much would you pay for it?"],
-        ),
-        Rule(name: "ForIt", alts: ["\"for\" Pronoun:item-ref"]),
-        Rule(name: "Measure", alts: ["\"measure\"", "\"measures\""]),
-        Rule(name: "AskLot", alts: ["NUM:count Measure:units"]),
-        Rule(name: "AskedCoins", alts: ["NUM:sum Coins:currency"]),
-        Construction(
-            name: "buyers-offer",
-            seq: "WillBuy:buyer Buy AskLot:goods \"for\" AskedCoins:price END",
-            means: "lot-bid",
-            examples: ["Would you buy two measures for three coins?"],
-        ),
-        Construction(
-            name: "offer-delivery",
-            seq: "\"i\":seller \"can\" \"bring\" \"them\":goods \"tomorrow\":time END(stop)",
-            means: "bring-lot",
-            examples: ["I can bring them tomorrow."],
-        ),
-        Construction(
-            name: "defer-amount",
-            seq: "\"i\":buyer \"can\" \"pay\" \"you\":seller? AskedCoins:price \"tomorrow\":time END(stop)",
-            means: "can-pay-later",
-            meaning: (
-                head: "Offer Pay t=now m=can",
-                bind: [(role: "amount", from: "price", read: "Coins")],
-                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee"), (role: "time", value: "desc Tomorrow")],
-                ignore: ["buyer", "seller", "time"],
-            ),
-            examples: ["I can pay three coins tomorrow."],
-        ),
-        Construction(
-            name: "refuse-item",
-            seq: "\"i\":buyer \"will\" \"not\":negative Buy Ware:goods \"today\":time? END(stop)",
-            means: "refuse-item",
-            meaning: (
-                head: "Refuse Buy t=fut",
-                ignore: ["buyer", "negative", "Buy"],
-                bind: [(role: "theme", from: "goods", read: "Ref"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
-                fixed: [(role: "agent", value: "speaker")],
-            ),
-            examples: ["I won't buy bread today."],
-        ),
     ],
 )

@@ -3,7 +3,73 @@
 
 GrammarFile(
     items: [
-        Rule(name: "NoDeal", alts: ["\"no\" Thanks", "\"no\" \"deal\"", "\"never\" \"mind\" \"then\""]),
+        Construction(
+            name: "ask-buyer-owned",
+            seq: "WillBuy:buyer Buy OwnedWare:goods END",
+            means: "bid-owned",
+            meaning: (
+                head: "Request Buy",
+                direction: Both,
+                ignore: ["buyer", "Buy"],
+                bind: [(role: "theme", from: "goods", read: "Poss")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["Would you buy my grain?"],
+        ),
+        Construction(
+            name: "ask-buyer-pronoun",
+            seq: "WillBuy:buyer Buy \"it\":pronoun END",
+            means: "bid",
+            meaning: (
+                head: "Request Buy",
+                ignore: ["buyer", "Buy"],
+                bind: [(role: "theme", from: "pronoun", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            examples: ["Would you buy it?"],
+        ),
+        Construction(
+            name: "player-sells",
+            seq: "\"i\":seller \"have\" \"some\"? N:item \"to\" \"sell\" END",
+            means: "offer-sale",
+            meaning: (
+                head: "Offer Sell t=now",
+                direction: Both,
+                ignore: ["seller"],
+                bind: [(role: "theme", from: "item", read: "Ref")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            examples: ["I have wheat to sell."],
+        ),
+        Construction(
+            name: "buyers-price",
+            seq: "\"how\" \"much\" \"would\" \"you\":buyer \"pay\" ForIt:goods? END",
+            means: "bid-amount",
+            meaning: (
+                head: "AskWh Pay",
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
+                ignore: ["buyer", "goods"],
+            ),
+            examples: ["How much would you pay?", "How much would you pay for it?"],
+        ),
+        Rule(name: "ForIt", alts: ["\"for\" ItThatThis:item-ref"]),
+        Rule(name: "Measure", alts: ["\"measure\"", "\"measures\""]),
+        Rule(name: "AskLot", alts: ["NUM:count N:item", "NUM:count Measure:units"]),
+        Rule(name: "AskedCoins", alts: ["NUM:sum Coins:currency"]),
+        Construction(
+            name: "buyers-offer",
+            seq: "WillBuy:buyer Buy AskLot:goods \"for\" AskedCoins:price END",
+            means: "lot-bid",
+            meaning: (
+                head: "AskIf Buy t=now a=hab",
+                bind: [(role: "theme", from: "goods", read: "Lot"), (role: "amount", from: "price", read: "Coins")],
+                fixed: [(role: "agent", value: "addressee")],
+                ignore: ["buyer", "Buy"],
+            ),
+            examples: ["Would you buy two measures for three coins?"],
+        ),
+        Rule(name: "DayNow", alts: ["\"today\"", "\"tonight\""]),
+        Rule(name: "NoDeal", alts: ["\"no\" Thanking", "\"no\" \"deal\"", "\"never\" \"mind\" \"then\""]),
         Construction(
             name: "withdraw",
             seq: "NoDeal:refusal END",
@@ -30,7 +96,7 @@ GrammarFile(
         ),
         Construction(
             name: "cannot-pay",
-            seq: "\"i\" \"can\" \"not\":negative \"pay\" \"today\":time END",
+            seq: "\"i\" \"can\" \"not\":negative \"pay\" DayNow:time END",
             means: "cannot-pay",
             meaning: (
                 head: "Assert Pay neg t=now m=can",
@@ -59,6 +125,7 @@ GrammarFile(
             name: "continue-report",
             seq: "\"tell\" \"me\" \"more\" END",
             means: "continue",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -70,6 +137,7 @@ GrammarFile(
             name: "story-and-then",
             seq: "\"and\" \"then\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -79,6 +147,7 @@ GrammarFile(
             name: "story-what-next",
             seq: "\"what\" \"happened\" \"next\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "AskWh graph n0 Ev Happen topic:n1 t:past | n1 En asked",
             ),
@@ -88,6 +157,7 @@ GrammarFile(
             name: "story-go-on",
             seq: "\"go\" \"on\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -97,6 +167,7 @@ GrammarFile(
             name: "story-what-else",
             seq: "\"what\" \"else\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -106,6 +177,7 @@ GrammarFile(
             name: "story-anything-else",
             seq: "\"anything\" \"else\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -115,6 +187,7 @@ GrammarFile(
             name: "story-what-more",
             seq: "\"what\" \"more\" END",
             means: "story-next",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
             ),
@@ -124,6 +197,7 @@ GrammarFile(
             name: "story-first",
             seq: "\"what\" \"was\" \"the\" \"first\" \"thing\" END",
             means: "story-first",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "AskWh Be",
                 fixed: [(role: "theme", value: "desc Thing given"), (role: "quality", value: "asked")],
@@ -134,6 +208,11 @@ GrammarFile(
             name: "story-last",
             seq: "\"what\" \"was\" \"the\" \"last\" \"thing\" END",
             means: "story-last",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                fixed: [(role: "theme", value: "asked"), (role: "place", value: "unknown")],
+            ),
+            formula: "a fixed phrase that steers the telling of a story",
             examples: ["What was the last thing?"],
         ),
     ],

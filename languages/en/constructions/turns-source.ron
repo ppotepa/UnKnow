@@ -9,7 +9,7 @@ GrammarFile(
         Rule(name: "NotDo", alts: ["\"do\" \"not\"", "\"dont\"", "\"don't\""]),
         Construction(
             name: "source-how-that", formula: "a question of the source of the line just said; its parts have no other reading",
-            seq: "\"how\" DidDo \"you\" \"know\" ItThatThis END",
+            seq: "\"how\" DoDid \"you\" \"know\" ItThatThis END",
             means: "held-how",
             examples: ["How do you know that?"],
         ),

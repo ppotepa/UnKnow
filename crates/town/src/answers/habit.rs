@@ -297,7 +297,7 @@ fn ent(g: &Graph, n: GraphNode, given: bool) -> Option<Ent> {
 
 /// "The baker makes bread.", or "Ilka makes bread." when the town has one of that kind: who does the work the one asked
 /// does not.
-fn who_makes(a: &Ask, g: &Graph, kind: GraphNode, thing: GraphNode) -> Option<SpeechPlan> {
+pub(crate) fn who_makes(a: &Ask, g: &Graph, kind: GraphNode, thing: GraphNode) -> Option<SpeechPlan> {
     let agent = match a.g.sim.world().people.iter().find(|p| trade_entry(&p.trade) == Some(kind)) {
         Some(p) => Ent::Person(p.id.0),
         None => ent(g, kind, true)?,

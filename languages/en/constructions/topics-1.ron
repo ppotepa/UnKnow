@@ -1,0 +1,55 @@
+// The talk of the town, the notice board and two ways of asking for the news that self-1.ron does not have. News, whatever
+// its wording, is one message, that of self-1.ron's rows.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "BoardAt", alts: ["\"on\"", "\"at\""]),
+        Rule(name: "BoardName", alts: ["\"the\" \"notice\" \"board\"", "\"the\" \"noticeboard\"", "\"the\" \"board\""]),
+        Construction(
+            name: "topic-board",
+            seq: "\"what\" COP BoardAt BoardName END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                ignore: ["COP", "BoardAt", "BoardName"],
+                fixed: [(role: "theme", value: "asked"), (role: "place", value: "desc NoticeBoard given")],
+                direction: Both,
+            ),
+            first: true,
+            level: A2,
+            examples: ["What is on the notice board?", "What is at the board?", "What is on the noticeboard?"],
+        ),
+        Rule(name: "TalkFolk", alts: ["\"people\"", "\"folk\"", "\"they\""]),
+        Rule(name: "TalkWhen", alts: ["\"these\" \"days\"", "\"today\"", "\"lately\""]),
+        Construction(
+            name: "topic-talk",
+            seq: "\"what\" COP TalkFolk \"talking\" \"about\" TalkWhen? END",
+            means: "none",
+            meaning: (
+                head: "AskWh Talk t=now a=ong",
+                ignore: ["COP", "TalkFolk", "TalkWhen"],
+                fixed: [(role: "agent", value: "desc Person"), (role: "topic", value: "asked")],
+                direction: Both,
+            ),
+            first: true,
+            level: A2,
+            examples: ["What are people talking about?", "What are folk talking about these days?", "What are they talking about today?"],
+        ),
+        Rule(name: "NewsAsked", alts: ["\"is\" \"there\" \"news\"", "\"is\" \"there\" \"any\" \"news\"", "\"has\" \"anything\" \"happened\""]),
+        Construction(
+            name: "topic-news-there",
+            seq: "NewsAsked TalkWhen? END",
+            means: "none",
+            formula: "a stock way to ask for the news",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                ignore: ["NewsAsked", "TalkWhen"],
+                fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Is there any news?", "Is there news today?", "Has anything happened lately?"],
+        ),
+    ],
+)

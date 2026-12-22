@@ -4,6 +4,87 @@
 GrammarFile(
     items: [
         Construction(
+            name: "open-up",
+            seq: "CanCould \"you\":worker \"open\" \"up\" \"please\"? END",
+            means: "open-up",
+            meaning: (
+                head: "Request Open t=fut",
+                direction: Both,
+                ignore: ["CanCould", "worker"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown")],
+            ),
+            examples: ["Could you open up?"],
+        ),
+        // An opening or closing is a move in its own right.
+        Rule(name: "DayGreeting", alts: ["\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),
+        Rule(name: "Hail", alts: ["\"hello\" \"there\"?", "\"hi\" \"there\"?", "\"greetings\"", "DayGreeting"]),
+        Rule(name: "Farewell", alts: ["\"bye\"", "\"goodbye\"", "\"farewell\"", "\"good\" \"night\""]),
+        Rule(name: "Address", alts: ["\"friend\"", "\"sir\"", "\"madam\""]),
+        Construction(
+            name: "greeting",
+            seq: "Hail:opening Address:listener? END",
+            means: "greet",
+            // Courtesy and the short answers (a message of an act and no event: its one node is unknown)
+            meaning: (
+                head: "Greet graph n0 En unknown",
+                ignore: ["opening", "listener"],
+            ),
+            examples: ["Hello there, friend."],
+        ),
+        Construction(
+            name: "farewell",
+            seq: "Farewell:closing ToYou:listener? END",
+            means: "farewell",
+            meaning: (
+                head: "Farewell graph n0 En unknown",
+                ignore: ["closing", "listener"],
+            ),
+            examples: ["Good night to you."],
+        ),
+        Rule(name: "ToYou", alts: ["\"to\" \"you\""]),
+        Construction(
+            name: "gratitude",
+            covers: ["a1.function.thanks", "fam.act.thank-plain"],
+            seq: "Thanking:thanks END",
+            means: "thank",
+            meaning: (
+                head: "Thank graph n0 En unknown",
+                ignore: ["thanks"],
+            ),
+            examples: ["Thank you."],
+        ),
+        // Questions about the speaker's own earlier actions. The event reader
+        // resolves dates and arguments. Omission is possible only for the recipient.
+        Rule(name: "PastAsk", alts: ["\"did\":past \"i\":agent \"last\"? \"ask\"", "\"have\":perfect \"i\":agent \"asked\""]),
+        Rule(name: "RelativeDay", alts: ["\"today\"", "\"yesterday\""]),
+        Construction(
+            name: "day-account",
+            seq: "\"what\":theme \"did\" \"you\":agent \"do\" RelativeDay:day END(q)",
+            means: "day-account",
+            // Time and memory
+            meaning: (
+                head: "AskWh Do t=past",
+                ignore: ["theme", "agent"],
+                bind: [(role: "time", from: "day", read: "Word(Time)")],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+            ),
+            examples: ["What did you do today?", "What did you do yesterday?"],
+        ),
+        Construction(
+            name: "day-account-fronted",
+            seq: "RelativeDay:day \"what\":theme \"did\" \"you\":agent \"do\" END(q)",
+            means: "day-account",
+            meaning: (
+                head: "AskWh Do t=past",
+                direction: Both,
+                ignore: ["theme", "agent"],
+                bind: [(role: "time", from: "day", read: "Word(Time)")],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
+            ),
+            examples: ["Yesterday, what did you do?"],
+        ),
+        Rule(name: "AskTopic", alts: ["\"about\" Ware:topic"]),
+        Construction(
             name: "memory-ask",
             seq: "PastAsk:event \"you\":recipient? AskTopic:subject RelativeDay:time? END",
             means: "past-ask",
@@ -71,6 +152,7 @@ GrammarFile(
             name: "previous-meeting",
             seq: "\"have\" \"we\":participants \"met\" \"before\":time? END",
             means: "past-meeting",
+            formula: "the set question of a first meeting",
             meaning: (
                 head: "AskIf Meet t=past a=done",
                 direction: Both,
@@ -81,6 +163,5 @@ GrammarFile(
         ),
         Rule(name: "MeetSomeone", alts: ["\"have\" \"you\":agent \"ever\"? \"met\"", "\"did\" \"you\":agent \"meet\""]),
         Rule(name: "MeetingTime", alts: ["\"before\"", "\"today\":today", "\"yesterday\":yesterday"]),
-        Rule(name: "NamedPerson", alts: ["NAME NAME?"]),
     ],
 )

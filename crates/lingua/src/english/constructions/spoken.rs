@@ -50,7 +50,7 @@ impl Item {
 }
 
 /// The symbols that stand for an auxiliary or the copula.
-const AUX: [&str; 7] = ["COP", "DO", "MOD", "HAVE", "Aux", "Be", "Can"];
+const AUX: [&str; 9] = ["COP", "DO", "MOD", "HAVE", "Aux", "Be", "Can", "CanCould", "DoDid"];
 
 /// The elements of a `seq`, or none when it does not read.
 fn items(seq: &str) -> Option<Vec<Item>> {

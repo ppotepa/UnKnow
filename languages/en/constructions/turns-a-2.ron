@@ -3,6 +3,9 @@
 
 GrammarFile(
     items: [
+        Rule(name: "Knows", alts: ["\"knows\"", "\"has\" \"heard\""]),
+        Rule(name: "Require", alts: ["\"need\"", "\"require\""]),
+        Rule(name: "Hiring", alts: ["\"hiring\"", "\"looking\" \"for\" \"workers\"", "\"looking\" \"for\" \"help\""]),
         Construction(
             name: "story-who",
             seq: "\"who\" \"was\" Whole:subject END",
@@ -18,11 +21,16 @@ GrammarFile(
             name: "story-who-with",
             seq: "\"who\" \"was\" Whole \"with\" END",
             means: "story-who",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "unknown")],
+                ignore: ["Whole"],
+            ),
             examples: ["Who was it with?"],
         ),
         Construction(
             name: "story-why",
-            seq: "\"why\" \"did\" \"you\" \"do\" \"that\" END",
+            seq: "\"why\" \"did\" \"you\" \"do\" Whole END",
             means: "story-why",
             meaning: (
                 head: "AskWh Do t=past",
@@ -34,6 +42,11 @@ GrammarFile(
             name: "story-when",
             seq: "\"when\" \"was\" Whole END",
             means: "story-when",
+            meaning: (
+                head: "AskWh Be t=past a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "place", value: "unknown"), (role: "time", value: "asked")],
+                ignore: ["Whole"],
+            ),
             examples: ["When was that?"],
         ),
         Construction(
@@ -48,9 +61,7 @@ GrammarFile(
             examples: ["Where was that?"],
         ),
         // Questions the town answers from what it knows of the talk: closeness, waiting, leaving and the ways to goods.
-        Rule(name: "Awaited", alts: ["\"someone\"", "\"somebody\"", "\"anyone\"", "\"anybody\""]),
         Rule(name: "Left", alts: ["\"walk\" \"away\"", "\"leave\"", "\"go\" \"away\"", "\"walk\" \"off\""]),
-        Rule(name: "WayWho", alts: ["\"i\"", "\"you\""]),
         // The visitor takes back what it said last. "That isn't true." is something else and is not read here.
         Rule(name: "Wrong", alts: ["\"wrong\"", "\"mistaken\""]),
         Rule(name: "AboutThat", alts: ["\"about\" \"that\""]),
@@ -58,12 +69,22 @@ GrammarFile(
             name: "withdraw-wrong",
             seq: "\"i\" \"was\" Wrong AboutThat? END",
             means: "withdraw-said",
+            meaning: (
+                head: "Assert Be t=past a=state",
+                fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Wrong")],
+                ignore: ["Wrong", "AboutThat"],
+            ),
             examples: ["I was wrong about that.", "I was mistaken."],
         ),
         Construction(
             name: "withdraw-told",
-            seq: "\"that\" \"was\" \"wrong\" \"what\" \"i\" \"told\" \"you\" END",
+            seq: "ItThatThis \"was\" Wrong \"what\" \"i\" \"told\" \"you\" END",
             means: "withdraw-said",
+            meaning: (
+                head: "Assert Be t=past a=state",
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Wrong")],
+                ignore: ["ItThatThis", "Wrong"],
+            ),
             examples: ["That was wrong, what I told you."],
         ),
         // What a dispute was about: a topic cannot hold the asked role of a quarrel, so this is a form of the talk.
@@ -73,6 +94,12 @@ GrammarFile(
             name: "ask-dispute-matter",
             seq: "\"what\" \"did\" Disputer:who V:v OverWhat END",
             means: "dispute-matter",
+            meaning: (
+                head: "AskWh @v:Conflict:base t=past",
+                bind: [(role: "agent", from: "who", read: "Ref")],
+                fixed: [(role: "topic", value: "asked"), (role: "patient", value: "unknown")],
+                ignore: ["OverWhat"],
+            ),
             examples: ["What did you quarrel about?", "What did they fight over?"],
         ),
         Construction(
@@ -89,11 +116,15 @@ GrammarFile(
         ),
         // Questions about a claim just talked of.
         Rule(name: "SaidSo", alts: ["\"says\"", "\"said\""]),
-        Rule(name: "DidDo", alts: ["\"do\"", "\"does\"", "\"did\""]),
         Construction(
             name: "held-how-know",
-            seq: "\"how\" DidDo \"you\" \"know\" END",
+            seq: "\"how\" DoDid \"you\" \"know\" END",
             means: "held-how",
+            meaning: (
+                head: "AskWh Know t=now a=state",
+                fixed: [(role: "agent", value: "addressee"), (role: "topic", value: "unknown"), (role: "cause", value: "asked")],
+                ignore: ["DoDid"],
+            ),
             examples: ["How do you know?"],
         ),
         Construction(
@@ -108,34 +139,44 @@ GrammarFile(
         ),
         Construction(
             name: "held-same-say",
-            seq: "DidDo NAME:name \"say\" \"the\" \"same\" END",
+            seq: "DoDid NAME:name \"say\" \"the\" \"same\" END",
             means: "held-same",
             meaning: (
                 head: "AskIf graph n0 Ev Say agent:n1 topic:n2 | n1 ?name | n2 Nx 0+0",
-                ignore: ["DidDo"],
+                ignore: ["DoDid"],
             ),
             examples: ["Does Tom say the same?"],
         ),
         Construction(
             name: "held-who-else",
-            seq: "\"who\" \"else\" \"knows\" END",
+            seq: "\"who\" \"else\" Knows END",
             means: "held-else",
+            meaning: (
+                head: "AskWh Know t=now a=state",
+                fixed: [(role: "agent", value: "asked"), (role: "topic", value: "unknown")],
+                ignore: ["Knows"],
+            ),
             examples: ["Who else knows?"],
         ),
         Construction(
             name: "ask-closeness",
             seq: "\"how\" \"well\" \"do\" \"you\" \"know\" NAME:name END",
             means: "closeness",
+            meaning: (
+                head: "AskIf Know t=now a=state",
+                bind: [(role: "topic", from: "name", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
             examples: ["How well do you know Yora?"],
         ),
         Construction(
             name: "ask-waiting",
-            seq: "\"are\" \"you\" \"waiting\" \"for\" Awaited END",
+            seq: "\"are\" \"you\" \"waiting\" \"for\" SomeOne END",
             means: "waiting",
             meaning: (
                 head: "AskIf Wait t=now a=ong",
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Person")],
-                ignore: ["Awaited"],
+                ignore: ["SomeOne"],
             ),
             examples: ["Are you waiting for someone?"],
         ),
@@ -163,7 +204,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-goods-way",
-            seq: "\"how\" Can:modal WayWho:who \"get\" Ware:goods END",
+            seq: "\"how\" CanCould:modal YouOrI:who \"get\" Ware:goods END",
             means: "way",
             meaning: (
                 head: "AskWh Get m=can",
@@ -177,6 +218,7 @@ GrammarFile(
             name: "story-again",
             seq: "\"start\" \"again\" END",
             means: "story-again",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Start",
                 fixed: [(role: "agent", value: "addressee")],
@@ -187,6 +229,7 @@ GrammarFile(
             name: "story-from-start",
             seq: "\"tell\" \"me\" \"from\" \"the\" \"beginning\" END",
             means: "story-again",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Start",
                 fixed: [(role: "agent", value: "addressee")],
@@ -197,6 +240,7 @@ GrammarFile(
             name: "story-enough",
             seq: "\"that\" \"is\" \"enough\" END",
             means: "story-stop",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Stop",
                 fixed: [(role: "agent", value: "addressee")],
@@ -207,6 +251,7 @@ GrammarFile(
             name: "story-stop-there",
             seq: "\"you\" \"can\" \"stop\" \"there\" END",
             means: "story-stop",
+            formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Permit Stop",
                 fixed: [(role: "agent", value: "addressee")],
@@ -226,7 +271,7 @@ GrammarFile(
         ),
         Construction(
             name: "daily-news",
-            seq: "\"what\" \"happened\" \"today\":time END",
+            seq: "\"what\" \"happened\" DayNow:time END",
             means: "today",
             meaning: (
                 head: "AskWh Happen t=past",
@@ -240,24 +285,32 @@ GrammarFile(
             name: "other-needs",
             seq: "\"anyone\" \"else\":other Trouble:state END",
             means: "other-needs",
+            meaning: (
+                head: "AskIf Need t=now a=state",
+                fixed: [(role: "agent", value: "desc Person"), (role: "theme", value: "desc Help")],
+                ignore: ["other", "state"],
+            ),
             examples: ["Anyone else in trouble?"],
         ),
-        Rule(name: "Opening", alts: ["\"jobs\"", "\"work\"", "\"openings\""]),
+        Rule(name: "Opening", alts: ["\"jobs\"", "\"work\"", "\"openings\"", "\"job\"", "\"tasks\""]),
+        Rule(name: "Going", alts: ["\"available\"", "\"going\"", "\"around\"", "\"here\""]),
         Construction(
             name: "job-opening",
-            seq: "\"any\" Opening:subject \"available\"? END",
+            seq: "\"any\" Opening:subject Going:state? END",
             means: "jobs",
             meaning: (
                 head: "AskIf Exist t=now a=state",
                 direction: Both,
-                ignore: ["subject"],
+                ignore: ["subject", "state"],
                 fixed: [(role: "agent", value: "desc Job")],
             ),
-            examples: ["Any jobs available?"],
+            examples: ["Any jobs available?", "Any work going?", "Any openings here?"],
         ),
-        Rule(name: "PaidWork", alts: ["\"a\" \"job\"", "\"paid\" \"work\""]),
+        Rule(name: "PaidWork", alts: ["\"a\" \"job\"", "\"paid\" \"work\"", "\"some\" \"work\"", "\"a\" \"trade\"", "\"employment\""]),
         Rule(name: "WorkQuery", alts: ["PaidWork", "\"work\""]),
         Rule(name: "Income", alts: ["\"earn\"", "\"make\""]),
+        Rule(name: "Seek", alts: ["\"find\"", "\"get\"", "\"look\" \"for\""]),
+        Rule(name: "Might", alts: ["May", "\"do\" \"i\"", "\"would\" \"i\""]),
         Rule(name: "Money", alts: ["\"money\"", "\"some\"? \"coins\""]),
         Construction(
             name: "earning",
@@ -272,30 +325,30 @@ GrammarFile(
         ),
         Construction(
             name: "find-work",
-            seq: "\"where\":location May:worker \"find\" WorkQuery:job END",
+            seq: "\"where\":location Might:worker Seek:verb WorkQuery:job END",
             means: "jobs",
             meaning: (
                 head: "AskWh Find t=now m=can",
                 direction: Both,
-                ignore: ["location", "worker", "job"],
+                ignore: ["location", "worker", "verb", "job"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job"), (role: "place", value: "asked")],
             ),
-            examples: ["Where can I find paid work?"],
+            examples: ["Where can I find paid work?", "Where do I get a job?", "Where would I look for work?"],
         ),
         Construction(
             name: "need-work",
-            seq: "\"i\":worker \"need\" PaidWork:job END(stop)",
+            seq: "\"i\":worker \"need\" WorkQuery:job END(stop)",
             means: "need-work",
             meaning: (
                 head: "Assert Need t=now a=state",
                 ignore: ["worker", "job"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job")],
             ),
-            examples: ["I need a job."],
+            examples: ["I need a job.", "I need some work.", "I need paid work."],
         ),
         Construction(
             name: "hire-me",
-            seq: "\"are\" \"you\":employer \"hiring\" END",
+            seq: "\"are\" \"you\":employer Hiring END",
             means: "hiring-here",
             meaning: (
                 head: "AskIf Hire t=now a=ong",
@@ -306,14 +359,14 @@ GrammarFile(
         ),
         Construction(
             name: "hiring",
-            seq: "\"is\" \"anyone\":agent \"hiring\" END",
+            seq: "\"is\" SomeOne:agent \"hiring\" END",
             means: "hiring",
             meaning: (
                 head: "AskIf Hire t=now a=ong",
                 fixed: [(role: "agent", value: "desc Person")],
                 ignore: ["agent"],
             ),
-            examples: ["Is anyone hiring?"],
+            examples: ["Is anyone hiring?", "Is somebody hiring?", "Is anybody hiring?"],
         ),
         Rule(name: "Help", alts: ["\"a\" \"hand\"", "\"help\""]),
         Construction(
@@ -330,7 +383,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-personal-need",
-            seq: "\"what\" \"do\" \"you\":agent \"need\" END",
+            seq: "\"what\" \"do\" \"you\":agent Require END",
             means: "need",
             meaning: (
                 head: "AskWh Need t=now a=state",
@@ -353,7 +406,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-about-tool",
-            seq: "\"what\" \"do\" \"you\":agent \"need\" \"it\":theme \"for\" END",
+            seq: "\"what\" \"do\" \"you\":agent Require \"it\":theme \"for\" END",
             means: "purpose",
             meaning: (
                 head: "AskWh Need t=now a=state",
