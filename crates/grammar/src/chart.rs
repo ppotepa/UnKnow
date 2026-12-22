@@ -8,7 +8,10 @@ use std::collections::BTreeMap;
 
 mod alternatives;
 mod expect;
+mod first;
 mod meter;
+
+pub(crate) use first::Firsts;
 
 /// Maximum chart states followed while collecting expectation paths.
 const MAX_EXPECTATION_VISITS: usize = 65_536;
@@ -148,13 +151,21 @@ impl<'g> Chart<'g> {
         }
     }
 
-    /// Builds the sets: the productions of `Line` start at set 0; each set is walked while it grows. Stops, with
-    /// the cause kept in the meter, when a budget runs out.
+    /// Builds the sets: the productions of `Line` start at set 0; each set is walked while it grows. Only productions the
+    /// next token can start are opened; the furthest set is opened whole at the end, as what may come next is read off
+    /// it. Stops, with the cause kept in the meter, when a budget runs out.
     fn run(&mut self) {
         let g = self.g;
         let tokens = self.tokens;
         let n = tokens.len();
-        for &p in &g.rules[0].prods {
+        let starts: Vec<Option<Vec<u64>>> = (0..=n)
+            .map(|k| tokens.get(k).map(|t| {
+                let unread = t.lex.is_empty() && is_word(&t.text);
+                g.firsts.of_token(t, |class| unread && g.open.contains(&class))
+            }))
+            .collect();
+        let opens = |k: usize, p: usize| starts[k].as_ref().is_none_or(|t| g.firsts.can_start(p, t));
+        for &p in g.rules[0].prods.iter().filter(|p| opens(0, **p)) {
             self.add(0, p, 0, 0, None);
         }
         for k in 0..=n {
@@ -171,7 +182,7 @@ impl<'g> Chart<'g> {
                     None => self.complete(k, i, p, o),
                     Some(Elem { sym, .. }) => match sym {
                         Sym::Rule(r) => {
-                            for &q in &g.rules[*r].prods {
+                            for &q in g.rules[*r].prods.iter().filter(|q| opens(k, **q)) {
                                 self.add(k, q, 0, k, None);
                             }
                         }
@@ -199,6 +210,27 @@ impl<'g> Chart<'g> {
                 }
                 i += 1;
             }
+        }
+        self.open_whole((0..=n).rev().find(|&k| !self.sets[k].is_empty()).unwrap_or(0));
+    }
+
+    /// Opens every production that may start at set `k`, also those its token cannot start.
+    fn open_whole(&mut self, k: usize) {
+        let g = self.g;
+        if k == 0 {
+            for &p in &g.rules[0].prods {
+                self.add(0, p, 0, 0, None);
+            }
+        }
+        let mut i = 0;
+        while i < self.sets[k].len() && !self.meter.halted() {
+            let it = &self.sets[k][i];
+            if let Some(Elem { sym: Sym::Rule(r), .. }) = g.prods[it.prod].items.get(it.dot) {
+                for &q in &g.rules[*r].prods {
+                    self.add(k, q, 0, k, None);
+                }
+            }
+            i += 1;
         }
     }
 

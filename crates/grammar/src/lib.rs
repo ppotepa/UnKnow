@@ -66,6 +66,8 @@ pub struct Grammar {
     prods: Vec<Prod>,
     constructions: Vec<Construction>,
     gives: Vec<Given>,
+    /// What each production can begin with, for the chart.
+    firsts: chart::Firsts,
 }
 
 /// What an alternative of a rule stands for (`gives NAME "w" "w" = VALUE`): the words of the alternative, all literal, and a

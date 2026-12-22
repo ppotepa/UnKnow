@@ -66,7 +66,9 @@ impl Source {
             });
         }
         let Resolver { rules, prods, .. } = res;
+        let firsts = crate::chart::Firsts::of(&rules, &prods);
         Ok(Grammar {
+            firsts,
             classes: self.classes.clone(),
             features: self.features.clone(),
             open,
