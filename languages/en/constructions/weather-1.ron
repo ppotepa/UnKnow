@@ -1,0 +1,78 @@
+// Constructions from grammar.txt, the weather: a statement and its question read as one event (docs/FOUNDATION.md decision 378).
+// The impersonal "it" of a quality of the weather is the weather of the day: the theme is `Weather`, as "It is cold today." has it.
+// "Sky" lists the qualities a day can have; a quality outside it ("Is it far?", "Is it good?") keeps the "it" of the talk.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "Sky", alts: ["\"cold\"", "\"warm\"", "\"hot\"", "\"cool\"", "\"wet\"", "\"dry\"", "\"nice\"", "\"fine\"", "\"cloudy\"", "\"rainy\"", "\"snowy\"", "\"foggy\""]),
+        // "It is cold.", "It is cold today.", "It is hot."
+        Construction(
+            name: "it-is-sky",
+            seq: "\"it\" COP Sky:q TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                ignore: ["COP"],
+                bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "desc Weather given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["It is hot.", "It is cold today."],
+        ),
+        // "It is a nice day.": the day is the weather of the day.
+        Construction(
+            name: "it-is-a-sky-day",
+            seq: "\"it\" COP DET Sky:q \"day\" END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                ignore: ["COP", "DET"],
+                bind: [(role: "quality", from: "q", read: "Word(Quality)")],
+                fixed: [(role: "theme", value: "desc Weather given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["It is a nice day."],
+        ),
+        // "Is it cold?", "Is it cold today?", "Was it cold yesterday?"
+        Construction(
+            name: "is-it-sky",
+            seq: "COP \"it\" Sky:q TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=now a=state",
+                ignore: ["COP"],
+                bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "desc Weather given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Is it cold?", "Is it cold today?"],
+        ),
+        // "Nice weather today.": a statement of the weather with no "it".
+        Construction(
+            name: "sky-weather-time",
+            seq: "Sky:q \"weather\" TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "desc Weather given")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Nice weather today.", "Cold weather."],
+        ),
+        // "What is the weather like?" asks what "How is the weather?" asks.
+        Construction(
+            name: "what-is-the-weather-like",
+            seq: "\"what\" COP \"the\" \"weather\" \"like\" END",
+            means: "as How is the weather?",
+            first: true,
+            level: A2,
+            examples: ["What is the weather like?"],
+        ),
+    ],
+)

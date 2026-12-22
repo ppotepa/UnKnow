@@ -17,6 +17,8 @@ pub(super) fn asked_group(a: &mut Arm) -> Option<Out> {
         Act::AskWh(Wh::Who | Wh::What) | Act::AskIf | Act::Request if tr.organic && answers::people::asks(utt.act, c) => Some(who_asked(a)),
         // Organic: the time, the day, whether it is late, the season and the weather, from what the world models (answers/time.rs).
         Act::AskWh(Wh::What | Wh::When) | Act::AskIf if tr.organic && answers::time::asks(utt.act, c, tr.intent) => Some(time_asked(a)),
+        // Organic: a statement about the weather ("It is cold today.") is met from the same day's table (answers/time.rs).
+        Act::Assert if tr.organic && answers::time::tells(utt.act, c) => Some(time_asked(a)),
         // Organic: the one asked, about themselves: trade, home, workplace, kin (answers/own.rs).
         Act::AskWh(Wh::What | Wh::Where | Wh::HowMuch | Wh::HowMany | Wh::Why) | Act::AskIf if tr.organic && answers::own::asks(utt.act, c) => Some(own_asked(a)),
         // Organic: what happened, who needs help, what there is to do: from what the listener holds (answers/news.rs).
@@ -85,6 +87,10 @@ pub(super) fn time_asked(a: &mut Arm) -> Out {
     let mut said = answers::time::reply_in(g.sim.world().params.seed, &ask, utt.act, c?)?;
     said.register = direct(reg);
     resting_on(tr, crate::basis::Basis::World("calendar"));
+    // A "no" about the weather is followed by the weather as it is.
+    if let (Some(out), Some(more)) = (tr.beside, answers::time::sky_more(g.sim.world().params.seed, &ask, utt.act, c?)) {
+        out.borrow_mut().get_or_insert_with(Default::default).more = vec![(more, crate::basis::Basis::World("calendar"))];
+    }
     Some((said, None, 3 + slow))
 }
 
