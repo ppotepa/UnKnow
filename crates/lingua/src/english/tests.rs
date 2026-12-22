@@ -472,9 +472,12 @@ fn unsupported_syntax_gives_no_reading() {
     // a condition is read since packet 5L4; a list with an article after "and" is not
     let a = Engine.analyze("If you give me bread then I will pay.", &cx);
     assert!(a.readings.first().is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| c.link.is_some())));
+    // two things joined as one role are read since packet A2b: the message holds the same event twice
     let a = Engine.analyze("I need a hammer and a saw.", &cx);
-    assert!(a.readings.is_empty());
-    assert_eq!(a.unsupported.map(|s| &"I need a hammer and a saw."[s.0..s.1]), Some("and a saw"));
+    let m = speech::heard(a.readings.first().expect("a reading")).0;
+    let Some(crate::mcl::Node::Op { op: crate::mcl::Op::And, args }) = m.nodes.first() else { panic!("not an And: {}", m.spell()) };
+    assert!(args.iter().all(|x| matches!(m.nodes.get(x.0 as usize), Some(crate::mcl::Node::Ev { concept, .. }) if crate::mcl::legend::name_of(*concept) == "Need")));
+    assert!(a.unsupported.is_none());
     // free text is never a command: a bare word has no meaning
     let a = Engine.analyze("quit", &cx);
     assert!(a.readings.is_empty());

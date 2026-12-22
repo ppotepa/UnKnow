@@ -1,0 +1,196 @@
+//! The answers about the resident's own life: its doings, its day, its friends and kin (`lived`).
+use kernel::{GameTime, PersonId, Unit};
+use lingua::mcl::Message;
+use lingua::speech_plan::LanguageContext;
+use overmind::{Persona, Society};
+use sim::Sim;
+use world::things::Stand;
+use world::{Params, Pos, Sheet, Skill, Temperament};
+
+use crate::answers::own::Ask;
+use crate::project::Projects;
+use crate::speech::{resident_stands, Ground};
+
+struct Town {
+    sim: Sim,
+    soc: Society,
+    projects: Projects,
+    stands: Vec<Stand>,
+}
+
+fn town() -> Town {
+    let sim = Sim::new(genesis::generate(&Params { seed: 1, size: 44, people: 16, ..Params::default() }));
+    let h = Unit::HALF;
+    let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+    let soc = Society::from_world(sim.world(), persona, sim.now());
+    let mut stands = resident_stands(&sim);
+    stands.push(Stand { who: PersonId(sim.world().people.len() as u32), place: None, tile: Pos::new(0, 0) });
+    Town { sim, soc, projects: Projects::new(), stands }
+}
+
+fn say(p: &lingua::speech_plan::SpeechPlan) -> String {
+    crate::answer::old_composer();
+    let mut every = lingua::concepts::Concept::every();
+    every.sort();
+    every.dedup();
+    let cx = LanguageContext { knows: every.clone(), says: every, ..LanguageContext::everything() };
+    crate::test_tongue::tongue().realize(p, &cx).text
+}
+
+impl Town {
+    fn who(&self, trade: &str) -> Option<PersonId> {
+        self.sim.world().people.iter().find(|p| p.trade == trade).map(|p| p.id)
+    }
+
+    /// What `me` answers to the message at the hour, or none when `lived` leaves the line.
+    fn ask(&self, me: PersonId, hour: u64, text: &str) -> Option<String> {
+        let g = Ground { sim: &self.sim, soc: &self.soc, living: None, projects: &self.projects, stands: self.stands.clone(), quote: None, requests: &[] };
+        let asker = PersonId(self.sim.world().people.len() as u32);
+        let now = GameTime(self.sim.now().0 / GameTime::DAY * GameTime::DAY + hour * GameTime::HOUR);
+        let a = Ask { me, asker, now, reg: lingua::marks::Register::Plain, g: &g, intent: true };
+        let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+        super::lived(&a, &m, true).map(|p| say(&p))
+    }
+}
+
+const IF: &str = "mcl1 AskIf sp:speaker ad:addressee c:Sure s:None";
+const WH: &str = "mcl1 AskWh sp:speaker ad:addressee c:Sure s:None";
+
+fn do_you(event: &str) -> String {
+    format!("{IF} | n0 Ev {event} agent:n1 t:now | n1 En addressee")
+}
+
+fn is_no(s: &str) -> bool {
+    s.contains("n't") || s.contains(" not ")
+}
+
+#[test]
+fn a_doing_of_the_day_is_yes_with_the_place_and_one_nobody_has_is_a_plain_no() {
+    let t = town();
+    for trade in ["keeper", "host", "farmer"] {
+        let Some(me) = t.who(trade) else { continue };
+        let home = t.sim.world().place(t.sim.world().people[me.index()].home).name.clone();
+        let sleep = t.ask(me, 12, &do_you("Sleep")).expect("sleep is answered");
+        assert!(sleep.contains("sleep") && !is_no(&sleep) && sleep.contains(&home), "{trade}: {sleep}");
+        let eat = t.ask(me, 12, &do_you("Eat")).expect("eat is answered");
+        assert!(eat.contains("eat") && !is_no(&eat), "{trade}: {eat}");
+        let no = t.ask(me, 12, &do_you("Sing")).expect("a doing nobody has is answered");
+        assert!(is_no(&no), "{trade} Sing: {no}");
+        // an event with no activity in the world's graph is no answer of this file's
+        assert_eq!(t.ask(me, 12, &do_you("Dream")), None, "{trade} Dream");
+        let can = t.ask(me, 12, &format!("{IF} | n0 Ev Sing agent:n1 t:now m:can | n1 En addressee")).expect("can is answered");
+        assert!(is_no(&can) && can.contains("can"), "{can}");
+        assert_eq!(t.ask(me, 12, &do_you("Sleep")), t.ask(me, 12, &do_you("Sleep")), "the same text twice");
+    }
+}
+
+#[test]
+fn a_skill_above_the_bar_is_yes_and_below_it_is_no() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    let line = format!("{IF} | n0 Ev Talk agent:n1 t:now m:can | n1 En addressee");
+    t.soc.people[me.index()].sheet.skills[Skill::Speak as usize] = 80;
+    assert!(!is_no(&t.ask(me, 12, &line).expect("answered")));
+    t.soc.people[me.index()].sheet.skills[Skill::Speak as usize] = 5;
+    assert!(is_no(&t.ask(me, 12, &line).expect("answered")));
+}
+
+#[test]
+fn a_trade_doing_is_yes_for_the_trade_and_no_for_another() {
+    let t = town();
+    let line = format!("{IF} | n0 Ev Build agent:n1 theme:n2 t:now | n1 En addressee | n2 En unknown");
+    if let Some(me) = t.who("carpenter") {
+        assert!(!is_no(&t.ask(me, 12, &line).expect("answered")));
+    }
+    let me = t.who("keeper").expect("a keeper");
+    assert!(is_no(&t.ask(me, 12, &line).expect("answered")));
+}
+
+#[test]
+fn the_evening_and_the_hours_are_told_from_the_plan_of_the_day() {
+    let t = town();
+    for trade in ["keeper", "host"] {
+        let Some(me) = t.who(trade) else { continue };
+        let evening = format!("{WH} | n0 Ev Do agent:n1 theme:n2 time:n3 t:now | n1 En addressee | n2 En asked | n3 En D Evening given");
+        let said = t.ask(me, 12, &evening).expect("the evening is answered");
+        assert!(said.contains("evening") || said.contains("home"), "{trade}: {said}");
+        assert_eq!(Some(said), t.ask(me, 12, &evening), "the same text twice");
+        let when = format!("{WH} | n0 Ev Labour agent:n1 time:n2 t:now a:state | n1 En addressee | n2 En asked");
+        let said = t.ask(me, 12, &when).expect("the hours are answered");
+        assert!(said.contains("work") && said.contains(" in "), "{trade}: {said}");
+        let eats = format!("{WH} | n0 Ev Eat agent:n1 place:n2 t:now | n1 En addressee | n2 En asked");
+        assert!(t.ask(me, 12, &eats).expect("answered").contains("eat"), "{trade}");
+    }
+}
+
+#[test]
+fn a_kin_word_is_the_kin_the_household_holds() {
+    let t = town();
+    let world = t.sim.world();
+    let held = |me: PersonId, kind: world::Kin| world.bio(me).is_some_and(|b| b.kin.iter().any(|(_, k)| *k == kind));
+    // a brother is a sibling by the dictionary; a husband is a spouse by the world's files
+    for p in world.people.iter().take(8) {
+        let brother = format!("{IF} | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Brother");
+        let said = t.ask(p.id, 12, &brother);
+        let said = said.expect("answered");
+        let refused = said.contains("say") || said.contains("know");
+        if !refused {
+            assert_eq!(!is_no(&said), held(p.id, world::Kin::Sibling), "{}: {said}", p.name);
+            assert!(said.contains("sibling"), "{said}");
+        }
+    }
+}
+
+#[test]
+fn friends_are_named_or_refused_and_never_unanswered() {
+    let t = town();
+    let who = format!("{WH} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En D Friend of:n3 given | n3 En addressee");
+    let have = format!("{IF} | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Friend q:Plural");
+    for p in t.sim.world().people.iter().take(6) {
+        for line in [&who, &have] {
+            let said = t.ask(p.id, 12, line).expect("answered");
+            println!("{}: {said}", p.name);
+            assert!(!said.contains("don't know."), "{said}");
+        }
+    }
+}
+
+#[test]
+fn how_the_work_goes_is_never_unanswered() {
+    let t = town();
+    let me = t.who("keeper").expect("a keeper");
+    for line in [
+        format!("{WH} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Work given | n2 En asked"),
+        format!("{IF} | n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Day given | n2 En D Long"),
+    ] {
+        let said = t.ask(me, 12, &line).expect("answered");
+        assert!(said.contains("busy") || said.contains("tired") || said.contains("work"), "{said}");
+    }
+}
+
+
+#[test]
+fn friends_and_liked_persons_come_from_the_bonds() {
+    let mut t = town();
+    let me = t.who("keeper").expect("a keeper");
+    let asker = PersonId(t.sim.world().people.len() as u32);
+    let have = format!("{IF} | n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Friend q:Plural");
+    let friends = format!("{WH} | n0 Ev Have agent:n1 theme:n3 t:now a:state | n1 En D Friend of:n2 given | n2 En addressee | n3 En asked");
+    let likes = format!("{WH} | n0 Ev Like agent:n1 patient:n2 t:now | n1 En addressee | n2 En asked");
+    t.soc.minds.adjust(me, asker, 0, 0, 60);
+    // whoever the town's bonds make a friend (liked from the bar, known) is named by both questions; nobody liked is no friend
+    let held: Vec<String> = t.sim.world().people.iter()
+        .filter(|p| p.id != me && { let r = t.soc.minds.relation(me, p.id); r.familiarity > 0 && r.liking >= crate::answers::people::LIKED_AT })
+        .map(|p| p.name.clone()).collect();
+    for line in [&friends, &likes] {
+        let said = t.ask(me, 12, line).expect("answered");
+        assert_eq!(held.iter().any(|n| said.contains(n.as_str())), !held.is_empty(), "{said}");
+        assert_eq!(is_no(&said), held.is_empty(), "{said}");
+    }
+    assert_eq!(is_no(&t.ask(me, 12, &have).expect("answered")), held.is_empty());
+    // a bond made from the bar names the one
+    let other = t.sim.world().people.iter().map(|p| p.id).find(|p| *p != me && !held.contains(&t.sim.world().people[p.index()].name)).expect("another person");
+    t.soc.minds.adjust(me, other, 80, 100, 0);
+    let said = t.ask(me, 12, &likes).expect("answered");
+    assert!(!is_no(&said), "{said}");
+}

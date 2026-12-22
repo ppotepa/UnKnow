@@ -121,7 +121,11 @@ pub(in crate::reply) fn respond_one(
         let ask = answers::families::Ask { me, asker, now, heard: tr.heard.unwrap_or(now), reg: direct(reg), g, memory: tr.memory, debts: tr.debts, tr, chain: tr.chain, episodes: tr.episodes, tongue: crate::speech::default_tongue() };
         families::answer_traced(&ask, m, &tr.modes, tr.family_trace)
     });
-    let clear = (clear && !guessed) || ((followed.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
+    // The resident's own life asked in a yes-or-no question or of the day (answers/selfmodel: its doings, its day, its friends
+    // and kin): always answered from what it holds.
+    let lived = message.as_ref().filter(|_| player && tr.basis && !grudge && known_words && recalled.is_none() && offered.is_none() && plans.is_none() && habit.is_none() && family.is_none())
+        .and_then(|m| answers::selfmodel::lived(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: tr.intent }, m, tr.worldgraph));
+    let clear = (clear && !guessed) || ((followed.is_some() || lived.is_some() || recalled.is_some() || family.is_some() || plans.is_some() || habit.is_some()) && reading.is_some_and(|r| r.confidence >= 50));
     ctx.mention(RefKind::Person(asker));
     // A keeper in their own shop, with the asker standing there, is addressed: they always answer.
     let keeper = tr.organic && workplace(g.sim.world(), &g.stands, me).is_some_and(|p| g.stands.iter().any(|s| s.who == asker && s.place == Some(p)));
@@ -162,6 +166,10 @@ pub(in crate::reply) fn respond_one(
             out.borrow_mut().get_or_insert_with(Default::default).more = more;
         }
         return Some((answer.plan, None, 2 + slow));
+    }
+    if let Some(answer) = lived {
+        resting_on(tr, crate::basis::Basis::SelfModel);
+        return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = family {
         if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words, ..Default::default() }); }

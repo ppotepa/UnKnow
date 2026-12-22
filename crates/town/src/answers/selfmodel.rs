@@ -15,15 +15,20 @@ use world::{Activity, Kin};
 use super::me::Me;
 use crate::speech::Ground;
 
-mod fears;
+pub(crate) mod fears;
 mod feelings;
 mod day;
 mod likes;
+mod habits;
+mod daily;
+mod kin;
 mod people;
 mod safety;
 pub(crate) mod wants;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod lived_tests;
 
 /// What each kind of fact reads: who answers, who asks, when, the town, and how the one who answers is (`Me`).
 struct Cx<'a> {
@@ -115,4 +120,11 @@ pub(crate) fn facts(me: PersonId, asker: PersonId, now: GameTime, g: &Ground) ->
     safety::add(&mut out, &cx);
     likes::add(&mut out, &cx);
     out
+}
+
+/// What the one who answers is asked of its own life in a yes-or-no question or a question of the day, answered from what it
+/// holds and always answered: its doings (`habits`), its day (`daily`), its friends and kin (`kin`). `None` when the line is
+/// none of these.
+pub(crate) fn lived(a: &super::own::Ask, m: &Message, graph_on: bool) -> Option<lingua::speech_plan::SpeechPlan> {
+    habits::answer(a, m, graph_on).or_else(|| daily::answer(a, m)).or_else(|| kin::answer(a, m))
 }

@@ -104,7 +104,7 @@ fn the_selected_language_handles_age_location_and_clarification_in_the_live_repl
         }
         let answer = only(tell_host(&mut f, line));
         assert!(f.life.take_deed_trace().is_empty());
-        assert_eq!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like));
+        assert!(matches!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like)));
         (answer.utter.text, answer.delivered_parts)
     };
     let english_liking = ask_liking("Do you like bread?", false);
@@ -120,7 +120,7 @@ fn projected_embedded_preference_preserves_the_direct_answer() {
         f.life.set_lab(true);
         f.soc.minds.adjust(f.host, f.visitor, 30, 0, 0);
         let answer = only(tell_host(&mut f, line));
-        assert_eq!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like));
+        assert!(matches!(answer.plan.utt.content.as_ref().map(|content| content.pred), Some(Concept::Like)));
         assert!(!answer.delivered_parts.is_empty());
         assert!(f.life.take_deed_trace().is_empty());
         answer.delivered_parts
