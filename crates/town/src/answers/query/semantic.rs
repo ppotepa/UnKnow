@@ -49,7 +49,7 @@ fn filled(q: &Query, record: &Message, r: Option<&Node>) -> bool {
 /// Whether the record's event answers the question's: the same, or a kind of it by the dictionary.
 pub(super) fn event_agrees(asked: MConcept, held: MConcept) -> bool {
     // A kind of the event stands for it only when the question's event is a general one ("What did you do?").
-    asked == held || (general(asked) && dict::is_a(held, asked))
+    asked == held || (general(asked) && dict::is_a(held, asked) && !lingua::mcl::implied::is_state(held))
 }
 
 /// Whether the record is of the same event and every role of `used` the question gives agrees and the asked role is filled.
@@ -66,7 +66,7 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
         let exact = rroles.iter().find(|(r, _)| r == role).map(|(r, id)| (*r, node(record, *id)));
         // The same role by another name: a core role of the record that the question does not use itself.
         let found = exact.or_else(|| {
-            core(*role).then(|| rroles.iter().find(|(r, _)| core(*r) && !taken.contains(r) && !qroles.iter().any(|(x, _)| x == r)).map(|(r, id)| (*r, node(record, *id)))).flatten()
+            (!general).then_some(()).filter(|_| core(*role)).and_then(|_| rroles.iter().find(|(r, _)| core(*r) && !taken.contains(r) && !qroles.iter().any(|(x, _)| x == r)).map(|(r, id)| (*r, node(record, *id))))
         });
         if let Some((r, _)) = found {
             taken.push(r);
@@ -96,5 +96,8 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
 /// deed). A question of such an event with nothing else asked takes what is held of whom it asks after, and a record of a
 /// kind of it stands for it; any other event has to find its own record.
 pub(super) fn general(event: MConcept) -> bool {
-    dict::related(event, dict::Rel::KindOf).is_empty() && !dict::inverse(event, dict::Rel::KindOf).is_empty()
+    // what a "say" or a "promise" says is its content, which a kind of it does not give
+    dict::related(event, dict::Rel::KindOf).is_empty()
+        && !dict::inverse(event, dict::Rel::KindOf).is_empty()
+        && lingua::mcl::legend::signature(event).proposition.is_empty()
 }

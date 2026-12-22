@@ -66,7 +66,15 @@ pub(super) fn neighbour(q: &Query, question: &Message, found: &mut Vec<Cand>) {
             continue;
         }
         let (s, o) = (who(q, &message, &s), who(q, &message, &o));
-        if agrees(q, &subject, &s) || agrees(q, &object, &o) {
+        // the same person, and a trade or office of the same class as the one asked; or the same office, and another person
+        let class = |w: &Who| match w {
+            Who::Kind(c) => lingua::mcl::legend::get(*c).map(|e| e.class),
+            _ => None,
+        };
+        let person = |w: &Who| matches!(w, Who::Person(_) | Who::Name(_));
+        let same_person = agrees(q, &subject, &s) && class(&object).is_some() && class(&object) == class(&o);
+        let same_office = agrees(q, &object, &o) && person(&s);
+        if same_person || same_office {
             push(found, SELF, Found { message, basis: Basis::World("town"), certainty: Certainty::Sure });
         }
     }

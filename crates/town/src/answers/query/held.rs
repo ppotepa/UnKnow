@@ -270,7 +270,19 @@ fn fact_message(f: &Fact) -> Option<Message> {
     let say = |event: Concept| Say::new(Act::Assert, event);
     let s = match f.said.kind {
         FactKind::Trade => say(Concept::Do).agent(me).thing(Np::A(f.said.concept?)),
-        FactKind::Origin => say(Concept::Come).agent(me).place(Np::Name(f.said.text.clone())),
+        // where one comes from is the source of the coming, as the reader gives it ("Where am I from?")
+        FactKind::Origin => {
+            let s = say(Concept::Come).agent(me).place(Np::Name(f.said.text.clone()));
+            return s.lossless().then(|| {
+                let mut m = s.message();
+                if let Some(Node::Ev { roles, .. }) = m.nodes.first_mut() {
+                    for (r, _) in roles.iter_mut().filter(|(r, _)| *r == Role::Place) {
+                        *r = Role::Source;
+                    }
+                }
+                m
+            });
+        }
         FactKind::Kin if f.said.text.is_empty() => say(Concept::Have).agent(me).thing(Np::A(f.said.concept?)),
         FactKind::Age => say(Concept::Have).agent(me).thing(Np::Bare(Concept::Year)).qty(f.said.text.parse().ok()?),
         FactKind::State => {
