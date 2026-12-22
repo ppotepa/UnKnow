@@ -38,18 +38,6 @@ fn where_can_i_find_asks_where_the_person_is() {
 }
 
 #[test]
-fn work_asked_of_the_town_is_one_question() {
-    for line in ["Is there any work?", "Any work going?", "Is there work?"] {
-        assert_eq!(read_as(line), read_as("Do you have any work for me?"), "{line:?}");
-    }
-}
-
-#[test]
-fn what_did_i_do_asks_the_patient_of_the_speakers_deed() {
-    reads(&["What did I kill?"], "AskWh", "Kill", &["Agent", "Patient"]);
-}
-
-#[test]
 fn an_origin_is_the_source_of_coming() {
     reads(&["I come from the north.", "I am from the north.", "I came from a far land."], "Assert", "Come", &["Agent", "Source"]);
 }

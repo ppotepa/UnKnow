@@ -14,12 +14,12 @@ GrammarFile(
             meaning: (
                 head: "AskWh Be t=now a=state",
                 ignore: ["WhereCan", "Seeker"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
+                bind: [(role: "theme", from: "o", read: "Ref(Person)")],
                 fixed: [(role: "place", value: "asked")],
             ),
             first: true,
             level: A2,
-            examples: ["Where can I find the smith?", "Where do I find her?"],
+            examples: ["Where can I find the smith?"],
         ),
         Construction(
             name: "where-find-pronoun",
@@ -49,45 +49,6 @@ GrammarFile(
             level: A2,
             examples: ["What lies to the south?"],
         ),
-        // "What work is there?", "Is there any work?", "Any work going?": asked of the town, as "Do you have any work for me?".
-        Construction(
-            name: "is-there-any-work",
-            seq: "COP \"there\" \"any\"? \"work\" \"going\"? END",
-            means: "none",
-            meaning: (
-                head: "AskIf Be t=now a=state",
-                ignore: ["COP"],
-                fixed: [(role: "theme", value: "desc Work"), (role: "place", value: "desc Town given")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["Is there any work?"],
-        ),
-        Construction(
-            name: "any-work-going",
-            seq: "\"any\" \"work\" \"going\" END",
-            means: "none",
-            meaning: (
-                head: "AskIf Be t=now a=state",
-                fixed: [(role: "theme", value: "desc Work"), (role: "place", value: "desc Town given")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["Any work going?"],
-        ),
-        // "What did I kill?": what the speaker's own deed was done to.
-        Construction(
-            name: "what-did-i-verb",
-            seq: "\"what\" \"did\" \"i\" V(base):L END",
-            means: "none",
-            meaning: (
-                head: "AskWh @L:verb:base t=past",
-                fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "asked")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["What did I kill?"],
-        ),
         // "I come from the north.", "I came from a far land.": the origin of the speaker, the role "Where am I from?" asks.
         Rule(name: "CameNow", alts: ["\"come\"", "\"am\" \"coming\""]),
         Construction(
@@ -96,7 +57,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "Assert Come t=now",
-                bind: [(role: "source", from: "o", read: "Ref(Place)")],
+                bind: [(role: "source", from: "o", read: "Ref(Place)"), (role: "place", from: "o", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")],
             ),
             first: true,
@@ -109,7 +70,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "Assert Come t=past",
-                bind: [(role: "source", from: "o", read: "Ref(Place)")],
+                bind: [(role: "source", from: "o", read: "Ref(Place)"), (role: "place", from: "o", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")],
             ),
             first: true,
@@ -122,7 +83,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "Assert Come t=now",
-                bind: [(role: "source", from: "o", read: "Ref(Place)")],
+                bind: [(role: "source", from: "o", read: "Ref(Place)"), (role: "place", from: "o", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")],
             ),
             first: true,
@@ -280,7 +241,7 @@ GrammarFile(
         // "Pardon me.", "Wish me luck.": an apology and a wish, read as "Excuse me." and "Good luck." are.
         Construction(
             name: "pardon-me",
-            seq: "\"pardon\" \"me\" END",
+            seq: "\"pardon\" \"me\" END(stop)",
             means: "as Excuse me.",
             first: true,
             level: A1,
