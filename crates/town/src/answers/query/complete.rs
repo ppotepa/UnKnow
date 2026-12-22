@@ -3,11 +3,23 @@
 //! answers it ("I need flour." to "Do you need bread?"); with none, the question's own content is denied ("I do not need
 //! anything."). Never for an incomplete family, never about another person, never of one who keeps itself to itself.
 use super::*;
+use crate::answers::people::{tells, Tells};
 
 /// Whether a role of the question gives the one who answers as who it is about.
 fn about_me(question: &Message) -> bool {
     event(question).is_some_and(|(_, roles, _)| {
         roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Patient | Role::Theme) && matches!(node(question, *id), Some(Node::En(Ent::Addressee))))
+    })
+}
+
+/// Whether the question names what the event is done to ("a worker", "wolves"), as opposed to leaving it open ("anything") or
+/// giving only the two who talk.
+fn object_given(question: &Message) -> bool {
+    event(question).is_some_and(|(_, roles, _)| {
+        roles.iter().any(|(r, id)| {
+            matches!(r, Role::Patient | Role::Theme | Role::Topic)
+                && node(question, *id).is_some_and(|n| !semantic::open_slot(n) && !matches!(n, Node::En(Ent::Addressee | Ent::Speaker)))
+        })
     })
 }
 
@@ -19,9 +31,14 @@ pub(super) fn no(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     if super::super::selfmodel::private(q.me, q.asker, q.now, q.g) {
         return;
     }
-    let near = super::super::selfmodel::facts(q.me, q.asker, q.now, q.g).into_iter().find(|m| event(m).is_some_and(|(c, _, a)| semantic::event_agrees(concept, c) && !a.negative && tense(a) == tense(qattrs)));
+    // The nearest record answers only a question that leaves its object open ("Do you need anything?" gets "I need timber."); a
+    // question that gives an object no record has ("Do you need a worker?") is not the self model's to deny: the arms of the
+    // work and the stock, which know what that object is, answer it.
+    let object = object_given(question);
+    let near = (!object).then(|| super::super::selfmodel::facts(q.me, q.asker, q.now, q.g).into_iter().find(|m| event(m).is_some_and(|(c, _, a)| semantic::event_agrees(concept, c) && !a.negative && tense(a) == tense(qattrs)))).flatten();
     let message = match near {
         Some(message) => message,
+        None if object => return,
         None => {
             let Some(mut denied) = crate::memory::bound(question, q.asker, q.me) else { return };
             if let Some(Node::Ev { attrs, .. }) = denied.nodes.first_mut() {
@@ -59,6 +76,10 @@ pub(super) fn neighbour(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     if !matches!(subject, Who::Person(_) | Who::Name(_)) || object == Who::Open {
         return;
     }
+    // What a resident tells of a third person is ruled by the trust it has in the asker (`people::tells`).
+    if tells(q.g.soc.minds.relation(q.me, q.asker).trust) == Tells::Not {
+        return;
+    }
     for message in super::super::townmodel::facts(q) {
         let Some((c, _, a)) = event(&message) else { continue };
         let Some((s, o)) = ends(&message) else { continue };
@@ -75,6 +96,8 @@ pub(super) fn neighbour(q: &Query, question: &Message, found: &mut Vec<Cand>) {
         let same_person = agrees(q, &subject, &s) && class(&object).is_some() && class(&object) == class(&o);
         let same_office = agrees(q, &object, &o) && person(&s);
         if same_person || same_office {
+            // The record contradicts the question: it is said under a no ("No. Alta Garr is a smith.").
+            let message = Message { act: MAct::Correct, ..message };
             push(found, SELF, Found { message, basis: Basis::World("town"), certainty: Certainty::Sure });
         }
     }

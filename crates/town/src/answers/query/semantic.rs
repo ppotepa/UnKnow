@@ -34,7 +34,7 @@ fn open_kind(e: &Ent) -> bool {
     qualities.is_empty() && matches!(g.named("legend", lingua::mcl::legend::name_of(*concept)), Some(Named::Concept(n)) if g.node(n).parent.is_none())
 }
 
-fn open_slot(n: &Node) -> bool {
+pub(super) fn open_slot(n: &Node) -> bool {
     matches!(n, Node::En(Ent::Unknown)) || matches!(n, Node::En(e) if open_kind(e))
 }
 
@@ -52,6 +52,57 @@ pub(super) fn event_agrees(asked: MConcept, held: MConcept) -> bool {
     asked == held || (general(asked) && dict::is_a(held, asked) && !lingua::mcl::implied::is_state(held))
 }
 
+/// Kinds that agree: the same, a kind of it by the world's files, or an alias the files cannot say (the notice and its reward).
+pub(super) fn same_kind(asked: MConcept, held: MConcept) -> bool {
+    // The world's files give no kind relation between the three names of what the board posts, so they are one family here.
+    const ALIASES: [&[&str]; 1] = [&["Notice", "Reward", "Job"]];
+    let (a, b) = (lingua::mcl::legend::name_of(asked), lingua::mcl::legend::name_of(held));
+    a == b || kind_under(held, asked) || ALIASES.iter().any(|f| f.contains(&a) && f.contains(&b))
+}
+
+/// Whether what the question gives for a slot agrees with the record's.
+pub(super) fn agrees(q: &Query, asked: &Who, held: &Who) -> bool {
+    let world = q.g.sim.world();
+    match (asked, held) {
+        (Who::Open, _) => true,
+        (_, Who::Open) => false,
+        (Who::Kind(a), Who::Kind(b)) => same_kind(*a, *b),
+        // A description or a kind of the canon, and the entry itself: the entry is of that concept.
+        (Who::Kind(k), Who::Canon(id)) | (Who::Canon(id), Who::Kind(k)) => {
+            world.canon.entry(world::canon::CanonId(*id)).is_some_and(|e| e.concept == lingua::mcl::legend::name_of(*k))
+        }
+        (Who::Name(n), Who::Person(p)) | (Who::Person(p), Who::Name(n)) => super::held::is_named(q, *p, n),
+        (Who::Name(n), Who::Place(p)) | (Who::Place(p), Who::Name(n)) => world.places.iter().any(|x| x.id.0 == *p && &x.name == n),
+        // Two names of a person: the same, or the first name of one full name when no other person has it.
+        (Who::Name(a), Who::Name(b)) => {
+            let first = |n: &str| n.split_whitespace().next().unwrap_or("").to_string();
+            a == b || (first(b) == *a && world.people.iter().filter(|p| first(&p.name) == *a).count() == 1)
+        }
+        (a, b) => a == b,
+    }
+}
+
+/// The roles that say where an event is, comes from or goes to: the legend's signature of the event orders them.
+fn place_class(r: Role) -> bool {
+    matches!(r, Role::Place | Role::Source | Role::Goal)
+}
+
+/// The role of the record that a role of the question stands for when the record has none of that name: a core role for a core
+/// role (the first the question does not use), a role of place for a role of place, in the order the legend's signature of the
+/// record's event gives (`agent goal [source]`). The one function that says which roles are the same slot.
+fn other_name(role: Role, event: MConcept, roles: &[(Role, NodeId)], used: &dyn Fn(Role) -> bool) -> Option<(Role, NodeId)> {
+    if core(role) {
+        return roles.iter().find(|(r, _)| core(*r) && !used(*r)).copied();
+    }
+    if !place_class(role) {
+        return None;
+    }
+    let sig = lingua::mcl::legend::signature(event);
+    let order: Vec<Role> = sig.needs.iter().flatten().chain(sig.may.iter()).copied().filter(|r| place_class(*r)).collect();
+    let rank = |r: Role| order.iter().position(|x| *x == r).unwrap_or(order.len());
+    roles.iter().filter(|(r, _)| place_class(*r) && !used(*r)).min_by_key(|(r, _)| rank(*r)).copied()
+}
+
 /// Whether the record is of the same event and every role of `used` the question gives agrees and the asked role is filled.
 /// A yes-or-no question takes the record's own sign; the tense is left to the caller.
 pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used: &dyn Fn(Role) -> bool) -> bool {
@@ -64,9 +115,11 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
     for (role, id) in qroles.iter().filter(|(r, _)| used(*r)) {
         let Some(asked) = node(question, *id) else { continue };
         let exact = rroles.iter().find(|(r, _)| r == role).map(|(r, id)| (*r, node(record, *id)));
-        // The same role by another name: a core role of the record that the question does not use itself.
+        // The same role by another name: a core role of the record that the question does not use itself, or the place of a coming
+        // or going that the record gives as its source or goal.
         let found = exact.or_else(|| {
-            (!general).then_some(()).filter(|_| core(*role)).and_then(|_| rroles.iter().find(|(r, _)| core(*r) && !taken.contains(r) && !qroles.iter().any(|(x, _)| x == r)).map(|(r, id)| (*r, node(record, *id))))
+            (!general).then_some(()).and_then(|_| other_name(*role, rc, rroles, &|r| taken.contains(&r) || qroles.iter().any(|(x, _)| *x == r)))
+                .map(|(r, id)| (r, node(record, id)))
         });
         if let Some((r, _)) = found {
             taken.push(r);
@@ -84,7 +137,6 @@ pub(super) fn roles_agree(q: &Query, question: &Message, record: &Message, used:
             (Node::Nu { n, coins }, Some(Node::Nu { n: m, coins: c })) => n == m && coins == c,
             // any other node (an empty proposition, an operator) agrees when it is the same
             (a, Some(b)) => a == b,
-            _ => false,
         };
         if !ok {
             return false;

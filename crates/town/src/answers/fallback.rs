@@ -246,7 +246,8 @@ pub(crate) fn can_be_had(k: Concept) -> bool {
 /// question with no content and for one the language cannot carry whole; the bare "I don't know." stands then.
 fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
     let bare = dont_know(a);
-    let c = &turned(c);
+    // The question is said back by the one asked: the one asked is "I" and the one who asked is "you".
+    let c = &c.turned();
     // A question the clause carries whole as a message ("Is the forest dangerous?") is doubted as that message: the
     // clause fields hold no place or quality of the data.
     if let (Act::AskIf, Some(m)) = (act, c.frame.as_ref().and_then(|f| f.message.as_deref())) {
@@ -261,37 +262,6 @@ fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
         }
     }
     Say::of_content(act, c).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
-}
-
-/// What a question names by "you" and "me", turned to the one who answers it: the speaker and the addressee change places
-/// in every role, in the owner of a thing and in the whole message the clause carries.
-fn turned(c: &Content) -> Content {
-    let turn = |arg: &Arg| match arg {
-        Arg::Speaker => Arg::Addressee,
-        Arg::Addressee => Arg::Speaker,
-        other => other.clone(),
-    };
-    let mut out = c.clone();
-    out.agent = turn(&c.agent);
-    out.patient = turn(&c.patient);
-    out.thing = turn(&c.thing);
-    out.owner = turn(&c.owner);
-    out.place = turn(&c.place);
-    out.inner_agent = turn(&c.inner_agent);
-    out.source = turn(&c.source);
-    out.reason = c.reason.as_deref().map(|r| Box::new(turned(r)));
-    if let Some(m) = out.frame.as_mut().and_then(|f| f.message.as_mut()) {
-        for node in &mut m.nodes {
-            if let lingua::mcl::Node::En(e) = node {
-                match e {
-                    lingua::mcl::Ent::Speaker => *e = lingua::mcl::Ent::Addressee,
-                    lingua::mcl::Ent::Addressee => *e = lingua::mcl::Ent::Speaker,
-                    _ => {}
-                }
-            }
-        }
-    }
-    out
 }
 
 /// "Who needs a hand?" with nothing held: no one.

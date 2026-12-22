@@ -43,6 +43,43 @@ pub struct Content {
     pub frame: Option<Frame>,
 }
 
+impl Content {
+    /// The clause as the other one of the two who talk says it: the speaker and the addressee change places in every role, in the
+    /// reason, and in the message the frame keeps. A question put to one who answers is said back by them this way ("Do you
+    /// know where I am?" is "I don't know where you are.").
+    pub fn turned(&self) -> Content {
+        let swap = |a: &Arg| match a {
+            Arg::Speaker => Arg::Addressee,
+            Arg::Addressee => Arg::Speaker,
+            other => other.clone(),
+        };
+        let mut c = self.clone();
+        c.agent = swap(&self.agent);
+        c.patient = swap(&self.patient);
+        c.thing = swap(&self.thing);
+        c.owner = swap(&self.owner);
+        c.place = swap(&self.place);
+        c.source = swap(&self.source);
+        c.inner_agent = swap(&self.inner_agent);
+        for (_, a) in c.participants.iter_mut() {
+            *a = swap(a);
+        }
+        c.reason = self.reason.as_ref().map(|r| Box::new(r.turned()));
+        if let Some(m) = c.frame.as_mut().and_then(|f| f.message.as_mut()) {
+            for n in m.nodes.iter_mut() {
+                if let crate::mcl::Node::En(e) = n {
+                    match e {
+                        crate::mcl::Ent::Speaker => *e = crate::mcl::Ent::Addressee,
+                        crate::mcl::Ent::Addressee => *e = crate::mcl::Ent::Speaker,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        c
+    }
+}
+
 /// Two clauses are equal by their roles: the frame is a note beside them.
 impl PartialEq for Content {
     fn eq(&self, o: &Content) -> bool {

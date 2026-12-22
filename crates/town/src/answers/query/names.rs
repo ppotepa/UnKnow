@@ -4,15 +4,18 @@
 use super::*;
 use crate::answers::Said as _;
 
-/// Whether the name is one the resident can place: a person of the town (by the full or the first name), a place, an entry of
-/// the canon, or the one who asks.
+/// Whether the name is one the resident can place: the town's own, a person of the town (by the full or the first name), a place,
+/// an entry of the canon, a name its beliefs hold, or the one who asks.
 fn placed(q: &Query, name: &str) -> bool {
     let world = q.g.sim.world();
     // A name is placed by the whole or by any word of it ("Brantham" for Bedre Brantham).
     let hit = |n: &str| n == name || n.split_whitespace().any(|w| w == name);
-    world.people.iter().any(|p| hit(&p.name))
+    hit(&world.name)
+        || world.people.iter().any(|p| hit(&p.name))
         || world.places.iter().any(|p| hit(&p.name))
         || world.canon.entries.iter().any(|e| e.name.as_deref().is_some_and(hit))
+        // a place or a person far away that the resident holds a belief of
+        || q.g.soc.minds.held_of(q.me).iter().any(|h| h.claim.message().names.iter().any(|n| hit(n)))
         // what the one who asks told of themself, the name of the asker included
         || q.tr.facts.iter().any(|f| hit(&f.said.text))
 }

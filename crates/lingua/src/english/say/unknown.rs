@@ -25,13 +25,14 @@ impl Say {
         if !doubt.lossless() {
             return None;
         }
-        let said = said_text(&doubt.message(), self.register)?;
-        let asked = said_text(&self.message(), self.register)?;
-        // Aids and the two who talk are turned or dropped by the clause; what is left of the question must all be said.
-        const TURNED: [&str; 11] = ["is", "are", "am", "do", "does", "did", "was", "were", "you", "your", "i"];
-        let words = |t: &str| t.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
-        let said = words(&said);
-        words(&asked).iter().all(|w| TURNED.contains(&w.as_str()) || said.contains(w)).then(|| doubt.plan())
+        let (asked, doubted) = (self.message(), doubt.message());
+        said_text(&doubted, self.register)?;
+        // Every role the question fills must be filled in the doubt with the same entity: a part the doubt lost is a part the speaker
+        // would leave out of what is not known. The test is on the messages, so a verb whose form changes ("eat", "ate") never fails it.
+        let (Some(Node::Ev { roles: asked_roles, .. }), Some(Node::Ev { roles: kept, .. })) = (asked.nodes.first(), doubted.nodes.first()) else { return None };
+        let node_of = |m: &Message, id: &NodeId| m.nodes.get(id.0 as usize).cloned();
+        let whole = asked_roles.iter().all(|(role, id)| kept.iter().any(|(r, k)| r == role && node_of(&doubted, k) == node_of(&asked, id)));
+        whole.then(|| doubt.plan())
     }
 
     fn not_known_wh(&self) -> Option<SpeechPlan> {
