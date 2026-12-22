@@ -144,5 +144,21 @@ GrammarFile(
             level: A2,
             examples: ["I am happy to be here.", "I am very glad to be here.", "I am grateful to be here."],
         ),
+        // "How do you feel?" asks what "How are you?" asks. Read only: a resident says "How are you?".
+        Rule(name: "HowFelt", alts: ["\"do\" \"you\" \"feel\"", "\"are\" \"you\" \"feeling\""]),
+        Construction(
+            name: "how-one-feels",
+            seq: "\"how\" HowFelt TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                ignore: ["HowFelt"],
+                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
+            ),
+            first: true,
+            level: A1,
+            examples: ["How do you feel?", "How are you feeling?", "How do you feel today?"],
+        ),
     ],
 )
