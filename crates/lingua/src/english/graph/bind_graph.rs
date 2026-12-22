@@ -4,9 +4,10 @@
 //! entities its captures read. No text is substituted and read again for a parse.
 //!
 //! A hole is a whole node: `n3 ?a` (the entity the words under `a` say), `n3 ?g:Place` (that, and it must be a place),
-//! `n3 ?q:Quality` (the word under `q` names a quality). `t:@x` in an event takes the tense of the auxiliary under `x`.
+//! `n3 ?q:Quality` (the word under `q` names a quality), `n3 ?p:Part(Quality)` or any other reader of a `bind`. `t:@x` in an event takes the tense of the auxiliary under `x`.
 
 use super::ent::{self, Read, Reader};
+use super::group::PartValue;
 use super::{class_of, path_of, Lowered};
 use crate::english::graph::classes::Word;
 use crate::mcl::legend::Class;
@@ -15,21 +16,26 @@ use grammar::Tree;
 
 /// A node of the graph that a capture fills.
 #[derive(Clone, Debug)]
-struct Hole {
-    node: usize,
-    path: Vec<String>,
-    reader: Reader,
+pub(super) struct Hole {
+    pub node: usize,
+    pub path: Vec<String>,
+    pub reader: Reader,
 }
 
 /// A compiled graph: the message with every hole an unknown entity, and where the holes and the tenses are.
 #[derive(Clone, Debug)]
 pub(super) struct GraphSpec {
-    skeleton: Message,
-    holes: Vec<Hole>,
-    tenses: Vec<(usize, Vec<String>)>,
+    pub skeleton: Message,
+    pub holes: Vec<Hole>,
+    pub tenses: Vec<(usize, Vec<String>)>,
 }
 
 fn hole_of(node: usize, spec: &str) -> Result<Hole, String> {
+    if let Some((label, name)) = spec.split_once(':') {
+        if let Some(reader) = ent::reader_of(name)? {
+            return Ok(Hole { node, path: path_of(label)?, reader });
+        }
+    }
     let (label, class) = match spec.split_once(':') {
         Some((label, class)) => (label, Some(class_of(class).ok_or_else(|| format!("unknown class '{class}'"))?)),
         None => (spec, None),
@@ -88,14 +94,21 @@ impl GraphSpec {
     }
 
     /// The message of a parse: the holes set to what the captures read.
-    pub(super) fn fill(&self, tree: &Tree, words: &[Word]) -> Lowered {
+    pub(super) fn fill(&self, tree: &Tree, words: &[Word], parts: &[PartValue]) -> Lowered {
         let mut m = self.skeleton.clone();
         let mut names: Vec<String> = Vec::new();
         for h in &self.holes {
-            match ent::read(h.reader, &h.path, tree, words, &mut names, m.nodes.len()) {
+            match ent::read(h.reader, &h.path, tree, words, &mut names, m.nodes.len(), parts) {
                 Read::Got(e) => m.nodes[h.node] = Node::En(e),
-                // a hole is one entity of the skeleton: a reader that adds nodes of its own has no place in it
-                Read::Nodes(_) | Read::Missing | Read::No => return Lowered::NoMatch,
+                // the last node fills the hole; those it points to stand after the nodes of the skeleton, where it counts them
+                Read::Nodes(mut nodes) => match nodes.pop() {
+                    Some(last) => {
+                        m.nodes[h.node] = last;
+                        m.nodes.extend(nodes);
+                    }
+                    None => return Lowered::NoMatch,
+                },
+                Read::Missing | Read::No => return Lowered::NoMatch,
             }
         }
         for (k, path) in &self.tenses {

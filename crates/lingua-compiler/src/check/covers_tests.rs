@@ -49,6 +49,7 @@ pub(crate) fn package(catalogue: bool, grammar: &str) -> Package {
         valency: Vec::new(),
         function: ("f.ron".to_string(), function),
         grammars: vec![Grammar { emit: "grammar.txt".to_string(), recipes: None, files: vec![("constructions/a.ron".to_string(), file)] }],
+        parts: Vec::new(),
         families: ("fa.ron".to_string(), families),
         sections: Vec::new(),
         morphology: None,

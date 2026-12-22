@@ -27,6 +27,7 @@ fn package(parts: &[(&str, &str)]) -> Package {
         valency: Vec::new(),
         function: ("f.ron".to_string(), function),
         grammars: Vec::new(),
+        parts: Vec::new(),
         families: ("fa.ron".to_string(), families),
         sections: Vec::new(),
         morphology: None,

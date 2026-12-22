@@ -16,6 +16,7 @@ mod game;
 mod general;
 mod morph;
 mod nesting;
+mod parts;
 mod variation;
 
 pub(crate) use variation::idiom_sizes;
@@ -38,6 +39,7 @@ pub fn check(p: &Package, legend: &Legend) -> Vec<Diag> {
     catalogue::check(p, &mut out);
     covers::check(p, &mut out);
     first::check(p, &mut out);
+    parts::check(p, legend, &mut out);
     variation::check(p, legend, &mut out);
     ui::check(p, legend, &mut out);
     out
@@ -192,7 +194,7 @@ fn valency(p: &Package, out: &mut Vec<Diag>) {
 
 /// The symbols of a `seq` or of an alternative of a rule that must be named somewhere: the capitalised ones. A literal
 /// (`"see"`), a label (`:S`), a feature list (`(3s)`), `?`, `*`, `|` and `none` are not symbols.
-fn symbols(seq: &str) -> Vec<&str> {
+pub(crate) fn symbols(seq: &str) -> Vec<&str> {
     let mut found = Vec::new();
     for item in seq.split_whitespace() {
         let core = item.strip_suffix('?').or_else(|| item.strip_suffix('*')).unwrap_or(item);
@@ -279,7 +281,11 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
         .files
         .iter()
         .flat_map(|(_, file)| file.items.iter())
-        .filter_map(|item| if let Item::Rule(rule) = item { Some(rule.name.as_str()) } else { None })
+        .filter_map(|item| match item {
+            Item::Rule(rule) => Some(rule.name.as_str()),
+            Item::Part(part) => Some(part.name.as_str()),
+            _ => None,
+        })
         .collect();
 
     let mut seen_rules: BTreeSet<&str> = BTreeSet::new();
@@ -305,6 +311,12 @@ fn grammar_checks(p: &Package, grammar: &Grammar, out: &mut Vec<Diag>) {
                                 out.push(diag(p, rel, line, format!("rule {}: {name} is no class and no rule", rule.name)));
                             }
                         }
+                    }
+                }
+                Item::Part(part) => {
+                    let line = cursor.next(Some("name"), &part.name);
+                    if !seen_rules.insert(part.name.as_str()) {
+                        out.push(diag(p, rel, line, format!("grammar {emit}: rule {} is declared twice", part.name)));
                     }
                 }
                 Item::Template(block) => {
