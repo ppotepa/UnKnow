@@ -241,7 +241,7 @@ GrammarFile(
         Rule(name: "MemSib", alts: ["DET? NUM? MemSibN"]),
         Rule(name: "MemHas", alts: ["\"have\"", "\"has\""]),
         Construction(name: "mem-kin-have", first: true, seq: "MemWho:s MemHas MemKin:k END", means: "none", level: A2,
-            meaning: (head: "Assert Have t=now a=state", ignore: ["MemHas"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "k", read: "Ref")], direction: Both),
+            meaning: (head: "Assert Have t=now a=state", ignore: ["MemHas"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "k", read: "Ref(Person)")], direction: Both),
             examples: ["I have a brother.", "He has two children.", "You have a sister."]),
         Construction(name: "mem-kin-ask", first: true, seq: "AnsDoDoes MemWho:s \"have\" MemSib:k END", means: "none", level: A2,
             meaning: (head: "AskIf Have t=now a=state", ignore: ["AnsDoDoes"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "k", read: "Ref")], direction: Both),
