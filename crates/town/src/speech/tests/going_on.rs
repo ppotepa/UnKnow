@@ -1,0 +1,83 @@
+//! Going on is not repeating, why has an answer, and the uncertain answer keeps its words (decision 379).
+use super::*;
+
+fn reproach(text: &str) -> bool {
+    ["told you already", "Like I said", "As I said", "As I told", "As you heard"].iter().any(|w| text.contains(w))
+}
+
+fn talk() -> Fix {
+    let mut f = at_the_counter(1);
+    f.life.set_organic(conversation_on());
+    f
+}
+
+#[test]
+fn asked_to_go_on_after_news_each_reply_is_new_until_there_is_nothing_more() {
+    let mut f = talk();
+    let first = asked(&mut f, "What is new?");
+    let mut told = vec![first];
+    for line in ["Tell me more.", "Go on.", "What else?", "Anything else?", "Tell me more.", "Go on.", "What else?", "Tell me more."] {
+        let said = asked(&mut f, line);
+        assert!(!reproach(&said), "{line}: {said}");
+        told.push(said);
+    }
+    let end = told.iter().position(|t| t.contains("any more news")).unwrap_or_else(|| panic!("{told:?}"));
+    assert!(end >= 1, "{told:?}");
+    for (i, a) in told[..end].iter().enumerate() {
+        assert!(told[..i].iter().all(|b| a != b), "a report was told twice: {told:?}");
+    }
+    assert!(told[end..].iter().all(|t| t.contains("any more news")), "{told:?}");
+}
+
+#[test]
+fn asked_what_else_after_a_whole_list_there_is_nothing_more() {
+    let mut f = talk();
+    let list = asked(&mut f, "What do you sell?");
+    let more = asked(&mut f, "What else?");
+    let again = asked(&mut f, "Anything else?");
+    assert!(!reproach(&more) && !reproach(&again), "{list} | {more} | {again}");
+    assert_eq!(more, again, "{list} | {more} | {again}");
+    assert_eq!(more, lingua::response::Response::NothingMore.words(), "{list} | {more}");
+}
+
+#[test]
+fn why_has_a_reason_or_says_it_cannot_say_and_is_not_reproached_twice() {
+    let mut f = talk();
+    let _ = asked(&mut f, "Do you have bread?");
+    let first = asked(&mut f, "Why?");
+    let second = asked(&mut f, "Why?");
+    assert!(!first.contains("Why what") && !reproach(&first), "{first}");
+    assert!(!second.contains("Why what") && !reproach(&second), "{second}");
+    let mut g = talk();
+    let said = asked(&mut g, "What do you do?");
+    let why = asked(&mut g, "Why?");
+    assert!(!why.contains("Why what") && !reproach(&why), "{said} | {why}");
+    assert_eq!(why, lingua::response::Response::NoReason.words(), "{said} | {why}");
+}
+
+#[test]
+fn an_uncertain_answer_says_the_question_with_the_parties_turned() {
+    for (line, said) in [
+        ("Is the forest dangerous?", "I am not certain whether the forest is dangerous."),
+        ("Is the road safe?", "I am not certain whether the road is safe."),
+        ("Is the smith your friend?", "I am not certain whether the smith is my friend."),
+    ] {
+        let mut f = talk();
+        assert_eq!(asked(&mut f, line), said, "{line}");
+    }
+}
+
+#[test]
+fn to_be_told_about_a_thing_is_to_be_told_what_it_is() {
+    let (mut about, mut what) = (talk(), talk());
+    assert_eq!(asked(&mut about, "Tell me about the inn."), asked(&mut what, "What is the inn?"));
+    let wolves = asked(&mut talk(), "Tell me about wolves.");
+    assert!(wolves.contains("Wolves are dangerous"), "{wolves}");
+}
+
+#[test]
+fn where_one_lives_is_a_home_the_resident_knows_or_does_not() {
+    let mut f = talk();
+    let said = asked(&mut f, "Where does Zed Nobody live?");
+    assert!(said.contains("know") && !said.contains("day "), "{said}");
+}

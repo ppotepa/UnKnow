@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::english::families::binding::{Said, COMPLEMENT_ROLES};
+use super::nodes::said_slot;
 
 thread_local! {
     /// Whether the recipient of a verb that takes both forms is said after "to" ("give flour to Hera") and not as the first
@@ -583,24 +584,5 @@ impl<'a> B<'a> {
             perfect = true;
         }
         Ok(VerbGroup { lemma, tense, perfect, progressive, passive: false, modal, negative })
-    }
-}
-
-/// The slot of the clause a complement stands in, for the binding of the families.
-fn said_slot(f: &Function) -> Said {
-    match f {
-        Function::Subject => Said::Subject,
-        Function::Object | Function::SecondObject | Function::Complement => Said::Bare,
-        Function::Prep(p) => Said::Prep(match p {
-            Prep::To => "to",
-            Prep::For => "for",
-            Prep::About => "about",
-            Prep::From => "from",
-            Prep::With => "with",
-            Prep::At => "at",
-            Prep::In => "in",
-            Prep::On => "on",
-            _ => "",
-        }),
     }
 }

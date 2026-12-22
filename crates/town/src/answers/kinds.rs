@@ -325,8 +325,12 @@ fn about(g: &Graph, m: &Message, topic: NodeId, can_say: &dyn Fn(&Message) -> bo
     let n = kind_in(g, m, topic)?;
     let hear = hearsay(g, n);
     let subject = ent(g, n, true);
-    let sentences: Vec<Vec<Message>> = tellings(g, n, true, TELLINGS).iter()
+    let mut sentences: Vec<Vec<Message>> = tellings(g, n, true, TELLINGS).iter()
         .map(|t| telling_says(g, &subject, n, t, hear).into_iter().filter(|x| can_say(x)).collect::<Vec<_>>()).filter(|s| !s.is_empty()).collect();
+    // To be told about a thing is at least to be told what it is: with nothing else to tell, the answer is that of "What is it?".
+    if sentences.is_empty() {
+        sentences.extend(is_a(g, &subject, n, hear, can_say).map(|x| vec![x]));
+    }
     let basis = if hear { Basis::Canon(g.key_of(n)) } else { Basis::World("kinds") };
     (!sentences.is_empty()).then_some(Told { sentences, basis })
 }
