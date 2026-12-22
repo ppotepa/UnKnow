@@ -36,5 +36,24 @@ GrammarFile(
             level: A2,
             examples: ["What does that mean?"],
         ),
+        // "Let me introduce myself." says nothing but a greeting.
+        Rule(name: "MayI", alts: ["\"let\" \"me\"", "\"allow\" \"me\" \"to\"", "\"i\" \"should\"", "\"may\" \"i\""]),
+        Construction(
+            name: "introduce-myself",
+            seq: "MayI \"introduce\" \"myself\" END",
+            means: "as Hello.",
+            first: true,
+            level: B1,
+            examples: ["Let me introduce myself.", "Allow me to introduce myself."],
+        ),
+        // "What's yours?" after a name is given asks the other's.
+        Construction(
+            name: "what-is-yours",
+            seq: "\"what\" COP \"yours\" END",
+            means: "as What is your name?",
+            first: true,
+            level: A2,
+            examples: ["What's yours?"],
+        ),
     ],
 )

@@ -468,6 +468,9 @@ pub fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
     if let Some(repaired) = super::composition::repaired_line(text, cx) {
         return repaired;
     }
+    if let Some(a) = super::constructions::introduced::introduced(text, cx) {
+        return a;
+    }
     if let Some(a) = parts::by_sentences(text, cx) {
         return a;
     }
