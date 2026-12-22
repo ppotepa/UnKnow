@@ -214,7 +214,7 @@ fn independent_food_report_masks_the_telling() {
 /// telling alone made the leader's task. Fails when no pair is eligible (all masked or lost), naming what each lost.
 #[test]
 fn one_report_changes_one_decision() {
-    let (mut eligible, mut masked, mut lost, mut calm) = (0usize, 0usize, Vec::new(), Vec::new());
+    let (mut eligible, mut masked, mut lost) = (0usize, 0usize, Vec::new());
     for seed in SEEDS {
         // The narrow pair: the refused telling is no cause, so no pair of it is eligible and none of its arms reports a telling.
         let narrow_told = arm(Spec::new(seed, Line::NoBread));
@@ -230,17 +230,10 @@ fn one_report_changes_one_decision() {
             let quiet = arm(Spec::wide(seed, control));
             assert_eq!((told.hash_before, told.clerk, told.morning.day), (quiet.hash_before, quiet.clerk, quiet.morning.day), "same state, clerk and calendar");
             match pair(summary(&told, Stock::Lacks), summary(&quiet, Stock::Lacks)) {
-                // The telling was the day's cause and the leader weighed it: the believed value is at or above the
-                // threshold, so the report is made and no task follows. That is the leader's own decision, not a
-                // telling that changed nothing; it is counted apart and shows no different decision to compare.
-                Pair::Eligible { differs: false } if matches!(told.morning.decision, Some(town::chain::cause::Decision::Calm { .. })) => {
-                    assert_eq!((told.morning.cause, told.morning.tasks.len()), (trial::Cause::Told, 0), "{:?}", told.morning);
-                    calm.push((seed, control.name()));
-                }
                 Pair::Eligible { differs } => {
                     eligible += 1;
-                    assert!(differs, "seed {seed} against {control:?}: eligible but no different decision: told {:?} {:?} tasks {:?}, control {:?} {:?} tasks {:?}",
-                        told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
+                    assert!(differs, "seed {seed} against {control:?}: eligible but no different decision: decision {:?} believed {:?} told {:?} {:?} tasks {:?}, control {:?} {:?} tasks {:?}",
+                        told.morning.decision, told.morning.believed, told.morning.cause, told.morning.food_reports, told.morning.tasks, quiet.morning.cause, quiet.morning.food_reports, quiet.morning.tasks);
                     assert_eq!((told.morning.food_reports.len(), told.morning.tasks.len()), (1, 1), "one report, one decision: {:?}", told.morning);
                     assert!(quiet.morning.food_reports.is_empty() && quiet.morning.tasks.is_empty(), "the control made no Food report or task: {:?}", quiet.morning);
                     // The chain's own account: the telling was the whole cause, and the leader's act turned it into that task.
@@ -253,8 +246,8 @@ fn one_report_changes_one_decision() {
             }
         }
     }
-    println!("G7PAIRS\tmasked={masked}\teligible={eligible}\tcalm={calm:?}\tlost={lost:?}");
-    assert!(eligible >= 1, "no eligible pair: {masked} masked, calm {calm:?}, lost {lost:?}");
+    println!("G7PAIRS\tmasked={masked}\teligible={eligible}\tlost={lost:?}");
+    assert!(eligible >= 1, "no eligible pair: {masked} masked, lost {lost:?}");
 }
 
 /// A funded run is followed for six mornings: each task is delivered once (no task has two `Done`), the goods the errands
