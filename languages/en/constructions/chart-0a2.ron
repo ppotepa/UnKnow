@@ -1,0 +1,60 @@
+// Constructions from grammar.txt, part 0a2: the follow-ups of packet F and the questions about a task someone gave (packet A2, worker a).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // ---- Follow-ups (the contract with packet F): the message of a short question about the event last told.
+        // "Who told you?", "Who said so?": the teller of what was said.
+        // "How do you know?": the source of what the addressee knows.
+        // "Tell me more.", "What else?": a request to tell, with no topic.
+        // "What about the smith?": the one named asked about, with no question before it.
+        Construction(
+            name: "what-about",
+            seq: "\"what\" \"about\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "AskWh Know t=now",
+                bind: [(role: "topic", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What about the smith?"],
+        ),
+
+        // ---- A task someone gave: the doer of the asking, sending or telling asked.
+        Construction(
+            name: "who-asked-you",
+            seq: "\"who\" \"asked\" \"you\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Ask t=past",
+                fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "addressee"), (role: "topic", value: "unknown")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Who asked you?"],
+        ),
+        Construction(
+            name: "who-sent-you",
+            seq: "\"who\" \"sent\" \"you\" END",
+            means: "as Who asked you?",
+            first: true,
+            level: A2,
+            examples: ["Who sent you?"],
+        ),
+        Construction(
+            name: "what-is-your-task",
+            seq: "\"what\" COP \"your\" \"task\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Ask t=past",
+                ignore: ["COP"],
+                fixed: [(role: "agent", value: "unknown"), (role: "recipient", value: "addressee"), (role: "topic", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What is your task?"],
+        ),
+    ],
+)

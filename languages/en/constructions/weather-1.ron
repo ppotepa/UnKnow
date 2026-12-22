@@ -74,5 +74,14 @@ GrammarFile(
             level: A2,
             examples: ["What is the weather like?"],
         ),
+        // "Tell me about the weather." is asked as "How is the weather?" is.
+        Construction(
+            name: "tell-me-about-the-weather",
+            seq: "\"tell\" \"me\" \"about\" \"the\" \"weather\" END",
+            means: "as How is the weather?",
+            first: true,
+            level: A2,
+            examples: ["Tell me about the weather."],
+        ),
     ],
 )

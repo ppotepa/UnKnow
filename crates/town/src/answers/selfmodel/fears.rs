@@ -10,7 +10,7 @@ use worldgraph::{graph, Named};
 use super::{keep, Cx};
 
 /// The weight of `danger:dangerous` in the world's files from which a kind is dangerous.
-pub(super) const DANGEROUS_AT: u8 = 60;
+pub(crate) const DANGEROUS_AT: u8 = 60;
 
 /// The concept of the beast of a world code (`world::social::beast`), when the language has it.
 fn beast_concept(code: u8) -> Option<Concept> {
@@ -21,7 +21,7 @@ fn beast_concept(code: u8) -> Option<Concept> {
 }
 
 /// How dangerous the world's files make a kind: the weight of `danger:dangerous` of its entry (`legend <Name> = <entry>`).
-fn danger_of(kind: Concept) -> u8 {
+pub(crate) fn danger_of(kind: Concept) -> u8 {
     let g = graph();
     match g.named("legend", legend::name_of(kind.mcl())) {
         Some(Named::Concept(entry)) => g.w(entry, "danger:dangerous"),

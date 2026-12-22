@@ -167,10 +167,11 @@ GrammarFile(
                 bind: [(role: "agent", from: "S", read: "Anaphor")],
                 fixed: [(role: "theme", value: "asked")],
             ),
+            penalty: 1,
             first: true,
             reports: "L",
             level: B1,
-            examples: ["Who do you trust?"],
+            examples: ["What do you love?"],
         ),
         // A question with do and a verb that names no event of the legend ("Do you dream?", "Can you sing?") asks whether the addressee
         // does something: a question about the verb, never a statement about a thing of the same name.
@@ -184,6 +185,7 @@ GrammarFile(
                 bind: [(role: "agent", from: "S", read: "Anaphor")],
                 fixed: [(role: "theme", value: "unknown")],
             ),
+            penalty: 1,
             first: true,
             reports: "L",
             level: B1,
@@ -199,6 +201,7 @@ GrammarFile(
                 fixed: [(role: "theme", value: "unknown")],
                 require: [(at: "x", words: ["can", "could"])],
             ),
+            penalty: 1,
             first: true,
             reports: "L",
             level: B1,
@@ -258,7 +261,7 @@ GrammarFile(
             meaning: (
                 head: "AskIf Be t=now a=state",
                 ignore: ["DET"],
-                bind: [(role: "theme", from: "n", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
+                bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)")],
             ),
             first: true,
             level: A2,
