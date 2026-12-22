@@ -166,7 +166,7 @@ pub(super) fn entry_noun(word: &str) -> bool {
 /// reading of such a line is compared with these.
 /// They are built once for a line: every frame of every clause of it asks.
 pub(super) fn entry_wordings(line: &str) -> Rc<Vec<String>> {
-    if !worldgraph_enabled() {
+    if !worldgraph_enabled() || !ENTRIES_OPEN.with(Cell::get) {
         return Rc::default();
     }
     if let Some(known) = WORDINGS.with(|c| c.borrow().get(line).cloned()) {
@@ -184,7 +184,17 @@ pub(super) fn entry_wordings(line: &str) -> Rc<Vec<String>> {
     made
 }
 
+/// Reads with the wordings of entries compared or not. They are for a line with a word the older parser left unread: a line it
+/// read whole keeps its article and number, which an entry does not hold.
+pub(super) fn with_entries<T>(open: bool, read: impl FnOnce() -> T) -> T {
+    let before = ENTRIES_OPEN.with(|c| c.replace(open));
+    let out = read();
+    ENTRIES_OPEN.with(|c| c.set(before));
+    out
+}
+
 thread_local! {
+    static ENTRIES_OPEN: Cell<bool> = const { Cell::new(false) };
     static WORDINGS: RefCell<BTreeMap<String, Rc<Vec<String>>>> = RefCell::default();
 }
 

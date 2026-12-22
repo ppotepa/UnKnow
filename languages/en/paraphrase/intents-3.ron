@@ -44,8 +44,9 @@ Sections(
         ]),
         (name: "intent work-as always", lines: [
             "canonical: I am a {x}.",
-            "reads: Assert be",
+            "reads: Assert Be",
             "e: I work as a miller.",
+            "e: I work as a weaver.",
             "i work as (a|an) {x}",
             "you work as (a|an) {x} > You are a {x}.",
             "he works as (a|an) {x} > He is a {x}.",

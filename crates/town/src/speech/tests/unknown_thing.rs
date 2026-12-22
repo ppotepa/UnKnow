@@ -53,10 +53,10 @@ fn a_known_ware_in_the_place_of_the_word_is_answered_as_before() {
 #[test]
 fn a_line_that_turns_on_the_word_asks_about_it_once_a_day() {
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "I am a tinker."), "What is a tinker?");
-    let again = said(&mut f, "I am a tinker.");
-    assert_ne!(again, "What is a tinker?", "the same question is not asked twice the same day");
-    assert!(!again.contains("tinker"), "{again}");
+    assert_eq!(said(&mut f, "I am a zorgon."), "What is a zorgon?");
+    let again = said(&mut f, "I am a zorgon.");
+    assert_ne!(again, "What is a zorgon?", "the same question is not asked twice the same day");
+    assert!(!again.contains("zorgon"), "{again}");
 }
 
 #[test]
@@ -64,7 +64,7 @@ fn a_line_nothing_of_which_is_read_still_asks_about_its_only_unknown_word() {
     let mut f = full_fix();
     assert_eq!(said(&mut f, "I lost my saddle."), "What is a saddle?");
     let mut f = full_fix();
-    assert_eq!(said(&mut f, "My brother is a tinker."), "What is a tinker?");
+    assert_eq!(said(&mut f, "My brother is a zorgon."), "What is a zorgon?");
 }
 
 /// The fix round: each row is one line and the exact words the resident says.
