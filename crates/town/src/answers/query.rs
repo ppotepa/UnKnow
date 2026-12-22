@@ -407,9 +407,15 @@ pub(crate) fn ask(q: &Query, question: &Message) -> Vec<Found> {
                 push(&mut found, SELF, Found { message, basis: Basis::SelfModel, certainty: Certainty::Sure });
             }
         }
+        for message in super::townmodel::facts(q) {
+            if matches(q, question, &message) {
+                push(&mut found, SELF, Found { message, basis: Basis::World("town"), certainty: Certainty::Sure });
+            }
+        }
         remembered(q, question, &mut found);
     }
     requested(q, question, &mut found);
+    for f in super::offers::facts(q) { if matches(q, question, &f.message) { push(&mut found, 3, f); } }
     found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
     found.into_iter().map(|(_, _, _, f)| f).collect()
 }

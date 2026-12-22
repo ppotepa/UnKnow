@@ -139,6 +139,11 @@ impl Life {
         self.chat.show_chain(chain);
     }
 
+    /// Shows the residents' talk the work the town offers (`opportunity::listed`); call it before a line is heard.
+    pub fn show_offers(&mut self, offers: Vec<opportunity::Opportunity>) {
+        self.chat.set_offers(offers);
+    }
+
     /// The chat, for reading what it counts.
     pub fn chat(&self) -> &speech::Chat {
         &self.chat

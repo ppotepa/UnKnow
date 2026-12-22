@@ -15,12 +15,35 @@ pub fn topic_of(text: &str) -> Option<Concept> {
 /// from `reply::patience_toward`; a hungry resident waits less.
 pub fn waits(me: PersonId, to: PersonId, g: &Ground) -> (u64, u64) {
     let patience = reply::patience_toward(me, to, g).clamp(0, 100) as u64;
-    let (mut prompt, mut close) = (PROMPT_MIN + patience / 5, CLOSE_MIN + patience / 2);
+    let (mut prompt, mut close) = if is_visitor(to, g) {
+        (PROMPT_MIN + patience * 2, CLOSE_MIN + patience * 3)
+    } else {
+        (PROMPT_BETWEEN + patience / 5, CLOSE_BETWEEN + patience / 2)
+    };
     if reply::Mood::of(me, g).hungry {
         prompt = prompt * 3 / 4;
         close = close * 3 / 4;
     }
     (prompt, close)
+}
+
+/// Whether `who` is a visitor (the player) and not a resident: it has no body in the simulation. The one rule
+/// by which the talk toward a visitor differs from the talk between residents.
+pub fn is_visitor(who: PersonId, g: &Ground) -> bool {
+    who.index() >= g.sim.bodies().len()
+}
+
+/// Whether `me` is serving: at its own workplace, a place that sells (its room holds a counter or a shelf), where
+/// the visitor is its work. The kind of the place is read from its room's fittings, never a trade's name.
+pub fn serving(me: PersonId, g: &Ground) -> bool {
+    let Some(work) = g.sim.world().people.get(me.index()).map(|p| p.work) else { return false };
+    g.stands.iter().find(|s| s.who == me).and_then(|s| s.place) == Some(work) && crate::answers::exchange::sells_at(g, work)
+}
+
+/// Whether work or a promise keeps `me` from a visitor: at work at something other than serving, or pledged.
+pub fn busy_toward_visitor(me: PersonId, to: PersonId, g: &Ground) -> bool {
+    let at_work = g.sim.bodies().get(me.index()).is_some_and(|b| b.activity == Activity::Work);
+    (at_work && !(is_visitor(to, g) && serving(me, g))) || reply::pledged(me, g)
 }
 
 /// Why `me` ends the talk with `to` now, after `n` replies in a row, if it does.
@@ -33,7 +56,8 @@ pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, li
     let patience = reply::patience_toward(me, to, g).clamp(0, 100) as u32;
     let hungry = g.living.is_some_and(|l| l.hunger(me) >= HUNGRY);
     let hour = g.sim.now().hour();
-    let busy = g.sim.bodies().get(me.index()).is_some_and(|b| b.activity == Activity::Work) || reply::pledged(me, g);
+    let busy = busy_toward_visitor(me, to, g);
+    let visitor = is_visitor(to, g);
     let why = if n >= 2 && reply::willing_toward(me, to, g) < GRUDGE {
         Some(Leaving::Grudge)
     } else if n >= 2 && hungry {
@@ -41,14 +65,15 @@ pub fn leaving_with_listening(me: PersonId, to: PersonId, g: &Ground, n: u32, li
     } else if n >= 3 && (LATE_FROM..24).contains(&hour) {
         Some(Leaving::Late)
     } else if let Some(lvl) = listening {
-        if lvl < 30 && n >= 3 {
+        let (low, bored_at, work_at) = if visitor { (20, 6, 8 + patience / 8 + u32::from(lvl) / 10) } else { (30, 3, 3 + patience / 34 + u32::from(lvl) / 15) };
+        if lvl < low && n >= bored_at {
             Some(if busy { Leaving::Busy } else { Leaving::Bored })
-        } else if busy && n >= 3 + patience / 34 + u32::from(lvl) / 15 {
+        } else if busy && n >= work_at {
             Some(Leaving::Work)
         } else {
             None
         }
-    } else if busy && n >= 3 + patience / 34 {
+    } else if busy && n >= if visitor { 8 + patience / 8 } else { 3 + patience / 34 } {
         Some(Leaving::Work)
     } else {
         None

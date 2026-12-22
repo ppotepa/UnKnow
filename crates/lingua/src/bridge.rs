@@ -64,6 +64,9 @@ pub trait Plans {
     fn realize_many(&self, ps: &[SpeechPlan], cx: &LanguageContext, v: Variation) -> Realization;
     fn realize_message(&self, m: &Message, reg: Register, cx: &LanguageContext, v: Variation, phrase: u32) -> Option<Realization>;
     fn asserted_together(&self, ps: &[SpeechPlan]) -> Option<Message>;
+    /// Two or three assertions of one event that differ in the filler of one role, as the one statement that is worded with the
+    /// fillers joined ("Wolves hunt sheep and deer."); none when they differ in more.
+    fn joined_values(&self, ms: &[Message]) -> Option<Message>;
     fn said_back(&self, m: &Message) -> Option<String>;
     fn preserves_plan(&self, m: &Message, p: &SpeechPlan) -> bool;
     fn age_plan(&self, years: u8, brief: bool, reg: Register) -> SpeechPlan;
@@ -108,6 +111,12 @@ pub trait Lines {
     fn say_message(&self, s: &Say) -> Message;
     /// Whether that message says all the plan says (`Say::lossless`).
     fn say_lossless(&self, s: &Say) -> bool;
+    /// `text` with the speaker's hesitation before its first sentence ("Er, I am a host."); the text as it is for a speaker
+    /// with none, or in a language with none. The town draws whether a turn has one, never the language.
+    fn hesitated(&self, idiom: &crate::voice::Idiom, text: &str) -> String {
+        let _ = idiom;
+        text.to_string()
+    }
 }
 
 /// Word forms. Stateless.

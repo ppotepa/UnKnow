@@ -72,7 +72,9 @@ pub(super) fn construct(m: &Message, who: &Who, style: Style) -> Result<Vec<Piec
     let body = match op {
         Op::And | Op::Or => {
             let (word, text) = if op == Op::And { (Join::And, "and") } else { (Join::Or, "or") };
-            if args.len() == 2 {
+            if let Some(c) = merged(&b, op, &args, &shape, neg)? {
+                Piece::Clause(c)
+            } else if args.len() == 2 {
                 Piece::Clause(pair(&b, &args, word, &shape, neg)?)
             } else {
                 Piece::Text(sentence(&listed(&b, &args, text, &shape, neg, style)?))
@@ -206,6 +208,90 @@ fn who_arg(b: &B, id: NodeId, case: Case) -> Result<Arg, Gap> {
         },
         _ => Err(Gap::Unsupported("the holder or the wanted subject is not an entity")),
     }
+}
+
+thread_local! {
+    /// Whether joined events that differ in one role are said as one clause. Only the town's own line (the realizer's composer)
+    /// says them so; the table of constructions keeps its clause for each event ("I have bread, I have flour, and I have an axe.").
+    static MERGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with the events of an `And` that differ in the filler of one role said as one clause.
+pub(in crate::english) fn with_merged_values<T>(f: impl FnOnce() -> T) -> T {
+    let before = MERGE.with(|c| c.replace(true));
+    let out = f();
+    MERGE.with(|c| c.set(before));
+    out
+}
+
+/// Two or three events that say the same but for the filler of one role, as the one clause that joins the fillers: "Wolves hunt
+/// sheep and deer.", "Hosts sell bread, stew and ale." The clauses are compared as the clauses they make, so what is said of the
+/// event (tense, negation, the other roles, the times) must be the same. None when they differ in more, or in something that is
+/// not a noun group.
+fn merged(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<Option<Clause>, Gap> {
+    if op != Op::And || neg || !(2..=3).contains(&args.len()) || !MERGE.with(std::cell::Cell::get) {
+        return Ok(None);
+    }
+    let mut clauses = Vec::with_capacity(args.len());
+    for a in args {
+        let (id, negated) = prop(b.m, *a)?;
+        clauses.push(b.clause(id, negated, shape)?);
+    }
+    let first = &clauses[0];
+    let mut slot: Option<usize> = None;
+    for c in &clauses[1..] {
+        if c.kind != first.kind || c.verb != first.verb || c.adjuncts != first.adjuncts || !c.joined.is_empty() || !first.joined.is_empty() || c.args.len() != first.args.len() {
+            return Ok(None);
+        }
+        for (i, ((f, a), (g, d))) in first.args.iter().zip(&c.args).enumerate() {
+            if f != g {
+                return Ok(None);
+            }
+            if a != d {
+                if slot.is_some_and(|s| s != i) {
+                    return Ok(None);
+                }
+                slot = Some(i);
+            }
+        }
+    }
+    let Some(i) = slot else { return Ok(None) };
+    // each filler is a plain noun group (one head, no head joined to it already, not the asked word)
+    let mut groups = Vec::with_capacity(clauses.len());
+    for c in &clauses {
+        match &c.args[i].1 {
+            Arg::Noun(g) if g.and.is_none() && !crate::english::order::is_placeholder_group(g) => groups.push(g.clone()),
+            _ => return Ok(None),
+        }
+    }
+    if groups.iter().enumerate().any(|(n, g)| groups[..n].contains(g)) {
+        return Ok(None);
+    }
+    // A statement about a kind speaks of kinds: every filler of the joined role takes the plural ("Wolves hunt deer and sheep."),
+    // a mass noun staying as it is. The subject is the kind when the message says a kind, an entry of the files or a description
+    // no hearer knows, with no holder or number.
+    let kind_subject = args.first().and_then(|a| prop(b.m, *a).ok()).and_then(|(id, _)| match b.m.nodes.get(id.0 as usize) {
+        Some(Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| matches!(r, Role::Agent | Role::Theme)).map(|(_, n)| *n),
+        _ => None,
+    }).is_some_and(|n| matches!(b.m.nodes.get(n.0 as usize), Some(Node::En(Ent::Kind(_) | Ent::Entry(_) | Ent::Desc { count: None, of: None, given: false, .. }))));
+    if kind_subject {
+        for g in &mut groups {
+            if let NounHead::Noun(lemma) = g.head {
+                if g.det == Det::A && g.quantity.is_none() && g.number == Number::Singular && !crate::english::irregular::UNCOUNTABLE.contains(&lemma) {
+                    g.det = Det::None;
+                    g.number = Number::Plural;
+                }
+            }
+        }
+    }
+    let mut chain: Option<Box<NounGroup>> = None;
+    for g in groups.into_iter().rev() {
+        chain = Some(Box::new(NounGroup { and: chain, ..g }));
+    }
+    let Some(head) = chain else { return Ok(None) };
+    let mut out = clauses.swap_remove(0);
+    out.args[i].1 = Arg::Noun(*head);
+    Ok(Some(out))
 }
 
 /// Two propositions joined by And or Or: a plan join, which compose writes (its comma rule: a comma

@@ -87,7 +87,7 @@ fn h3_who_needs_help_agrees_with_work_answer() {
     let work = asked(&mut f, "I need work.");
     let help = asked(&mut f, "Who needs help?");
     assert!(work.ends_with(" needs help."), "{work}");
-    assert_eq!(work.strip_prefix("I see. "), Some(help.as_str()));
+    assert_eq!(work, help);
 }
 
 #[test]

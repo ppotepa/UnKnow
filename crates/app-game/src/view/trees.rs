@@ -337,12 +337,19 @@ mod tests {
     #[test]
     fn the_same_view_gives_the_same_trees_from_the_cache() {
         let g = game(1);
+        // The first frames draw a few new pictures each (`NEW_PER_FRAME`): the trees are the same once the frames have drawn them all.
+        let settled = || {
+            for _ in 0..40 {
+                trees(&g, (0, 0), (44, 44));
+            }
+            pictures(trees(&g, (0, 0), (44, 44)))
+        };
         forget();
-        let first = pictures(trees(&g, (0, 0), (44, 44)));
+        let first = settled();
         assert!(!first.is_empty(), "the town has trees in view");
         assert!(remembered() > 0, "the species were remembered");
         assert_eq!(pictures(trees(&g, (0, 0), (44, 44))), first, "the next frame gives the same trees");
         forget();
-        assert_eq!(pictures(trees(&g, (0, 0), (44, 44))), first, "without the memo the trees are the same");
+        assert_eq!(settled(), first, "without the memo the trees are the same");
     }
 }

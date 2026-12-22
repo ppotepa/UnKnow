@@ -31,6 +31,8 @@ fn every_variant_parses_from_a_normal_line() {
         Command::Knows { text: "The bread is dear.".into(), from: Some("smith".into()) }
     );
     assert_eq!(cmd("/knows \"The bread is dear.\""), Command::Knows { text: "The bread is dear.".into(), from: None });
+    assert_eq!(cmd("/offer bread 2 4"), Command::Offer { item: world::items::Item::Bread, count: 2, coins: 4 });
+    assert!(parse("/offer bread 0 4").is_err() && parse("/offer stone 1 4").is_err());
     assert_eq!(cmd("/who"), Command::Who);
     assert_eq!(cmd("/people"), Command::People);
     assert_eq!(cmd("/why"), Command::Why);
@@ -141,6 +143,7 @@ fn sample(name: &str) -> &'static str {
         "/coins" => "/coins 5",
         "/believe" => "/believe Loaf 2",
         "/stock" => "/stock Loaf 3",
+        "/offer" => "/offer Bread 2 4",
         "/knows" => "/knows \"hi\"",
         "/who" => "/who",
         "/people" => "/people",

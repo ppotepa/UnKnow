@@ -189,7 +189,8 @@ fn the_same_person_always_gives_the_same_description() {
         let who = PersonId(i);
         assert_eq!(of(&g, who), of(&g, who));
         let p = g.sim.world().person(who);
-        let described = person_of(who, p.look, p.age, &g.soc.goods[i as usize]);
+        let facts = Facts { trade: &p.trade, coins: g.soc.goods[i as usize].coins, health: g.soc.health[i as usize], sociability: p.temperament.sociability, parent: parent_of(&g, p) };
+        let described = person_with(who, p.look, p.age, &g.soc.goods[i as usize], &facts);
         assert_eq!(of(&g, who), Person { mood: of(&g, who).mood, ..described }, "the record, and the face it shows");
     }
 }
@@ -299,8 +300,8 @@ fn the_card_follows_what_the_player_holds_at_once() {
     assert_eq!(before, crate::side::focus::model(&g).portrait.unwrap(), "put away, the card is as it was");
 }
 
-/// The shadow is the ground beneath the feet one step darker: on grass it is the grass's shade,
-/// on the path the path's, and never the old green of the figure's own shadow.
+/// The shadow is the ground beneath the feet in its shadow copy (the palette darkens it): on grass the
+/// grass's shadow copy, on the path the path's, and never the old green of the figure's own shadow.
 #[test]
 fn the_shadow_takes_the_colour_of_the_ground_beneath() {
     let who = person_of(PersonId(2), Look { skin: 0, hair: 1, hair_style: 1, cloth: 5, build: 2 }, 40, &Holdings::default());
@@ -325,8 +326,8 @@ fn the_shadow_takes_the_colour_of_the_ground_beneath() {
     };
     let (grass, path) = (under(present::palette::GRASS), under(present::palette::PATH));
     assert!(grass.len() > 10, "the figure has a shadow beyond its own pixels: {}", grass.len());
-    assert!(grass.iter().all(|&(_, p)| p == present::palette::SHADE_GRASS), "grass shadow {grass:?}");
-    assert!(path.iter().all(|&(_, p)| p == present::palette::SHADE_PATH), "path shadow {path:?}");
+    assert!(grass.iter().all(|&(_, p)| p == present::palette::GRASS | present::palette::SHADOW), "grass shadow {grass:?}");
+    assert!(path.iter().all(|&(_, p)| p == present::palette::PATH | present::palette::SHADOW), "path shadow {path:?}");
     assert!(grass.iter().chain(&path).all(|&(_, p)| p != present::palette::LEAF_ALT));
 }
 

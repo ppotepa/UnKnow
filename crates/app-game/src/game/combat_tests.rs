@@ -6,6 +6,13 @@ fn demo() -> Game {
     Game::new(&Params { seed: 1, size: 44, people: 16, ..Params::default() }, 32)
 }
 
+/// A game at noon, when the people are out of doors and one is within reach of the player.
+fn demo_at_noon() -> Game {
+    let mut g = demo();
+    g.sim.advance(6 * 3600);
+    g
+}
+
 /// Chooses Strike on beast `i` through the offer menu, as a key does.
 fn swing(g: &mut Game, i: usize) {
     g.offer = Some(OfferMenu { target: Target::Beast(i), cursor: 0 });
@@ -90,7 +97,7 @@ fn a_struck_beast_is_thrown_back_from_the_player_for_a_few_frames() {
 
 #[test]
 fn the_minimap_key_toggles_the_panel_and_hide_giving_is_offered_with_a_hide() {
-    let mut g = demo();
+    let mut g = demo_at_noon();
     let was = crate::minimap::shown(&g);
     g.key(Key::Minimap, true);
     g.key(Key::Minimap, false);
@@ -101,6 +108,9 @@ fn the_minimap_key_toggles_the_panel_and_hide_giving_is_offered_with_a_hide() {
     let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
     (g.x, g.y) = g.feet(who);
     let t = Target::Person(who);
+    // The player starts with hides: put them down first.
+    let held = g.soc.goods[g.player.index()].count(world::items::Item::Hide);
+    assert!(g.soc.goods[g.player.index()].take(world::items::Item::Hide, held));
     assert!(!g.offers(t).contains(&Offer::GiveHide));
     g.soc.goods[g.player.index()].add(world::items::Item::Hide, 1);
     if g.offers(t).contains(&Offer::GiveHide) {
@@ -113,7 +123,7 @@ fn the_minimap_key_toggles_the_panel_and_hide_giving_is_offered_with_a_hide() {
 #[test]
 fn wood_and_herbs_are_offered_only_when_held_and_labelled() {
     use world::items::Item;
-    let mut g = demo();
+    let mut g = demo_at_noon();
     let who = (0..g.player.0).map(PersonId).find(|&p| g.with_player(p)).expect("someone with the player");
     (g.x, g.y) = g.feet(who);
     let t = Target::Person(who);

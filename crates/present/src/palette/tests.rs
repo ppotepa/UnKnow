@@ -517,17 +517,18 @@ fn warm_light_turns_only_towards_red_and_yellow() {
     }
 }
 
-/// On the night palette, warm light takes only the own lit ground of a ground (or the ground itself), never
-/// another lamp or fire colour, and never darkens: a warm level is at least nine tenths of its luma.
+/// On the night palette, warm light takes a ground to its own lit ground or to a colour of the pool in its own
+/// hue (the hue rules are tested in `shades`), never to a lamp or fire colour, and never darkens: a warm level is
+/// at least nine tenths of its luma.
 #[test]
-fn lamp_light_warms_a_ground_only_to_its_own_lit_ground() {
+fn lamp_light_warms_a_ground_to_no_lamp_or_fire_colour() {
     let full = full_colours(&light(22 * 60));
     let shades = Shades::of(&full);
-    for (i, lit) in [(PATH, LIT_PATH), (GRASS, LIT_GRASS), (GRASS_ALT, LIT_GRASS), (DIRT, LIT_DIRT), (FIELD, LIT_FIELD)] {
+    for i in [PATH, GRASS, GRASS_ALT, DIRT, FIELD] {
         let c = full[i as usize];
         for level in 1..WARM_LEVELS {
             let w = shades.warm(i, level);
-            assert!(base(w) == i || base(w) == lit, "index {i} at warm {level} takes {w}, not its own lit ground");
+            assert!(!emissive(base(w)), "index {i} at warm {level} takes {w}, a lamp or fire colour");
             assert!(luma(full[w as usize]) * 10 >= 9 * luma(c), "index {i} at warm {level} darkens: {} from {}", luma(full[w as usize]), luma(c));
         }
     }

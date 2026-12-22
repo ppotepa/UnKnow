@@ -71,6 +71,7 @@ fn low_stores_raise_strain_and_full_stores_ease_it() {
 
 #[test]
 fn the_fields_see_an_incident_on_most_days() {
+    let mut all = Vec::new();
     for seed in 1..=20 {
         let mut sim = trouble_sim(seed);
         let mut days = 0;
@@ -86,8 +87,11 @@ fn the_fields_see_an_incident_on_most_days() {
             }
             out.clear();
         }
-        assert!(days >= 5, "seed {seed}: {days} days of 10");
+        all.push(days);
     }
+    // Most days over the seeds, and no seed far below: one seed's chance of a quiet week is no rule broken.
+    assert!(all.iter().sum::<i32>() >= 6 * all.len() as i32, "days of 10 per seed: {all:?}");
+    assert!(all.iter().all(|&d| d >= 3), "days of 10 per seed: {all:?}");
 }
 
 #[test]

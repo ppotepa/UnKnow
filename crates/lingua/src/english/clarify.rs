@@ -11,6 +11,44 @@ fn word(line: &str, span: (usize, usize)) -> String {
     line.get(span.0..span.1).unwrap_or("").trim().to_lowercase()
 }
 
+/// Whether a span of the line is made of whole words: it starts and ends on a word boundary of the line. A span that cuts a
+/// word, or comes from another spelling of the line than the one typed, is not a word that was said, and is never repeated.
+pub(super) fn on_boundaries(line: &str, span: (usize, usize)) -> bool {
+    let (Some(said), Some(before), Some(after)) = (line.get(span.0..span.1), line.get(..span.0), line.get(span.1..)) else { return false };
+    let said = said.trim();
+    !said.is_empty()
+        && said.chars().next().is_some_and(char::is_alphabetic)
+        && said.chars().next_back().is_some_and(char::is_alphabetic)
+        && !before.chars().next_back().is_some_and(char::is_alphanumeric)
+        && !after.chars().next().is_some_and(char::is_alphanumeric)
+}
+
+/// The question about a word typed as a noun, from how it was typed: after "a", "an" or a possessive it is a count noun
+/// ("What is a pen?"); after "the" it is asked about as written ("What do you mean, internet?"), since "the" says nothing of
+/// how many there are; a noun the lexicon holds is a mass noun ("What is wool?") or a count one; of any other word, which may be
+/// an adjective or a verb, nothing is assumed ("What do you mean, cheaper?").
+pub(super) fn word_question(line: &str, span: (usize, usize), w: &str) -> String {
+    let asked = || format!("What do you mean, {w}?");
+    let before = line.get(..span.0).and_then(|b| b.split_whitespace().next_back()).map(str::to_lowercase);
+    match before.as_deref() {
+        Some("the") => asked(),
+        Some("a" | "an" | "my" | "your" | "his" | "her" | "our" | "their") => super::noun_repair_question(w).unwrap_or_else(|| {
+            let article = if w.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+            if w.contains(' ') { asked() } else { format!("What is {article} {w}?") }
+        }),
+        // A plural is a count noun by its form: "zorbleberries" is asked about as one "zorbleberry".
+        _ if w.ends_with('s') && !w.ends_with("ss") && super::noun_repair_question(w).is_some() => super::noun_repair_question(w).unwrap_or_else(asked),
+        _ => match super::lexicon::lookup(w).noun {
+            Some((concept, false)) if super::lexicon::entry(concept).mass => format!("What is {w}?"),
+            Some((_, false)) => super::noun_repair_question(w).unwrap_or_else(|| {
+                let article = if w.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+                format!("What is {article} {w}?")
+            }),
+            _ => asked(),
+        },
+    }
+}
+
 fn cap(s: &str) -> String {
     let mut c = s.chars();
     c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
@@ -77,6 +115,9 @@ pub(super) fn wording(line: &str, request: Clarification<'_>, style: Clarificati
 fn named(line: &str, request: Clarification<'_>, seed: u64) -> Option<(String, bool)> {
     match request {
         Clarification::Word { start, end, class_only } => {
+            if !on_boundaries(line, (start, end)) {
+                return Some(("What do you mean?".to_string(), false));
+            }
             let w = word(line, (start, end));
             if w.is_empty() {
                 return None;
@@ -84,23 +125,21 @@ fn named(line: &str, request: Clarification<'_>, seed: u64) -> Option<(String, b
             if super::repair_word_is_non_noun(&w, class_only) {
                 return Some((format!("What do you mean, {w}?"), false));
             }
-            if let Some(question) = super::noun_repair_question(&w) {
-                return Some((question, false));
-            }
             let before = line.get(..start).unwrap_or("").trim_end().to_lowercase();
-            if !w.contains(' ') && (before.ends_with(" a") || before.ends_with(" an") || before.ends_with(" the") || before == "a" || before == "the") {
-                let art = if before.ends_with("the") { "The" } else if before.ends_with(" an") || before == "an" { "An" } else { "A" };
+            // "A what?": after "a" or "an" a single word may be asked about by echoing it, as well as by "What is a ...?".
+            if !w.contains(' ') && (before.ends_with(" a") || before.ends_with(" an") || before == "a" || before == "an") {
+                let art = if before.ends_with(" an") || before == "an" { "An" } else { "A" };
                 let lower = art.to_lowercase();
                 return Some((
                     match seed % 3 {
-                        0 if art != "The" => format!("What is {lower} {w}?"),
-                        0 | 1 => format!("{art} what?"),
+                        0 => format!("What is {lower} {w}?"),
+                        1 => format!("{art} what?"),
                         _ => format!("{art} {w}? What is that?"),
                     },
                     false,
                 ));
             }
-            Some((format!("What do you mean, {w}?"), false))
+            Some((word_question(line, (start, end), &w), false))
         }
         Clarification::Reference => {
             Some((if is_person_ref(line) { "Who?".to_string() } else { "Which one?".to_string() }, true))
@@ -142,6 +181,34 @@ mod tests {
         assert_eq!(repair(None, "Do you sell bread?", false, 0), None);
         assert_eq!(half_heard("Bran stole ... from ..."), Some("Stole, you said?".to_string()));
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_span_that_cuts_a_word_is_never_asked_about() {
+    let line = "What do you think about love?";
+    // the span of "love" in another spelling of the line lands across two words of this one
+    let cut = Clarification::Word { start: 21, end: 25, class_only: false };
+    for style in [ClarificationStyle::Standard, ClarificationStyle::NameGap { variant: 0 }] {
+        assert_eq!(wording(line, cut, style).unwrap().text, "What do you mean?");
+    }
+    assert!(on_boundaries(line, (24, 28)));
+    assert!(!on_boundaries(line, (21, 25)));
+}
+
+#[cfg(test)]
+#[test]
+fn a_noun_is_asked_about_by_how_it_was_typed() {
+    let q = |line: &str, w: &str| {
+        let start = line.find(w).unwrap();
+        word_question(line, (start, start + w.len()), w)
+    };
+    assert_eq!(q("Do you have a zorble?", "zorble"), "What is a zorble?");
+    assert_eq!(q("Do you have my zorble?", "zorble"), "What is a zorble?");
+    assert_eq!(q("What is the internet?", "internet"), "What do you mean, internet?");
+    assert_eq!(q("Can you make it cheaper?", "cheaper"), "What do you mean, cheaper?");
+    assert_eq!(q("How's business?", "business"), "What do you mean, business?");
+    assert_eq!(q("Do you have zorbleberries?", "zorbleberries"), "What is a zorbleberry?");
 }
 
 #[cfg(test)]

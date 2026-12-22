@@ -66,7 +66,7 @@ fn every_leaf_draws_inside_its_cell_with_valid_colours() {
             let cell = draw(leaf, 5, size);
             assert_eq!(cell.px.len(), (cell.w * cell.h) as usize);
             assert!(cell.w >= size && cell.h >= size * 3 / 4, "{leaf:?} at {size}: {}x{}", cell.w, cell.h);
-            assert!(cell.px.iter().all(|&v| v == CLEAR || v < 64), "{leaf:?}");
+            assert!(cell.px.iter().all(|&v| v == CLEAR || v < crate::style::COLOURS), "{leaf:?}");
             assert!(cell.visible() > 0, "{leaf:?} at {size} draws nothing");
         }
     }
