@@ -84,8 +84,7 @@ enum Wish {
 }
 
 fn nothing_owed(a: &mut Arm) -> Out {
-    let plan = lingua::say::Say::new(Act::Assert, Concept::Need).agent(lingua::say::Np::Speaker).thing(lingua::say::Np::The(Concept::Coin)).no();
-    Some((plan.register(a.reg).plan(), None, 2 + a.slow))
+    Some((lingua::english::say::coins_unwanted(a.reg), None, 2 + a.slow))
 }
 
 /// "Here is the money.", "Here are the coins.": read as a question of where the coins are with one part not
@@ -256,7 +255,7 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
     };
     sale.inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
     // A bare "yes" to "Which item do you mean?" names nothing: it is asked again.
-    if let Some(asked) = tr.again.filter(|p| p.utt == lingua::response::Response::WhichItem.plan(p.register).utt) {
+    if let Some(asked) = tr.again.filter(|p| p.utt == lingua::english::say::which_item(p.register).utt) {
         return Some((asked.clone(), None, 2 + slow));
     }
     // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.

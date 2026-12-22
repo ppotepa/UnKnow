@@ -326,13 +326,12 @@ pub fn reported(a: &Ask, c: &Content, norms: bool) -> Option<Report> {
             return Some(Report::Doubt);
         }
     }
-    let thanks = Say::bare(Act::Thank).register(a.reg).plan();
     // With `norms` the word alone is no proof while the trouble goes on: the meat is asked for, and nothing is promised.
     if norms && crate::plausible::plausible(&deed, a.me, a.asker, a.g).1 == crate::plausible::UNPROVEN {
         let proof = Say::new(Act::AskIf, Concept::Have).agent(Np::Addressee).thing(Np::The(Concept::Meat)).register(a.reg).said();
-        // The one who asked for the deed thanks for the word before asking for the proof.
-        return Some(Report::Said(vec![thanks, proof]));
+        return Some(Report::Said(vec![proof]));
     }
+    let thanks = Say::bare(Act::Thank).register(a.reg).plan();
     let agreed = r.terms_of(a.asker).filter(|t| t.answer == Answer::Agree);
     Some(Report::Said(match agreed {
         Some(t) => vec![thanks, Say::new(Act::Promise, Concept::Pay).agent(Np::Speaker).patient(Np::Addressee).coins(u32::from(t.reward)).register(a.reg).said()],

@@ -137,6 +137,37 @@ pub fn welcome(place: &str, register: Register) -> SpeechPlan {
     plan
 }
 
+/// A plan whose meaning is the message given.
+fn carrying(say: Say, message: Message, register: Register) -> SpeechPlan {
+    let mut plan = say.register(register).plan();
+    if let Some(c) = plan.utt.content.as_mut() {
+        c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+    }
+    plan
+}
+
+/// "Which item do you mean?": a bare question back has no content, so this one carries a message of the thing asked about,
+/// and can be said again.
+pub fn which_item(register: Register) -> SpeechPlan {
+    let thing = Ent::Desc { concept: EConcept::Thing.mcl(), count: None, qualities: Vec::new(), of: None, given: true };
+    let message = Message { nodes: vec![Node::En(thing)], names: Vec::new(), ..Say::bare(Act::Clarify).message() };
+    carrying(Say::new(Act::Clarify, EConcept::Be).agent(Np::Dummy), message, register)
+}
+
+/// "I don't need the coins.": coins held out to one who is owed nothing.
+pub fn coins_unwanted(register: Register) -> SpeechPlan {
+    let say = Say::new(Act::Assert, EConcept::Need).agent(Np::Speaker).thing(Np::The(EConcept::Coin)).no();
+    let mut message = say.clone().message();
+    for node in &mut message.nodes {
+        if let Node::En(Ent::Desc { concept, qualities, .. }) = node {
+            if *concept == EConcept::Coin.mcl() {
+                qualities.extend(crate::mcl::legend::concept("Plural"));
+            }
+        }
+    }
+    carrying(say, message, register)
+}
+
 /// The text the composer makes of a message, none when it has a gap for it.
 fn said_text(m: &Message, register: Register) -> Option<String> {
     use crate::voice::{nobody, Style, Who};

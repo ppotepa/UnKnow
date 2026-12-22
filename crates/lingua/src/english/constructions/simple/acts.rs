@@ -65,6 +65,12 @@ pub(in super::super) fn construct(m: &Message, who: &Who, style: Style, reg: Reg
             return Ok(vec![Piece::Text(format!("Welcome to {place}."))]);
         }
     }
+    // A question back that carries the thing it is about.
+    if let (Act::Clarify, [Node::En(Ent::Desc { concept, .. })]) = (m.act, m.nodes.as_slice()) {
+        if *concept == crate::concepts::Concept::Thing.mcl() {
+            return Ok(vec![Piece::Text("Which item do you mean?".to_string())]);
+        }
+    }
     if nothing_much(m) {
         let text = if reg == Register::Polite { "Nothing much, I'm afraid." } else { "Nothing much." };
         return Ok(vec![Piece::Text(text.to_string())]);
