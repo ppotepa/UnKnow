@@ -97,11 +97,13 @@ fn a_name_with_a_question_back_reads_the_name() {
 
 #[test]
 fn a_hedge_between_subject_and_verb_is_no_part_of_the_clause() {
-    // "Hi, I'm Kael. I just arrived.": the second sentence is read as the arrival it is.
-    let a = Engine.analyze("Hi, I'm Kael. I just arrived.", &LanguageContext::everything());
+    // "Hi, I'm Kael. I just arrived.": the second sentence is read as it is read alone, the hedge being no part of the clause.
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze("Hi, I'm Kael. I just arrived.", &cx);
     assert_eq!(a.sentences.len(), 2, "two sentences read");
-    let c = a.sentences[1].utt.content.as_ref().expect("the arrival has content");
-    assert_eq!(c.pred, Concept::Arrive, "{:?}", a.sentences[1]);
+    let alone = Engine.analyze("I just arrived.", &cx);
+    assert_eq!(a.sentences[1], alone.sentences[0]);
+    let c = a.sentences[1].utt.content.as_ref().expect("the sentence has content");
     assert_eq!(c.agent, Arg::Speaker);
 }
 

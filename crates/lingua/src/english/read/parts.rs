@@ -19,8 +19,13 @@ fn social(act: Act) -> bool {
 /// sentence, is too long to cut, or no sentence of it is read. What a sentence leaves unread (words not known, a span not
 /// supported) stays in the places of the whole line.
 pub(super) fn by_sentences(text: &str, cx: &LanguageContext) -> Option<Analysis> {
-    let spans = super::super::sequence::sentences(text);
+    // What stands after the last mark with no word in it (a face, a mark) is no sentence.
+    let spans: Vec<(usize, usize)> = super::super::sequence::sentences(text).into_iter().filter(|&(from, to)| text.get(from..to).is_some_and(|p| p.chars().any(char::is_alphanumeric))).collect();
     if spans.len() < 2 || spans.len() > MOST {
+        return None;
+    }
+    // A lead-in the reader knows ("As I said, ...", "You asked me that yesterday.") is dropped by its own reader, not read as a part.
+    if super::super::intents::lead_rest(text).is_some() {
         return None;
     }
     let mut out = Analysis::default();
@@ -83,7 +88,7 @@ pub(super) fn by_sentences(text: &str, cx: &LanguageContext) -> Option<Analysis>
 /// `Some(None)` for a line none of whose sentences is in trouble.
 pub fn trouble_by_sentences(text: &str) -> Option<Option<crate::verdict::Trouble>> {
     use crate::verdict::Kind;
-    let spans = super::super::sequence::sentences(text);
+    let spans: Vec<(usize, usize)> = super::super::sequence::sentences(text).into_iter().filter(|&(from, to)| text.get(from..to).is_some_and(|p| p.chars().any(char::is_alphanumeric))).collect();
     if spans.len() < 2 || spans.len() > MOST {
         return None;
     }
@@ -121,7 +126,7 @@ fn first_comma(text: &str) -> Option<usize> {
 /// apology, an agreement): the lead-in is a part of its own and the rest is read by itself. A line the reader gives a reading
 /// that is no courtesy ("Hello, do you sell bread?", "If you can, help me.") stays as it was read.
 pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Analysis {
-    let courtesy_first = whole.readings.first().is_some_and(|r| social(r.utt.act));
+    let courtesy_first = whole.readings.first().is_some_and(|r| social(r.utt.act) && r.utt.content.is_none());
     if whole.sentences.len() > 1 || !(whole.unsupported.is_some() || courtesy_first) {
         return whole;
     }
@@ -138,6 +143,11 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     }
     let from = comma + 1;
     let rest = analyze(tail, cx);
+    // A courtesy that the reader read whole stands unless what follows the comma is a courtesy too ("OK, thanks."): "Yes, I will buy it."
+    // is one acceptance, whole.
+    if whole.unsupported.is_none() && !rest.sentences.iter().all(|r| social(r.utt.act) && r.utt.content.is_none()) {
+        return whole;
+    }
     let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
     let mut out = Analysis::default();
     out.sentences = lead.sentences.clone();
@@ -155,6 +165,32 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     out.missing = if rest.readings.is_empty() { Vec::new() } else { rest.missing.clone() };
     out.alternatives = rest.alternatives.clone();
     out.marks = whole.marks.clone();
-    out.seq = super::super::sequence::read(text, &out, cx);
+    out.seq = lead.seq.clone();
+    append(&mut out.seq, &rest.seq, from);
     out
+}
+
+/// The messages and choices of `more`, read from a piece of the line that starts at byte `from`, added after those of `seq`.
+fn append(seq: &mut super::super::sequence::Sequence, more: &super::super::sequence::Sequence, from: usize) {
+    use super::super::sequence::Feature;
+    let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
+    let before = seq.messages.len();
+    for m in &more.messages {
+        let mut m = m.clone();
+        m.span = shift(&m.span);
+        m.unknown = m.unknown.iter().map(shift).collect();
+        seq.messages.push(m);
+    }
+    for c in &more.choices {
+        let mut c = c.clone();
+        c.message += before;
+        for a in &mut c.alternatives {
+            match &mut a.feature {
+                Feature::Attach { phrase, .. } => *phrase = shift(phrase),
+                Feature::Sense { word, .. } | Feature::Referent { word, .. } => *word = shift(word),
+                Feature::Force(_) => {}
+            }
+        }
+        seq.choices.push(c);
+    }
 }
