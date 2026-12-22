@@ -99,6 +99,12 @@ impl Chat {
             projected_form.map(|(name, _)| name.clone()).or_else(|| candidate.as_ref().map(|c| c.name().to_owned()))
         });
         let form = projected_form.map(|(_, form)| form.clone()).or_else(|| candidate.map(|c| c.form));
+        // Agreement by meaning, whatever its words ("Deal.", "Fine.", "Here you are."): with a price just told it closes on that price.
+        let agrees = form.is_none() && !parsed && !native && !refusal && matches!(preceding, Anchor::Price { .. })
+            && analysis.unknown.is_empty() && matches!(analysis.sentences.as_slice(), [] | [_])
+            && analysis.readings.first().is_some_and(|r| r.confidence >= 50 && r.utt.act == Act::Accept && r.utt.content.is_none());
+        let form = if agrees { Some(Form::Confirmation(true)) } else { form };
+        let parsed = parsed || agrees;
         let dependent = form.as_ref().is_some_and(Form::needs_context);
         let can_fill_slot = !parsed || matches!(form, Some(Form::Nominal(_) | Form::Where));
         if parsed && form.is_none() {
@@ -210,7 +216,7 @@ impl Chat {
             }
         }
         if (!self.organic.memory && personal) || meaning.as_ref().is_some_and(|m| {
-            crate::answers::recall::past_deal(m) && (!self.organic.memory ||
+            crate::answers::recall::past_deal(m) && !(self.organic.memory && crate::answers::recall::of_others(m)) && (!self.organic.memory ||
                 !crate::answers::recall::asks(g.sim.world(), listener, u.speaker, m))
         }) {
             reading.dialogue = Dialogue::UnresolvedRecall;

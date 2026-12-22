@@ -193,6 +193,13 @@ impl Chat {
             if !understood && reading.dialogue != reply::Dialogue::Ordinary {
                 reading.dialogue = reply::Dialogue::Unclear;
             }
+            // A name is kept from a line whose rest was not understood ("Hello, I'm Pawel, the new thatcher."), when its own sentence was.
+            if organic && !understood && !blurred && !g.resident(u.speaker) {
+                let named = a.sentences.iter().chain(a.readings.first()).filter(|r| r.confidence >= 50).find_map(|r| given_name(Some(&r.utt)));
+                if let Some(name) = named.filter(|n| n.starts_with(char::is_uppercase)) {
+                    self.given_names.insert((s.who.0, u.speaker.0), name);
+                }
+            }
             if organic && understood {
                 self.motives.note_heard(s.who, u.speaker, u.to, &a, now);
                 // A name said in the open is heard by everyone in hearing, not only the one who answers.

@@ -220,7 +220,7 @@ fn fix_question(b: &mut Bld, wh: Wh) -> bool {
         Wh::HowMuch | Wh::HowMany => Role::Amount,
         Wh::Where => Role::Place,
         Wh::Who => Role::Agent,
-        Wh::What => Role::Theme,
+        Wh::What => [Role::Theme, Role::Patient, Role::Topic].into_iter().find(|r| ok(*r)).unwrap_or(Role::Theme),
         Wh::Whose | Wh::Why => return false,
     };
     if !ok(role) {

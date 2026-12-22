@@ -31,6 +31,15 @@ pub fn past_deal(m: &Message) -> bool {
             && matches!(legend::name_of(*concept), "Buy" | "Sell" | "Lend" | "Give" | "Pay"))
 }
 
+/// Whether the inquiry names someone outside the talk as a party ("Did I give Wina the bread?"), or asks for one: it is no deal
+/// with the listener, and what the listener was told or saw of it may answer.
+pub fn of_others(m: &Message) -> bool {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    let party = |r: Role| roles.iter().find(|(role, _)| *role == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let parties: Vec<&Node> = [Role::Agent, Role::Recipient, Role::Source].into_iter().filter_map(party).collect();
+    !parties.contains(&&Node::En(Ent::Addressee)) && parties.iter().any(|n| matches!(n, Node::En(Ent::Name(_) | Ent::Person(_) | Ent::Asked)))
+}
+
 pub(super) fn when_of(now: GameTime) -> When {
     When { day: now.day() as u32, minute: (now.second_of_day() / 60) as u16 }
 }

@@ -4,7 +4,7 @@ const ME: PersonId = PersonId(1);
 const YOU: PersonId = PersonId(2);
 
 fn turn<'a>(conv: u32, now: u64, heard: Act, said: Act, line: &'a str, text: &str) -> Turn<'a> {
-    Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, seed: 0, intent: false, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, corrected: false, name: None, key: None, reply: None, text: text.to_string() }
+    Turn { conv, me: ME, other: YOU, now: GameTime(now), place: None, seed: 0, intent: false, line, heard: Some(heard), heard_promise: None, said, said_promise: None, plain: true, mentions: Vec::new(), closed: false, haggled: 0, open_promise: false, corrected: false, met: false, name: None, key: None, reply: None, text: text.to_string() }
 }
 
 fn day(n: u64) -> u64 {
@@ -119,4 +119,15 @@ fn two_partners_interleaved_keep_their_own_topics_and_each_lapses_at_its_own_day
     assert_eq!(coins(YOU, GameTime(edge.0 + 1)), None, "lapsed one second after");
     assert_eq!(coins(other, GameTime(edge.0 + 1)), Some(vec![Some(5)]), "the other pair's recall is its own");
     assert!(e.recent_topics(PersonId(9), YOU, GameTime(300)).is_none(), "a third person holds no recall of either");
+}
+
+#[test]
+fn a_courtesy_of_meeting_is_no_repeated_greeting() {
+    let mut e = Episodes::default();
+    e.turn(Turn { closed: true, ..turn(1, 10, Act::Greet, Act::Greet, "Hello.", "Hello.") });
+    let line = "Nice to meet you.";
+    let (said, _) = e.word(Turn { met: true, ..turn(2, 60, Act::Greet, Act::Greet, line, "Nice to meet you too.") });
+    assert_eq!(said, "Nice to meet you too.");
+    let (said, _) = e.word(turn(3, 90, Act::Greet, Act::Greet, "Hello.", "Hello."));
+    assert_ne!(said, "Hello.", "a plain greeting again knows the other");
 }

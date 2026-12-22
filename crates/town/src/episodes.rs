@@ -138,6 +138,8 @@ pub struct Turn<'a> {
     pub open_promise: bool,
     /// The other said the last answer was to another question: this one was not given before.
     pub corrected: bool,
+    /// The other says they are glad to meet the resident: the courtesy is answered in kind, not with "You again."
+    pub met: bool,
     /// The name the resident calls the other by.
     pub name: Option<&'a str>,
     /// The key of the question by its meaning (`meaning_key`), when the memory is on; else the words are the key.
@@ -357,7 +359,7 @@ impl Episodes {
         let asking = matches!(t.heard, Some(Act::AskWh(_) | Act::AskIf));
         if t.plain {
             match t.said {
-                Act::Greet if first => {
+                Act::Greet if first && !t.met => {
                     let prior = self.done.get_mut(&(t.me.0, t.other.0));
                     if let Some(e) = prior.and_then(|l| l.last_mut().map(|e| (e.end, e))).map(|x| x.1) {
                         let since = t.now.since(e.end);

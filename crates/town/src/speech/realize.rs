@@ -263,6 +263,7 @@ impl Chat {
                 // asked "again" (docs/lingua.md 22.18): the asker says themself that they asked before, so nobody reminds them of it
                 // a request to go on, or to give the reason once more, is no question asked twice
                 corrected: p.before.denies || goes_on(p.dialogue) || p.heard.marks.iter().any(|m| m.kind == lingua::peel_kinds::Kind::Again),
+                met: heard.is_some_and(|u| u.act == Act::Greet && u.content.as_ref().is_some_and(|c| c.pred == Concept::Meet)),
                 name: cx.addressee_name.as_deref(),
                 key: self.organic.memory.then(|| p.heard.readings.first().and_then(|r| crate::episodes::meaning_key(&self.language.heard(r).0))).flatten(),
                 reply,
