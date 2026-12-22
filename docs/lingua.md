@@ -2177,6 +2177,10 @@ Talk among three is mostly pairwise: bystanders overhear and sometimes answer, a
 
 Release sizes measured 2026-12-17: `uknown-talk.exe` 774 KB, `uknown-headless.exe` 3.2 MB. The game takes no new dependency.
 
+### 17.5 Every talk in one file
+
+[dialogs/all.txt](dialogs/all.txt) (2026-12-22) holds the talks of every suite of `docs/dialogs` and the probe lines of 2026-12-21, on the full profile, with the expectations they had. `python -B scripts/check-talk.py --suite all --jobs 12 --engine <uknown-headless.exe> --out <new-directory>` runs them; `--cases "basic-*"` runs a part. The head of the file says how a talk is written. `replies.txt` in the output directory is the one to read. A line with no expectation is only checked for silence and for an answer that asks back, and the summary counts such lines. The held-out sets stay outside the repository and are not in the file.
+
 ## 18. A villager's memory of a talk, and natural speech (research, 2026-12-17)
 
 Asked by the owner after the first talks in `talk` ("Did I ask you today about apples?" answered "Ask the farmer.";

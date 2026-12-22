@@ -519,5 +519,41 @@ class GraphControlsSuite(unittest.TestCase):
             checker["cases"](file.read_text(encoding="utf-8-sig"), exchange=True)
 
 
+class OneFile(unittest.TestCase):
+    HEAD = "suite all\n"
+
+    def read(self, text):
+        return checker["cases"](self.HEAD + text, exchange=True, header="suite all")
+
+    def test_each_line_of_an_each_scenario_is_a_case_of_its_own_with_its_own_checks(self):
+        found = self.read("scenario probe-hi\n# goal G\n# effects any\n# expect 2 bye\n# reject * huh\neach\n"
+                          "resident role keeper\nmood anxiety=90\nsay Hi.\nsay Goodbye.\n")
+        self.assertEqual(list(found), ["probe-hi-01", "probe-hi-02"])
+        self.assertEqual([c["lines"] for c in found.values()], [["Hi."], ["Goodbye."]])
+        self.assertEqual([[k for k, _ in c["checks"][1]] for c in found.values()], [["reject"], ["expect", "reject"]])
+        self.assertTrue(all(c["steps"][0][1] == "/mood anxiety=90" for c in found.values()))
+
+    def test_effects_must_stay_none_unless_the_talk_says_any(self):
+        text = "scenario a\n# goal G\n{}resident role keeper\nsay Hi.\n"
+        self.assertEqual(len(self.read(text.format(""))["a"]["checks"][1]), 3)
+        self.assertEqual(self.read(text.format("# effects any\n"))["a"]["checks"][1], [])
+
+    def test_a_talk_may_end_with_a_wait_and_with_nothing_else(self):
+        text = "scenario a\n# goal G\nresident role keeper\nsay Hi.\n{}\n"
+        self.assertEqual(self.read(text.format("wait 30s"))["a"]["steps"][-1][1], "/wait 30s")
+        with self.assertRaises(ValueError):
+            self.read(text.format("hunger 5"))
+
+    def test_the_words_of_the_one_file_stay_out_of_the_other_suites(self):
+        for extra in ("each\n", "# effects any\nwait 3m\n"):
+            with self.assertRaises(ValueError):
+                checker["cases"](f"{checker['EXCHANGE_HEADER']}\nscenario a01\n# goal G\nresident role keeper\nsay Hi.\n{extra}", exchange=True)
+
+    def test_the_file_parses(self):
+        file, header = checker["CONTROLS"]["all"]
+        found = checker["cases"](file.read_text(encoding="utf-8-sig"), exchange=True, header=header)
+        self.assertGreater(len(found), 1000)
+
+
 if __name__ == "__main__":
     unittest.main()
