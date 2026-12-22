@@ -12,6 +12,7 @@ GrammarFile(
             means: "task-outcome",
             meaning: (
                 head: "AskWh Be t=past a=state",
+                ignore: ["TaskAsk"],
                 bind: [(role: "theme", from: "good", read: "Ref")],
                 fixed: [(role: "quality", value: "asked")],
             ),

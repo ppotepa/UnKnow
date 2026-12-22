@@ -284,6 +284,7 @@ GrammarFile(
             means: "yes",
             meaning: (
                 head: "Confirm graph n0 En unknown",
+                ignore: ["YesWord"],
             ),
             examples: ["Yes, please."],
         ),
