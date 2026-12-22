@@ -2101,23 +2101,6 @@ The dialogue lab (`uknown-headless dialogs`, its `CtxView`) and the said corpus 
 | listening: share of long player talks ended by the villager, by cause | none for boredom | 10 to 30 percent, causes spread; villager-villager line count per day within 10 percent of today |
 | switches off | | every hash and golden as before |
 
-### 16.9 Packets (stage 9, proposed)
-
-| Id | Lane | Builds | Needs |
-|---|---|---|---|
-| 9M0 | S | the baselines of 16.8 and the dialogue suites they use | |
-| 9L1 | L | the dictionary (`mcl/dict.rs`): relations for the 327 rows, seeded from the six tables; `gen` and the ladder derived; tests of chains and agreement | |
-| 9S1 | S | wider memory: `Gist` on legend concepts; `hear` keeps any valid message; the player's facts as claims; switch | 9L1 |
-| 9S2 | S | recall by concept (`held_about`) and joined answers (`combine.rs`); the six town tables read the dictionary; trade-sells-thing as state memory | 9L1, 9S1 |
-| 9S3 | S | one focus store fed by both sides, with persons and world sex; QUD wired; `refs` and `mentions` derived; switch `focus` | |
-| 9L2 | L | the frame reader binds by focus rank with threshold and margin; fragments against the open question | 9S3 |
-| 9S4 | S | reference forms in answers (it, the, a); `Say` keeps a thing's id; self-started lines take the focus | 9S3, 9L2 |
-| 9S5 | S | listening in place of engagement, with its inputs and its six effects; switch `listening` | 9S3; interest from 9S6 when there |
-| 9S6 | S | `interest(person, concept)` through the dictionary | 9L1 |
-| 9L3 | L | synonyms said per person; lossy merges split into appended legend rows; round-trip checks | 9L1 |
-
-All of it builds on MCL ids and concepts, not on `Content`, `Mention` or `Referent`, so 6L5 can still remove the older types; the switches keep `dev` and today's pins unchanged until the owner turns them on in `full`.
-
 ### 16.10 Owner's decisions (2026-12-17)
 
 Decided by the owner on 2026-12-17 (foundation decision 56):
@@ -2372,21 +2355,6 @@ off and on:
 | plural asked, plural said | 0 of 6 | all |
 | distinct wordings of the twelve questions over four people | 1 to 2 | at least 3 |
 | do no harm: dialogue suites `basic`, `answers`, `organic-*` cracked | baseline | not more |
-
-### 18.8 Packets (proposed)
-
-| Id | Lane | What |
-|---|---|---|
-| T0 | tool, `chatlab` | the chat stops the clock after a reply: "Well?" and leave-takings only after `/wait` (a tool fault, not a villager's) |
-| M0 | L | small faults: `lower_first`, names without case, "I'd like" as a want, plural flag in MCL and its English |
-| M1 | L | the reader of 18.6 and the missing concepts with their dictionary rows |
-| M2 | S | the working memory of the talk (18.3), the reader's referents from it, answers to the talk about the talk |
-| M3 | S | episodes by meaning, decay and recall with confidence, its wording ladder, the per-pair summary |
-| M4 | S | intentions with a reason; "Why?" and "Where are you going?" |
-| M5 | L + S | natural speech of 18.5: alignment, fragments, back-channels, contractions, variation by day |
-
-Order: T0 and M0 first (small, no design); M1 and M2 together; M3 after M2; M4 and M5 after the measures of M2
-and M3. Each S packet under its own switch of `Organic`, off until its measures hold.
 
 ### 18.9 What is not taken from the prototype, and sources
 
