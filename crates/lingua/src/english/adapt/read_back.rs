@@ -264,7 +264,7 @@ impl<'a> Rd<'a> {
                     },
                     // "What season is it?", "How far is the inn?": the thing asked is the quality of the season or the distance
                     Some(Node::En(Ent::Asked))
-                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Season" | "Distance" | "News"))) =>
+                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Season" | "Distance" | "News" | "Reward"))) =>
                     {
                         c.thing = Arg::Asked
                     }
