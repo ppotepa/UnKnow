@@ -68,6 +68,9 @@ pub(super) fn yes_no_held(a: &mut Arm) -> Out {
         resting_on(tr, crate::basis::Basis::Formula);
         return Some((p, None, 3 + slow));
     }
+    if let Some(done) = facts::deed_not_held(a) {
+        return done;
+    }
     if let Some(done) = kinds_answer(a) {
         return Some(done);
     }
@@ -109,6 +112,9 @@ pub(super) fn open_question(a: &mut Arm) -> Out {
     if let Some(p) = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent) {
         resting_on(tr, crate::basis::Basis::Formula);
         return Some((p, None, 3 + slow));
+    }
+    if let Some(done) = facts::deed_not_held(a) {
+        return done;
     }
     // With `worldgraph`: who does a work, what it needs, where a thing comes from, from the frames of the graph
     // (`answers/frames_q.rs`), after the families and the query, before the ladder.

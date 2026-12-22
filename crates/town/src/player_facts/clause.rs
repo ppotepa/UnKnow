@@ -102,6 +102,26 @@ pub(super) fn work(r: &Reading) -> Option<Said> {
     (tells && m.validate().is_ok()).then(|| record(Kind::Trade, None, m.spell()))
 }
 
+/// A deed of the speaker that is over, whatever its verb, kept as the clause: agent, event, what it was done to, to whom
+/// and when are all as the line gave them.
+pub(super) fn deed(r: &Reading) -> Option<Said> {
+    let m = message_of(r);
+    if m.act != MAct::Assert {
+        return None;
+    }
+    let Node::Ev { concept, roles, attrs } = m.nodes.first()? else { return None };
+    let past = matches!(attrs.tense, Some((Tense::Past, _)));
+    let done = past && !attrs.negative && attrs.modality == lingua::mcl::Modality::None && !lingua::mcl::implied::is_state(*concept);
+    if !done || !matches!(ent(&m, roles, Role::Agent), Some(Ent::Speaker)) || m.validate().is_err() {
+        return None;
+    }
+    let thing = [Role::Theme, Role::Patient].into_iter().find_map(|role| match ent(&m, roles, role) {
+        Some(Ent::Desc { concept, .. }) => lingua::concepts::from_mcl(*concept),
+        _ => None,
+    });
+    Some(Said { kind: Kind::Deed, pred: lingua::concepts::from_mcl(*concept), concept: thing, text: m.spell(), time: Time::None })
+}
+
 /// The origin a clause tells of when it gives no name and no place word.
 pub(super) fn origin(r: &Reading) -> Option<Said> {
     let m = message_of(r);
