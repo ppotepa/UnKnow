@@ -68,7 +68,7 @@ fn trade_of_topic_for(a: &Lad, c: Concept) -> Option<&'static str> {
     trade_of_topic(c)
 }
 
-const GENERIC: [Concept; 10] =
+pub(crate) const GENERIC: [Concept; 10] =
     [Concept::Person, Concept::Thing, Concept::Place, Concept::Town, Concept::Help, Concept::Work, Concept::Job, Concept::News, Concept::Man, Concept::Woman];
 
 /// What a question is about: a name, and a kind of thing. A verb kept in a role (the inner verb of "want to buy" sits
@@ -170,8 +170,11 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         return if act == Act::AskIf { Say::bare(Act::Clarify).register(a.reg).said() } else { dont_know(a) };
     };
     let (name, kind) = topic(c);
-    // (1) a named person: where they were last seen, as far as it is held
-    if let Some(n) = &name {
+    // (1) a named person, asked where they are: where they were last seen, as far as it is held. Where they were seen
+    // answers no other question about them ("Does she have family?", "Where does he live?").
+    let whereabouts = (act == Act::AskWh(Wh::Where) && c.pred == Concept::Be)
+        || (act == Act::AskIf && (c.place != Arg::None || (c.pred == Concept::Be && c.quality.is_none())));
+    if let Some(n) = name.as_ref().filter(|_| whereabouts) {
         let ask = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
         if let Some(p) = super::place::person(&ask, n).filter(|p| p.certainty != Certainty::DontKnow) {
             return p;
@@ -203,7 +206,8 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         }
     }
     // (2) who would know
-    if let Some(trade) = kind.and_then(|k| trade_of_topic_for(a, k)) {
+    let referable = referable(act, c);
+    if let Some(trade) = kind.filter(|_| referable).and_then(|k| trade_of_topic_for(a, k)) {
         let own = a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade);
         if !own && lives(a, trade) {
             if let Some(t) = trade_concept(trade) {
@@ -212,7 +216,7 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         }
     }
     // (2b) a trade `me` knows nobody of: the keeper, the warden or the host (if known) may know
-    if let Some(trade) = kind.and_then(|k| trade_of_topic_for(a, k)) {
+    if let Some(trade) = kind.filter(|_| referable).and_then(|k| trade_of_topic_for(a, k)) {
         let own = has_wide_claims(a) && a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.trade == trade);
         if !own && !lives(a, trade) {
             let might = ["keeper", "warden", "host", "clerk"].into_iter().find(|t| *t != trade && lives(a, t) && a.g.sim.world().people.get(a.me.index()).is_none_or(|p| p.trade != *t));
@@ -234,6 +238,21 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     not_known(a, act, c).unwrap_or_else(|| dont_know(a))
 }
 
+/// Whether another could answer the line: a question of where, who or what of a thing, or whether there is one. Not a
+/// statement, not why or when, not how a thing is or what the visitor should do, and not a line of which a part was not
+/// taken in.
+fn referable(act: Act, c: &Content) -> bool {
+    use lingua::mcl::{Ent, Node};
+    let unread = c.frame.as_ref().and_then(|f| f.message.as_deref()).is_some_and(|m| m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Unknown))));
+    match act {
+        Act::AskWh(Wh::Why | Wh::When) => false,
+        Act::AskWh(_) => true,
+        Act::AskIf => !unread && c.quality.is_none() && c.pred != Concept::Want,
+        Act::Request => true,
+        _ => false,
+    }
+}
+
 /// Whether a kind of thing is one a person can hold or buy: a thing or a material of the legend, never a person, an animal, a
 /// place, a time, a feeling or a trade ("Do you want the wolf?" is no question). Every concept has a legend class, so the
 /// class alone decides.
@@ -251,7 +270,7 @@ fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
     // A question the clause carries whole as a message ("Is the forest dangerous?") is doubted as that message: the
     // clause fields hold no place or quality of the data.
     if let (Act::AskIf, Some(m)) = (act, c.frame.as_ref().and_then(|f| f.message.as_deref())) {
-        if !c.neg {
+        if !c.neg && lingua::english::say::doubtable(m) {
             let mut doubt = m.clone();
             doubt.act = lingua::mcl::Act::Assert;
             doubt.certainty = lingua::mcl::Certainty::DontKnow;

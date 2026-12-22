@@ -101,7 +101,7 @@ fn check(t: &Told, msg: &Message) -> Option<Reaction> {
     let (_, attrs) = event(msg)?;
     let present = attrs.tense.is_none_or(|(tense, _)| tense == Tense::Now) && attrs.modality == Modality::None;
     let open = mentions(msg, |e| matches!(e, Ent::Unknown | Ent::Asked));
-    if !present || open || mentions(msg, |e| *e == Ent::Speaker) {
+    if !present || open || weigh::describes(msg) || mentions(msg, |e| *e == Ent::Speaker) {
         return None;
     }
     let about_listener = mentions(msg, |e| *e == Ent::Addressee);
@@ -112,10 +112,43 @@ fn check(t: &Told, msg: &Message) -> Option<Reaction> {
     found.extend(query::ask(&q, &flipped(&question)));
     // The record that settles it: the first of those that say the same or the opposite, the resident's own sight first.
     let (record, said) = found.into_iter().find_map(|f| query::said_plan(&q, &f, t.reg).map(|p| (f, p)))?;
+    // A record that describes its subject otherwise is not the line told: another trade of theirs corrects it, another
+    // quality says nothing of it.
+    match otherwise(msg, &record.message) {
+        Some(true) => return Some(Reaction { plans: vec![said], basis: record.basis }),
+        Some(false) => return None,
+        None => {}
+    }
     let agrees = negative(&record.message) == negative(msg);
     // A statement about the town or the world that is true is known; one about the listener is confirmed by the record said back.
     let plans = if agrees && !about_listener { vec![know(t.reg)] } else { vec![said] };
     Some(Reaction { plans, basis: record.basis })
+}
+
+/// Whether an answer describes the subject of a told line otherwise than the line did: `Some(true)` when both name a trade,
+/// which corrects the line; `Some(false)` when the answer says something else or nothing of the kind, which settles nothing.
+pub(super) fn otherwise(told: &Message, held: &Message) -> Option<bool> {
+    let told = described(told)?;
+    match described(held) {
+        Some(held) if held == told || dict::is_a(held, told) => None,
+        Some(held) => Some(is_trade(told) && is_trade(held)),
+        None => Some(false),
+    }
+}
+
+/// What the clause says its subject is.
+fn described(m: &Message) -> Option<lingua::mcl::Concept> {
+    let (roles, _) = event(m)?;
+    let (_, id) = roles.iter().find(|(r, _)| *r == Role::Quality)?;
+    match m.nodes.get(usize::from(id.0))? {
+        Node::En(Ent::Desc { concept, .. }) => Some(*concept),
+        Node::En(Ent::Kind(c)) => Some(*c),
+        _ => None,
+    }
+}
+
+fn is_trade(c: lingua::mcl::Concept) -> bool {
+    lingua::mcl::legend::get(c).is_some_and(|e| e.class == lingua::mcl::legend::Class::Trade)
 }
 
 mod correct;
@@ -203,6 +236,10 @@ fn told_me(reg: Register, by: Np) -> SpeechPlan {
 
 /// Rule 2: a belief that covers the claim, or a record of the memory that covers the line.
 fn known(t: &Told, r: &Reading, msg: &Message) -> Option<Reaction> {
+    // A line with a part that was not taken in ("I came from the city.") is not the one held, however its other parts agree.
+    if mentions(msg, |e| *e == Ent::Unknown) {
+        return None;
+    }
     let people = &t.g.sim.world().people;
     let met = crate::hear::met(people, &t.g.soc.minds, t.me);
     let hearing = crate::hear::Hearing { listener: t.me, speaker: t.asker, trust: 0, now: t.now, known: &met, likely: None };

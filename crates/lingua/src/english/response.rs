@@ -258,6 +258,7 @@ impl Response {
                 };
                 return with_message(plan, m);
             }
+            Self::WhichItem => return super::say::which_item(reg),
             _ => Say::bare(self.act()),
         };
         say.register(reg).plan()

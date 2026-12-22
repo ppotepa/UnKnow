@@ -85,6 +85,8 @@ enum Want {
     Home(String),
     /// "Who lives here?": the residents of the place the listener stands in.
     LivesHere,
+    /// "Who lives with you?": the listener's household.
+    Household,
     /// "What do people say about me?", "What have you heard about me?": what others told of the asker.
     Gossip,
 }
@@ -123,6 +125,11 @@ fn want(act: Act, c: &Content) -> Option<Want> {
     }
     match (act, &c.pred) {
         (Act::AskWh(Wh::What), Concept::Say | Concept::Hear) if gossip_about_speaker(c) => Some(Want::Gossip),
+        // "What do you know about Fana?": who they are, to the listener.
+        (Act::AskWh(Wh::What), Concept::Know) if c.agent == Arg::Addressee => [&c.patient, &c.thing, &c.owner, &c.place].into_iter().find_map(|x| match x {
+            Arg::Name(n) => Some(Want::Who(n.clone())),
+            _ => None,
+        }),
         (Act::AskWh(Wh::Who), Concept::Be) if c.thing == Arg::Asked => match &c.agent {
             Arg::Name(n) => Some(Want::Who(n.clone())),
             Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::WhoTrade(*concept)),
@@ -133,6 +140,7 @@ fn want(act: Act, c: &Content) -> Option<Want> {
             Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::WhoTrade(*concept)),
             _ => None,
         },
+        (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked && [&c.place, &c.patient, &c.thing].into_iter().any(|x| *x == Arg::Addressee) => Some(Want::Household),
         (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked => Some(Want::LivesHere),
         (Act::AskWh(Wh::Where), Concept::Live) if c.place == Arg::Asked && !c.neg => match &c.agent {
             Arg::Name(n) => Some(Want::Home(n.clone())),
@@ -311,6 +319,12 @@ fn lives_here(a: &Ask) -> SpeechPlan {
     }
 }
 
+/// "Who lives with you?": the names of the household, or that one lives alone; kept back as other matters of kin are.
+fn household(a: &Ask) -> SpeechPlan {
+    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: false };
+    super::own::housemates(&own).map_or_else(|| lingua::response::Response::Decline.plan(a.reg), |names| lingua::response::Response::Housemates(names).plan(a.reg))
+}
+
 fn do_you_know(a: &Ask, name: &str) -> SpeechPlan {
     let Some(who) = met(a, name) else { return strange(a, name) };
     let p = &a.g.sim.world().people[who.index()];
@@ -476,7 +490,7 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
     if let Some(again) = ladder {
         let name = match &w {
             Want::Who(n) | Want::Know(n) | Want::Opinion(n) => Some(n),
-            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Gossip | Want::Home(_) => None,
+            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Household | Want::Gossip | Want::Home(_) => None,
         };
         if let Some(n) = name.filter(|n| met(a, n).is_none()) {
             let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
@@ -491,6 +505,7 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
         Want::Opinion(n) => opinion(a, &n),
         Want::WhoTrade(c) => who_has_trade(a, c),
         Want::LivesHere => lives_here(a),
+        Want::Household => household(a),
         Want::Home(n) => home_of(a, &n),
         Want::Gossip => gossip(a),
     })

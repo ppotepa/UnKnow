@@ -138,20 +138,16 @@ fn sympathise(reg: Register) -> SpeechPlan {
     Say::new(Act::Exclaim, Concept::Be).agent(lingua::say::Np::Dummy).quality(Quality::Hard).register(reg).plan()
 }
 
-/// A newcomer is told of the town as "Tell me about the town." tells it (`answers::place`), once: when that is what the resident
-/// said last, the line is taken in with an acknowledgement instead of being said again.
-fn town_told(me: PersonId, asker: PersonId, g: &Ground, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
-    let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
-    let mut k = Content::new(Concept::Tell);
-    k.thing = Arg::Thing { concept: Concept::Town, det: Det::The, referent: None };
-    let told = answers::place::town_reply(&q, reg, Act::Request, Some(&k), None)?;
-    if told.basis.is_none() {
-        return None;
-    }
-    if tr.again.is_some_and(|said| said.utt.content == told.plan.utt.content) {
+/// A newcomer is welcomed to the town by its name, once: when that is what the resident said last, the line is taken in with
+/// an acknowledgement. None for one who does not live in the town.
+fn welcomed(me: PersonId, g: &Ground, reg: Register, tr: &Trade) -> Option<SpeechPlan> {
+    let world = g.sim.world();
+    world.people.get(me.index())?;
+    let welcome = lingua::english::say::welcome(&world.name, reg);
+    if tr.again.is_some_and(|said| said.utt.content == welcome.utt.content) {
         return Some(Say::new(Act::Exclaim, Concept::See).agent(lingua::say::Np::Speaker).thing(lingua::say::Np::Dummy).register(reg).plan());
     }
-    Some(told.plan)
+    Some(welcome)
 }
 
 /// Who is who: a resident the speaker knows of, best known first, by name and trade as `answers/people.rs` tells them; else what the resident does.
@@ -205,9 +201,14 @@ pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: 
             place_of(&ask, &k).or_else(|| place_of(&ask, &where_is(Concept::Square)))
         }
         Offer::Work => crate::reply::work_step(me, asker, g, tr, reg),
-        Offer::Shelter => place_of(&ask, &where_is(Concept::Inn)),
+        // "I'm cold.": the inn as the place to get warm, when the resident knows it.
+        Offer::Shelter => answers::place::known_inn(&ask).map(|inn| {
+            let warm = Say::new(Act::Offer, Concept::Be).agent(lingua::say::Np::Addressee).quality(Quality::Warm).place(lingua::say::Np::Name(inn))
+                .verb_group(None, None, lingua::mcl::Modality::Can);
+            warm.register(reg).plan()
+        }),
         Offer::Help => place_of(&ask, &where_is(Concept::Acolyte)).or_else(|| place_of(&ask, &where_is(Concept::Shrine))),
-        Offer::Who => town_told(me, asker, g, reg, tr).or_else(|| who_is_who(me, asker, g, reg)),
+        Offer::Who => welcomed(me, g, reg, tr).or_else(|| who_is_who(me, asker, g, reg)),
     };
     Some(said.unwrap_or_else(|| sympathise(reg)))
 }
@@ -317,12 +318,12 @@ mod tests {
         let inn = t.name(PlaceKind::Tavern);
         assert_eq!(t.said(me, "Today I'm exhausted.", true), format!("You can sleep at {inn}."));
         assert_eq!(t.said(me, "I am hungry.", true), format!("You can eat at {inn}."));
-        assert_eq!(t.said(me, "I am cold.", true), format!("The inn is {inn}."));
+        assert_eq!(t.said(me, "I am cold.", true), format!("I'm sorry to hear that. You can get warm at {inn}."));
         assert!(t.said(me, "I am hurt.", true).contains(&t.name(PlaceKind::Shrine)));
         assert!(t.said(me, "I am lost.", true).starts_with("You are "));
         let who = t.said(me, "I am new here.", true);
         println!("who: {who}");
-        assert!(who.contains(" is a ") || who.contains(" is the "), "{who}");
+        assert_eq!(who, format!("Welcome to {}.", t.sim.world().name));
         let stranger = |line: &str| {
             let g = t.ground();
             let tr = Trade { organic: true, infer: true, ..Trade::OLD };

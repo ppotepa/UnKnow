@@ -474,6 +474,11 @@ fn by_name(a: &Ask, name: &str, distance: bool) -> Told {
     }
 }
 
+/// The name of the inn, when the one asked knows where it is.
+pub(crate) fn known_inn(a: &Ask) -> Option<String> {
+    nearest(a, &known_places(a), |p| p.kind == PlaceKind::Tavern).map(|p| p.name.clone())
+}
+
 /// Where the people of a trade whom `me` knows work, nearest to the one asked; or that `me` knows none.
 pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechPlan {
     let world = a.g.sim.world();
@@ -487,7 +492,15 @@ pub(super) fn trade_where(a: &Ask, concept: Concept, trades: &[&str]) -> SpeechP
         .min_by_key(|p| (from.map_or(0, |t| dist(t, p.entry)), p.id));
     match best {
         Some(p) => where_content(the(concept), p).certainty(Certainty::Sure).register(a.reg).said(),
-        None => Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::A(concept)).no().register(a.reg).said(),
+        // None known is not none there: "I don't know where the smith is."
+        None => {
+            let mut k = Content::new(Concept::Be);
+            k.agent = Arg::Thing { concept, det: Det::The, referent: None };
+            k.place = Arg::Asked;
+            Say::of_content(Act::AskWh(Wh::Where), &k).not_known()
+                .map(|p| SpeechPlan { register: a.reg, ..p })
+                .unwrap_or_else(|| Say::bare(Act::Assert).certainty(Certainty::DontKnow).register(a.reg).said())
+        }
     }
 }
 

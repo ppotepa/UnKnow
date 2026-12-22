@@ -66,6 +66,19 @@ fn same_matter(told: &Message, said: &Message) -> bool {
     about.peek().is_some() && about.all(|k| ours.contains(k))
 }
 
+/// Whether the line describes a thing it names: more than the number marker of a plural.
+pub(super) fn describes(m: &Message) -> bool {
+    m.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { qualities, .. }) if qualities.iter().any(|q| lingua::mcl::legend::name_of(*q) != "Plural")))
+}
+
+/// Whether the line says one has a thing that is no goods ("You have a nice place."): no stock answers it.
+fn has_no_goods(m: &Message) -> bool {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    lingua::concepts::from_mcl(*concept) == Some(lingua::concepts::Concept::Have)
+        && roles.iter().filter(|(r, _)| *r == Role::Theme).any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)),
+            Some(Node::En(Ent::Desc { concept, .. })) if lingua::concepts::from_mcl(*concept).is_some_and(|c| crate::answers::fallback::GENERIC.contains(&c))))
+}
+
 /// The reaction the dispatch's answer to the statement's question form gives: a denial of what was stated is the reply (the
 /// correction); an affirmation is "I know." for the town and the world, the answer itself for a remark about the listener;
 /// anything else leaves the statement to the later reactions.
@@ -78,7 +91,7 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
     }
     // A remark that describes (a nice place) values; it is not a claim of the kind a question settles. The number marker
     // of a plural is no description.
-    if stated.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { qualities, .. }) if qualities.iter().any(|q| lingua::mcl::legend::name_of(*q) != "Plural"))) {
+    if describes(stated) || has_no_goods(stated) {
         return None;
     }
     let about_listener = stated.nodes.iter().any(|n| matches!(n, Node::En(Ent::Addressee)));
@@ -107,8 +120,14 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
         return Some(Reaction { plans: vec![plan], basis });
     }
     let (said, _) = crate::speech::default_tongue().said(&plan);
-    if !matches!(said.act, MAct::Assert | MAct::Refuse) || !same_matter(stated, &said) {
+    // An answer that says the resident does not know affirms nothing of the line.
+    if !matches!(said.act, MAct::Assert | MAct::Refuse) || said.certainty == lingua::mcl::Certainty::DontKnow || !same_matter(stated, &said) {
         return None;
+    }
+    match super::otherwise(stated, &said) {
+        Some(true) => return Some(Reaction { plans: vec![plan], basis }),
+        Some(false) => return None,
+        None => {}
     }
     // A refusal of the thing stated ('I don't sell the cup.') denies it as a negated record does.
     let denies = negative(&said) || said.act == MAct::Refuse;

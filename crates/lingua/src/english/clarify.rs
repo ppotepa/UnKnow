@@ -207,7 +207,8 @@ fn named(line: &str, request: Clarification<'_>, seed: u64) -> Option<(String, b
                 return Some((
                     match seed % 3 {
                         0 => format!("What is {lower} {w}?"),
-                        1 => format!("{art} what?"),
+                        // "A what?" whatever article the word had: "what" takes "a".
+                        1 => "A what?".to_string(),
                         _ => format!("{art} {w}? What is that?"),
                     },
                     false,
