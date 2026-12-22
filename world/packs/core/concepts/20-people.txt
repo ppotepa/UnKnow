@@ -375,7 +375,7 @@ child
 
 hero
   is: other_role
-  has: mood:brave 70
+  has: strength:strong 60
 
 orphan
   is: other_role
@@ -445,8 +445,9 @@ hermit
 
 thief
   is: outsider_role
-  has: mood:cruel 30
-  robs: merchant 40
+  has: danger:dangerous 60, mood:cruel 50
+  lives_in: forest 60
+  robs: merchant 60
 
 # --- noble_role
 
