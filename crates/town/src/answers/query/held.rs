@@ -269,7 +269,6 @@ fn fact_message(f: &Fact) -> Option<Message> {
     let me = Np::Speaker;
     let say = |event: Concept| Say::new(Act::Assert, event);
     let s = match f.said.kind {
-        FactKind::Deed => return crate::player_facts::clause_message(&f.said),
         // work told as a clause is that clause
         FactKind::Trade if f.said.concept.is_none() => return crate::player_facts::clause_message(&f.said),
         FactKind::Trade => say(Concept::Do).agent(me).thing(Np::A(f.said.concept?)),

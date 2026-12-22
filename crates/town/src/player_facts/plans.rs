@@ -45,8 +45,6 @@ pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
         Kind::Age => said(Concept::Have).agent(who).thing(Np::Bare(Concept::Year)).qty(f.text.parse().ok()?),
         Kind::Skill => said(f.pred?).agent(who).verb_group(None, None, Modality::Can),
         Kind::Plan => said(f.pred?).agent(who).time(f.time.clone()),
-        // A deed told is asked about, not passed on.
-        Kind::Deed => return None,
         Kind::Like => said(Concept::Like).agent(who).thing(Np::Bare(f.concept?)).negated(f.text == "not"),
     };
     Some(s.plan())

@@ -84,16 +84,6 @@ pub(super) fn work(r: &Reading) -> Option<Said> {
     (tells && m.validate().is_ok()).then(|| record(Kind::Trade, None, m.spell()))
 }
 
-/// A deed the speaker tells they did to or for someone, so that "Did I give Wina the bread?" finds it.
-pub(super) fn deed(r: &Reading) -> Option<Said> {
-    let m = message_of(r);
-    let (_, roles, attrs) = root(&m)?;
-    let tells = m.act == MAct::Assert && !attrs.negative && matches!(attrs.tense, Some((Tense::Past, _)))
-        && matches!(ent(&m, roles, Role::Agent), Some(Ent::Speaker))
-        && matches!(ent(&m, roles, Role::Recipient), Some(Ent::Name(_) | Ent::Person(_)));
-    (tells && m.validate().is_ok()).then(|| record(Kind::Deed, None, m.spell()))
-}
-
 /// The origin a clause tells of when it gives no name and no place word.
 pub(super) fn origin(r: &Reading) -> Option<Said> {
     let m = message_of(r);
