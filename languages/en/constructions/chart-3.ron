@@ -6,36 +6,34 @@ GrammarFile(
     items: [
         // ---- A request to mend the talk (`reference::repair_request`): to hear the last line again, or to have it
         // made plainer. "Repeat that.", "Could you say it again, please?"; "Can you explain?", "What does that mean?".
-        Rule(name: "MendAsk", alts: ["\"can\" \"you\"", "\"could\" \"you\"", "\"would\" \"you\"", "\"will\" \"you\""]),
-        Rule(name: "MendIt", alts: ["\"that\"", "\"it\"", "\"this\""]),
         Construction(
             name: "not-heard-repeat",
-            seq: "PLEASE? MendAsk? PLEASE? \"repeat\" MendIt? \"again\"? PLEASE? END",
+            seq: "PLEASE? AskYouTo? PLEASE? \"repeat\" ItThatThis? \"again\"? PLEASE? END",
             means: "none",
             level: A2,
             examples: ["Repeat that.", "Can you repeat that?", "Could you repeat it again, please?"],
         ),
         Construction(
             name: "not-heard-say-again",
-            seq: "PLEASE? MendAsk? PLEASE? \"say\" MendIt \"again\" PLEASE? END",
+            seq: "PLEASE? AskYouTo? PLEASE? \"say\" ItThatThis \"again\" PLEASE? END",
             means: "none",
             level: A2,
             examples: ["Say that again.", "Can you say it again?"],
         ),
         Construction(
             name: "not-followed-explain",
-            seq: "PLEASE? MendAsk? PLEASE? \"explain\" MendIt? PLEASE? END",
+            seq: "PLEASE? AskYouTo? PLEASE? \"explain\" ItThatThis? PLEASE? END",
             means: "none",
             level: A2,
             examples: ["Can you explain?", "Explain that, please."],
         ),
         Construction(
             name: "not-followed-meaning",
-            seq: "\"what\" \"does\" MendIt \"mean\" END",
+            seq: "\"what\" \"does\" ItThatThis \"mean\" END",
             means: "none",
             meaning: (
                 head: "Clarify graph n0 En unknown",
-                ignore: ["MendIt"],
+                ignore: ["ItThatThis"],
             ),
             first: true,
             level: A2,
@@ -44,65 +42,19 @@ GrammarFile(
         // "What's yours?" after a name is given asks the other's.
         Construction(
             name: "what-is-yours",
+            older: "a row of the memory lane, kept until that lane gives its meaning",
             seq: "\"what\" COP \"yours\" END",
             means: "as What is your name?",
             first: true,
             level: A2,
             examples: ["What's yours?"],
         ),
-        // ---- Small talk: a remark on the weather, the day or the shop is heard as the plain statement of it.
-        Rule(name: "Pleasant", alts: ["\"nice\"", "\"lovely\"", "\"fine\"", "\"beautiful\""]),
-        Rule(name: "NotIt", alts: ["\"is\" \"not\" \"it\""]),
-        Construction(
-            name: "nice-weather",
-            seq: "Pleasant \"weather\" TIME? NotIt? END",
-            means: "as The weather is nice.",
-            first: true,
-            level: A2,
-            examples: ["Nice weather.", "Lovely weather today."],
-        ),
-        Construction(
-            name: "nice-day",
-            seq: "Pleasant \"day\" TIME? NotIt? END",
-            means: "as The day is nice.",
-            first: true,
-            level: A2,
-            examples: ["Nice day.", "Lovely day, isn't it?"],
-        ),
-        Construction(
-            name: "what-a-nice-day",
-            seq: "\"what\" \"a\" Pleasant \"day\" END",
-            means: "as The day is nice.",
-            first: true,
-            level: A2,
-            examples: ["What a nice day."],
-        ),
-        Construction(
-            name: "it-is-a-nice-day",
-            seq: "\"it\" COP \"a\" Pleasant \"day\" END",
-            means: "as The day is nice.",
-            first: true,
-            level: A2,
-            examples: ["It is a nice day."],
-        ),
-        Construction(
-            name: "nice-shop",
-            seq: "Pleasant \"shop\" END",
-            means: "as Your shop is nice.",
-            first: true,
-            level: A2,
-            examples: ["Nice shop."],
-        ),
-        Construction(
-            name: "happy-to-be-here",
-            seq: "\"i\" COP \"happy\" \"to\" \"be\" \"here\" END",
-            means: "as I like this town.",
-            first: true,
-            level: A2,
-            examples: ["I'm happy to be here."],
-        ),
+        // ---- Rows of other families, left as they were until their lanes move them. The judgements of the weather, the day
+        // and the shop are constructions of judge-1.ron.
         Construction(
             name: "i-think-so",
+            formula: "the fixed words of agreement",
+            older: "a row of the answers lane, kept until that lane gives its meaning",
             seq: "\"i\" \"think\" \"so\" END",
             means: "as Yes.",
             first: true,
@@ -112,6 +64,7 @@ GrammarFile(
         Rule(name: "Disagree", alts: ["\"do\" \"not\" \"agree\""]),
         Construction(
             name: "i-do-not-agree",
+            older: "a row of the answers lane, kept until that lane gives its meaning",
             seq: "\"i\" Disagree END",
             means: "as No.",
             first: true,
@@ -134,6 +87,7 @@ GrammarFile(
         // ---- Questions asked another way, each heard as the question the town knows.
         Construction(
             name: "costs-too-much",
+            older: "a row of the answers lane, kept until that lane gives its meaning",
             seq: "PRON \"costs\" \"too\" \"much\" END",
             means: "as That is too expensive.",
             first: true,
@@ -142,6 +96,8 @@ GrammarFile(
         ),
         Construction(
             name: "best-price",
+            formula: "the haggler's set question",
+            older: "a row of the answers lane, kept until that lane gives its meaning",
             seq: "\"is\" \"that\" \"your\" \"best\" \"price\" END",
             means: "as Can you lower the price?",
             first: true,
@@ -150,6 +106,7 @@ GrammarFile(
         ),
         Construction(
             name: "how-big-town",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"how\" \"big\" COP DET \"town\" END",
             means: "as How many people live here?",
             first: true,
@@ -158,6 +115,7 @@ GrammarFile(
         ),
         Construction(
             name: "opinion-of",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"what\" COP \"your\" \"opinion\" Opinion2 Np:o END",
             means: "as Do you like {o}?",
             first: true,
@@ -167,6 +125,7 @@ GrammarFile(
         Rule(name: "Opinion2", alts: ["\"of\"", "\"on\""]),
         Construction(
             name: "how-do-you-find",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"how\" \"do\" \"you\" \"find\" Np:o END",
             means: "as Do you like {o}?",
             first: true,
@@ -176,6 +135,7 @@ GrammarFile(
         Rule(name: "ComeWith", alts: ["\"come\" \"back\"", "\"come\" \"here\"", "\"come\" \"along\""]),
         Construction(
             name: "come-here",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "ComeWith PLEASE? END",
             means: "as Come with me.",
             first: true,
@@ -184,6 +144,7 @@ GrammarFile(
         ),
         Construction(
             name: "come-along",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "AskYouTo \"come\" \"along\" END",
             means: "as Will you come with me?",
             first: true,
@@ -192,6 +153,7 @@ GrammarFile(
         ),
         Construction(
             name: "show-me-around",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "AskYouTo \"show\" \"me\" \"around\" END",
             means: "as Will you come with me?",
             first: true,
@@ -200,6 +162,7 @@ GrammarFile(
         ),
         Construction(
             name: "more-about",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"tell\" \"me\" \"more\" \"about\" Np:o END",
             means: "as Tell me about {o}.",
             first: true,
@@ -208,6 +171,7 @@ GrammarFile(
         ),
         Construction(
             name: "else-about",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"what\" \"else\" \"do\" \"you\" \"know\" \"about\" Np:o END",
             means: "as What do you know about {o}?",
             first: true,
@@ -216,6 +180,7 @@ GrammarFile(
         ),
         Construction(
             name: "what-else-they",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"what\" \"else\" \"do\" Np:s V:v END",
             means: "as What do {s} {v}?",
             first: true,
@@ -224,6 +189,7 @@ GrammarFile(
         ),
         Construction(
             name: "what-work-has",
+            older: "a row of the answers lane, kept until that lane gives its meaning",
             seq: "\"what\" \"work\" \"does\" Np:s \"have\" END",
             means: "as What does {s} do?",
             first: true,
@@ -232,6 +198,8 @@ GrammarFile(
         ),
         Construction(
             name: "how-so",
+            formula: "the set question after a claim",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"how\" \"so\" END",
             means: "as Why?",
             first: true,
@@ -240,6 +208,8 @@ GrammarFile(
         ),
         Construction(
             name: "something-to-sell",
+            formula: "the set opening of a sale",
+            older: "a row of the answers lane, kept until that lane gives its meaning",
             seq: "\"i\" \"have\" \"something\" \"to\" \"sell\" END",
             means: "as I want to sell something.",
             first: true,
@@ -248,6 +218,7 @@ GrammarFile(
         ),
         Construction(
             name: "how-long-will",
+            formula: "the set question about the length of the way",
             seq: "\"how\" \"long\" \"will\" \"it\" \"take\" END",
             means: "none",
             meaning: (
@@ -259,6 +230,8 @@ GrammarFile(
         ),
         Construction(
             name: "like-it-here",
+            formula: "the set question about the town",
+            older: "a row of the sentences lane, kept until that lane gives its meaning",
             seq: "\"do\" \"you\" \"like\" \"it\" \"here\" END",
             means: "as Do you like the town?",
             first: true,
