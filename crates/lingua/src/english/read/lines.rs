@@ -21,11 +21,40 @@ pub(in super::super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageC
 }
 
 /// The line read by a row of the package that is read first (`first yes`): a shape of the chart, else a turn of the dialogue.
+///
+/// The rows know nothing of who listens, so what the older readers do for the listener is done here: a line with a concept the
+/// listener does not have is left to them, which mark the word; "it" and "he" are filled from the talk; and a look is kept.
 pub(super) fn shape(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     let mut a = super::graph::read_first(text, cx).or_else(|| super::graph::bind::dialogue_read::read_first(text, cx))?;
+    let message = |r: &Reading| r.utt.content.as_ref().and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()).is_none_or(|m| super::frame::message_known(m, cx));
+    if !a.readings.iter().all(message) {
+        return None;
+    }
+    let tokens = super::token::tokenize(text);
+    let cue = tokens.iter().rev().find_map(|t| match t.k {
+        super::token::TK::Cue(c) => Some(c),
+        _ => None,
+    });
+    let now = tokens.iter().any(|t| t.t == "now");
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
+        r.utt.cue = cue;
+        // the present tense of a row is no word "now"
+        if let Some(c) = r.utt.content.as_mut().filter(|c| !now && c.time == Time::Now) {
+            c.time = Time::None;
+        }
+        r.confidence = r.confidence.max(SHAPE_CONFIDENCE);
+        // a question is said for sure by the one who asks it: that they do not know the answer is in its message
+        if matches!(r.utt.act, Act::AskIf | Act::AskWh(_)) && r.certainty == Certainty::DontKnow {
+            r.certainty = Certainty::Sure;
+        }
+    }
+    super::reference::fill(&mut a, cx);
     a.seq = super::sequence::read(text, &a, cx);
     Some(a)
 }
+
+/// The confidence of a line a row covers whole: that of a clean line of the older readers.
+const SHAPE_CONFIDENCE: u8 = 92;
 
 /// Makes a whole reading of another line stand for `text`: its places are the whole line.
 pub(super) fn stand_for(text: &str, a: &mut Analysis) {

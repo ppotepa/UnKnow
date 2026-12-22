@@ -5,12 +5,12 @@ use super::*;
 /// A place the reader left open ("there": the place given) is the place last spoken of: the anchor's place, bound by its id so
 /// that every answer about a place takes it as it takes one named.
 pub(super) fn bind_open_place(a: &mut Analysis, id: u32) {
-    let mut bind = |arg: &mut Arg| {
+    let bind = |arg: &mut Arg| {
         if let Arg::Thing { concept: Concept::Place, det: lingua::marks::Det::The, referent: referent @ None } = arg {
             *referent = Some(id);
         }
     };
-    let mut content = |u: &mut lingua::speech_plan::Utterance| {
+    let content = |u: &mut lingua::speech_plan::Utterance| {
         if let Some(c) = &mut u.content {
             for arg in [&mut c.agent, &mut c.patient, &mut c.thing, &mut c.owner, &mut c.place] {
                 bind(arg);

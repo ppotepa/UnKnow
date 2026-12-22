@@ -431,7 +431,7 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
             }
         }
         // A trade is the person of it the resident knows, when it knows one.
-        Some(c) if trade_opinion.is_some() => trade_opinion?,
+        Some(_) if trade_opinion.is_some() => trade_opinion?,
         // A kind the world's files call dangerous is not liked.
         Some(c) if selfmodel::fears::danger_of(c) >= selfmodel::fears::DANGEROUS_AT => like(c).negated(true).said(),
         // Anything else: not among what the person is fond of.

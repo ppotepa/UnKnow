@@ -125,7 +125,9 @@ impl Spoken {
             Some(Reader::Poss) => matches!(node, Node::En(Ent::Desc { of: Some(_), .. })),
             Some(Reader::Lot) => matches!(node, Node::En(Ent::Desc { count: Some(_), .. })),
             Some(Reader::Ref(Some(class)) | Reader::Anaphor(Some(class)) | Reader::Back(class)) => of(class),
-            Some(Reader::Ref(None) | Reader::Anaphor(None) | Reader::Given | Reader::Held) => true,
+            // the noun after a written "the": a thing described as known, never a pronoun or a name
+            Some(Reader::Given) => matches!(node, Node::En(Ent::Desc { given: true, .. })),
+            Some(Reader::Ref(None) | Reader::Anaphor(None) | Reader::Held) => true,
         }
     }
 
@@ -137,6 +139,14 @@ impl Spoken {
     /// The words of the part `rule` for the concept: the first phrase that stands for it.
     pub fn phrase(&self, rule: &str, concept: Concept) -> Option<&[String]> {
         self.parts.iter().find(|p| p.rule == rule && p.concept == concept).map(|p| p.words.as_slice())
+    }
+
+    /// The item of the row that holds the verb, where the row takes the event from it.
+    pub fn verb_key(&self) -> Option<&str> {
+        match &self.event {
+            Happening::Verb(Verbs(view)) => view.path.first().map(String::as_str),
+            Happening::Is(_) => None,
+        }
     }
 
     /// Whether the row is a graph, which [`Spoken::fits`] matches.

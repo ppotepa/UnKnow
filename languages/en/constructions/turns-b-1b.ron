@@ -56,7 +56,6 @@ GrammarFile(
         // Questions about the speaker's own earlier actions. The event reader
         // resolves dates and arguments. Omission is possible only for the recipient.
         Rule(name: "PastAsk", alts: ["\"did\":past \"i\":agent \"last\"? \"ask\"", "\"have\":perfect \"i\":agent \"asked\""]),
-        Rule(name: "RelativeDay", alts: ["\"today\"", "\"yesterday\""]),
         Construction(
             name: "day-account",
             seq: "\"what\":theme \"did\" \"you\":agent \"do\" RelativeDay:day END(q)",

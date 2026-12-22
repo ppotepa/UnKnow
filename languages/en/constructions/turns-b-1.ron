@@ -337,7 +337,6 @@ GrammarFile(
             ),
             examples: ["Is this your shop?"],
         ),
-        Rule(name: "ThisPlace", alts: ["\"the\"", "\"this\""]),
         Construction(
             name: "owner-of",
             seq: "\"are\" \"you\":person \"the\" \"owner\":relation \"of\" WhereTo:site END",

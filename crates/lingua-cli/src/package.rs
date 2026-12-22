@@ -370,6 +370,7 @@ GrammarFile(
         ),
         Construction(
             name: "greet",
+            formula: "a word of greeting",
             seq: "\"hi\" END",
             meaning: (
                 head: "Greet",
@@ -382,6 +383,7 @@ GrammarFile(
         ),
         Construction(
             name: "bare",
+            formula: "a word of assent",
             seq: "\"ok\" END",
             means: "none",
         ),

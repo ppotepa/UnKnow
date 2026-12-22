@@ -26,7 +26,7 @@ fn said(m: &Message) -> Result<String, Gap> {
 
 fn read_back(text: &str) -> Option<Message> {
     let cx = LanguageContext::everything();
-    Engine.analyze(text, &cx).readings.first().map(|r| reading_to_mcl(r).0)
+    Engine.analyze(text, &cx).readings.first().map(|r| crate::mcl::implied::fill(reading_to_mcl(r).0))
 }
 
 const H: &str = "sp:speaker ad:addressee c:Sure s:None";
@@ -99,7 +99,7 @@ fn every_case_reads_back_as_the_same_mcl() {
         let m = message(c);
         for line in [Some(c.text.to_string()), said_in_full(&m).ok()].into_iter().flatten() {
             match read_back(&line) {
-                Some(r) if r.spell() == m.spell() => {}
+                Some(r) if r.spell() == crate::mcl::implied::fill(m.clone()).spell() => {}
                 other => wrong.push(format!("{line}\n   want {}\n   got  {:?}", m.spell(), other.map(|r| r.spell()))),
             }
         }
@@ -173,12 +173,12 @@ fn indirect_questions_are_composed_politely_and_read_as_the_direct_question() {
         assert_eq!(said_polite(&m).as_deref(), Ok(c.text), "{}", c.row);
         // The plain register asks it directly: the same message is the direct question.
         assert!(said(&m).unwrap().ends_with('?') && !said(&m).unwrap().starts_with("Could you tell"), "{}", c.text);
-        assert_eq!(read_back(c.text).map(|r| r.spell()), Some(m.spell()), "{}", c.text);
+        assert_eq!(read_back(c.text).map(|r| r.spell()), Some(crate::mcl::implied::fill(m.clone()).spell()), "{}", c.text);
     }
     for c in INDIRECT_READ {
         let m = indirect_message(c);
         m.validate().unwrap_or_else(|e| panic!("{}: {e:?}", c.text));
-        assert_eq!(read_back(c.text).map(|r| r.spell()), Some(m.spell()), "{}", c.text);
+        assert_eq!(read_back(c.text).map(|r| r.spell()), Some(crate::mcl::implied::fill(m.clone()).spell()), "{}", c.text);
     }
 }
 

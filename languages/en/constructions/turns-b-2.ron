@@ -213,8 +213,9 @@ GrammarFile(
             seq: "\"do\" \"you\" \"know\" \"the\" ClockWord:topic END",
             means: "ask-clock",
             meaning: (
-                head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D ClockHour | n2 En asked",
+                head: "AskWh Be t=now a=state",
                 ignore: ["topic"],
+                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown"), (role: "time", value: "asked")],
             ),
             examples: ["Do you know the time?"],
         ),
@@ -291,6 +292,7 @@ GrammarFile(
             covers: ["a1.function.refusal", "fam.act.refuse-plain", "fam.act.refuse-curt"],
             seq: "\"no\" END(stop)",
             means: "no",
+            formula: "the bare word of refusal",
             meaning: (
                 head: "Deny graph n0 En unknown",
             ),

@@ -357,12 +357,12 @@ GrammarFile(
         Rule(name: "Safety", alts: ["\"safe\":q", "\"dangerous\":q"]),
         Construction(
             name: "safe-to",
-            seq: "COP \"it\" Safety:s \"to\" V(base) ADV? Pp? END",
+            seq: "COP \"it\" Safety:s \"to\" V(base):L ADV? Pp? END",
             means: "none",
             meaning: (
                 head: "AskIf Be t=now a=state",
                 direction: Input,
-                ignore: ["COP", "V", "ADV", "Pp"],
+                ignore: ["COP", "L", "ADV", "Pp"],
                 bind: [(role: "quality", from: "s", read: "Word(Quality)")],
                 fixed: [(role: "theme", value: "desc Town given")],
             ),

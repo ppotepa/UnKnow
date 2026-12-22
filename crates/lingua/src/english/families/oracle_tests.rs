@@ -271,7 +271,8 @@ fn can_you_tell_me_where_is_the_polite_direct_question_and_the_polite_graph_is_s
     let m = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Be theme:n1 place:n2 | n1 En D Inn given | n2 En asked")
         .unwrap_or_else(|e| panic!("{e:?}"));
     for line in ["Can you tell me where the inn is?", "Could you tell me where the inn is?"] {
-        assert_eq!(read(line).spell(), m.spell(), "{line}");
+        // the reader and the message are compared with what the line implies written out
+        assert_eq!(crate::mcl::implied::fill(read(line)).spell(), crate::mcl::implied::fill(m.clone()).spell(), "{line}");
     }
     assert_eq!(said_polite(&m).as_deref(), Ok("Could you tell me where the inn is?"));
     // the direct question is the same graph said in the plain register, and it does not ask softly

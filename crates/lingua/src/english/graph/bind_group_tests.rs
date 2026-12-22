@@ -34,7 +34,7 @@ fn a_possessor_owns_the_whole_group() {
     assert!(owned(&words("the knife"), &mut names, 1).is_none(), "no possessor");
 }
 
-const GRAMMAR: &str = "classes PRON COP N END\nfeatures past\nrule Fresh := \"new\" \"here\" | \"just\" \"arrived\"\ngives Fresh \"new\" \"here\" = New\ngives Fresh \"just\" \"arrived\" = New\nconstruction fresh\n  seq PRON:S COP:x Fresh:p END\n  meaning Tell Be a=state t=now\n  bind theme <- S : Ref\n  bind quality <- p : Part(Quality)\n  ignore x\n  direction both\n  example I am new here.\n";
+const GRAMMAR: &str = "classes PRON COP N END\nfeatures past\nrule Fresh := \"new\" \"here\" | \"just\" \"arrived\"\ngives Fresh \"new\" \"here\" = New\ngives Fresh \"just\" \"arrived\" = New\nconstruction fresh\n  seq PRON:S COP:x Fresh:p END\n  meaning Assert Be a=state t=now\n  bind theme <- S : Ref\n  bind quality <- p : Part(Quality)\n  ignore x\n  direction both\n  example I am new here.\n";
 
 #[test]
 fn a_part_stands_for_its_concept_when_read() {

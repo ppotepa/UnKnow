@@ -89,9 +89,9 @@ fn a_message_without_a_plural_keeps_its_bytes_and_text() {
         ("I would like two loaves please.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Want agent:n1 theme:n2 | n1 En speaker | n2 En D Bread x2"),
         ("I need loaves.", "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Need agent:n1 theme:n2 | n1 En speaker | n2 En D Bread"),
     ] {
-        let m = read(&cx, line);
-        assert_eq!(m.spell(), text, "{line}");
-        assert_eq!(Message::parse(text).unwrap().to_bytes(), m.to_bytes(), "{line}");
+        let (m, want) = (crate::mcl::implied::fill(read(&cx, line)), crate::mcl::implied::fill(Message::parse(text).unwrap()));
+        assert_eq!(m.spell(), want.spell(), "{line}");
+        assert_eq!(want.to_bytes(), m.to_bytes(), "{line}");
     }
     // The bytes of a description without the mark are those of version 2 written before the mark: concept, flags 0, no quality.
     let axe = Message::parse("mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Sell agent:n1 theme:n2 | n1 En asked | n2 En D Axe").unwrap();

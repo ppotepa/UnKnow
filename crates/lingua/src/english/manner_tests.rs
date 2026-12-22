@@ -37,7 +37,7 @@ fn said(text: &str, m: Manner) -> Result<String, Gap> {
 fn read_back(text: &str) -> String {
     let cx = LanguageContext::everything();
     let analysis = Engine.analyze(text, &cx);
-    analysis.readings.first().map_or_else(|| "none".to_string(), |r| reading_to_mcl(r).0.spell())
+    analysis.readings.first().map_or_else(|| "none".to_string(), |r| crate::mcl::implied::fill(reading_to_mcl(r).0).spell())
 }
 
 // The five messages: a feeling, a want (the lexicon has no "want", so a need), a statement of quality,

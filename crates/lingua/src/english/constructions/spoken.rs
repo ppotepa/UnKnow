@@ -322,7 +322,8 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     let (spec, items) = (&row.spec, &row.items);
     let Some(Node::Ev { attrs, .. }) = b.m.nodes.get(usize::from(hit.ev.0)) else { return Err("the message has no event".into()) };
     // `Can` is an auxiliary only where the recipe has a modality and a verb item; else it is a list of words (`Could you open up?`)
-    let verb_at = items.iter().position(|i| i.lit.is_none() && i.sym == "V");
+    // the verb stands at the item `V`, or at a list of verbs the row takes its event from (`MemDeed:L`)
+    let verb_at = items.iter().position(|i| i.lit.is_none() && (i.sym == "V" || spec.verb_key() == Some(i.key())));
     let aux_at = items.iter().position(|i| i.lit.is_none() && AUX.contains(&i.sym.as_str()) && !(matches!(i.sym.as_str(), "Can" | "CanCould" | "DoDid") && (spec.modality == crate::mcl::Modality::None || verb_at.is_none())));
     let node_at = |place: usize| hit.slots.get(place).copied().flatten();
     // the subject is the place named S, else the agent; an agent no words of the row name still gives the verb its person
@@ -344,6 +345,9 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
         "is" | "does" => third,
         "am" => person == Person::First && number == Number::Singular,
         "are" => !third && !(person == Person::First && number == Number::Singular),
+        "has" => third,
+        // after a word that takes the plain form ("Does she have", "She must have") it does not agree
+        "have" => !third || aux_at.is_some() || items.iter().filter_map(|i| i.lit.as_deref()).any(|w| matches!(w, "do" | "does" | "did" | "can" | "could" | "will" | "would" | "must" | "should" | "may" | "might" | "to")),
         _ => true,
     };
     if spoken_subject {
@@ -449,6 +453,12 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
         }
         if Some(i) == aux_at || Some(i) == verb_at {
             let words = if Some(i) == aux_at { &aux_words } else { &verb_part };
+            if Some(i) == verb_at && item.sym != "V" {
+                let listed = grammar_of(row, |g| g.literal_alternatives(&item.sym).is_some_and(|alts| alts.iter().any(|a| a.iter().copied().eq(words.iter().map(String::as_str)))));
+                if listed != Some(true) {
+                    return Err(format!("item {}: \"{}\" is no verb of the list", item.key(), words.join(" ")));
+                }
+            }
             out.extend(words.iter().cloned());
             // the verb's own `require` (L = "have") and the auxiliary's (x = "do"|...) are met by the group
             for (q, (path, may)) in spec.requires.iter().enumerate() {

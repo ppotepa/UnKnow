@@ -25,7 +25,7 @@ pub const USAGE: &str = concat!(
     "       LANG constructions list [--grammar NAME] [--level L] [--missing-meaning] [--missing-level] [--direction D]\n",
     "                               [--missing-covers] [--covers ID]\n",
     "       LANG constructions show NAME                                       (each with [--json])\n",
-    "       LANG constructions add NAME --grammar NAME --seq \"ITEMS\" --means TEXT --example \"LINE\" [--level L]\n",
+    "       LANG constructions add NAME --grammar NAME --seq \"ITEMS\" --means TEXT --example \"LINE\" [--level L] [--formula WHY]\n",
     "                              [--file REL] [--dry-run] [--json]\n",
     "       LANG catalogue list [--level L] [--area A] [--mark read|written|composed=yes|no] [--uncovered]\n",
     "       LANG catalogue show ID                                             (each with [--json])\n",

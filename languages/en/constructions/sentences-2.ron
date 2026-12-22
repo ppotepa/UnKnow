@@ -13,7 +13,7 @@ GrammarFile(
             seq: "DidSay:d \"when\" Teller:t COP:x V(ing):L END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev @L:verb:any agent:n1 time:n3 t:now a:ong | n3 En asked",
+                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev @L:verb:any agent:n1 time:n3 t:now a:ong | n3 En unknown",
                 ignore: ["t", "x"],
             ),
             level: A2,
@@ -24,7 +24,7 @@ GrammarFile(
             seq: "DidSay:d \"where\" Np:o COP:x END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev Be theme:n3 place:n4 t:now a:state | n3 ?o | n4 En asked",
+                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev Be theme:n3 place:n4 t:now a:state | n3 ?o | n4 En unknown",
                 ignore: ["x"],
             ),
             level: A2,
@@ -35,7 +35,7 @@ GrammarFile(
             seq: "DidSay:d \"anything\" \"about\" Np:o END",
             means: "none",
             meaning: (
-                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 ?o",
+                head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o | n4 En unknown",
             ),
             level: A2,
             examples: ["Did he say anything about the mill?", "Did she say anything about me?", "Did Yora say anything about the boar?"],

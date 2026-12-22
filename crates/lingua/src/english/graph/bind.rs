@@ -69,7 +69,6 @@ mod cache;
 #[allow(unused_imports)]
 pub(crate) use cache::{faults, recipe};
 pub(crate) use ent::generic;
-pub(in crate::english) use group::PartValue;
 pub(in crate::english) use ent::{degree_marks, noun_group};
 #[cfg(test)]
 pub(in crate::english) use ent::graded;
@@ -397,14 +396,12 @@ fn seq_names(seq: &str) -> Vec<String> {
     out
 }
 
-/// Compiles the recipe of every construction of a grammar; the first fault, with the construction and the line, is
+/// Compiles the recipe of every construction of a grammar; the faults, each with the construction and the line, are
 /// the error, so a grammar with a bad recipe is refused before it is used. The first step of every path must name an
 /// item of the construction's `seq`; the deeper steps are met at lowering (the grammar crate gives no rule listing).
 pub(crate) fn check(g: &Grammar) -> Result<(), String> {
-    for c in g.constructions() {
-        check_construction(c)?;
-    }
-    Ok(())
+    let faults: Vec<String> = g.constructions().iter().filter_map(|c| check_construction(c).err()).collect();
+    if faults.is_empty() { Ok(()) } else { Err(faults.join("\n")) }
 }
 
 /// [`check`] for one construction (the dialogue grammar gives its recipes from a data file of its own, round R3): the

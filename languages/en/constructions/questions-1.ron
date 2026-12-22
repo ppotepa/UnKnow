@@ -266,14 +266,15 @@ GrammarFile(
         // Common work and tasks
         Construction(
             name: "q-being-built",
-            seq: "\"what\" \"is\" \"being\" \"built\" END",
+            seq: "\"what\" \"is\" \"being\" \"built\" HereInTown? END",
             means: "being-built",
             meaning: (
                 head: "AskWh Build t=now a=ong",
                 direction: Both,
+                ignore: ["HereInTown"],
                 fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "asked")],
             ),
-            examples: ["What is being built?"],
+            examples: ["What is being built?", "What is being built here?"],
         ),
         Construction(
             name: "q-who-working",
@@ -311,26 +312,29 @@ GrammarFile(
             ),
             examples: ["Are you helping with the road?"],
         ),
+        Rule(name: "TheThat", alts: ["\"the\"", "\"that\"", "\"this\""]),
         Construction(
             name: "q-gave-order",
-            seq: "\"who\" \"gave\" \"that\" \"order\" END",
+            seq: "\"who\" \"gave\" TheThat \"order\" END",
             means: "gave-order",
             meaning: (
                 head: "AskWh Tell t=past",
+                ignore: ["TheThat"],
                 fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "unknown"), (role: "topic", value: "desc Job given")],
             ),
-            examples: ["Who gave that order?"],
+            examples: ["Who gave that order?", "Who gave the order?"],
         ),
         Construction(
             name: "q-when-done",
-            seq: "\"when\" \"must\" \"it\" \"be\" \"done\" END",
+            seq: "\"when\" \"must\" ItThatThis \"be\" \"done\" END",
             means: "when-done",
             meaning: (
                 head: "AskWh Do t=fut m=must",
                 direction: Both,
+                ignore: ["ItThatThis"],
                 fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Thing given"), (role: "time", value: "asked")],
             ),
-            examples: ["When must it be done?"],
+            examples: ["When must it be done?", "When must this be done?"],
         ),
         // People, talk and leaving
         Construction(

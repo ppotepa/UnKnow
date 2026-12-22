@@ -20,7 +20,7 @@ fn composed(text: &str) -> String {
 fn read(text: &str) -> String {
     let analysis = Engine.analyze(text, &LanguageContext::everything());
     assert!(analysis.unknown.is_empty() && analysis.class_only.is_empty(), "{text}: unknown words {:?}", analysis.unknown);
-    analysis.readings.first().map_or_else(|| "none".to_string(), |r| reading_to_mcl(r).0.spell())
+    analysis.readings.first().map_or_else(|| "none".to_string(), |r| crate::mcl::implied::fill(reading_to_mcl(r).0).spell())
 }
 
 const HEAD: &str = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | ";
@@ -35,7 +35,8 @@ fn plain(text: &str) -> String {
 fn round_trip(head: &str, body: &str, english: &str) {
     let message = format!("{head}{body}");
     assert_eq!(composed(&message), english, "composed");
-    assert_eq!(plain(&read(english)), plain(&message), "read back: {english}");
+    let implied = crate::mcl::implied::fill(Message::parse(&message).unwrap_or_else(|e| panic!("{message}: {e:?}"))).spell();
+    assert_eq!(plain(&read(english)), plain(&implied), "read back: {english}");
 }
 
 #[test]

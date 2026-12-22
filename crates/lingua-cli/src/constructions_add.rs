@@ -1,4 +1,4 @@
-//! `lingua LANG constructions add NAME --grammar G --seq "ITEMS" --means TEXT --example "LINE" [--level L]`: appends one
+//! `lingua LANG constructions add NAME --grammar G --seq "ITEMS" --means TEXT --example "LINE" [--level L] [--formula WHY]`: appends one
 //! construction block to a grammar file, then checks the package from disk. A block the package does not take is not kept.
 
 use std::path::Path;
@@ -19,6 +19,8 @@ pub struct Request {
     pub seq: String,
     pub means: String,
     pub example: String,
+    /// Why a line with no slot is a formula; the package refuses such a line without it.
+    pub formula: Option<String>,
     pub level: Option<Level>,
     /// A file of the grammar; the last one of the grammar when left out.
     pub file: Option<String>,
@@ -40,6 +42,7 @@ pub fn parse(options: &[String]) -> Result<Request, String> {
         seq: String::new(),
         means: String::new(),
         example: String::new(),
+        formula: None,
         level: None,
         file: None,
         dry_run: false,
@@ -53,13 +56,14 @@ pub fn parse(options: &[String]) -> Result<Request, String> {
             "--seq" => seq = Some(text_value(&mut items, option)?),
             "--means" => means = Some(text_value(&mut items, option)?),
             "--example" => example = Some(text_value(&mut items, option)?),
+            "--formula" => request.formula = Some(text_value(&mut items, option)?),
             "--level" => request.level = Some(filters::level_value(items.value(option)?)?),
             "--file" => request.file = Some(items.value(option)?.to_string()),
             "--dry-run" => request.dry_run = true,
             "--json" => request.json = true,
             other => {
                 return Err(format!(
-                    "constructions add takes --grammar, --seq, --means, --example, --level, --file, --dry-run and --json; not {other}"
+                    "constructions add takes --grammar, --seq, --means, --example, --formula, --level, --file, --dry-run and --json; not {other}"
                 ))
             }
         }
@@ -126,6 +130,9 @@ fn block(indent: &str, request: &Request) -> String {
         format!("{inner}seq: {},", add::ron_string(&request.seq)),
         format!("{inner}means: {},", add::ron_string(&request.means)),
     ];
+    if let Some(why) = &request.formula {
+        lines.push(format!("{inner}formula: {},", add::ron_string(why)));
+    }
     if let Some(level) = request.level {
         lines.push(format!("{inner}level: {},", level_text(level)));
     }
@@ -160,6 +167,8 @@ mod tests {
             "\"hi\" END",
             "--means",
             "none",
+            "--formula",
+            "a word of greeting",
             "--example",
             "Hi.",
             "--level",
@@ -169,8 +178,8 @@ mod tests {
         let (code, text) = answer(&dir, &request).unwrap();
         assert_eq!(code, 0, "{text}");
         let after = grammar_text(&dir);
-        // The block has seven lines: its head, four fields (level included), the examples and its close.
-        assert_eq!(after.lines().count(), before.lines().count() + 7, "{after}");
+        // The block has eight lines: its head, five fields (formula and level included), the examples and its close.
+        assert_eq!(after.lines().count(), before.lines().count() + 8, "{after}");
         assert!(after.contains("\n        Construction(\n            name: \"say-hi\",\n            seq: \"\\\"hi\\\" END\","), "{after}");
         assert!(after.contains("            level: A1,\n            examples: [\"Hi.\"],\n        ),\n    ],"), "{after}");
         let package = lingua_compiler::load(&dir).expect("the package loads");
@@ -190,7 +199,7 @@ mod tests {
     fn constructions_add_refuses_a_name_already_there() {
         let dir = fixture::write("ca-dup");
         let before = grammar_text(&dir);
-        let request = parse(&argv(&["greet", "--grammar", "grammar", "--seq", "\"hi\" END", "--means", "none", "--example", "Hi."])).unwrap();
+        let request = parse(&argv(&["greet", "--grammar", "grammar", "--seq", "\"hi\" END", "--means", "none", "--formula", "a word of greeting", "--example", "Hi."])).unwrap();
         let (code, text) = answer(&dir, &request).unwrap();
         assert_eq!(code, 1);
         assert!(text.contains("construction greet is in the grammars already"), "{text}");
@@ -212,12 +221,12 @@ mod tests {
     fn constructions_add_dry_run_writes_nothing_and_answers_in_json() {
         let dir = fixture::write("ca-dry");
         let before = grammar_text(&dir);
-        let request = parse(&argv(&["say-hi", "--grammar", "grammar.txt", "--seq", "\"hi\" END", "--means", "none", "--example", "Hi.", "--dry-run", "--json"])).unwrap();
+        let request = parse(&argv(&["say-hi", "--grammar", "grammar.txt", "--seq", "\"hi\" END", "--means", "none", "--formula", "a word of greeting", "--example", "Hi.", "--dry-run", "--json"])).unwrap();
         let (code, text) = answer(&dir, &request).unwrap();
         assert_eq!(code, 0);
         check_object(&text, &["ok", "dry_run", "file", "line", "row"]);
         assert_eq!(grammar_text(&dir), before);
-        let refused = parse(&argv(&["greet", "--grammar", "grammar", "--seq", "\"hi\" END", "--means", "none", "--example", "Hi.", "--json"])).unwrap();
+        let refused = parse(&argv(&["greet", "--grammar", "grammar", "--seq", "\"hi\" END", "--means", "none", "--formula", "a word of greeting", "--example", "Hi.", "--json"])).unwrap();
         let (code, text) = answer(&dir, &refused).unwrap();
         assert_eq!(code, 1);
         check_object(&text, &["ok", "problems"]);
@@ -226,9 +235,9 @@ mod tests {
     #[test]
     fn an_unknown_grammar_or_file_is_bad_use() {
         let dir = fixture::write("ca-bad");
-        let unknown = parse(&argv(&["x", "--grammar", "nosuch", "--seq", "\"hi\" END", "--means", "none", "--example", "Hi."])).unwrap();
+        let unknown = parse(&argv(&["x", "--grammar", "nosuch", "--seq", "\"hi\" END", "--means", "none", "--formula", "a word of greeting", "--example", "Hi."])).unwrap();
         assert!(answer(&dir, &unknown).is_err());
-        let wrong_file = parse(&argv(&["x", "--grammar", "grammar", "--seq", "\"hi\" END", "--means", "none", "--example", "Hi.", "--file", "lexicon/words-1.ron"])).unwrap();
+        let wrong_file = parse(&argv(&["x", "--grammar", "grammar", "--seq", "\"hi\" END", "--means", "none", "--formula", "a word of greeting", "--example", "Hi.", "--file", "lexicon/words-1.ron"])).unwrap();
         assert!(answer(&dir, &wrong_file).is_err());
     }
 
