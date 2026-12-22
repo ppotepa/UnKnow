@@ -164,7 +164,8 @@ fn the_real_data_parses() {
         words += lists.words.len();
         pairs += lists.pairs.len();
     }
-    // 89 and `WORLDREAD_RELATIVE`, the relative words (the talk wave, 2026-12-21)
-    assert_eq!(words, 90);
+    // 89, `WORLDREAD_RELATIVE` (the relative words) and the seven `EDGE_*` lists of the prepositions and adverbs of
+    // place and time (the talk wave, 2026-12-22)
+    assert_eq!(words, 97);
     assert_eq!(pairs, 2);
 }
