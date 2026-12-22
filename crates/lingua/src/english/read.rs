@@ -21,7 +21,6 @@ use crate::mcl::{legend, Aspect, Ent, Node as MNode};
 
 mod lines;
 pub(super) use self::lines::analyze_canonical;
-pub(super) use self::lines::stock_line;
 use self::lines::stand_for;
 pub use self::lines::analyze_piece;
 use self::lines::adopt;
