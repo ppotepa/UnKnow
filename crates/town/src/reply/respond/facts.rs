@@ -38,6 +38,8 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
         "Have" if message.act == MAct::AskIf && you(Role::Agent)
             && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, of: None, .. })) if legend::name_of(*concept) == "Name") => Some(your_name_asked(a)),
         "Be" if message.act == MAct::AskIf && you(Role::Theme) && roles.len() == 2 && of(Role::Quality) == Some(&Node::En(Ent::Unknown)) && a.utt.content.as_ref().is_some_and(|c| c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None) => Some(your_name_asked(a)),
+        // "Hi, what is your name?": after a greeting the question is read as being, not having.
+        "Be" if message.act == MAct::AskWh && matches!(of(Role::Quality), Some(Node::En(Ent::Desc { concept, of: Some(of), .. })) if legend::name_of(*concept) == "Name" && message.nodes.get(usize::from(of.0)) == Some(&Node::En(Ent::Addressee))) => Some(your_name_asked(a)),
         // "Are you Wina?" after a greeting is read as being that name: the own name answers it.
         "Be" if message.act == MAct::AskIf && you(Role::Theme) && matches!(of(Role::Quality), Some(Node::En(Ent::Name(_)))) => Some(your_name_asked(a)),
         // "Who are your neighbours?": whoever lives in the nearest home that is not one's own, by the doors of the two.
@@ -183,7 +185,8 @@ pub(super) fn your_name_asked(a: &mut Arm) -> Out {
     let who = g.sim.world().people.get(me.index())?;
     resting_on(tr, crate::basis::Basis::SelfModel);
     let sociable = u32::from(who.temperament.sociability.0) * 100 / 65_535 >= 35;
-    let tells = w >= 45 && (rel.familiarity >= 10 || sociable);
+    // One it has met and exchanged names with is told again, however guarded it is now.
+    let tells = rel.familiarity >= 10 || (w >= 45 && sociable);
     // "Who are you?" (with `peel`): the trade or the workplace first, always; then the name, or why not, beside it.
     if let (true, true, Act::AskWh(Wh::Who), Some(out)) = (tr.peel, tr.intent, utt.act, tr.beside) {
         let first = answers::own::trade(&answers::own::Ask { me, asker, now, reg: direct(reg), g, intent: true });

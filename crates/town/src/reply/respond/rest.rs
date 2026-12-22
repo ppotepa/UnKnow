@@ -204,9 +204,15 @@ pub(super) fn name_told(a: &mut Arm) -> Out {
     let other = given.and_then(|n| tr.prev_name.filter(|old| *old != n));
     // Only to one hardly met the resident gives its own name; a name told again after that moves nothing.
     let introduced = rel.familiarity >= 10;
+    // A joined line that was not taken in leaves an older name held, and a greeting would use that one: the name is
+    // said instead, so that nobody is greeted by another's.
+    let stale = given.filter(|n| held(tr.facts, crate::player_facts::Kind::Name).is_some_and(|f| f.said.text != *n));
     match (g.sim.world().people.get(me.index()), given) {
         (Some(who), Some(_)) if visitor => {
-            if other.is_some() {
+            if let Some(name) = stale {
+                let said = Say::new(Act::Assert, Concept::Name).owner(Np::Addressee).thing(Np::Name(name.to_string())).register(direct(reg));
+                Some((answers::Said::said(said), None, 2 + slow))
+            } else if other.is_some() {
                 let met = Say::new(Act::Greet, Concept::Meet).agent(Np::Speaker).patient(Np::Addressee).register(direct(reg));
                 Some((answers::Said::said(met), None, 2 + slow))
             } else if introduced {
