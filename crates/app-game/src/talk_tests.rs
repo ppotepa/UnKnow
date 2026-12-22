@@ -179,6 +179,25 @@ fn t_in_organic_play_opens_the_typed_line_addressed_to_the_nearest_person() {
     assert_eq!(g.say.to, Some(near), "the line is addressed to the nearest person");
 }
 
+/// Decision 364: a typed line stays with the partner of the open talk; the nearest is addressed only when none is open.
+#[test]
+fn a_person_who_steps_nearer_does_not_take_the_next_line_of_an_open_talk() {
+    let mut g = in_the_tavern();
+    let a = someone_in_reach(&mut g);
+    assert_eq!(g.life.chat().engaged(g.player), None, "no talk is open yet");
+    feed(&mut g, "T");
+    assert_eq!(g.say.to, Some(a), "with no talk open the nearest is addressed");
+    feed(&mut g, "type:Hello|Z");
+    frames(&mut g, 2 * crate::bubbles::HOLD_MAX as u32);
+    assert_eq!(g.life.chat().engaged(g.player), Some(a), "the talk with the one addressed is open");
+    // A second person, standing in the room, is nearer by the next line.
+    let b = (0..g.player.0).map(PersonId).find(|&p| p != a && g.with_player(p)).expect("a second person in the room");
+    (g.x, g.y) = g.feet(b);
+    assert_eq!(g.nearest(), Some(b), "the second person is the nearest now");
+    feed(&mut g, "T");
+    assert_eq!(g.say.to, Some(a), "the line stays with the partner of the open talk");
+}
+
 #[test]
 fn t_in_organic_play_with_nobody_in_reach_opens_the_line_to_nobody() {
     let mut g = session(&options("", 120), false);

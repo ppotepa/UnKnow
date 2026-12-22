@@ -94,9 +94,6 @@ fn enter(g: &mut Game, name: &str) {
 fn typed(g: &mut Game, text: &str) {
     use crate::bubbles::HOLD_MAX;
     crate::feed(g, "T");
-    // The line goes to the room, as a player who speaks across a counter does: T addresses the nearest
-    // person in reach, and in a busy room that may be another keeper than the one who has been answering.
-    g.say.to = None;
     crate::feed(g, &format!("type:{text}"));
     crate::feed(g, "Z");
     let start = g.sim.now().0;

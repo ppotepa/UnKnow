@@ -25,6 +25,20 @@ impl Game {
         let held = self.conv.as_ref().and_then(|c| c.deal).map(|d| d.item);
         let Some(keeper) = open.or(to).filter(|&k| k != self.player && k.index() < self.soc.goods.len() && self.is_keeper(k)) else { return false };
         let Some(act) = read_line(line, held) else { return false };
+        // A price or a purchase that names no ware, said with no window open, leans on the talk ("How much is it?"
+        // after "Do you have bread?"): the window knows no "it", so the line is left to the town's reading of the
+        // thread, which does.
+        if open.is_none() && matches!(act, TypedTrade::Price { item: None, .. } | TypedTrade::Buy { item: None, .. }) {
+            return false;
+        }
+        // A ware the keeper does not really hold is not for the window to refuse: the town answers what it has.
+        let named = match &act {
+            TypedTrade::Wares { item } | TypedTrade::Price { item, .. } | TypedTrade::Buy { item, .. } | TypedTrade::Sell { item } => *item,
+            _ => None,
+        };
+        if open.is_none() && !matches!(act, TypedTrade::Sell { .. }) && named.is_some_and(|i| !self.stocked(keeper, i)) {
+            return false;
+        }
         // A window is opened by the first line that asks for wares or names a price; the greeting that comes with it is
         // the window's own, as when the menu's Trade row is chosen.
         if open.is_none() {
@@ -82,7 +96,19 @@ impl Game {
 
     /// True when the keeper holds some of `item` to sell.
     fn stocked(&self, keeper: PersonId, item: Item) -> bool {
-        self.soc.goods[keeper.index()].count(item) > 0
+        self.soc.goods[keeper.index()].count(item) > 0 && self.on_the_shelf(keeper, item)
+    }
+
+    /// With the living world on, bread is the loaves the town really holds for the keeper to sell: the ones the keeper
+    /// carries and those in the room of their workplace. The window's own counts are the old holdings, which a store
+    /// that sells no bread still carries; a line the town would answer "I don't have bread." must not buy any.
+    fn on_the_shelf(&self, keeper: PersonId, item: Item) -> bool {
+        use world::things::{At, Kind};
+        let (Some(l), Item::Bread) = (self.life.living(), item) else { return true };
+        let work = self.sim.world().person(keeper).work;
+        l.things.ids().into_iter().filter_map(|id| l.things.get(id).map(|t| (id, t))).any(|(id, t)| {
+            t.kind == Kind::Loaf && t.qty > 0 && (l.things.held_by(keeper).contains(&id) || matches!(l.things.root(id), At::Room(r, _) if r == work))
+        })
     }
 
     /// The window back at its first stage, the wares, whatever stage it stood at.
