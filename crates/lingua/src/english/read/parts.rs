@@ -155,7 +155,6 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     let lead = analyze(head, cx);
     let alone = matches!(lead.sentences.as_slice(), [r] if social(r.utt.act) && r.utt.content.is_none() && r.confidence >= 50)
         && lead.unknown.is_empty() && lead.unsupported.is_none();
-    let from = comma + 1;
     let rest = analyze(tail, cx);
     if !alone {
         return clause_pair(text, comma, whole, lead, rest);
@@ -172,7 +171,9 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     let rest_acts = rest.sentences.first().is_some_and(|r| r.utt.act != Act::Assert);
     let unread_rest = rest.sentences.is_empty() && !rest.unknown.is_empty();
     let widen = lead.sentences[0].utt.act != Act::Apologize && !whole.readings.first().is_some_and(|r| r.utt.act == Act::Farewell);
-    let cut = courtesy_rest || if agrees { rest_acts } else { whole.unsupported.is_some() || (widen && (rest_acts || unread_rest)) };
+    // After an agreement only a rest that asks or does something of its own is a part ("Fine, I'll take a candle.", which the line alone does not complete): "OK, deal." is one acceptance.
+    let rest_asks = rest.sentences.first().is_some_and(|r| !social(r.utt.act) && !matches!(r.utt.act, Act::Assert | Act::Propose));
+    let cut = courtesy_rest || if agrees { rest_asks && !whole.missing.is_empty() } else { whole.unsupported.is_some() || !whole.missing.is_empty() || (widen && (rest_acts || unread_rest)) };
     if !cut {
         return whole;
     }
