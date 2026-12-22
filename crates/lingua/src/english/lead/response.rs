@@ -43,7 +43,7 @@ impl Response {
                 let good = noun(item);
                 return match question {
                     super::super::Act::Offer => format!("Thanks, but I'm not looking to buy {good}."),
-                    super::super::Act::AskWh(_) => format!("I can't offer you anything for {good}."),
+                    super::super::Act::AskWh(_) => format!("I can't offer you anything for your {good}."),
                     _ if lot => format!("No, I'll pass on the {good} at that price."),
                     _ => format!("No, I'm not buying {good} right now."),
                 };

@@ -201,11 +201,11 @@ pub(crate) fn meet(me: PersonId, asker: PersonId, c: &Content, g: &Ground, reg: 
             place_of(&ask, &k).or_else(|| place_of(&ask, &where_is(Concept::Square)))
         }
         Offer::Work => crate::reply::work_step(me, asker, g, tr, reg),
-        // "I'm cold.": sympathy, and the inn as the place to get warm, when the resident knows it.
+        // "I'm cold.": the inn as the place to get warm, when the resident knows it.
         Offer::Shelter => answers::place::known_inn(&ask).map(|inn| {
             let warm = Say::new(Act::Offer, Concept::Be).agent(lingua::say::Np::Addressee).quality(Quality::Warm).place(lingua::say::Np::Name(inn))
                 .verb_group(None, None, lingua::mcl::Modality::Can);
-            Say::new(Act::Assert, Concept::Be).agent(lingua::say::Np::Dummy).quality(Quality::Hard).link(lingua::mcl::Op::And, vec![warm], None).register(reg).plan()
+            warm.register(reg).plan()
         }),
         Offer::Help => place_of(&ask, &where_is(Concept::Acolyte)).or_else(|| place_of(&ask, &where_is(Concept::Shrine))),
         Offer::Who => welcomed(me, g, reg, tr).or_else(|| who_is_who(me, asker, g, reg)),

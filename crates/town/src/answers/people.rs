@@ -125,6 +125,11 @@ fn want(act: Act, c: &Content) -> Option<Want> {
     }
     match (act, &c.pred) {
         (Act::AskWh(Wh::What), Concept::Say | Concept::Hear) if gossip_about_speaker(c) => Some(Want::Gossip),
+        // "What do you know about Fana?": who they are, to the listener.
+        (Act::AskWh(Wh::What), Concept::Know) if c.agent == Arg::Addressee => [&c.patient, &c.thing, &c.owner, &c.place].into_iter().find_map(|x| match x {
+            Arg::Name(n) => Some(Want::Who(n.clone())),
+            _ => None,
+        }),
         (Act::AskWh(Wh::Who), Concept::Be) if c.thing == Arg::Asked => match &c.agent {
             Arg::Name(n) => Some(Want::Who(n.clone())),
             Arg::Thing { concept, .. } if trade_name(*concept).is_some() => Some(Want::WhoTrade(*concept)),

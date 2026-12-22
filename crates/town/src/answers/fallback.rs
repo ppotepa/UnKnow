@@ -173,7 +173,7 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     // (1) a named person, asked where they are: where they were last seen, as far as it is held. Where they were seen
     // answers no other question about them ("Does she have family?", "Where does he live?").
     let whereabouts = (act == Act::AskWh(Wh::Where) && c.pred == Concept::Be)
-        || (act == Act::AskIf && (c.place != Arg::None || (c.pred == Concept::Be && c.quality.is_none() && c.time == lingua::marks::Time::Now)));
+        || (act == Act::AskIf && (c.place != Arg::None || (c.pred == Concept::Be && c.quality.is_none())));
     if let Some(n) = name.as_ref().filter(|_| whereabouts) {
         let ask = super::place::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g };
         if let Some(p) = super::place::person(&ask, n).filter(|p| p.certainty != Certainty::DontKnow) {

@@ -48,6 +48,10 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         Act::Promise if c.is_some_and(|c| c.pred == Concept::Take) => Some(take_promised(a)),
         // "Here you are." or "Yes" with no price open (the deal is done, or none was asked): a word to the
         // player, never silence; the villagers do not thank one another.
+        // Coins held out with no price open and nothing owed: they are not wanted.
+        Act::AskIf if player && tr.organic && open_quote(g, me, asker).is_none() && coins_shown(a)
+            && !tr.debts.iter().any(|d| d.by == asker && d.to == me && d.state != answers::families::DebtState::Kept) =>
+            Some(nothing_owed(a)),
         // Packet OF: "Yes." or "No." to the question back of the ladder is its answer, never "I see.".
         Act::Accept | Act::Refuse if tr.ladder && c.is_none() && answers::fallback::asked_question_back(tr.again) && open_quote(g, me, asker).is_none() => Some(answer_back_given(a)),
         Act::Accept => Some(yes_said(a)),
@@ -79,11 +83,28 @@ enum Wish {
     Browses,
 }
 
+fn nothing_owed(a: &mut Arm) -> Out {
+    let plan = lingua::say::Say::new(Act::Assert, Concept::Need).agent(lingua::say::Np::Speaker).thing(lingua::say::Np::The(Concept::Coin)).no();
+    Some((plan.register(a.reg).plan(), None, 2 + a.slow))
+}
+
+/// "Here is the money.", "Here are the coins.": read as a question of where the coins are with one part not
+/// taken in (the lead's reader), which "Is the money here?" has not.
+fn coins_shown(a: &Arm) -> bool {
+    use lingua::mcl::{legend, Ent, Node, Role};
+    let Some(m) = a.message.as_ref() else { return false };
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    let role = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    matches!(role(Role::Theme), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Coin")
+        && matches!(role(Role::Quality), Some(Node::En(Ent::Unknown)))
+}
+
 /// The wish of a statement: "I will buy flour.", "I want to sell my knife.", and a ware named on its own ("Some flour."),
 /// which the reader gives as talk of it and which counts when this resident has the ware to sell.
 fn wished(a: &Arm) -> Option<Wish> {
     let c = a.c?;
-    if c.agent != Arg::Speaker {
+    // a wish that another should deal, or one only reported, is not the speaker's own
+    if c.agent != Arg::Speaker || !matches!(c.inner_agent, Arg::None) || !matches!(c.source, Arg::None) {
         return None;
     }
     match (&c.pred, &c.thing) {
@@ -234,6 +255,10 @@ pub(super) fn yes_said(a: &mut Arm) -> Out {
         }
     };
     sale.inspect(|_| resting_on(tr, crate::basis::Basis::World("stock"))).or_else(|| {
+    // A bare "yes" to "Which item do you mean?" names nothing: it is asked again.
+    if let Some(asked) = tr.again.filter(|p| p.utt == lingua::response::Response::WhichItem.plan(p.register).utt) {
+        return Some((asked.clone(), None, 2 + slow));
+    }
     // "Here you are." closes a deal, and is thanked; an "Ok." with nothing open is a short acknowledgement, or no word.
     let dealt = tr.again.is_some_and(|p| {
         matches!(p.utt.act, Act::Accept | Act::Offer | Act::Thank)
