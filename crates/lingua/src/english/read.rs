@@ -30,7 +30,6 @@ pub use self::lines::{hold_back_on, set_hold_back};
 pub use self::lines::expletive_it;
 mod reading;
 mod respell;
-pub use self::respell::set_respell;
 mod first;
 mod unknown_role;
 mod age_guess;

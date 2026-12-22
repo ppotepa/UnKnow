@@ -132,6 +132,11 @@ pub(super) fn with_grammar<R>(f: impl FnOnce(&Grammar) -> R) -> Option<R> {
         .map(f)
 }
 
+/// Whether the chart grammar is written with the word.
+pub(super) fn grammar_has_word(word: &str) -> bool {
+    with_grammar(|g| g.has_literal(word)).unwrap_or(false)
+}
+
 /// The indices of the classes of a word that the chart gives the grammar, in order. A word of the table of function
 /// words is no name, though the lexicon takes it for one at the start of a line ("Where is the inn?"), so its name
 /// class is left out.

@@ -44,6 +44,11 @@ fn grammar() -> &'static Grammar {
     G.get_or_init(|| Grammar::compile(include_str!(concat!(env!("OUT_DIR"), "/en/questions.txt"))).expect("checked English family questions"))
 }
 
+/// Whether the family-question grammar is written with the word.
+pub(super) fn grammar_has_word(word: &str) -> bool {
+    grammar().has_literal(word)
+}
+
 /// A question grammar text compiled, with the recipe of every construction checked, ready for [`install`]; nothing
 /// changes on the thread.
 pub(super) fn prepare(text: &str) -> Result<Grammar, String> {

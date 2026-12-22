@@ -109,6 +109,19 @@ const SLOT_NOT_FIRST: &[&str] = &word_list!(INTENTS_SLOT_NOT_FIRST);
 
 const NUMBERS: &[&str] = &word_list!(INTENTS_NUMBERS);
 
+/// Whether a row of the file is written with the word (a word of a pattern or of a courtesy, or a casual spelling).
+pub fn has_word(word: &str) -> bool {
+    let d = data();
+    let in_parts = |parts: &[Part]| parts.iter().any(|p| match p {
+        Part::Lit(w) => w == word,
+        Part::Alt(choices) => choices.iter().flatten().any(|w| w == word),
+        _ => false,
+    });
+    d.casual.iter().any(|(_, v)| v.iter().any(|w| w == word))
+        || [&d.start, &d.any, &d.end, &d.lead].iter().any(|rows| rows.iter().any(|r| in_parts(&r.parts)))
+        || d.intents.iter().any(|i| i.patterns.iter().any(|p| in_parts(&p.parts)))
+}
+
 /// The file, with its classes of words as they are written or, with the graph of the world on, filled from it (classes.rs).
 fn data() -> &'static Data {
     static WRITTEN: OnceLock<Data> = OnceLock::new();
