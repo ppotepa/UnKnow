@@ -38,6 +38,8 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
         "Have" if message.act == MAct::AskIf && you(Role::Agent)
             && matches!(of(Role::Theme), Some(Node::En(Ent::Desc { concept, of: None, .. })) if legend::name_of(*concept) == "Name") => Some(your_name_asked(a)),
         "Be" if message.act == MAct::AskIf && you(Role::Theme) && roles.len() == 2 && of(Role::Quality) == Some(&Node::En(Ent::Unknown)) && a.utt.content.as_ref().is_some_and(|c| c.quality.is_none() && c.thing == Arg::None && c.place == Arg::None) => Some(your_name_asked(a)),
+        // "Are you Wina?" after a greeting is read as being that name: the own name answers it.
+        "Be" if message.act == MAct::AskIf && you(Role::Theme) && matches!(of(Role::Quality), Some(Node::En(Ent::Name(_)))) => Some(your_name_asked(a)),
         // "Who are your neighbours?": whoever lives in the nearest home that is not one's own, by the doors of the two.
         // "What do you know about me?": the reader keeps "me" in the clause, not in the message.
         "Know" if message.act == MAct::AskWh && a.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Addressee && c.patient == Arg::Speaker) => me_asked(a),

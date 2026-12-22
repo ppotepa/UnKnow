@@ -195,8 +195,8 @@ pub(super) fn name_told(a: &mut Arm) -> Out {
     let rel = g.soc.minds.relation(me, asker);
     let sure = |act, content| plan(act, content, Certainty::Sure, reg);
     // Packet O4b: told a name for the first time, the resident gives its own and the bond grows once (`Deed::Named`).
-    // Facts about a visitor (overmind.md): a name told again, or another one, is said back ("Your name is X."), so the
-    // line is taken in by the name it gave and the older one is not said again (decision 307).
+    // A name told is an introduction and is greeted, not recited: a new name as at a first meeting ("Nice to meet you,
+    // Anna."), so that the older one is not said again (decision 307), and a name told again with a greeting by name.
     let given = c.filter(|c| c.owner == Arg::Speaker).and_then(|c| match &c.thing { Arg::Name(n) => Some(n.trim()), _ => None });
     // The tree below is for the visitor only, in every organic profile (no `intent` needed).
     let visitor = tr.organic && asker.index() >= g.sim.bodies().len();
@@ -205,10 +205,12 @@ pub(super) fn name_told(a: &mut Arm) -> Out {
     // Only to one hardly met the resident gives its own name; a name told again after that moves nothing.
     let introduced = rel.familiarity >= 10;
     match (g.sim.world().people.get(me.index()), given) {
-        (Some(who), Some(name)) if visitor => {
-            if other.is_some() || introduced {
-                let said = Say::new(Act::Assert, Concept::Name).owner(Np::Addressee).thing(Np::Name(name.to_string())).register(direct(reg));
-                Some((answers::Said::said(said), None, 2 + slow))
+        (Some(who), Some(_)) if visitor => {
+            if other.is_some() {
+                let met = Say::new(Act::Greet, Concept::Meet).agent(Np::Speaker).patient(Np::Addressee).register(direct(reg));
+                Some((answers::Said::said(met), None, 2 + slow))
+            } else if introduced {
+                Some((sure(Act::Greet, None), None, 2 + slow))
             } else {
                 // "I am Bedre.": the resident's own name, given once (the greeting before it is in `respond_one`'s caller).
                 let said = Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::Name(who.name.clone())).register(direct(reg));

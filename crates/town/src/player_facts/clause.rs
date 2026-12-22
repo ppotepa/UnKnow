@@ -16,7 +16,8 @@ use super::{Kind, Said};
 /// The first words of a message's spelling: no name and no place word starts so.
 const TAG: &str = "mcl1 ";
 
-/// The events that are work when the speaker does them now.
+/// The events that are work when the speaker does them now. Listed here because the world graph cannot tell it: for
+/// "Make", "Grow", "Catch" and most of these `named("legend", ..)` gives no activity, so no doer and no frame.
 const DEEDS: &[&str] = &["Labour", "Make", "Build", "Grow", "Catch", "Sell", "Trade", "Repair", "Teach", "Heal", "Cut", "Dig", "Plant", "Sew", "Hunt", "Feed"];
 
 fn message_of(r: &Reading) -> Message {
@@ -59,6 +60,23 @@ fn record(kind: Kind, concept: Option<Concept>, text: String) -> Said {
     Said { kind, pred: None, concept, text, time: Time::None }
 }
 
+/// Whether what a deed is done to is a kind of thing, as of a habit ("I sell cloth."): not one's own or a known single
+/// thing ("my knife", "the bread"), nor something that is no thing at all ("a mistake").
+fn of_a_kind(e: &Ent) -> bool {
+    let g = worldgraph::graph();
+    let tangible = |n: worldgraph::NodeId| !matches!(g.node(n).dom.as_str(), "idea" | "activity" | "thing") && !g.under(n, "relation");
+    match e {
+        Ent::Kind(_) => true,
+        Ent::Entry(k) => g.by_key(*k).is_some_and(tangible),
+        Ent::Desc { concept, of: None, given: false, qualities, .. } => match g.named("legend", legend::name_of(*concept)) {
+            Some(worldgraph::Named::Concept(n)) => tangible(n),
+            // A thing the graph does not hold is a kind when spoken of in the plural: "I repair shoes."
+            _ => qualities.iter().any(|q| legend::name_of(*q) == "Plural"),
+        },
+        _ => false,
+    }
+}
+
 /// The work a clause tells of when no trade concept holds it: a deed of work, a trade the game has no concept for (an
 /// entry of the world's files), or that there is no work. A former trade is no trade of now and gives nothing.
 pub(super) fn work(r: &Reading) -> Option<Said> {
@@ -79,7 +97,7 @@ pub(super) fn work(r: &Reading) -> Option<Said> {
         "Have" if speaker(Role::Agent) && now && attrs.negative => {
             matches!(ent(&m, roles, Role::Theme), Some(Ent::Desc { concept, .. }) if matches!(legend::name_of(*concept), "Work" | "Job"))
         }
-        _ => speaker(Role::Agent) && now && DEEDS.contains(&event),
+        _ => speaker(Role::Agent) && now && !attrs.negative && DEEDS.contains(&event) && ent(&m, roles, Role::Theme).is_none_or(of_a_kind),
     };
     (tells && m.validate().is_ok()).then(|| record(Kind::Trade, None, m.spell()))
 }
@@ -178,4 +196,24 @@ pub fn said_back(said: &Said, reg: Register) -> Option<SpeechPlan> {
     let m = m.canonical();
     m.validate().ok()?;
     crate::speech::default_tongue().plan_of(&m, reg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn told(line: &str) -> Option<Said> {
+        let readings = crate::test_tongue::tongue().analyze(line, &lingua::speech_plan::LanguageContext::everything()).readings;
+        work(readings.first().expect(line))
+    }
+
+    #[test]
+    fn a_habit_or_a_kind_of_thing_is_work_and_ones_own_single_thing_is_not() {
+        for line in ["I sell cloth.", "I make bread.", "I grow wheat.", "I make tools.", "I work at the mill."] {
+            assert!(told(line).is_some(), "{line}");
+        }
+        for line in ["I sell my knife.", "I will cut the bread.", "I make a mistake.", "I sell the knife."] {
+            assert!(told(line).is_none(), "{line}");
+        }
+    }
 }
