@@ -530,6 +530,7 @@ GrammarFile(
                 bind: [(role: "agent", from: "S", read: "Ref")],
                 fixed: [(role: "theme", value: "desc Year"), (role: "amount", value: "asked")],
             ),
+            first: true,
             level: A1,
             examples: ["How old are you?"],
         ),

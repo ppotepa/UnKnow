@@ -54,7 +54,7 @@ GrammarFile(
                 // Input: a resident says the plain statement, judge-thing-is.
             ),
             level: A2,
-            examples: ["Fine bread.", "Great idea.", "Good road today."],
+            examples: ["Fine bread.", "Great meal.", "Good road today."],
         ),
         // "What a nice day.", "What a terrible inn!".
         Construction(
@@ -128,7 +128,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["You look tired.", "You seem very upset.", "The smith looks ill."],
+            examples: ["You look tired.", "You seem very angry.", "The smith looks ill."],
         ),
         Construction(
             name: "glad-to-be-here",

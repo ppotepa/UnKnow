@@ -428,7 +428,6 @@ GrammarFile(
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown"), (role: "time", value: "asked")],
                 direction: Both,
             ),
-            first: true,
             level: A1,
             examples: ["What time is it?", "What hour is it now?", "What time do you have?"],
         ),
@@ -436,12 +435,8 @@ GrammarFile(
         Construction(
             name: "time-the",
             seq: "HourLead? \"the\"? HourNoun HourTail? PLEASE? END",
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                ignore: ["HourLead", "HourNoun", "HourTail"],
-                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown"), (role: "time", value: "asked")],
-            ),
+            means: "as What time is it?",
+            older: "the hour asked must read as \"What time is it?\" reads, which the older reader of that line decides",
             first: true,
             level: A1,
             examples: ["The time, please.", "Do you know the time?", "Could you tell me the hour?"],
@@ -449,12 +444,8 @@ GrammarFile(
         Construction(
             name: "time-know-what",
             seq: "\"do\" \"you\" \"know\" \"what\" HourNoun \"it\" \"is\" END",
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                ignore: ["HourNoun"],
-                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown"), (role: "time", value: "asked")],
-            ),
+            means: "as What time is it?",
+            older: "the hour asked must read as \"What time is it?\" reads, which the older reader of that line decides",
             first: true,
             level: A1,
             examples: ["Do you know what time it is?", "Do you know what hour it is?", "Do you know what time it is"],
@@ -462,6 +453,15 @@ GrammarFile(
         // ---- The day ----
         Rule(name: "DayAsk", alts: ["\"what\"", "\"which\""]),
         Rule(name: "DayIs", alts: ["\"is\" \"it\"", "\"is\"", "\"are\" \"we\" \"on\""]),
+        Construction(
+            name: "date-day-today",
+            seq: "DayAsk \"day\" \"is\" \"today\" END",
+            means: "as What day is it?",
+            older: "the day asked with today said must read as \"What day is it?\" reads",
+            first: true,
+            level: A1,
+            examples: ["What day is today?", "Which day is today?", "What day is today"],
+        ),
         Construction(
             name: "date-day",
             seq: "DayAsk \"day\" DayIs TIME:t? END",
@@ -473,9 +473,8 @@ GrammarFile(
                 fixed: [(role: "theme", value: "desc Day given"), (role: "quality", value: "asked")],
                 direction: Both,
             ),
-            first: true,
             level: A1,
-            examples: ["What day is it?", "Which day is today?", "What day are we on?"],
+            examples: ["What day is it?", "Which day is it?", "What day are we on?"],
         ),
         Rule(name: "DateWord", alts: ["\"the\" \"date\"", "\"todays\" \"date\""]),
         Construction(

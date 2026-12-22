@@ -544,7 +544,18 @@ GrammarFile(
         // "That is too much." objects to the price, as "That is too expensive." does.
         // A price objected to, however it is put: the price is dear.
         Rule(name: "PriceIs", alts: ["\"that\" COP", "\"it\" COP", "\"that\" \"costs\"", "\"it\" \"costs\""]),
+        Rule(name: "PriceDear", alts: ["\"expensive\"", "\"dear\""]),
         Rule(name: "PriceHigh", alts: ["\"too\" \"much\"", "\"too\"? \"expensive\"", "\"too\"? \"dear\""]),
+        // "That is expensive." objects to the open price as "That is too expensive." does; the older reader finds the thing.
+        Construction(
+            name: "price-is-dear",
+            seq: "PriceIs PriceDear END",
+            means: "as That is too expensive.",
+            older: "the refusal of the open price takes the thing priced from the talk; no recipe reader does",
+            first: true,
+            level: A2,
+            examples: ["That is expensive.", "It is dear.", "That is expensive"],
+        ),
         Construction(
             name: "too-much-price",
             seq: "PriceIs PriceHigh END",
@@ -555,9 +566,8 @@ GrammarFile(
                 ignore: ["PriceIs", "PriceHigh"],
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Dear")],
             ),
-            first: true,
             level: A2,
-            examples: ["That is too much.", "It costs too much.", "That is expensive."],
+            examples: ["That is too much.", "It costs too much.", "That is too expensive."],
         ),
     ],
 )
