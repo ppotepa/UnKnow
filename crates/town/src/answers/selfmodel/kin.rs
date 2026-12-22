@@ -1,0 +1,122 @@
+//! Friends and kin, asked by the word: "Who are your friends?", "Do you have friends?", "Do you have a brother?", "Who is
+//! your husband?". The kin is read from the household the world holds (`world::Bio::kin`); the friends are the people the
+//! resident likes (`Minds::relation`), told as `people::tells` lets it tell the asker. A narrower word of kin (husband,
+//! brother, son) is the kin the word is a kind of: by the dictionary's kind relation for a concept, by the world's files
+//! for an entry. The world models no sex, so the answer says the neutral word ("I have a spouse.").
+use lingua::acts::Act;
+use crate::answers::Said;
+use lingua::concepts::Concept;
+use lingua::mcl::{dict, legend, Act as MAct, Ent, Message, Node, Role, Tense};
+use lingua::say::{Np, Say};
+use lingua::speech_plan::SpeechPlan;
+use world::Kin;
+use worldgraph::graph;
+
+use crate::answers::me::Me;
+use crate::answers::own::{refuse_kin, withhold, Ask};
+use crate::answers::people::{tells, Tells, LIKED_AT};
+
+/// The kin of the household with the legend's name of its kind, the feature the world's files give the words of it, and
+/// the word the answer says. No relation joins `world::Kin` to a concept, so the table is here.
+const KINDS: [(Kin, &str, &str, Concept); 4] = [
+    (Kin::Spouse, "Spouse", "kin:spouse", Concept::Spouse),
+    (Kin::Child, "Child", "kin:child", Concept::Child),
+    (Kin::Parent, "Parent", "kin:parent", Concept::Parent),
+    (Kin::Sibling, "Sibling", "kin:sibling", Concept::Sibling),
+];
+
+/// The kin a node of the line names: a concept the dictionary puts under the kin, or an entry of the world's files that has it.
+fn kin_of(n: &Node) -> Option<usize> {
+    match n {
+        Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) => {
+            KINDS.iter().position(|(_, name, ..)| legend::concept(name).is_some_and(|k| dict::is_a(*concept, k)))
+        }
+        Node::En(Ent::Entry(key)) => {
+            let g = graph();
+            let node = g.by_key(*key)?;
+            KINDS.iter().position(|(_, _, feature, _)| g.w(node, feature) > 0)
+        }
+        _ => None,
+    }
+}
+
+/// Whether the node is a friend (the kind, singular or plural).
+fn is_friend(n: &Node) -> bool {
+    matches!(n, Node::En(Ent::Desc { concept, .. } | Ent::Kind(concept)) if legend::name_of(*concept) == "Friend")
+}
+
+/// What a line asks of the one asked: whether it has a kind of person, or who they are.
+enum Of {
+    Friends,
+    Kin(usize),
+}
+
+/// The kind asked after, and whether the line asks who (not whether).
+fn asks(m: &Message) -> Option<(Of, bool)> {
+    let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return None };
+    if attrs.negative || attrs.tense.is_some_and(|(t, _)| t != Tense::Now) {
+        return None;
+    }
+    let at = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
+    let kind = |n: &Node| if is_friend(n) { Some(Of::Friends) } else { kin_of(n).map(Of::Kin) };
+    match (m.act, legend::name_of(*concept)) {
+        // "Do you have friends?", "Do you have a wife?"
+        (MAct::AskIf, "Have") if matches!(at(Role::Agent), Some(Node::En(Ent::Addressee))) => Some((kind(at(Role::Theme)?)?, false)),
+        // "Who are your friends?", "Who is your husband?": the kind is the quality of the one asked after.
+        (MAct::AskWh, "Be") if matches!(at(Role::Theme), Some(Node::En(Ent::Asked))) => Some((kind(at(Role::Quality)?)?, true)),
+        _ => None,
+    }
+}
+
+/// The people it likes, the most liked first: those it likes from the bar (at most three), else the one it likes most.
+fn liked(a: &Ask) -> Vec<kernel::PersonId> {
+    let world = a.g.sim.world();
+    let mut known: Vec<(i8, kernel::PersonId)> = world.people.iter()
+        .filter(|p| p.id != a.me && p.id != a.asker)
+        .map(|p| (a.g.soc.minds.relation(a.me, p.id), p.id))
+        .filter(|(r, _)| r.familiarity > 0 && r.liking > 0)
+        .map(|(r, p)| (r.liking, p))
+        .collect();
+    known.sort_unstable_by_key(|&(liking, p)| (std::cmp::Reverse(liking), p));
+    let strong = known.iter().filter(|(l, _)| *l >= LIKED_AT).count().min(3);
+    known.into_iter().take(strong.max(1)).map(|(_, p)| p).collect()
+}
+
+fn friends(a: &Ask, me: &Me) -> Option<SpeechPlan> {
+    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+        return Some(refuse_kin(a));
+    }
+    let world = a.g.sim.world();
+    let say = match liked(a).first() {
+        Some(p) => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(Concept::Friend)).owner(Np::Speaker),
+        None => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Friend)).no(),
+    };
+    Some(say.register(a.reg).said())
+}
+
+fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
+    if let Some(p) = withhold(a, me) {
+        return Some(p);
+    }
+    let world = a.g.sim.world();
+    let Some(bio) = world.bio(a.me) else { return Some(refuse_kin(a)) };
+    let (kind, _, _, word) = KINDS[which];
+    let held: Vec<kernel::PersonId> = bio.kin.iter().filter(|(_, k)| *k == kind).map(|(p, _)| *p).collect();
+    let say = match (held.first(), who) {
+        (Some(p), true) => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(word)).owner(Np::Speaker),
+        (Some(_), false) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word)),
+        (None, _) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word)).negated(true),
+    };
+    Some(say.register(a.reg).said())
+}
+
+/// The answer to a question of this file's, or none when the line is not one.
+pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
+    let (what, who) = asks(m)?;
+    let me = Me::of(a.me, a.asker, a.now, a.g)?;
+    match what {
+        Of::Friends => friends(a, &me),
+        Of::Kin(which) => kin(a, &me, which, who),
+    }
+}
+

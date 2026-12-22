@@ -13,6 +13,7 @@
 //! answered by `reply.rs` (`how_i_am`), from hunger, tension and the hour.
 use kernel::{GameTime, PersonId};
 use super::me::{draw, Me};
+use super::selfmodel;
 use super::Said;
 use lingua::say::{Np, Say};
 use lingua::acts::{Act, Wh};
@@ -155,7 +156,8 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         (Act::AskIf, Concept::Want) if c.agent == Arg::Addressee && thing_is(&c.thing, &[Concept::Eat]) => Some(Want::Feel(Feel::WantsFood)),
         (Act::AskIf, Concept::Need) if c.agent == Arg::Addressee && thing_is(&c.thing, &[Concept::Food, Concept::Bread, Concept::Meal]) => Some(Want::Feel(Feel::NeedsFood)),
         (Act::AskIf, Concept::Want | Concept::Need) if c.agent == Arg::Addressee && thing_is(&c.thing, &[Concept::Rest, Concept::Sleep]) => Some(Want::Feel(Feel::Tired)),
-        (Act::AskIf, Concept::Sleep) if c.agent == Arg::Addressee => Some(Want::Feel(Feel::SleptWell)),
+        // "Did you sleep well?" asks how it slept; "Do you sleep?" asks whether it does, which the self model answers.
+        (Act::AskIf, Concept::Sleep) if c.agent == Arg::Addressee && (c.quality.is_some() || !matches!(c.time, lingua::marks::Time::None | lingua::marks::Time::Now)) => Some(Want::Feel(Feel::SleptWell)),
         (Act::AskIf, Concept::WorkV) if c.agent == Arg::Addressee && c.place == Arg::None => Some(Want::WorksHere),
         (Act::AskWh(Wh::Where), Concept::Come) if c.agent == Arg::Addressee => Some(Want::Origin),
         (Act::AskIf, Concept::Come) if c.agent == Arg::Addressee && thing_is(&c.place, &[Concept::Town]) => Some(Want::Origin),
@@ -252,14 +254,14 @@ fn routine_parts(p: &world::Person) -> Option<Vec<(Option<&'static str>, Activit
 /// the message, which the plan of `Say` has no way to name, so the message is made and the plan comes of it. An event that
 /// cannot stand as it is (a meal says what is eaten, which the routine does not) is said as being there: "I am at the inn
 /// in the evening." When neither holds, the sentence goes without its part.
-fn routine_sentence(a: &Ask, activity: Activity, place: kernel::PlaceId, part: Option<&str>) -> SpeechPlan {
+pub(crate) fn routine_sentence(a: &Ask, activity: Activity, place: kernel::PlaceId, part: Option<&str>) -> SpeechPlan {
     let say = |kinds: bool| super::plans::at_slot(activity, a.g.sim.world().place(place), kinds).register(a.reg);
     let timed = part.and_then(|word| [true, false].into_iter().find_map(|kinds| in_part(say(kinds), word, a.reg)));
     timed.unwrap_or_else(|| say(true).said())
 }
 
 /// A sentence with a part of the day as its time; none when the message holds its place only by a number, or is not valid.
-fn in_part(say: Say, part: &str, reg: Register) -> Option<SpeechPlan> {
+pub(crate) fn in_part(say: Say, part: &str, reg: Register) -> Option<SpeechPlan> {
     use lingua::mcl::{legend, Ent, Node, NodeId, Role};
     let concept = legend::concept(part)?;
     let mut m = say.message();
@@ -337,7 +339,7 @@ fn is_trade(a: &Ask, asked: Concept) -> SpeechPlan {
 }
 
 /// A kept private thing: said as "I won't say." by the reserved, who give the asker little until they know them.
-fn withhold(a: &Ask, me: &Me) -> Option<SpeechPlan> {
+pub(crate) fn withhold(a: &Ask, me: &Me) -> Option<SpeechPlan> {
     keeps_private(me).then(|| refuse_kin(a))
 }
 
@@ -416,9 +418,34 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
         Some(c @ (Concept::Work | Concept::Job)) if !mine.contains(&c) && me.calm() && !me.sad() && a.g.sim.world().people.get(a.me.index()).is_some_and(|p| p.routine.iter().any(|s| s.activity == Activity::Work)) => {
             Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).thing(Np::Bare(Concept::Work)).register(a.reg).said()
         }
-        Some(c) => like(c).negated(!mine.contains(&c)).said(),
+        Some(c) if mine.contains(&c) => like(c).said(),
+        // What it holds of its own town, home and trade (its years here, its mood), never of the kind of them: "I like the
+        // town.", or what it is when nothing speaks for liking it.
+        Some(c) if own_thing(a, c) => {
+            let years = a.g.sim.world().bio(a.me).map_or(0, |b| b.years_here);
+            if years >= 2 && me.calm() && !me.sad() {
+                Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::The(c)).register(a.reg).said()
+            } else {
+                is_only(a, c)
+            }
+        }
+        // A kind the world's files call dangerous is not liked.
+        Some(c) if selfmodel::fears::danger_of(c) >= selfmodel::fears::DANGEROUS_AT => like(c).negated(true).said(),
+        // Anything else: what it is, said of the thing asked ("It is bread."). No dislike is made up.
+        Some(c) => is_only(a, c),
         None => like(*mine.get(draw(a.g, a.me, a.asker, a.now, 3, mine.len()))?).said(),
     })
+}
+
+/// "It is bread.": the neutral answer of one who holds nothing for or against a thing.
+fn is_only(a: &Ask, c: Concept) -> SpeechPlan {
+    Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).thing(Np::A(c)).register(a.reg).said()
+}
+
+/// Whether the concept is the resident's own town, its home or its trade.
+fn own_thing(a: &Ask, c: Concept) -> bool {
+    let trade = a.g.sim.world().people.get(a.me.index()).and_then(|p| crate::concepts::mcl_of_trade(&p.trade)).and_then(lingua::concepts::from_mcl);
+    matches!(c, Concept::Town | Concept::Home) || trade == Some(c)
 }
 
 /// "I don't have a family.": the message, a state, worded by the composer (whose town voice says a denied thing in
