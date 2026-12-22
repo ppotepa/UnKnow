@@ -39,7 +39,7 @@
 //! Parts (22.24): `: Part(CLASS)` is the concept the phrase of a part stands for (`gives` lines of the grammar), and `Ref`,
 //! `Given`, `Held`, `Anaphor` read a whole noun group, its number, qualities and possessor with it (bind_group.rs).
 //!
-//! Round W6 added three readers of a phrase, in bind_money.rs: `: Coins` (a sum of coins), `: Name` (a name of up to three
+//! `: Count` (bind_money.rs) is a number alone ("two"). Round W6 added three readers of a phrase, in bind_money.rs: `: Coins` (a sum of coins), `: Name` (a name of up to three
 //! capitalised words) and `: Poss` (a possessor and its noun: the thing, and the owner it points to).
 
 use std::cell::Cell;

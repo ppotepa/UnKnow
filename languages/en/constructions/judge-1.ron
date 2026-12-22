@@ -1,7 +1,149 @@
-// Constructions of judgements and descriptions.
+// Constructions of judgements, descriptions, feelings and states. A judgement is one event, "the thing has the quality":
+// the quality, the thing, the degree and the time are slots that change on their own.
+// The degree word ("very", "so") adds nothing the message has a place for.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 GrammarFile(
     items: [
+        // The plain statement stands first: it is what a resident says.
+        // "Your bread is good.", "The smith is a very honest man" is not of this shape: here the quality stands alone.
+        Construction(
+            name: "judge-thing-is",
+            seq: "Np:S COP:x NOT:neg? DegreeWord? ADJ:q TIME:t? IsNotIt? END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                head: "Assert Be t=@x? neg=@neg",
+                ignore: ["DegreeWord", "IsNotIt"],
+                bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                direction: Both,
+            ),
+            first: true,
+            level: A2,
+            examples: ["Your bread is good.", "The inn is very quiet today.", "You are so kind.", "I am not tired."],
+        ),
+        // The qualities a bare remark opens with. "good", "fine" and "great" open formulas too ("Good morning.", "Fine,
+        // thanks.", "Great job."), so the row for them is read after the older readers.
+        Rule(name: "Remark", alts: ["\"nice\"", "\"lovely\"", "\"beautiful\"", "\"wonderful\"", "\"terrible\"", "\"awful\"", "\"dreadful\"", "\"delightful\"", "\"splendid\"", "\"pleasant\"", "\"pretty\""]),
+        // "isn't it?" invites agreement and says nothing more.
+        Rule(name: "IsNotIt", alts: ["\"is\" \"not\" \"it\""]),
+        // "Nice day.", "Lovely weather today, isn't it?", "Terrible inn!".
+        Construction(
+            name: "judge-remark",
+            seq: "Remark:q N:n TIME:t? IsNotIt? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                ignore: ["IsNotIt"],
+                bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                // Input: a resident says the plain statement, judge-thing-is.
+            ),
+            first: true,
+            level: A2,
+            examples: ["Nice day.", "Lovely bread.", "Terrible inn!", "Nice weather today."],
+        ),
+        Rule(name: "PlainRemark", alts: ["\"good\"", "\"fine\"", "\"great\""]),
+        Construction(
+            name: "judge-remark-plain",
+            seq: "PlainRemark:q N:n TIME:t? IsNotIt? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                ignore: ["IsNotIt"],
+                bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                // Input: a resident says the plain statement, judge-thing-is.
+            ),
+            level: A2,
+            examples: ["Fine bread.", "Great idea.", "Good road today."],
+        ),
+        // "What a nice day.", "What a terrible inn!".
+        Construction(
+            name: "judge-what-a",
+            seq: "\"what\" DET DegreeWord? ADJ:q N:n TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                ignore: ["DET", "DegreeWord"],
+                bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                // Input: a resident says the plain statement, judge-thing-is.
+            ),
+            first: true,
+            level: A2,
+            examples: ["What a nice day.", "What a terrible inn!", "What a lovely shop."],
+        ),
+        // "It is a nice shop.", "That is not a fair price.", "This was a very good day, isn't it?".
+        Construction(
+            name: "judge-it-is-a",
+            seq: "ItThatThis COP:x NOT:neg? DET DegreeWord? ADJ:q N:n TIME:t? IsNotIt? END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=@x neg=@neg a=state",
+                ignore: ["ItThatThis", "DET", "DegreeWord", "IsNotIt"],
+                bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                // Input: a resident says the plain statement, judge-thing-is.
+            ),
+            first: true,
+            level: A2,
+            examples: ["It is a nice day.", "It is a nice shop.", "That is a very fair price."],
+        ),
+        // "Is it a good inn?", "Was that a long day?".
+        Construction(
+            name: "judge-is-it-a",
+            seq: "COP:x ItThatThis DET DegreeWord? ADJ:q N:n TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "AskIf Be t=@x a=state",
+                ignore: ["ItThatThis", "DET", "DegreeWord"],
+                bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                // Input: a resident says the plain statement, judge-thing-is.
+            ),
+            first: true,
+            level: A2,
+            examples: ["Is it a good inn?", "Is this a safe road?", "Was it a long day?"],
+        ),
+        // "That is not true.", "That is wrong.", "This is very good.": what "that" is comes from the talk. Read after the
+        // rows that name the line ("That is expensive." is an objection to the price).
+        Construction(
+            name: "judge-that-is",
+            seq: "ItThatThis:p COP:x NOT:neg? DegreeWord? ADJ:q END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=@x? neg=@neg",
+                bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)")],
+                direction: Both,
+            ),
+            level: A2,
+            examples: ["That is not true.", "That is wrong.", "This is very good."],
+        ),
+        // ---- How one looks, and being glad to have come ----
+        Construction(
+            name: "judge-seems",
+            seq: "Np:S Seems DegreeWord? ADJ:q END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                ignore: ["Seems", "DegreeWord"],
+                bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
+                // Input: a resident says the plain statement, judge-thing-is.
+            ),
+            first: true,
+            level: A2,
+            examples: ["You look tired.", "You seem very upset.", "The smith looks ill."],
+        ),
+        Construction(
+            name: "glad-to-be-here",
+            seq: "\"i\" COP DegreeWord? ADJ:q \"to\" \"be\" \"here\" END",
+            means: "none",
+            meaning: (
+                head: "Assert Be t=now a=state",
+                ignore: ["COP", "DegreeWord"],
+                bind: [(role: "quality", from: "q", read: "Word(Quality)")],
+                fixed: [(role: "theme", value: "speaker")],
+                // Input: a resident says the plain statement, judge-thing-is.
+            ),
+            first: true,
+            level: A2,
+            examples: ["I am happy to be here.", "I am very glad to be here.", "I am grateful to be here."],
+        ),
     ],
 )

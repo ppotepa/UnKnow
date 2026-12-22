@@ -14,6 +14,8 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
     match legend::name_of(*concept) {
         "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && a.tr.facts.iter().any(crate::player_facts::of_origin) => Some(origin_asked(a)),
         "Do" if is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
+        "Promise" if is(Role::Agent, Ent::Speaker) && (is(Role::Topic, Ent::Asked) || is(Role::Theme, Ent::Asked)) => Some(promise_asked(a)),
+        "Kill" if is(Role::Agent, Ent::Speaker) && is(Role::Patient, Ent::Asked) => Some(kill_asked(a)),
         _ => None,
     }
 }
@@ -27,6 +29,11 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
     let of = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| message.nodes.get(usize::from(id.0)));
     let you = |role: Role| of(role) == Some(&Node::En(Ent::Addressee));
     match legend::name_of(*concept) {
+        // "Do I have a brother?" from one who told of one.
+        "Have" if message.act == MAct::AskIf && of(Role::Agent) == Some(&Node::En(Ent::Speaker)) => {
+            let theme = of(Role::Theme)?.clone();
+            kin_asked(a, &theme)
+        }
         "Come" if message.act == MAct::AskWh && you(Role::Agent) && of(Role::Source) == Some(&Node::En(Ent::Asked)) => {
             let Arm { me, asker, g, now, reg, slow, tr, c, .. } = *a;
             let ask = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
@@ -46,6 +53,32 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
         "Have" if message.act == MAct::AskWh && matches!(of(Role::Agent), Some(Node::En(Ent::Desc { concept, .. })) if legend::name_of(*concept) == "Neighbour") => neighbour_asked(a),
         _ => None,
     }
+}
+
+/// "You have a brother." when the asker told of that relative; else none, and the older arms answer.
+fn kin_asked(a: &mut Arm, theme: &lingua::mcl::Node) -> Option<Out> {
+    use lingua::mcl::{Ent, Node};
+    let Node::En(Ent::Desc { concept, .. }) = theme else { return None };
+    let kin = lingua::concepts::from_mcl(*concept)?;
+    let Arm { asker, reg, slow, tr, .. } = *a;
+    let fact = tr.facts.iter().find(|f| f.said.kind == crate::player_facts::Kind::Kin && f.said.concept == Some(kin) && f.said.text.is_empty() && f.percent >= 30)?;
+    let said = answers::Said::said(Say::new(Act::Assert, Concept::Have).agent(Np::Addressee).thing(Np::A(fact.said.concept?)).register(direct(reg)));
+    told_ground(tr, &said, asker);
+    Some(Some((said, None, 2 + slow)))
+}
+
+pub(super) fn promise_asked(a: &mut Arm) -> Out {
+    let Arm { asker, reg, slow, tr, .. } = *a;
+    let said = told_promise(tr.facts, reg);
+    told_ground(tr, &said, asker);
+    Some((said, None, 2 + slow))
+}
+
+/// What the holder believes of the kill answers; else the not-knowing names the deed.
+pub(super) fn kill_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, player, message, .. } = *a;
+    let said = last_resort(me, asker, now, reg, g, tr, message.as_ref(), player && tr.intent).unwrap_or_else(|| not_done(Concept::Kill, reg));
+    Some((said, None, 3 + slow))
 }
 
 /// What was told of the asker: the name, the work and the origin, the last of each; none when nothing of these was.
@@ -104,7 +137,7 @@ pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
 pub(super) fn name_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, reading, .. } = *a;
     let ctx = &mut *a.ctx;
-    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let dont_know = |reg| not_told(Concept::Name, reg);
     if tr.wide_memory {
         if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
             resting_on(tr, crate::basis::Basis::Inferred("combined"));
@@ -119,7 +152,7 @@ pub(super) fn name_asked(a: &mut Arm) -> Out {
 pub(super) fn name_known_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, reading, .. } = *a;
     let ctx = &mut *a.ctx;
-    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let dont_know = |reg| not_told(Concept::Name, reg);
     if tr.wide_memory {
         if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
             resting_on(tr, crate::basis::Basis::Inferred("combined"));
@@ -134,10 +167,11 @@ pub(super) fn name_known_asked(a: &mut Arm) -> Out {
 pub(super) fn living_asked(a: &mut Arm) -> Out {
     let Arm { me, asker, g, now, reg, slow, tr, reading, .. } = *a;
     let ctx = &mut *a.ctx;
-    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let dont_know = |reg| not_told(Concept::Job, reg);
     // What was told of their work answers: the older records hold the trades told before it.
     if tr.wide_memory && held(tr.facts, crate::player_facts::Kind::Trade).is_none() {
-        if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))) {
+        let own = |p: &SpeechPlan| p.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Addressee);
+        if let Some(p) = reading.and_then(|rd| answers::combine::reply(me, asker, rd, ctx, g, now, direct(reg))).filter(own) {
             resting_on(tr, crate::basis::Basis::Inferred("combined"));
             return Some((p, None, 2 + slow));
         }
@@ -149,7 +183,7 @@ pub(super) fn living_asked(a: &mut Arm) -> Out {
 
 pub(super) fn origin_asked(a: &mut Arm) -> Out {
     let Arm { asker, reg, slow, tr, .. } = *a;
-    let dont_know = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
+    let dont_know = |reg| not_told(Concept::Home, reg);
     let said = told_origin(tr.facts, reg, dont_know);
     told_ground(tr, &said, asker);
     Some((said, None, 2 + slow))

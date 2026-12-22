@@ -71,8 +71,25 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
         // a posted request is `answers::takeup`'s, above.
         Act::Promise if c.is_some_and(|c| c.agent == Arg::Speaker && (matches!(c.pred, Concept::Bring | Concept::Give) || (tr.norms && player && !c.neg && c.link.is_none()))) => Some(promise_taken(a)),
         Act::AskWh(Wh::What) if c.is_some_and(|c| c.pred == Concept::Build && c.patient == Arg::Asked) => Some(build_status(a)),
+        // What nothing above takes and would end in "what do you mean?" is answered from its message.
+        _ if player && tr.organic => unanswered(a).map(Some),
         _ => None,
     }
+}
+
+fn unanswered(a: &mut Arm) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    let Arm { me, asker, g, now, reg, slow, tr, message, .. } = *a;
+    let ask = answers::unanswered::Ask { me, asker, now, reg: direct(reg), g, tr, again: tr.again };
+    Some(unanswered_out(tr, answers::unanswered::answer(&ask, message.as_ref()?)?, slow))
+}
+
+/// The answer as the reply of the turn, with the sentences after it beside the plan.
+pub(super) fn unanswered_out(tr: &Trade, said: answers::unanswered::Answer, slow: u32) -> (SpeechPlan, Option<Deed>, u32) {
+    resting_on(tr, crate::basis::Basis::Formula);
+    if let (Some(out), false) = (tr.beside, said.more.is_empty()) {
+        out.borrow_mut().get_or_insert_with(Default::default).more = said.more.into_iter().map(|p| (p, crate::basis::Basis::World("trade"))).collect();
+    }
+    (said.plan, None, 2 + slow)
 }
 
 /// What a statement of the visitor's own dealing is after: a ware to buy, or goods to sell.

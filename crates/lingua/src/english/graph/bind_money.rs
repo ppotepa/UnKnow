@@ -1,4 +1,4 @@
-//! Three readers of a captured phrase for a `bind` (docs/lingua.md 22.22): `Coins` (a sum of money: a number and the
+//! Readers of a captured phrase for a `bind` (docs/lingua.md 22.22): `Count` (a number alone), `Coins` (a sum of money: a number and the
 //! word for a coin), `Name` (a name of one to three capitalised words) and `Poss` (a possessive determiner or a
 //! possessor's name, and the noun it holds). Each reads the words under one capture by their grammar: the number and the
 //! unit by the lexicon, the name by its capitals, the possessor by the class POSS of the determiner. No phrase or line is
@@ -19,6 +19,13 @@ pub(super) fn coins(words: &[Word]) -> Option<Node> {
     };
     let (concept, _) = lexicon::lookup(&unit.text).noun?;
     (n > 0 && Some(concept.mcl()) == legend::concept("Coin")).then_some(Node::Nu { n, coins: true })
+}
+
+/// A number alone, as a word or in digits ("two", "12"): how many of what the talk is about.
+pub(super) fn count(words: &[Word]) -> Option<Node> {
+    let [only] = words else { return None };
+    let n = lexicon::number_word(&only.text).or_else(|| only.text.parse().ok())?;
+    (n > 0).then_some(Node::Nu { n, coins: false })
 }
 
 /// The index of a name in the names of the message, added when it is new.

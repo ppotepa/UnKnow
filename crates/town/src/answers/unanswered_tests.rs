@@ -1,0 +1,57 @@
+//! Tests of the answer built from a message nothing else answered.
+use super::*;
+use crate::project::Projects;
+use crate::speech::resident_stands;
+use kernel::Unit;
+use lingua::speech_plan::LanguageContext;
+use overmind::{Persona, Society};
+use sim::Sim;
+use world::things::Stand;
+use world::{Params, Pos, Sheet, Skill, Temperament};
+
+fn said(text: &str, again: Option<&SpeechPlan>) -> Option<(String, Vec<String>)> {
+    let sim = Sim::new(genesis::generate(&Params { seed: 1, ..Params::default() }));
+    let h = Unit::HALF;
+    let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+    let soc = Society::from_world(sim.world(), persona, sim.now());
+    let visitor = PersonId(sim.world().people.len() as u32);
+    let mut stands = resident_stands(&sim);
+    stands.push(Stand { who: visitor, place: None, tile: Pos::new(0, 0) });
+    let projects = Projects::new();
+    let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
+    let tr = Trade { ..Trade::OLD };
+    let a = Ask { me: PersonId(0), asker: visitor, now: GameTime(40_000), reg: Register::Plain, g: &g, tr: &tr, again };
+    let m = Message::parse(text).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    let words = |p: &SpeechPlan| crate::test_tongue::tongue().realize(p, &LanguageContext::everything()).text;
+    answer(&a, &m).map(|r| (words(&r.plan), r.more.iter().map(words).collect()))
+}
+
+#[test]
+fn a_thing_asked_to_be_made_is_refused_with_whose_work_it_is() {
+    let line = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 En D Knife";
+    let (plan, _) = said(line, None).expect("an answer");
+    assert!(plan.contains("knife"), "{plan}");
+}
+
+#[test]
+fn what_the_speaker_can_do_is_heard() {
+    let line = "mcl1 Offer sp:speaker ad:addressee c:Sure s:None | n0 Ev Cut agent:n1 theme:n2 t:now m:can | n1 En speaker | n2 En D Wood";
+    assert_eq!(said(line, None).map(|x| x.0).as_deref(), Some("I see."));
+}
+
+#[test]
+fn a_wish_asked_of_the_listener_is_answered_and_a_repeat_with_nothing_said_says_so() {
+    let want = "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Want agent:n1 theme:n2 t:now a:state | n1 En addressee | n2 En D Thing";
+    assert!(said(want, None).is_some());
+    let again = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 En D Thing given";
+    let (plan, _) = said(again, None).expect("an answer");
+    assert!(plan.contains("say") || plan.contains("said"), "{plan}");
+    let last = Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Bread)).plan();
+    assert!(said(again, Some(&last)).is_some_and(|x| x.0.contains("bread")));
+}
+
+#[test]
+fn a_line_about_neither_is_left_alone() {
+    let line = "mcl1 Assert sp:speaker ad:addressee c:Sure s:None | n0 Ev Eat agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Bread";
+    assert!(said(line, None).is_none());
+}

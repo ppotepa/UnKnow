@@ -65,9 +65,6 @@ Lists(
         (name: "FRAME_B_TWO_LINKERS", words: [
             "however", "moreover", "besides", "anyway", "instead", "otherwise",
         ]),
-        (name: "LINES_STOCK_PLACES", words: [
-            "here", "there", "anywhere", "around here", "in town", "in the town",
-        ]),
         (name: "VERDICT_WANTS", words: [
             "want", "wants", "wanted", "like", "need", "needs", "have", "has",
             "going", "try", "trying", "hope", "plan",

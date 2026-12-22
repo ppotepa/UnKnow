@@ -33,6 +33,8 @@ pub(super) enum Reader {
     Given,
     /// `Coins`: a sum of money ("three coins"); the node is the amount in coins.
     Coins,
+    /// `Count`: a number that counts what the talk is about ("two"); the node is the amount, not in coins.
+    Count,
     /// `Name`: a name of one to three capitalised words, one named entity.
     Name,
     /// `Poss`: a possessor and what it holds ("my grain", "your axe", "Tom's axe").
@@ -53,7 +55,7 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
         Ok(Some(Reader::Given))
     } else if token == "Lot" {
         Ok(Some(Reader::Lot))
-    } else if let Some(r) = [("Coins", Reader::Coins), ("Name", Reader::Name), ("Poss", Reader::Poss), ("Held", Reader::Held)].iter().find(|(n, _)| *n == token) {
+    } else if let Some(r) = [("Coins", Reader::Coins), ("Count", Reader::Count), ("Name", Reader::Name), ("Poss", Reader::Poss), ("Held", Reader::Held)].iter().find(|(n, _)| *n == token) {
         Ok(Some(r.1))
     } else if token == "Anaphor" {
         Ok(Some(Reader::Anaphor(None)))
@@ -257,6 +259,7 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
             _ => Read::No,
         },
         Reader::Coins => money::coins(w).map_or(Read::No, |n| Read::Nodes(vec![n])),
+        Reader::Count => money::count(w).map_or(Read::No, |n| Read::Nodes(vec![n])),
         Reader::Name => money::name(w, names).map_or(Read::No, Read::Got),
         Reader::Poss => money::poss(w, names, at).map_or(Read::No, Read::Nodes),
         Reader::Held => match entity(w, names) {

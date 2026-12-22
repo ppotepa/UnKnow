@@ -55,8 +55,12 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (a, "lead");
     }
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
-    if let Some(mut a) = super::graph::read_first(text, cx).or_else(|| super::graph::bind::dialogue_read::read_first(text, cx)) {
-        a.seq = super::sequence::read(text, &a, cx);
+    if let Some(a) = shape(text, cx) {
+        return (a, "shape");
+    }
+    // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once.
+    if let Some(mut a) = super::intents::respelled(text).and_then(|line| shape(&line, cx)) {
+        stand_for(text, &mut a);
         return (a, "shape");
     }
     let direct = analyze_plain(text, cx);
@@ -86,23 +90,6 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     }
     // The line of no class: its core, by the class of the core or as it stands.
     if class.is_none() {
-        // A stock gap that is not read whole ("There is no bread.", "We are out of bread.") is read as the negated Have
-        // it says, the line that says it in full (`stock_line`); the places of the typed line stay.
-        let whole = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
-        if !whole {
-            if let Some(line) = stock_line(text) {
-                // A stock gap the chart tells whole as a lack with no holder ("There is no bread.") keeps that reading: no one
-                // is told to have no bread, so it is not the speaker's own "We have no bread."
-                let told = super::graph::read_with_gaps(text, cx, &[]).filter(|a| clean(a) && told_lack(a));
-                if let Some(mut a) = told {
-                    a.seq = super::sequence::read(text, &a, cx);
-                    return (a, "graph");
-                }
-                if let Some(a) = analyze_canonical(text, &line, cx) {
-                    return (a, "stock");
-                }
-            }
-        }
         // a line of several sentences is peeled one by one
         let each = if peeled.is_none() && super::peel::peel_enabled() { super::peel::peel_each(text, &names_in_reach(cx)) } else { None };
         if let Some(a) = peeled.as_ref().or(each.as_ref()).and_then(|p| read_core(text, p, &direct, cx)) {
@@ -201,7 +188,7 @@ fn from_facts(facts: Vec<(Reading, (usize, usize))>) -> Analysis {
 }
 
 /// The line read as its core ([`super::peel`]), or none when the reading it has stands: a line read whole keeps its reading,
-/// unless the core is of a class that replaces readings (`always`), or the line asks how often and the reading lost it,
+/// unless the core is of a class that replaces readings (`always`) or of a shape read first, or the line asks how often and the reading lost it,
 /// or it is a tag ("..., right?") and the reading is a statement.
 pub(super) fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
     let class = super::intents::canonical(&p.core);
@@ -209,7 +196,7 @@ pub(super) fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &Language
     let asks = matches!(first, Some(Act::AskIf | Act::AskWh(_)));
     let lost_habit = p.has(Kind::Often) && asks && !is_habit(direct);
     let lost_tag = p.has(Kind::Tag) && first == Some(Act::Assert);
-    let by_class = class.as_ref().is_some_and(|m| !m.soft);
+    let by_class = class.as_ref().is_some_and(|m| !m.soft) || shape(&p.core, cx).is_some();
     let wrapped_question = p.core.trim_end().ends_with('?') && !p.has(Kind::Often);
     if clean(direct) && !by_class && !lost_habit && !lost_tag && !wrapped_question {
         return None;
@@ -276,16 +263,6 @@ pub(super) fn apply(p: &Peeled, a: &mut Analysis) {
     if p.losses().iter().any(|m| !matches!(m.kind, Kind::Often | Kind::Tag)) {
         hold_back(a);
     }
-}
-
-/// Whether the chart reads a line as a told lack with no holder (the recipe of the grammar's existential, docs/lingua.md 22.22): a negated event of the
-/// existential's concept whose agent is unknown. The reading is the construction's own, so the line is not rewritten as the
-/// speaker's own stock ("We have no bread.") that `stock_line` stands for.
-fn told_lack(a: &Analysis) -> bool {
-    let Some(m) = a.readings.first().and_then(|r| r.utt.content.as_ref()).and_then(|c| c.frame.as_ref()).and_then(|f| f.message.as_ref()) else { return false };
-    let Some(MNode::Ev { concept, roles, attrs }) = m.nodes.first() else { return false };
-    let agent = roles.iter().find(|(r, _)| *r == crate::mcl::Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-    attrs.negative && legend::concept("Have") == Some(*concept) && matches!(agent, Some(MNode::En(Ent::Unknown)))
 }
 
 #[cfg(test)]

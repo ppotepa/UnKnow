@@ -115,6 +115,7 @@ impl Spoken {
         match slot.reader {
             None => !described || slot.classes.is_empty() || class_of(node).is_some_and(|c| slot.classes.contains(&c)),
             Some(Reader::Coins) => matches!(node, Node::Nu { coins: true, .. }),
+            Some(Reader::Count) => matches!(node, Node::Nu { coins: false, .. }),
             Some(Reader::Part(_)) => matches!(node, Node::En(Ent::Desc { concept, .. }) if self.parts.iter().any(|p| p.concept == *concept)),
             Some(Reader::Word(class)) => described && of(class),
             Some(Reader::Name) => matches!(node, Node::En(Ent::Name(_) | Ent::Person(_) | Ent::Record(_))),
