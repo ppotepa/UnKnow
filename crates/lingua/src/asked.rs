@@ -113,6 +113,10 @@ pub enum Held {
     SameSay { name: String },
     /// "Who else knows?"
     WhoElse,
+    /// "Did you see it?"
+    Saw,
+    /// "Where did you hear that?"
+    Heard,
 }
 
 /// What a short question about a story asks for.

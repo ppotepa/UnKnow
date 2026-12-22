@@ -123,6 +123,9 @@ impl Chat {
                 c.last_said = Some((p.me, plan.clone()));
                 // Every part that arrived whole, in the order said: what "Pardon?" goes back to (`answers::talk::mend`).
                 c.last_parts = Some((p.me, told.worded_parts.iter().filter(|w| w.complete && told.arrival.arrived(parts[w.id].id)).map(|w| parts[w.id].said.plan.clone()).collect()));
+                // The ground of the last part that arrived whole: what a question about the source of what was said goes to.
+                c.last_ground = told.worded_parts.iter().rev().find(|w| w.complete && told.arrival.arrived(parts[w.id].id))
+                    .map(|w| (parts[w.id].basis, parts[w.id].source)).filter(|(basis, _)| basis.grounds_a_statement());
             }
             if received {
                 let topic = if !lied && self.mode == SpeechMode::Organic && self.organic.grammar && self.organic.intent {

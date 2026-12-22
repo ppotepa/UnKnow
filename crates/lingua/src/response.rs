@@ -116,6 +116,10 @@ pub enum Response {
     StaysYet,
     /// The speaker saw it or took part in it.
     WasThere,
+    /// What was said is known to everyone: it has no teller.
+    KnownToAll,
+    /// The speaker knows the people or the place spoken of, which is where it has it from.
+    KnowsThem,
     /// What a dispute was about: a thing, or somebody.
     Matter(Concept),
     MatterOf(String),
@@ -202,7 +206,7 @@ impl Response {
             Self::Welcome => Act::Greet,
             Self::Appreciate => Act::Thank,
             Self::Trusts { .. } | Self::AwaitsAnswer | Self::AwaitsPromise | Self::AwaitsNobody | Self::StaysYet | Self::WhenItComes |
-            Self::WasThere | Self::Matter(_) | Self::MatterOf(_) |
+            Self::WasThere | Self::KnownToAll | Self::KnowsThem | Self::Matter(_) | Self::MatterOf(_) |
             Self::NothingOwed { .. } | Self::NothingMade | Self::NothingHeld |
             Self::NoMoreNews | Self::NoReason | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
             Self::NoHiring | Self::NoJobHere | Self::PriceCheck { .. } | Self::NoHelpNeeded | Self::ToolUse(_) | Self::Unfamiliar |

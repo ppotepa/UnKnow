@@ -135,6 +135,8 @@ fn form(spec: &str, p: &Parse, words: &[Word]) -> Option<Form> {
         "held-who" => Form::Held(Held::WhoSays),
         "held-same" => Form::Held(Held::SameSay { name: label("name")? }),
         "held-else" => Form::Held(Held::WhoElse),
+        "held-saw" => Form::Held(Held::Saw),
+        "held-where" => Form::Held(Held::Heard),
         "dispute-matter" => {
             // the verb must be one whose view is of the family Conflict (fight, attack, quarrel, argue)
             let table = super::super::families::families();

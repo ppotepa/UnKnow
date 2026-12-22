@@ -28,7 +28,36 @@ pub enum Basis {
     Lie(&'static str),
 }
 
+/// Where a part's ground comes from, as a question about the source of what was said needs it ("How do you know?").
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Origin {
+    /// Its own life: its trade, home, stock, wish, plan. It was there.
+    Own,
+    /// A person or a place of the town it knows: the acquaintance is the source.
+    Acquaintance,
+    /// What the world's kinds, the clock and the canon say: known to everyone, told by no one.
+    Common,
+    /// Heard around, from nobody it can name.
+    Hearsay,
+    /// Told by a named person.
+    Teller(PersonId),
+}
+
 impl Basis {
+    /// The origin of what the ground rests on. The named grounds are those the answers of the town give themselves
+    /// (`resting_on`); a ground that names none of them is taken as common knowledge.
+    pub fn origin(self) -> Origin {
+        match self {
+            Basis::Told(p) => Origin::Teller(p),
+            Basis::SelfModel | Basis::Held(_) | Basis::Mem(_) => Origin::Own,
+            Basis::World("town") | Basis::Inferred("people" | "place" | "known") => Origin::Acquaintance,
+            Basis::Inferred("news" | "referral") | Basis::World("board") => Origin::Hearsay,
+            Basis::World("stock" | "trade" | "routine" | "ownership" | "hours" | "ledger" | "prices" | "requests" | "request" | "offers"
+                | "needs" | "works" | "deed") | Basis::Inferred("need" | "plan" | "nothing-held" | "nothing-seen") => Origin::Own,
+            _ => Origin::Common,
+        }
+    }
+
     /// Whether the part speaks as a report: it rests on what somebody told, and says so.
     pub fn is_report(self) -> bool {
         matches!(self, Basis::Told(_))

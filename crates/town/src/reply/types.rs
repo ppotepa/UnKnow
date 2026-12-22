@@ -61,6 +61,10 @@ pub enum Known {
     WhoSays,
     SameSay(PersonId),
     WhoElse,
+    /// "Did you see it?"
+    Saw,
+    /// "Where did you hear that?"
+    Heard,
 }
 
 /// What a construction refers to, fixed at hearing. Only the decision at

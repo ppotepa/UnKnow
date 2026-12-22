@@ -1,0 +1,57 @@
+// Questions about where what the resident just said comes from (docs/FOUNDATION.md decision 377): who told it, how it is known,
+// whether it was seen, where it was heard. Each is read as a question about the last thing said, whatever it was.
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        Rule(name: "ThatIt", alts: ["\"that\"", "\"it\"", "\"this\""]),
+        Rule(name: "Learn", alts: ["\"hear\"", "\"learn\"", "\"get\""]),
+        Rule(name: "Untrue", alts: ["\"wrong\"", "\"mistaken\"", "\"lying\"", "\"incorrect\"", "\"untrue\"", "\"false\""]),
+        Rule(name: "NotDo", alts: ["\"do\" \"not\"", "\"dont\"", "\"don't\""]),
+        Construction(
+            name: "source-how-that",
+            seq: "\"how\" DidDo \"you\" \"know\" ThatIt END",
+            means: "held-how",
+            examples: ["How do you know that?"],
+        ),
+        Construction(
+            name: "source-who-told",
+            seq: "\"who\" \"told\" \"you\" END",
+            means: "held-who",
+            examples: ["Who told you?"],
+        ),
+        Construction(
+            name: "source-who-told-that",
+            seq: "\"who\" \"told\" \"you\" ThatIt END",
+            means: "held-who",
+            examples: ["Who told you that?"],
+        ),
+        Construction(
+            name: "source-who-says-that",
+            seq: "\"who\" SaidSo ThatIt END",
+            means: "held-who",
+            examples: ["Who says that?"],
+        ),
+        Construction(
+            name: "source-saw",
+            seq: "\"did\" \"you\" \"see\" ThatIt END",
+            means: "held-saw",
+            examples: ["Did you see it?"],
+        ),
+        Construction(
+            name: "source-where",
+            seq: "\"where\" \"did\" \"you\" Learn ThatIt END",
+            means: "held-where",
+            examples: ["Where did you hear that?"],
+        ),
+        // A denial of what the resident just said is met as a question of where it has it from: it stands by it with its source.
+        Construction(name: "denial-you-wrong", seq: "\"you\" \"are\" Untrue END", means: "held-how", examples: ["You are wrong."]),
+        Construction(name: "denial-that-wrong", seq: "ThatIt \"is\" Untrue END", means: "held-how", examples: ["That is wrong."]),
+        Construction(name: "denial-not-true", seq: "ThatIt \"is\" \"not\" \"true\" END", means: "held-how", examples: ["That is not true."]),
+        Construction(name: "denial-not-so", seq: "ThatIt \"is\" \"not\" \"so\" END", means: "held-how", examples: ["That is not so."]),
+        Construction(name: "denial-not-believe", seq: "\"i\" NotDo \"believe\" \"you\" END", means: "held-how", examples: ["I don't believe you."]),
+        Construction(name: "denial-not-believe-it", seq: "\"i\" NotDo \"believe\" ThatIt END", means: "held-how", examples: ["I don't believe that."]),
+        Construction(name: "denial-you-lie", seq: "\"you\" \"lie\" END", means: "held-how", examples: ["You lie."]),
+        Construction(name: "denial-liar", seq: "\"you\" \"are\" \"a\" \"liar\" END", means: "held-how", examples: ["You are a liar."]),
+    ],
+)

@@ -322,6 +322,10 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                 Some(answer) => {
                     let mut turn = Turn::one(answer.plan, None, latency);
                     turn.parts[turn.main].source = answer.source;
+                    // A question about the source keeps the ground of what it is about, so the next one asks about the same thing.
+                    if let (Family::Known(_), Some((basis, _))) = (question, tr.said_on) {
+                        turn.parts[turn.main].basis = basis;
+                    }
                     turn.parts[turn.main].response = answer.words.map(Into::into);
                     return turn;
                 }
