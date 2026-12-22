@@ -47,6 +47,8 @@ mod grammar_text_tests;
 #[cfg(test)]
 mod inventory;
 #[cfg(test)]
+mod shape_check_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod turn_tests;
