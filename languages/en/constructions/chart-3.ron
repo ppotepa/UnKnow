@@ -109,14 +109,14 @@ GrammarFile(
             level: A2,
             examples: ["I think so."],
         ),
-        Rule(name: "Disagree", alts: ["\"do\" \"not\" \"agree\"", "\"disagree\""]),
+        Rule(name: "Disagree", alts: ["\"do\" \"not\" \"agree\""]),
         Construction(
             name: "i-do-not-agree",
             seq: "\"i\" Disagree END",
             means: "as No.",
             first: true,
             level: A2,
-            examples: ["I do not agree.", "I disagree."],
+            examples: ["I do not agree."],
         ),
         Rule(name: "Arrived", alts: ["\"just\" \"got\" \"here\"", "\"i\" \"just\" \"got\" \"here\"", "\"i\" \"got\" \"here\" TIME"]),
         Construction(
