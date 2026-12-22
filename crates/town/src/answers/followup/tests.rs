@@ -87,3 +87,113 @@ fn a_line_with_no_event_told_leaves_the_question_to_the_older_arms() {
     assert_eq!(answer(&ask(&state), None, None, Some(&asking(Role::Place))), None);
     assert_eq!(answer(&Ask { again: None, ..ask(&state) }, None, None, Some(&asking(Role::Place))), None);
 }
+
+// A person (or a place) the visitor just heard named stays the subject of "she", "he", "there" and "it": the resident's
+// answer to the line with the pronoun is the answer to the same line with the name, and is never about the resident.
+mod subject {
+    use super::*;
+    use crate::reply::{respond, Trade};
+    use crate::speech::Ground;
+    use kernel::Unit;
+    use lingua::speech_plan::Referent;
+    use overmind::{Persona, Society};
+    use world::things::Stand;
+    use world::{Params, Pos, Sheet, Skill, Temperament};
+
+    /// What resident 0 says to `line`, the visitor having just heard `referents` named. Also the reading's agent.
+    fn said(line: &str, referents: Vec<Referent>) -> (String, lingua::say::Arg) {
+        let _ = crate::answer::old_composer();
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let asker = PersonId(world.people.len() as u32);
+        let sim = sim::Sim::new(world);
+        let h = Unit::HALF;
+        let persona = Persona { sheet: Sheet::new([5; 7], [Skill::Speak, Skill::Read, Skill::Charm]), temperament: Temperament { openness: h, discipline: h, sociability: h, warmth: h, neuroticism: h } };
+        let soc = Society::from_world(sim.world(), persona, sim.now());
+        let mut stands = crate::speech::resident_stands(&sim);
+        stands.push(Stand { who: asker, place: None, tile: Pos::new(0, 0) });
+        let projects = crate::project::Projects::new();
+        let g = Ground { sim: &sim, soc: &soc, living: None, projects: &projects, stands, quote: None, requests: &[] };
+        let cx = LanguageContext { referents, ..LanguageContext::everything() };
+        let analysis = tongue().analyze(line, &cx);
+        let agent = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).map_or(lingua::say::Arg::None, |c| c.agent.clone());
+        let tr = Trade { organic: true, intent: true, ..Trade::OLD };
+        let mut ctx = know::context::Context::new(1);
+        ctx.owner = Some(asker);
+        let turn = respond(PersonId(0), &analysis, &mut ctx, &g, sim.now(), 0, &tr);
+        let words = turn.map(|t| t.parts.iter().map(|p| tongue().realize(&p.said.plan, &LanguageContext::everything()).text).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+        (words, agent)
+    }
+
+    fn other_person() -> (u32, String) {
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let p = &world.people[3];
+        (p.id.0, p.name.clone())
+    }
+
+    fn person_pairs() -> Vec<(&'static str, &'static str)> {
+        vec![
+            ("Does she have family?", "Does {} have family?"),
+            ("Is he married?", "Is {} married?"),
+            ("How old is she?", "How old is {}?"),
+            ("Where does she live?", "Where does {} live?"),
+            ("Where does he work?", "Where does {} work?"),
+            ("What does he sell?", "What does {} sell?"),
+            ("Do you like her?", "Do you like {}?"),
+        ]
+    }
+
+    /// The defect: "Does she have family?" was answered with the resident's own household ("I don't have a family.").
+    #[test]
+    fn a_question_about_she_is_not_answered_about_the_resident() {
+        let (id, name) = other_person();
+        let refs = vec![Referent { id, concept: Concept::Man, person: true, name: Some(name.clone()) }];
+        let (words, agent) = said("Does she have family?", refs.clone());
+        println!("agent={agent:?} reply={words:?}");
+        assert_eq!(agent, lingua::say::Arg::Name(name.clone()), "the reader binds she to the person named");
+        assert!(!words.contains("I don't have") && !words.contains("I have"), "answered about itself: {words}");
+        let (named, _) = said(&format!("Does {name} have family?"), refs);
+        assert_eq!(words, named, "the pronoun and the name reach the same answer");
+    }
+
+    #[test]
+    fn a_pronoun_bound_to_a_person_answers_as_the_name_does() {
+        let (id, name) = other_person();
+        let refs = vec![Referent { id, concept: Concept::Man, person: true, name: Some(name.clone()) }];
+        let mut differ = Vec::new();
+        for (pronoun, named) in person_pairs() {
+            let (a, _) = said(pronoun, refs.clone());
+            let (b, _) = said(&named.replace("{}", &name), refs.clone());
+            println!("{pronoun:?} -> {a:?} | {named:?} -> {b:?}");
+            if a != b {
+                differ.push(pronoun);
+            }
+        }
+        assert!(differ.is_empty(), "pronoun and name answered differently: {differ:?}");
+    }
+
+    #[test]
+    fn there_and_it_bound_to_a_place_answer_as_the_name_does() {
+        let world = genesis::generate(&Params { seed: 1, ..Params::default() });
+        let place = world.places.iter().find(|p| matches!(p.kind, world::PlaceKind::Tavern)).expect("a tavern");
+        let (id, name) = (place.id.0, place.name.clone());
+        let refs = vec![Referent { id, concept: Concept::Inn, person: false, name: Some(name.clone()) }];
+        let pairs = [
+            ("Who works there?", "Who works at {}?"),
+            ("Who runs it?", "Who runs {}?"),
+            ("Is it open now?", "Is {} open now?"),
+            ("Is it far?", "Is {} far?"),
+            ("How do I get there?", "How do I get to {}?"),
+            ("What can I do there?", "What can I do at {}?"),
+        ];
+        let mut differ = Vec::new();
+        for (pronoun, named) in pairs {
+            let (a, _) = said(pronoun, refs.clone());
+            let (b, _) = said(&named.replace("{}", &name), refs.clone());
+            println!("{pronoun:?} -> {a:?} | {named:?} -> {b:?}");
+            if a != b {
+                differ.push(pronoun);
+            }
+        }
+        assert!(differ.is_empty(), "pronoun and name answered differently: {differ:?}");
+    }
+}

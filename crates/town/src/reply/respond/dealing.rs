@@ -6,7 +6,8 @@ pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
     let Arm { me, asker, g, tr, c, utt, player, .. } = *a;
     match utt.act {
         Act::AskWh(Wh::Whose) => Some(whose_asked(a)),
-        Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have) => Some(have_asked(a)),
+        // Whether the one asked has goods: a question about another person ("Does she have family?") is not this arm's.
+        Act::AskIf if c.is_some_and(|c| c.pred == Concept::Have && matches!(c.agent, Arg::Addressee | Arg::None)) => Some(have_asked(a)),
         Act::AskWh(Wh::HowMuch) | Act::Request
             if c.is_some_and(|c| matches!(c.pred, Concept::Cost | Concept::Buy | Concept::Give | Concept::Take) || (c.pred == Concept::Sell && !c.neg && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept, .. } if kind_for(concept, me, g, tr.organic).is_some()))) => Some(price_asked(a)),
         Act::AskIf if player && c.is_some_and(|c| c.pred == Concept::Sell && c.agent == Arg::Addressee
