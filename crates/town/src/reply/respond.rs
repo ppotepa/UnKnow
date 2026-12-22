@@ -181,6 +181,13 @@ pub(in crate::reply) fn respond_one(
     // off the modes `Own` and `People` are as `Legacy`; `Selected` answers only when the query finds something, else the
     // older arms below say the line. A question an older arm decides by character (the name, the home, the kin, another
     // person) stays with that arm: it may refuse, and the query cannot.
+    // A name the resident cannot place is not left out of the answer (answers/query/names.rs): "I don't know France.".
+    if let Some(m) = message.as_ref().filter(|_| player && tr.basis && !grudge) {
+        if let Some(turn) = answers::query::unknown_name(&answers::query::Query { me, asker, now, g, tr }, m, direct(reg)) {
+            resting_on(tr, turn.parts[turn.main].basis);
+            return Some((turn.plan().clone(), None, 2 + slow));
+        }
+    }
     // What lies beyond the town (answers/canon.rs): from the beliefs of the canon only, said as a tale or as held; nobody's
     // character decides it (a belief is not private), and one who holds nothing leaves the line to the ladder.
     if let (Some(m), true) = (message.as_ref(), player && tr.basis && tr.canon && !grudge

@@ -390,3 +390,90 @@ fn a_belief_is_told_early_only_of_what_was_done_and_a_refusal_comes_last() {
     trust(&mut t, me, 60);
     assert_eq!(early_and_late(&t, me, &past), (true, true));
 }
+
+/// A resident who tells of itself to this asker, with the facts it lists.
+fn open_resident(t: &Town) -> PersonId {
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    t.sim.world().people.iter().map(|x| x.id).find(|&id| !crate::answers::selfmodel::private(id, asker(t), t.sim.now(), &g)).expect("an open resident")
+}
+
+#[test]
+fn a_yes_or_no_about_a_feeling_is_answered_with_the_record_s_own_sign() {
+    let t = town();
+    let me = open_resident(&t);
+    let q = Say::new(Act::AskIf, Concept::Be).thing(Np::Addressee).quality(lingua::marks::Quality::Afraid).message();
+    let f = answers(&t, me, &q);
+    assert!(!f.is_empty(), "the fact of the feeling answers");
+    // the same fact whatever name the subject has in the question: agent or theme
+    let q = Say::new(Act::AskIf, Concept::Be).agent(Np::Addressee).quality(lingua::marks::Quality::Afraid).message();
+    assert_eq!(answers(&t, me, &q).len(), f.len());
+}
+
+#[test]
+fn a_complete_family_denies_what_it_does_not_hold_and_an_incomplete_one_says_nothing() {
+    let t = town();
+    let me = open_resident(&t);
+    let facts = |m: &Message| answers(&t, me, m);
+    // a thing nobody needs in the lab: denied with the question's own content
+    let need = Say::new(Act::AskIf, Concept::Need).agent(Np::Addressee).thing(Np::Bare(Concept::Bread)).message();
+    let got = facts(&need);
+    assert!(got.iter().all(|f| event(&f.message).is_some()), "{got:?}");
+    assert!(got.is_empty() || got.iter().any(|f| event(&f.message).is_some_and(|(_, _, a)| a.negative) || f.basis == Basis::SelfModel));
+    // likings are listed only where strong: nothing is said of a liking that is not held
+    let other = first(&t, if me == p(3) { 4 } else { 3 });
+    let like = Say::new(Act::AskIf, Concept::Like).agent(Np::Addressee).patient(Np::Name(other)).message();
+    assert!(facts(&like).is_empty(), "no denial for an incomplete family");
+}
+
+#[test]
+fn a_question_is_answered_the_same_twice_and_kinds_follow_the_files() {
+    let t = town();
+    let me = open_resident(&t);
+    let q = Say::new(Act::AskIf, Concept::Be).thing(Np::Addressee).quality(lingua::marks::Quality::Afraid).message();
+    let spell = |t: &Town| answers(t, me, &q).iter().map(|f| f.message.spell()).collect::<Vec<_>>();
+    assert_eq!(spell(&t), spell(&t));
+    assert!(super::semantic::kind_under(Concept::Boar.mcl(), Concept::Animal.mcl()), "a boar is an animal by the files");
+    assert!(!super::semantic::kind_under(Concept::Bread.mcl(), Concept::Animal.mcl()));
+}
+
+#[test]
+fn a_name_bound_to_nothing_is_not_left_out() {
+    let t = town();
+    let me = open_resident(&t);
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tr = Trade { basis: true, ..Trade::OLD };
+    let qy = Query { me, asker: asker(&t), now: t.sim.now(), g: &g, tr: &tr };
+    let capital = |name: String| Say::new(Act::AskWh(Wh::Where), Concept::Be).agent(Np::Name(name)).place(Np::Asked).message();
+    assert!(unknown_name(&qy, &capital("France".into()), Register::Plain).is_some());
+    assert!(unknown_name(&qy, &capital(first(&t, 3)), Register::Plain).is_none(), "a person of the town is placed");
+}
+
+#[test]
+fn what_the_asker_told_of_a_deed_answers_the_role_asked_not_only_yes_or_no() {
+    let mut t = town();
+    let me = p(1);
+    let a = asker(&t);
+    let told = deed("Kill", a, world::Who::Beast(world::beast::BOAR), Stuff::None, PlaceId(1), 60);
+    hold_told(&mut t, me, a, told);
+    trust(&mut t, me, 60);
+    let kill = |agent: Np, patient: Np, act| Say::new(act, Concept::Kill).agent(agent).patient(patient).verb_group(Some(Tense::Past), None, Modality::None).message();
+    let yes_no = answers(&t, me, &kill(Np::Speaker, Np::A(Concept::Boar), Act::AskIf));
+    let what = answers(&t, me, &kill(Np::Speaker, Np::Asked, Act::AskWh(Wh::What)));
+    assert!(!yes_no.is_empty() && !what.is_empty(), "the yes-or-no and the role asked find the told deed: {yes_no:?} {what:?}");
+    assert_eq!(what[0].basis, yes_no[0].basis);
+}
+
+#[test]
+fn a_yes_or_no_of_a_neighbours_trade_is_answered_from_what_is_known_of_their_trade() {
+    let t = town();
+    let me = p(1);
+    let world = t.sim.world();
+    let other = world.people.iter().find(|x| x.id != me && crate::concepts::mcl_of_trade(&x.trade).and_then(lingua::concepts::from_mcl).is_some()).expect("a neighbour with a trade");
+    let trade = crate::concepts::mcl_of_trade(&other.trade).and_then(lingua::concepts::from_mcl).unwrap();
+    let wrong = [Concept::Baker, Concept::Smith, Concept::Farmer].into_iter().find(|c| *c != trade).unwrap();
+    let is = |c: Concept| Say::new(Act::AskIf, Concept::Be).agent(Np::Name(other.name.clone())).thing(Np::A(c)).message();
+    let yes = answers(&t, me, &is(trade));
+    let no = answers(&t, me, &is(wrong));
+    assert!(yes.first().is_some_and(|f| f.message.names.contains(&other.name)), "{:?}", yes.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
+    assert!(no.first().is_some_and(|f| f.message.names.contains(&other.name)), "the trade the person has is said: {:?}", no.iter().map(|f| f.message.spell()).collect::<Vec<_>>());
+}

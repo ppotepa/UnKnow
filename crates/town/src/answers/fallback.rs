@@ -402,7 +402,7 @@ mod tests {
         let mut attack = asked(Concept::Attack, Arg::Addressee, Arg::None);
         attack.patient = Arg::Speaker;
         attack.time = lingua::english::Time::Earlier;
-        assert_eq!(say(&t, me, Act::AskWh(Wh::When), Some(&attack), None), "I don't know when you attacked me.");
+        assert_eq!(say(&t, me, Act::AskWh(Wh::When), Some(&attack), None), "I don't know when I attacked you.");
         assert_eq!(say(&t, me, Act::AskWh(Wh::When), None, None), "I don't know.");
         // a kind that cannot be had is not asked back about
         let mut wolf = about(Concept::Wolf);

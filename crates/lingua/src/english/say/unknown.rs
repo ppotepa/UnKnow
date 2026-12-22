@@ -11,13 +11,27 @@ impl Say {
     /// carry whole (a "why", a role the event lacks): the speaker then says the bare "I don't know." instead.
     pub fn not_known(&self) -> Option<SpeechPlan> {
         match self.act {
-            Act::AskIf if !self.neg => {
-                let doubt = Say { act: Act::Assert, certainty: Certainty::DontKnow, command: false, ..self.clone() };
-                (doubt.lossless() && sayable(&doubt.message(), self.register)).then(|| doubt.plan())
-            }
+            Act::AskIf if !self.neg => self.not_known_if(),
             Act::AskWh(_) if self.lossless() => self.not_known_wh(),
             _ => None,
         }
+    }
+
+    /// The question under a doubt ("I am not certain whether the smith is at the inn."): only when the composer words every
+    /// part of the question, for a part it cannot word is dropped ("I am not certain whether something is."), and the speaker
+    /// then says the bare "I don't know." instead.
+    fn not_known_if(&self) -> Option<SpeechPlan> {
+        let doubt = Say { act: Act::Assert, certainty: Certainty::DontKnow, command: false, ..self.clone() };
+        if !doubt.lossless() {
+            return None;
+        }
+        let said = said_text(&doubt.message(), self.register)?;
+        let asked = said_text(&self.message(), self.register)?;
+        // Aids and the two who talk are turned or dropped by the clause; what is left of the question must all be said.
+        const TURNED: [&str; 11] = ["is", "are", "am", "do", "does", "did", "was", "were", "you", "your", "i"];
+        let words = |t: &str| t.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
+        let said = words(&said);
+        words(&asked).iter().all(|w| TURNED.contains(&w.as_str()) || said.contains(w)).then(|| doubt.plan())
     }
 
     fn not_known_wh(&self) -> Option<SpeechPlan> {
@@ -67,6 +81,14 @@ impl Say {
     }
 }
 
+/// The text the composer makes of a message, none when it has a gap for it.
+fn said_text(m: &Message, register: Register) -> Option<String> {
+    use crate::voice::{nobody, Style, Who};
+    let sex = |_: &Ent| None;
+    let who = Who { speaker: &Ent::Speaker, addressee: &Ent::Addressee, sex: &sex, name: &nobody };
+    super::super::constructions::say_in(m, &who, Style { contract: true }, register).ok().filter(|t| !t.trim().is_empty())
+}
+
 /// Whether the composer words the message whole: a message it has a gap for would be worded by the older realizer as
 /// another sentence, so the speaker says the bare "I don't know." instead.
 fn sayable(m: &Message, register: Register) -> bool {
@@ -94,6 +116,15 @@ mod tests {
     fn an_asked_time_is_named_when_another_role_stays() {
         let ask = Say::new(Act::AskWh(Wh::When), C::Attack).agent(Np::Addressee).patient(Np::Speaker).time(Time::Earlier);
         assert_eq!(text(ask).as_deref(), Some("I don't know when you attacked me."));
+    }
+
+    #[test]
+    fn a_yes_or_no_is_doubted_whole_or_stays_bare() {
+        // a part the composer would drop leaves the bare "I don't know."
+        let dangerous = Say::new(Act::AskIf, C::Be).agent(Np::Name("Yora".into())).quality(crate::marks::Quality::Dangerous);
+        assert!(text(dangerous).is_none_or(|t| t.contains("Yora") && t.contains("dangerous")), "a part is never dropped");
+        let boar = Say::new(Act::AskIf, C::Be).thing(Np::A(C::Boar));
+        assert!(text(boar).is_none_or(|t| t.contains("boar")), "a part is never dropped");
     }
 
     #[test]

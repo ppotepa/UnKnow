@@ -356,9 +356,7 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         Dialogue::Personal(Personal::Purpose, None) => R::WhichItem,
         Dialogue::Personal(topic @ (Personal::Need(_) | Personal::Help), _) => {
             let requested = match topic { Personal::Need(item) => item, _ => None };
-            let need = |item| crate::motive::needed_kind(me, item, g, now).is_some() ||
-                crate::motive::hungry_for(me, item, g).is_some() ||
-                kind_of(item).is_some_and(|k| needs_tool(me, k, g));
+            let need = |item| answers::selfmodel::wants::needs(me, item, g, now);
             let found = requested.filter(|&item| need(item)).or_else(||
                 requested.is_none().then(|| GOODS.into_iter()
                     .filter_map(concept_of).find(|&item| need(item))).flatten());
