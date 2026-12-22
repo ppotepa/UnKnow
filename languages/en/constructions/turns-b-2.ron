@@ -536,7 +536,7 @@ GrammarFile(
                 bind: [(role: "theme", from: "item", read: "Ref")],
                 fixed: [(role: "agent", value: "desc Town given")],
             ),
-            examples: ["The town is out of bread.", "The town's out of apples.", "The town is out of wood."],
+            examples: ["The town is out of bread.", "The town is out of apples.", "The town is out of wood."],
         ),
         Construction(
             name: "lack-ran-out",
