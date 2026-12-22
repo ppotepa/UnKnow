@@ -382,9 +382,8 @@ GrammarFile(
                 fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
                 direction: Both,
             ),
-            first: true,
             level: A1,
-            examples: ["How are you?", "How is everything going?", "How do you feel today?"],
+            examples: ["How are you doing?", "How is everything going?", "How do you feel today?"],
         ),
         Rule(name: "AskWell", alts: ["\"are\" \"you\"", "\"is\" \"everything\"", "\"is\" \"all\"", "\"you\""]),
         Rule(name: "Alright", alts: ["\"well\"", "\"ok\"", "\"okay\"", "\"alright\"", "\"all\" \"right\"", "\"fine\"", "\"good\"", "\"doing\" \"well\"", "\"doing\" \"ok\"", "\"feeling\" \"well\"", "\"feeling\" \"ok\"", "\"right\""]),
@@ -436,7 +435,7 @@ GrammarFile(
         Rule(name: "HourLead", alts: ["\"do\" \"you\" \"have\"", "\"do\" \"you\" \"know\"", "\"have\" \"you\" \"got\"", "\"tell\" \"me\"", "\"give\" \"me\"", "\"can\" \"i\" \"have\"", "\"can\" \"i\" \"ask\"", "\"could\" \"i\" \"have\"", "\"could\" \"i\" \"ask\"", "\"what\" \"is\"", "AskYouTo \"tell\" \"me\""]),
         Construction(
             name: "time-the",
-            seq: "HourLead? \"the\"? HourNoun HourTail? END",
+            seq: "HourLead? \"the\"? HourNoun HourTail? PLEASE? END",
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
