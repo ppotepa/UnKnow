@@ -41,6 +41,9 @@ fn frames(g: &mut Game, n: u32) {
 #[test]
 fn a_greeting_typed_in_the_tavern_is_kept_byte_for_byte_and_answered_in_time() {
     let mut g = in_the_tavern();
+    // Someone outside may have spoken to the player on the way in: the view holds such a line back for up to
+    // `HOLD_MAX` frames, so it reaches the thread after the player is inside. It is out before the line is said.
+    frames(&mut g, crate::bubbles::HOLD_MAX as u32 + 30);
     feed(&mut g, "T");
     assert_eq!(g.focus.holder(), Holder::Composer);
     assert!(g.typing());
@@ -123,6 +126,9 @@ fn a_line_said_far_from_everyone_gets_no_reply_and_the_thread_has_only_the_line(
     g.hints_on = false;
     (g.x, g.y) = (-40_000, -40_000);
     g.sim.set_player(g.player_tile());
+    // The player was set down by hand: the town is given the time a held reply needs (`HOLD_MAX`), so that
+    // what it said at the old stand is out before the line is sent and only what the line brings is counted.
+    frames(&mut g, crate::bubbles::HOLD_MAX as u32 + 30);
     feed(&mut g, "T|type:Is anyone out there?|Z");
     let sent = thread(&g).len();
     frames(&mut g, 90);
