@@ -85,7 +85,7 @@ pub(in crate::reply) fn sale_stock(g: &Ground, me: PersonId, kind: Kind) -> u32 
 
 /// Whether a lot lies on a counter or shelf of the room `me` works in, and belongs to the place, to `me` or to
 /// someone who works there.
-fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool {
+pub(in crate::reply) fn laid_out(g: &Ground, me: PersonId, id: ThingId) -> bool {
     use world::things::At;
     let Some(l) = g.living else { return false };
     let world = g.sim.world();
@@ -111,7 +111,7 @@ pub fn sale_stands(g: &Ground, me: PersonId, thing: ThingId, qty: u16) -> bool {
 }
 
 /// The lots that meet a sale of `qty` of the kind of lot `first`, with the coins of each: the lot itself, and when
-/// it holds fewer than `qty`, the seller's other lots for sale in id order. Coins are split by count and sum to
+/// it holds fewer than `qty`, the seller's other lots laid out for sale in id order. Coins are split by count and sum to
 /// `coins`. Empty when the seller's stock does not reach `qty`.
 pub fn sale_plan(g: &Ground, me: PersonId, first: ThingId, qty: u16, coins: u32) -> Vec<(ThingId, u16, u32)> {
     let Some(t) = g.living.and_then(|l| l.things.get(first)) else { return Vec::new() };
@@ -119,7 +119,9 @@ pub fn sale_plan(g: &Ground, me: PersonId, first: ThingId, qty: u16, coins: u32)
         return vec![(first, qty, coins)];
     }
     let kind = t.kind;
+    // The lot asked for goes first; the others complete the count only when they lie out for sale, never from a pocket.
     let mut lots = shelf_lots(g, me, kind);
+    lots.retain(|&(id, _)| id == first || laid_out(g, me, id));
     lots.sort_by_key(|&(id, _)| (id != first, id));
     let mut left = qty;
     let mut plan: Vec<(ThingId, u16)> = Vec::new();

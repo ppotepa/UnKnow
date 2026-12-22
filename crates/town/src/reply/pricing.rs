@@ -63,7 +63,7 @@ pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organ
             lots = sale_lots(g, me, kind);
         }
         // One lot that holds the count; else the first lot, when the lots together meet it (`sale_plan` takes them in order).
-        let together: u32 = lots.iter().map(|&(_, qty)| u32::from(qty)).sum();
+        let together: u32 = lots.iter().enumerate().filter(|&(i, &(id, _))| i == 0 || laid_out(g, me, id)).map(|(_, &(_, qty))| u32::from(qty)).sum();
         let first = lots.iter().find(|&&(_, qty)| qty >= count).or_else(|| lots.first().filter(|_| together >= u32::from(count)));
         first.map(|&(id, _)| (id, kind))
     };
