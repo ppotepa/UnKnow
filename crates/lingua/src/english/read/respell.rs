@@ -57,7 +57,7 @@ fn words(text: &str) -> Vec<Word<'_>> {
 }
 
 /// Whether the spelling is a form the reader knows: the lexicon's forms, its function words or a word of the world's files.
-pub(super) fn is_form(low: &str) -> bool {
+fn is_form(low: &str) -> bool {
     let hit = lex::lookup(low);
     !span(FORM_INDEX, low, |r| r.0).is_empty()
         || hit.noun.is_some()

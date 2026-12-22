@@ -399,10 +399,6 @@ impl LanguagePort for English<'_> {
         super::clarify::wording(line, request, style)
     }
 
-    fn knows_words(&self, text: &str) -> bool {
-        super::read::knows_words(text)
-    }
-
     fn unmodelled_goods(&self, line: &str, request: Clarification<'_>) -> bool {
         super::clarify::unmodelled_goods(line, request)
     }

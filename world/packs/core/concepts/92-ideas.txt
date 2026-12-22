@@ -258,3 +258,39 @@ hand
 
 world
   is: place
+
+question
+  is: idea
+
+discount
+  is: idea
+
+business
+  is: idea
+
+trade_work
+  is: idea
+
+language
+  is: idea
+
+example
+  is: idea
+
+colour
+  is: idea
+
+difference
+  is: idea
+
+meaning
+  is: idea
+
+life
+  is: idea
+
+thought
+  is: idea
+
+goods
+  is: thing

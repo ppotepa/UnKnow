@@ -42,5 +42,16 @@ Sections(
             "(happy|glad|pleased) to help",
             "(think nothing of it|dont mention it|do not mention it|any time|anytime)",
         ]),
+        (name: "intent work-as always", lines: [
+            "canonical: I am a {x}.",
+            "reads: Assert be",
+            "e: I work as a miller.",
+            "i work as (a|an) {x}",
+            "you work as (a|an) {x} > You are a {x}.",
+            "he works as (a|an) {x} > He is a {x}.",
+            "she works as (a|an) {x} > She is a {x}.",
+            "{who} works as (a|an) {x} > {who} is a {x}.",
+            "do you work as (a|an) {x} > Are you a {x}?",
+        ]),
     ],
 )

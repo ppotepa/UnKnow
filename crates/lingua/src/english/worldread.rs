@@ -10,6 +10,8 @@
 //! `Graph::describe`; who lacks it is a pure function of the speaker's [`Wording`] and the entry.
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use super::constructions::Gap;
 use super::plan::{Det, NounGroup, NounHead, Number};
@@ -157,6 +159,64 @@ pub(super) fn entry_noun(word: &str) -> bool {
         let g = worldgraph::graph();
         g.words.find(word).iter().any(|h| h.whole && g.words.lexeme(h.lexeme).pos == Pos::Noun)
     }
+}
+
+/// The line with a noun of the world's files said as the composer says an entry: in the singular, with any of the articles or
+/// none. An entry keeps neither the number nor the article of the words ("Do you like cats?", "I like the cat."), so a
+/// reading of such a line is compared with these.
+/// They are built once for a line: every frame of every clause of it asks.
+pub(super) fn entry_wordings(line: &str) -> Rc<Vec<String>> {
+    if !worldgraph_enabled() {
+        return Rc::default();
+    }
+    if let Some(known) = WORDINGS.with(|c| c.borrow().get(line).cloned()) {
+        return known;
+    }
+    let made = Rc::new(wordings_of(line));
+    WORDINGS.with(|c| {
+        let mut c = c.borrow_mut();
+        // a few lines and their spellings are in hand at a time
+        if c.len() >= 64 {
+            c.clear();
+        }
+        c.insert(line.to_string(), Rc::clone(&made));
+    });
+    made
+}
+
+thread_local! {
+    static WORDINGS: RefCell<BTreeMap<String, Rc<Vec<String>>>> = RefCell::default();
+}
+
+fn wordings_of(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let words: Vec<&str> = line.split(' ').collect();
+    for (i, word) in words.iter().enumerate() {
+        let bare = word.trim_matches(|c: char| !c.is_alphabetic());
+        let low = bare.to_lowercase();
+        // a word the lexicon gives a concept is read and said by it, not as an entry
+        if bare.is_empty() || is_function_word(&low) || super::lexicon::lookup(&low).noun.is_some() {
+            continue;
+        }
+        let Some(a) = entry_nouns(&low).into_iter().next() else { continue };
+        // a determiner of the function data, but not the one that also answers a question ("no")
+        let article = i > 0 && {
+            let before = super::graph::classes::classify(words[i - 1]);
+            before.first().is_some_and(|w| super::graph::classes::has(w, "DET") && !super::graph::classes::has(w, "YES"))
+        };
+        let start = if article { i - 1 } else { i };
+        // the word of the entry itself may be another ("music" is an entry said "song")
+        let g = worldgraph::graph();
+        let own = g.words.find(&low).iter().filter(|h| h.whole).find_map(|h| g.words.noun(g.words.lexeme(h.lexeme).concept)).map(|l| l.lemma.as_str());
+        let lemmas = std::iter::once(a.lemma).chain(own.filter(|o| *o != a.lemma));
+        for (det, lemma) in lemmas.flat_map(|l| ["a ", "an ", "", "the "].map(|d| (d, l))) {
+            let said = word.replacen(bare, &format!("{det}{lemma}"), 1);
+            let line = words[..start].iter().copied().chain(std::iter::once(said.as_str())).chain(words[i + 1..].iter().copied()).collect::<Vec<_>>().join(" ");
+            let mut chars = line.chars();
+            out.push(chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default());
+        }
+    }
+    out
 }
 
 /// Whether the function data gives a word a class of its own ("will" is a modal): such a word is never shadowed by a noun of the
