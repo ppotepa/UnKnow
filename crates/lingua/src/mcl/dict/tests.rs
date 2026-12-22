@@ -213,11 +213,11 @@ fn opposite_is_symmetric() {
     }
 }
 
-/// The table written in `docs/mcl-dict.tsv` has as many rows and links as it had when its rows stood in this file (307 rows with
+/// The table written in `docs/mcl-dict-1.tsv` to `-3.tsv` has as many rows and links as it had when its rows stood in this file (307 rows with
 /// 766 links), plus the rows of the events B2 and B3 added (data lines of the TSV).
 #[test]
 fn the_table_of_the_tsv_has_the_rows_it_had_and_the_new_events() {
     let rows = (0..CONCEPTS.len()).filter(|&i| !relations(Concept(i as u16)).is_empty()).count();
     let links: usize = (0..CONCEPTS.len()).map(|i| relations(Concept(i as u16)).len()).sum();
-    assert_eq!((rows, links), (433, 934));
+    assert_eq!((rows, links), (422, 920));
 }

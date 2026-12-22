@@ -26,7 +26,7 @@ Do	event	agent theme	english Do
 Own	event	agent theme	english Own; Have
 Find	event	agent theme [place]	english Find
 Look	event	agent theme|place	english Look
-Eat	event	agent [theme]	english Eat; Op::Use on food
+Eat	event	agent theme	english Eat; Op::Use on food
 Sleep	event	agent [place time]	english Sleep
 Labour	event	agent [place theme]	english WorkV; Op::Practise
 Promise	event	agent recipient topic:p	english Promise; commitment
@@ -456,7 +456,6 @@ Soft	quality	-	new; docs/lingua.md 22.22
 Easy	quality	-	new; docs/lingua.md 22.22
 Alive	quality	-	new; docs/lingua.md 22.22
 Dead	quality	-	new; docs/lingua.md 22.22
-Mean	quality	-	new; docs/lingua.md 22.22
 Dark	quality	-	new; docs/lingua.md 22.22
 Mad	quality	-	new; docs/lingua.md 22.22
 Common	quality	-	new; docs/lingua.md 22.22
@@ -474,26 +473,19 @@ Famous	quality	-	new; docs/lingua.md 22.22
 Important	quality	-	new; docs/lingua.md 22.22
 Lucky	quality	-	new; docs/lingua.md 22.22
 Sure	quality	-	new; docs/lingua.md 22.22
-Sorry	quality	-	new; docs/lingua.md 22.22
-Glad	quality	-	new; docs/lingua.md 22.22
 Proud	quality	-	new; docs/lingua.md 22.22
 Calm	quality	-	new; docs/lingua.md 22.22
 Simple	quality	-	new; docs/lingua.md 22.22
 Same	quality	-	new; docs/lingua.md 22.22
 Different	quality	-	new; docs/lingua.md 22.22
-Quick	quality	-	new; docs/lingua.md 22.22
 Sleepy	quality	-	new; docs/lingua.md 22.22
 Healthy	quality	-	new; docs/lingua.md 22.22
-Wounded	quality	-	new; docs/lingua.md 22.22
-Scared	quality	-	new; docs/lingua.md 22.22
 Strange	quality	-	new; docs/lingua.md 22.22
 Dull	quality	-	new; docs/lingua.md 22.22
 Whole	quality	-	new; docs/lingua.md 22.22
 Tasty	quality	-	new; docs/lingua.md 22.22
 Sober	quality	-	new; docs/lingua.md 22.22
-Certain	quality	-	new; docs/lingua.md 22.22
 Ashamed	quality	-	new; docs/lingua.md 22.22
-Worried	quality	-	new; docs/lingua.md 22.22
 Great	quality	-	new; docs/lingua.md 22.22
 Terrible	quality	-	new; docs/lingua.md 22.22
 Useless	quality	-	new; docs/lingua.md 22.22

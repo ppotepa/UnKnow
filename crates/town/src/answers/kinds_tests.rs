@@ -38,6 +38,13 @@ fn what_a_kind_is_says_the_kind_above_it_and_what_is_telling_of_it() {
 }
 
 #[test]
+fn the_meaning_of_a_parent_kind_is_never_the_definition_of_the_child() {
+    // "a story" and "a god" are ideas: no line says what an idea is as if it were their own
+    assert_eq!(said("What is a god?").as_deref(), Some("A god lives at a heaven."));
+    assert!(said("What is a story?").is_none_or(|t| !t.contains("thought")));
+}
+
+#[test]
 fn whether_it_is_a_kind_of_something_is_yes_or_no_from_its_ancestors() {
     assert_eq!(said("Is a wolf an animal?").as_deref(), Some("A wolf is an animal."));
     assert_eq!(said("Is a baker a person?").as_deref(), Some("A baker is a person."));
