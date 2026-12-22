@@ -135,6 +135,28 @@ fn who_works(q: &Query, kind: Concept, reg: Register) -> SpeechPlan {
     }
 }
 
+/// The nearest place of a kind, or that the town has none.
+fn place_of_kind(q: &Query, kind: Concept, reg: Register) -> SpeechPlan {
+    match nearest_of(q, model::places_of(q.g.sim.world(), kind.mcl())) {
+        Some(p) => sure(Say::new(Act::Assert, Concept::Be).agent(model::site(p)).thing(Np::A(crate::concepts::eng_of_place_kind(p.kind))), reg),
+        None => none_of(q, kind, reg),
+    }
+}
+
+/// What the town holds of a kind a reply has told of, under the same limit of knowledge as the questions of the town: a trade is
+/// held by one the resident knows, or by the town, or by none; a kind of place is its nearest place or none. Nothing for any
+/// other kind (a beast, a thing).
+pub(crate) fn holdings(q: &Query, kind: MConcept, reg: Register) -> Option<SpeechPlan> {
+    let concept = lingua::concepts::from_mcl(kind)?;
+    if trade_of(concept).is_some() {
+        Some(has_trade(q, concept, reg))
+    } else if kinds_of(concept).is_some() {
+        Some(place_of_kind(q, concept, reg))
+    } else {
+        None
+    }
+}
+
 fn has_trade(q: &Query, concept: Concept, reg: Register) -> SpeechPlan {
     let world = q.g.sim.world();
     let trades = trade_of(concept).unwrap_or(&[]);
@@ -242,13 +264,7 @@ pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: 
     };
     let one = |plan: SpeechPlan| Answered::of(plan, Vec::new());
     Some(match wanted {
-        Want::Place(kind) => {
-            let found = nearest_of(q, model::places_of(q.g.sim.world(), kind.mcl()));
-            one(match found {
-                Some(p) => sure(Say::new(Act::Assert, Concept::Be).agent(model::site(p)).thing(Np::A(crate::concepts::eng_of_place_kind(p.kind))), reg),
-                None => none_of(q, kind, reg),
-            })
-        }
+        Want::Place(kind) => one(place_of_kind(q, kind, reg)),
         Want::Trade(concept) => one(has_trade(q, concept, reg)),
         Want::WorksAt(kind) => one(who_works(q, kind, reg)),
         Want::Count => one(count(q, reg)),

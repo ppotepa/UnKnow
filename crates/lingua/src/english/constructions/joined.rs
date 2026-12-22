@@ -267,6 +267,23 @@ fn merged(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<Op
     if groups.iter().enumerate().any(|(n, g)| groups[..n].contains(g)) {
         return Ok(None);
     }
+    // A statement about a kind speaks of kinds: every filler of the joined role takes the plural ("Wolves hunt deer and sheep."),
+    // a mass noun staying as it is. The subject is the kind when the message says a kind, an entry of the files or a description
+    // no hearer knows, with no holder or number.
+    let kind_subject = args.first().and_then(|a| prop(b.m, *a).ok()).and_then(|(id, _)| match b.m.nodes.get(id.0 as usize) {
+        Some(Node::Ev { roles, .. }) => roles.iter().find(|(r, _)| matches!(r, Role::Agent | Role::Theme)).map(|(_, n)| *n),
+        _ => None,
+    }).is_some_and(|n| matches!(b.m.nodes.get(n.0 as usize), Some(Node::En(Ent::Kind(_) | Ent::Entry(_) | Ent::Desc { count: None, of: None, given: false, .. }))));
+    if kind_subject {
+        for g in &mut groups {
+            if let NounHead::Noun(lemma) = g.head {
+                if g.det == Det::A && g.quantity.is_none() && g.number == Number::Singular && !crate::english::irregular::UNCOUNTABLE.contains(&lemma) {
+                    g.det = Det::None;
+                    g.number = Number::Plural;
+                }
+            }
+        }
+    }
     let mut chain: Option<Box<NounGroup>> = None;
     for g in groups.into_iter().rev() {
         chain = Some(Box::new(NounGroup { and: chain, ..g }));

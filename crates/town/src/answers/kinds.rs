@@ -331,6 +331,22 @@ fn about(g: &Graph, m: &Message, topic: NodeId, can_say: &dyn Fn(&Message) -> bo
     (!sentences.is_empty()).then_some(Told { sentences, basis })
 }
 
+/// The kind a question of what it is or what it does is about, as a concept of the legend: the one the town can then tell its
+/// holdings of.
+pub(crate) fn kind_told(m: &Message) -> Option<Concept> {
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return None };
+    let (event, of) = (legend::name_of(*concept), |r: Role| roles.iter().find(|x| x.0 == r).map(|x| x.1));
+    let id = match (m.act, event) {
+        (MAct::AskWh, "Be") => of(Role::Theme)?,
+        (MAct::AskWh, "Do") => of(Role::Agent)?,
+        _ => return None,
+    };
+    match node(m, id)? {
+        Node::En(Ent::Desc { concept, of: None, given: false, .. } | Ent::Kind(concept)) => Some(*concept),
+        _ => None,
+    }
+}
+
 /// How many sentences an answer says at most.
 const SENTENCES: usize = 3;
 
@@ -367,3 +383,7 @@ pub(crate) fn read_reply(m: &Message, reg: Register) -> Option<(SpeechPlan, Vec<
 #[cfg(test)]
 #[path = "kinds_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "kinds_town_tests.rs"]
+mod town_tests;

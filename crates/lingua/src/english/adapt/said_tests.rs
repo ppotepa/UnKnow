@@ -154,3 +154,15 @@ fn a_pruned_stand_in_plan_keeps_its_message() {
     let joined = speech::joined_values(&[message("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En K Wolf | n2 En K Deer"), message("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En K Wolf | n2 En K Boar")]).unwrap();
     assert!(mcl_to_plan(&joined).1 .0.contains(&"joined"));
 }
+
+#[test]
+fn a_list_in_a_statement_about_a_kind_takes_one_number() {
+    let hunt = |what: &str| format!("n0 Ev Hunt agent:n1 patient:n2 t:now a:hab | n1 En K Wolf | n2 En {what}");
+    assert_eq!(together(&[&hunt("K Deer"), &hunt("entry:sheep")]).as_deref(), Some("Wolves hunt deer and sheep."));
+    let uses = |what: &str| format!("n0 Ev Use agent:n1 theme:n2 t:now a:hab | n1 En D Smith | n2 En {what}");
+    assert_eq!(together(&[&uses("D Bow q:Plural"), &uses("entry:crossbow"), &uses("entry:hound")]).as_deref(), Some("A smith uses bows, crossbows and hounds."));
+    // a mass noun stays as it is
+    assert_eq!(together(&[&uses("D Hammer q:Plural"), &uses("D Iron")]).as_deref(), Some("A smith uses hammers and iron."));
+    // one entry alone keeps its article
+    assert_eq!(said(&message(&uses("entry:crossbow"))).as_deref(), Some("A smith uses a crossbow."));
+}
