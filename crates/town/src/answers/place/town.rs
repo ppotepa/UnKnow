@@ -23,6 +23,8 @@ pub(crate) enum Want {
     Tell,
     /// "What can I do here?"
     Do,
+    /// "What can I do at the inn?": at the one place the argument means.
+    DoAt(Arg),
 }
 
 /// A place named by a line that says "the town", or none (the content keeps no "here"; see `elsewhere`).
@@ -51,6 +53,8 @@ pub(crate) fn want(act: Act, c: &Content) -> Option<Want> {
         Act::AskWh(Wh::Who) if c.pred == Concept::Live && c.agent == Arg::Asked && matches!(c.place, Arg::Thing { concept: Concept::Town, .. }) => Some(Want::Count),
         Act::Request if c.pred == Concept::Tell && matches!(c.thing, Arg::Thing { concept: Concept::Town, .. }) => Some(Want::Tell),
         Act::AskWh(Wh::What) if c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked && of_the_town(&c.place) => Some(Want::Do),
+        Act::AskWh(Wh::What) if c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked
+            && matches!(c.place, Arg::Name(_) | Arg::Thing { .. }) => Some(Want::DoAt(c.place.clone())),
         _ => None,
     }
 }
@@ -245,6 +249,36 @@ fn elsewhere(q: &Query, m: Option<&Message>) -> bool {
     roles.iter().filter(|(r, _)| *r == Role::Place).any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Place(p))) if Some(*p) != here))
 }
 
+/// The place of the message when it puts the question at a place other than where the one asked stands.
+fn elsewhere_id(q: &Query, m: Option<&Message>) -> Option<u32> {
+    let m = m?;
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+    let here = at(q.g, q.me).and_then(|s| s.place).map(|p| p.0);
+    roles.iter().filter(|(r, _)| *r == Role::Place).find_map(|(_, id)| match m.nodes.get(usize::from(id.0)) {
+        Some(Node::En(Ent::Place(p))) if Some(*p) != here => Some(*p),
+        _ => None,
+    })
+}
+
+/// What one can do at one place: what each kind of the place is used for, from the dictionary (`use_of`), the kind of the
+/// world's own first and then the finer kinds its workers show. A place with no use, or none the resident means, is not known.
+fn do_at(q: &Query, arg: &Arg, reg: Register) -> Answered {
+    let world = q.g.sim.world();
+    let ask = Ask { me: q.me, asker: q.asker, now: q.now, reg, g: q.g };
+    let Some(place) = meant(&ask, arg).and_then(|id| world.places.get(id.index())) else { return Answered::of(unknown(reg), Vec::new()) };
+    let mut said: Vec<Concept> = Vec::new();
+    for kind in model::kinds_of(world, place) {
+        if let Some(pred) = use_of(kind).filter(|p| !said.contains(p)) {
+            said.push(pred);
+        }
+    }
+    let mut plans = said.into_iter().map(|pred| doing(pred, place).register(reg).said());
+    match plans.next() {
+        Some(plan) => Answered::of(plan, plans.collect()),
+        None => Answered::of(unknown(reg), Vec::new()),
+    }
+}
+
 /// Whether the message says "here" or the town as the place of its event (the content keeps no "here"): "What can I do
 /// here?" is of the town, "What do I do for a living?" is not.
 fn says_here(m: Option<&Message>) -> bool {
@@ -255,7 +289,15 @@ fn says_here(m: Option<&Message>) -> bool {
 
 /// The answer to a question of the town: what the content or the message asks, or none when it is not one of these.
 pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: Option<&Message>) -> Option<Answered> {
-    let Some(wanted) = c.and_then(|c| want(act, c)).filter(|_| !elsewhere(q, m)) else {
+    let wanted = match c.and_then(|c| want(act, c)) {
+        // "What can I do there?" names its place in the message only (the content keeps no "there")
+        Some(Want::Do) => Some(match elsewhere_id(q, m) {
+            Some(id) => Want::DoAt(Arg::Thing { concept: Concept::Place, det: Det::The, referent: Some(id) }),
+            None => Want::Do,
+        }),
+        other => other.filter(|_| !elsewhere(q, m)),
+    };
+    let Some(wanted) = wanted else {
         // "Who is the mayor?", "Who is the host?": the holder of an office or a trade, found in what the resident holds of
         // its town (and of itself) by the one query.
         let holder = m.and_then(holder_asked)?;
@@ -269,6 +311,7 @@ pub(crate) fn reply(q: &Query, reg: Register, act: Act, c: Option<&Content>, m: 
         Want::WorksAt(kind) => one(who_works(q, kind, reg)),
         Want::Count => one(count(q, reg)),
         Want::Tell => tell(q, reg, true),
+        Want::DoAt(at) => do_at(q, &at, reg),
         Want::Do if !says_here(m) => return None,
         Want::Do => tell(q, reg, false),
     })

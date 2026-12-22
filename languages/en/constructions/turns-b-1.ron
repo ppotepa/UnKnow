@@ -95,6 +95,7 @@ GrammarFile(
         Rule(name: "Nearby", alts: ["\"nearby\"", "\"near\" \"here\"", "\"close\" \"by\"", "\"close\""]),
         Rule(name: "LeadIn", alts: ["\"show\" \"me\" \"the\" \"way\"", "\"tell\" \"me\" \"the\" \"way\""]),
         Rule(name: "Way", alts: ["\"which\" \"way\"", "\"how\" \"do\" \"i\" \"get\"", "\"how\" \"can\" \"i\" \"get\"", "You? LeadIn"]),
+        Rule(name: "WayBack", alts: ["THERE", "\"it\"", "\"that\""]),
         Rule(name: "FromHere", alts: ["\"from\" \"here\""]),
         Construction(
             name: "locate-place",
@@ -119,6 +120,19 @@ GrammarFile(
                 ignore: ["request", "origin"],
             ),
             examples: ["Which way to the well?"],
+        ),
+        // "How do I get there?", "How do I get to it?": the way to the place last spoken of.
+        Construction(
+            name: "ask-way-there",
+            seq: "Way:request \"to\"? WayBack:destination FromHere:origin? END",
+            means: "bearing",
+            meaning: (
+                head: "AskWh Be",
+                bind: [(role: "theme", from: "destination", read: "Back(Place)")],
+                fixed: [(role: "place", value: "asked")],
+                ignore: ["request", "origin"],
+            ),
+            examples: ["How do I get there?", "How do I get to it?"],
         ),
         Construction(
             name: "ask-way-from",

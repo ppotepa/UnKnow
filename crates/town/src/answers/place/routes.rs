@@ -35,27 +35,19 @@ pub(crate) fn route_to(a: &Ask, id: PlaceId, from_home: bool) -> Option<Route> {
     Some(bearing(place, origin(a, from_home)?))
 }
 
-/// A bearing to a place the resident can identify, from the asker or from the resident's own door.
+/// A bearing to a place the resident can identify, from the asker or from the resident's own door. "Where is the forge?"
+/// and the way to it mean one place: a kind of the world's own or a finer kind its workers show (`is_of`), else the
+/// workplace of a known person of the trade the dictionary gives for the kind.
 pub(crate) fn route(a: &Ask, destination: Concept, from_home: bool) -> Option<Route> {
     let known = known_places(a);
-    let (kinds, works) = match destination {
-        // A forge is the smith's workplace, while an ordinary workshop may be a joinery.
-        Concept::Forge => (None, Some(known_trade_works(a, &["smith"]))),
-        // There is no mill place kind or mill trade in this world yet; a generic workshop is not a mill.
-        Concept::Mill => return None,
-        _ => {
-            let kinds = kinds_of(destination);
-            let works = if kinds.is_none() {
-                Some(known_trade_works(a, trade_of(destination)?))
-            } else {
-                None
-            };
-            (kinds, works)
-        }
+    let world = a.g.sim.world();
+    let (kinds, works) = match kinds_of(destination) {
+        Some(kinds) => (Some(kinds), None),
+        None => (None, Some(known_trade_works(a, trade_of(destination)?))),
     };
     let from = origin(a, from_home)?;
     let place = nearest_from(a, &known, Some(from.0), |p| {
-        kinds.as_ref().is_some_and(|ks| ks.contains(&p.kind))
+        kinds.as_ref().is_some_and(|ks| is_of(world, p, ks, destination))
             || works.as_ref().is_some_and(|ps| ps.contains(&p.id))
     })?;
     Some(bearing(place, from))

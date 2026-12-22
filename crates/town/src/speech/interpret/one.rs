@@ -169,6 +169,11 @@ impl Chat {
                 reading.completed = Some(line);
             }
         }
+        if reading.dialogue == Dialogue::Ordinary {
+            if let Some(id) = turn.anchored(&analysis).site_id() {
+                super::place::bind_open_place(&mut analysis, id);
+            }
+        }
         // What the line left open on purpose is settled here as open: nothing said before may fill it,
         // and it is no gap to ask about.
         if reading.dialogue == Dialogue::Ordinary {

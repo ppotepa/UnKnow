@@ -80,6 +80,7 @@ pub const WALK: i32 = 30;
 mod target;
 #[allow(unused_imports)]
 use target::*;
+pub(crate) use target::{is_of, is_of_mcl};
 
 /// Whether the line is a question of this file's.
 pub fn asks(act: Act, c: Option<&Content>) -> bool {
@@ -219,6 +220,8 @@ pub(crate) fn meant(a: &Ask, arg: &Arg) -> Option<PlaceId> {
     let world = a.g.sim.world();
     let stands = at(a.g, a.me).and_then(|s| s.place);
     match arg {
+        // a place the reader bound (a pronoun or a name of the talk) is that place, when the resident knows it
+        Arg::Thing { concept: Concept::Place, referent: Some(id), .. } => known_places(a).contains(&PlaceId(*id)).then_some(PlaceId(*id)),
         Arg::Name(n) => match super::site::named(a, n) {
             super::site::Named::One(id) => Some(id),
             _ => None,

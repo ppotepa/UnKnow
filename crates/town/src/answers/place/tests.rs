@@ -382,3 +382,35 @@ fn a_finer_kind_of_place_is_the_one_its_workers_show() {
     let said = t.ask(me, "Where is the workshop?", 1);
     assert!(said.ends_with(&format!(" is {joinery}.")), "{said}");
 }
+
+/// One kind, two places: the way leads to the nearer of them, from wherever the asker stands.
+#[test]
+fn of_two_workshops_the_way_leads_to_the_nearer() {
+    let mut t = town();
+    let world = t.sim.world();
+    let smith = world.people.iter().find(|p| p.trade == "smith").expect("a smith");
+    let carpenter = world.people.iter().find(|p| p.trade == "carpenter").expect("a carpenter");
+    let (me, asker) = (carpenter.id, t.visitor);
+    let (smith_id, smith_work, carpenter_work) = (smith.id, smith.work, carpenter.work);
+    let smith_name = world.place(smith_work).name.clone();
+    let carpenter_name = world.place(carpenter_work).name.clone();
+    let (smith_door, carpenter_door) = (world.place(smith_work).entry, world.place(carpenter_work).entry);
+    t.soc.minds.adjust(me, smith_id, 20, 0, 0);
+    for (door, place, expected) in [(carpenter_door, carpenter_work, &carpenter_name), (smith_door, smith_work, &smith_name)] {
+        let stand = t.stands.iter_mut().find(|s| s.who == asker).expect("the visitor");
+        stand.place = Some(place);
+        stand.tile = door;
+        let route = route_for(&t, me, asker, Concept::Workshop, false).expect("a workshop");
+        assert_eq!(&route.name, expected, "the nearer workshop from its own door");
+    }
+}
+
+/// A shop is the store of the world; a kind the town has none of has no way, and is not the nearest place of another kind.
+#[test]
+fn a_shop_is_the_store_and_a_kind_the_town_lacks_has_no_way() {
+    let t = town();
+    let store = t.place(PlaceKind::Store).name.clone();
+    let route = route_for(&t, PersonId(0), t.visitor, Concept::Shop, false).expect("the store");
+    assert_eq!(route.name, store);
+    assert!(route_for(&t, PersonId(0), t.visitor, Concept::Mill, false).is_none());
+}

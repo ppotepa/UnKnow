@@ -156,6 +156,9 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
         }
         Dialogue::Work(question, site) => {
             let a = answers::own::Ask { me, asker, now, reg, g, intent: tr.intent && asker.index() >= g.sim.bodies().len() };
+            if let Some(plans) = answers::work::owners(&a, question, site) {
+                return Turn::of(plans, 0, None, latency);
+            }
             answers::work::answer(&a, question, site).unwrap_or(R::Decline)
         }
         Dialogue::WhichPlace => R::WhichPlace,
