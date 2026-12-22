@@ -72,13 +72,17 @@ pub(in crate::reply) fn respond_one(
     let closes = player && open_quote(g, me, asker).is_some() && reading.is_some_and(|r| {
         r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Take && !c.neg && c.qty.is_some() && matches!(c.thing, Arg::None | Arg::Unknown))
     });
+    // "Three, please." with a price open: the count is for that price, the thing is no gap (`dealing::work_group`).
+    let counts = player && tr.organic && open_quote(g, me, asker).is_some() && reading.is_some_and(|r| {
+        r.utt.act == Act::Request && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && c.qty.is_some() && !matches!(c.thing, Arg::Thing { .. }))
+    });
     // "Do you want to buy something?": goods left open are no gap, the answer asks for them or names its own.
     let message = reading.map(|r| crate::speech::default_tongue().heard(r).0);
     let offered = message.as_ref().filter(|_| player)
         .and_then(|m| answers::buying::asked(m, !heard.unknown.is_empty() || !heard.class_only.is_empty()));
     let missing = |m: &[lingua::speech_plan::Role]| {
         use lingua::speech_plan::Role::{Patient, Thing};
-        m.is_empty() || ((finds || closes) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
+        m.is_empty() || ((finds || closes || counts) && m.iter().all(|r| *r == Thing)) || (offered.is_some() && m.iter().all(|r| matches!(r, Thing | Patient)))
     };
     let clear = reading.is_some_and(|r| r.confidence >= 50)
         && (!whole
@@ -90,7 +94,7 @@ pub(in crate::reply) fn respond_one(
     let committing = |a: Act| matches!(a, Act::Assert | Act::Request | Act::Offer | Act::Propose | Act::Promise | Act::Accept | Act::Refuse | Act::Exclaim | Act::Warn);
     let guessed = reading.is_some_and(|r| {
         let unknown_role = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].iter().any(|x| **x == Arg::Unknown));
-        (whole && !heard.class_only.is_empty() && lingua::acts::rests_on_class(r.utt.act)) || (unknown_role && !closes && committing(r.utt.act))
+        (whole && !heard.class_only.is_empty() && lingua::acts::rests_on_class(r.utt.act)) || (unknown_role && !closes && !counts && committing(r.utt.act))
     });
     // A question about what was seen, said, sold or talked of: answered from the memory when it is on. The reading of such a
     // question may leave a role unsaid ("How much did I pay?"): the memory does not need it said, so that is no gap.
@@ -209,6 +213,9 @@ pub(in crate::reply) fn respond_one(
         }
     }
     let mut arm = Arm { me, asker, ctx, g, now, tr, reading, message: &message, utt, c, reg, slow, w, player, grudge };
+    if let Some(done) = dealing::work_group(&mut arm) {
+        return done;
+    }
     if let Some(done) = takeup::takeup_group(&mut arm) {
         return done;
     }

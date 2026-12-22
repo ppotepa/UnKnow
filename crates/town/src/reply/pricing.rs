@@ -266,6 +266,23 @@ pub(super) fn come_down(me: PersonId, asker: PersonId, ctx: &mut Context, g: &Gr
     Some((cost_plan(concept, q.thing, q.qty, coins, reg), None, 4 + slow))
 }
 
+/// "Three, please." after a price: the price of that count, at the seller's own rule; the sale waits for "yes".
+#[allow(clippy::too_many_arguments)]
+pub(super) fn requote(me: PersonId, asker: PersonId, count: u32, ctx: &mut Context, g: &Ground, reg: Register, slow: u32, tr: StockView) -> Option<(SpeechPlan, Option<Deed>, u32)> {
+    let q = open_quote(g, me, asker)?;
+    let (kind, concept, _) = standing(me, asker, &q, g, tr)?;
+    ctx.mention(RefKind::Thing(q.thing.0));
+    if count == 0 || count > 99 {
+        return Some((plan(Act::Clarify, None, Certainty::Sure, reg), None, 2 + slow));
+    }
+    let stock = sale_stock(g, me, kind);
+    if stock < count {
+        return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
+    }
+    let coins = ask_for(kind, count as u16, stock, me, asker, g, tr)?;
+    Some((cost_plan(concept, q.thing, count as u16, coins, reg), None, 4 + slow))
+}
+
 /// The same calculation for a proposed purchase and a non-binding price check.
 pub(super) fn counter_price(offered: u32, standing: u32, ask_now: u32) -> (u32, bool) {
     let floor = floor_of(ask_now);

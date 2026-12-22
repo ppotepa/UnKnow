@@ -37,3 +37,29 @@ fn the_visitor_is_told_the_price_of_a_count_across_the_shelf_and_may_name_the_co
     let bought = s.apply("I'll take two.");
     assert_eq!(said(&bought), ["Here you are."]);
 }
+
+#[test]
+fn work_is_asked_for_in_every_form_and_gets_the_answer_of_the_plain_question() {
+    let plain = said(&keeper().apply("Do you have work for me?"));
+    assert_eq!(plain.len(), 1);
+    for line in ["Can I work here?", "Can I work for you?", "I can work for you."] {
+        // The same sentence; a short lead-in ("Well,") may stand before it.
+        let got = said(&keeper().apply(line));
+        assert!(got.len() == 1 && got[0].ends_with(plain[0].trim_end_matches('.')) || got[0].ends_with(&plain[0]), "{line}: {got:?} against {plain:?}");
+    }
+    // With an offer of their own they tell it, as to "I need work.".
+    let mut s = keeper();
+    s.apply("/offer Bread 2 4");
+    let told = said(&s.apply("Can I work for you?"));
+    assert!(told.len() == 1 && told[0].ends_with("I need two loaves at Sarner Goods for 4 coins."), "{told:?}");
+    assert_eq!(said(&s.apply("How do I get this job?")), ["You should ask me at Sarner Goods."]);
+}
+
+#[test]
+fn a_bare_count_after_a_price_is_priced_and_alone_it_is_asked_about() {
+    let mut s = keeper();
+    s.apply("How much is a candle?");
+    let two = said(&s.apply("Two, please."));
+    assert!(two.len() == 1 && two[0].contains("coins") && two[0].contains('2'), "{two:?}");
+    assert_eq!(said(&keeper().apply("Two, please.")), ["Sorry, what do you mean?"]);
+}

@@ -2,12 +2,29 @@
 
 use super::*;
 
-pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
-    let Arm { me, asker, g, tr, c, utt, player, .. } = *a;
+/// The lines about work and counts that no other group may take first: they are the meeting of the resident's offers and
+/// open price with a line that the readings give a shape the older groups would answer by hearsay or by asking back.
+pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
+    let Arm { me, asker, g, tr, c, utt, player, message, .. } = *a;
     match utt.act {
+        // "Can I work for you?", "I can work for you.": one who offers their labour seeks work of this resident.
+        Act::Offer | Act::AskIf | Act::Request | Act::Promise if player && tr.intent && c.is_some_and(offers_labour) => Some(labour_offered(a)),
+        // "How do I get this job?": whom to ask, and where, of the offer told.
+        Act::AskWh(_) if player && tr.intent && message.as_ref().is_some_and(asks_how_to_get_work) && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(how_to_get(a)),
+        // "Three, please." after a price: the price of that count (`speech/repair.rs` lets the line through).
+        Act::Request if player && tr.organic && last_quote(g, tr, me, asker).is_some() && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker
+            && !c.neg && c.qty.is_some() && !matches!(c.thing, Arg::Thing { .. })) => Some(count_asked(a)),
+
         // "I want that job.", "I will take the job.": the work this resident has just told is taken (`take_offer`).
         Act::Assert | Act::Promise | Act::Offer if player && tr.intent && open_quote(g, me, asker).is_none() && c.is_some_and(takes_offer)
             && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(offer_taken(a)),
+        _ => None,
+    }
+}
+
+pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {
+    let Arm { me, asker, g, tr, c, utt, player, .. } = *a;
+    match utt.act {
         // "Who has work?", "Is anyone hiring?": the same answer as to "I need work."
         Act::AskWh(Wh::Who) if player && tr.intent && c.is_some_and(|c| c.pred == Concept::Have && !c.neg && c.agent == Arg::Asked
             && matches!(c.thing, Arg::Thing { concept: Concept::Work | Concept::Job, .. })) => Some(work_asked(a)),
@@ -256,4 +273,46 @@ pub(super) fn bid_asked_of(a: &mut Arm) -> Out {
     let Arm { me, g, now, reg, slow, tr, c, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("stock"));
     bid_for(me, c?, g, now, reg, slow)
+}
+
+/// The event of labouring done by the speaker for the one addressed (or where they are): the one class of lines that
+/// seek work of this resident, whatever its act (an offer, a question whether one can, a request to be let).
+fn offers_labour(c: &Content) -> bool {
+    c.pred == Concept::WorkV && c.agent == Arg::Speaker && !c.neg && c.link.is_none()
+        && matches!(c.place, Arg::None | Arg::Unknown | Arg::Addressee | Arg::Asked)
+}
+
+/// "How do I get it?": a question of getting a job, the event read from the message (it has no concept of its own).
+fn asks_how_to_get_work(m: &lingua::mcl::Message) -> bool {
+    use lingua::mcl::{legend, Ent, Node, Role};
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
+    legend::name_of(*concept) == "Get" && roles.iter().any(|(role, n)| *role == Role::Theme
+        && matches!(m.nodes.get(n.0 as usize), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Job" | "Work")))
+}
+
+pub(super) fn labour_offered(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("offers"));
+    // What "Do you have work for me?" gets: the offer of their own, else what the board of work answers.
+    Some((work_step(me, asker, g, tr, reg)?, None, 3 + slow))
+}
+
+pub(super) fn count_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, c, .. } = *a;
+    let ctx = &mut *a.ctx;
+    resting_on(tr, crate::basis::Basis::World("prices"));
+    let q = last_quote(g, tr, me, asker)?;
+    requote(me, asker, c?.qty?, ctx, &g.with_quote(Some(q)), reg, slow, tr.stock())
+}
+
+/// The price this pair last had open: the one of the talk now, else the last of those still standing.
+fn last_quote(g: &Ground, tr: &Trade, me: PersonId, asker: PersonId) -> Option<Quote> {
+    g.quote.into_iter().chain(tr.open.iter().rev().copied()).find(|q| q.me == me && q.asker == asker && sale_stands(g, me, q.thing, q.qty))
+}
+
+pub(super) fn how_to_get(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::World("offers"));
+    let op = offer_in_talk(me, asker, g, tr, reg)?;
+    ask_whom(me, asker, &op, g, reg, slow)
 }

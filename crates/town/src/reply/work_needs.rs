@@ -103,9 +103,14 @@ pub(in crate::reply) fn take_offer(me: PersonId, asker: PersonId, op: &crate::op
             _ => {}
         }
     }
+    ask_whom(me, asker, op, g, reg, slow)
+}
+
+/// Whom to ask about an offer, and where: "You should ask Kana at Sarner Goods." The way to a job one is not given outright.
+pub(in crate::reply) fn ask_whom(me: PersonId, asker: PersonId, op: &crate::opportunity::Opportunity, g: &Ground, reg: Register, slow: u32) -> Option<(SpeechPlan, Option<Deed>, u32)> {
     let world = g.sim.world();
     let issuer = world.people.get(op.issuer.index())?;
-    let who = if op.issuer == asker { Np::Addressee } else { Np::Name(issuer.name.clone()) };
+    let who = if op.issuer == asker { Np::Addressee } else if op.issuer == me { Np::Speaker } else { Np::Name(issuer.name.clone()) };
     let mut say = Say::new(Act::Assert, Concept::Ask).agent(Np::Addressee).patient(who)
         .verb_group(None, None, lingua::mcl::Modality::Should);
     if let Some(p) = op.place {
