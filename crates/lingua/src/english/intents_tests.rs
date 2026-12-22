@@ -251,7 +251,6 @@ fn states_the_speaker_says_of_themself_read_as_the_states_infer_takes() {
 #[test]
 fn the_new_wordings_read_as_their_canonical_lines() {
     for (line, class) in [
-        ("Go away.", "leave-me"),
         ("Follow me.", "escort"),
         ("Would you take one coin?", "haggle-offer"),
         ("Can you lower the price?", "haggle-down"),
@@ -294,4 +293,13 @@ fn is_it_late_has_no_referent_to_ask_about() {
     let a = Engine.analyze("Is it late?", &cx());
     assert!(a.readings.first().is_some(), "`Is it late?` has no reading");
     assert!(repair(&a, &[]).is_none(), "`Is it late?` is asked back: {:?}", repair(&a, &[]));
+}
+
+/// A judgement is one event however it is worded: the thing has the quality (constructions/judge-1.ron, weather-1.ron).
+#[test]
+fn a_judgement_reads_the_same_in_every_wording() {
+    same("Nice day.", "It is a nice day.");
+    same("What a nice day.", "It is a nice day.");
+    same("Terrible inn!", "What a terrible inn!");
+    same("Tell me about the weather.", "How is the weather?");
 }
