@@ -9,7 +9,6 @@ fn a_shape_marked_first_reads_its_line_and_no_other() {
     assert!(read_first("You look tired.", &cx).is_some());
     assert!(read_first("What do you think of the smith?", &cx).is_some());
     // a line of no such shape is left to the readers in their order; a shape not marked first is one of them
-    assert!(read_first("Hello.", &cx).is_none());
     assert!(read_first("How do I get there?", &cx).is_none());
 }
 

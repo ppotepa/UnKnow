@@ -55,8 +55,12 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         return (a, "lead");
     }
     // A narrow shape of the package (`first yes`) reads a line it covers whole before the older readers do.
-    if let Some(mut a) = super::graph::read_first(text, cx).or_else(|| super::graph::bind::dialogue_read::read_first(text, cx)) {
-        a.seq = super::sequence::read(text, &a, cx);
+    if let Some(a) = shape(text, cx) {
+        return (a, "shape");
+    }
+    // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once.
+    if let Some(mut a) = super::intents::respelled(text).and_then(|line| shape(&line, cx)) {
+        stand_for(text, &mut a);
         return (a, "shape");
     }
     let direct = analyze_plain(text, cx);
@@ -201,7 +205,7 @@ fn from_facts(facts: Vec<(Reading, (usize, usize))>) -> Analysis {
 }
 
 /// The line read as its core ([`super::peel`]), or none when the reading it has stands: a line read whole keeps its reading,
-/// unless the core is of a class that replaces readings (`always`), or the line asks how often and the reading lost it,
+/// unless the core is of a class that replaces readings (`always`) or of a shape read first, or the line asks how often and the reading lost it,
 /// or it is a tag ("..., right?") and the reading is a statement.
 pub(super) fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &LanguageContext) -> Option<Analysis> {
     let class = super::intents::canonical(&p.core);
@@ -209,7 +213,7 @@ pub(super) fn read_core(text: &str, p: &Peeled, direct: &Analysis, cx: &Language
     let asks = matches!(first, Some(Act::AskIf | Act::AskWh(_)));
     let lost_habit = p.has(Kind::Often) && asks && !is_habit(direct);
     let lost_tag = p.has(Kind::Tag) && first == Some(Act::Assert);
-    let by_class = class.as_ref().is_some_and(|m| !m.soft);
+    let by_class = class.as_ref().is_some_and(|m| !m.soft) || shape(&p.core, cx).is_some();
     let wrapped_question = p.core.trim_end().ends_with('?') && !p.has(Kind::Often);
     if clean(direct) && !by_class && !lost_habit && !lost_tag && !wrapped_question {
         return None;

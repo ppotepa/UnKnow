@@ -8,7 +8,8 @@ pub(in super::super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageC
     if line == text {
         return None;
     }
-    let mut a = match super::reference::resolve(line, cx) {
+    // the line that stands for the typed one is read in the order of any line: the shapes read first come before the older readers
+    let mut a = match super::reference::resolve(line, cx).or_else(|| shape(line, cx)) {
         Some(a) => a,
         None => analyze_plain(line, cx),
     };
@@ -16,6 +17,13 @@ pub(in super::super) fn analyze_canonical(text: &str, line: &str, cx: &LanguageC
         return None;
     }
     stand_for(text, &mut a);
+    Some(a)
+}
+
+/// The line read by a row of the package that is read first (`first yes`): a shape of the chart, else a turn of the dialogue.
+pub(super) fn shape(text: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let mut a = super::graph::read_first(text, cx).or_else(|| super::graph::bind::dialogue_read::read_first(text, cx))?;
+    a.seq = super::sequence::read(text, &a, cx);
     Some(a)
 }
 
