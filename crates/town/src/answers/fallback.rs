@@ -167,7 +167,7 @@ pub fn far_referral(a: &Lad, c: &Content) -> Option<SpeechPlan> {
 pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
     let Some(c) = c else {
         // "Really?" with nothing said before it: what is meant is asked
-        return if act == Act::AskIf { Say::bare(Act::Clarify).register(a.reg).said() } else { dont_know(a) };
+        return if act == Act::AskIf { Say::bare(Act::Clarify).register(a.reg).said() } else { unknown_slot(a, act) };
     };
     let (name, kind) = topic(c);
     // (1) a named person, asked where they are: where they were last seen, as far as it is held. Where they were seen
@@ -235,7 +235,22 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
         }
     }
     // (4) the question itself, under "I don't know"
-    not_known(a, act, c).unwrap_or_else(|| dont_know(a))
+    not_known(a, act, c).unwrap_or_else(|| unknown_slot(a, act))
+}
+
+/// "I don't know the place.": a question whose asked slot nobody fills, and that cannot be said back whole, is
+/// answered by naming the slot. The bare "I don't know." stands for a question of no slot the language has a word for
+/// (why, how many, what, how).
+pub(crate) fn unknown_slot(a: &Lad, act: Act) -> SpeechPlan {
+    let bare = dont_know(a);
+    let slot = match act {
+        Act::AskWh(Wh::Who) => Concept::Name,
+        Act::AskWh(Wh::Where) => Concept::Place,
+        Act::AskWh(Wh::When) => Concept::Day,
+        Act::AskWh(Wh::HowMuch) => Concept::Price,
+        _ => return bare,
+    };
+    Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).thing(Np::The(slot)).no().register(bare.register).said()
 }
 
 /// Whether another could answer the line: a question of where, who or what of a thing, or whether there is one. Not a

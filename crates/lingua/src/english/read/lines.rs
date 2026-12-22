@@ -27,51 +27,6 @@ pub(super) fn shape(text: &str, cx: &LanguageContext) -> Option<Analysis> {
     Some(a)
 }
 
-/// The gaps of stock, and the line each stands for: the opening words, then one item word. "There is no bread."
-/// and "We are out of bread." say that a town has no bread, as "We have no bread." says it (docs/lingua.md).
-pub(super) const STOCK_GAPS: [(&str, &str); 15] = [
-    ("there is no", "We have no"),
-    ("there's no", "We have no"),
-    ("there are no", "We have no"),
-    ("there isn't any", "We have no"),
-    ("there aren't any", "We have no"),
-    ("we are out of", "We have no"),
-    ("we're out of", "We have no"),
-    ("we have run out of", "We have no"),
-    ("i am out of", "I have no"),
-    ("i'm out of", "I have no"),
-    ("the town is out of", "The town has no"),
-    ("the town's out of", "The town has no"),
-    ("we ran out of", "We didn't have"),
-    ("i ran out of", "I didn't have"),
-    ("the town ran out of", "The town didn't have"),
-];
-
-/// The places a stock gap may end with, which the line read keeps out ("There is no bread in the town." is read as
-/// "We have no bread.").
-pub(super) const STOCK_PLACES: [&str; 6] = word_list!(LINES_STOCK_PLACES);
-
-/// The line that says a stock gap in full, or none: one item word after the opening, and at most one place after it.
-/// A line of another shape is none, so no other line is changed by it.
-pub(in super::super) fn stock_line(text: &str) -> Option<String> {
-    let body = text.trim_end().strip_suffix('.')?;
-    let words: Vec<&str> = body.split(' ').collect();
-    let lc: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
-    for (gap, have) in STOCK_GAPS {
-        let n = gap.split(' ').count();
-        if lc.len() <= n || lc[..n].join(" ") != gap {
-            continue;
-        }
-        let item = words[n];
-        let place = lc[n + 1..].join(" ");
-        if item.is_empty() || !item.chars().all(char::is_alphabetic) || !(place.is_empty() || STOCK_PLACES.contains(&place.as_str())) {
-            return None;
-        }
-        return Some(format!("{have} {item}."));
-    }
-    None
-}
-
 /// Makes a whole reading of another line stand for `text`: its places are the whole line.
 pub(super) fn stand_for(text: &str, a: &mut Analysis) {
     let whole = (0, text.len());
