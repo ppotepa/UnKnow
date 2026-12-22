@@ -361,7 +361,9 @@ pub(super) fn read_with_gaps(text: &str, cx: &LanguageContext, unknown: &[(usize
                             note_ties(g, text, &words, cx, p, &r, &m);
                         }
                     }
-                    return Some(Analysis::from_reading(r));
+                    let mut a = Analysis::from_reading(r);
+                    a.marks.extend(bind::degree_marks(&words));
+                    return Some(a);
                 }
                 Ok(meaning::Meaning::Line(line)) => {
                     if required.is_some() { continue; }

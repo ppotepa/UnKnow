@@ -149,13 +149,67 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
     Some((ent, Some(class)))
 }
 
+/// The entity of the words of a noun group read alone, and the class of what it is: what a phrase at the edge of a line
+/// stands for. A name of a person is held in the message, so a phrase of one is read here as a name only.
+pub(in crate::english) fn noun_group(words: &[Word]) -> Option<(Ent, Option<Class>)> {
+    entity(words, &mut Vec::new())
+}
+
 /// The concept a word names in the legend (its spelling with a capital), when it is of the class.
+/// The concept of the class a word names, and the degree when the word is a form of the adjective that names it: "safest" is
+/// "safe" in the superlative. A word the legend names with another class is that word, not a form of an adjective.
+fn quality_of(word: &str, class: Class) -> Option<(Concept, Option<morph::AForm>)> {
+    let of_class = |spelled: &str| {
+        let concept = legend::concept(&capital(spelled))?;
+        (legend::get(concept)?.class == class).then_some(concept)
+    };
+    if let Some(c) = of_class(word) {
+        return Some((c, None));
+    }
+    if legend::concept(&capital(word)).is_some() {
+        return None;
+    }
+    let (lemma, degree) = graded(word)?;
+    Some((of_class(lemma)?, Some(degree)))
+}
+
+/// A word that names a concept of the class, else the adjective it is a form of.
 fn named(words: &[Word], class: Class) -> Option<Ent> {
     let [word] = words else { return None };
-    let mut chars = word.text.chars();
-    let name: String = chars.next()?.to_uppercase().chain(chars).collect();
-    let concept = legend::concept(&name)?;
-    (legend::get(concept)?.class == class).then(|| desc(concept, false))
+    Some(desc(quality_of(&word.text, class)?.0, false))
+}
+
+/// The words of a line that are a degree of a quality they were bound to: a mark for each, so that the reading keeps what
+/// the legend has no place for ([`crate::peel_kinds::Kind::Degree`]).
+pub(in crate::english) fn degree_marks(words: &[Word]) -> Vec<crate::english::peel::Mark> {
+    let mut out = Vec::new();
+    for w in words {
+        if let Some((_, Some(degree))) = quality_of(&w.text, Class::Quality) {
+            let grade = if degree == morph::AForm::Superlative { 2 } else { 1 };
+            out.push(crate::english::peel::Mark {
+                kind: crate::peel_kinds::Kind::Degree,
+                text: w.orig.clone(),
+                span: w.span,
+                grade: Some(grade),
+                sort: crate::english::peel::Sort::Filler,
+            });
+        }
+    }
+    out
+}
+
+fn capital(spelled: &str) -> String {
+    let mut chars = spelled.chars();
+    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
+}
+
+/// The adjective a word is a form of, with its degree, by the morphology ("safest": "safe", the superlative); none for a word
+/// that is no comparative or superlative form.
+pub(in crate::english) fn graded(word: &str) -> Option<(&'static str, morph::AForm)> {
+    morph::analyse(word).into_iter().find_map(|a| match a.features {
+        morph::Features::Adj(f @ (morph::AForm::Comparative | morph::AForm::Superlative)) => Some((a.lemma, f)),
+        _ => None,
+    })
 }
 
 /// A counted noun: a number word or digits, then the noun ("three loaves"); the entity carries the count.

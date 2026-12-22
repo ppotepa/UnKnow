@@ -75,8 +75,13 @@ fn a_line_of_no_class_reads_as_before() {
         if intents::canonical(l).is_some() || intents::respelled(l).is_some() || super::recall::why_reading(l).is_some() {
             continue;
         }
+        // a line that no reader reads whole, read once more without a phrase at its edge, is no line of this test (decision 375)
+        let analysis = read::analyze(l, &cx());
+        if analysis.marks.iter().any(|m| m.kind == super::peel::Kind::Edge) {
+            continue;
+        }
         seen += 1;
-        assert_eq!(read::analyze(l, &cx()), read::analyze_plain(l, &cx()), "{l}");
+        assert_eq!(analysis, read::analyze_plain(l, &cx()), "{l}");
     }
     super::graph::set_enabled(true);
     assert!(seen > 100, "only {seen} lines checked");

@@ -135,6 +135,8 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         }
     }
     let usable = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
+    // A phrase of place or time at the edge of a line no reader read whole is cut, read alone and bound (edge.rs, decision 375).
+    if let Some(a) = (!usable).then(|| super::edge::cut(text, cx)).flatten() { return (a, "edge"); }
     // Only an entry interpreted by its full relation can fill a lexical gap.
     // A genuinely unknown word remains available for repair.
     if !usable {

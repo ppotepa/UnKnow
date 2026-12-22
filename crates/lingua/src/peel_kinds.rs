@@ -21,4 +21,9 @@ pub enum Kind {
     Often,
     /// Courtesy round the line: "could you tell me", "..., thanks".
     Soft,
+    /// A phrase of place or time cut from the start or the end of a line ([`crate::english::read`] edge phrases).
+    Edge,
+    /// A comparative or a superlative the reader bound to the quality it is a form of ("safest" to "safe"); the grade is 1 for the
+    /// comparative and 2 for the superlative.
+    Degree,
 }

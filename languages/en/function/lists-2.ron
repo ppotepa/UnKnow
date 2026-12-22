@@ -126,6 +126,31 @@ Lists(
         (name: "SEQUENCE_PREPS_PLACE", words: [
             "in", "on", "at", "near", "by", "behind",
         ]),
+        // The words of a phrase at the edge of a clause (decision 375): the prepositions by the kind of phrase they make, and the
+        // adverbs that are a phrase alone. "place" and "time" bind the role of that name, "until" the role of the time an event
+        // lasts to; "from" only notes the phrase.
+        (name: "EDGE_PREPS_PLACE", words: [
+            "in", "on", "at", "near", "by", "behind", "beside", "under", "over", "across", "around", "through", "inside", "outside",
+        ]),
+        (name: "EDGE_PREPS_TIME", words: [
+            "in", "on", "at", "during", "after", "before",
+        ]),
+        (name: "EDGE_PREPS_UNTIL", words: [
+            "until",
+        ]),
+        (name: "EDGE_PREPS_NOTE", words: [
+            "from",
+        ]),
+        (name: "EDGE_ADVS_PLACE", words: [
+            "here", "there", "nearby",
+        ]),
+        (name: "EDGE_ADVS_TIME", words: [
+            "before", "later",
+        ]),
+        // an adverb of place that stands for the town the talk is in
+        (name: "EDGE_ADVS_TOWN", words: [
+            "here",
+        ]),
         (name: "SEQUENCE_DETS", words: [
             "a", "an", "the", "his", "her", "my", "your", "their",
         ]),
