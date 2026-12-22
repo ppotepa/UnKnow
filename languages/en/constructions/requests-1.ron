@@ -35,7 +35,7 @@ GrammarFile(
             level: A2,
             examples: ["Can you help me?", "Could you help me?", "Will you help me?"],
         ),
-        Rule(name: "HandAsk", alts: ["\"i\" \"need\" \"help\"", "\"i\" \"need\" \"a\" \"hand\"", "\"i\" \"need\" \"some\" \"help\"", "\"i\" \"need\" \"your\" \"help\"", "AskYouTo \"give\" \"me\" \"a\" \"hand\"", "\"give\" \"me\" \"a\" \"hand\""]),
+        Rule(name: "HandAsk", alts: ["\"i\" \"need\" \"help\"", "\"i\" \"need\" \"a\" \"hand\"", "\"i\" \"need\" \"some\" \"help\"", "\"i\" \"need\" \"your\" \"help\"", "AskYouTo \"give\" \"me\" \"a\" \"hand\"", "\"give\" \"me\" \"a\" \"hand\"", "AskYouTo \"do\" \"me\" \"a\" \"favour\""]),
         Construction(
             name: "help-me-hand",
             seq: "HandAsk END",
@@ -472,6 +472,21 @@ GrammarFile(
             formula: "the set ways of asking to be waited for",
             level: A2,
             examples: ["Hold on.", "Wait.", "Wait a moment."],
+        ),
+        Rule(name: "SaidByMe", alts: ["\"me\"", "\"what\" \"i\" \"said\""]),
+        Construction(
+            name: "did-you-hear",
+            seq: "\"did\" \"you\" \"hear\" SaidByMe END",
+            means: "none",
+            meaning: (
+                head: "AskIf Hear t=past",
+                direction: Both,
+                ignore: ["SaidByMe"],
+                fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown")],
+            ),
+            formula: "the set ways of asking whether one was heard",
+            level: A2,
+            examples: ["Did you hear me?", "Did you hear what I said?", "did you hear me"],
         ),
     ],
 )
