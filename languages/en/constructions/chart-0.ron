@@ -171,7 +171,7 @@ GrammarFile(
             first: true,
             reports: "L",
             level: B1,
-            examples: ["Who do you fear?"],
+            examples: ["What do you love?"],
         ),
         // A question with do and a verb that names no event of the legend ("Do you dream?", "Can you sing?") asks whether the addressee
         // does something: a question about the verb, never a statement about a thing of the same name.

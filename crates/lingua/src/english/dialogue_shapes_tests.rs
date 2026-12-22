@@ -154,8 +154,8 @@ fn a_verb_with_no_event_is_reported_and_the_act_stays() {
         ("Do you trust?", "AskIf", "trust"),
         ("Can you fear?", "AskIf", "fear"),
         ("Have you ever been in love?", "AskIf", "love"),
-        ("Who do you fear?", "AskWh", "fear"),
-        ("who do you fear", "AskWh", "fear"),
+        ("Can you trust?", "AskIf", "trust"),
+        ("do you trust", "AskIf", "trust"),
     ] {
         assert_eq!(read_as(line).map(|r| r.0).as_deref(), Some(act), "{line:?}");
         assert_eq!(reported(line), vec![word.to_string()], "{line:?}");

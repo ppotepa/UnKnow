@@ -9,9 +9,9 @@ GrammarFile(
         // ---- The work and the pay of a job told in the talk. The facts are those of an offer (`answers/offers.rs`): the pay "the job
         // pays N coins" (`Pay agent:Job recipient amount`), whom to ask "you ask Kana" (`Ask agent recipient`).
         Rule(name: "TheJobN", alts: ["\"the\" \"job\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"the\" \"work\"", "\"this\" \"work\""]),
-        Rule(name: "TheJob", alts: ["\"it\"", "\"the\" \"job\"", "\"the\" \"work\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"this\" \"work\"", "\"that\" \"work\"", "\"the\" \"pay\""]),
+        Rule(name: "TheJob", alts: ["\"the\" \"job\"", "\"the\" \"work\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"this\" \"work\"", "\"that\" \"work\"", "\"the\" \"pay\""]),
         Rule(name: "JobNoun", alts: ["\"job\"", "\"work\"", "\"task\"", "\"position\""]),
-        Rule(name: "GetIt", alts: ["\"it\"", "\"this\" JobNoun", "\"that\" JobNoun", "\"the\" JobNoun", "JobNoun"]),
+        Rule(name: "GetIt", alts: ["\"this\" JobNoun", "\"that\" JobNoun", "\"the\" JobNoun"]),
         // "How do I get this job?": by whom to ask: the fact "you ask the one who needs it".
         Construction(
             name: "how-get-the-job",
@@ -37,7 +37,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["What must I do to get it?"],
+            examples: ["What must I do to get the job?"],
         ),
         // "What does it pay?", "How much does the job pay?": what the job pays.
         Construction(
@@ -66,19 +66,6 @@ GrammarFile(
             level: A2,
             examples: ["How much does the job pay?"],
         ),
-        Construction(
-            name: "how-much-will-i-get",
-            seq: "\"how\" \"much\" \"will\" Mover \"get\" END",
-            means: "none",
-            meaning: (
-                head: "AskWh Pay t=fut",
-                ignore: ["Mover"],
-                fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "speaker"), (role: "amount", value: "asked")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["How much will I get?"],
-        ),
         // "Does it pay?", "Does the job pay well?": whether the job pays.
         Rule(name: "Well", alts: ["\"well\"", "\"much\"", "\"anything\""]),
         Construction(
@@ -92,7 +79,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["Does it pay?"],
+            examples: ["Does the job pay?"],
         ),
         // "Will she pay me?": whether the one who needs the work pays the speaker.
         Construction(
@@ -167,6 +154,18 @@ GrammarFile(
             first: true,
             level: A2,
             examples: ["What are you afraid of?"],
+        ),
+        Construction(
+            name: "who-do-you-fear",
+            seq: "\"who\" \"do\" \"you\" \"fear\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Frighten t=now",
+                fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Who do you fear?"],
         ),
         Construction(
             name: "what-do-you-fear",
@@ -274,19 +273,6 @@ GrammarFile(
             examples: ["What do you like to eat?"],
         ),
         // "What happened to Wila?": what befell a person.
-        Construction(
-            name: "what-happened-to",
-            seq: "\"what\" \"happened\" \"to\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "AskWh Happen t=past",
-                fixed: [(role: "topic", value: "asked")],
-                bind: [(role: "place", from: "o", read: "Ref")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["What happened to Wila?"],
-        ),
         // "Is it safe here?", "Is it quiet here?": the quality of the town, which "here" with "it" names.
         Construction(
             name: "is-it-adjective-here",

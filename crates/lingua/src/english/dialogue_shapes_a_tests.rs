@@ -6,14 +6,17 @@ use super::dialogue_shapes_tests::{node_of, read_as, reads};
 
 #[test]
 fn how_to_get_the_job_asks_whom_to_ask() {
-    reads(&["How do I get the job?", "how do i get this job", "How can I get that work?"], "AskWh", "Ask", &["Agent", "Recipient"]);
+    reads(&["How do I get the job?", "How can I get that work?", "What must I do to get the job?"], "AskWh", "Ask", &["Agent", "Recipient"]);
     assert!(node_of("How do I get the job?", "Recipient").is_some_and(|n| n.contains("Asked")));
+    // "it" is not the job: with no job named the line keeps the older reading
+    assert_ne!(read_as("How do I get it?").map(|r| r.1).as_deref(), Some("Ask"));
+    assert_ne!(read_as("What must I do to get it?").map(|r| r.1).as_deref(), Some("Ask"));
 }
 
 #[test]
 fn the_pay_of_the_job_is_asked_as_the_fact_says_it() {
-    reads(&["What does the job pay?", "How much will I get?"], "AskWh", "Pay", &["Agent", "Amount"]);
-    reads(&["Does it pay?"], "AskIf", "Pay", &["Agent"]);
+    reads(&["What does the job pay?", "How much does the job pay?"], "AskWh", "Pay", &["Agent", "Amount"]);
+    reads(&["Does the job pay?"], "AskIf", "Pay", &["Agent"]);
     reads(&["Who pays well?"], "AskWh", "Pay", &["Agent"]);
     reads(&["Will she pay me?"], "AskIf", "Pay", &["Agent", "Recipient"]);
 }
@@ -35,7 +38,7 @@ fn an_offer_to_sell_and_the_wish_for_the_job() {
 
 #[test]
 fn fear_and_trust_and_likes_meet_the_facts_of_the_resident() {
-    reads(&["What are you afraid of?", "What do you fear?", "What scares you?"], "AskWh", "Frighten", &["Agent", "Patient"]);
+    reads(&["What are you afraid of?", "What do you fear?", "Who do you fear?", "What scares you?"], "AskWh", "Frighten", &["Agent", "Patient"]);
     reads(&["Are you afraid of wolves?"], "AskIf", "Frighten", &["Agent", "Patient"]);
     reads(&["Do you trust Fana?"], "AskIf", "Have", &["Agent", "Theme"]);
     reads(&["Who do you trust?"], "AskWh", "Have", &["Agent", "Theme"]);
@@ -61,4 +64,9 @@ fn a_debt_has_two_sides() {
 fn a_task_someone_gave_asks_who_asked() {
     reads(&["Who asked you?", "Who sent you?"], "AskWh", "Ask", &["Agent", "Recipient"]);
     reads(&["What is your task?"], "AskWh", "Ask", &["Recipient", "Topic"]);
+}
+
+#[test]
+fn how_to_get_to_it_asks_the_way_to_the_place_last_talked_of() {
+    reads(&["How do I get to it?"], "AskWh", "Be", &["Theme", "Place"]);
 }
