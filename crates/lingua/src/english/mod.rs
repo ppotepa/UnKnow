@@ -188,6 +188,9 @@ mod pairs;
 mod dialogue_shapes_tests;
 
 #[cfg(test)]
+mod dialogue_shapes_b_tests;
+
+#[cfg(test)]
 mod checklist;
 #[cfg(test)]
 mod b2c1_reserved;

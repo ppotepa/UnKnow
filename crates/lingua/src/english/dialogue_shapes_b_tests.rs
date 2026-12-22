@@ -1,0 +1,117 @@
+//! More sentence shapes of plain talk (`languages/en/constructions/chart-0b.ron`, packet A2 of the talk wave, worker b): each
+//! line reads as the act its form has, with the event and the roles its words fill, or as the line it paraphrases.
+
+use super::*;
+use crate::mcl::{legend, Node};
+
+/// The act, the root event and its roles, in the order of the message, of the best reading of a line.
+fn read_as(line: &str) -> Option<(String, String, Vec<String>)> {
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze(line, &cx);
+    let m = speech::heard(a.readings.first()?).0;
+    let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };
+    let roles = roles.iter().map(|(r, _)| format!("{r:?}")).collect();
+    Some((m.act.name().to_string(), legend::name_of(*concept).to_string(), roles))
+}
+
+/// The act of the best reading of a line.
+fn act_of(line: &str) -> Option<String> {
+    let cx = LanguageContext::everything();
+    let a = Engine.analyze(line, &cx);
+    Some(speech::heard(a.readings.first()?).0.act.name().to_string())
+}
+
+/// Whether every form of a line reads as the act and event, with these roles among those it fills.
+fn reads(forms: &[&str], act: &str, event: &str, roles: &[&str]) {
+    for line in forms {
+        let Some((a, e, r)) = read_as(line) else { panic!("{line:?} is not read") };
+        assert_eq!((a.as_str(), e.as_str()), (act, event), "{line:?}");
+        for role in roles {
+            assert!(r.iter().any(|x| x == role), "{line:?} fills {r:?}, not {role}");
+        }
+    }
+}
+
+#[test]
+fn where_can_i_find_asks_where_the_person_is() {
+    reads(&["Where can I find the smith?", "Where do I find her?", "where can i find him"], "AskWh", "Be", &["Theme", "Place"]);
+}
+
+#[test]
+fn work_asked_of_the_town_is_one_question() {
+    for line in ["Is there any work?", "Any work going?", "Is there work?"] {
+        assert_eq!(read_as(line), read_as("Do you have any work for me?"), "{line:?}");
+    }
+}
+
+#[test]
+fn what_did_i_do_asks_the_patient_of_the_speakers_deed() {
+    reads(&["What did I kill?"], "AskWh", "Kill", &["Agent", "Patient"]);
+}
+
+#[test]
+fn an_origin_is_the_source_of_coming() {
+    reads(&["I come from the north.", "I am from the north.", "I came from a far land."], "Assert", "Come", &["Agent", "Source"]);
+}
+
+#[test]
+fn an_apology_and_a_wish_read_as_their_plain_forms() {
+    assert_eq!(read_as("Pardon me."), read_as("Excuse me."));
+    assert_eq!(act_of("Wish me luck."), act_of("Good luck."));
+}
+
+#[test]
+fn news_asked_in_other_words_is_the_news_question() {
+    reads(&["Tell me something new.", "Anything interesting?", "What is new?"], "AskWh", "Happen", &["Topic"]);
+}
+
+#[test]
+fn closing_an_order_is_a_refusal_of_more() {
+    for line in ["That is all.", "That is it.", "Nothing else.", "That will be all, thank you."] {
+        assert_eq!(act_of(line), act_of("No, thank you."), "{line:?}");
+    }
+}
+
+#[test]
+fn a_degree_word_adds_nothing() {
+    for (with, without) in [("You are very kind.", "You are kind."), ("I am really tired.", "I am tired."), ("It is so cold.", "It is cold.")] {
+        assert!(read_as(without).is_some(), "{without:?}");
+        assert_eq!(read_as(with), read_as(without), "{with:?}");
+    }
+}
+
+#[test]
+fn a_price_called_high_or_changed_reads_as_an_objection() {
+    assert_eq!(act_of("That is expensive."), act_of("That is too expensive."));
+    for line in ["Can you make it cheaper?", "Can you lower the price?", "A little less?"] {
+        assert!(read_as(line).is_some(), "{line:?}");
+        assert_eq!(read_as(line), read_as("That is too much."), "{line:?}");
+    }
+}
+
+#[test]
+fn where_is_a_thing_sold_asks_who_sells_it() {
+    assert!(read_as("Where is bread sold?").is_some());
+    assert_eq!(read_as("Where is bread sold?"), read_as("Who sells bread?"));
+}
+
+#[test]
+fn been_to_and_seen_are_the_addressees_own_past() {
+    reads(&["Have you been to London?", "Have you ever been to the forest?"], "AskIf", "Go", &["Agent", "Goal"]);
+    reads(&["Have you seen the sea?", "Have you ever seen the sea?"], "AskIf", "See", &["Agent", "Theme"]);
+}
+
+#[test]
+fn one_stands_for_the_kind_last_named() {
+    reads(&["Do you have one?"], "AskIf", "Have", &["Agent", "Theme"]);
+}
+
+#[test]
+fn two_things_joined_are_one_message() {
+    for line in ["I need bread and a lamp.", "I want a lamp and rope."] {
+        let cx = LanguageContext::everything();
+        let a = Engine.analyze(line, &cx);
+        let m = speech::heard(a.readings.first().unwrap_or_else(|| panic!("{line:?} is not read"))).0;
+        assert!(matches!(m.nodes.first(), Some(Node::Op { op: crate::mcl::Op::And, .. })), "{line:?}");
+    }
+}
