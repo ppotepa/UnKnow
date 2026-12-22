@@ -11,16 +11,54 @@ fn word(line: &str, span: (usize, usize)) -> String {
     line.get(span.0..span.1).unwrap_or("").trim().to_lowercase()
 }
 
+/// Whether a typed noun is already a plural, by the morphology: the lexicon and the world's nouns say so of the forms they hold; of
+/// any other word, it is one when some stem has it for its regular plural and no entry holds it as a singular.
+fn is_plural(w: &str) -> bool {
+    use super::morph::{analyse, noun_form, Features, NForm};
+    let readings = analyse(w);
+    if !readings.is_empty() {
+        return readings.iter().any(|r| r.features == Features::Noun(NForm::Plural));
+    }
+    let stems = [w.strip_suffix("ies").map(|s| format!("{s}y")), w.strip_suffix("es").map(str::to_string), w.strip_suffix('s').map(str::to_string)];
+    stems.into_iter().flatten().any(|stem| stem != w && analyse(&stem).iter().all(|r| r.features != Features::Noun(NForm::Plural)) && noun_form(&stem, NForm::Plural) == w)
+}
+
 /// A thing the line names, as a stock is told of: a count noun typed with "a", "an" or a possessive is said in the plural
 /// ("a saddle" is "saddles"); a plural, a mass noun typed bare or with "the" or "any" is said as it was typed.
 fn counted(line: &str, span: (usize, usize)) -> String {
     let w = word(line, span);
     let before = line.get(..span.0).and_then(|b| b.split_whitespace().next_back()).map(str::to_lowercase);
     match before.as_deref() {
-        Some("a" | "an" | "my" | "your" | "his" | "her" | "our" | "their") if !w.is_empty() && !w.contains(' ') && !w.ends_with('s') => {
+        Some("a" | "an" | "my" | "your" | "his" | "her" | "our" | "their") if !w.is_empty() && !w.contains(' ') && !is_plural(&w) => {
             super::morph::noun_form(&w, super::morph::NForm::Plural)
         }
         _ => w,
+    }
+}
+
+/// The noun group a span names, as it was typed: the determiner it had, the noun, and whether it is plural. The plural is
+/// for the indefinite ("a map" is "maps"); "the barn" keeps its article and number. None when the span is not one noun.
+struct Group { det: Option<String>, noun: String, plural: bool }
+
+fn group(line: &str, span: (usize, usize)) -> Option<Group> {
+    let w = word(line, span);
+    if w.is_empty() || w.contains(' ') || !on_boundaries(line, span) {
+        return None;
+    }
+    let det = line.get(..span.0).and_then(|b| b.split_whitespace().next_back()).map(str::to_lowercase)
+        .filter(|d| matches!(d.as_str(), "the" | "a" | "an" | "this" | "that" | "my" | "your" | "his" | "her" | "our" | "their" | "some" | "any"));
+    let plural = is_plural(&w);
+    Some(Group { det, noun: w, plural })
+}
+
+impl Group {
+    /// The group as the subject of "is" or "are", with the number that goes with it.
+    fn subject(&self) -> (String, &'static str) {
+        match self.det.as_deref() {
+            Some("a" | "an") => (super::morph::noun_form(&self.noun, super::morph::NForm::Plural), "are"),
+            Some(d @ ("the" | "this" | "that" | "my" | "your" | "his" | "her" | "our" | "their")) => (format!("{d} {}", self.noun), if self.plural { "are" } else { "is" }),
+            _ => (self.noun.clone(), if self.plural { "are" } else { "is" }),
+        }
     }
 }
 
@@ -115,10 +153,22 @@ pub(super) fn wording(line: &str, request: Clarification<'_>, style: Clarificati
             let Clarification::Word { start, end, .. } = request else { return None };
             let goods = counted(line, (start, end));
             if goods.is_empty() { return None; }
+            let g = group(line, (start, end))?;
             let text = match asked {
                 Unasked::Holder { sells: true } => format!("I don't know who sells {goods}."),
                 Unasked::Holder { sells: false } => format!("I don't know who has {goods}."),
-                Unasked::Place => format!("I don't know where {goods} are."),
+                Unasked::Place => {
+                    let (subject, verb) = g.subject();
+                    format!("I don't know where {subject} {verb}.")
+                }
+                Unasked::Exists => match g.det.as_deref() {
+                    Some(d @ ("a" | "an")) => format!("I don't know of {d} {} here.", g.noun),
+                    _ => format!("I don't know of any {} here.", g.noun),
+                },
+                Unasked::Being => match g.det.as_deref() {
+                    Some(d @ ("the" | "this" | "that" | "my" | "your" | "his" | "her" | "our" | "their")) => format!("I don't know {d} {}.", g.noun),
+                    _ => format!("I don't know {}.", g.noun),
+                },
             };
             return Some(ClarificationWords { text, clause: false, asks: false });
         }
