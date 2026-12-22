@@ -99,23 +99,6 @@ GrammarFile(
             level: B1,
             examples: ["Have you ever met the mayor?", "Have you ever seen the sea?"],
         ),
-        // "Can you make it cheaper?", "Can you lower the price?", "A little less?": a request to change the price, as an objection to it.
-        Rule(name: "Lower", alts: ["\"make\" \"it\" \"cheaper\"", "\"lower\" \"the\" \"price\"", "\"go\" \"lower\"", "\"go\" \"down\"", "\"come\" \"down\""]),
-        // A request to the seller, so only read.
-        Construction(
-            name: "make-it-cheaper",
-            seq: "MOD \"you\" Lower END",
-            means: "none",
-            meaning: (
-                head: "Assert Be t=now a=state",
-                direction: Input,
-                ignore: ["MOD", "Lower"],
-                fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Dear")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["Can you make it cheaper?", "Could you lower the price?", "Can you go lower?"],
-        ),
         Construction(
             name: "a-little-less",
             seq: "\"a\" \"little\" \"less\" END(q)",

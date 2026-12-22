@@ -8,7 +8,6 @@ GrammarFile(
     items: [
         // ---- The work and the pay of a job told in the talk. The facts are those of an offer (`answers/offers.rs`): the pay "the job
         // pays N coins" (`Pay agent:Job recipient amount`), whom to ask "you ask Kana" (`Ask agent recipient`).
-        Rule(name: "TheJobN", alts: ["\"the\" \"job\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"the\" \"work\"", "\"this\" \"work\""]),
         Rule(name: "TheJob", alts: ["\"the\" \"job\"", "\"the\" \"work\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"this\" \"work\"", "\"that\" \"work\"", "\"the\" \"pay\""]),
         Rule(name: "JobNoun", alts: ["\"job\"", "\"work\"", "\"task\"", "\"position\""]),
         Rule(name: "GetIt", alts: ["\"this\" JobNoun", "\"that\" JobNoun", "\"the\" JobNoun"]),
@@ -40,35 +39,6 @@ GrammarFile(
             level: A2,
             formula: "the same question in its long form",
             examples: ["What must I do to get the job?"],
-        ),
-        // "What does it pay?", "How much does the job pay?": what the job pays.
-        Construction(
-            name: "what-does-it-pay",
-            seq: "\"what\" \"does\" TheJobN \"pay\" END",
-            means: "none",
-            meaning: (
-                head: "AskWh Pay t=now",
-                ignore: ["TheJobN"],
-                fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
-            ),
-            first: true,
-            level: A2,
-            formula: "the pay of the job just told",
-            examples: ["What does the job pay?"],
-        ),
-        Construction(
-            name: "how-much-does-it-pay",
-            seq: "\"how\" \"much\" \"does\" TheJobN \"pay\" END",
-            means: "none",
-            meaning: (
-                head: "AskWh Pay t=now",
-                ignore: ["TheJobN"],
-                fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "unknown"), (role: "amount", value: "asked")],
-            ),
-            first: true,
-            level: A2,
-            formula: "the pay of the job just told",
-            examples: ["How much does the job pay?"],
         ),
         // "Does it pay?", "Does the job pay well?": whether the job pays.
         Rule(name: "Well", alts: ["\"well\"", "\"much\"", "\"anything\""]),

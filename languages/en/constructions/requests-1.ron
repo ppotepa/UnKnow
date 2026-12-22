@@ -313,7 +313,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             level: A2,
-            examples: ["Can you help me?", "Could you pay me?", "Will you teach me?"],
+            examples: ["Could you trust me?", "Could you pay me?", "Will you teach me?"],
         ),
         Construction(
             name: "request-me-theme",

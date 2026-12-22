@@ -510,19 +510,6 @@ GrammarFile(
             level: A2,
             examples: ["Do you have any work for me?", "Do you have a job for me?", "Is there any work in town?"],
         ),
-        Construction(
-            name: "work-for-you",
-            seq: "\"can\" \"i\" \"work\" \"for\" \"you\" END",
-            means: "none",
-            meaning: (
-                head: "Offer Labour t=now m=can",
-                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
-            ),
-            first: true,
-            level: A2,
-            formula: "the set way of offering oneself for work",
-            examples: ["Can I work for you?"],
-        ),
         // "That is too much." objects to the price, as "That is too expensive." does.
         // A price objected to, however it is put: the price is dear.
         Rule(name: "PriceIs", alts: ["\"that\" COP", "\"it\" COP", "\"that\" \"costs\"", "\"it\" \"costs\""]),

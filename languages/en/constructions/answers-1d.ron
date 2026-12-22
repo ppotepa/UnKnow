@@ -170,6 +170,7 @@ GrammarFile(
         ),
         Rule(name: "AnsPrice", alts: ["\"lower\"", "\"drop\"", "\"cut\""]),
         Rule(name: "AnsComeGo", alts: ["\"come\"", "\"go\""]),
+        Rule(name: "AnsDownward", alts: ["\"down\"", "\"lower\""]),
         Rule(name: "AnsABit", alts: ["\"a\" \"bit\"", "\"a\" \"little\""]),
         Rule(name: "AnsDear", alts: ["\"expensive\"", "\"dear\"", "\"pricey\"", "\"steep\"", "\"much\""]),
         Rule(name: "AnsItIs", alts: ["\"that\" \"is\"", "\"it\" \"is\""]),
@@ -188,16 +189,16 @@ GrammarFile(
         ),
         Construction(
             name: "ans-come-down",
-            seq: "AskYouTo:ask AnsComeGo:verb \"down\" AnsABit:degree? END",
+            seq: "AskYouTo:ask AnsComeGo:verb AnsDownward:way AnsABit:degree? END",
             means: "none",
             first: true,
             meaning: (
                 head: "Refuse Buy",
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
-                ignore: ["ask", "verb", "degree"],
+                ignore: ["ask", "verb", "way", "degree"],
             ),
             level: A2,
-            examples: ["Could you come down a little?", "Can you go down?", "Would you come down a bit?"],
+            examples: ["Could you come down a little?", "Can you go down?", "Would you come down a bit?", "Can you go lower?"],
         ),
         Construction(
             name: "ans-do-better",

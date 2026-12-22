@@ -181,7 +181,7 @@ GrammarFile(
             examples: ["Do you need a hand?", "Do you need any help?", "Do you need extra hands?"],
         ),
         Rule(name: "AnsPayAux", alts: ["\"does\"", "\"will\""]),
-        Rule(name: "AnsPosting", alts: ["\"it\"", "\"the\" \"job\"", "\"the\" \"work\"", "\"the\" \"task\"", "\"the\" \"notice\""]),
+        Rule(name: "AnsPosting", alts: ["\"it\"", "\"the\" \"job\"", "\"the\" \"work\"", "\"the\" \"task\"", "\"the\" \"notice\"", "\"this\" \"job\"", "\"that\" \"job\"", "\"this\" \"work\""]),
         Rule(name: "AnsPayNoun", alts: ["\"pay\"", "\"payment\""]),
         Construction(
             name: "ans-reward-how-much",
