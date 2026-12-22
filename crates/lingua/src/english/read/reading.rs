@@ -65,6 +65,13 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     // that a line the reader could not read is tried once more with its casual spellings written out.
     let class = super::intents::canonical(text);
     if let Some(m) = &class {
+        // A soft class (a stock or a buying line) reads round a word it does not need: a slip of the hand in that word is
+        // mended first, or "I want to buy braed." is read with the word unknown.
+        if m.soft && !clean(&direct) {
+            if let Some(a) = super::respell::slip(text, &direct, cx) {
+                return (a, "slip");
+            }
+        }
         if !m.soft || !clean(&direct) {
             if let Some(a) = analyze_canonical(text, &m.line, cx) {
                 // a courtesy the reader already reads as the same courtesy keeps its own reading
