@@ -20,6 +20,10 @@ pub(super) fn check(p: &Package, out: &mut Vec<Diag>) {
                         cursor.next(Some("name"), &rule.name);
                         continue;
                     }
+                    Item::Part(part) => {
+                        cursor.next(Some("name"), &part.name);
+                        continue;
+                    }
                     Item::Template(block) | Item::Construction(block) => block,
                 };
                 let line = match cursor.next(Some("name"), &block.name) {

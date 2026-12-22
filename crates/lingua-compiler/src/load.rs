@@ -26,6 +26,8 @@ pub struct Package {
     pub overlay: (String, Overlay),
     pub valency: Vec<(String, Valency)>,
     pub function: (String, FunctionWords),
+    /// The files of shared parts, whole; each grammar holds the ones it uses after its own files.
+    pub parts: Vec<(String, GrammarFile)>,
     pub grammars: Vec<Grammar>,
     pub families: (String, Families),
     /// (emit name, path, content).
@@ -113,9 +115,11 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
     let overlay = reader.read::<Overlay>(&manifest.overlay);
     let valency = reader.read_all::<Valency>(&manifest.valency);
     let function = reader.read::<FunctionWords>(&manifest.function);
+    let parts = reader.read_all::<GrammarFile>(&manifest.parts);
     let mut grammars = Vec::new();
     for entry in &manifest.grammars {
-        let files = reader.read_all::<GrammarFile>(&entry.files);
+        let mut files = reader.read_all::<GrammarFile>(&entry.files);
+        files.extend(crate::parts::used(&parts, &files));
         grammars.push(Grammar { emit: entry.emit.clone(), recipes: entry.recipes.clone(), files });
     }
     let families = reader.read::<Families>(&manifest.families);
@@ -146,6 +150,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
         manifest,
         lexicon,
         valency,
+        parts,
         grammars,
         sections,
         morphology,
@@ -159,7 +164,7 @@ pub fn load(dir: &Path) -> Result<Package, Vec<Diag>> {
 }
 
 /// The paths a manifest names, relative to the package folder, in manifest order and with repeats: the legend, the
-/// parts of the lexicon, the overlay, the parts of the valency, the function words, the files of each grammar, the
+/// parts of the lexicon, the overlay, the parts of the valency, the function words, the shared parts, the files of each grammar, the
 /// families, the tables of sections, then the parts a manifest may name: the rules of forms, the general words, the
 /// word lists, the catalogue and the wording.
 pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
@@ -168,6 +173,7 @@ pub(crate) fn named_files(manifest: &Manifest) -> Vec<&str> {
     named.push(manifest.overlay.as_str());
     named.extend(manifest.valency.iter().map(String::as_str));
     named.push(manifest.function.as_str());
+    named.extend(manifest.parts.iter().map(String::as_str));
     for entry in &manifest.grammars {
         named.extend(entry.files.iter().map(String::as_str));
     }

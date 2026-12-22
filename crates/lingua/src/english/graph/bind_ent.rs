@@ -3,6 +3,7 @@
 //! event, and the event of a verb taken from its family sense. Pure functions of the tree and the words; no string of the
 //! recipe is substituted into message text.
 
+use super::group::{self, PartValue};
 use super::money;
 use super::{class_of, path_of, steps, token_of, Found};
 use crate::english::graph::classes::Word;
@@ -18,6 +19,8 @@ pub(super) enum Reader {
     Ref(Option<Class>),
     /// `Word(CLASS)`: the word names a concept of the legend, and the concept is of the class ("hungry").
     Word(Class),
+    /// `Part(CLASS)`: the phrase of a part stands for a concept, and the concept is of the class ("just arrived": `New`).
+    Part(Class),
     /// `Lot`: a number and a noun, the noun counted ("three loaves").
     Lot,
     /// `Anaphor` or `Anaphor(CLASS)`: as `Ref`, and a lone pronoun that points back to the talk ("it", "that", "there")
@@ -62,6 +65,8 @@ pub(super) fn reader_of(token: &str) -> Result<Option<Reader>, String> {
         Ok(Some(Reader::Back(class)))
     } else if let Some(t) = token.strip_prefix("Ref(") {
         Ok(Some(Reader::Ref(Some(class(&inner(t)?)?))))
+    } else if let Some(t) = token.strip_prefix("Part(") {
+        Ok(Some(Reader::Part(class(&inner(t)?)?)))
     } else if let Some(t) = token.strip_prefix("Word(") {
         Ok(Some(Reader::Word(class(&inner(t)?)?)))
     } else {
@@ -124,29 +129,16 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
             return Some((Ent::Name(u8::try_from(k).ok()?), Some(Class::Person)));
         }
     }
-    let (last, before) = words.split_last()?;
-    let (concept, plural) = lexicon::lookup(&last.text).noun?;
-    let concept = concept.mcl();
-    let class = legend::get(concept)?.class;
-    // one determiner of the grammar's class DET may stand before the noun; the definite ones make it a thing already given
-    let given = match before {
-        [] => false,
-        [article] if super::super::classes::has(article, "DET") => definite(&article.text),
-        _ => return None,
-    };
-    let mut ent = desc(concept, given);
-    // a plural noun with no number and no article is a plural of its kind, as the old route reads it (docs/lingua.md 19.6)
-    if let (true, false, Ent::Desc { qualities, .. }) = (plural, given || before.len() == 1 && matches!(before[0].text.as_str(), "a" | "an"), &mut ent) {
-        // a concept the older plan has no kind for ("coats") is a count noun by the class the legend gives it
-        let counted = match crate::english::adapt::from_legend(concept) {
-            Some(e) => crate::english::adapt::is_plural_group(e, crate::english::Det::Bare, None),
-            None => matches!(class, Class::Thing | Class::Animal | Class::Person | Class::Place),
-        };
-        if counted {
-            qualities.extend(crate::english::adapt::plural_quality());
-        }
-    }
+    let (ent, class) = group::described(words)?;
     Some((ent, Some(class)))
+}
+
+/// Whether a plural of the concept is a count of things of its kind ("coats"), as the old route reads it.
+pub(super) fn counted(concept: Concept, class: Class) -> bool {
+    match crate::english::adapt::from_legend(concept) {
+        Some(e) => crate::english::adapt::is_plural_group(e, crate::english::Det::Bare, None),
+        None => matches!(class, Class::Thing | Class::Animal | Class::Person | Class::Place),
+    }
 }
 
 /// The entity of the words of a noun group read alone, and the class of what it is: what a phrase at the edge of a line
@@ -158,7 +150,7 @@ pub(in crate::english) fn noun_group(words: &[Word]) -> Option<(Ent, Option<Clas
 /// The concept a word names in the legend (its spelling with a capital), when it is of the class.
 /// The concept of the class a word names, and the degree when the word is a form of the adjective that names it: "safest" is
 /// "safe" in the superlative. A word the legend names with another class is that word, not a form of an adjective.
-fn quality_of(word: &str, class: Class) -> Option<(Concept, Option<morph::AForm>)> {
+pub(super) fn quality_of(word: &str, class: Class) -> Option<(Concept, Option<morph::AForm>)> {
     let of_class = |spelled: &str| {
         let concept = legend::concept(&capital(spelled))?;
         (legend::get(concept)?.class == class).then_some(concept)
@@ -166,11 +158,16 @@ fn quality_of(word: &str, class: Class) -> Option<(Concept, Option<morph::AForm>
     if let Some(c) = of_class(word) {
         return Some((c, None));
     }
+    // the lexicon's own adjective: "lovely" stands for a quality that the legend spells another way
+    let of_entry = |lemma: &str| group::adjective(lemma).filter(|c| legend::get(*c).is_some_and(|e| e.class == class));
+    if let Some(c) = of_entry(word) {
+        return Some((c, None));
+    }
     if legend::concept(&capital(word)).is_some() {
         return None;
     }
     let (lemma, degree) = graded(word)?;
-    Some((of_class(lemma)?, Some(degree)))
+    Some((of_class(lemma).or_else(|| of_entry(lemma))?, Some(degree)))
 }
 
 /// A word that names a concept of the class, else the adjective it is a form of.
@@ -245,7 +242,7 @@ pub(super) fn words_at<'a>(path: &[String], tree: &Tree, words: &'a [Word]) -> F
 
 /// An entity of the words under a path, by the reader the bind names.
 /// `at` is the number the first node of the reading takes in the message.
-pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word], names: &mut Vec<String>, at: usize) -> Read {
+pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word], names: &mut Vec<String>, at: usize, parts: &[PartValue]) -> Read {
     let w = match words_at(path, tree, words) {
         Found::Words(w) => w,
         Found::Missing => return Read::Missing,
@@ -253,6 +250,7 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
     };
     match reader {
         Reader::Word(class) => named(w, class).map_or(Read::No, Read::Got),
+        Reader::Part(class) => group::part(class, path, tree, words, parts).map_or(Read::No, |c| Read::Got(desc(c, false))),
         Reader::Lot => lot(w).map_or(Read::No, Read::Got),
         Reader::Back(class) => match (w, generic(class)) {
             ([only], Some(concept)) if points_back(only) => Read::Got(desc(concept, true)),
@@ -265,7 +263,7 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
             Some((ent, _)) => Read::Got(ent),
             None => match w {
                 [only] if points_back(only) => Read::Got(Ent::Unknown),
-                _ => money::poss(w, names, at).map_or(Read::No, Read::Nodes),
+                _ => owned(w, names, at, None),
             },
         },
         Reader::Anaphor(class) => match w {
@@ -273,19 +271,27 @@ pub(super) fn read(reader: Reader, path: &[String], tree: &Tree, words: &[Word],
                 Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
                 _ => match w {
                     [only] if points_back(only) => Read::Got(Ent::Unknown),
-                    _ => Read::No,
+                    _ => owned(w, names, at, class),
                 },
             },
         },
         Reader::Given => match entity(w, names) {
             Some((Ent::Desc { concept, count, qualities, of, .. }, _)) => Read::Got(Ent::Desc { concept, count, qualities, of, given: true }),
             Some((ent, _)) => Read::Got(ent),
-            None => Read::No,
+            None => owned(w, names, at, None),
         },
         Reader::Ref(class) => match entity(w, names) {
             Some((ent, got)) if class.is_none() || class == got => Read::Got(ent),
-            _ => Read::No,
+            _ => owned(w, names, at, class),
         },
+    }
+}
+
+/// A noun group with its possessor, of the class when one is asked.
+fn owned(words: &[Word], names: &mut Vec<String>, at: usize, class: Option<Class>) -> Read {
+    match group::owned(words, names, at) {
+        Some((nodes, got)) if class.is_none_or(|c| c == got) => Read::Nodes(nodes),
+        _ => Read::No,
     }
 }
 
@@ -396,7 +402,7 @@ pub(super) enum Form {
 }
 
 /// The family a view names when it takes the event of whatever verb stands at the path.
-const ANY_VERB: &str = "verb";
+pub(super) const ANY_VERB: &str = "verb";
 
 /// A verb of cognition ("mean", "know", "think") is a word about the talk itself, not a thing a person does: it is never of this family.
 /// The family of a verb of the lexicon that names no event of the legend itself ("dream", "trust"): the event it stands for is the plainest,
@@ -433,7 +439,7 @@ fn own_event(lemma: &str) -> Option<Concept> {
 
 /// Whether a verb says every role: the subject, the adjuncts of time and place, and the others by one pattern of the
 /// valency of the verb or by the view of its family.
-fn carries(lemma: &str, view: Option<families::ViewId>, roles: &[Role]) -> bool {
+pub(super) fn carries(lemma: &str, view: Option<families::ViewId>, roles: &[Role]) -> bool {
     let core = |r: &&Role| !matches!(r, Role::Agent | Role::Time | Role::Until | Role::Place);
     let table = families::families();
     let by_view = view.is_some_and(|v| roles.iter().all(|r| table.carried(v, *r).is_some()));

@@ -31,6 +31,7 @@ fn package(lexicon: &str, overlay: &str, valency: &str) -> Package {
         valency: vec![("verbs-1.ron".to_string(), valency_part)],
         function: ("function.ron".to_string(), FunctionWords { rows: Vec::new() }),
         grammars: Vec::new(),
+        parts: Vec::new(),
         families: ("families.ron".to_string(), Families { items: Vec::new() }),
         sections: Vec::new(),
         morphology: None,

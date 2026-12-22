@@ -67,6 +67,8 @@ thread_local! {
     static ON: Cell<bool> = const { Cell::new(true) };
     /// The grammar this thread reads with, when [`load`] gave one.
     static LOADED: RefCell<Option<Grammar>> = const { RefCell::new(None) };
+    /// How many times this thread changed its grammar: what is kept of a grammar is stale when the number moved.
+    static CHANGED: Cell<u64> = const { Cell::new(0) };
 }
 
 /// What the grammar makes of a line, for looking at it (the chat lab).
@@ -110,6 +112,17 @@ pub(super) fn prepare(src: &str) -> Result<Grammar, String> {
 /// Makes the grammar the one this thread reads with; none gives back the compiled-in one.
 pub(super) fn install(g: Option<Grammar>) {
     LOADED.with(|l| *l.borrow_mut() = g);
+    CHANGED.with(|c| c.set(c.get() + 1));
+}
+
+/// Whether this thread reads with a grammar [`load`] gave and not with the compiled-in one.
+pub(super) fn is_loaded() -> bool {
+    LOADED.with(|l| l.borrow().is_some())
+}
+
+/// The number of the grammar this thread reads with: another number is another grammar.
+pub(super) fn generation() -> u64 {
+    CHANGED.with(|c| c.get())
 }
 
 /// Runs `f` on the grammar of this thread (the one [`load`] gave, else the English one); none when the grammar

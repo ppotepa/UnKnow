@@ -23,6 +23,7 @@ fn problems(ui: &str) -> Vec<Diag> {
         valency: Vec::new(),
         function: ("f.ron".to_string(), read("f.ron", "FunctionWords(rows: [])")),
         grammars: Vec::new(),
+        parts: Vec::new(),
         families: ("fa.ron".to_string(), read("fa.ron", "Families(items: [])")),
         sections: Vec::new(),
         morphology: None,

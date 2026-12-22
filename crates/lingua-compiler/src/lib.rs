@@ -9,6 +9,7 @@ mod diag;
 pub mod emit;
 mod legend;
 mod load;
+mod parts;
 pub mod schema;
 #[cfg(test)]
 mod tests;

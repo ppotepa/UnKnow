@@ -9,7 +9,7 @@ use super::{compile, Recipe};
 use grammar::Construction;
 
 /// What a construction compiled to, with the lines it was compiled from: the cache of [`recipe`].
-type Compiled = (Vec<String>, Vec<(String, String)>, Rc<Result<Option<Recipe>, String>>);
+type Compiled = (Vec<String>, Vec<(String, String)>, Vec<grammar::Given>, Rc<Result<Option<Recipe>, String>>);
 
 thread_local! {
     /// The compiled recipes by construction name. An entry is used only while the construction still has the lines it was
@@ -30,8 +30,8 @@ pub(crate) fn recipe(c: &Construction) -> Rc<Result<Option<Recipe>, String>> {
     }
     CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
-        if let Some((lines, fields, done)) = cache.get(&c.name) {
-            if *lines == c.semantics && *fields == c.fields {
+        if let Some((lines, fields, gives, done)) = cache.get(&c.name) {
+            if *lines == c.semantics && *fields == c.fields && *gives == c.gives {
                 return Rc::clone(done);
             }
         }
@@ -44,7 +44,7 @@ pub(crate) fn recipe(c: &Construction) -> Rc<Result<Option<Recipe>, String>> {
                 }
             });
         }
-        cache.insert(c.name.clone(), (c.semantics.clone(), c.fields.clone(), Rc::clone(&done)));
+        cache.insert(c.name.clone(), (c.semantics.clone(), c.fields.clone(), c.gives.clone(), Rc::clone(&done)));
         done
     })
 }
