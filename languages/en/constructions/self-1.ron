@@ -254,5 +254,15 @@ GrammarFile(
         Construction(name: "mem-kin-is-trade", first: true, seq: "MemMyKin:k COP:x MemTrade:t END", means: "none", level: A2,
             meaning: (head: "Assert Be t=@x?", ignore: ["x"], bind: [(role: "theme", from: "k", read: "Poss"), (role: "quality", from: "t", read: "Ref(Trade)")], direction: Both),
             examples: ["My brother is a smith.", "My sister is a baker.", "Your father was a farmer."]),
+        // Further wordings of the trade and of growing up.
+        Construction(name: "mem-trade-by", first: true, seq: "\"by\" \"trade\" \"i\" \"am\" MemTrade:t END", means: "none", level: A2,
+            meaning: (head: "Assert Be t=now a=state", bind: [(role: "quality", from: "t", read: "Ref(Trade)")], fixed: [(role: "theme", value: "speaker")]),
+            examples: ["By trade I am a farmer.", "By trade I am a baker.", "By trade I am a smith."]),
+        Construction(name: "mem-trade-before", first: true, seq: "MemWho:s \"was\" MemTrade:t \"before\" END", means: "none", level: A2,
+            meaning: (head: "Assert Be t=past", bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
+            examples: ["I was a farmer before.", "He was a smith before.", "She was a baker before."]),
+        Construction(name: "mem-grew-up-by", first: true, seq: "MemWho:s \"grew\" \"up\" \"by\" MemPlace:p END", means: "none", level: A2,
+            meaning: (head: "Assert Live t=past a=state", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Ref(Place)")]),
+            examples: ["I grew up by the river.", "He grew up by the forest.", "You grew up by the coast."]),
     ],
 )
