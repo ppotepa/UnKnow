@@ -103,8 +103,8 @@ fn holds(a: &Ask, d: &Doing, graph_on: bool) -> Option<(bool, Option<(Activity, 
     }
     let g = graph();
     let Some(node) = activity_of(d.name) else {
-        // Nothing in the files is the doing of anyone: it is not done here.
-        return Some((false, None));
+        // Nothing in the files is the doing of anyone: nothing here can tell.
+        return None;
     };
     if !graph_on {
         return None;

@@ -68,27 +68,34 @@ fn asks(m: &Message) -> Option<(Of, bool)> {
     }
 }
 
-/// The people it likes, the most liked first: those it likes from the bar (at most three), else the one it likes most.
+/// The people it counts as friends, the most liked first: those it likes from the bar `LIKED_AT` (at most three).
 fn liked(a: &Ask) -> Vec<kernel::PersonId> {
     let world = a.g.sim.world();
     let mut known: Vec<(i8, kernel::PersonId)> = world.people.iter()
         .filter(|p| p.id != a.me && p.id != a.asker)
         .map(|p| (a.g.soc.minds.relation(a.me, p.id), p.id))
-        .filter(|(r, _)| r.familiarity > 0 && r.liking > 0)
+        .filter(|(r, _)| r.familiarity > 0 && r.liking >= LIKED_AT)
         .map(|(r, p)| (r.liking, p))
         .collect();
     known.sort_unstable_by_key(|&(liking, p)| (std::cmp::Reverse(liking), p));
-    let strong = known.iter().filter(|(l, _)| *l >= LIKED_AT).count().min(3);
-    known.into_iter().take(strong.max(1)).map(|(_, p)| p).collect()
+    known.into_iter().take(3).map(|(_, p)| p).collect()
 }
 
-fn friends(a: &Ask, me: &Me) -> Option<SpeechPlan> {
-    if (me.reserved() && me.familiarity < 25) || tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+/// "Do you have friends?" says whether it has any, and names the one it likes most when it tells the asker openly; "Who are
+/// your friends?" is refused to one it does not tell.
+fn friends(a: &Ask, me: &Me, who: bool) -> Option<SpeechPlan> {
+    if me.reserved() && me.familiarity < 25 {
+        return Some(refuse_kin(a));
+    }
+    let openly = tells(a.g.soc.minds.relation(a.me, a.asker).trust) == Tells::Openly;
+    if who && !openly {
         return Some(refuse_kin(a));
     }
     let world = a.g.sim.world();
-    let say = match liked(a).first() {
-        Some(p) => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(Concept::Friend)).owner(Np::Speaker),
+    let held = liked(a);
+    let say = match held.first() {
+        Some(p) if openly => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(Concept::Friend)).owner(Np::Speaker),
+        Some(_) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Friend)),
         None => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(Concept::Friend)).no(),
     };
     Some(say.register(a.reg).said())
@@ -105,7 +112,7 @@ fn kin(a: &Ask, me: &Me, which: usize, who: bool) -> Option<SpeechPlan> {
     let say = match (held.first(), who) {
         (Some(p), true) => Say::new(Act::Assert, Concept::Be).agent(Np::Name(world.people[p.index()].name.clone())).thing(Np::A(word)).owner(Np::Speaker),
         (Some(_), false) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word)),
-        (None, _) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::A(word)).negated(true),
+        (None, _) => Say::new(Act::Assert, Concept::Have).agent(Np::Speaker).thing(Np::Bare(word)).no(),
     };
     Some(say.register(a.reg).said())
 }
@@ -115,7 +122,7 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let (what, who) = asks(m)?;
     let me = Me::of(a.me, a.asker, a.now, a.g)?;
     match what {
-        Of::Friends => friends(a, &me),
+        Of::Friends => friends(a, &me, who),
         Of::Kin(which) => kin(a, &me, which, who),
     }
 }

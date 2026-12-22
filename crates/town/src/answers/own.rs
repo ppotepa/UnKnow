@@ -420,26 +420,23 @@ fn likes(a: &Ask, asked: Option<Concept>) -> Option<SpeechPlan> {
         }
         Some(c) if mine.contains(&c) => like(c).said(),
         // What it holds of its own town, home and trade (its years here, its mood), never of the kind of them: "I like the
-        // town.", or what it is when nothing speaks for liking it.
+        // town.", or the denial when nothing speaks for liking it.
         Some(c) if own_thing(a, c) => {
             let years = a.g.sim.world().bio(a.me).map_or(0, |b| b.years_here);
             if years >= 2 && me.calm() && !me.sad() {
                 Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::The(c)).register(a.reg).said()
             } else {
-                is_only(a, c)
+                Say::new(Act::Assert, Concept::Like).agent(Np::Speaker).patient(Np::The(c)).negated(true).register(a.reg).said()
             }
         }
+        // A trade is the person of it the resident knows, when it knows one.
+        Some(c) if trade::opinion_of_trade(a, c).is_some() => trade::opinion_of_trade(a, c)?,
         // A kind the world's files call dangerous is not liked.
         Some(c) if selfmodel::fears::danger_of(c) >= selfmodel::fears::DANGEROUS_AT => like(c).negated(true).said(),
-        // Anything else: what it is, said of the thing asked ("It is bread."). No dislike is made up.
-        Some(c) => is_only(a, c),
+        // Anything else: not among what the person is fond of.
+        Some(c) => like(c).negated(true).said(),
         None => like(*mine.get(draw(a.g, a.me, a.asker, a.now, 3, mine.len()))?).said(),
     })
-}
-
-/// "It is bread.": the neutral answer of one who holds nothing for or against a thing.
-fn is_only(a: &Ask, c: Concept) -> SpeechPlan {
-    Say::new(Act::Assert, Concept::Be).agent(Np::Dummy).thing(Np::A(c)).register(a.reg).said()
 }
 
 /// Whether the concept is the resident's own town, its home or its trade.
@@ -468,6 +465,7 @@ fn no_family(reg: Register) -> Option<SpeechPlan> {
 }
 
 mod family;
+mod trade;
 #[allow(unused_imports)]
 pub use family::*;
 

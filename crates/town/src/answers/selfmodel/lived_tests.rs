@@ -74,10 +74,10 @@ fn a_doing_of_the_day_is_yes_with_the_place_and_one_nobody_has_is_a_plain_no() {
         assert!(sleep.contains("sleep") && !is_no(&sleep) && sleep.contains(&home), "{trade}: {sleep}");
         let eat = t.ask(me, 12, &do_you("Eat")).expect("eat is answered");
         assert!(eat.contains("eat") && !is_no(&eat), "{trade}: {eat}");
-        for event in ["Sing", "Dream"] {
-            let no = t.ask(me, 12, &do_you(event)).expect("a doing nobody has is answered");
-            assert!(is_no(&no), "{trade} {event}: {no}");
-        }
+        let no = t.ask(me, 12, &do_you("Sing")).expect("a doing nobody has is answered");
+        assert!(is_no(&no), "{trade} Sing: {no}");
+        // an event with no activity in the world's graph is no answer of this file's
+        assert_eq!(t.ask(me, 12, &do_you("Dream")), None, "{trade} Dream");
         let can = t.ask(me, 12, &format!("{IF} | n0 Ev Sing agent:n1 t:now m:can | n1 En addressee")).expect("can is answered");
         assert!(is_no(&can) && can.contains("can"), "{can}");
         assert_eq!(t.ask(me, 12, &do_you("Sleep")), t.ask(me, 12, &do_you("Sleep")), "the same text twice");

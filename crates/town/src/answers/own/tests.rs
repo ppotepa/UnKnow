@@ -303,8 +303,7 @@ fn the_four_questions_of_5l3b_are_read_and_answered() {
     let lived = (said.starts_with("I've lived ") || said.starts_with("I have lived ")) && (said.ends_with(" years.") || said.ends_with(" a year."));
     assert!(lived || said == "I won't say.", "{said}");
     let said = t.ask(p.id, "Do you like bread?");
-    // a bread it is not fond of is no dislike: it is what it is
-    assert!(said.contains("like bread") || said == "It is bread." || said == "I won't say.", "{said}");
+    assert!(said.contains("like bread") || said == "I won't say.", "{said}");
     // what are you doing: the routine's slot of this minute, away from the place or at it
     let slot = p.slot_at((t.now.hour() * 60 + t.now.minute()) as u16);
     let said = t.ask(p.id, "What are you doing?");

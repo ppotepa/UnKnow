@@ -1,5 +1,5 @@
 //! The day of the one who answers, asked in words: "What do you do in the evening?", "When do you work?", "Where do you
-//! eat?", "What do you eat?". Told from the plan of the day (`world::Person::routine`); a part of the day the plan leaves
+//! eat?", "What do you eat?" (the last meal of the books). Told from the plan of the day (`world::Person::routine`); a part of the day the plan leaves
 //! empty is spent at home.
 use lingua::acts::Act;
 use crate::answers::Said;
@@ -59,8 +59,13 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
     let (_, activity, everyone) = ROUTINE.iter().find(|(n, ..)| *n == s.name)?;
     let pred = lingua::concepts::from_mcl(legend::concept(s.name)?)?;
     let place = person.routine.iter().find(|x| x.activity == *activity).map(|x| x.place).or(everyone.then_some(person.home));
-    // "Where do you eat?", "What do you eat?": at the place of the meal.
-    if s.name == "Eat" && (asked((s.role)(Role::Place)) || asked((s.role)(Role::Theme))) {
+    // "What do you eat?": what the town's books last have it eat; a line the books say nothing to is left to the other answers.
+    if s.name == "Eat" && asked((s.role)(Role::Theme)) {
+        let food = last_eaten(a)?;
+        return Some(Say::new(Act::Assert, pred).agent(Np::Speaker).thing(Np::Bare(food)).register(a.reg).said());
+    }
+    // "Where do you eat?": at the place of the meal.
+    if s.name == "Eat" && asked((s.role)(Role::Place)) {
         return Some(at_slot(Activity::Meal, world.place(place?), true).register(a.reg).said());
     }
     // "When do you work?": the part of the day that has most of it.
@@ -72,6 +77,15 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<SpeechPlan> {
         return in_part(say, word, a.reg);
     }
     None
+}
+
+/// What the resident ate last, by the ledger of the town (`Entry::Eaten`).
+fn last_eaten(a: &Ask) -> Option<Concept> {
+    use crate::ledger::Entry;
+    a.g.living?.ledger.entries().iter().rev().find_map(|e| match e {
+        Entry::Eaten { by, kind, .. } if *by == a.me => crate::reply::concept_of(*kind),
+        _ => None,
+    })
 }
 
 /// "I am at home in the evening.": the part of the day spent at home.
