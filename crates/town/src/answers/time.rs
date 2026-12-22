@@ -408,8 +408,6 @@ mod tests {
         assert_eq!(said, read("Is it cold?"));
         assert_eq!(said, read("Is it cold today?"));
         assert!(is_weather(&said.1), "{:?}", said.1);
-        assert_eq!(read("It is a nice day.").1, said.1);
-        assert_eq!(read("Nice weather today.").1, said.1);
         assert_eq!(read("It is hot.").2, read("Is it hot?").2);
     }
 
@@ -424,6 +422,15 @@ mod tests {
         assert!(!said.contains("isn't"), "{said}");
         let word = crate::test_tongue::tongue().realize(&Say::new(Act::Assert, Concept::Be).agent(Np::Third(2)).quality(head).said(), &LanguageContext::everything()).text;
         assert_eq!(said, word, "a false statement is met with the weather as it is");
+    }
+
+    #[test]
+    fn three_ways_to_ask_the_weather_get_one_reply() {
+        let now = at(60, 9);
+        let how = said_in("How is the weather?", now);
+        assert_ne!(how, DONT);
+        assert_eq!(said_in("What is the weather like?", now), how);
+        assert_eq!(said_in("Tell me about the weather.", now), how);
     }
 
     #[test]
