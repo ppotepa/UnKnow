@@ -183,6 +183,15 @@ impl<'a> Rd<'a> {
         }
         let mut c = Content::new(pred);
         c.neg = attrs.negative;
+        // "Who are you?" (`Be`, the theme asked, the one addressed as what they are) asks the listener's name.
+        let is = |role: Role, ent: Ent| roles.iter().any(|(r, n)| *r == role && self.node(*n) == Some(&Node::En(ent.clone())));
+        if name == "Be" && !attrs.negative && matches!(attrs.tense, None | Some((Tense::Now, _))) && roles.len() == 2 && is(Role::Theme, Ent::Asked) && is(Role::Quality, Ent::Addressee) {
+            c.pred = EConcept::Name;
+            c.owner = Arg::Addressee;
+            c.thing = Arg::Asked;
+            self.asked = Some(Wh::Who);
+            return Some(c);
+        }
         // "I need to sleep" is a duty of a verb: the inner verb with `Must`, read as `Need`.
         let must = attrs.modality == Modality::Must && pred.is_verb() && pred != EConcept::Be;
         c.ongoing = attrs.aspect == Some(Aspect::Ongoing);
