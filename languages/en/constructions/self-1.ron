@@ -206,6 +206,16 @@ GrammarFile(
         Construction(name: "mem-age-is", first: true, seq: "MemWho:s COP:x MemYears:y \"old\"? END", means: "none", level: A2,
             meaning: (head: "Assert Be t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "theme", from: "y", read: "Lot")], direction: Both),
             examples: ["I am twenty years old.", "He is ten years old.", "You are thirty years."]),
+        // What one knows how to do, and how one feels. "I can V" is `offer-can` of requests-1. "I feel well." stays with
+        // the older reader (`about_me`): "well" is a place to the lexicon's reader of one word.
+        Construction(name: "mem-skill-know-how", first: true, seq: "\"i\" \"know\" \"how\" \"to\" V(base):L MemCraft:o? END", means: "none", level: A2,
+            meaning: (head: "Assert @L:verb:base t=now m=can", bind: [(role: "theme", from: "o", read: "Ref", opt: true)], fixed: [(role: "agent", value: "speaker")]),
+            examples: ["I know how to build.", "I know how to bake bread.", "I know how to mend nets."]),
+        Rule(name: "MemCraft", alts: ["DET? N:h"]),
+        Rule(name: "MemFeeling", alts: ["\"sick\"", "\"ill\"", "\"better\""]),
+        Construction(name: "mem-state-feel", first: true, seq: "\"i\" \"feel\" MemFeeling:q END", means: "none", level: A2,
+            meaning: (head: "Assert Be t=now a=state", bind: [(role: "quality", from: "q", read: "Word(Quality)")], fixed: [(role: "theme", value: "speaker")]),
+            examples: ["I feel sick.", "I feel better.", "I feel ill."]),
         Construction(name: "mem-age-bare", first: true, seq: "MemWho:s COP:x NUM:n END", means: "none", level: A2,
             meaning: (head: "Assert Have t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "amount", from: "n", read: "Count")], fixed: [(role: "theme", value: "desc Year")]),
             examples: ["I am twenty.", "I'm thirty.", "He is ten."]),

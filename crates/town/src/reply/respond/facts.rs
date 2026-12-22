@@ -12,7 +12,7 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
     let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && message.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
     let told = |kind| a.tr.facts.iter().any(|f| f.said.kind == kind);
     match legend::name_of(*concept) {
-        "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && a.tr.facts.iter().any(crate::player_facts::of_origin) => Some(origin_asked(a)),
+        "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && a.tr.facts.iter().any(|f| crate::player_facts::of_origin(f) || f.said.kind == Kind::Arrival) => Some(origin_asked(a)),
         "Do" if !of_the_past(message) && is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
         "Promise" if is(Role::Agent, Ent::Speaker) && (is(Role::Topic, Ent::Asked) || is(Role::Theme, Ent::Asked)) => Some(promise_asked(a)),
         _ => None,

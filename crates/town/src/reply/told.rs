@@ -84,6 +84,10 @@ pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Re
     if let Some(back) = last.and_then(|f| crate::player_facts::said_back(&f.said, direct(reg))) {
         return back;
     }
+    // "I am not from here." and "I am new here." name no place: what was told of it is that they are new.
+    if last.is_none() && held(facts, crate::player_facts::Kind::Arrival).is_some() {
+        return answers::Said::said(Say::new(Act::Assert, Concept::Be).agent(Np::Addressee).quality(lingua::marks::Quality::New).register(direct(reg)));
+    }
     let place = last.and_then(|f| crate::player_facts::origin_np(&f.said));
     let said = place.and_then(|place| crate::player_facts::coming_from(Np::Addressee, place));
     said.and_then(|m| crate::speech::default_tongue().plan_of(&m, direct(reg))).unwrap_or_else(|| dk(reg))

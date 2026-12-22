@@ -102,6 +102,12 @@ pub(super) fn work(r: &Reading) -> Option<Said> {
     (tells && m.validate().is_ok()).then(|| record(Kind::Trade, None, m.spell()))
 }
 
+/// The spelling of a line's clause, to be said back as told; empty when the message is not whole.
+pub(super) fn kept(r: &Reading) -> String {
+    let m = message_of(r);
+    if m.validate().is_ok() { m.spell() } else { String::new() }
+}
+
 /// A deed of the speaker that is over, whatever its verb, kept as the clause: agent, event, what it was done to, to whom
 /// and when are all as the line gave them.
 pub(super) fn deed(r: &Reading) -> Option<Said> {

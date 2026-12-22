@@ -183,7 +183,8 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         (Act::Assert, Concept::Come) if speaker && (thing_is(&c.thing, &[Concept::Road]) || thing_is(&c.place, &[Concept::Road, Concept::Mountains]) || c.quality == Some(Quality::Long)) => {
             // The way come is the last word on where from: the mountains are named, a road or a long way are not.
             let hills = thing_is(&c.place, &[Concept::Mountains]).then_some(Concept::Mountains);
-            out.push(Said { pred: Some(Concept::Come), concept: hills, ..plain(Kind::Arrival, String::new()) });
+            // The clause is kept with it, so that the way is said back as told ("You came by the east road.").
+            out.push(Said { pred: Some(Concept::Come), concept: hills, ..plain(Kind::Arrival, clause::kept(r)) });
         }
         // "I am tired", "I am hungry", "I am cold": a state, which lapses after a day.
         (Act::Assert, Concept::Be) if speaker && c.qty.is_none() && c.quality.is_some_and(|q| state_word(q).is_some()) => {
