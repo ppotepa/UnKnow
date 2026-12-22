@@ -1,7 +1,7 @@
 //! Surface wording for a listener's request to clarify a line.
 
 use super::Repair;
-use crate::plan::{Clarification, ClarificationStyle, ClarificationWords};
+use crate::plan::{Clarification, ClarificationStyle, ClarificationWords, Unasked};
 
 /// Compatibility names for goods that have no corresponding physical kind.
 const GOODS: [&str; 18] = word_list!(CLARIFY_GOODS);
@@ -9,6 +9,19 @@ const GOODS: [&str; 18] = word_list!(CLARIFY_GOODS);
 /// The word of a span of the line, lower case.
 fn word(line: &str, span: (usize, usize)) -> String {
     line.get(span.0..span.1).unwrap_or("").trim().to_lowercase()
+}
+
+/// A thing the line names, as a stock is told of: a count noun typed with "a", "an" or a possessive is said in the plural
+/// ("a saddle" is "saddles"); a plural, a mass noun typed bare or with "the" or "any" is said as it was typed.
+fn counted(line: &str, span: (usize, usize)) -> String {
+    let w = word(line, span);
+    let before = line.get(..span.0).and_then(|b| b.split_whitespace().next_back()).map(str::to_lowercase);
+    match before.as_deref() {
+        Some("a" | "an" | "my" | "your" | "his" | "her" | "our" | "their") if !w.is_empty() && !w.contains(' ') && !w.ends_with('s') => {
+            super::morph::noun_form(&w, super::morph::NForm::Plural)
+        }
+        _ => w,
+    }
 }
 
 /// Whether a span of the line is made of whole words: it starts and ends on a word boundary of the line. A span that cuts a
@@ -94,9 +107,20 @@ pub(super) fn wording(line: &str, request: Clarification<'_>, style: Clarificati
     let (text, clause) = match style {
         ClarificationStyle::NoStock => {
             let Clarification::Word { start, end, .. } = request else { return None };
-            let goods = word(line, (start, end));
+            let goods = counted(line, (start, end));
             if goods.is_empty() { return None; }
             return Some(ClarificationWords { text: format!("I don't have {goods}."), clause: false, asks: false });
+        }
+        ClarificationStyle::Unknown(asked) => {
+            let Clarification::Word { start, end, .. } = request else { return None };
+            let goods = counted(line, (start, end));
+            if goods.is_empty() { return None; }
+            let text = match asked {
+                Unasked::Holder { sells: true } => format!("I don't know who sells {goods}."),
+                Unasked::Holder { sells: false } => format!("I don't know who has {goods}."),
+                Unasked::Place => format!("I don't know where {goods} are."),
+            };
+            return Some(ClarificationWords { text, clause: false, asks: false });
         }
         ClarificationStyle::Standard => match request {
             Clarification::Word { start, end, class_only } => {

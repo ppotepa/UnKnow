@@ -1,0 +1,352 @@
+// Constructions from grammar.txt, part 0b: more sentence shapes of plain talk (packet A2, worker b, 2026-12-22). A row that says
+// `first: true` is read before the older readers, for a line they read cleanly but otherwise (docs/lingua.md 22.22).
+#![enable(implicit_some, unwrap_variant_newtypes)]
+
+GrammarFile(
+    items: [
+        // "Where can I find her?", "Where do I find the smith?": where the person is, as "Where is she?" asks.
+        Rule(name: "WhereCan", alts: ["\"where\" \"can\"", "\"where\" \"could\"", "\"where\" \"do\"", "\"where\" \"will\""]),
+        Rule(name: "Seeker", alts: ["\"i\"", "\"we\""]),
+        Construction(
+            name: "where-find",
+            seq: "WhereCan Seeker \"find\" Subj:o END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                ignore: ["WhereCan", "Seeker"],
+                bind: [(role: "theme", from: "o", read: "Ref(Person)")],
+                fixed: [(role: "place", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Where can I find the smith?"],
+        ),
+        // "What lies to the south?": what is at the direction, as "What is south of here?" asks.
+        Rule(name: "LiesTo", alts: ["\"lies\" \"to\" \"the\"", "\"lies\" \"to\"", "\"lies\" \"in\" \"the\"", "\"lies\""]),
+        Construction(
+            name: "what-lies-toward",
+            seq: "\"what\" LiesTo Compass:d END",
+            means: "none",
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                ignore: ["LiesTo"],
+                bind: [(role: "place", from: "d", read: "Ref(Place)")],
+                fixed: [(role: "theme", value: "asked")],
+            ),
+            level: A2,
+            examples: ["What lies to the south?"],
+        ),
+        // "Is there one in the town?", "Do you have one?": "one" stands for the kind last named, as "it" stands for a thing.
+        Construction(
+            name: "have-one",
+            seq: "DO \"you\" \"have\" \"one\":o END",
+            means: "none",
+            meaning: (
+                head: "AskIf Have t=now a=state",
+                ignore: ["DO"],
+                bind: [(role: "theme", from: "o", read: "Back(Thing)")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Do you have one?"],
+        ),
+        // "Have you been to London?", "Have you ever seen the sea?": the addressee's own past going to a place or seeing a thing.
+        Construction(
+            name: "have-you-been-to",
+            seq: "HAVE:x Np:S \"ever\"? \"been\" \"to\" Np:o END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                head: "AskIf Go t=past a=done",
+                ignore: ["x"],
+                bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "goal", from: "o", read: "Ref")],
+            ),
+            first: true,
+            level: B1,
+            examples: ["Have you been to London?", "Have you ever been to the forest?"],
+        ),
+        // "Have you ever met the mayor?", "Have you ever heard the news?": the perfect of any verb the lexicon has, with "ever".
+        Construction(
+            name: "perfect-question-ever",
+            seq: "HAVE:x Np:S \"ever\" V(part):L Rest* END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                head: "AskIf @L:verb:any t=now a=done",
+                ignore: ["x"],
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+            ),
+            level: B1,
+            examples: ["Have you ever met the mayor?", "Have you ever seen the sea?"],
+        ),
+        // "You are very kind.", "It is so cold.": the degree word adds nothing the message has a place for.
+        Rule(name: "Degree", alts: ["\"very\"", "\"so\"", "\"really\"", "\"quite\"", "\"rather\""]),
+        Construction(
+            name: "copula-degree-adjective",
+            seq: "Np:S COP:x Degree ADJ:q END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                head: "Assert Be t=@x?",
+                ignore: ["Degree"],
+                bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["You are very kind.", "I am really tired."],
+        ),
+        // "That is expensive.": the price called high, as "That is too much." calls it.
+        Construction(
+            name: "that-is-expensive",
+            seq: "\"that\" COP \"expensive\" END",
+            means: "as That is too expensive.",
+            first: true,
+            level: A2,
+            examples: ["That is expensive."],
+        ),
+        // "Can you make it cheaper?", "Can you lower the price?", "A little less?": a request to change the price, as an objection to it.
+        Rule(name: "Lower", alts: ["\"make\" \"it\" \"cheaper\"", "\"lower\" \"the\" \"price\"", "\"go\" \"lower\"", "\"go\" \"down\"", "\"come\" \"down\""]),
+        Construction(
+            name: "make-it-cheaper",
+            seq: "MOD \"you\" Lower END",
+            means: "as That is too much.",
+            first: true,
+            level: A2,
+            examples: ["Can you make it cheaper?", "Could you lower the price?", "Can you go lower?"],
+        ),
+        Construction(
+            name: "a-little-less",
+            seq: "\"a\" \"little\" \"less\" END(q)",
+            means: "as That is too much.",
+            first: true,
+            level: A2,
+            examples: ["A little less?"],
+        ),
+        // "Where is bread sold?": who sells it, as "Who sells bread?" asks.
+        Construction(
+            name: "where-is-sold",
+            seq: "\"where\" COP N:o \"sold\" END",
+            means: "as Who sells {o}?",
+            first: true,
+            level: A2,
+            examples: ["Where is bread sold?"],
+        ),
+        // "I need bread and a lamp.", "Do you sell bread and cheese?": two things joined as one role, the message of the writer's
+        // joined role (`Plans::joined_values`): the same event twice, differing in the one role.
+        
+        Construction(
+            name: "i-need-two",
+            seq: "\"i\" \"need\" Np:a \"and\" Np:b END",
+            means: "none",
+            meaning: (
+                head: "Assert graph n0 Op And n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev Need agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 ?a | n5 ?b",
+            ),
+            first: true,
+            level: B1,
+            examples: ["I need bread and a lamp."],
+        ),
+        Construction(
+            name: "i-want-two",
+            seq: "\"i\" \"want\" Np:a \"and\" Np:b END",
+            means: "none",
+            meaning: (
+                head: "Assert graph n0 Op And n1 n2 | n1 Ev Want agent:n3 theme:n4 t:now a:state | n2 Ev Want agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 ?a | n5 ?b",
+            ),
+            first: true,
+            level: B1,
+            examples: ["I want a lamp and rope."],
+        ),
+        Construction(
+            name: "do-you-sell-two",
+            seq: "\"do\" \"you\" \"sell\" Np:a \"and\" Np:b END",
+            means: "none",
+            meaning: (
+                head: "AskIf graph n0 Op And n1 n2 | n1 Ev Sell agent:n3 theme:n4 t:now | n2 Ev Sell agent:n3 theme:n5 t:now | n3 En addressee | n4 ?a | n5 ?b",
+            ),
+            first: true,
+            level: B1,
+            examples: ["Do you sell bread and cheese?"],
+        ),
+        // "Pardon me.", "Wish me luck.": an apology and a wish, read as "Excuse me." and "Good luck." are.
+        Construction(
+            name: "pardon-me",
+            seq: "\"pardon\" \"me\" END(stop)",
+            means: "as Excuse me.",
+            first: true,
+            level: A1,
+            examples: ["Pardon me."],
+        ),
+        Construction(
+            name: "wish-me-luck",
+            seq: "\"wish\" \"me\" \"luck\" END",
+            means: "as Good luck.",
+            first: true,
+            level: A1,
+            examples: ["Wish me luck."],
+        ),
+        // "Tell me something new.", "Anything interesting?", "What is new?": as "Any news?".
+        Construction(
+            name: "tell-me-something-new",
+            seq: "\"tell\" \"me\" \"something\" \"new\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Happen t=now",
+                fixed: [(role: "topic", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Tell me something new."],
+        ),
+        Rule(name: "IntNew", alts: ["\"interesting\"", "\"new\""]),
+        Construction(
+            name: "anything-interesting",
+            seq: "\"anything\" IntNew END(q)",
+            means: "none",
+            meaning: (
+                head: "AskWh Happen t=now",
+                ignore: ["IntNew"],
+                fixed: [(role: "topic", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["Anything interesting?", "Anything new?"],
+        ),
+        Construction(
+            name: "what-is-new",
+            seq: "\"what\" COP \"new\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Happen t=now",
+                ignore: ["COP"],
+                fixed: [(role: "topic", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What is new?"],
+        ),
+        // "That is all.", "Nothing else.": the end of an order, as "No, thank you." says it.
+        Rule(name: "AllDone", alts: ["\"that\" COP \"all\"", "\"that\" \"will\" \"be\" \"all\"", "\"that\" COP \"it\"", "\"that\" COP \"everything\"", "\"that\" \"will\" \"be\" \"everything\"", "\"nothing\" \"else\""]),
+        Rule(name: "ThanksTail", alts: ["\"thank\" \"you\"", "\"thanks\"", "\"please\""]),
+        Construction(
+            name: "that-is-all",
+            seq: "AllDone ThanksTail? END",
+            means: "as No, thank you.",
+            first: true,
+            level: A2,
+            examples: ["That is all.", "That will be all, thank you.", "That is everything, thanks."],
+        ),
+        // ---- Packet A2c: the shapes an independent player used.
+
+        // "Who keeps the inn?": who runs it.
+        Construction(
+            name: "who-keeps",
+            seq: "\"who\" \"keeps\" Np:o END",
+            means: "as Who runs {o}?",
+            first: true,
+            level: A2,
+            examples: ["Who keeps the inn?"],
+        ),
+        // "What is a boar like?", "What are deer like?": the same request as "Tell me about a boar.", so that a kind, a name
+        // and a pronoun ("What is he like?", the older reader's) are asked about alike.
+        Rule(name: "LikeNp", alts: ["DET N", "N"]),
+        Construction(
+            name: "what-is-it-like",
+            seq: "\"what\" COP LikeNp:o \"like\" END",
+            means: "as Tell me about {o}.",
+            first: true,
+            level: A2,
+            examples: ["What is a boar like?"],
+        ),
+        // "What is there to do in town?": what the speaker can do here (`InTown` is chart-0a's; "to see" asks about the town there).
+        Construction(
+            name: "what-is-there-to-do",
+            seq: "\"what\" COP \"there\" \"to\" \"do\" InTown? END",
+            means: "as What can I do here?",
+            first: true,
+            level: A2,
+            examples: ["What is there to do in town?"],
+        ),
+        // "How well do you know the mayor?", "Do you know the baker well?": whether the addressee knows the person; the degree is not kept.
+        Construction(
+            name: "how-well-know",
+            seq: "\"how\" \"well\" \"do\" \"you\" \"know\" Np:o END",
+            means: "as Do you know {o}?",
+            first: true,
+            level: A2,
+            examples: ["How well do you know the mayor?"],
+        ),
+        Construction(
+            name: "know-well",
+            seq: "\"do\" \"you\" \"know\" Np:o \"well\" END",
+            means: "as Do you know {o}?",
+            first: true,
+            level: A2,
+            examples: ["Do you know the baker well?"],
+        ),
+        // "Who can tell me about the forest?": whom to ask about it.
+        Construction(
+            name: "who-can-tell-me",
+            seq: "\"who\" \"can\" \"tell\" \"me\" \"about\" Np:o END",
+            means: "as Who should I ask about {o}?",
+            first: true,
+            level: A2,
+            examples: ["Who can tell me about the forest?"],
+        ),
+        // "Is it safe to sleep outside?": whether the town is safe.
+        Construction(
+            name: "safe-to",
+            seq: "COP \"it\" \"safe\" \"to\" V(base) ADV? Pp? END",
+            means: "as Is the town safe?",
+            level: A2,
+            examples: ["Is it safe to sleep outside?"],
+        ),
+        // "Any advice?", "What would you do?": advice asked.
+        Construction(
+            name: "any-advice",
+            seq: "\"any\" \"advice\" END(q)",
+            means: "as What can I do here?",
+            first: true,
+            level: A2,
+            examples: ["Any advice?"],
+        ),
+        Construction(
+            name: "what-would-you-do",
+            seq: "\"what\" \"would\" \"you\" \"do\" END",
+            means: "as What can I do here?",
+            first: true,
+            level: A2,
+            examples: ["What would you do?"],
+        ),
+        // "And the mill, where is that?": the question about the fronted thing.
+        Construction(
+            name: "fronted-where",
+            seq: "\"and\"? \"the\" N:o \"where\" COP \"that\" END",
+            means: "as Where is the {o}?",
+            first: true,
+            level: A2,
+            examples: ["And the mill, where is that?"],
+        ),
+        Construction(
+            name: "fronted-who",
+            seq: "\"and\"? \"the\" N:o \"who\" COP \"that\" END",
+            means: "as Who is the {o}?",
+            first: true,
+            level: A2,
+            examples: ["And the smith, who is that?"],
+        ),
+        Construction(
+            name: "fronted-adjective",
+            seq: "\"and\"? \"the\" N:o COP \"it\" ADJ:q END(q)",
+            means: "as Is the {o} {q}?",
+            first: true,
+            level: A2,
+            examples: ["The inn, is it far?"],
+        ),
+        // "How long have you lived here?": the time of living at the place.
+    ],
+)

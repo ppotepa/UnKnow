@@ -2101,23 +2101,6 @@ The dialogue lab (`uknown-headless dialogs`, its `CtxView`) and the said corpus 
 | listening: share of long player talks ended by the villager, by cause | none for boredom | 10 to 30 percent, causes spread; villager-villager line count per day within 10 percent of today |
 | switches off | | every hash and golden as before |
 
-### 16.9 Packets (stage 9, proposed)
-
-| Id | Lane | Builds | Needs |
-|---|---|---|---|
-| 9M0 | S | the baselines of 16.8 and the dialogue suites they use | |
-| 9L1 | L | the dictionary (`mcl/dict.rs`): relations for the 327 rows, seeded from the six tables; `gen` and the ladder derived; tests of chains and agreement | |
-| 9S1 | S | wider memory: `Gist` on legend concepts; `hear` keeps any valid message; the player's facts as claims; switch | 9L1 |
-| 9S2 | S | recall by concept (`held_about`) and joined answers (`combine.rs`); the six town tables read the dictionary; trade-sells-thing as state memory | 9L1, 9S1 |
-| 9S3 | S | one focus store fed by both sides, with persons and world sex; QUD wired; `refs` and `mentions` derived; switch `focus` | |
-| 9L2 | L | the frame reader binds by focus rank with threshold and margin; fragments against the open question | 9S3 |
-| 9S4 | S | reference forms in answers (it, the, a); `Say` keeps a thing's id; self-started lines take the focus | 9S3, 9L2 |
-| 9S5 | S | listening in place of engagement, with its inputs and its six effects; switch `listening` | 9S3; interest from 9S6 when there |
-| 9S6 | S | `interest(person, concept)` through the dictionary | 9L1 |
-| 9L3 | L | synonyms said per person; lossy merges split into appended legend rows; round-trip checks | 9L1 |
-
-All of it builds on MCL ids and concepts, not on `Content`, `Mention` or `Referent`, so 6L5 can still remove the older types; the switches keep `dev` and today's pins unchanged until the owner turns them on in `full`.
-
 ### 16.10 Owner's decisions (2026-12-17)
 
 Decided by the owner on 2026-12-17 (foundation decision 56):
@@ -2372,21 +2355,6 @@ off and on:
 | plural asked, plural said | 0 of 6 | all |
 | distinct wordings of the twelve questions over four people | 1 to 2 | at least 3 |
 | do no harm: dialogue suites `basic`, `answers`, `organic-*` cracked | baseline | not more |
-
-### 18.8 Packets (proposed)
-
-| Id | Lane | What |
-|---|---|---|
-| T0 | tool, `chatlab` | the chat stops the clock after a reply: "Well?" and leave-takings only after `/wait` (a tool fault, not a villager's) |
-| M0 | L | small faults: `lower_first`, names without case, "I'd like" as a want, plural flag in MCL and its English |
-| M1 | L | the reader of 18.6 and the missing concepts with their dictionary rows |
-| M2 | S | the working memory of the talk (18.3), the reader's referents from it, answers to the talk about the talk |
-| M3 | S | episodes by meaning, decay and recall with confidence, its wording ladder, the per-pair summary |
-| M4 | S | intentions with a reason; "Why?" and "Where are you going?" |
-| M5 | L + S | natural speech of 18.5: alignment, fragments, back-channels, contractions, variation by day |
-
-Order: T0 and M0 first (small, no design); M1 and M2 together; M3 after M2; M4 and M5 after the measures of M2
-and M3. Each S packet under its own switch of `Organic`, off until its measures hold.
 
 ### 18.9 What is not taken from the prototype, and sources
 
@@ -3427,7 +3395,7 @@ agree    PATH ~ PATH : FEATS          (sides may be `x|L`: the first path that c
 
 ### 22.23 A talk that lasts and answers (2026-12-21; in work, see LOG.md)
 
-Measured on `main` before the work, in the chat lab (seed 1, the keeper, every switch on): of 161 plain lines a visitor types, 63 got no answer (silence, "I see.", "I don't know.", a question about a word, "Do you want the X?"); of 27 questions about kinds of things, 24; five of six talks of ten lines ended in a leave line, then silence. The rules below repair the causes (decisions 351 to 363).
+Measured on `main` before the work, in the chat lab (seed 1, the keeper, every switch on): of 161 plain lines a visitor types, 63 got no answer (silence, "I see.", "I don't know.", a question about a word, "Do you want the X?"); of 27 questions about kinds of things, 24; five of six talks of ten lines ended in a leave line, then silence. The rules below repair the causes (decisions 351 to 379; decision 364 is in docs/gameplay.md).
 
 - **Waiting.** While a talk is open a game second is a tenth of a real second. The prompt ("Well?") comes `200 + patience * 2` game seconds after the resident's own question and the closing ("Never mind.") `300 + patience * 3` later (three quarters when hungry); a line being typed holds both. Each line of the visitor shortens the next wait to 92 percent, never under 12 desk seconds.
 - **Leaving.** One who serves at their own workplace is not busy to a customer. A resident leaves for work after `8 + patience / 8 + listening / 10` lines, and out of boredom when the listening is under 20 after six lines; open terms of a request hold them. A leave is said with a parting, and a line after it gets a short decline, never silence. A long talk tires by `2 + (100 - sociability) / 25` percent a line, at most eight steps.
@@ -3442,3 +3410,15 @@ Measured on `main` before the work, in the chat lab (seed 1, the keeper, every s
 - **A question meets a fact** (`answers/query.rs`). A fact has the shape the reader gives its plain sentence. A yes-or-no question is asked of every source and answered with the agreeing record under its own sign; "anything" and "anyone" are open slots; a kind agrees with its parent by the world's files; a question about what one did is answered by any deed. A resident's knowledge of itself is whole (`selfmodel::complete`): "Do you need bread?" with no such need is "No. I need flour.".
 - **A statement** (`answers/telling.rs`) is confirmed or corrected when the query can check it, known when the resident holds it, and asked about once when it is a deed with its doer or place untold ("Where did you kill it?"). Only the bare acknowledgement gives way.
 - **A follow-up** (`answers/followup.rs`) is answered from the line it follows: a bare question word asks a role of the event last said, "Who told you?" its source, "Tell me more." the next fact about its subject.
+- **Shapes read first** (`languages/en/constructions/chart-0*.ron`, `english/graph/shape.rs`, decision 365). A construction row marked `first` reads a line it covers whole before any older reader and carries its meaning in the row; the compiler refuses such a row with no meaning and two that cover one example (`lingua-compiler/src/check/first.rs`). Everyday shapes of talk are added as such rows. A verb that names no event of the legend keeps the act of its sentence and is reported as a word known by class, so a question about it is never taken for a statement.
+- **A quality is data** (decision 366). A quality the legend names, with an adjective in the lexicon, is read into the message and said from it with no variant of its own in Rust; its side (good or bad) and its opposite are rows of the dictionary. A new everyday verb or adjective is a row of the legend and a row of the lexicon (decision 372), measured against a list of 681 everyday words kept with the wave's evidence.
+- **A line of several parts** (decision 367). A typed line is cut at the ends of its sentences and after a lead-in that reads alone as an act with no content of its own (a greeting, thanks, an agreement, a name called). Each part is read and answered as if typed alone, in at most three parts of reply; a question is answered first, the plain acknowledgement gives way to any other part, and nothing is said twice in a turn.
+- **Its own life** (`answers/selfmodel/{habits,daily,kin,day}.rs`, `answers/own.rs`, decision 371). A yes-or-no question about a doing of the one who answers is always answered: yes with the fact (the routine, a skill over the bar, the trade) or a plain no. Its day, hours, meals, likes, friends and household are said from the simulation; friends are the people it likes at or over the bar, told as far as the trust in the asker allows. What it is like (decision 368) comes from one table that pairs a quality of the legend with a number of the person.
+- **A statement is weighed like its question** (`answers/statement.rs`, decision 370). What a visitor states about the listener, another person, a place or a kind is put, dry, through the path its question would take: an answer that denies it is the correction, one that agrees is acknowledged as known, and anything else leaves the statement to the other reactions (a value with a good or bad side is thanked or met curtly; a held fact is known; a deed with its doer or place untold is asked about once).
+- **A word does not stop the talk** (decision 373). A line that is read is answered whatever word of it the resident lacks: a thing it knows nothing of is not in stock when asked for as a ware and a named don't-know when its place, holder or kind is asked. The question about the word is the reply of last resort, once per word and visitor a day. A word that adds no content is taken off before the reading (the rows of 22.18).
+- **A slip of the hand** (decision 374). A line that is not read whole and holds a word nobody knows is tried once more with that word respelled as a known form one slip away (a dropped, added or swapped letter before a changed one); the chart and the meaning choose, and two readings of one rank leave the line as it was. A name, a word of the world's files and a line that reads whole are never respelled.
+- **An edge phrase** (decision 375). A line that is not read whole is tried once more without a phrase of place or time at its start or end. When the rest reads whole the phrase becomes the place or the time of the event where the legend allows the role and the line gives none; otherwise it is noted and the rest is answered.
+- **A place however named** (`answers/place`, decision 376). A question about a place is answered alike for its kind, its name and a word that points back ("there", "it") at the place last named: the reference is resolved first to the place the resident knows, and one answerer gives the way, the distance, the hours, who works there, who runs it and what can be done there.
+- **The source of what was said** (decision 377). "Who told you that?", "How do you know?" and "Did you see it?" ask the basis of the last part the resident said: seen, told by a named teller, its own life, its acquaintance, or common knowledge, which has no teller. A denial is met by standing by the fact with that source, or by saying it is not sure when the fact is hearsay. A line that is read is never met with no reply: a wish and a kind word are answered by their class.
+- **The weather and the light** (`answers/time.rs`, decision 378). A statement and its question about the weather or the light read as one event of the impersonal "it", answered from the weather of the day, the season and the part of the day; cold, warm and hot follow from season and weather by one table. A true statement is agreed with and a false one is met with the weather as it is.
+- **Going on and why** (decision 379). A request to continue asks for the next thing of the kind just told that the resident holds and has not told in this talk, and with none left it says so; the reproach for a repeated question is never said to it. "Why?" after a reply asks for the reason of that reply. To be told about a place or a thing is at least to be told what it is.

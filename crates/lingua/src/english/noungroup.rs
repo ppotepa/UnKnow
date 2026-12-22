@@ -14,6 +14,9 @@ use super::irregular::UNCOUNTABLE;
 use super::morph::{noun_form, NForm};
 use super::plan::{Case, Det, NounGroup, NounHead, Number, Person, Pronoun};
 
+/// The subject of an existential ("There is a king."): a noun head that is no noun, with the number of what exists.
+pub const THERE: &str = "there";
+
 /// The words of a noun group, in order: "the two old axes of the smith", "her bread", "some water".
 /// A name takes no determiner, adjective or quantity; a pronoun is its one word. The "of" phrase
 /// follows the head as "of" and the words of its own noun group.
@@ -51,6 +54,11 @@ fn own_words(n: &NounGroup) -> Vec<String> {
 
 /// The determiner, quantity, adjectives and head of a noun with a noun head.
 fn noun_phrase(n: &NounGroup, lemma: &str, out: &mut Vec<String>) {
+    // The "there" of an existential keeps its word in either number: the number is the verb's, not the word's.
+    if lemma == THERE {
+        out.push(THERE.to_string());
+        return;
+    }
     // A mass noun has no plural and no "a"; it is always said with "some" where the rule asks for "a".
     let mass = UNCOUNTABLE.contains(&lemma);
     let plural = !mass
