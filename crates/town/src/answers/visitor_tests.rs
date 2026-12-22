@@ -86,12 +86,11 @@ fn an_origin_that_is_a_place_of_the_world_is_near_or_far_and_one_that_is_not_is_
 }
 
 #[test]
-fn an_arrival_is_told_where_to_sleep() {
+fn an_arrival_is_welcomed_by_the_name_of_the_town() {
     let f = fx();
     let me = f.sim.world().people[0].id;
-    let inn = f.inn_name();
     let said = f.react(me, &[fact(Kind::Arrival, None, None, "")]).expect("a welcome");
-    assert!(said.contains(&inn) && said.contains("sleep"), "{said}");
+    assert_eq!(said, format!("Welcome to {}.", f.sim.world().name));
 }
 
 #[test]

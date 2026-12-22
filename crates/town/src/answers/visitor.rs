@@ -102,9 +102,10 @@ fn origin(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     }
 }
 
-/// A newcomer is told where to sleep: "You can sleep at The Ember Plow." (a greeting takes no second clause).
+/// A road travelled is answered with a welcome to the town: "Welcome to Dunmere.".
 fn arrival(a: &Ask) -> Option<SpeechPlan> {
-    sleep_at_inn(a)
+    let world = a.g.sim.world();
+    Some(lingua::english::say::welcome(&world.name, a.reg))
 }
 
 /// Hungry or thirsty: the inn, and the price of bread there. Tired: where to sleep. Sick: a healer of the town, if any.

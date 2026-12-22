@@ -251,7 +251,7 @@ fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
     // A question the clause carries whole as a message ("Is the forest dangerous?") is doubted as that message: the
     // clause fields hold no place or quality of the data.
     if let (Act::AskIf, Some(m)) = (act, c.frame.as_ref().and_then(|f| f.message.as_deref())) {
-        if !c.neg {
+        if !c.neg && lingua::english::say::doubtable(m) {
             let mut doubt = m.clone();
             doubt.act = lingua::mcl::Act::Assert;
             doubt.certainty = lingua::mcl::Certainty::DontKnow;

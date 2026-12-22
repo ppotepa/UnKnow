@@ -26,6 +26,9 @@ impl Say {
             return None;
         }
         let (asked, doubted) = (self.message(), doubt.message());
+        if !doubtable(&doubted) {
+            return None;
+        }
         said_text(&doubted, self.register)?;
         // Every role the question fills must be filled in the doubt with the same entity: a part the doubt lost is a part the speaker
         // would leave out of what is not known. The test is on the messages, so a verb whose form changes ("eat", "ate") never fails it.
@@ -56,6 +59,9 @@ impl Say {
         if !roles.iter().any(|(r, id)| kept(r, id)) {
             return None;
         }
+        if !worth_saying(&question) || own_doing(&question) {
+            return None;
+        }
         question.nodes[at] = Node::En(Ent::Unknown);
         // What is not known is known of now: a clause with no tense is in the present.
         if let Node::Ev { attrs, .. } = &mut question.nodes[0] {
@@ -80,6 +86,55 @@ impl Say {
         }
         Some(plan)
     }
+}
+
+/// Whether a yes-or-no question can be said back under a doubt: every part is known (an unfilled one leaves "whether bread is"),
+/// the speaker is not the one doubted (nobody is uncertain whether they themself are sure), and the clause says something.
+pub fn doubtable(m: &Message) -> bool {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    let unfilled = roles.iter().any(|(r, id)| *r != Role::Time && matches!(m.nodes.get(id.0 as usize), Some(Node::En(Ent::Unknown))));
+    !unfilled && !matches!(subject(m), Some(Ent::Speaker)) && worth_saying(m)
+}
+
+/// The one the clause is about: its agent, else its theme.
+fn subject(m: &Message) -> Option<&Ent> {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return None };
+    let (_, id) = [Role::Agent, Role::Theme].iter().find_map(|want| roles.iter().find(|(r, _)| r == want))?;
+    match m.nodes.get(id.0 as usize) {
+        Some(Node::En(e)) => Some(e),
+        _ => None,
+    }
+}
+
+/// Not of a moment of time ("the day is busy") and not of a thing that is its own description ("the town is a town").
+fn worth_saying(m: &Message) -> bool {
+    use crate::mcl::legend::{get, Class};
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    let timed = matches!(subject(m), Some(Ent::Desc { concept, .. }) if get(*concept).is_some_and(|e| e.class == Class::Time));
+    let described = |id: &NodeId| match m.nodes.get(id.0 as usize) {
+        Some(Node::En(Ent::Desc { concept, .. })) => Some(*concept),
+        _ => None,
+    };
+    let twice = roles.iter().enumerate().any(|(i, (_, a))| described(a).is_some_and(|c| roles[i + 1..].iter().any(|(_, b)| described(b) == Some(c))));
+    !timed && !twice
+}
+
+/// A doing of one of the two who talk that is not over: "I don't know what I make." and "I don't know who you talk to." are
+/// nothing a speaker says; of a deed done they may not know ("when you attacked me").
+fn own_doing(m: &Message) -> bool {
+    let past = matches!(m.nodes.first(), Some(Node::Ev { attrs, .. }) if matches!(attrs.tense, Some((Tense::Past, _))));
+    matches!(subject(m), Some(Ent::Speaker | Ent::Addressee)) && !past
+}
+
+/// "Welcome to Dunmere.": a greeting that names the place a newcomer has come to.
+pub fn welcome(place: &str, register: Register) -> SpeechPlan {
+    // a bare act has no content to hold a message: a greeting of a place carries one
+    let mut plan = Say::new(Act::Greet, EConcept::Be).agent(Np::Dummy).register(register).plan();
+    let message = Message { nodes: vec![Node::En(Ent::Name(0))], names: vec![place.to_string()], ..Say::bare(Act::Greet).message() };
+    if let Some(c) = plan.utt.content.as_mut() {
+        c.frame = Some(Frame { tense: None, aspect: None, modality: Modality::None, act: None, message: Some(Box::new(message)) });
+    }
+    plan
 }
 
 /// The text the composer makes of a message, none when it has a gap for it.
