@@ -136,35 +136,6 @@ fn who(q: &Query, m: &Message, e: &Ent) -> Who {
     }
 }
 
-/// Kinds that agree: the same, a kind of it by the world's files, or an alias the files cannot say (the notice and its reward).
-fn same_kind(asked: MConcept, held: MConcept) -> bool {
-    const ALIASES: [&[&str]; 2] = [&["Notice", "Reward", "Job"], &["Boar", "Animal"]];
-    let (a, b) = (lingua::mcl::legend::name_of(asked), lingua::mcl::legend::name_of(held));
-    a == b || semantic::kind_under(held, asked) || ALIASES.iter().any(|f| f.contains(&a) && f.contains(&b))
-}
-
-/// Whether what the question gives for a slot agrees with the record's.
-fn agrees(q: &Query, asked: &Who, held: &Who) -> bool {
-    let world = q.g.sim.world();
-    match (asked, held) {
-        (Who::Open, _) => true,
-        (_, Who::Open) => false,
-        (Who::Kind(a), Who::Kind(b)) => same_kind(*a, *b),
-        // A description or a kind of the canon, and the entry itself: the entry is of that concept.
-        (Who::Kind(k), Who::Canon(id)) | (Who::Canon(id), Who::Kind(k)) => {
-            world.canon.entry(world::canon::CanonId(*id)).is_some_and(|e| e.concept == lingua::mcl::legend::name_of(*k))
-        }
-        (Who::Name(n), Who::Person(p)) | (Who::Person(p), Who::Name(n)) => held::is_named(q, *p, n),
-        (Who::Name(n), Who::Place(p)) | (Who::Place(p), Who::Name(n)) => world.places.iter().any(|x| x.id.0 == *p && &x.name == n),
-        // Two names of a person: the same, or the first name of one full name when no other person has it.
-        (Who::Name(a), Who::Name(b)) => {
-            let first = |n: &str| n.split_whitespace().next().unwrap_or("").to_string();
-            a == b || (first(b) == *a && world.people.iter().filter(|p| first(&p.name) == *a).count() == 1)
-        }
-        (a, b) => a == b,
-    }
-}
-
 fn tense(a: &lingua::mcl::Attrs) -> Tense {
     a.tense.map_or(Tense::Now, |(t, _)| t)
 }
@@ -176,7 +147,7 @@ fn matches(q: &Query, question: &Message, record: &Message) -> bool {
     tense(qattrs) == tense(rattrs) && roles_agree(q, question, record, &|_| true)
 }
 
-use semantic::roles_agree;
+use semantic::{agrees, roles_agree};
 pub(crate) use names::unknown_name;
 use super::selfmodel::complete as selfmodel_complete;
 
@@ -496,7 +467,10 @@ pub(crate) use held::{answer, answer_early};
 pub(crate) fn answer_from(q: &Query, question: &Message, reg: Register, keep: impl Fn(&Found) -> bool) -> Option<Turn> {
     let found = ask(q, question).into_iter().find(keep)?;
     let plan = said_plan(q, &found, reg)?;
-    Some(Turn::of(vec![plan], 0, None, 0).with_basis(found.basis))
+    // A record that contradicts the yes-or-no question is said under a no ("No. Alta Garr is a smith.").
+    let parts = if found.message.act == MAct::Correct { vec![Say::bare(Act::Refuse).register(reg).plan(), plan] } else { vec![plan] };
+    let main = parts.len() - 1;
+    Some(Turn::of(parts, main, None, 0).with_basis(found.basis))
 }
 
 #[cfg(test)]

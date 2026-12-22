@@ -245,14 +245,7 @@ fn can_be_had(k: Concept) -> bool {
 fn not_known(a: &Lad, act: Act, c: &Content) -> Option<SpeechPlan> {
     let bare = dont_know(a);
     // The question is said back by the one asked: the one asked is "I" and the one who asked is "you".
-    let turn = |x: &Arg| match x {
-        Arg::Speaker => Arg::Addressee,
-        Arg::Addressee => Arg::Speaker,
-        other => other.clone(),
-    };
-    let mut turned = c.clone();
-    (turned.agent, turned.patient, turned.thing, turned.owner, turned.place, turned.source) =
-        (turn(&c.agent), turn(&c.patient), turn(&c.thing), turn(&c.owner), turn(&c.place), turn(&c.source));
+    let turned = c.turned();
     Say::of_content(act, &turned).not_known().map(|p| SpeechPlan { register: bare.register, ..p })
 }
 
