@@ -6,7 +6,6 @@
 GrammarFile(
     items: [
         // The way to a place, asked in any words: "Where is the inn?". How far it is: "How far is the inn?".
-        Rule(name: "AnsWhereAux", alts: ["\"can\"", "\"could\"", "\"do\"", "\"would\""]),
         Rule(name: "AnsWhereVerb", alts: ["\"find\"", "\"get\" \"to\"", "\"go\" \"to\"", "\"reach\""]),
         Rule(name: "AnsHowAux", alts: ["\"do\"", "\"can\"", "\"could\"", "\"would\"", "\"should\""]),
         Rule(name: "AnsArrive", alts: ["\"get\" \"to\"", "\"go\" \"to\"", "\"walk\" \"to\"", "\"come\" \"to\"", "\"reach\"", "\"find\""]),
@@ -21,7 +20,7 @@ GrammarFile(
         Rule(name: "AnsSeekPlace", alts: ["\"i\" \"am\" \"looking\" \"for\"", "\"i\" \"need\" \"to\" \"find\"", "\"i\" \"need\" \"to\" \"get\" \"to\"", "\"i\" \"want\" \"to\" \"get\" \"to\"", "\"i\" \"want\" \"to\" \"go\" \"to\"", "\"i\" \"am\" \"trying\" \"to\" \"find\""]),
         Construction(
             name: "ans-where-find",
-            seq: "\"where\" AnsWhereAux:aux \"i\" AnsWhereVerb:verb Np:P END",
+            seq: "\"where\" AnsSeekAux:aux \"i\" AnsWhereVerb:verb Np:P END",
             means: "none",
             first: true,
             meaning: (

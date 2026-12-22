@@ -17,7 +17,6 @@ GrammarFile(
         Rule(name: "AnsSleepIn", alts: ["\"sleep\"", "\"stay\"", "\"rest\"", "\"spend\" \"the\" \"night\""]),
         Rule(name: "AnsCanShould", alts: ["\"can\"", "\"could\"", "\"do\"", "\"should\""]),
         Rule(name: "AnsBedDown", alts: ["\"stay\"", "\"rest\"", "\"spend\" \"the\" \"night\"", "\"get\" \"a\" \"bed\"", "\"find\" \"a\" \"bed\"", "\"find\" \"a\" \"room\"", "\"lay\" \"my\" \"head\""]),
-        Rule(name: "AnsCanCould", alts: ["\"can\"", "\"could\""]),
         Rule(name: "AnsSpend", alts: ["\"spend\"", "\"pass\""]),
         Rule(name: "AnsGood", alts: ["\"is\"", "\"would\" \"be\""]),
         Rule(name: "AnsWhereBed", alts: ["\"is\"", "\"can\" \"i\" \"find\""]),
@@ -102,7 +101,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-sleep-spend",
-            seq: "\"where\" AnsCanCould:aux \"i\" AnsSpend:verb \"the\" \"night\" END",
+            seq: "\"where\" CanCould:aux \"i\" AnsSpend:verb \"the\" \"night\" END",
             means: "none",
             first: true,
             meaning: (
@@ -239,7 +238,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-eat-we",
-            seq: "\"where\" AnsCanCould:aux \"we\" \"eat\" END",
+            seq: "\"where\" CanCould:aux \"we\" \"eat\" END",
             means: "none",
             first: true,
             meaning: (

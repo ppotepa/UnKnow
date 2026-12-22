@@ -9,7 +9,7 @@ GrammarFile(
         Rule(name: "Leadin", alts: ["\"and\"", "\"so\""]),
         Construction(
             name: "met-resident",
-            seq: "MeetSomeone:event NamedPerson:patient MeetingTime:time? END",
+            seq: "MeetSomeone:event PersonName:patient MeetingTime:time? END",
             means: "met-person",
             meaning: (
                 head: "AskIf Meet",
@@ -44,10 +44,9 @@ GrammarFile(
         ),
         // Requests for goods, a price, or a counteroffer.
         Rule(name: "Wanted", alts: ["\"i\" \"would\" \"like\"", "\"i\" \"want\""]),
-        Rule(name: "Measures", alts: ["NUM:count N:item"]),
         Construction(
             name: "counted-wish",
-            seq: "Wanted:buyer Measures:goods \"please\"? END",
+            seq: "Wanted:buyer Counted:goods \"please\"? END",
             means: "want",
             meaning: (
                 head: "Assert Want t=now a=state",
@@ -60,7 +59,7 @@ GrammarFile(
         ),
         Construction(
             name: "counted-price",
-            seq: "\"how\" \"much\" \"for\" Measures:goods END",
+            seq: "\"how\" \"much\" \"for\" Counted:goods END",
             means: "price",
             meaning: (
                 head: "AskWh Cost t=now a=state",
@@ -85,10 +84,9 @@ GrammarFile(
             examples: ["May I borrow your axe?"],
         ),
         Rule(name: "Bid", alts: ["AskYouTo \"take\"", "AskYouTo \"accept\""]),
-        Rule(name: "ForThat", alts: ["\"for\" ItThatThis:item-ref"]),
         Construction(
             name: "counteroffer",
-            seq: "Bid:recipient CoinSum:price ForThat:goods? END",
+            seq: "Bid:recipient CoinSum:price ForIt:goods? END",
             means: "counter",
             meaning: (
                 head: "Propose Pay",
@@ -313,10 +311,9 @@ GrammarFile(
             ),
             examples: ["I'll take the loaf.", "Fine, I will take bread.", "I'll take apples, please."],
         ),
-        Rule(name: "CountedWare", alts: ["NUM:count N:item"]),
         Construction(
             name: "take-named-counted",
-            seq: "AcceptGoods:purchase \"the\"? CountedWare:goods \"please\"? END(stop)",
+            seq: "AcceptGoods:purchase \"the\"? Counted:goods \"please\"? END(stop)",
             means: "take-named",
             meaning: (
                 head: "Promise Take t=fut",

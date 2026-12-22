@@ -102,7 +102,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-stock-tell",
-            seq: "AnsCanCould:aux \"you\" \"tell\" \"me\" AnsIf:if \"you\" AnsKeep:verb AnsSomeAny:q? Np:T END",
+            seq: "CanCould:aux \"you\" \"tell\" \"me\" AnsIf:if \"you\" AnsKeep:verb AnsSomeAny:q? Np:T END",
             means: "none",
             first: true,
             meaning: (

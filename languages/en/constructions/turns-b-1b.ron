@@ -5,12 +5,12 @@ GrammarFile(
     items: [
         Construction(
             name: "open-up",
-            seq: "Can \"you\":worker \"open\" \"up\" \"please\"? END",
+            seq: "CanCould \"you\":worker \"open\" \"up\" \"please\"? END",
             means: "open-up",
             meaning: (
                 head: "Request Open t=fut",
                 direction: Both,
-                ignore: ["Can", "worker"],
+                ignore: ["CanCould", "worker"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown")],
             ),
             examples: ["Could you open up?"],
@@ -163,6 +163,5 @@ GrammarFile(
         ),
         Rule(name: "MeetSomeone", alts: ["\"have\" \"you\":agent \"ever\"? \"met\"", "\"did\" \"you\":agent \"meet\""]),
         Rule(name: "MeetingTime", alts: ["\"before\"", "\"today\":today", "\"yesterday\":yesterday"]),
-        Rule(name: "NamedPerson", alts: ["NAME NAME?"]),
     ],
 )

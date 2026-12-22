@@ -62,7 +62,6 @@ GrammarFile(
         ),
         // Questions the town answers from what it knows of the talk: closeness, waiting, leaving and the ways to goods.
         Rule(name: "Left", alts: ["\"walk\" \"away\"", "\"leave\"", "\"go\" \"away\"", "\"walk\" \"off\""]),
-        Rule(name: "WayWho", alts: ["\"i\"", "\"you\""]),
         // The visitor takes back what it said last. "That isn't true." is something else and is not read here.
         Rule(name: "Wrong", alts: ["\"wrong\"", "\"mistaken\""]),
         Rule(name: "AboutThat", alts: ["\"about\" \"that\""]),
@@ -117,15 +116,14 @@ GrammarFile(
         ),
         // Questions about a claim just talked of.
         Rule(name: "SaidSo", alts: ["\"says\"", "\"said\""]),
-        Rule(name: "DidDo", alts: ["\"do\"", "\"does\"", "\"did\""]),
         Construction(
             name: "held-how-know",
-            seq: "\"how\" DidDo \"you\" \"know\" END",
+            seq: "\"how\" DoDid \"you\" \"know\" END",
             means: "held-how",
             meaning: (
                 head: "AskWh Know t=now a=state",
                 fixed: [(role: "agent", value: "addressee"), (role: "topic", value: "unknown"), (role: "cause", value: "asked")],
-                ignore: ["DidDo"],
+                ignore: ["DoDid"],
             ),
             examples: ["How do you know?"],
         ),
@@ -141,11 +139,11 @@ GrammarFile(
         ),
         Construction(
             name: "held-same-say",
-            seq: "DidDo NAME:name \"say\" \"the\" \"same\" END",
+            seq: "DoDid NAME:name \"say\" \"the\" \"same\" END",
             means: "held-same",
             meaning: (
                 head: "AskIf graph n0 Ev Say agent:n1 topic:n2 | n1 ?name | n2 Nx 0+0",
-                ignore: ["DidDo"],
+                ignore: ["DoDid"],
             ),
             examples: ["Does Tom say the same?"],
         ),
@@ -206,7 +204,7 @@ GrammarFile(
         ),
         Construction(
             name: "ask-goods-way",
-            seq: "\"how\" Can:modal WayWho:who \"get\" Ware:goods END",
+            seq: "\"how\" CanCould:modal YouOrI:who \"get\" Ware:goods END",
             means: "way",
             meaning: (
                 head: "AskWh Get m=can",

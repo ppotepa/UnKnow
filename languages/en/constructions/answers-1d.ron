@@ -9,7 +9,6 @@ GrammarFile(
         Rule(name: "AnsMayBuy", alts: ["\"can\"", "\"could\"", "\"may\"", "\"might\""]),
         Rule(name: "AnsBuyVerb", alts: ["\"buy\"", "\"purchase\""]),
         Rule(name: "AnsAmBuying", alts: ["\"buying\"", "\"purchasing\""]),
-        Rule(name: "AnsWishTo", alts: ["\"i\" \"want\"", "\"i\" \"would\" \"like\"", "\"i\" \"need\""]),
         Rule(name: "AnsHereGoing", alts: ["\"here\"", "\"going\""]),
         Construction(
             name: "ans-buy-wish",
@@ -82,7 +81,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-buy-to-purchase",
-            seq: "AnsWishTo:lead \"to\" \"purchase\" Np:T END",
+            seq: "AnsNeedWant:lead \"to\" \"purchase\" Np:T END",
             means: "none",
             first: true,
             meaning: (
@@ -201,7 +200,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-do-better",
-            seq: "AnsCanCould:aux \"you\" \"do\" \"any\"? \"better\" END",
+            seq: "CanCould:aux \"you\" \"do\" \"any\"? \"better\" END",
             means: "none",
             first: true,
             meaning: (
