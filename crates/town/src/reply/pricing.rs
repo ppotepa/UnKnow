@@ -55,14 +55,17 @@ pub(super) fn have(me: PersonId, asker: PersonId, now: GameTime, c: &Content, ct
 pub(super) fn priced(me: PersonId, c: &Content, ctx: &Context, g: &Ground, organic: bool, focus_on: bool) -> Option<(ThingId, Kind, Concept)> {
     let l = g.living?;
     let count = c.qty.unwrap_or(1).clamp(1, 99) as u16;
-    let by_id = |id: u32| l.things.get(ThingId(id)).filter(|t| in_stock(g, me, t.id, count)).map(|t| (t.id, t.kind));
+    let by_id = |id: u32| l.things.get(ThingId(id)).filter(|t| sale_stands(g, me, t.id, count)).map(|t| (t.id, t.kind));
     let lot = |kind| {
         // The lots for sale first; a kind with none on offer still has the lots held, which the price then refuses.
         let mut lots = shelf_lots(g, me, kind);
         if lots.is_empty() {
             lots = sale_lots(g, me, kind);
         }
-        lots.into_iter().find(|&(_, qty)| qty >= count).map(|(id, _)| (id, kind))
+        // One lot that holds the count; else the first lot, when the lots together meet it (`sale_plan` takes them in order).
+        let together: u32 = lots.iter().enumerate().filter(|&(i, &(id, _))| i == 0 || laid_out(g, me, id)).map(|(_, &(_, qty))| u32::from(qty)).sum();
+        let first = lots.iter().find(|&&(_, qty)| qty >= count).or_else(|| lots.first().filter(|_| together >= u32::from(count)));
+        first.map(|&(id, _)| (id, kind))
     };
     let (id, kind) = match &c.thing {
         Arg::Thing { referent: Some(id), .. } => by_id(*id)?,
@@ -229,7 +232,7 @@ pub(crate) fn would_sell_at(kind: Kind, me: PersonId, asker: PersonId, at: Optio
 
 /// The price now open between the two, when it is the seller's own.
 pub(super) fn open_quote(g: &Ground, me: PersonId, asker: PersonId) -> Option<Quote> {
-    g.quote.filter(|q| q.me == me && q.asker == asker && in_stock(g, me, q.thing, q.qty))
+    g.quote.filter(|q| q.me == me && q.asker == asker && sale_stands(g, me, q.thing, q.qty))
 }
 
 pub(super) fn cost_plan(concept: Concept, thing: ThingId, qty: u16, coins: u32, reg: Register) -> SpeechPlan {
@@ -310,6 +313,8 @@ pub(super) fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &G
     let site = |id: PlaceId, mine: bool| g.sim.world().places.get(id.index())
         .map(|p| R::GoodsAt { site: p.name.clone(), id: id.0, mine }.plan(direct(reg)));
     match answers::exchange::wares(me, asker, place, g, tr) {
+        // Up to three wares are one clause of the writer's ("I sell cups, candles and baskets."): the first three of the town's order.
+        Wares::Goods(goods) if goods.len() > 1 && joined_wares(&goods, reg).is_some() => joined_wares(&goods, reg).unwrap_or_else(none),
         Wares::Goods(goods) => match goods.split_first() {
             Some((&first, [])) => sells(Np::Bare(first)).plan(),
             Some((&first, others)) => sells(Np::Bare(first))
@@ -321,6 +326,16 @@ pub(super) fn wares(me: PersonId, asker: PersonId, place: Option<PlaceId>, g: &G
         Wares::NotASeller => place.and_then(|id| site(id, false)).unwrap_or_else(none),
         Wares::Empty => none(),
     }
+}
+
+/// The wares as one statement of the writer's, the first three; none when the writer cannot join them.
+fn joined_wares(goods: &[Concept], reg: Register) -> Option<SpeechPlan> {
+    let tongue = crate::speech::default_tongue();
+    let messages: Vec<lingua::mcl::Message> = goods.iter().take(3)
+        .map(|&c| Say::new(Act::Assert, Concept::Sell).agent(Np::Speaker).thing(Np::Bare(c)).message())
+        .collect();
+    let joined = tongue.joined_values(&messages)?;
+    tongue.plan_of(&joined, direct(reg)).filter(|p| tongue.preserves_plan(&joined, p))
 }
 
 /// "How much wheat do you have?": what the resident believes it holds, said even when the belief

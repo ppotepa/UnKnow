@@ -8,6 +8,7 @@ mod lines;
 mod look;
 mod parity;
 mod scene;
+mod work;
 
 fn first_person_with_unique_first_name(world: &world::World) -> (u32, String) {
     for p in &world.people {

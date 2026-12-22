@@ -252,7 +252,7 @@ impl Binding {
         match (self, deed) {
             (Self::Quote, Deed::Sell { thing, qty, coins }) => sale == Some((*thing, *qty, *coins)),
             (Self::Lender, Deed::Lend { .. }) | (Self::Destination, Deed::Promise { .. })
-            | (Self::Job, Deed::TakeUp { .. }) | (Self::Farewell, Deed::Leave)
+            | (Self::Job, Deed::TakeUp { .. } | Deed::TakeOffer { .. }) | (Self::Farewell, Deed::Leave)
             | (Self::Introduction, Deed::Named) | (Self::Gift, Deed::TakeMeat) => true,
             _ => false,
         }
@@ -317,6 +317,9 @@ pub(super) fn binding(graph: &lingua::plan::TurnReadings, a: &Analysis, dialogue
         (M::Request, "Borrow", Act::Request, Concept::Borrow) if slot(Role::Source, Open::Missing) && c.agent == Arg::Speaker => Some(Binding::Lender),
         (M::Promise, "Bring", Act::Promise, Concept::Bring) if slot(Role::Goal, Open::Missing) && c.agent == Arg::Speaker => Some(Binding::Destination),
         (M::Offer, "Do", Act::Offer, Concept::Do) if slot(Role::Theme, Open::Anaphor) && c.agent == Arg::Speaker => Some(Binding::Job),
+        // "I want that job.", "I'll take the job.": the job named takes up the offer that was told (`reply::take_offer`).
+        (M::Assert | M::Promise, "Want" | "Take" | "Do", Act::Assert | Act::Promise, Concept::Want | Concept::Take | Concept::Do)
+            if mv.slots.is_empty() && c.agent == Arg::Speaker && matches!(c.thing, Arg::Thing { concept: Concept::Job | Concept::Work, .. }) => Some(Binding::Job),
         (M::Assert, "Be", Act::Assert, Concept::Be) if mv.slots.is_empty() => Some(Binding::Introduction),
         (M::Assert, "Have", Act::Assert, Concept::Have) if mv.slots.is_empty() && crate::answers::takeup::meat_gift(utt.act, c) => Some(Binding::Gift),
         // The reader gives the speaker's own name as a name predicate, whatever the words ("My name is", "I am", "I'm called").

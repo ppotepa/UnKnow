@@ -113,9 +113,11 @@ GrammarFile(
             ),
             examples: ["Fine, I'll take it."],
         ),
+        // "That is too much." objects as "That is too expensive." does.
+        Rule(name: "TooDear", alts: ["\"expensive\"", "\"much\""]),
         Construction(
             name: "decline-price",
-            seq: "\"that\" \"is\" \"too\" \"expensive\":objection END",
+            seq: "\"that\" \"is\" \"too\" TooDear:objection END",
             means: "high-price",
             meaning: (
                 head: "Assert Be t=now a=state",

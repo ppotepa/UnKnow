@@ -245,6 +245,7 @@ impl Life {
                     }
                     accepted
                 }
+                reply::Deed::TakeOffer { id } => self.accept_spoken(opportunity::OpportunityId(id), taker, now).is_ok(),
                 _ => false,
             };
             self.chat.settle_terms(order, done);

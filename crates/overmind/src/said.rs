@@ -26,7 +26,7 @@ pub(crate) fn belies(seen: &Claim, said: &Claim) -> bool {
 }
 
 /// True for a harmful deed done by `me`.
-pub(crate) fn own_wrong(me: PersonId, c: &Claim) -> bool {
+pub fn own_wrong(me: PersonId, c: &Claim) -> bool {
     c.doer() == Some(me) && c.is_deed() && c.wrong()
 }
 

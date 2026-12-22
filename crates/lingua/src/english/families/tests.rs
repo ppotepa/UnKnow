@@ -238,7 +238,7 @@
             }
         }
         assert!(
-            lemmas.len() == 223 && hash == 0xf39980ee1166e85a,
+            lemmas.len() == 184 && hash == 0xb59b45ac246520c6,
             "the verbs with a valency and no concept changed: {} verbs, hash {hash:#x}\n{}",
             lemmas.len(),
             lemmas.join(" ")

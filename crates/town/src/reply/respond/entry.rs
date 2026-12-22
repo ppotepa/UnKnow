@@ -28,7 +28,7 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
         Dialogue::Take(q) if g.quote == Some(q) && tr.open == [q] => Some(q),
         Dialogue::Select(q) if tr.open.contains(&q) => Some(q),
         _ => None,
-    }.filter(|q| ctx.owner == Some(q.asker) && q.me == me && in_stock(g, me, q.thing, q.qty));
+    }.filter(|q| ctx.owner == Some(q.asker) && q.me == me && sale_stands(g, me, q.thing, q.qty));
     let family = match dialogue {
         Dialogue::Family(question) => Some(question.answer_family()),
         Dialogue::AskedToBuy => Some(AnswerFamily::Exchange),
