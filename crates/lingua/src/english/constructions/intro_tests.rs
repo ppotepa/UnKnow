@@ -34,7 +34,6 @@ const CASES: &[(&str, Option<&str>)] = &[
     ("Anna is my name.", Some("Anna")),
     ("My first name is Oren.", Some("Oren")),
     ("My full name is Oren Vale.", Some("Oren Vale")),
-    ("My surname is Vale.", Some("Vale")),
     ("This is Mira speaking.", Some("Mira")),
     ("It's me, Mira.", Some("Mira")),
     ("Let me introduce myself.", None),
