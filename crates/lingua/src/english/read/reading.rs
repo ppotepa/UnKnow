@@ -133,6 +133,15 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         }
     }
     let usable = clean(&direct) && direct.readings.first().is_some_and(|r| r.confidence >= 50);
+    // A reading that loses a part of what was said ("What do you know about Yora?" without Yora) gives way to a construction
+    // that reads the line whole.
+    if usable && !tells_all(&direct) {
+        if let Some(mut a) = super::graph::read_with_gaps(text, cx, &[]).filter(|a| clean(a) && tells_all(a) && a.readings.iter().all(|r| r.confidence >= 50)) {
+            super::reference::fill(&mut a, cx);
+            a.seq = super::sequence::read(text, &a, cx);
+            return (a, "graph");
+        }
+    }
     // A phrase of place or time at the edge of a line no reader read whole is cut, read alone and bound (edge.rs, decision 375).
     if let Some(a) = (!usable).then(|| super::edge::cut(text, cx)).flatten() { return (a, "edge"); }
     // Only an entry interpreted by its full relation can fill a lexical gap.
@@ -170,6 +179,14 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
         }
     }
     (direct, "plain")
+}
+
+/// Whether the first reading is a whole message: nothing of it is lost on the way, and the message is valid.
+fn tells_all(a: &Analysis) -> bool {
+    a.readings.first().is_some_and(|r| {
+        let (message, lost) = super::adapt::reading_to_mcl(r);
+        lost.0.is_empty() && message.validate().is_ok()
+    })
 }
 
 /// The analysis of the facts a line says about its speaker ([`super::about_me::read_text`]): one fact is its one reading; a line that
