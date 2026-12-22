@@ -57,8 +57,12 @@ fn whether_it_has_a_quality_is_yes_at_fifty_no_for_another_value_and_nothing_els
 
 #[test]
 fn what_it_does_to_what_names_the_values_of_the_highest_weights() {
-    assert_eq!(said("What do boars eat?").as_deref(), Some("Boars eat a plant. Boars eat a mushroom. Boars eat a cabbage."));
-    assert_eq!(said("What does a shopkeeper sell?").as_deref(), Some("A shopkeeper sells supplies. A shopkeeper sells candles. A shopkeeper sells notebooks."));
+    // the values of one relation are one sentence, as the writer joins them (`Plans::joined_values`)
+    assert_eq!(said("What do boars eat?").as_deref(), Some("Boars eat a cabbage, a mushroom and a plant."));
+    assert_eq!(said("What does a shopkeeper sell?").as_deref(), Some("A shopkeeper sells candles, notebooks and supplies."));
+    // what a beast eats includes what it hunts, and "hunts" and "uses" were not sayable before
+    assert_eq!(said("What do wolves eat?").as_deref(), Some("Wolves hunt deer and a sheep."));
+    assert_eq!(said("What does a smith use?").as_deref(), Some("A smith uses hammers, iron and charcoal."));
     assert_eq!(said("Where do wolves live?").as_deref(), Some("Wolves live in forests."));
     assert_eq!(said("Who sells candles?").as_deref(), Some("Shopkeepers sell candles. Clerks sell candles."));
 }
@@ -67,7 +71,7 @@ fn what_it_does_to_what_names_the_values_of_the_highest_weights() {
 fn what_it_does_and_telling_about_it_say_the_most_telling_relations() {
     let smith = said("What does a smith do?").expect("an answer");
     assert!(smith.starts_with("A smith makes "), "{smith}");
-    assert_eq!(said("Tell me about wolves.").as_deref(), Some("Wolves are dangerous."));
+    assert_eq!(said("Tell me about wolves.").as_deref(), Some("Wolves are dangerous. Wolves hunt deer and a sheep."));
 }
 
 #[test]

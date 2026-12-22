@@ -2,6 +2,9 @@
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
 Valency(verbs: [
+(lemma: "await", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "I await Vad."),
+]),
 (lemma: "store", class: Contact, patterns: [
     (comps: [Np], roles: [Theme], example: "She stores the grain."),
     (comps: [Np, PpIn], roles: [Theme, Place], example: "She stores the grain in the barn."),

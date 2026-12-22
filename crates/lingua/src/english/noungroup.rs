@@ -28,11 +28,25 @@ pub fn noun_words(n: &NounGroup) -> Vec<String> {
         out.push("of".to_string());
         out.extend(noun_words(of));
     }
-    if let Some(other) = n.and.as_deref() {
-        out.push("and".to_string());
-        out.extend(noun_words(other));
+    // The heads joined to this one: "bread, stew and ale" (no comma before the last).
+    let mut rest = n.and.as_deref();
+    while let Some(other) = rest {
+        if other.and.is_some() {
+            if let Some(last) = out.last_mut() {
+                last.push(',');
+            }
+        } else {
+            out.push("and".to_string());
+        }
+        out.extend(own_words(other));
+        rest = other.and.as_deref();
     }
     out
+}
+
+/// The words of one head of a group, without the heads joined to it.
+fn own_words(n: &NounGroup) -> Vec<String> {
+    noun_words(&NounGroup { and: None, ..n.clone() })
 }
 
 /// The determiner, quantity, adjectives and head of a noun with a noun head.
