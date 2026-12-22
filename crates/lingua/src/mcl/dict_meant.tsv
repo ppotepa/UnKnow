@@ -130,21 +130,3 @@ SoldBy	Wall	Carpenter	a wall is a place in the files; a trade sells items, mater
 UsedFor	Help	Aid	both legend names are the one entry help; an activity is not used for itself
 UsedFor	Wall	Build	a wall is built, not used for building
 UsedFor	Work	Labour	both legend names are the one entry work; an activity is not used for itself
-KindOf	Brave	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Clever	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Wise	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Beautiful	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Pretty	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Gentle	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Polite	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Friendly	Good	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Lazy	Bad	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Stupid	Bad	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Ugly	Bad	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-KindOf	Foolish	Bad	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-Opposite	Clever	Stupid	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-Opposite	Stupid	Clever	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-Opposite	Beautiful	Ugly	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-Opposite	Ugly	Beautiful	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-Opposite	Wise	Foolish	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
-Opposite	Foolish	Wise	the quality has no entry or line in game.txt; its side is a fact of the dictionary only (statement.rs::side)
