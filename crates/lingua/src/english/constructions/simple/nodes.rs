@@ -1,6 +1,7 @@
 //! The nodes of a message: the parts a reading is built from.
 
 use super::*;
+use crate::english::families::binding::Said;
 
 impl<'a> B<'a> {
     pub(super) fn node(&self, id: NodeId) -> Option<&'a Node> {
@@ -236,5 +237,24 @@ impl<'a> B<'a> {
             },
             _ => Err(Gap::Unsupported("a time that is not a day or a part of the day")),
         }
+    }
+}
+
+/// The slot of the clause a complement stands in, for the binding of the families.
+pub(super) fn said_slot(f: &Function) -> Said {
+    match f {
+        Function::Subject => Said::Subject,
+        Function::Object | Function::SecondObject | Function::Complement => Said::Bare,
+        Function::Prep(p) => Said::Prep(match p {
+            Prep::To => "to",
+            Prep::For => "for",
+            Prep::About => "about",
+            Prep::From => "from",
+            Prep::With => "with",
+            Prep::At => "at",
+            Prep::In => "in",
+            Prep::On => "on",
+            _ => "",
+        }),
     }
 }

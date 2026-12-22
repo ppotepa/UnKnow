@@ -81,6 +81,8 @@ enum Want {
     Opinion(String),
     /// "Who is the smith?": the one of a trade.
     WhoTrade(Concept),
+    /// "Where does she live?": the home of a person, as far as the listener knows them.
+    Home(String),
     /// "Who lives here?": the residents of the place the listener stands in.
     LivesHere,
     /// "What do people say about me?", "What have you heard about me?": what others told of the asker.
@@ -132,6 +134,10 @@ fn want(act: Act, c: &Content) -> Option<Want> {
             _ => None,
         },
         (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked => Some(Want::LivesHere),
+        (Act::AskWh(Wh::Where), Concept::Live) if c.place == Arg::Asked && !c.neg => match &c.agent {
+            Arg::Name(n) => Some(Want::Home(n.clone())),
+            _ => None,
+        },
         (Act::AskIf, Concept::Meet) if c.agent == Arg::Addressee && c.time == Time::Earlier && !c.neg => match &c.patient {
             Arg::Name(name) => Some(Want::Know(name.clone())),
             _ => None,
@@ -442,6 +448,17 @@ fn gossip_plan(a: &Ask) -> Option<SpeechPlan> {
     })
 }
 
+/// "Where does she live?": the home of a person the listener has met; of any other, that the listener does not know where.
+fn home_of(a: &Ask, name: &str) -> SpeechPlan {
+    let world = a.g.sim.world();
+    match met(a, name).and_then(|who| world.people.get(who.index())) {
+        Some(p) => Say::new(Act::Assert, Concept::Live).agent(Np::Name(p.name.clone())).register(a.reg)
+            .place(Np::Name(world.place(p.home).name.clone())).said(),
+        None => Say::new(Act::AskWh(Wh::Where), Concept::Live).agent(Np::Name(name.to_string())).place(Np::Asked).register(a.reg)
+            .not_known().unwrap_or_else(|| strange(a, name)),
+    }
+}
+
 /// "What do people say about me?": what was told of the asker by another, or that nobody says much.
 fn gossip(a: &Ask) -> SpeechPlan {
     gossip_plan(a).unwrap_or_else(|| lingua::response::Response::NobodySays.plan(a.reg))
@@ -459,7 +476,7 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
     if let Some(again) = ladder {
         let name = match &w {
             Want::Who(n) | Want::Know(n) | Want::Opinion(n) => Some(n),
-            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Gossip => None,
+            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Gossip | Want::Home(_) => None,
         };
         if let Some(n) = name.filter(|n| met(a, n).is_none()) {
             let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
@@ -474,6 +491,7 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
         Want::Opinion(n) => opinion(a, &n),
         Want::WhoTrade(c) => who_has_trade(a, c),
         Want::LivesHere => lives_here(a),
+        Want::Home(n) => home_of(a, &n),
         Want::Gossip => gossip(a),
     })
 }
