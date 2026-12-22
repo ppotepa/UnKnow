@@ -371,3 +371,5 @@ The five faults go to 3G3 ("nothing lost, nothing doubled"), which checks the to
 - Why: 3G2 changes no state. It refuses only what the operations already refuse or what the pointer already forbids, and it adds the reasons that are missing. Unifying the store's two records (row 5) is left to 3G3, since it changes the store's count.
 
 A visitor's line about themselves, said to a resident or to the one standing nearest, opens a talk as a greeting does (decision 307); a resident who is busy or not attending may still let it pass.
+
+A typed line stays with the one the player talks to (decision 364): the key that opens the typed line addresses the partner of the open talk while that talk is not closed and the partner stands in reach of a word, and the nearest person only when no talk is open. A name called in the line and `/to` still choose another.
