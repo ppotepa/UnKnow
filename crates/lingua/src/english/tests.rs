@@ -474,7 +474,8 @@ fn unsupported_syntax_gives_no_reading() {
     assert!(a.readings.first().is_some_and(|r| r.utt.content.as_ref().is_some_and(|c| c.link.is_some())));
     // two things joined as one role are read since packet A2b: the message holds the same event twice
     let a = Engine.analyze("I need a hammer and a saw.", &cx);
-    assert!(a.readings.first().is_some());
+    assert!(a.readings.first().is_some_and(|r| r.utt.content.is_some()));
+    assert!(a.unsupported.is_none());
     // free text is never a command: a bare word has no meaning
     let a = Engine.analyze("quit", &cx);
     assert!(a.readings.is_empty());

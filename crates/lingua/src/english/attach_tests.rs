@@ -351,8 +351,7 @@ fn a_person_after_to_or_from_is_not_a_movement_end_and_the_flat_place_stays() {
     let analysis = Engine.analyze("I come from the farm.", &LanguageContext::everything());
     let content = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).expect("a reading");
     assert_eq!(content.place, Arg::Thing { concept: Concept::Farm, det: Det::The, referent: None });
-    // the origin row of chart-0b gives the source and the flat place from one capture and no typed participant
-    assert!(content.participants.len() <= 1, "{:?}", content.participants);
+    assert_eq!(content.participants.len(), 1, "one typed role: {:?}", content.participants);
 }
 
 #[test]

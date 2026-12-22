@@ -21,19 +21,6 @@ GrammarFile(
             level: A2,
             examples: ["Where can I find the smith?"],
         ),
-        Construction(
-            name: "where-find-pronoun",
-            seq: "WhereCan Seeker \"find\" PRON:o END",
-            means: "none",
-            meaning: (
-                head: "AskWh Be t=now a=state",
-                ignore: ["WhereCan", "Seeker", "o"],
-                fixed: [(role: "theme", value: "unknown"), (role: "place", value: "asked")],
-            ),
-            first: true,
-            level: A2,
-            examples: ["Where do I find her?"],
-        ),
         // "What lies to the south?": what is at the direction, as "What is south of here?" asks.
         Rule(name: "LiesTo", alts: ["\"lies\" \"to\" \"the\"", "\"lies\" \"to\"", "\"lies\" \"in\" \"the\"", "\"lies\""]),
         Construction(
@@ -48,47 +35,6 @@ GrammarFile(
             ),
             level: A2,
             examples: ["What lies to the south?"],
-        ),
-        // "I come from the north.", "I came from a far land.": the origin of the speaker, the role "Where am I from?" asks.
-        Rule(name: "CameNow", alts: ["\"come\"", "\"am\" \"coming\""]),
-        Construction(
-            name: "i-come-from",
-            seq: "\"i\" \"come\" \"from\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert Come t=now",
-                bind: [(role: "source", from: "o", read: "Ref(Place)"), (role: "place", from: "o", read: "Ref(Place)")],
-                fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["I come from the north."],
-        ),
-        Construction(
-            name: "i-came-from",
-            seq: "\"i\" \"came\" \"from\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert Come t=past",
-                bind: [(role: "source", from: "o", read: "Ref(Place)"), (role: "place", from: "o", read: "Ref(Place)")],
-                fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["I came from the north."],
-        ),
-        Construction(
-            name: "i-am-from",
-            seq: "\"i\" \"am\" \"from\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Assert Come t=now",
-                bind: [(role: "source", from: "o", read: "Ref(Place)"), (role: "place", from: "o", read: "Ref(Place)")],
-                fixed: [(role: "agent", value: "speaker"), (role: "goal", value: "unknown")],
-            ),
-            first: true,
-            level: A1,
-            examples: ["I am from the north."],
         ),
         // "Is there one in the town?", "Do you have one?": "one" stands for the kind last named, as "it" stands for a thing.
         Construction(
@@ -192,15 +138,6 @@ GrammarFile(
             first: true,
             level: A2,
             examples: ["Where is bread sold?"],
-        ),
-        // "I think so.": taken in, as "I see." is.
-        Construction(
-            name: "i-think-so",
-            seq: "\"i\" \"think\" \"so\" END",
-            means: "as I see.",
-            first: true,
-            level: A2,
-            examples: ["I think so."],
         ),
         // "I need bread and a lamp.", "Do you sell bread and cheese?": two things joined as one role, the message of the writer's
         // joined role (`Plans::joined_values`): the same event twice, differing in the one role.
@@ -325,6 +262,112 @@ GrammarFile(
             first: true,
             level: A2,
             examples: ["That will be all, thank you."],
+        ),
+        // ---- Packet A2c: the shapes an independent player used.
+
+        // "Who keeps the inn?": who runs it.
+        Construction(
+            name: "who-keeps",
+            seq: "\"who\" \"keeps\" Np:o END",
+            means: "as Who runs {o}?",
+            first: true,
+            level: A2,
+            examples: ["Who keeps the inn?"],
+        ),
+        // "What is the baker like?", "What are deer like?": what the thing is.
+        Rule(name: "LikeNp", alts: ["DET N", "N"]),
+        Construction(
+            name: "what-is-it-like",
+            seq: "\"what\" COP LikeNp:o \"like\" END",
+            means: "as What is {o}?",
+            first: true,
+            level: A2,
+            examples: ["What is a boar like?"],
+        ),
+        // "What is there to do in town?": what the speaker can do here.
+        Rule(name: "ToDo", alts: ["\"do\"", "\"see\""]),
+        Rule(name: "InTown", alts: ["\"in\" \"town\"", "\"in\" \"the\" \"town\"", "\"here\""]),
+        Construction(
+            name: "what-is-there-to-do",
+            seq: "\"what\" COP \"there\" \"to\" ToDo InTown? END",
+            means: "as What can I do here?",
+            first: true,
+            level: A2,
+            examples: ["What is there to do in town?"],
+        ),
+        // "How well do you know the mayor?", "Do you know the baker well?": whether the addressee knows the person; the degree is not kept.
+        Construction(
+            name: "how-well-know",
+            seq: "\"how\" \"well\" \"do\" \"you\" \"know\" Np:o END",
+            means: "as Do you know {o}?",
+            first: true,
+            level: A2,
+            examples: ["How well do you know the mayor?"],
+        ),
+        Construction(
+            name: "know-well",
+            seq: "\"do\" \"you\" \"know\" Np:o \"well\" END",
+            means: "as Do you know {o}?",
+            first: true,
+            level: A2,
+            examples: ["Do you know the baker well?"],
+        ),
+        // "Who can tell me about the forest?": whom to ask about it.
+        Construction(
+            name: "who-can-tell-me",
+            seq: "\"who\" \"can\" \"tell\" \"me\" \"about\" Np:o END",
+            means: "as Who should I ask about {o}?",
+            first: true,
+            level: A2,
+            examples: ["Who can tell me about the forest?"],
+        ),
+        // "Is it safe to sleep outside?": whether the town is safe.
+        Construction(
+            name: "safe-to",
+            seq: "COP \"it\" \"safe\" \"to\" V(base) ADV? Pp? END",
+            means: "as Is the town safe?",
+            level: A2,
+            examples: ["Is it safe to sleep outside?"],
+        ),
+        // "Any advice?", "What would you do?": advice asked.
+        Construction(
+            name: "any-advice",
+            seq: "\"any\" \"advice\" END(q)",
+            means: "as What should I do?",
+            first: true,
+            level: A2,
+            examples: ["Any advice?"],
+        ),
+        Construction(
+            name: "what-would-you-do",
+            seq: "\"what\" \"would\" \"you\" \"do\" END",
+            means: "as What should I do?",
+            first: true,
+            level: A2,
+            examples: ["What would you do?"],
+        ),
+        // "And the mill, where is that?": the question about the fronted thing.
+        Construction(
+            name: "fronted-where",
+            seq: "\"and\"? \"the\" N:o \"where\" COP \"that\" END",
+            means: "as Where is the {o}?",
+            first: true,
+            level: A2,
+            examples: ["And the mill, where is that?"],
+        ),
+        // "How long have you lived here?": the time of living at the place.
+        Construction(
+            name: "how-long-lived",
+            seq: "\"how\" \"long\" HAVE \"you\" \"lived\" \"here\" END",
+            means: "none",
+            meaning: (
+                head: "AskWh Live t=now a=done",
+                ignore: ["HAVE"],
+                fixed: [(role: "agent", value: "addressee"), (role: "time", value: "asked")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["How long have you lived here?"],
         ),
     ],
 )

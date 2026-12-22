@@ -210,8 +210,8 @@ fn work_where_can_i_find_him() {
     let (_, u, _) = read("Where can I find him?", &cx());
     assert_eq!(u.act, Act::AskWh(Wh::Where));
     let k = content(u);
-    // "where can I find him" asks where the person is, as "Where is he?" does (packet A2b)
-    assert_eq!((k.pred, k.agent.clone(), k.patient.clone()), (Concept::Be, Arg::Unknown, Arg::None));
+    // a person object ("him") is the patient of the reader's content, as for "tell him"
+    assert_eq!((k.pred, k.agent.clone(), k.patient.clone()), (Concept::Find, Arg::Speaker, Arg::Third(0)));
 }
 
 #[test]

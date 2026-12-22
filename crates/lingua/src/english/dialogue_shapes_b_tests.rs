@@ -34,12 +34,7 @@ fn reads(forms: &[&str], act: &str, event: &str, roles: &[&str]) {
 
 #[test]
 fn where_can_i_find_asks_where_the_person_is() {
-    reads(&["Where can I find the smith?", "Where do I find her?", "where can i find him"], "AskWh", "Be", &["Theme", "Place"]);
-}
-
-#[test]
-fn an_origin_is_the_source_of_coming() {
-    reads(&["I come from the north.", "I am from the north.", "I came from a far land."], "Assert", "Come", &["Agent", "Source"]);
+    reads(&["Where can I find the smith?", "where do i find the smith"], "AskWh", "Be", &["Theme", "Place"]);
 }
 
 #[test]
@@ -102,4 +97,25 @@ fn two_things_joined_are_one_message() {
         let m = speech::heard(a.readings.first().unwrap_or_else(|| panic!("{line:?} is not read"))).0;
         assert!(matches!(m.nodes.first(), Some(Node::Op { op: crate::mcl::Op::And, .. })), "{line:?}");
     }
+}
+
+#[test]
+fn what_a_kind_is_like_asks_what_it_is() {
+    for line in ["What is a boar like?", "What are deer like?"] {
+        assert!(read_as(line).is_some(), "{line:?}");
+    }
+    assert_eq!(read_as("What is a boar like?"), read_as("What is a boar?"));
+    // a pronoun is the reference lane's: "What is he like?" keeps its reading
+    assert_ne!(act_of("What is he like?"), Some("AskWh".to_string()));
+}
+
+#[test]
+fn small_questions_read_as_the_line_they_ask() {
+    assert_eq!(read_as("What is there to do in town?"), read_as("What can I do here?"));
+    assert_eq!(read_as("How well do you know the mayor?"), read_as("Do you know the mayor?"));
+    assert_eq!(read_as("Who can tell me about the forest?"), read_as("Who should I ask about the forest?"));
+    assert_eq!(read_as("Any advice?"), read_as("What should I do?"));
+    assert_eq!(read_as("What would you do?"), read_as("What should I do?"));
+    assert_eq!(read_as("And the mill, where is that?"), read_as("Where is the mill?"));
+    reads(&["How long have you lived here?"], "AskWh", "Live", &["Agent", "Time"]);
 }
