@@ -70,6 +70,9 @@ pub(super) fn found(m: &Message, c: &Clause, text: &str, f: &Frame) -> Option<Re
     if c.question && c.line != text && c.line.ends_with('?') && text.ends_with('?') {
         lines.push(c.line.clone());
     }
+    for wordings in lines.iter().map(|l| super::super::worldread::entry_wordings(l)).collect::<Vec<_>>() {
+        lines.extend(wordings.iter().cloned());
+    }
     // A subject pronoun the message holds as an unknown party is what the composer says as "Someone": the same wording of it.
     let unknown_agent = matches!(m.nodes.first(), Some(Node::Ev { roles, .. })
         if roles.iter().find(|(r, _)| *r == Role::Agent).is_some_and(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown)))));

@@ -191,6 +191,12 @@ Lists(
             ("rainy", "Rainy"),
             ("snowy", "Snowy"),
             ("pleased", "Happy"),
+            ("scared", "Afraid"),
+            ("worried", "Afraid"),
+            ("upset", "Sad"),
+            ("favourite", "Best"),
+            ("favorite", "Best"),
+            ("helpful", "Kind"),
         ]),
         (name: "TIME_UNITS", rows: [
             ("these days", "Now"),

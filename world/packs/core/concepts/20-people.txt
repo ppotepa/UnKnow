@@ -545,3 +545,12 @@ kin
 social
   is: relation
 
+
+tinker
+  is: trade_role
+  has: wealth:poor 40
+  does: travel
+
+local_person
+  is: person
+  lives_in: town

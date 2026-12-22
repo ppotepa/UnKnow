@@ -22,7 +22,14 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
             "his" => bound("he", cx),
             _ => Ent::Unknown,
         };
-        let (c, _) = noun_concept(&words[1..])?;
+        let c = match noun_concept(&words[1..]) {
+            Some((c, _)) => c,
+            // an entry the legend names has a holder as any thing has; an entry with a key only has no place for one
+            None => match super::super::worldread::read_noun(&words[1..])? {
+                Ent::Desc { concept, .. } => concept,
+                _ => return None,
+            },
+        };
         *holder = Some(h);
         return Some(Node::En(Ent::Desc { concept: c, count: None, qualities: vec![], of: None, given: true }));
     }

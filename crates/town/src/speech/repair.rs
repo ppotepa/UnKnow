@@ -411,6 +411,19 @@ pub(super) fn corrected(earlier: Option<&lingua::mcl::Message>, fix: &lingua::mc
     }
 }
 
+/// The reply to a question that was read whole and has no answer, or to a wish to hear a story: the resident does not
+/// know. None for a line with a word left unread or unsettled, which was not understood, and for any other line.
+pub(super) fn unanswered(a: &Analysis) -> Option<lingua::speech_plan::SpeechPlan> {
+    let whole = a.unknown.is_empty() && a.class_only.is_empty() && a.unsupported.is_none() && a.missing.is_empty() && !a.ambiguous_ref;
+    let best = a.readings.first().filter(|r| whole && r.confidence >= 50 && r.utt.content.is_some())?;
+    let story = best.utt.act == Act::Request && best.utt.content.as_ref().is_some_and(|c| {
+        c.pred == Concept::Tell && [&c.agent, &c.patient, &c.thing].into_iter().any(|a| matches!(a, Arg::Thing { concept: Concept::Legend, .. }))
+    });
+    // "Do you want the meat?" offers it: that is no thing to know
+    let offer = best.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Want && c.agent == Arg::Addressee);
+    (story || !offer && matches!(best.utt.act, Act::AskIf | Act::AskWh(_))).then(|| Say::bare(Act::Assert).certainty(lingua::marks::Certainty::DontKnow).plan())
+}
+
 /// The message of a reading that marks a correction by its act, and none for any other reading.
 fn marked(read: Option<&(lingua::mcl::Message, u8)>) -> Option<lingua::mcl::Message> {
     read.filter(|(m, _)| m.act == lingua::mcl::Act::Correct).map(|(m, _)| m.clone())

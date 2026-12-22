@@ -261,6 +261,11 @@ pub(in crate::reply) fn respond_one(
 pub(in crate::reply) fn ladder_or(me: PersonId, asker: PersonId, now: GameTime, reg: Register, g: &Ground, tr: &Trade, utt: &Utterance, c: Option<&Content>, old: SpeechPlan) -> SpeechPlan {
     if tr.ladder {
         let lad = answers::fallback::Lad { me, asker, now, reg, g, again: tr.again };
+        // What is the listener's own (a favourite food) nobody else is asked about.
+        if c.is_some_and(|c| c.owner == Arg::Addressee) {
+            resting_on(tr, crate::basis::Basis::Formula);
+            return answers::fallback::dont_know(&lad);
+        }
         // Packet O6: a yes-or-no question about an event is "I don't know.", not a referral to a trade.
         match tr.intent.then(|| answers::fallback::unknown_event(&lad, utt.act, c)).flatten() {
             Some(p) => { resting_on(tr, crate::basis::Basis::Formula); p }

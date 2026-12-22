@@ -125,7 +125,7 @@ fn lives(a: &Lad, trade: &str) -> bool {
 }
 
 /// "I don't know.", worded by character: a reserved one says it shortly, a talker warmly.
-fn dont_know(a: &Lad) -> SpeechPlan {
+pub fn dont_know(a: &Lad) -> SpeechPlan {
     let reg = match Me::of(a.me, a.asker, a.now, a.g) {
         Some(m) if m.reserved() => Register::Curt,
         Some(m) if m.talkative() && a.reg == Register::Plain => Register::Warm,
