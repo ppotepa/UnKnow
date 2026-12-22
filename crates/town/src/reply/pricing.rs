@@ -279,8 +279,18 @@ pub(super) fn requote(me: PersonId, asker: PersonId, count: u32, ctx: &mut Conte
     if stock < count {
         return Some((Say::new(Act::Refuse, Concept::Have).agent(Np::Speaker).qty(stock).register(reg).plan(), None, 3 + slow));
     }
+    // A price the seller came down to is agreed: the count is taken at that unit price, the sale (`buy`).
+    if ask_for(kind, q.qty, stock, me, asker, g, tr).is_some_and(|ask| q.coins < ask) {
+        return buy(me, asker, Some(count), ctx, g, reg, slow, tr);
+    }
     let coins = ask_for(kind, count as u16, stock, me, asker, g, tr)?;
     Some((cost_plan(concept, q.thing, count as u16, coins, reg), None, 4 + slow))
+}
+
+/// A line that names a count and no thing, asking to have it: "Three, please." The one rule of a bare count; with a price open
+/// it is the count for that price (`speech/repair.rs` lets it through, `respond.rs` takes no gap in it, `dealing.rs` answers it).
+pub(crate) fn names_a_count(act: Act, c: Option<&Content>) -> bool {
+    act == Act::Request && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && c.qty.is_some() && !matches!(c.thing, Arg::Thing { .. }))
 }
 
 /// The same calculation for a proposed purchase and a non-binding price check.

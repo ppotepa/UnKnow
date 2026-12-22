@@ -135,6 +135,16 @@ pub(in crate::reply) fn meet_wish(me: PersonId, asker: PersonId, c: &Content, ct
             return Some((said, None, latency + 1));
         }
     }
+    // "I need a rope.": a need of a ware told to a seller is a request for it; what none here keeps is denied, as to "Do you have a
+    // rope?" (a ware kept is the offer of `infer::meet`, above; work and food have their own steps in `react`).
+    if matches!(c.pred, Concept::Need | Concept::Want) && c.agent == Arg::Speaker && !c.neg && c.link.is_none() && matches!(c.inner_agent, Arg::None) {
+        if let Arg::Thing { concept, .. } = c.thing {
+            if !matches!(concept, Concept::Work | Concept::Job | Concept::Bread | Concept::Food | Concept::Meal) && answers::fallback::can_be_had(concept) && kind_for(concept, me, g, true).is_none_or(|kind| own_things(g, me, kind).is_empty()) {
+                resting_on(tr, crate::basis::Basis::World("stock"));
+                return Some((no_have(concept, reg), None, latency + 1));
+            }
+        }
+    }
     // "The man who sold me this bread said you could help me.": what is needed is asked.
     if c.pred == Concept::HelpV && c.agent == Arg::Addressee && c.patient == Arg::Speaker && !c.neg {
         return Some((ask_need(direct(reg)), None, latency));

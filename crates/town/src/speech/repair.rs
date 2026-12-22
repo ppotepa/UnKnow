@@ -198,7 +198,7 @@ impl Chat {
     pub(super) fn read_repair(&mut self, p: &Pending, now: GameTime, g: &Ground<'_>, g2: &Ground<'_>, open: &[Quote], surface: &str) -> RepairRead {
         let organic = self.mode == SpeechMode::Organic;
         // A bare count with a price open ("Three, please.") is the count for that price, not a line to ask about.
-        if organic && p.dialogue == reply::Dialogue::Ordinary && !open.is_empty() && p.heard.readings.first().is_some_and(|r| bare_count(&r.utt)) {
+        if organic && p.dialogue == reply::Dialogue::Ordinary && !open.is_empty() && p.heard.readings.first().is_some_and(|r| reply::names_a_count(r.utt.act, r.utt.content.as_ref())) {
             return RepairRead { repair: None, hush: false, gap: None, vague: None };
         }
         let mut gap = None;
@@ -328,11 +328,4 @@ mod corrected_tests {
     fn a_correction_with_nothing_to_correct_changes_nothing() {
         assert_eq!(corrected(None, &earlier(), None), Corrected::Nothing);
     }
-}
-
-/// A count with no thing named: "Three, please." (a request to have a number of what is open).
-fn bare_count(utt: &lingua::speech_plan::Utterance) -> bool {
-    utt.act == Act::Request && utt.content.as_ref().is_some_and(|c| {
-        c.pred == Concept::Have && c.agent == lingua::say::Arg::Speaker && !c.neg && c.qty.is_some() && !matches!(c.thing, lingua::say::Arg::Thing { .. })
-    })
 }

@@ -73,9 +73,7 @@ pub(in crate::reply) fn respond_one(
         r.utt.act == Act::Promise && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Take && !c.neg && c.qty.is_some() && matches!(c.thing, Arg::None | Arg::Unknown))
     });
     // "Three, please." with a price open: the count is for that price, the thing is no gap (`dealing::work_group`).
-    let counts = player && tr.organic && open_quote(g, me, asker).is_some() && reading.is_some_and(|r| {
-        r.utt.act == Act::Request && r.utt.content.as_ref().is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker && !c.neg && c.qty.is_some() && !matches!(c.thing, Arg::Thing { .. }))
-    });
+    let counts = player && tr.organic && open_quote(g, me, asker).is_some() && reading.is_some_and(|r| names_a_count(r.utt.act, r.utt.content.as_ref()));
     // "Do you want to buy something?": goods left open are no gap, the answer asks for them or names its own.
     let message = reading.map(|r| crate::speech::default_tongue().heard(r).0);
     let offered = message.as_ref().filter(|_| player)

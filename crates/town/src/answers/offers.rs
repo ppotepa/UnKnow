@@ -13,11 +13,11 @@
 //!
 //! Nothing here words a line: every answer is a message the writer words, and no branch tells one origin from another.
 
-use kernel::PersonId;
+use kernel::{PersonId, PlaceId};
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::marks::Certainty;
-use lingua::mcl::{Message, Modality, Tense};
+use lingua::mcl::{select, Ent, Message, Modality, Node, NodeId, Role, Tense};
 use lingua::say::{Np, Say};
 use lingua::speech_plan::SpeechPlan;
 
@@ -79,12 +79,42 @@ fn visitor(q: &Query) -> bool {
     q.asker.index() >= q.g.sim.bodies().len()
 }
 
-/// The first offer that stands open and that the one asked may tell to the asker: not their own.
-pub(crate) fn first_to_tell<'a>(q: &'a Query) -> Option<&'a Opportunity> {
+/// Who, as the world stands, needs a hand, and where: the one who stays at a place while the other worker keeps away from it,
+/// as the board's work section says, else the one who proposed a road still open (no place).
+pub(crate) fn hand_needed(me: PersonId, asker: PersonId, g: &crate::speech::Ground) -> Option<(PersonId, Option<PlaceId>)> {
+    let world = g.sim.world();
+    let short = world.people.iter().find_map(|p| {
+        let stays = world.people.iter().find(|o| o.work == p.work && o.id != p.id && o.id != me && !g.sim.avoids(o.id, p.work))?;
+        (p.id != asker && g.sim.avoids(p.id, p.work)).then_some((stays.id, Some(p.work)))
+    });
+    short.or_else(|| {
+        g.projects
+            .list()
+            .iter()
+            .find(|pr| !matches!(pr.state, crate::project::State::Done | crate::project::State::Abandoned(_)) && pr.proposer != me && pr.proposer != asker)
+            .map(|pr| (pr.proposer, None))
+    })
+}
+
+/// The opening the world's hearsay tells of ("Kana Brantham needs help."), as an offer told in this talk: it has no posting
+/// of its own, so it is an opening of the winter hand, open, with the one who needs the help as its issuer and its place when
+/// the world holds one. What the town does not hold of it (pay, task) is empty, and is sent to the issuer.
+fn hearsay(q: &Query) -> Option<Opportunity> {
+    let (issuer, place) = hand_needed(q.me, q.asker, q.g)?;
+    Some(Opportunity { id: crate::opportunity::OpportunityId(0), city: Default::default(), origin: Origin::Shift, issuer, place, wants: Vec::new(), reward: 0, deadline: None, status: OpportunityStatus::Open, channels: Channels(0), day: q.now.day() as u32, text: String::new() })
+}
+
+/// The first offer of the list that stands open and that the one asked may tell to the asker: not their own.
+pub(crate) fn first_posted(q: &Query) -> Option<Opportunity> {
     if !visitor(q) {
         return None;
     }
-    told(q, q.tr.offers).find(|op| op.status == OpportunityStatus::Open && op.issuer != q.asker)
+    told(q, q.tr.offers).find(|op| op.status == OpportunityStatus::Open && op.issuer != q.asker).cloned()
+}
+
+/// The opening this resident tells in talk: the first of the list, else the one the world's hearsay tells of.
+pub(crate) fn first_to_tell(q: &Query) -> Option<Opportunity> {
+    first_posted(q).or_else(|| if visitor(q) { hearsay(q) } else { None })
 }
 
 /// An offer told in one turn: who needs a hand or the thing wanted, where, and what it pays ("Kana Brantham needs help at
@@ -141,7 +171,11 @@ pub(crate) fn facts(q: &Query) -> Vec<Found> {
     if !visitor(q) {
         return out;
     }
-    for op in told(q, q.tr.offers) {
+    let mut standing: Vec<Opportunity> = told(q, q.tr.offers).cloned().collect();
+    if standing.is_empty() {
+        standing.extend(hearsay(q));
+    }
+    for op in &standing {
         // A request says its wish as the book of requests does.
         let wish = match op.origin {
             Origin::Request(rid) => q.g.requests.iter().find(|r| r.id == rid).and_then(|r| {
@@ -161,6 +195,56 @@ pub(crate) fn facts(q: &Query) -> Vec<Found> {
         }
     }
     out
+}
+
+/// The questions the job told in this talk is asked, by the event of the message and the role asked.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum WorkAsk {
+    /// "What would I have to do?", "What do I need to bring?": the work itself.
+    What,
+    /// "Where do I begin?"
+    Where,
+    /// "When can I start?"
+    When,
+    /// "What does it pay?", "Will she pay me?"
+    Pay,
+    /// "Who do I work for?"
+    Whom,
+    /// "How do I get this job?"
+    How,
+}
+
+/// What a message asks of the job told, when it asks of one; read from the typed event and its roles, never from words.
+pub(crate) fn work_ask(m: &Message) -> Option<WorkAsk> {
+    let Some(Node::Ev { concept, .. }) = m.nodes.first() else { return None };
+    let asked = |r: Role| matches!(select::role(m, NodeId(0), r), Some(Node::En(Ent::Asked)));
+    let job = |r: Role| matches!(select::role(m, NodeId(0), r), Some(Node::En(Ent::Desc { concept, .. }))
+        if matches!(lingua::concepts::from_mcl(*concept), Some(Concept::Job | Concept::Work)));
+    match lingua::concepts::from_mcl(*concept) {
+        Some(Concept::Pay) => Some(WorkAsk::Pay),
+        Some(Concept::Start) if asked(Role::Place) => Some(WorkAsk::Where),
+        Some(Concept::Start) if asked(Role::Time) => Some(WorkAsk::When),
+        Some(Concept::Do | Concept::Bring) if asked(Role::Theme) => Some(WorkAsk::What),
+        Some(Concept::WorkV) if [Role::Beneficiary, Role::Recipient, Role::Goal, Role::Source].into_iter().any(asked) => Some(WorkAsk::Whom),
+        // Getting has no concept of its own in the town's table: the event is the reader's `Get`, with the job for its theme.
+        None if lingua::mcl::legend::concept("Get") == Some(*concept) && job(Role::Theme) => Some(WorkAsk::How),
+        _ => None,
+    }
+}
+
+/// What the offer holds of what is asked, as a line: where the job is, what it pays. What it does not hold is no line, and is
+/// sent to the issuer by the caller.
+pub(crate) fn held_line(q: &Query, op: &Opportunity, what: WorkAsk, reg: lingua::marks::Register) -> Option<SpeechPlan> {
+    let job = Np::The(Concept::Job);
+    let say = match what {
+        WorkAsk::Where => {
+            let p = op.place?;
+            Say::new(Act::Assert, Concept::Be).agent(job).place(Np::site(q.g.sim.world().place(p).name.clone(), p.0))
+        }
+        WorkAsk::Pay if op.reward > 0 => Say::new(Act::Assert, Concept::Pay).agent(job).coins(op.reward),
+        _ => return None,
+    };
+    Some(say.certainty(Certainty::Sure).register(reg).plan())
 }
 
 fn bound(m: Message, q: &Query) -> Option<Message> {

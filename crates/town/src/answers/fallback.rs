@@ -237,7 +237,7 @@ pub fn ladder(a: &Lad, act: Act, c: Option<&Content>) -> SpeechPlan {
 /// Whether a kind of thing is one a person can hold or buy: a thing or a material of the legend, never a person, an animal, a
 /// place, a time, a feeling or a trade ("Do you want the wolf?" is no question). Every concept has a legend class, so the
 /// class alone decides.
-fn can_be_had(k: Concept) -> bool {
+pub(crate) fn can_be_had(k: Concept) -> bool {
     use lingua::mcl::legend::{get, Class};
     matches!(get(k.mcl()).map(|e| e.class), Some(Class::Thing | Class::Material))
 }

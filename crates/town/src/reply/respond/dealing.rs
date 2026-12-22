@@ -9,11 +9,10 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
     match utt.act {
         // "Can I work for you?", "I can work for you.": one who offers their labour seeks work of this resident.
         Act::Offer | Act::AskIf | Act::Request | Act::Promise if player && tr.intent && c.is_some_and(offers_labour) => Some(labour_offered(a)),
-        // "How do I get this job?": whom to ask, and where, of the offer told.
-        Act::AskWh(_) if player && tr.intent && message.as_ref().is_some_and(asks_how_to_get_work) && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(how_to_get(a)),
+        // "What does it pay?", "Where do I begin?", "How do I get this job?": the facts of the opening told, else whom to ask.
+        Act::AskWh(_) | Act::AskIf if player && tr.intent && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, g, tr, a.reg).is_some() => Some(job_asked(a)),
         // "Three, please." after a price: the price of that count (`speech/repair.rs` lets the line through).
-        Act::Request if player && tr.organic && last_quote(g, tr, me, asker).is_some() && c.is_some_and(|c| c.pred == Concept::Have && c.agent == Arg::Speaker
-            && !c.neg && c.qty.is_some() && !matches!(c.thing, Arg::Thing { .. })) => Some(count_asked(a)),
+        Act::Request if player && tr.organic && last_quote(g, tr, me, asker).is_some() && names_a_count(utt.act, c) => Some(count_asked(a)),
 
         // "I will give you one coin." with a ware the talk of: an offer for that ware, answered as the line taking it is.
         Act::Promise if player && tr.organic && open_quote(g, me, asker).is_none() && c.is_some_and(coins_given) && ware_in_talk(a).is_some() => Some(ware_offered(a)),
@@ -256,8 +255,9 @@ pub(super) fn build_status(a: &mut Arm) -> Out {
 fn takes_offer(c: &Content) -> bool {
     c.agent == Arg::Speaker && !c.neg && c.link.is_none() && match c.pred {
         Concept::Do | Concept::Take | Concept::Want => matches!(c.thing, Arg::Thing { concept: Concept::Job | Concept::Work, .. }),
+        // "I'll do it.", "I will take it.": the work just told is what "it" is, when the reading leaves it unbound.
         _ => false,
-    }
+    } || (matches!(c.pred, Concept::Do | Concept::Take) && c.agent == Arg::Speaker && !c.neg && c.link.is_none() && matches!(c.thing, Arg::Unknown | Arg::None))
 }
 
 pub(super) fn offer_taken(a: &mut Arm) -> Out {
@@ -286,14 +286,6 @@ fn offers_labour(c: &Content) -> bool {
         && matches!(c.place, Arg::None | Arg::Unknown | Arg::Addressee | Arg::Asked)
 }
 
-/// "How do I get it?": a question of getting a job, the event read from the message (it has no concept of its own).
-fn asks_how_to_get_work(m: &lingua::mcl::Message) -> bool {
-    use lingua::mcl::{legend, Ent, Node, Role};
-    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return false };
-    legend::name_of(*concept) == "Get" && roles.iter().any(|(role, n)| *role == Role::Theme
-        && matches!(m.nodes.get(n.0 as usize), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Job" | "Work")))
-}
-
 pub(super) fn labour_offered(a: &mut Arm) -> Out {
     let Arm { me, asker, g, reg, slow, tr, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("offers"));
@@ -314,11 +306,19 @@ fn last_quote(g: &Ground, tr: &Trade, me: PersonId, asker: PersonId) -> Option<Q
     g.quote.into_iter().chain(tr.open.iter().rev().copied()).find(|q| q.me == me && q.asker == asker && sale_stands(g, me, q.thing, q.qty))
 }
 
-pub(super) fn how_to_get(a: &mut Arm) -> Out {
-    let Arm { me, asker, g, reg, slow, tr, .. } = *a;
+pub(super) fn job_asked(a: &mut Arm) -> Out {
+    use answers::offers::WorkAsk;
+    let Arm { me, asker, g, reg, slow, tr, message, .. } = *a;
     resting_on(tr, crate::basis::Basis::World("offers"));
+    let what = answers::offers::work_ask(message.as_ref()?)?;
     let op = offer_in_talk(me, asker, g, tr, reg)?;
-    ask_whom(me, asker, &op, g, reg, slow)
+    let q = answers::query::Query { me, asker, now: g.sim.now(), g, tr };
+    if let Some(said) = answers::offers::held_line(&q, &op, what, direct(reg)) {
+        return Some((said, None, 3 + slow));
+    }
+    // What the town does not hold is sent to the employer by name. Two forms, so that two questions asked one after the
+    // other are not answered as one asked twice.
+    ask_whom(me, asker, &op, g, reg, slow, !matches!(what, WorkAsk::How | WorkAsk::Whom))
 }
 
 /// A promise of coins to the addressee, with nothing named that they are for.
