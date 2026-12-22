@@ -1,5 +1,5 @@
 // Work, pay, the notice, a road, company and coin (lane answers).
-// Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
+// A row says `first: true` only where an older reader takes its line wrongly. Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
 // stands in the older rows of the chart and the turns.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
@@ -190,7 +190,7 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Reward given")],
+                fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["aux", "job"],
             ),
             level: A2,
@@ -203,7 +203,7 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Reward given")],
+                fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["aux", "job"],
             ),
             level: A2,
@@ -216,7 +216,7 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Reward given")],
+                fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["noun"],
             ),
             level: A2,
@@ -229,7 +229,7 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Reward given")],
+                fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["noun"],
             ),
             level: A2,
@@ -243,7 +243,7 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Reward given")],
+                fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
             ),
             level: A2,
             examples: ["How much does the notice pay?"],
@@ -365,8 +365,8 @@ GrammarFile(
             name: "ans-follow",
             seq: "\"follow\" \"me\" END",
             means: "none",
-            formula: "the set call to follow",
             first: true,
+            formula: "the set call to follow",
             meaning: (
                 head: "Request Come",
                 fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "unknown")],
@@ -407,8 +407,8 @@ GrammarFile(
             name: "ans-need-a-coin",
             seq: "\"i\" \"need\" \"a\" \"coin\" END",
             means: "none",
-            formula: "the set plea for one coin",
             first: true,
+            formula: "the set plea for one coin",
             meaning: (
                 head: "AskIf Give t=now m=can",
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Coin"), (role: "recipient", value: "unknown")],

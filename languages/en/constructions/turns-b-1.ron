@@ -42,6 +42,7 @@ GrammarFile(
             means: "glad",
             meaning: (
                 head: "Assert Feel t=now a=state",
+                ignore: ["Glad"],
                 direction: Both,
                 fixed: [(role: "agent", value: "speaker"), (role: "quality", value: "desc Happy")],
             ),
@@ -53,6 +54,7 @@ GrammarFile(
             means: "origin",
             meaning: (
                 head: "AskIf Be",
+                ignore: ["TownWord"],
                 fixed: [(role: "theme", value: "addressee"), (role: "place", value: "desc Town given")],
             ),
             examples: ["Are you from this town?"],
@@ -85,6 +87,7 @@ GrammarFile(
             means: "ask-occupation",
             meaning: (
                 head: "AskWh Do",
+                ignore: ["ThereHere"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
             examples: ["What do you do there?"],
@@ -95,6 +98,7 @@ GrammarFile(
             means: "ask-occupation",
             meaning: (
                 head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Work of:n3 given | n3 En addressee",
+                ignore: ["ItThatThis", "Calling"],
             ),
             examples: ["Is that your trade?"],
         ),
@@ -454,7 +458,7 @@ GrammarFile(
             meaning: (
                 head: "AskWh Labour t=now",
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
-                ignore: ["crop", "worker"],
+                ignore: ["crop", "worker", "Growing"],
             ),
             examples: ["What do you grow?"],
         ),

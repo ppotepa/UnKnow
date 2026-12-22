@@ -34,6 +34,7 @@ GrammarFile(
             means: "story-why",
             meaning: (
                 head: "AskWh Do t=past",
+                ignore: ["Whole"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown"), (role: "cause", value: "asked")],
             ),
             examples: ["Why did you do that?"],
@@ -353,7 +354,7 @@ GrammarFile(
             meaning: (
                 head: "AskIf Hire t=now a=ong",
                 fixed: [(role: "agent", value: "addressee")],
-                ignore: ["employer"],
+                ignore: ["employer", "Hiring"],
             ),
             examples: ["Are you hiring?"],
         ),
@@ -387,7 +388,7 @@ GrammarFile(
             means: "need",
             meaning: (
                 head: "AskWh Need t=now a=state",
-                ignore: ["agent"],
+                ignore: ["agent", "Require"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
             examples: ["What do you need?"],
@@ -410,7 +411,7 @@ GrammarFile(
             means: "purpose",
             meaning: (
                 head: "AskWh Need t=now a=state",
-                ignore: ["agent", "theme"],
+                ignore: ["agent", "theme", "Require"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown"), (role: "purpose", value: "asked")],
             ),
             examples: ["What do you need it for?"],

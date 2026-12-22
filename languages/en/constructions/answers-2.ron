@@ -1,5 +1,5 @@
 // The way to a place and what is near (lane answers).
-// Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
+// A row says `first: true` only where an older reader takes its line wrongly. Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
 // stands in the older rows of the chart and the turns.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
@@ -18,6 +18,21 @@ GrammarFile(
         Rule(name: "AnsIsBe", alts: ["\"is\"", "\"are\"", "\"might\" \"be\""]),
         Rule(name: "AnsWhereLead", alts: ["\"where\"", "\"any\" \"idea\" \"where\"", "\"tell\" \"me\" \"where\"", "\"show\" \"me\" \"where\"", "\"can\" \"you\" \"tell\" \"me\" \"where\"", "\"could\" \"you\" \"tell\" \"me\" \"where\""]),
         Rule(name: "AnsSeekPlace", alts: ["\"i\" \"am\" \"looking\" \"for\"", "\"i\" \"need\" \"to\" \"find\"", "\"i\" \"need\" \"to\" \"get\" \"to\"", "\"i\" \"want\" \"to\" \"get\" \"to\"", "\"i\" \"want\" \"to\" \"go\" \"to\"", "\"i\" \"am\" \"trying\" \"to\" \"find\""]),
+        // "Where can I find the smith?" asks where the person is, as "Where is the smith?" does.
+        Construction(
+            name: "ans-where-find-person",
+            seq: "\"where\" AnsSeekAux:aux \"i\" \"find\" Np:P END",
+            means: "none",
+            first: true,
+            meaning: (
+                head: "AskWh Be t=now a=state",
+                bind: [(role: "theme", from: "P", read: "Ref(Trade)")],
+                fixed: [(role: "place", value: "asked")],
+                ignore: ["aux"],
+            ),
+            level: A2,
+            examples: ["Where can I find the smith?", "Where do I find the baker?", "Where could I find a carpenter?"],
+        ),
         Construction(
             name: "ans-where-find",
             seq: "\"where\" AnsSeekAux:aux \"i\" AnsWhereVerb:verb Np:P END",
@@ -159,15 +174,17 @@ GrammarFile(
         ),
         Rule(name: "AnsFarLead", alts: ["\"how\" \"far\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"away\" \"is\" \"it\" \"to\"", "\"how\" \"far\" \"to\""]),
         Rule(name: "AnsLong", alts: ["\"does\" \"it\" \"take\"", "\"will\" \"it\" \"take\"", "\"would\" \"it\" \"take\"", "\"is\" \"the\" \"walk\""]),
+        Rule(name: "AnsFromHere", alts: ["\"from\" \"here\""]),
         Construction(
             name: "ans-far-from-here",
-            seq: "\"how\" \"far\" \"is\" Np:P \"from\" \"here\" END",
+            seq: "\"how\" \"far\" \"is\" Np:P AnsFromHere:origin? END",
             means: "none",
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                bind: [(role: "theme", from: "P", read: "Ref(Place)")],
-                fixed: [(role: "quality", value: "asked")],
+                bind: [(role: "place", from: "P", read: "Ref(Place)")],
+                fixed: [(role: "theme", value: "desc Distance given"), (role: "quality", value: "asked")],
+                ignore: ["origin"],
             ),
             level: A2,
             examples: ["How far is the inn from here?", "How far is the well from here?", "How far is the farm from here?"],
@@ -179,8 +196,8 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                bind: [(role: "theme", from: "P", read: "Ref(Place)")],
-                fixed: [(role: "quality", value: "asked")],
+                bind: [(role: "place", from: "P", read: "Ref(Place)")],
+                fixed: [(role: "theme", value: "desc Distance given"), (role: "quality", value: "asked")],
                 ignore: ["lead"],
             ),
             level: A2,
@@ -193,8 +210,8 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
-                bind: [(role: "theme", from: "P", read: "Ref(Place)")],
-                fixed: [(role: "quality", value: "asked")],
+                bind: [(role: "place", from: "P", read: "Ref(Place)")],
+                fixed: [(role: "theme", value: "desc Distance given"), (role: "quality", value: "asked")],
                 ignore: ["how", "go"],
             ),
             level: A2,

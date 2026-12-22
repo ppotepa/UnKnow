@@ -1,5 +1,5 @@
 // A bed and a meal (lane answers).
-// Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
+// A row says `first: true` only where an older reader takes its line wrongly. Every row here is read only (`direction input` by default): the plain line a resident says for each of these meanings
 // stands in the older rows of the chart and the turns.
 #![enable(implicit_some, unwrap_variant_newtypes)]
 
