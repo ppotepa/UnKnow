@@ -16,7 +16,7 @@ GrammarFile(
         Rule(name: "Opening", alts: ["Hail:greeting Address:listener? END?", "Courtesy END?", "\"i\" \"mean\" END?", "\"i\" \"meant\" END?"]),
         Rule(name: "Tell", alts: ["\"tell\" \"me\"", "\"let\" \"me\" \"know\""]),
         Rule(name: "Ask", alts: ["\"can\"", "\"could\"", "\"would\"", "\"will\""]),
-        Rule(name: "Request", alts: ["Ask \"you\" \"please\"? Tell", "\"please\"? Tell", "\"do\" \"you\" \"know\"", "\"i\" \"wonder\"", "\"i\" \"was\" \"wondering\"", "\"i\" \"would\" \"like\" \"to\" \"know\"", "\"i\" \"am\" \"asking\"", "\"i\" \"was\" \"asking\"", "\"i\" \"asked\"", "\"i\" \"want\" \"to\" \"know\"", "\"i\" \"meant\" \"to\" \"ask\""]),
+        Rule(name: "Request", alts: ["Ask \"you\" \"please\"? Tell", "\"please\"? Tell", "\"do\" \"you\" \"know\"", "\"i\" \"wonder\"", "\"i\" \"was\" \"wondering\"", "\"i\" \"would\" \"like\" \"to\" \"know\"", "\"i\" \"am\" \"asking\"", "\"i\" \"was\" \"asking\"", "\"i\" \"asked\"", "\"i\" \"want\" \"to\" \"know\"", "\"i\" \"meant\" \"to\" \"ask\"", "\"may\" \"i\" \"ask\"", "\"can\" \"i\" \"ask\"", "\"would\" \"you\" \"mind\" \"telling\" \"me\""]),
         // A direct clause is bound by the sentence and dialogue charts on its own
         // span. A conjunction needs a new interrogative head on its right.
         Rule(name: "Head", alts: ["WH", "DO", "COP", "HAVE", "MOD"]),
