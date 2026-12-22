@@ -88,8 +88,13 @@ fn a_broadleaf_has_fewer_leaf_pixels_in_winter_than_in_summer() {
 
 #[test]
 fn no_crown_has_a_checker() {
-    // A checker of two colours laid by a per-pixel autumn mix: a two-by-two block of alternating colours
-    // that goes on into the block beside it. A one-pixel diagonal rim crosses a single block and is no checker.
+    // A checker is a two-colour alternation laid over an area (a per-pixel autumn mix). Every 2x2 block of
+    // alternating colours was listed for the five species in three seasons (Oak, Birch, Fruit, Old): none of
+    // them lies in a fill. They are one-pixel diagonal lines of a lighter or darker colour inside the crown (the
+    // inner rim beside the outline ring, a bough line), and each pixel of such a line makes a block with the two
+    // pixels beside it, so the blocks run along a diagonal; two such lines two pixels apart make a block pair
+    // side by side at most. So the rule is: no three blocks in a row across or down (a 4x2 or 2x4 alternation) and
+    // no 3x3 alternating patch (four blocks round one pixel), which is what an area of checker gives at once.
     for species in SPECIES {
         for season in 0..=2 {
             let c = tree_of(&spec(species, 4, season, 0, 21), 32);
@@ -99,7 +104,10 @@ fn no_crown_has_a_checker() {
             };
             for y in 0..c.h - 2 {
                 for x in 0..c.w - 2 {
-                    assert!(!(checker(x, y) && checker(x + 1, y) && checker(x, y + 1) && checker(x + 1, y + 1)), "{:?} season {} checkers at {},{}", species, season, x, y);
+                    let patch = checker(x, y) && checker(x + 1, y) && checker(x, y + 1) && checker(x + 1, y + 1);
+                    let across = checker(x, y) && checker(x + 1, y) && checker(x + 2, y);
+                    let down = checker(x, y) && checker(x, y + 1) && checker(x, y + 2);
+                    assert!(!(patch || across || down), "{:?} season {} checkers at {},{}", species, season, x, y);
                 }
             }
         }
