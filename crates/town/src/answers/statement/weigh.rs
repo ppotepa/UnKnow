@@ -60,7 +60,10 @@ fn matter(m: &Message, told: bool) -> Vec<Key> {
 fn same_matter(told: &Message, said: &Message) -> bool {
     let theirs = matter(told, true);
     let ours = matter(said, false);
-    !theirs.is_empty() && theirs.iter().all(|k| ours.contains(k))
+    // What is stated about one of the two who talk is answered by an answer that need not say them again ("The cup costs 2 coins.").
+    let things = |k: &&Key| !matches!(k, Key::Resident | Key::Visitor);
+    let mut about = theirs.iter().filter(things).peekable();
+    about.peek().is_some() && about.all(|k| ours.contains(k))
 }
 
 /// The reaction the dispatch's answer to the statement's question form gives: a denial of what was stated is the reply (the
@@ -73,8 +76,9 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
     if !present || open {
         return None;
     }
-    // A remark that describes (a nice place) values; it is not a claim of the kind a question settles.
-    if stated.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { qualities, .. }) if !qualities.is_empty())) {
+    // A remark that describes (a nice place) values; it is not a claim of the kind a question settles. The number marker
+    // of a plural is no description.
+    if stated.nodes.iter().any(|n| matches!(n, Node::En(Ent::Desc { qualities, .. }) if qualities.iter().any(|q| lingua::mcl::legend::name_of(*q) != "Plural"))) {
         return None;
     }
     let about_listener = stated.nodes.iter().any(|n| matches!(n, Node::En(Ent::Addressee)));
@@ -94,12 +98,22 @@ pub(super) fn through_dispatch(t: &Told, r: &Reading, stated: &Message, ctx: &Co
     if !matches!(plan.utt.act, Act::Assert | Act::Refuse) {
         return None;
     }
+    // A refusal of the very thing stated ("I don't sell the cup." to "You sell cups.") denies it.
+    let stated_concept = match stated.nodes.first() {
+        Some(Node::Ev { concept, .. }) => Some(*concept),
+        _ => None,
+    };
+    if plan.utt.act == Act::Refuse && plan.utt.content.as_ref().is_some_and(|c| Some(c.pred.mcl()) == stated_concept) {
+        return Some(Reaction { plans: vec![plan], basis });
+    }
     let (said, _) = crate::speech::default_tongue().said(&plan);
     if !matches!(said.act, MAct::Assert | MAct::Refuse) || !same_matter(stated, &said) {
         return None;
     }
     // A refusal of the thing stated ('I don't sell the cup.') denies it as a negated record does.
     let denies = negative(&said) || said.act == MAct::Refuse;
-    let plans = if denies || about_listener { vec![plan] } else { vec![know(t.reg)] };
+    // What agrees: the record said back where the answer is of the same kind of event ("I am a shopkeeper."), else "I know.".
+    let same_kind = matches!((stated.nodes.first(), said.nodes.first()), (Some(Node::Ev { concept: a, .. }), Some(Node::Ev { concept: b, .. })) if a == b);
+    let plans = if denies || (about_listener && same_kind) { vec![plan] } else { vec![know(t.reg)] };
     Some(Reaction { plans, basis })
 }

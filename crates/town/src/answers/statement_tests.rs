@@ -216,12 +216,15 @@ fn weighing_a_statement_leaves_no_trace_in_the_talk() {
 }
 
 #[test]
-fn a_statement_whose_question_would_do_something_is_not_a_correction() {
+fn a_statement_whose_question_would_do_something_is_met_as_before_and_leaves_the_talk_alone() {
     let f = fx();
     let tr = game_trade();
     for line in ["You will give me bread.", "You have bread for me."] {
-        let said = f.says(PersonId(0), line, &mut Context::new(1), &tr);
-        assert!(said.as_ref().is_none_or(|s| s.iter().all(|t| !t.contains("not") && !t.contains("no "))), "{line}: {said:?}");
+        let mut ctx = Context::new(1);
+        ctx.owner = Some(f.visitor());
+        let before = ctx.clone();
+        assert_eq!(f.says(PersonId(0), line, &mut ctx, &tr), None, "{line}");
+        assert_eq!(ctx, before, "{line}");
     }
 }
 
@@ -231,7 +234,22 @@ fn a_denial_of_what_was_stated_is_the_reply_and_what_the_speaker_says_of_themsel
     let tr = game_trade();
     let me = PersonId(0);
     let denied = f.says(me, "You are a baker.", &mut Context::new(1), &tr);
-    assert!(denied.as_ref().is_some_and(|s| s.len() == 1 && s[0].contains("not a baker")), "{denied:?}");
-    let own = f.says(me, "I am a baker.", &mut Context::new(1), &tr);
-    assert!(own.as_ref().is_none_or(|s| s.iter().all(|t| !t.contains("not a baker"))), "{own:?}");
+    assert_eq!(denied, Some(vec!["I am not a baker.".to_string()]));
+    assert_eq!(f.says(me, "I am a baker.", &mut Context::new(1), &tr), None);
+}
+
+#[test]
+fn a_lie_told_while_the_question_is_answered_dry_is_kept_off_the_turn() {
+    let f = fx();
+    let g = f.ground();
+    let lies = std::cell::RefCell::new(Vec::new());
+    let tr = Trade { og: crate::deceit::Og { deceit: true, presume: true, out: Some(&lies), ..crate::deceit::Og::OFF }, ..game_trade() };
+    for line in ["Do you sell bread?", "Do you have bread?", "Are you the smith?"] {
+        let heard = tongue().analyze(line, &LanguageContext::everything());
+        let r = heard.readings.first().cloned().expect("a reading");
+        let mut ctx = Context::new(1);
+        ctx.owner = Some(f.visitor());
+        let _ = crate::reply::dry_answer(PersonId(0), &heard, &r, true, &ctx, &g, now(), 0, &tr);
+    }
+    assert!(lies.borrow().is_empty(), "a lie of the dry run reached the turn");
 }

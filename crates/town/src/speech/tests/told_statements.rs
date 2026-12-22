@@ -84,39 +84,27 @@ fn alone(line: &str) -> String {
 
 #[test]
 fn a_statement_about_the_listener_is_answered_as_its_question_is() {
-    for (statement, question) in [
-        ("You are the smith.", "Are you the smith?"),
-        ("You are a baker.", "Are you a baker?"),
+    for (statement, question, reply) in [
+        ("You are the smith.", "Are you the smith?", "I am not a smith."),
+        ("You are a baker.", "Are you a baker?", "I am not a baker."),
     ] {
-        let (told, asked) = (alone(statement), alone(question));
-        println!("{statement} -> {told} | {question} -> {asked}");
-        // a statement is answered as its question only where the question denies it; what the question affirms is left to
-        // the later reactions
-        if asked.contains("not") || asked.contains("no ") || asked.contains("don't") {
-            assert_eq!(told, asked, "{statement}");
-        }
-        assert!(!told.contains("what do you mean"), "{told}");
+        assert_eq!(alone(question), reply, "{question}");
+        assert_eq!(alone(statement), reply, "{statement}");
     }
 }
 
 #[test]
-fn a_statement_the_question_would_not_deny_is_not_corrected_and_one_about_the_speaker_is_not_weighed() {
-    // a true remark about the listener keeps its older reply; what the visitor says of themself is never held against them
-    let true_of_the_host = alone("You are an innkeeper.");
-    println!("true remark -> {true_of_the_host}");
-    assert!(!true_of_the_host.contains("I am not"), "{true_of_the_host}");
-    for line in ["I am the smith.", "I sell bread.", "I am a baker."] {
-        let reply = alone(line);
-        assert!(!reply.contains("I am not") && !reply.contains("no bread"), "{line}: {reply}");
+fn what_the_host_sells_is_agreed_to_and_what_the_visitor_says_of_themself_is_not_weighed() {
+    assert_eq!(alone("You sell bread."), "I know.");
+    for (line, reply) in [("I sell bread.", "Sorry, what do you mean?"), ("I am a baker.", "Just so you know, we don't have bakers.")] {
+        assert_eq!(alone(line), reply, "{line}");
     }
 }
 
 #[test]
 fn kin_the_visitor_tells_is_acknowledged_and_not_asked_what_it_means() {
-    for line in ["I have a brother.", "I have two children."] {
-        let reply = alone(line);
-        assert!(!reply.contains("what do you mean") && !reply.contains("lost you"), "{line}: {reply}");
-    }
+    assert_eq!(alone("I have a brother."), "I see.");
+    assert_eq!(alone("I have two children."), "I see.");
 }
 
 #[test]

@@ -60,7 +60,16 @@ pub(crate) fn react(t: &Told, r: &Reading, ctx: &mut Context) -> Option<Reaction
     if msg.act != MAct::Assert || msg.validate().is_err() {
         return None;
     }
-    check(t, &msg).or_else(|| valued(t, &msg)).or_else(|| weigh::through_dispatch(t, r, &msg, ctx)).or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx))
+    // What a statement is weighed against: the query's records, then the dispatch of its question, then a relation of one filler.
+    let weighed = || check(t, &msg).or_else(|| weigh::through_dispatch(t, r, &msg, ctx)).or_else(|| correct::correction(t, &msg));
+    // A statement that values the listener: a good side is thanked, whatever the self model holds of it (a compliment is never
+    // echoed or denied); a bad side is weighed as its question and only a denial of it stands, else it is met curtly.
+    let reaction = match listener_side(&msg) {
+        Some(true) => valued(t, &msg).or_else(weighed),
+        Some(false) => weighed().filter(denies).or_else(|| valued(t, &msg)),
+        None => weighed(),
+    };
+    reaction.or_else(|| known(t, r, &msg)).or_else(|| deed_asked(t, r, &msg, ctx))
 }
 
 pub(super) fn event(m: &Message) -> Option<(&Vec<(Role, NodeId)>, &lingua::mcl::Attrs)> {
@@ -109,6 +118,7 @@ fn check(t: &Told, msg: &Message) -> Option<Reaction> {
     Some(Reaction { plans, basis: record.basis })
 }
 
+mod correct;
 mod weigh;
 
 /// Which side a concept stands on: good when the dictionary's ladder leads from it to Good, or from its opposite to Bad;
@@ -151,6 +161,18 @@ fn sides_of_listener(m: &Message) -> Vec<bool> {
         }
     }
     found.into_iter().flatten().map(|s| s != attrs.negative).collect()
+}
+
+/// The one side the line gives to the listener, when it gives one and no other.
+fn listener_side(m: &Message) -> Option<bool> {
+    let sides = sides_of_listener(m);
+    let first = *sides.first()?;
+    (sides.iter().all(|&s| s == first) && !mentions(m, |e| matches!(e, Ent::Unknown | Ent::Asked))).then_some(first)
+}
+
+/// Whether what is said denies something: a negated clause or a refusal.
+fn denies(r: &Reaction) -> bool {
+    r.plans.first().is_some_and(|p| p.utt.act == Act::Refuse || p.utt.content.as_ref().is_some_and(|c| c.neg))
 }
 
 /// A statement that values the listener or what is theirs: the good side is thanked, the bad side met curtly. The

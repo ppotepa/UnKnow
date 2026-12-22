@@ -262,9 +262,15 @@ pub(in crate::reply) fn join_sentence_answers_of(mut parts: Vec<(u8, Turn)>, lef
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn dry_answer(me: PersonId, heard: &Analysis, reading: &Reading, whole: bool, ctx: &Context, g: &Ground, now: GameTime, bias: i8, tr: &Trade) -> Option<(SpeechPlan, crate::basis::Basis)> {
     let ground = std::cell::RefCell::new(None);
-    let dry = Trade { recalled: None, beside: Some(&ground), trace: None, family_trace: None, ..*tr };
+    // A lie told while the question is answered dry is kept off the real turn: it goes to a cell of its own, and an answer
+    // that lies is no answer here.
+    let lies = std::cell::RefCell::new(Vec::new());
+    let dry = Trade { recalled: None, beside: Some(&ground), trace: None, family_trace: None, og: crate::deceit::Og { out: Some(&lies), ..tr.og }, ..*tr };
     let turn = reply_to(me, heard, Some(reading), whole, &mut ctx.clone(), g, now, bias, &dry)?;
     let [part] = turn.parts.as_slice() else { return None };
+    if !lies.borrow().is_empty() {
+        return None;
+    }
     if turn.deed().is_some() {
         return None;
     }
