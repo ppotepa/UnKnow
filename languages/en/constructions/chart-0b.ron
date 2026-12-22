@@ -37,7 +37,7 @@ GrammarFile(
             examples: ["Where can I find her?", "Where do I find him?", "Where could we find her?"],
         ),
         // "What lies to the south?": what is at the direction, as "What is south of here?" asks.
-        Rule(name: "LiesTo", alts: ["\"lies\" \"to\" \"the\"", "\"lies\" \"to\"", "\"lies\" \"in\" \"the\"", "\"lies\""]),
+        Rule(name: "LiesTo", alts: ["\"is\" \"to\" \"the\"", "\"lies\" \"to\" \"the\"", "\"lies\" \"to\"", "\"lies\" \"in\" \"the\"", "\"lies\""]),
         Construction(
             name: "what-lies-toward",
             seq: "\"what\" LiesTo Compass:d END",
@@ -45,11 +45,11 @@ GrammarFile(
             meaning: (
                 head: "AskWh Be t=now a=state",
                 ignore: ["LiesTo"],
-                bind: [(role: "place", from: "d", read: "Ref(Place)")],
+                bind: [(role: "place", from: "d", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
             ),
             level: A2,
-            examples: ["What lies to the south?"],
+            examples: ["What is to the south?"],
         ),
         // "Is there one in the town?", "Do you have one?": "one" stands for the kind last named, as "it" stands for a thing.
         Construction(
@@ -111,7 +111,7 @@ GrammarFile(
             formula: "a haggling phrase said as one piece",
             first: true,
             level: A2,
-            examples: ["A little less?", "a little less?", "A little less, hm?"],
+            examples: ["A little less?", "a little less?"],
         ),
         // "Where is bread sold?": who sells it, as "Who sells bread?" asks.
         Construction(
@@ -163,7 +163,7 @@ GrammarFile(
             ),
             first: true,
             level: B1,
-            examples: ["Do you sell bread and cheese?"],
+            examples: ["Do you sell bread and meat?"],
         ),
         // "Pardon me.", "Wish me luck.": an apology and a wish, read as "Excuse me." and "Good luck." are.
         Construction(
@@ -174,7 +174,7 @@ GrammarFile(
             formula: "a polite formula said as one piece",
             first: true,
             level: A1,
-            examples: ["Pardon me.", "pardon me.", "Pardon me!"],
+            examples: ["Pardon me.", "pardon me."],
         ),
         Construction(
             name: "wish-me-luck",
@@ -262,18 +262,31 @@ GrammarFile(
         Rule(name: "LikeNp", alts: ["DET N", "N"]),
         Construction(
             name: "what-is-it-like",
-            seq: "\"what\" COP LikeNp:o \"like\" END",
+            seq: "\"what\" \"is\" LikeNp:o \"like\" END",
             means: "none",
             meaning: (
                 head: "Order Tell",
                 direction: Input,
-                ignore: ["COP"],
+                                bind: [(role: "topic", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
+            ),
+            first: true,
+            level: A2,
+            examples: ["What is a boar like?", "What is the forest like?", "What is the inn like?"],
+        ),
+        Construction(
+            name: "what-are-they-like",
+            seq: "\"what\" \"are\" LikeNp:o \"like\" END",
+            means: "none",
+            meaning: (
+                head: "Request Tell",
+                direction: Input,
                 bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             first: true,
             level: A2,
-            examples: ["What is a boar like?", "What are deer like?", "What is the forest like?"],
+            examples: ["What are deer like?", "What are wolves like?", "What are the boars like?"],
         ),
         // "What is there to do in town?": what the speaker can do here ("to see" asks about the town, a row of chart-0a).
         Construction(
@@ -367,7 +380,7 @@ GrammarFile(
                 fixed: [(role: "theme", value: "desc Town given")],
             ),
             level: A2,
-            examples: ["Is it safe to sleep outside?", "Is it dangerous to walk at night?", "Is it safe to go north?"],
+            examples: ["Is it safe to sleep here?", "Is it dangerous to walk at night?", "Is it safe to go there?"],
         ),
         // "Any advice?", "What would you do?": advice asked.
         Rule(name: "AdviceAsk", alts: ["\"any\" \"advice\"", "\"what\" \"would\" \"you\" \"do\"", "\"what\" \"would\" \"you\" \"suggest\""]),

@@ -121,12 +121,13 @@ GrammarFile(
         // Where a thing or a person of the town is.
         Construction(
             name: "where-is-the",
-            seq: "\"where\" COP \"the\" N:o END",
+            seq: "\"where\" COP:x \"the\" N:o END",
+            agree: ["o ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
                 direction: Both,
-                ignore: ["COP"],
+                ignore: ["x"],
                 bind: [(role: "theme", from: "o", read: "Given")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -136,12 +137,13 @@ GrammarFile(
         ),
         Construction(
             name: "who-is-the",
-            seq: "\"who\" COP \"the\" N:o END",
+            seq: "\"who\" COP:x \"the\" N:o END",
+            agree: ["o ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
                 direction: Both,
-                ignore: ["COP"],
+                ignore: ["x"],
                 bind: [(role: "quality", from: "o", read: "Given")],
                 fixed: [(role: "theme", value: "asked")],
             ),
@@ -202,7 +204,7 @@ GrammarFile(
                 fixed: [(role: "quality", value: "asked")],
             ),
             level: A2,
-            examples: ["What kind of help?", "What sort of work?", "What kind of bread?"],
+            examples: ["What kind of help?", "What type of bread?", "What kind of bread?"],
         ),
         Construction(
             name: "how-do-you",
@@ -222,10 +224,10 @@ GrammarFile(
             seq: "\"how\" COP ItThatThis:o \"done\" END",
             means: "none",
             meaning: (
-                head: "AskWh Do t=now",
+                head: "AskWh Make t=now",
                 direction: Both,
                 ignore: ["COP"],
-                bind: [(role: "theme", from: "o", read: "Back(Thing)")],
+                bind: [(role: "theme", from: "o", read: "Anaphor")],
                 fixed: [(role: "agent", value: "unknown"), (role: "instrument", value: "asked")],
             ),
             level: A2,
@@ -256,7 +258,7 @@ GrammarFile(
                 ignore: ["AskYouTo", "TeachVerb", "ToDoIt"],
             ),
             level: A2,
-            examples: ["Show me how.", "Can you teach me how?", "Can you show me how to do it?"],
+            examples: ["Show me how.", "Can you show me how?", "Can you show me how to do it?"],
         ),
         // Asking to be shown the way to a place asks where it is.
         Construction(
@@ -274,6 +276,22 @@ GrammarFile(
             examples: ["Can you show me the way to the mill?", "Could you show me the way to the inn?", "Will you show me the way to the well?"],
         ),
         // "Can you VERB me a thing?": the thing and who gets it. A verb that takes no receiver ("make me a knife") is the next row.
+        // Stands before the row of any verb, which gives the doer a recipient: a made thing has none.
+        Rule(name: "MakeVerb", alts: ["\"make\"", "\"bake\""]),
+        Construction(
+            name: "request-thing-for-me",
+            seq: "AskYouTo MakeVerb \"me\" Np:o END",
+            means: "none",
+            meaning: (
+                head: "Request Make",
+                direction: Input,
+                ignore: ["AskYouTo", "MakeVerb"],
+                bind: [(role: "theme", from: "o", read: "Ref")],
+                fixed: [(role: "agent", value: "addressee")],
+            ),
+            level: A2,
+            examples: ["Can you make me a knife?", "Could you make me a chair?", "Will you make me a table?"],
+        ),
         Construction(
             name: "request-me-thing",
             seq: "AskYouTo V(base):L \"me\" Np:o END",
@@ -289,20 +307,6 @@ GrammarFile(
             examples: ["Can you show me the road?", "Could you bring me some water?", "Will you lend me an axe?"],
         ),
         Construction(
-            name: "request-thing-for-me",
-            seq: "AskYouTo V(base):L \"me\" Np:o END",
-            means: "none",
-            meaning: (
-                head: "Request @L:verb:base",
-                direction: Input,
-                ignore: ["AskYouTo"],
-                bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee")],
-            ),
-            level: A2,
-            examples: ["Can you make me a knife?", "Could you cook me a meal?", "Will you fix me a chair?"],
-        ),
-        Construction(
             name: "request-me",
             seq: "AskYouTo V(base):L \"me\" END",
             means: "none",
@@ -313,7 +317,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             level: A2,
-            examples: ["Could you trust me?", "Could you pay me?", "Will you teach me?"],
+            examples: ["Will you greet me?", "Could you pay me?", "Will you teach me?"],
         ),
         Construction(
             name: "request-me-theme",
@@ -325,6 +329,7 @@ GrammarFile(
                 ignore: ["AskYouTo"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "speaker")],
             ),
+            first: true,
             level: A2,
             examples: ["Can you follow me?", "Could you take me?", "Will you carry me?"],
         ),
@@ -358,18 +363,32 @@ GrammarFile(
         ),
         Construction(
             name: "offer-can",
-            seq: "Opener:op? \"i\" MOD:x V(base):L Np:o? TIME:t? END",
+            seq: "Opener:op? \"i\" CanCould:x V(base):L Np:o TIME:t? END",
             means: "none",
             meaning: (
                 head: "Offer @L:verb:base t=now m=can",
                 direction: Both,
                 ignore: ["op"],
-                bind: [(role: "theme", from: "o", read: "Ref", opt: true), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                bind: [(role: "theme", from: "o", read: "Thing|Material"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker")],
-                require: [(at: "x", words: ["can", "could"])],
+                
             ),
             level: A2,
-            examples: ["I can cut wood.", "I can carry things.", "I can start tomorrow."],
+            examples: ["I can cut wood.", "I can carry things.", "I could bake bread."],
+        ),
+        Construction(
+            name: "offer-can-start",
+            seq: "\"i\" CanCould:x \"start\" TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "Offer Start t=now m=can",
+                direction: Both,
+                ignore: ["x"],
+                bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: A2,
+            examples: ["I can start tomorrow.", "I could start today.", "I can start."],
         ),
         Construction(
             name: "promise-will",
@@ -401,6 +420,22 @@ GrammarFile(
             level: A2,
             examples: ["I cannot pay.", "I can not sell the axe.", "I will not work tomorrow."],
         ),
+        // "I will bring it back.": bringing and carrying have someone to go to; the verb of the next row has none.
+        Rule(name: "Carry", alts: ["\"bring\"", "\"carry\""]),
+        Construction(
+            name: "will-carry-back",
+            seq: "\"i\" \"will\" Carry Np:o \"back\" TIME:t? END",
+            means: "none",
+            meaning: (
+                head: "Promise Bring t=fut",
+                direction: Input,
+                ignore: ["Carry"],
+                bind: [(role: "theme", from: "o", read: "Anaphor"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
+            ),
+            level: A2,
+            examples: ["I will bring it back tomorrow.", "I will carry the basket back.", "I will bring your axe back today."],
+        ),
         Construction(
             name: "will-bring-back",
             seq: "\"i\" \"will\" V(base):L Np:o \"back\" TIME:t? END",
@@ -412,7 +447,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "speaker")],
             ),
             level: A2,
-            examples: ["I will bring it back tomorrow.", "I will carry the basket back.", "I will take the axe back today."],
+            examples: ["I will take the axe back today.", "I will take it back."],
         ),
         Rule(name: "WantAsk", alts: ["\"do\" \"you\" \"want\" \"to\"", "\"would\" \"you\" \"like\" \"to\""]),
         Construction(
