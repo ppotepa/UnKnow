@@ -394,6 +394,12 @@ GrammarFile(
             examples: ["Are you the manager?"],
         ),
         Construction(
+            name: "supervisor-work-for",
+            seq: "\"who\":person \"do\" \"you\":worker \"work\" \"for\":role END",
+            means: "supervisor",
+            examples: ["Who do you work for?"],
+        ),
+        Construction(
             name: "supervisor",
             seq: "\"who\":person \"is\" \"your\":worker Manager:role END",
             means: "supervisor",

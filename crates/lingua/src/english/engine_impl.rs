@@ -12,6 +12,12 @@ fn says_again(act: Act, c: &Content) -> bool {
     act == Act::Request && c.pred == Concept::Tell && c.agent == Arg::Addressee && c.patient == Arg::Speaker && c.thing == Arg::Third(2)
 }
 
+/// Whether the line is a verdict on "it" or "that" ("That is great.", "It is not your fault."): it remarks on what was just
+/// said or done, so there is nothing to ask "Which one?" about.
+fn a_verdict(act: Act, c: &Content) -> bool {
+    act == Act::Assert && c.pred == Concept::Be && c.agent == Arg::Third(2) && (c.quality.is_some() || c.neg)
+}
+
 /// What must be repaired before the best reading can be used; none when it is
 /// clear. Nothing is invented: an unknown word or an unresolved pronoun is
 /// reported, never replaced by a guess. A bare "yes" or "OK, deal" with two or
@@ -36,7 +42,7 @@ pub fn repair(a: &Analysis, offers: &[OpenOffer]) -> Option<Repair> {
     }
     if let Some(c) = c {
         // The empty "it" of an exclamation ("Never mind.", "No harm done.") refers to nothing: it is no referent to ask about.
-        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim && !says_again(best.utt.act, c) {
+        if names_arg(c, |x| matches!(x, Arg::Third(2))) && !read::expletive_it(best.utt.act, c) && best.utt.act != Act::Exclaim && !says_again(best.utt.act, c) && !a_verdict(best.utt.act, c) {
             return Some(Repair::UnresolvedReferent);
         }
     }
