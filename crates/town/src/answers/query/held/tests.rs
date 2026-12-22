@@ -325,3 +325,68 @@ fn a_first_name_of_two_known_residents_matches_neither() {
     assert_eq!(attacked(false), (1, 1), "one bearer of the name");
     assert_eq!(attacked(true), (0, 1), "two known bearers of the name: the first name matches neither, the full name does");
 }
+
+/// What `me` says to a line of the visitor through the whole reply, as the lab does, the realised text.
+fn reply_to(t: &Town, me: PersonId, line: &str) -> String {
+    use lingua::speech_plan::LanguageContext;
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let analysis = crate::test_tongue::tongue().analyze(line, &LanguageContext::everything());
+    let tr = Trade { organic: true, basis: true, intent: true, canon: true, ladder: true, ..Trade::OLD };
+    let mut ctx = know::context::Context::new(1);
+    ctx.owner = Some(asker(t));
+    let turn = crate::reply::respond(me, &analysis, &mut ctx, &g, t.sim.now(), 0, &tr);
+    turn.map_or_else(|| "(none)".to_string(), |turn| crate::test_tongue::tongue().realize(&turn.parts[turn.main].said.plan, &LanguageContext::everything()).text)
+}
+
+fn first(t: &Town, who: u32) -> String {
+    name(t, p(who)).split_whitespace().next().unwrap().to_string()
+}
+
+#[test]
+fn the_early_call_leaves_the_present_state_to_the_older_arms() {
+    let me = p(1);
+    let without = town();
+    let mut held = town();
+    hold(&mut held, me, attack(3, 4, 56), 94);
+    let home = Say::new(Act::Assert, Concept::Live).agent(Np::Speaker).place(Np::A(Concept::Home)).message();
+    let mut bound = home.clone();
+    for n in &mut bound.nodes {
+        if *n == Node::En(Ent::Speaker) {
+            *n = Node::En(Ent::Person(p(3).0));
+        }
+    }
+    hold_told(&mut held, me, p(7), Claim::try_from_message_wide(&bound).expect("a home"));
+    hold(&mut held, me, deed("Sell", me, world::Who::Unknown, Stuff::Item(1), PlaceId(1), 55), 94);
+    let a = first(&held, 3);
+    for line in [format!("Where does {a} live?"), format!("Where is {a}?"), format!("Where does {a} work?"), "What do you sell?".to_string()] {
+        assert_eq!(reply_to(&held, me, &line), reply_to(&without, me, &line), "{line}");
+    }
+}
+
+/// The early call and the last resort of the query, on the lab's town.
+fn early_and_late(t: &Town, me: PersonId, question: &Message) -> (bool, bool) {
+    let g = Ground { sim: &t.sim, soc: &t.soc, living: None, projects: &t.projects, stands: t.stands.clone(), quote: None, requests: &[] };
+    let tr = Trade { basis: true, ..Trade::OLD };
+    let q = Query { me, asker: asker(t), now: t.sim.now(), g: &g, tr: &tr };
+    (answer_early(&q, question, Register::Plain).is_some(), answer(&q, question, Register::Plain).is_some())
+}
+
+#[test]
+fn a_belief_is_told_early_only_of_what_was_done_and_a_refusal_comes_last() {
+    let me = p(1);
+    let mut t = town();
+    hold(&mut t, me, attack(3, 4, 56), 94);
+    let victim = Np::Name(name(&t, p(4)));
+    let past = attack_q(Act::AskWh(Wh::Who), Tense::Past, Np::Asked, victim.clone());
+    assert_eq!(early_and_late(&t, me, &past), (true, true), "what was done is told early");
+    // a present question of the same event is for the arms of the present state, and for the last resort
+    let now = attack_q(Act::AskWh(Wh::Who), Tense::Now, Np::Asked, victim.clone());
+    assert_eq!(early_and_late(&t, me, &now), (false, false));
+    // a belief kept back gives nothing early and is refused at the last resort
+    let mut t = town();
+    hold(&mut t, me, attack(3, 4, 56), 20);
+    let past = attack_q(Act::AskWh(Wh::Who), Tense::Past, Np::Asked, Np::Name(name(&t, p(4))));
+    assert_eq!(early_and_late(&t, me, &past), (false, true), "refused only late");
+    trust(&mut t, me, 60);
+    assert_eq!(early_and_late(&t, me, &past), (true, true));
+}

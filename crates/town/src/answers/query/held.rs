@@ -318,12 +318,33 @@ fn run(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
 /// The refusal that says a belief answers the question but the resident does not tell it to this asker (never "I don't know.").
 pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
     let mut found = Vec::new();
-    if !q.tr.basis || (asked_role(question).is_none() && question.act != MAct::AskIf) {
+    let done = event(question).is_some_and(|(c, _, a)| tense(a) == Tense::Past && !is_state(c));
+    if !q.tr.basis || !done || (asked_role(question).is_none() && question.act != MAct::AskIf) {
         return None;
     }
     run(q, question, &mut found, true);
     let plan = Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
     (!found.is_empty()).then(|| Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
+}
+
+/// What may answer: a question of what was done answers from every source; a present question only from the self model, the
+/// town, the board and what the asker told, for the arms of the present state (the stock, where one lives or works, the
+/// ladder) say what the world is now, and a belief or a record of memory of a past day is not that.
+fn keeps(q: &Query, question: &Message) -> impl Fn(&Found) -> bool {
+    let past = event(question).is_some_and(|(_, _, a)| tense(a) == Tense::Past);
+    let asker = q.asker;
+    move |f| past || !matches!(f.basis, Basis::Held(_) | Basis::Mem(_)) && !matches!(f.basis, Basis::Told(t) if t != asker)
+}
+
+/// The best answer as a turn resting on what it was found in, or none: then today's answer stands. A belief of a deed that
+/// answers but is kept back from the asker is refused, never "I don't know."; only this call, the last resort, says it.
+pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
+    answer_early(q, question, reg).or_else(|| if ask(q, question).is_empty() { refusal(q, question) } else { None })
+}
+
+/// The early call, before the older arms: the same without the refusal.
+pub(crate) fn answer_early(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
+    answer_from(q, question, reg, keeps(q, question))
 }
 
 #[cfg(test)]

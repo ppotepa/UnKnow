@@ -25,7 +25,6 @@ use crate::request::Request;
 use crate::speech::Ground;
 
 mod held;
-
 /// The one asked, the asker and the moment, with what the town gives to a reply.
 pub(crate) struct Query<'a> {
     pub me: PersonId,
@@ -497,11 +496,7 @@ pub(crate) fn said_plan(q: &Query, f: &Found, reg: Register) -> Option<SpeechPla
     Some(plan)
 }
 
-/// The best answer as a turn resting on what it was found in, or none: then today's answer stands.
-pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
-    // A belief that answers but is not told to this asker is said as a refusal, not as not knowing.
-    answer_from(q, question, reg, |_| true).or_else(|| if ask(q, question).is_empty() { held::refusal(q, question) } else { None })
-}
+pub(crate) use held::{answer, answer_early};
 
 /// The best answer of those `keep` lets stand: the same, for a family that reads only some of the sources.
 pub(crate) fn answer_from(q: &Query, question: &Message, reg: Register, keep: impl Fn(&Found) -> bool) -> Option<Turn> {
