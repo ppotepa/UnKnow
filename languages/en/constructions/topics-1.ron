@@ -34,7 +34,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["What are people talking about?", "What are folk talking about these days?", "What are they talking about today?"],
+            examples: ["What are people talking about?", "What are they talking about lately?", "What are they talking about today?"],
         ),
         Rule(name: "NewsAsked", alts: ["\"is\" \"there\" \"news\"", "\"is\" \"there\" \"any\" \"news\"", "\"has\" \"anything\" \"happened\""]),
         Construction(
