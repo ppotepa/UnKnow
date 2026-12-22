@@ -468,7 +468,7 @@ fn a_villager_who_says_their_name_in_the_players_hearing_becomes_named_end_to_en
 /// seed with a lab run: it is checked here only for the typed consequence.
 fn beside_the_one_the_leader_told() -> (Game, PersonId, PersonId) {
     let args: Vec<String> = ["--seed", "1", "--living", "on"].iter().map(|a| a.to_string()).collect();
-    let mut g = crate::session_old(&parse_options(&args), false);
+    let mut g = crate::session(&parse_options(&args), false);
     g.hints_on = false;
     g.enable_leader(overmind::leader::Character::from_neuroticism(90));
     for _ in 0..40 {
@@ -487,9 +487,10 @@ fn beside_the_one_the_leader_told() -> (Game, PersonId, PersonId) {
 }
 
 /// Types `line` (to the one beside the player) and lets the game run on; what `who` said to the player after it.
+/// The chat keeps only its last 256 emissions, so what is new is counted by the running total, not by the length.
 fn said_back(g: &mut Game, who: PersonId, line: &str) -> Vec<String> {
-    let before = g.life.chat().emissions().len();
-    g.open_line();
+    let before = g.life.chat().totals().0;
+    g.open_line_to(who);
     for c in line.chars() {
         g.typed(c);
     }
@@ -497,7 +498,9 @@ fn said_back(g: &mut Game, who: PersonId, line: &str) -> Vec<String> {
     for _ in 0..600 {
         g.step();
     }
-    g.life.chat().emissions().iter().skip(before).filter(|e| e.speaker == who).map(|e| e.surface.clone()).collect()
+    let kept = g.life.chat().emissions();
+    let new = (g.life.chat().totals().0.saturating_sub(before) as usize).min(kept.len());
+    kept[kept.len() - new..].iter().filter(|e| e.speaker == who).map(|e| e.surface.clone()).collect()
 }
 
 #[test]

@@ -199,21 +199,39 @@ impl Game {
         self.room_place().is_some_and(|room| world.place(room).kind == PlaceKind::Store && world.person(who).work == room)
     }
 
+    /// How far `who` stands from the player, when they are with the player and within the nearest reach (two tiles).
+    pub fn close_by(&self, who: PersonId) -> Option<i32> {
+        if !self.with_player(who) {
+            return None;
+        }
+        let (px, py) = self.feet(who);
+        let far = (px - self.x).abs().max((py - self.y).abs());
+        (far <= self.tile * 2).then_some(far)
+    }
+
     /// The person where the player is nearest to them, within reach of a word.
     pub fn nearest(&self) -> Option<PersonId> {
-        let reach = self.tile * 2;
         let mut best: Option<(i32, PersonId)> = None;
         for i in 0..self.player.0 {
             let who = PersonId(i);
-            if !self.with_player(who) {
-                continue;
-            }
-            let (px, py) = self.feet(who);
-            let far = (px - self.x).abs().max((py - self.y).abs());
-            if far <= reach && best.is_none_or(|(d, _)| far < d) {
-                best = Some((far, who));
+            if let Some(far) = self.close_by(who) {
+                if best.is_none_or(|(d, _)| far < d) {
+                    best = Some((far, who));
+                }
             }
         }
         best.map(|(_, who)| who)
+    }
+
+    /// Who a typed line goes to when the box opens (decision 364): the partner of the open talk while they are in
+    /// reach, unless someone else stands within the nearest reach and the partner does not (the one walked up to
+    /// takes it); with no partner in reach, the nearest.
+    pub fn addressee_for_typing(&self) -> Option<PersonId> {
+        let partner = self.life.chat().engaged(self.player).filter(|&p| crate::side::say::slash::in_reach(self, p));
+        match partner {
+            Some(p) if self.close_by(p).is_some() || self.nearest().is_none() => Some(p),
+            Some(_) => self.nearest(),
+            None => self.nearest(),
+        }
     }
 }
