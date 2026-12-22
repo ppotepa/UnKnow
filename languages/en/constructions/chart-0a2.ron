@@ -13,11 +13,8 @@ GrammarFile(
             seq: "\"what\" \"about\" Np:o END",
             means: "none",
             meaning: (
-                head: "AskWh Know t=now",
-                bind: [(role: "topic", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee")],
+                head: "AskWh graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o:Trade | n4 En asked",
             ),
-            first: true,
             level: A2,
             examples: ["What about the smith?"],
         ),

@@ -15,7 +15,7 @@ GrammarFile(
             ),
             level: B1,
             covers: ["b1.modal.have-to"],
-            examples: ["I have to leave.", "You have to leave."],
+            examples: ["I have to work.", "You have to leave."],
         ),
     ],
 )

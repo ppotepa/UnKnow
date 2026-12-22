@@ -35,7 +35,7 @@ GrammarFile(
             seq: "PRON:S \"see\" END",
             means: "none",
             level: A1,
-            examples: ["I see."],
+            examples: ["They see."],
         ),
         // These come before the general statement and command constructions: a line that fits both ties on cost, and the file
         // order breaks the tie, so the narrower shape must stand first.
@@ -109,7 +109,7 @@ GrammarFile(
                 fixed: [(role: "agent", value: "asked")],
             ),
             level: A2,
-            examples: ["Who runs the mill?", "Who runs it?"],
+            examples: ["Who runs it?"],
         ),
         // "I have no bread." says the negated verb of "I don't have bread.": the "no" before the thing is the negation of the clause.
         // This stands before simple-statement so that the narrower shape wins a tie.
@@ -160,7 +160,7 @@ GrammarFile(
             template: (name: "statement", args: ["MOD", "base"]),
             level: A1,
             covers: ["a1.verb.can-for-ability", "a2.verb.future-with-will", "a2.verb.refusal-with-won-t", "b1.modal.must-for-obligation", "b1.modal.might-for-possibility"],
-            examples: ["I can sell bread.", "I will bring bread tomorrow.", "I won't lend it.", "You must see the baker.", "It might rain."],
+            examples: ["He can swim.", "She will bring bread tomorrow.", "They won't lend it.", "You must see the baker.", "It might rain."],
         ),
         Construction(
             name: "perfect-statement",
@@ -191,7 +191,7 @@ GrammarFile(
             ),
             covers: ["a2.verb.present-continuous", "b1.tense.past-continuous"],
             template: (name: "statement", args: ["COP", "ing"]),
-            examples: ["I am looking for work.", "I was walking home."],
+            examples: ["I was walking home.", "She is baking bread."],
         ),
         Construction(
             name: "passive-statement",
@@ -218,7 +218,7 @@ GrammarFile(
             ),
             level: A1,
             covers: ["a1.verb.be-with-a-closed-adjective", "a1.verb.be-with-an-open-adjective", "a1.verb.be-with-a-place", "a2.verb.past-of-be"],
-            examples: ["The bread is good.", "I am hungry.", "The axe is at the inn.", "The bread was good yesterday."],
+            examples: ["The baker is my friend.", "He is my friend.", "She was at the mill yesterday."],
         ),
         // Questions.
         Construction(
@@ -233,7 +233,7 @@ GrammarFile(
             ),
             covers: ["a1.question.yes-no-question-with-do", "a2.question.when", "b1.question.negative-yes-no-question", "b1.question.wh-question-with-a-preposition"],
             template: (name: "aux-question", args: ["DO", "base"]),
-            examples: ["Do you have bread?", "When do you open?", "Where did you see me?", "What did we talk about?", "Who do I talk to?", "Don't you have bread?"],
+            examples: ["Do you like bread?", "When do you open?", "Where did you see me?", "What did we talk about?", "Who do I talk to?", "Don't you have bread?"],
         ),
         Construction(
             name: "modal-question",
@@ -254,7 +254,7 @@ GrammarFile(
                 bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Thing|Material")],
             ),
             level: A2,
-            examples: ["Have you got bread?", "Have you got any bread?"],
+            examples: ["Has she got a knife?", "Have they got bread?"],
         ),
         Construction(
             name: "perfect-question",
@@ -268,7 +268,7 @@ GrammarFile(
             ),
             template: (name: "aux-question", args: ["HAVE", "part"]),
             level: B1,
-            examples: ["Have you seen me before?", "Have we met before?"],
+            examples: ["Have you seen me before?", "Has he seen the mill?"],
         ),
         Construction(
             name: "progressive-question",
@@ -300,7 +300,7 @@ GrammarFile(
             means: "clause ask",
             level: A1,
             covers: ["a1.question.where", "a1.question.what-is-the-name"],
-            examples: ["Where is the inn?", "Who is the baker?", "What is your name?", "Where was Alta this morning?"],
+            examples: ["Where is your axe?", "Who are they?", "What is this?", "Where was Alta this morning?"],
         ),
         Construction(
             name: "copula-question",
@@ -319,7 +319,7 @@ GrammarFile(
             means: "clause ask",
             level: A2,
             covers: ["a2.question.yes-no-question-with-be-and-an-adjective"],
-            examples: ["Is the bread good?", "Are you hungry?", "Was I here yesterday?"],
+            examples: ["Is your house old?", "Are you hungry?", "Was I here yesterday?"],
         ),
         Construction(
             name: "subject-question",
@@ -391,7 +391,7 @@ GrammarFile(
             means: "none",
             level: A2,
             covers: ["a2.verb.want-followed-by-to"],
-            examples: ["I want to buy bread.", "I'd like to buy a loaf.", "I promise to bring you wood.", "I'll pay you to cut wood."],
+            examples: ["He wants to buy bread.", "She would like to buy a loaf.", "I promise to bring you wood.", "I'll pay you to cut wood."],
         ),
         Construction(
             name: "to-infinitive-question",
@@ -400,7 +400,7 @@ GrammarFile(
             means: "none",
             meaning: (head: "AskIf @L2:verb:base wants", ignore: ["x", "L"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "Rest.Np", read: "Held", opt: true)]),
             level: A2,
-            examples: ["Do you want to buy my wood?"],
+            examples: ["Does he want to buy my wood?"],
         ),
         Construction(
             name: "how-much-is",
@@ -416,7 +416,7 @@ GrammarFile(
             ),
             level: A1,
             covers: ["a1.question.how-much-is-the-price"],
-            examples: ["How much is the bread?"],
+            examples: ["How much is the bread at the mill?"],
         ),
         Construction(
             name: "how-many-do",
@@ -437,7 +437,7 @@ GrammarFile(
             seq: "\"what\" N:n COP:x PRON:S END",
             means: "none",
             level: A1,
-            examples: ["What time is it?", "What day is it?", "What season is it?"],
+            examples: ["What season is it?", "What fish is it?"],
         ),
         Construction(
             name: "there-is",
@@ -469,7 +469,7 @@ GrammarFile(
                 require: [(at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
             ),
             level: A2,
-            examples: ["Is there a room for the night?"],
+            examples: ["Was there a boar in the forest?"],
         ),
         Construction(
             name: "lets",
@@ -494,27 +494,25 @@ GrammarFile(
             examples: ["How about one coin?"],
         ),
         Construction(
-            name: "which-way",
-            seq: "\"which\" \"way\" \"to\" Np:o END",
-            means: "none",
-            level: A2,
-            examples: ["Which way to the market?"],
-        ),
-        Construction(
             name: "too-much",
             seq: "\"too\" ADJ END",
             means: "none",
             level: A2,
-            examples: ["Too expensive."],
+            examples: ["Too heavy."],
         ),
         // Fragments read as a line a reader already reads, and short answers.
+        // A counted thing keeps the line the older reader takes: only the bare group is read by the recipes below.
+        Rule(name: "BareNp", alts: ["DET? ADJ* N? N"]),
+        Rule(name: "CountedNp", alts: ["DET? NUM ADJ* N? N"]),
+        Rule(name: "FragNp", alts: ["BareNp:bare", "CountedNp:counted"]),
         Construction(
             name: "how-much-fragment",
-            seq: "Np:o \"how\" \"much\" END",
-            means: "none",
+            seq: "FragNp:o \"how\" \"much\" END",
+            means: "as How much is {o}?",
+            older: "a counted thing keeps the line of the reader of sales",
             meaning: (
                 head: "AskWh Cost t=now a=state",
-                bind: [(role: "theme", from: "o", read: "Ref")],
+                bind: [(role: "theme", from: "o.bare", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),
             level: A1,
@@ -537,12 +535,13 @@ GrammarFile(
         ),
         Construction(
             name: "please-fragment",
-            seq: "Np:o PLEASE END",
-            means: "none",
+            seq: "FragNp:o PLEASE END",
+            means: "as Can I have {o}?",
+            older: "a counted thing keeps the line of the reader of sales",
             meaning: (
                 head: "Request Have t=now m=can",
                 direction: Both,
-                bind: [(role: "theme", from: "o", read: "Ref")],
+                bind: [(role: "theme", from: "o.bare", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
             level: A1,
