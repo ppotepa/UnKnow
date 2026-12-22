@@ -131,13 +131,14 @@ impl Chat {
         let mend = if taught.is_none() && told_word.is_none() && framed.is_none() { self.mend_of(&p, ci) } else { None };
         let mut said: Option<String> = None;
         let vague;
+        let mut word_ask;
         let mut gap;
         let surface = p.completed.as_deref().unwrap_or(&p.line);
         let family_trace = self.lab.as_ref().filter(|lab| lab.trace_families)
             .map(|_| std::cell::RefCell::new(Vec::new()));
         let stage_trace = self.lab.as_ref().filter(|lab| lab.trace_stages)
             .map(|_| std::cell::RefCell::new(p.stages.clone().unwrap_or_default()));
-        let (planned, mut earlier, from) = {
+        let (planned, mut earlier, from, fixed) = {
             let g = gm.ground();
             let me_at = g.stands.iter().find(|s| s.who == p.me).copied();
             let from_at = g.stands.iter().find(|s| s.who == p.speaker).copied();
@@ -159,6 +160,7 @@ impl Chat {
             let (repair, hush) = (found.repair, found.hush);
             gap = found.gap;
             vague = found.vague;
+            word_ask = found.word;
             let suspicion = if organic { self.motives.suspicion(p.me, p.speaker, now) } else { 0 };
             let again_plan = self.convs[ci].last_said.as_ref().filter(|l| l.0 == p.me).map(|l| l.1.clone());
             let listening = self.organic.listening.then(|| {
@@ -176,9 +178,10 @@ impl Chat {
                 .filter(|_| repair.is_none() && !hush && !p.looking && taught.is_none() && told_word.is_none() && framed.is_none())
                 .filter_map(|(a, d)| reply::respond_to(*d, p.me, a, &mut ctx.clone(), &g2, now, p.bias, &tr_earlier))
                 .collect::<Vec<_>>();
+            let fixed = taught.is_some() || told_word.is_some() || framed.is_some() || mend.is_some();
             let planned = self.plan_turn(&p, repair, hush, &mut taught, &mut told_word, &mut framed, &mut said, &mut ctx, &g2, now, &tr, seed, mend.as_ref());
             self.convs[ci].ctx = ctx;
-            (planned, earlier, me_at?)
+            (planned, earlier, me_at?, fixed)
         };
         if let Some((lab, outcomes)) = self.lab.as_mut().zip(family_trace) {
             lab.families.push(FamilyTrace { trigger: p.because, listener: p.me, outcomes: outcomes.into_inner() });
@@ -227,6 +230,20 @@ impl Chat {
             if let Some((q, trouble)) = vague {
                 said = Some(q);
                 gap = Some(trouble);
+            }
+        }
+        // The reply of last resort: a line read whole whose answer is only the bare acknowledgement or "what?" asks about the word
+        // it lacks, once for each word, speaker and day.
+        if let Some(ask) = word_ask.take().filter(|_| !fixed && parts.len() == 1 && !p.looking && super::age_check::is_blank_answer(&plan)) {
+            let rep = self.repertoires.entry(p.me.0).or_default();
+            if rep.ask(p.speaker.0, ask.key, now.day() as u32) {
+                if self.organic.learning {
+                    if let Some(w) = &ask.learned {
+                        rep.wonder(p.speaker.0, w, now.day() as u32);
+                    }
+                }
+                said = Some(ask.text);
+                plan = Say::new(Act::Clarify, Concept::Be).thing(Np::Asked).plan();
             }
         }
         if self.mode == SpeechMode::Organic {

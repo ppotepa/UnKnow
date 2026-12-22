@@ -5,22 +5,23 @@ fn t24_unknown_item_is_asked_about_not_invented() {
     let mut f = grain_fix();
     let (host, visitor) = (f.host, f.visitor);
     let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
+    // The line is read whole: it is answered as a thing nobody holds, and no word is asked about (decision 373).
     let (_, s) = f.ask_host("Do you have zorbleberries?");
     let ask = only(s);
     assert_eq!((ask.plan.utt.act, ask.plan.utt.content.is_none()), (Act::Clarify, true));
-    assert_eq!(ask.utter.text, "What is a zorbleberry?");
+    assert_eq!(ask.utter.text, "I don't have zorbleberries.");
     assert_eq!((coins_of(&mut f, host), coins_of(&mut f, visitor), grain_of(&mut f, visitor)), (h0, v0, 0));
 }
 
 #[test]
 fn an_unknown_word_is_asked_about_once_a_day_then_met_with_a_short_line() {
     let mut f = grain_fix();
-    let (_, first) = f.ask_host("Do you have zorbleberries?");
+    let (_, first) = f.ask_host("I am a zorbleberry.");
     assert_eq!(only(first).utter.text, "What is a zorbleberry?");
-    let (_, again) = f.ask_host("Do you have zorbleberries?");
+    let (_, again) = f.ask_host("I am a zorbleberry.");
     let again = only(again).utter.text;
     assert!(SHORT_LINES.contains(&again.as_str()), "the same word from the same speaker the same day is not asked twice: {again:?}");
-    let (_, other) = f.ask_host("Do you have quixels?");
+    let (_, other) = f.ask_host("I am a quixel.");
     assert_eq!(only(other).utter.text, "What is a quixel?");
 }
 
