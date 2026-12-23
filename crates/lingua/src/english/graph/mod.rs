@@ -27,6 +27,7 @@ mod relation;
 mod noted;
 mod search;
 mod shape;
+mod tables;
 mod tidy;
 mod ties;
 mod wish;

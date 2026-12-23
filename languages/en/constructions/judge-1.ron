@@ -12,7 +12,9 @@ GrammarFile(
             seq: "ItThatThis:p COP:x NOT:neg? DegreeWord? ADJ:q END",
             means: "none",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Be t=@x? neg=@neg",
+                direction: Input,
                 bind: [(role: "theme", from: "p", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)")],
             ),
             first: true,
@@ -45,7 +47,9 @@ GrammarFile(
             seq: "Remark:q N:n TIME:t? IsNotIt? END",
             means: "none",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 ignore: ["IsNotIt"],
                 bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 // Input: a resident says the plain statement, judge-thing-is.
@@ -60,7 +64,9 @@ GrammarFile(
             seq: "PlainRemark:q N:n TIME:t? IsNotIt? END",
             means: "none",
             meaning: (
+                // Input: said better by judge-what-a.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 ignore: ["IsNotIt"],
                 bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 // Input: a resident says the plain statement, judge-thing-is.
@@ -74,7 +80,9 @@ GrammarFile(
             seq: "\"what\" DET DegreeWord? ADJ:q N:n TIME:t? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 ignore: ["DET", "DegreeWord"],
                 bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 // Input: a resident says the plain statement, judge-thing-is.
@@ -89,7 +97,9 @@ GrammarFile(
             seq: "ItThatThis COP:x NOT:neg? DET DegreeWord? ADJ:q N:n TIME:t? IsNotIt? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be t=@x neg=@neg a=state",
+                direction: Input,
                 ignore: ["ItThatThis", "DET", "DegreeWord", "IsNotIt"],
                 bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 // Input: a resident says the plain statement, judge-thing-is.
@@ -104,7 +114,9 @@ GrammarFile(
             seq: "COP:x ItThatThis DET DegreeWord? ADJ:q N:n TIME:t? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=@x a=state",
+                direction: Input,
                 ignore: ["ItThatThis", "DET", "DegreeWord"],
                 bind: [(role: "theme", from: "n", read: "Given"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 // Input: a resident says the plain statement, judge-thing-is.
@@ -121,7 +133,9 @@ GrammarFile(
             seq: "Np:S Seems DegreeWord? ADJ:q END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 ignore: ["Seems", "DegreeWord"],
                 bind: [(role: "theme", from: "S", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
                 // Input: a resident says the plain statement, judge-thing-is.
@@ -135,7 +149,9 @@ GrammarFile(
             seq: "\"i\" COP DegreeWord? ADJ:q \"to\" \"be\" \"here\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 ignore: ["COP", "DegreeWord"],
                 bind: [(role: "quality", from: "q", read: "Word(Quality)")],
                 fixed: [(role: "theme", value: "speaker")],

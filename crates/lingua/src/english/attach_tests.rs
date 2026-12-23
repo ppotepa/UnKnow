@@ -73,7 +73,8 @@ fn the_built_in_arms_are_unchanged() {
     assert_eq!(named(&message_of("I sell bread to John."), Role::Recipient).as_deref(), Some("John"));
     // "to" and "from" with a thing or a place keep their place reading
     assert!(has_role(&message_of("I walk to the farm."), Role::Place));
-    assert!(has_role(&message_of("I come from the farm."), Role::Place));
+    // the constructions give the origin as the source, and no second copy of it as a place
+    assert!(has_role(&message_of("I come from the farm."), Role::Source));
 }
 
 // The whole parser on a table of the test's own (audit v2 D-09, L03). `TestTable` gives the thread a table in place of
@@ -344,9 +345,9 @@ fn a_person_after_to_or_from_is_not_a_movement_end_and_the_flat_place_stays() {
     assert!(content.participants.is_empty(), "no typed end for a person: {:?}", content.participants);
     let m = message_of("I go to John.");
     assert_eq!(named(&m, Role::Goal).as_deref(), Some("John"), "{}", m.spell());
-    // the flat place stays beside the typed role, for the readers of the flat content
+    // the message says the origin once, as the source
     let m = message_of("I come from the farm.");
-    assert!(has_role(&m, Role::Place) && has_role(&m, Role::Source), "{}", m.spell());
+    assert!(has_role(&m, Role::Source), "{}", m.spell());
     // the same reading, said flat, keeps the place it always had
     let analysis = Engine.analyze("I come from the farm.", &LanguageContext::everything());
     let content = analysis.readings.first().and_then(|r| r.utt.content.as_ref()).expect("a reading");

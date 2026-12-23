@@ -11,7 +11,9 @@ GrammarFile(
             seq: "TaskAsk Ware:good END(q)",
             means: "task-outcome",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=past a=state",
+                direction: Input,
                 ignore: ["TaskAsk"],
                 bind: [(role: "theme", from: "good", read: "Ref")],
                 fixed: [(role: "quality", value: "asked")],

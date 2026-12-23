@@ -226,7 +226,7 @@ pub(super) fn about_the_named(m: Message) -> Message {
     let Some(Node::Ev { roles, .. }) = out.nodes.first_mut() else { return m };
     let node = |i: usize| m.nodes.get(usize::from(roles[i].1 .0));
     let named = match node(q) {
-        Some(Node::En(mcl::Ent::Name(_))) => true,
+        Some(Node::En(mcl::Ent::Name(_) | mcl::Ent::Entry(_) | mcl::Ent::Kind(_))) => true,
         Some(Node::En(mcl::Ent::Desc { given, of, .. })) => !given || of.is_some(),
         _ => false,
     };

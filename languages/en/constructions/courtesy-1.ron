@@ -11,7 +11,9 @@ GrammarFile(
             seq: "SeenOpen \"again\"? NAME? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 Ev See agent:n1 theme:n2 | n1 En speaker | n2 En addressee",
+                direction: Input,
                 ignore: ["SeenOpen", "NAME"],
             ),
             first: true,
@@ -25,7 +27,9 @@ GrammarFile(
             seq: "\"well\"? HailWord HailTail? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 En unknown",
+                direction: Input,
                 ignore: ["HailWord", "HailTail"],
             ),
             first: true,
@@ -38,7 +42,9 @@ GrammarFile(
             seq: "MetLead \"met\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 En unknown",
+                direction: Input,
                 ignore: ["MetLead"],
             ),
             first: true,
@@ -53,7 +59,9 @@ GrammarFile(
             seq: "GoodOpen DayPart GreetWhom? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 En unknown",
+                direction: Input,
                 ignore: ["GoodOpen", "DayPart", "GreetWhom"],
             ),
             first: true,
@@ -66,7 +74,9 @@ GrammarFile(
             seq: "BarePart GreetWhom? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 En unknown",
+                direction: Input,
                 ignore: ["BarePart", "GreetWhom"],
             ),
             first: true,
@@ -79,7 +89,9 @@ GrammarFile(
             seq: "AgainCall NAME? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 En unknown",
+                direction: Input,
                 ignore: ["AgainCall", "NAME"],
             ),
             first: true,
@@ -95,7 +107,9 @@ GrammarFile(
             seq: "PleasedOpen? PleasedWord \"to\" MeetWhat \"too\"? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee",
+                direction: Input,
                 ignore: ["PleasedOpen", "PleasedWord", "MeetWhat"],
             ),
             first: true,
@@ -109,7 +123,9 @@ GrammarFile(
             means: "none",
             formula: "the set words of a first meeting",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Greet graph n0 Ev Meet agent:n1 patient:n2 | n1 En speaker | n2 En addressee",
+                direction: Input,
                 ignore: ["PleasedAlone"],
             ),
             first: true,
@@ -125,7 +141,9 @@ GrammarFile(
             seq: "ByeLead? ByeWord ByeTail? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["ByeLead", "ByeWord", "ByeTail"],
             ),
             first: true,
@@ -141,7 +159,9 @@ GrammarFile(
             seq: "IWillShort? SeeVerb YouShort SeeWhen? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["IWillShort", "SeeVerb", "YouShort", "SeeWhen"],
             ),
             first: true,
@@ -155,7 +175,9 @@ GrammarFile(
             seq: "LaterWord LaterWhom? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["LaterWord", "LaterWhom"],
             ),
             first: true,
@@ -169,7 +191,9 @@ GrammarFile(
             seq: "UntilWord NextWhen END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["UntilWord", "NextWhen"],
             ),
             first: true,
@@ -184,7 +208,9 @@ GrammarFile(
             seq: "WeShall MeetVerb MeetWhen END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["WeShall", "MeetVerb", "MeetWhen"],
             ),
             first: true,
@@ -198,7 +224,9 @@ GrammarFile(
             means: "none",
             formula: "set phrases of parting",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["CarePhrase"],
             ),
             first: true,
@@ -213,7 +241,9 @@ GrammarFile(
             seq: "HaveMake \"a\" WishGood Outing END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["HaveMake", "WishGood", "Outing"],
             ),
             first: true,
@@ -227,7 +257,9 @@ GrammarFile(
             seq: "WayWish WayWord END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["WayWish", "WayWord"],
             ),
             first: true,
@@ -242,7 +274,9 @@ GrammarFile(
             seq: "WishYou? LuckLead \"luck\" LuckTail? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["WishYou", "LuckLead", "LuckTail"],
             ),
             first: true,
@@ -256,7 +290,9 @@ GrammarFile(
             means: "none",
             formula: "set wishes of parting",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["WellWish"],
             ),
             first: true,
@@ -271,7 +307,9 @@ GrammarFile(
             seq: "IWe? Compelled \"to\" GoOff LeaveWhen? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["IWe", "Compelled", "GoOff", "LeaveWhen"],
             ),
             first: true,
@@ -284,7 +322,9 @@ GrammarFile(
             seq: "MustLead GoOff LeaveWhen? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["MustLead", "GoOff", "LeaveWhen"],
             ),
             first: true,
@@ -297,7 +337,9 @@ GrammarFile(
             seq: "\"i\" \"am\" OffNow LeaveWhen? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["OffNow", "LeaveWhen"],
             ),
             first: true,
@@ -311,7 +353,9 @@ GrammarFile(
             seq: "\"i\" \"am\" AboutTo \"to\" SetOut LeaveWhen? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["AboutTo", "SetOut", "LeaveWhen"],
             ),
             first: true,
@@ -324,7 +368,9 @@ GrammarFile(
             seq: "IWillShort \"be\" BeGone LeaveWhen? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["IWillShort", "BeGone", "LeaveWhen"],
             ),
             first: true,
@@ -339,7 +385,9 @@ GrammarFile(
             means: "none",
             formula: "set orders to be gone",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Leave",
+                direction: Input,
                 ignore: ["Shoo"],
                 fixed: [(role: "agent", value: "addressee"), (role: "source", value: "speaker")],
             ),
@@ -353,7 +401,9 @@ GrammarFile(
             seq: "\"just\"? \"leave\" \"me\" LeftHow? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Leave",
+                direction: Input,
                 ignore: ["LeftHow"],
                 fixed: [(role: "agent", value: "addressee"), (role: "source", value: "speaker")],
             ),

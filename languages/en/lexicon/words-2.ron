@@ -411,6 +411,7 @@ Lexicon(words: [
     (lemma: "glad", cat: Adj, concept: "Happy", level: A2),
     (lemma: "afraid", cat: Adj, concept: "Afraid", level: A2),
     (lemma: "closed", cat: Adj, concept: "Shut", level: A2),
+    (lemma: "shut", cat: Adj, concept: "Shut", level: B1),
     (lemma: "sharp", cat: Adj, concept: "Sharp", level: B1),
     (lemma: "blunt", cat: Adj, concept: "Blunt", level: C1),
     (lemma: "ripe", cat: Adj, level: B2),

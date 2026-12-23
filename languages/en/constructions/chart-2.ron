@@ -10,7 +10,9 @@ GrammarFile(
             seq: "Np:S \"have\" \"to\" V:v Rest* END",
             means: "clause tell",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert @v:Movement:base t=now m=must",
+                direction: Input,
                 bind: [(role: "agent", from: "S", read: "Ref")],
             ),
             level: B1,

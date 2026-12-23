@@ -12,7 +12,9 @@ GrammarFile(
             seq: "MeetSomeone:event PersonName:patient MeetingTime:time? END",
             means: "met-person",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Meet",
+                direction: Input,
                 bind: [(role: "patient", from: "patient", read: "Name"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "addressee")],
                 ignore: ["event"],
@@ -24,7 +26,9 @@ GrammarFile(
             seq: "Leadin:link? \"what\":topic \"did\" \"you\":agent \"say\" END",
             means: "said",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Say t=past",
+                direction: Input,
                 ignore: ["link", "topic", "agent"],
                 fixed: [(role: "agent", value: "addressee"), (role: "topic", value: "asked")],
             ),
@@ -61,7 +65,9 @@ GrammarFile(
             seq: "\"how\" \"much\" \"for\" Counted:goods END",
             means: "price",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "goods", read: "Lot")],
                 fixed: [(role: "amount", value: "asked")],
             ),
@@ -88,7 +94,9 @@ GrammarFile(
             seq: "Bid:recipient CoinSum:price END",
             means: "counter",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Propose Pay",
+                direction: Input,
                 ignore: ["recipient"],
                 bind: [(role: "amount", from: "price", read: "Coins")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -101,7 +109,9 @@ GrammarFile(
             seq: "Bid:recipient CoinSum:price ForIt:goods END",
             means: "counter",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Propose Pay",
+                direction: Input,
                 ignore: ["recipient", "goods"],
                 bind: [(role: "amount", from: "price", read: "Coins")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -115,6 +125,7 @@ GrammarFile(
             means: "check-price",
             meaning: (
                 head: "AskIf Pay t=now m=can",
+                direction: Both,
                 bind: [(role: "amount", from: "price", read: "Coins")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
                 ignore: ["May", "buyer", "action"],
@@ -126,7 +137,9 @@ GrammarFile(
             seq: "AcceptGoods:purchase ItThatThis:item-ref \"please\"? END(stop)",
             means: "take-single",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "Promise Take t=fut",
+                direction: Input,
                 ignore: ["purchase"],
                 bind: [(role: "theme", from: "item-ref", read: "Back(Thing)")],
                 fixed: [(role: "agent", value: "speaker")],
@@ -167,7 +180,9 @@ GrammarFile(
             means: "wares",
             first: true,
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Sell t=now a=hab",
+                direction: Input,
                 ignore: ["ask", "offer"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
@@ -179,7 +194,9 @@ GrammarFile(
             seq: "Turning:link \"what\" \"do\" \"you\":worker \"do\" END",
             means: "ask-occupation",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Do",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["link", "worker"],
             ),
@@ -190,7 +207,9 @@ GrammarFile(
             seq: "Leadin:link? \"your\" \"name\":topic END(q)",
             means: "ask-name",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Have",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["link", "topic"],
             ),
@@ -227,7 +246,9 @@ GrammarFile(
             seq: "\"is\" \"anyone\":person Trouble:state END",
             means: "ask-who-needs-help",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Need",
+                direction: Input,
                 fixed: [(role: "agent", value: "desc Person"), (role: "theme", value: "desc Help")],
                 ignore: ["person", "state"],
             ),
@@ -239,6 +260,7 @@ GrammarFile(
             means: "ask-clock",
             meaning: (
                 head: "AskWh Be t=now a=state",
+                direction: Both,
                 ignore: ["topic"],
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "unknown"), (role: "time", value: "asked")],
             ),
@@ -250,6 +272,7 @@ GrammarFile(
             means: "ask-calendar",
             meaning: (
                 head: "AskWh Be",
+                direction: Both,
                 fixed: [(role: "theme", value: "desc Day given"), (role: "quality", value: "asked")],
                 ignore: ["day", "topic"],
             ),
@@ -272,7 +295,9 @@ GrammarFile(
             seq: "\"what\" \"do\" \"you\":knower \"know\" \"about\" Ware:topic END",
             means: "knowledge",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Request Tell",
+                direction: Input,
                 bind: [(role: "topic", from: "topic", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
                 ignore: ["knower"],
@@ -287,7 +312,9 @@ GrammarFile(
             seq: "\"what\" \"is\" \"your\" Detail:detail END",
             means: "detail",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
                 ignore: ["detail"],
             ),
@@ -298,7 +325,9 @@ GrammarFile(
             seq: "\"some\"? Ware:fragment END(stop)",
             means: "nominal",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Exist t=now a=state",
+                direction: Input,
                 bind: [(role: "agent", from: "fragment", read: "Ref")],
             ),
             examples: ["The inn."],
@@ -308,7 +337,9 @@ GrammarFile(
             seq: "YesWord \"please\"? END(stop)",
             means: "yes",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Accept graph n0 En unknown",
+                direction: Input,
                 ignore: ["YesWord"],
             ),
             examples: ["Yes, please."],
@@ -320,7 +351,9 @@ GrammarFile(
             means: "no",
             formula: "the bare word of refusal",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Deny graph n0 En unknown",
+                direction: Input,
             ),
             examples: ["No."],
         ),
@@ -332,7 +365,9 @@ GrammarFile(
             seq: "AcceptGoods:purchase \"the\"? N:item \"please\"? END(stop)",
             means: "take-named",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Promise Take t=fut",
+                direction: Input,
                 bind: [(role: "theme", from: "item", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
                 ignore: ["purchase"],
@@ -344,7 +379,9 @@ GrammarFile(
             seq: "AcceptGoods:purchase \"the\"? Counted:goods \"please\"? END(stop)",
             means: "take-named",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Promise Take t=fut",
+                direction: Input,
                 bind: [(role: "theme", from: "goods", read: "Lot")],
                 fixed: [(role: "agent", value: "speaker")],
                 ignore: ["purchase"],
@@ -356,7 +393,9 @@ GrammarFile(
             seq: "AcceptGoods:purchase \"a\" \"couple\":pair \"of\" N:item \"please\"? END(stop)",
             means: "take-named",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Promise Take t=fut",
+                direction: Input,
                 bind: [(role: "theme", from: "item", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
                 ignore: ["purchase", "pair"],
@@ -368,7 +407,9 @@ GrammarFile(
             seq: "AcceptGoods:purchase NUM:count \"please\"? END(stop)",
             means: "take-count",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "Promise Take t=fut",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Thing given")],
                 ignore: ["purchase", "count"],
             ),
@@ -381,6 +422,7 @@ GrammarFile(
             means: "take-selected",
             meaning: (
                 head: "Promise Take t=fut",
+                direction: Both,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Thing given")],
                 ignore: ["purchase", "selection"],
             ),
@@ -405,7 +447,9 @@ GrammarFile(
             seq: "\"how\" \"much\" PriceOf:query END",
             means: "price",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 ignore: ["query"],
                 bind: [(role: "theme", from: "query.item-ref", read: "Back(Thing)")],
                 fixed: [(role: "amount", value: "asked")],
@@ -421,7 +465,9 @@ GrammarFile(
             means: "high-price",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Refuse Buy",
+                direction: Input,
                 ignore: ["ask", "cut", "degree"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
             ),
@@ -440,7 +486,9 @@ GrammarFile(
             means: "price",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 ignore: ["aux"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
@@ -453,7 +501,9 @@ GrammarFile(
             means: "price",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 ignore: ["ask", "link"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
@@ -466,7 +516,9 @@ GrammarFile(
             means: "price",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 ignore: ["cop", "edge"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
@@ -479,7 +531,9 @@ GrammarFile(
             means: "price",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 ignore: ["aux"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
@@ -492,7 +546,9 @@ GrammarFile(
             means: "price",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 ignore: ["aux", "seller", "verb"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
@@ -505,7 +561,9 @@ GrammarFile(
             means: "price",
             first: true,
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),
@@ -519,7 +577,9 @@ GrammarFile(
             seq: "\"i\":seller \"can\" \"bring\" Carried:goods DeferTime:when END(stop)",
             means: "bring-lot",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "Offer Bring t=fut m=can",
+                direction: Input,
                 bind: [(role: "time", from: "when.time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "recipient", value: "addressee")],
                 ignore: ["seller", "goods"],
@@ -531,7 +591,9 @@ GrammarFile(
             seq: "\"i\":buyer \"can\" \"pay\" \"you\":seller? AskedCoins:price DeferTime:when END(stop)",
             means: "can-pay-later",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "Offer Pay t=now m=can",
+                direction: Input,
                 bind: [(role: "amount", from: "price", read: "Coins"), (role: "time", from: "when.time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
                 ignore: ["buyer", "seller"],
@@ -544,6 +606,7 @@ GrammarFile(
             means: "refuse-item",
             meaning: (
                 head: "Refuse Buy t=fut",
+                direction: Both,
                 ignore: ["buyer", "negative", "Buy"],
                 bind: [(role: "theme", from: "goods", read: "Ref"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker")],

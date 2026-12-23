@@ -16,7 +16,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Work"), (role: "quality", value: "unknown")],
                 ignore: ["ask", "q", "what", "tail"],
             ),
@@ -29,7 +31,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Work"), (role: "quality", value: "unknown")],
                 ignore: ["what", "tail"],
             ),
@@ -42,7 +46,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Work"), (role: "quality", value: "unknown")],
                 ignore: ["what", "tail"],
             ),
@@ -69,7 +75,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["aux", "verb", "what"],
             ),
@@ -82,7 +90,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["be", "who"],
             ),
@@ -95,7 +105,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["be", "who", "what"],
             ),
@@ -108,7 +120,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["lead", "verb", "what"],
             ),
@@ -121,7 +135,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["lead", "what"],
             ),
@@ -134,7 +150,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["what"],
             ),
@@ -147,7 +165,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["what"],
             ),
@@ -160,7 +180,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["verb"],
             ),
@@ -173,7 +195,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Work")],
                 ignore: ["what"],
             ),
@@ -189,7 +213,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["aux", "job"],
             ),
@@ -202,7 +228,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["aux", "job"],
             ),
@@ -215,7 +243,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["noun"],
             ),
@@ -228,7 +258,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
                 ignore: ["noun"],
             ),
@@ -243,6 +275,7 @@ GrammarFile(
             first: true,
             meaning: (
                 head: "AskWh Be t=now a=state",
+                direction: Both,
                 fixed: [(role: "theme", value: "desc Reward given"), (role: "quality", value: "asked")],
             ),
             level: A2,
@@ -258,7 +291,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Post t=past",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Notice")],
                 ignore: ["be", "det"],
             ),
@@ -271,7 +306,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Post t=past",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Notice")],
                 ignore: ["verb", "det"],
             ),
@@ -284,7 +321,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Post t=past",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Notice")],
                 ignore: ["det"],
             ),
@@ -297,7 +336,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "asked"), (role: "theme", value: "desc Help")],
                 ignore: ["who"],
             ),
@@ -314,7 +355,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Propose Build t=now m=should",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Road")],
                 ignore: ["who"],
             ),
@@ -327,7 +370,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Propose Build t=now m=should",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Road")],
                 ignore: ["what"],
             ),
@@ -340,7 +385,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Propose Build t=now m=should",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Road")],
                 ignore: ["ask", "who", "what"],
             ),
@@ -353,7 +400,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Propose Build t=now m=should",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Road")],
                 ignore: ["aux", "what"],
             ),
@@ -368,7 +417,9 @@ GrammarFile(
             first: true,
             formula: "the set call to follow",
             meaning: (
+                // Input: said better by come-here.
                 head: "Request Come",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "speaker")],
             ),
             level: A2,
@@ -380,7 +431,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Come",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "unknown")],
                 ignore: ["verb"],
             ),
@@ -396,7 +449,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Give t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Coin"), (role: "recipient", value: "unknown")],
                 ignore: ["q", "what"],
             ),
@@ -410,7 +465,9 @@ GrammarFile(
             first: true,
             formula: "the set plea for one coin",
             meaning: (
+                // Input: said better by ans-spare.
                 head: "AskIf Give t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Coin"), (role: "recipient", value: "unknown")],
             ),
             level: A2,
@@ -422,7 +479,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Give t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Coin"), (role: "recipient", value: "unknown")],
                 ignore: ["what"],
             ),

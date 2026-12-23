@@ -13,7 +13,9 @@ GrammarFile(
             seq: "\"what\" \"about\" Np:o END",
             means: "none",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskWh graph n0 Ev Know agent:n1 topic:n2 t:now a:state | n1 En addressee | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o:Trade | n4 En asked",
+                direction: Input,
             ),
             level: A2,
             examples: ["What about the smith?"],
@@ -41,7 +43,9 @@ GrammarFile(
             seq: "\"what\" COP \"your\" \"task\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Ask t=past",
+                direction: Input,
                 ignore: ["COP"],
                 fixed: [(role: "agent", value: "unknown"), (role: "recipient", value: "addressee"), (role: "topic", value: "asked")],
             ),

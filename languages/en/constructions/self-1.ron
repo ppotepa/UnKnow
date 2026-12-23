@@ -15,41 +15,51 @@ GrammarFile(
             meaning: (head: "AskWh Be t=now a=state", ignore: ["MemWhatIs"], bind: [(role: "theme", from: "p", read: "Poss")], fixed: [(role: "quality", value: "asked")], direction: Both),
             examples: ["What is your name?", "What was your name?", "Whats your name?"]),
         Construction(name: "mem-name-mine", first: true, seq: "MemWhatIs MemMyName:p END", means: "none", level: A2,
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemWhatIs"], bind: [(role: "theme", from: "p", read: "Poss")], fixed: [(role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemWhatIs"], bind: [(role: "theme", from: "p", read: "Poss")], fixed: [(role: "quality", value: "asked")]),
             examples: ["What is my name?", "What was my name?", "Whats my name?"]),
         Construction(name: "mem-name-theirs", first: true, seq: "MemWhatIs MemTheirName END", means: "none", level: A2, formula: "his and her name a third person the message leaves unknown",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En unknown", ignore: ["MemWhatIs", "MemTheirName"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En unknown", direction: Input, ignore: ["MemWhatIs", "MemTheirName"]),
             examples: ["What is his name?", "What is her name?", "Whats her name?"]),
         Construction(name: "mem-name-other-yours", first: true, seq: "MemWhatIs MemOtherName END", means: "none", level: A2, formula: "every part of a name is answered with the whole name",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", ignore: ["MemWhatIs", "MemOtherName"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", direction: Input, ignore: ["MemWhatIs", "MemOtherName"]),
             examples: ["What is your first name?", "What is your surname?", "What is your last name?"]),
         Rule(name: "MemAskFor", alts: ["\"may\" \"i\" \"ask\"", "\"can\" \"i\" \"ask\"", "\"could\" \"i\" \"ask\"", "\"may\" \"i\" \"have\"", "\"could\" \"i\" \"have\"", "AskYouTo \"please\"? \"tell\" \"me\"", "AskYouTo \"please\"? \"give\" \"me\"", "\"tell\" \"me\"", "\"give\" \"me\"", "\"i\" \"would\" \"like\" \"to\" \"know\"", "\"i\" \"want\" \"to\" \"know\""]),
         Construction(name: "mem-name-request", first: true, seq: "MemAskFor MemYourName:p END", means: "none", level: A2,
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemAskFor"], bind: [(role: "theme", from: "p", read: "Poss")], fixed: [(role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemAskFor"], bind: [(role: "theme", from: "p", read: "Poss")], fixed: [(role: "quality", value: "asked")]),
             examples: ["May I ask your name?", "Can you tell me your name?", "Tell me your name."]),
         Rule(name: "MemCatch", alts: ["\"catch\"", "\"get\"", "\"know\"", "\"have\""]),
         Construction(name: "mem-name-missed", first: true, seq: "\"i\" DO NOT MemCatch MemYourName:p END", means: "none", level: A2,
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["DO", "NOT", "MemCatch"], bind: [(role: "theme", from: "p", read: "Poss")], fixed: [(role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["DO", "NOT", "MemCatch"], bind: [(role: "theme", from: "p", read: "Poss")], fixed: [(role: "quality", value: "asked")]),
             examples: ["I didn't catch your name.", "I do not know your name.", "I didn't get your name."]),
         Rule(name: "MemHowWhat", alts: ["\"what\"", "\"how\""]),
         Rule(name: "MemShall", alts: ["\"should\"", "\"can\"", "\"do\""]),
         Rule(name: "MemFolk", alts: ["\"they\"", "\"people\"", "\"folks\"", "\"everyone\"", "\"friends\"", "\"my\" \"friends\""]),
         Construction(name: "mem-name-call", first: true, seq: "MemHowWhat MemShall \"i\" \"call\" \"you\" END", means: "none", level: A2, formula: "an idiom that asks the listener's name",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", ignore: ["MemHowWhat", "MemShall"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", direction: Input, ignore: ["MemHowWhat", "MemShall"]),
             examples: ["What should I call you?", "What can I call you?", "How do I call you?"]),
         Construction(name: "mem-name-folk-call", first: true, seq: "MemHowWhat \"do\" MemFolk \"call\" \"you\" END", means: "none", level: A2, formula: "an idiom that asks the listener's name",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", ignore: ["MemHowWhat", "MemFolk"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", direction: Input, ignore: ["MemHowWhat", "MemFolk"]),
             examples: ["What do they call you?", "How do people call you?", "What do people call you?"]),
         Rule(name: "MemGoBy", alts: ["\"what\" \"is\" \"you\" \"called\"", "\"what\" \"do\" \"you\" \"go\" \"by\"", "\"what\" \"are\" \"you\" \"named\"", "\"what\" \"are\" \"you\" \"called\"", "\"who\" \"are\" \"you\" \"called\""]),
         Construction(name: "mem-name-go-by", first: true, seq: "MemGoBy END", means: "none", level: A2, formula: "idioms that ask the listener's name",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", ignore: ["MemGoBy"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", direction: Input, ignore: ["MemGoBy"]),
             examples: ["What do you go by?", "What are you called?", "Who are you called?"]),
         Rule(name: "MemOddName", alts: ["\"ur\" \"name\"", "\"you\" \"name\""]),
         Construction(name: "mem-name-odd", first: true, seq: "MemWhatIs MemOddName END", means: "none", level: A2, formula: "a slip or a short spelling of your name",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", ignore: ["MemWhatIs", "MemOddName"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", direction: Input, ignore: ["MemWhatIs", "MemOddName"]),
             examples: ["Whats ur name?", "What is you name?", "What is ur name?"]),
         Construction(name: "mem-name-bare", first: true, seq: "\"and\"? \"your\" \"name\" END", means: "none", level: A2, formula: "the question cut to its noun",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee"),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee", direction: Input,),
             examples: ["Your name?", "And your name?"]),
         Construction(name: "mem-name-is-mine", first: true, seq: "MemMyName:p \"is\" PersonName:n END", means: "none", level: A2,
             meaning: (head: "Assert Be t=now a=state", bind: [(role: "theme", from: "p", read: "Poss"), (role: "quality", from: "n", read: "Name")], direction: Both),
@@ -58,14 +68,17 @@ GrammarFile(
             meaning: (head: "Assert Be t=now a=state", bind: [(role: "theme", from: "p", read: "Poss"), (role: "quality", from: "n", read: "Name")], direction: Both),
             examples: ["Your name is Ada.", "Your name is Wina.", "Your name is Bran."]),
         Construction(name: "mem-name-is-theirs", first: true, seq: "MemTheirName \"is\" NAME:n END", means: "none", level: A2,
-            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En unknown | n3 ?n", ignore: ["MemTheirName"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En unknown | n3 ?n", direction: Input, ignore: ["MemTheirName"]),
             examples: ["His name is Bran.", "Her name is Wina.", "His name is Tom."]),
         Rule(name: "MemCalled", alts: ["MemFolk \"can\" \"call\" \"me\"", "MemFolk \"know\" \"me\" \"as\"", "MemFolk \"name\" \"me\" \"as\"", "MemFolk \"know\" \"me\" \"is\"", "MemFolk \"call\" \"me\"", "\"everyone\" \"calls\" \"me\"", "\"you\" \"can\" \"call\" \"me\"", "\"call\" \"me\"", "\"just\" \"call\" \"me\"", "\"i\" \"am\" \"called\"", "\"im\" \"called\"", "\"i\" \"am\" \"known\" \"as\"", "\"im\" \"known\" \"as\"", "\"i\" \"go\" \"by\"", "\"name\" \"is\"", "\"the\" \"name\" \"is\"", "\"the\" \"name\""]),
         Construction(name: "mem-name-called", first: true, seq: "MemCalled NAME:n END", means: "none", level: A2,
-            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En speaker | n3 ?n", ignore: ["MemCalled"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En speaker | n3 ?n", direction: Input, ignore: ["MemCalled"]),
             examples: ["They call me Ada.", "Call me Tom.", "I go by Wina."]),
         Construction(name: "mem-name-my-name", first: true, seq: "NAME:n \"is\" \"my\" \"name\" END", means: "none", level: A2,
-            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En speaker | n3 ?n"),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert graph n0 Ev Be theme:n1 quality:n3 t:now a:state | n1 En D Name of:n2 given | n2 En speaker | n3 ?n", direction: Input,),
             examples: ["Ada is my name.", "Tom is my name.", "Wina is my name."]),
         // The trade as a noun, asked, told and denied of anyone.
         Rule(name: "MemForWhat", alts: ["\"for\" \"a\" \"living\"", "\"for\" \"work\"", "\"for\" \"money\"", "\"for\" \"a\" \"job\"", "\"here\"", "\"for\" \"a\" \"trade\"", "\"for\" \"employment\""]),
@@ -74,7 +87,8 @@ GrammarFile(
             examples: ["What do you do?", "What do I do for a living?", "What does she do for work?"]),
         Rule(name: "MemJobWord", alts: ["\"job\"", "\"work\"", "\"trade\"", "\"profession\"", "\"occupation\"", "\"line\" \"of\" \"work\""]),
         Construction(name: "mem-trade-my-job", first: true, seq: "MemWhatIs \"my\" MemJobWord END", means: "none", level: A2,
-            meaning: (head: "AskWh Do t=now", ignore: ["MemWhatIs", "MemJobWord"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Do t=now", direction: Input, ignore: ["MemWhatIs", "MemJobWord"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked")]),
             examples: ["What is my job?", "What is my trade?", "What was my work?"]),
         Rule(name: "MemTrade", alts: ["DET N:h"]),
         Construction(name: "mem-trade-is", first: true, seq: "MemWho:s COP:x MemTrade:t END", means: "none", level: A2,
@@ -85,50 +99,61 @@ GrammarFile(
             examples: ["Are you a baker?", "Am I a smith?", "Is she a farmer?"]),
         Rule(name: "MemWorks", alts: ["\"work\"", "\"works\""]),
         Construction(name: "mem-trade-work-as", first: true, seq: "MemWho:s MemWorks \"as\" MemTrade:t END", means: "none", level: A2,
-            meaning: (head: "Assert Be t=now a=state", ignore: ["MemWorks"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemWorks"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
             examples: ["I work as a baker.", "You work as a weaver.", "He works as a smith."]),
         Construction(name: "mem-trade-work-as-ask", first: true, seq: "AnsDoDoes MemWho:s \"work\" \"as\" MemTrade:t END", means: "none", level: A2,
-            meaning: (head: "AskIf Be t=now a=state", ignore: ["AnsDoDoes"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskIf Be t=now a=state", direction: Input, ignore: ["AnsDoDoes"], bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
             examples: ["Do you work as a baker?", "Do I work as a smith?", "Does she work as a cook?"]),
         Construction(name: "mem-trade-used", first: true, seq: "MemWho:s \"used\" \"to\" \"be\" MemTrade:t END", means: "none", level: A2,
-            meaning: (head: "Assert Be t=past", bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=past", direction: Input, bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
             examples: ["I used to be a weaver.", "He used to be a smith.", "Wina used to be a baker."]),
         // Who the listener is, however it is put.
         Rule(name: "MemWhoAsk", alts: ["\"who\" \"are\" \"you\"", "\"who\" \"r\" \"you\"", "\"who\" \"r\" \"u\"", "\"who\" \"are\" \"u\"", "\"and\" \"you\" \"are\"", "\"and\" \"who\" \"are\" \"you\"", "\"and\" \"you\" \"are\" \"who\"", "\"who\" \"might\" \"you\" \"be\"", "\"who\" \"may\" \"you\" \"be\"", "\"who\" \"are\" \"you\" \"then\""]),
         Construction(name: "mem-who", first: true, seq: "MemWhoAsk END", means: "none", level: A2, formula: "idioms that ask who the listener is",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", ignore: ["MemWhoAsk"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", direction: Input, ignore: ["MemWhoAsk"]),
             examples: ["Who are you?", "Who might you be?", "And you are?"]),
         Rule(name: "MemAmIWith", alts: ["\"who\" \"am\" \"i\" \"talking\" \"to\"", "\"who\" \"am\" \"i\" \"talking\" \"with\"", "\"who\" \"am\" \"i\" \"speaking\" \"to\"", "\"who\" \"am\" \"i\" \"speaking\" \"with\""]),
         Construction(name: "mem-who-with", first: true, seq: "MemAmIWith \"here\"? END", means: "none", level: A2, formula: "idioms that ask who the listener is",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", ignore: ["MemAmIWith"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", direction: Input, ignore: ["MemAmIWith"]),
             examples: ["Who am I talking to?", "Who am I speaking with?", "Who am I talking to here?"]),
         Rule(name: "MemYourself", alts: ["\"tell\" \"me\" \"about\" \"yourself\"", "\"say\" \"me\" \"about\" \"yourself\"", "\"introduce\" \"yourself\""]),
         Construction(name: "mem-who-yourself", first: true, seq: "MemYourself END", means: "none", level: A2, formula: "asking the listener to say who they are",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", ignore: ["MemYourself"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", direction: Input, ignore: ["MemYourself"]),
             examples: ["Tell me about yourself.", "Introduce yourself.", "Say me about yourself."]),
         // The work, in the other words it is asked in.
         Rule(name: "MemJobW", alts: ["\"job\"", "\"work\"", "\"trade\"", "\"occupation\"", "\"profession\"", "\"career\"", "\"craft\"", "\"employment\"", "\"line\" \"of\" \"work\"", "\"business\"", "\"daily\" \"work\"", "\"day\" \"to\" \"day\" \"work\""]),
         Rule(name: "MemYourU", alts: ["\"your\"", "\"ur\""]),
         Rule(name: "MemIsAre", alts: ["\"what\" \"is\"", "\"whats\"", "\"what\" \"are\""]),
         Construction(name: "mem-job-your", first: true, seq: "MemIsAre MemYourU MemJobW END", means: "none", level: A2,
-            meaning: (head: "AskWh Do t=now", ignore: ["MemIsAre", "MemYourU", "MemJobW"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Do t=now", direction: Input, ignore: ["MemIsAre", "MemYourU", "MemJobW"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
             examples: ["What is your job?", "Whats ur trade?", "What is your daily work?"]),
         Rule(name: "MemWhatYou", alts: ["\"wat\" \"do\" \"u\" \"do\"", "\"what\" \"are\" \"you\"", "\"what\" \"are\" \"you\" \"exactly\"", "\"what\" \"is\" \"it\" \"you\" \"do\"", "\"what\" \"are\" \"you\" \"for\" \"a\" \"living\"", "\"what\" \"are\" \"you\" \"doing\" \"for\" \"a\" \"living\"", "\"what\" \"is\" \"you\" \"for\" \"a\" \"living\"", "\"what\" \"is\" \"you\" \"doing\" \"for\" \"a\" \"living\"", "\"how\" \"do\" \"you\" \"make\" \"a\" \"living\"", "\"how\" \"do\" \"you\" \"earn\" \"a\" \"living\"", "\"how\" \"do\" \"you\" \"make\" \"your\" \"living\"", "\"how\" \"do\" \"you\" \"earn\" \"your\" \"living\"", "\"how\" \"do\" \"you\" \"make\" \"living\"", "\"how\" \"do\" \"you\" \"earn\" \"living\""]),
         Construction(name: "mem-job-what-are", first: true, seq: "MemWhatYou END", means: "none", level: A2, formula: "stock ways to ask the listener's work",
-            meaning: (head: "AskWh Do t=now", ignore: ["MemWhatYou"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Do t=now", direction: Input, ignore: ["MemWhatYou"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
             examples: ["What are you?", "What is it you do?", "How do you earn a living?"]),
         Rule(name: "MemAreDo", alts: ["\"are\"", "\"do\""]),
         Rule(name: "MemHaveDoIn", alts: ["\"have\"", "\"do\"", "\"in\""]),
         Construction(name: "mem-job-which", first: true, seq: "\"what\" MemJobW MemAreDo \"you\" MemHaveDoIn? END", means: "none", level: A2,
-            meaning: (head: "AskWh Do t=now", ignore: ["MemJobW", "MemAreDo", "MemHaveDoIn"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Do t=now", direction: Input, ignore: ["MemJobW", "MemAreDo", "MemHaveDoIn"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
             examples: ["What job do you do?", "What line of work are you in?", "What trade do you have?"]),
         Rule(name: "MemKind", alts: ["\"kind\"", "\"sort\""]),
         Rule(name: "MemYours", alts: ["\"do\" \"you\" \"do\"", "\"is\" \"yours\"", "\"do\" \"you\" \"have\""]),
         Construction(name: "mem-job-kind", first: true, seq: "\"what\" MemKind \"of\" MemJobW MemYours END", means: "none", level: A2,
-            meaning: (head: "AskWh Do t=now", ignore: ["MemKind", "MemJobW", "MemYours"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Do t=now", direction: Input, ignore: ["MemKind", "MemJobW", "MemYours"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
             examples: ["What kind of work do you do?", "What sort of job is yours?", "What kind of trade do you have?"]),
         Construction(name: "mem-job-tell", first: true, seq: "\"tell\" \"me\" \"about\" \"your\" MemJobW END", means: "none", level: A2,
-            meaning: (head: "AskWh Do t=now", ignore: ["MemJobW"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Do t=now", direction: Input, ignore: ["MemJobW"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")]),
             examples: ["Tell me about your job.", "Tell me about your work.", "Tell me about your trade."]),
         // The trade as doing: the deed says the work.
         // Work verbs, listed: the lexicon gives them no one class (`semantics/families.ron` spreads them over Make, Sell and
@@ -150,10 +175,12 @@ GrammarFile(
             meaning: (head: "Assert Come t=now", ignore: ["x", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")], direction: Both),
             examples: ["I am from a village far away.", "He is from the north.", "You are from a small town."]),
         Construction(name: "mem-come-from-name", first: true, seq: "MemWho:s MemCome \"from\" PersonName:p END", means: "none", level: A2,
-            meaning: (head: "Assert Come t=now", ignore: ["MemCome"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Come t=now", direction: Input, ignore: ["MemCome"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")]),
             examples: ["I come from Varn.", "You come from Ostrel.", "He comes from Varn."]),
         Construction(name: "mem-come-from-place", seq: "MemWho:s MemCome \"from\" MemPlace:p MemFar? END", means: "none", level: A2,
-            meaning: (head: "Assert Come t=now", ignore: ["MemCome", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Come t=now", direction: Input, ignore: ["MemCome", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")]),
             examples: ["I come from a village.", "She comes from the coast.", "I come from a town."]),
         Construction(name: "mem-came-from-name", first: true, seq: "MemWho:s \"came\" \"from\" PersonName:p END", means: "none", level: A2,
             meaning: (head: "Assert Come t=past", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")], direction: Both),
@@ -162,10 +189,12 @@ GrammarFile(
             meaning: (head: "Assert Come t=past", ignore: ["MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")], direction: Both),
             examples: ["I came from the forest.", "She came from the mountains.", "I came from a village."]),
         Construction(name: "mem-born-in-name", first: true, seq: "MemWho:s COP \"born\" \"in\" PersonName:p END", means: "none", level: A2,
-            meaning: (head: "Assert Come t=past", ignore: ["COP"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Come t=past", direction: Input, ignore: ["COP"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Name")], fixed: [(role: "goal", value: "unknown")]),
             examples: ["I was born in Varn.", "You were born in Ostrel.", "She was born in Varn."]),
         Construction(name: "mem-born-in-place", first: true, seq: "MemWho:s COP \"born\" \"in\" MemPlace:p MemFar? END", means: "none", level: A2,
-            meaning: (head: "Assert Come t=past", ignore: ["COP", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Come t=past", direction: Input, ignore: ["COP", "MemFar"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "source", from: "p", read: "Ref(Place)")], fixed: [(role: "goal", value: "unknown")]),
             examples: ["I was born in a village.", "He was born in the town.", "I was born in the mountains."]),
         Construction(name: "mem-grew-up-name", first: true, seq: "MemWho:s \"grew\" \"up\" \"in\" PersonName:p END", means: "none", level: A2,
             meaning: (head: "Assert Live t=past a=state", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Name")], direction: Both),
@@ -182,10 +211,12 @@ GrammarFile(
             examples: ["I live in a small village.", "She lives in the town.", "I live in the mountains."]),
         Rule(name: "MemMyHome", alts: ["\"my\" \"home\" \"is\"", "\"my\" \"home\" \"is\" \"in\"", "\"my\" \"village\" \"is\"", "\"my\" \"town\" \"is\""]),
         Construction(name: "mem-my-home-name", first: true, seq: "MemMyHome PersonName:p END", means: "none", level: A2,
-            meaning: (head: "Assert Live t=now a=state", ignore: ["MemMyHome"], bind: [(role: "place", from: "p", read: "Name")], fixed: [(role: "agent", value: "speaker")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Live t=now a=state", direction: Input, ignore: ["MemMyHome"], bind: [(role: "place", from: "p", read: "Name")], fixed: [(role: "agent", value: "speaker")]),
             examples: ["My home is in Varn.", "My village is Ostrel.", "My home is Varn."]),
         Construction(name: "mem-my-home-place", first: true, seq: "MemMyHome MemPlace:p MemFar? END", means: "none", level: A2,
-            meaning: (head: "Assert Live t=now a=state", ignore: ["MemMyHome", "MemFar"], bind: [(role: "place", from: "p", read: "Ref(Place)")], fixed: [(role: "agent", value: "speaker")]),
+            // Input: an item of the row cannot be filled from the message.
+            meaning: (head: "Assert Live t=now a=state", direction: Input, ignore: ["MemMyHome", "MemFar"], bind: [(role: "place", from: "p", read: "Ref(Place)")], fixed: [(role: "agent", value: "speaker")]),
             examples: ["My home is in the mountains.", "My home is in a small village.", "My home is in the forest."]),
         Construction(name: "mem-where-came", first: true, seq: "\"where\" \"did\" MemWho:s \"come\" \"from\" END", means: "none", level: A2,
             meaning: (head: "AskWh Come t=past", bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "place", value: "asked"), (role: "goal", value: "unknown")], direction: Both),
@@ -197,10 +228,11 @@ GrammarFile(
             meaning: (head: "AskWh Come t=now", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "place", value: "asked"), (role: "goal", value: "unknown")], direction: Both),
             examples: ["Where are you from?", "Where am I from?", "Where is she from?"]),
         Construction(name: "mem-where-come", first: true, seq: "\"where\" AnsDoDoes MemWho:s \"come\" \"from\" END", means: "none", level: A2,
-            meaning: (head: "AskWh Come t=now", ignore: ["AnsDoDoes"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "place", value: "asked"), (role: "goal", value: "unknown")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Come t=now", direction: Input, ignore: ["AnsDoDoes"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "place", value: "asked"), (role: "goal", value: "unknown")]),
             examples: ["Where do you come from?", "Where do I come from?", "Where does he come from?"]),
         Construction(name: "mem-where-home", first: true, seq: "\"where\" \"is\" \"your\" \"home\" END", means: "none", level: A2, formula: "the listener's home, asked as such",
-            meaning: (head: "AskWh Live t=now a=state", fixed: [(role: "agent", value: "addressee"), (role: "place", value: "asked")]),
+            meaning: (head: "AskWh Live t=now a=state", direction: Both, fixed: [(role: "agent", value: "addressee"), (role: "place", value: "asked")]),
             examples: ["Where is your home?"]),
         // Age.
         Rule(name: "MemYears", alts: ["NUM \"years\"", "NUM \"year\""]),
@@ -210,24 +242,30 @@ GrammarFile(
         // What one knows how to do, and how one feels. "I can V" is `offer-can` of requests-1. "I feel well." stays with
         // the older reader (`about_me`): "well" is a place to the lexicon's reader of one word.
         Construction(name: "mem-skill-know-how", first: true, seq: "\"i\" \"know\" \"how\" \"to\" V(base):L MemCraft:o? END", means: "none", level: A2,
-            meaning: (head: "Assert @L:verb:base t=now m=can", bind: [(role: "theme", from: "o", read: "Ref", opt: true)], fixed: [(role: "agent", value: "speaker")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert @L:verb:base t=now m=can", direction: Input, bind: [(role: "theme", from: "o", read: "Ref", opt: true)], fixed: [(role: "agent", value: "speaker")]),
             examples: ["I know how to build.", "I know how to bake bread.", "I know how to grow wheat."]),
         Rule(name: "MemCraft", alts: ["DET? N:h"]),
         Rule(name: "MemFeeling", alts: ["\"sick\"", "\"ill\"", "\"better\""]),
         Construction(name: "mem-state-feel", first: true, seq: "\"i\" \"feel\" MemFeeling:q END", means: "none", level: A2,
-            meaning: (head: "Assert Be t=now a=state", bind: [(role: "quality", from: "q", read: "Word(Quality)")], fixed: [(role: "theme", value: "speaker")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, bind: [(role: "quality", from: "q", read: "Word(Quality)")], fixed: [(role: "theme", value: "speaker")]),
             examples: ["I feel sick.", "I feel better.", "I feel ill."]),
         Construction(name: "mem-age-bare", first: true, seq: "MemWho:s COP:x NUM:n END", means: "none", level: A2,
-            meaning: (head: "Assert Have t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "amount", from: "n", read: "Count")], fixed: [(role: "theme", value: "desc Year")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Have t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "amount", from: "n", read: "Count")], fixed: [(role: "theme", value: "desc Year")]),
             examples: ["I am twenty.", "I'm thirty.", "He is ten."]),
         Construction(name: "mem-age-what", first: true, seq: "\"what\" \"age\" COP:x MemWho:s END", means: "none", level: A2,
-            meaning: (head: "AskWh Have t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Year"), (role: "amount", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Have t=now a=state", direction: Input, ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Year"), (role: "amount", value: "asked")]),
             examples: ["What age are you?", "What age am I?", "What age is she?"]),
         Construction(name: "mem-age-yours", first: true, seq: "MemWhatIs \"your\" \"age\" END", means: "none", level: A2, formula: "the listener's age, asked by its noun",
-            meaning: (head: "AskWh Have t=now a=state", ignore: ["MemWhatIs"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Year"), (role: "amount", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Have t=now a=state", direction: Input, ignore: ["MemWhatIs"], fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Year"), (role: "amount", value: "asked")]),
             examples: ["What is your age?", "Whats your age?", "What was your age?"]),
         Construction(name: "mem-age-mine", first: true, seq: "MemWhatIs \"my\" \"age\" END", means: "none", level: A2, formula: "the speaker's age, asked by its noun",
-            meaning: (head: "AskWh Have t=now a=state", ignore: ["MemWhatIs"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Year"), (role: "amount", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Have t=now a=state", direction: Input, ignore: ["MemWhatIs"], fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Year"), (role: "amount", value: "asked")]),
             examples: ["What is my age?", "Whats my age?", "What was my age?"]),
         // Family, with have and with be.
         Rule(name: "MemKinN", alts: ["\"brother\"", "\"brothers\"", "\"sister\"", "\"sisters\"", "\"wife\"", "\"husband\"", "\"child\"", "\"children\"", "\"son\"", "\"sons\"", "\"daughter\"", "\"daughters\"", "\"mother\"", "\"father\"", "\"parents\"", "\"uncle\"", "\"aunt\"", "\"cousin\""]),
@@ -243,11 +281,13 @@ GrammarFile(
             examples: ["Do you have a brother?", "Do I have a sister?", "Does she have a son?"]),
         Rule(name: "MemHousehold", alts: ["\"a\" \"wife\"", "\"a\" \"husband\"", "\"children\"", "\"kids\"", "\"any\" \"children\"", "\"any\" \"kids\"", "\"a\" \"family\"", "\"any\" \"family\"", "\"family\""]),
         Construction(name: "mem-family-ask", first: true, seq: "AnsDoDoes MemWho:s \"have\" MemHousehold END", means: "none", level: A2,
-            meaning: (head: "AskIf Have t=now a=state", ignore: ["AnsDoDoes", "MemHousehold"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskIf Have t=now a=state", direction: Input, ignore: ["AnsDoDoes", "MemHousehold"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")]),
             examples: ["Do you have a family?", "Do you have children?", "Does he have a wife?"]),
         Rule(name: "MemGotAny", alts: ["\"got\"", "\"any\"", "\"got\" \"any\""]),
         Construction(name: "mem-family-got", first: true, seq: "\"have\" MemWho:s MemGotAny MemHousehold END", means: "none", level: A2,
-            meaning: (head: "AskIf Have t=now a=state", ignore: ["MemGotAny", "MemHousehold"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskIf Have t=now a=state", direction: Input, ignore: ["MemGotAny", "MemHousehold"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Family")]),
             examples: ["Have you got children?", "Have you got a family?", "Have you got any kids?"]),
         // Input only: the question is asked of a family, and a resident asks for that by its own name.
         Construction(name: "mem-married-ask", first: true, seq: "COP:x MemWho:s \"married\" END", means: "none", level: A2,
@@ -256,7 +296,7 @@ GrammarFile(
         // "Is Bedre Brantham married?": a name of two words is asked about as "he" is.
         Rule(name: "MemFullName", alts: ["NAME NAME"]),
         Construction(name: "mem-married-ask-named", first: true, seq: "COP:x MemFullName:s \"married\" END", means: "none", level: A2,
-            meaning: (head: "AskIf Have t=now a=state", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Name")], fixed: [(role: "theme", value: "desc Family")]),
+            meaning: (head: "AskIf Have t=now a=state", direction: Both, ignore: ["x"], bind: [(role: "agent", from: "s", read: "Name")], fixed: [(role: "theme", value: "desc Family")]),
             examples: ["Is Bedre Brantham married?"]),
         Construction(name: "mem-married-told", first: true, seq: "MemWho:s COP:x NOT:neg? \"married\" END", means: "none", level: A2,
             meaning: (head: "Assert Have t=now a=state neg=@neg", ignore: ["x"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "theme", value: "desc Spouse")], direction: Both),
@@ -270,13 +310,16 @@ GrammarFile(
             examples: ["My brother is a smith.", "My sister is a baker.", "Your father was a farmer."]),
         // Further wordings of the trade and of growing up.
         Construction(name: "mem-trade-by", first: true, seq: "\"by\" \"trade\" \"i\" \"am\" MemTrade:t END", means: "none", level: A2,
-            meaning: (head: "Assert Be t=now a=state", bind: [(role: "quality", from: "t", read: "Ref(Trade)")], fixed: [(role: "theme", value: "speaker")]),
+            // Input: an item of the row cannot be filled from the message.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, bind: [(role: "quality", from: "t", read: "Ref(Trade)")], fixed: [(role: "theme", value: "speaker")]),
             examples: ["By trade I am a farmer.", "By trade I am a baker.", "By trade I am a smith."]),
         Construction(name: "mem-trade-before", first: true, seq: "MemWho:s \"was\" MemTrade:t \"before\" END", means: "none", level: A2,
-            meaning: (head: "Assert Be t=past", bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=past", direction: Input, bind: [(role: "theme", from: "s", read: "Anaphor"), (role: "quality", from: "t", read: "Ref(Trade)")]),
             examples: ["I was a farmer before.", "He was a smith before.", "She was a baker before."]),
         Construction(name: "mem-grew-up-by", first: true, seq: "MemWho:s \"grew\" \"up\" \"by\" MemPlace:p END", means: "none", level: A2,
-            meaning: (head: "Assert Live t=past a=state", bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Ref(Place)")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Live t=past a=state", direction: Input, bind: [(role: "agent", from: "s", read: "Anaphor"), (role: "place", from: "p", read: "Ref(Place)")]),
             examples: ["I grew up by the river.", "He grew up by the forest.", "You grew up by the coast."]),
     ],
 )

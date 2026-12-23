@@ -73,7 +73,7 @@ fn there_are_wolves_nearby_is_no_stock_meaning() {
 fn do_you_buy_grain_asks_whether_the_addressee_buys_and_what_you_buy_asks_the_good() {
     heard_as(
         "Do you buy grain?",
-        "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Grain",
+        "mcl1 AskIf sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Buy agent:n1 theme:n2 t:now a:hab | n1 En addressee | n2 En D Grain",
     );
     heard_as(
         "What do you buy?",

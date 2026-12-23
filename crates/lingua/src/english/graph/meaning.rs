@@ -178,7 +178,7 @@ fn bare_act(m: &Message) -> Option<Act> {
     let [Node::En(_)] = m.nodes.as_slice() else { return None };
     match m.act {
         mcl::Act::Accept => Some(Act::Accept),
-        mcl::Act::Refuse => Some(Act::Refuse),
+        mcl::Act::Refuse | mcl::Act::Deny => Some(Act::Refuse),
         mcl::Act::Cancel => Some(Act::Exclaim),
         _ => None,
     }
@@ -203,6 +203,14 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
             utt.act = Act::AskIf;
         }
         utt.act = bare_act(m).unwrap_or(utt.act);
+        // "What is at the board?": the line asks with "what", which the message's asked one does not keep
+        if matches!(utt.act, Act::AskWh(_)) && words.first().is_some_and(|w| w.text == "what") {
+            if let Some(c) = utt.content.as_mut().filter(|c| c.pred == Concept::Be && c.agent == crate::english::Arg::Asked && c.thing == crate::english::Arg::None && c.place != crate::english::Arg::None) {
+                // the message does not keep "what", so this one is worded from the plan
+                c.frame = None;
+                utt.act = Act::AskWh(Wh::What);
+            }
+        }
         // an offer or a proposal put as a question ("Shall I sell you two loaves?") is still the offer the message says
         if matches!(m.act, mcl::Act::Offer | mcl::Act::Propose) && matches!(utt.act, Act::Assert | Act::AskIf) {
             utt.act = frame::old_act(m.act);
@@ -251,6 +259,9 @@ pub(super) fn of_with_alternatives(
     // recipe's shape: grammatical, no message. A construction that keeps a `means` besides its recipe (`as`, `age`, `none`)
     // is read by the `means` when the recipe is off, does not match, or does not compile. Conflict, Incomplete and Refused
     // read as no meaning for now.
+    if super::tables::states_rather_than_is_done(&c.name, tree, words) {
+        return Err(Fail::NoMeaning);
+    }
     let kept = !matches!(c.means.trim(), "");
     if !c.semantics.is_empty() {
         // `age` keeps its own reader for the speaker and the addressee, whose years the own-facts reader takes; the recipe of
@@ -268,7 +279,7 @@ pub(super) fn of_with_alternatives(
                     return Ok(bind::legacy_lack(tree, words).map_or(Meaning::Nothing, told));
                 }
                 match bind::lower(recipe, tree, words) {
-                    bind::Lowered::Meaning(m) => return Ok(told(m)),
+                    bind::Lowered::Meaning(m) => return Ok(told(super::tables::tidied(m, words))),
                     bind::Lowered::NoMatch if !kept => return Ok(Meaning::Nothing),
                     _ if !kept => return Err(Fail::NoMeaning),
                     _ => {}
@@ -546,7 +557,8 @@ pub(super) fn of_with_alternatives(
             other != m && (!matches_surface || frame::worded_as(other, text))
         }).map(|(other, frame)| (reading_of(other, frame, words), other.clone())));
     }
-    Ok(Meaning::Reading(reading_of(m, f, words), m.clone()))
+    let said = super::tables::tidied(m.clone(), words);
+    Ok(Meaning::Reading(reading_of(&said, f, words), said))
 }
 
 /// The slips of a line that is read: an agreement of the subject with the verb (the span of the verb, and the words

@@ -26,7 +26,8 @@ GrammarFile(
             name: "not-followed-explain",
             seq: "PLEASE? AskYouTo? PLEASE? \"explain\" ItThatThis? PLEASE? END",
             means: "none",
-            meaning: (head: "Request graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En unknown | n3 Nx 0+0", ignore: ["AskYouTo", "ItThatThis"],),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Request graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En unknown | n3 Nx 0+0", direction: Input, ignore: ["AskYouTo", "ItThatThis"],),
             level: A2,
             examples: ["Explain that, please."],
         ),
@@ -35,7 +36,9 @@ GrammarFile(
             seq: "\"what\" \"does\" ItThatThis \"mean\" END",
             means: "none",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Clarify graph n0 En unknown",
+                direction: Input,
                 ignore: ["ItThatThis"],
             ),
             first: true,
@@ -48,7 +51,9 @@ GrammarFile(
             seq: "\"what\" COP \"yours\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En addressee",
+                direction: Input,
                 ignore: ["COP"],
             ),
             first: true,
@@ -62,7 +67,9 @@ GrammarFile(
             means: "none",
             formula: "the fixed words of agreement",
             meaning: (
+                // Input: said better by my-surname.
                 head: "Confirm graph n0 En unknown",
+                direction: Input,
             ),
             first: true,
             level: A2,
@@ -75,7 +82,9 @@ GrammarFile(
             means: "none",
             formula: "the fixed words of disagreement",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Deny graph n0 En unknown",
+                direction: Input,
                 ignore: ["Disagree"],
             ),
             first: true,
@@ -89,6 +98,7 @@ GrammarFile(
             formula: "the haggler's set question",
             meaning: (
                 head: "Refuse Buy",
+                direction: Both,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
             ),
             first: true,
@@ -100,7 +110,9 @@ GrammarFile(
             seq: "\"how\" \"big\" COP DET \"town\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Town given | n2 En asked",
+                direction: Input,
                 ignore: ["COP", "DET"],
             ),
             first: true,
@@ -114,7 +126,9 @@ GrammarFile(
             seq: "OpinionAsked Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Like t=now",
+                direction: Input,
                 ignore: ["OpinionAsked"],
                 bind: [(role: "patient", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -129,7 +143,9 @@ GrammarFile(
             seq: "AskYouTo? ComeWith PLEASE? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Come",
+                direction: Input,
                 ignore: ["AskYouTo", "ComeWith"],
                 fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "speaker")],
             ),
@@ -142,7 +158,9 @@ GrammarFile(
             seq: "\"tell\" \"me\" \"more\" \"about\" Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Tell",
+                direction: Input,
                 bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
@@ -155,7 +173,9 @@ GrammarFile(
             seq: "\"what\" \"else\" \"do\" \"you\" \"know\" \"about\" Np:o END",
             means: "none",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "AskWh Know t=now",
+                direction: Input,
                 bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -168,7 +188,9 @@ GrammarFile(
             seq: "\"what\" \"else\" DO:x Np:s V:v END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh @v:verb:base t=now",
+                direction: Input,
                 ignore: ["x"],
                 bind: [(role: "agent", from: "s", read: "Anaphor")],
                 fixed: [(role: "theme", value: "asked")],
@@ -182,7 +204,9 @@ GrammarFile(
             seq: "\"what\" \"work\" \"does\" Np:s \"have\" END",
             means: "none",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "AskWh Do t=now",
+                direction: Input,
                 bind: [(role: "agent", from: "s", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
             ),
@@ -196,7 +220,9 @@ GrammarFile(
             means: "none",
             formula: "the set question after a claim",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh graph n0 Ev Do agent:n1 theme:n2 cause:n3 | n1 En unknown | n2 En unknown | n3 En asked",
+                direction: Input,
             ),
             first: true,
             level: A2,
@@ -208,7 +234,9 @@ GrammarFile(
             means: "none",
             formula: "the set opening of a sale",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Sell t=now wants",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Thing")],
             ),
             first: true,
@@ -222,6 +250,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Distance given | n2 En asked",
+                direction: Both,
             ),
             first: true,
             level: A2,
@@ -234,6 +263,7 @@ GrammarFile(
             formula: "the set question about the town",
             meaning: (
                 head: "AskIf Like t=now",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "desc Town given")],
             ),
             first: true,
@@ -246,7 +276,9 @@ GrammarFile(
             seq: "\"my\" \"surname\" \"is\" NAME:n END",
             means: "none",
             meaning: (
-                head: "Confirm graph n0 En unknown", ignore: ["n"],
+                // Input: as a speaker it changes a wording the composer has.
+                head: "Confirm graph n0 En unknown",
+                direction: Input, ignore: ["n"],
             ),
             first: true,
             level: A2,

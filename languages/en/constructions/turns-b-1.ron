@@ -18,6 +18,7 @@ GrammarFile(
             means: "daypart",
             meaning: (
                 head: "AskIf Be",
+                direction: Both,
                 bind: [(role: "quality", from: "part", read: "Word(Time)")],
                 fixed: [(role: "theme", value: "desc Day given")],
                 ignore: ["Already"],
@@ -30,7 +31,9 @@ GrammarFile(
             seq: "Arrived:visitor \"in\" \"town\" END",
             means: "newcomer",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 ignore: ["visitor"],
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New"), (role: "place", value: "desc Town given")],
             ),
@@ -54,6 +57,7 @@ GrammarFile(
             means: "origin",
             meaning: (
                 head: "AskIf Be",
+                direction: Both,
                 ignore: ["TownWord"],
                 fixed: [(role: "theme", value: "addressee"), (role: "place", value: "desc Town given")],
             ),
@@ -65,6 +69,7 @@ GrammarFile(
             means: "live-at",
             meaning: (
                 head: "AskIf Live t=now a=state",
+                direction: Both,
                 ignore: ["resident", "place"],
                 fixed: [(role: "agent", value: "addressee"), (role: "place", value: "desc Place given")],
             ),
@@ -76,6 +81,7 @@ GrammarFile(
             means: "home",
             meaning: (
                 head: "AskWh Live t=now a=state",
+                direction: Both,
                 ignore: ["location", "place"],
                 fixed: [(role: "agent", value: "addressee"), (role: "place", value: "asked")],
             ),
@@ -86,7 +92,9 @@ GrammarFile(
             seq: "\"what\" \"do\" \"you\" \"do\" ThereHere END",
             means: "ask-occupation",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Do",
+                direction: Input,
                 ignore: ["ThereHere"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
@@ -97,7 +105,9 @@ GrammarFile(
             seq: "\"is\" ItThatThis \"your\" Calling END",
             means: "ask-occupation",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En unknown | n2 En D Work of:n3 given | n3 En addressee",
+                direction: Input,
                 ignore: ["ItThatThis", "Calling"],
             ),
             examples: ["Is that your trade?"],
@@ -116,7 +126,9 @@ GrammarFile(
             means: "location",
             // Place
             meaning: (
+                // Input: said better by ask-way.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "destination", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -127,7 +139,9 @@ GrammarFile(
             seq: "Way:request \"to\" Destination:destination FromHere:origin? END",
             means: "bearing",
             meaning: (
+                // Input: said back, "How do I get there?" would turn into "Which way to the place?".
                 head: "AskWh Be",
+                direction: Input,
                 bind: [(role: "theme", from: "destination", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["request", "origin"],
@@ -140,7 +154,9 @@ GrammarFile(
             seq: "Way:request \"to\"? WayBack:destination FromHere:origin? END",
             means: "bearing",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be",
+                direction: Input,
                 bind: [(role: "theme", from: "destination", read: "Back(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["request", "origin"],
@@ -153,6 +169,7 @@ GrammarFile(
             means: "bearing",
             meaning: (
                 head: "AskWh Be t=now a=state",
+                direction: Both,
                 fixed: [(role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["origin"],
             ),
@@ -176,7 +193,9 @@ GrammarFile(
             seq: "\"is\" \"it\":pronoun Nearby:distance END",
             means: "near",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 ignore: ["distance"],
                 bind: [(role: "theme", from: "pronoun", read: "Back(Place)")],
                 fixed: [(role: "quality", value: "desc Near")],
@@ -190,7 +209,9 @@ GrammarFile(
             seq: "\"is\" Home:origin NearTo:distance Destination:destination END",
             means: "near-home",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf graph n0 Ev Be theme:n1 place:n3 quality:n4 | n1 En D Home of:n2 given | n2 En addressee | n3 ?destination:Place | n4 En D Near",
+                direction: Input,
                 ignore: ["origin", "distance"],
             ),
             examples: ["Is your house close to the inn?"],
@@ -201,7 +222,9 @@ GrammarFile(
             seq: "\"how\" \"far\" \"is\" WhereTo:target FromHere:origin? END",
             means: "distance",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 ignore: ["origin"],
                 bind: [(role: "theme", from: "target", read: "Anaphor(Place)")],
                 fixed: [(role: "quality", value: "asked")],
@@ -215,6 +238,7 @@ GrammarFile(
             means: "duration",
             meaning: (
                 head: "AskWh Be t=now a=state",
+                direction: Both,
                 fixed: [(role: "theme", value: "unknown"), (role: "place", value: "unknown"), (role: "time", value: "asked")],
                 ignore: ["journey"],
             ),
@@ -240,7 +264,9 @@ GrammarFile(
             seq: "Married:relationship END",
             means: "spouse",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Have",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Family")],
                 ignore: ["relationship"],
             ),
@@ -251,7 +277,9 @@ GrammarFile(
             seq: "About:link? \"your\" Partner:relationship END(q)",
             means: "partner",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf graph n0 Ev Have agent:n1 theme:n2 | n1 En addressee | n2 En D Spouse of:n3 given | n3 En addressee",
+                direction: Input,
                 ignore: ["link", "relationship"],
             ),
             examples: ["And your spouse?"],
@@ -261,7 +289,9 @@ GrammarFile(
             seq: "Got \"any\"? \"children\":relationship END",
             means: "children",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Have t=now a=state",
+                direction: Input,
                 ignore: ["Got", "relationship"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Child")],
             ),
@@ -272,7 +302,9 @@ GrammarFile(
             seq: "\"is\" \"your\" \"family\":relationship Nearby:distance END",
             means: "family-near",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf graph n0 Ev Be theme:n1 quality:n2 | n1 En D Family of:n3 given | n2 En D Near | n3 En addressee",
+                direction: Input,
                 ignore: ["relationship", "distance"],
             ),
             examples: ["Is your family nearby?"],
@@ -282,7 +314,9 @@ GrammarFile(
             seq: "\"do\" \"they\":group \"live\" Around:area END",
             means: "residence",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf Live t=now",
+                direction: Input,
                 bind: [(role: "agent", from: "group", read: "Back(Person)")],
                 fixed: [(role: "place", value: "unknown")],
                 ignore: ["area"],
@@ -295,6 +329,7 @@ GrammarFile(
             means: "housemates",
             meaning: (
                 head: "AskWh graph n0 Ev Live agent:n1 place:n2 t:now a:state | n1 En asked | n2 En D Home of:n3 given | n3 En addressee",
+                direction: Both,
                 ignore: ["resident"],
             ),
             examples: ["Who lives with you?"],
@@ -309,7 +344,9 @@ GrammarFile(
             seq: "IsThere? SomeoneElse:other Working:state \"here\":place? END",
             means: "coworkers",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Labour",
+                direction: Input,
                 fixed: [(role: "agent", value: "desc Person")],
                 ignore: ["IsThere", "other", "state", "place"],
             ),
@@ -321,6 +358,7 @@ GrammarFile(
             means: "work-at",
             meaning: (
                 head: "AskIf Labour t=now a=hab",
+                direction: Both,
                 ignore: ["worker", "WorkPrep"],
                 bind: [(role: "place", from: "workplace", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -346,7 +384,9 @@ GrammarFile(
             seq: "\"are\" \"you\":person \"the\" \"owner\":relation \"of\" WhereTo:site END",
             means: "own-place",
             meaning: (
+                // Input: said back, it is read as another message.
                 head: "AskIf Own t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "site", read: "Anaphor(Place)")],
                 fixed: [(role: "agent", value: "addressee")],
                 ignore: ["person", "relation"],
@@ -359,7 +399,9 @@ GrammarFile(
             seq: "\"who\":person Owns:relation WhereTo:site END",
             means: "owner",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Own t=now a=state",
+                direction: Input,
                 ignore: ["person", "relation"],
                 bind: [(role: "theme", from: "site", read: "Anaphor(Place)")],
                 fixed: [(role: "agent", value: "asked")],
@@ -371,7 +413,9 @@ GrammarFile(
             seq: "\"do\" \"you\":person \"own\":relation ThisPlace N:place END",
             means: "own-place",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Own t=now a=state",
+                direction: Input,
                 ignore: ["person", "relation", "ThisPlace"],
                 bind: [(role: "theme", from: "place", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -383,7 +427,9 @@ GrammarFile(
             seq: "\"who\":person Manages:role \"this\" N:place END",
             means: "manager",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Labour t=now",
+                direction: Input,
                 bind: [(role: "place", from: "place", read: "Place")],
                 fixed: [(role: "agent", value: "asked")],
                 ignore: ["person", "role"],
@@ -399,7 +445,9 @@ GrammarFile(
             seq: "\"who\":person \"runs\" KeptSite:site END",
             means: "owner",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Own t=now a=state",
+                direction: Input,
                 ignore: ["person"],
                 bind: [(role: "theme", from: "site", read: "Anaphor(Place)")],
                 fixed: [(role: "agent", value: "asked")],
@@ -413,6 +461,7 @@ GrammarFile(
             means: "manager-here",
             meaning: (
                 head: "AskWh Own t=now a=state",
+                direction: Both,
                 fixed: [(role: "agent", value: "asked"), (role: "theme", value: "desc Place given")],
                 ignore: ["person", "role"],
             ),
@@ -423,7 +472,9 @@ GrammarFile(
             seq: "\"are\" \"you\":worker \"the\" Manager:role \"here\"? END",
             means: "manager-you",
             meaning: (
+                // Input: said back, it is read as another message.
                 head: "AskIf Own t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Place given")],
                 ignore: ["worker", "role"],
             ),
@@ -434,7 +485,9 @@ GrammarFile(
             seq: "\"who\":person \"do\" \"you\":worker Toil \"for\":role END",
             means: "supervisor",
             meaning: (
+                // Input: said better by supervisor.
                 head: "AskWh Labour t=now a=hab",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["person", "worker", "role", "Toil"],
             ),
@@ -446,6 +499,7 @@ GrammarFile(
             means: "supervisor",
             meaning: (
                 head: "AskWh Labour t=now a=hab",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["person", "worker", "role"],
             ),
@@ -457,6 +511,7 @@ GrammarFile(
             means: "crop",
             meaning: (
                 head: "AskWh Labour t=now",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["crop", "worker", "Growing"],
             ),
@@ -496,7 +551,9 @@ GrammarFile(
             seq: "\"who\":person Owns:relation PublicName:label END",
             means: "named-owner",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Own t=now a=state",
+                direction: Input,
                 ignore: ["person", "relation"],
                 bind: [(role: "theme", from: "label", read: "Name")],
                 fixed: [(role: "agent", value: "asked")],
@@ -522,6 +579,7 @@ GrammarFile(
             means: "named-hours",
             meaning: (
                 head: "AskIf BusinessOpen t=now a=state",
+                direction: Both,
                 bind: [(role: "theme", from: "label", read: "Name")],
                 require: [(at: "time", words: ["now"], opt: true)],
             ),
@@ -545,7 +603,9 @@ GrammarFile(
             seq: "OpeningTime:time \"does\" WhereTo:workplace \"open\" END",
             means: "opens-when",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskWh BusinessOpen t=now",
+                direction: Input,
                 ignore: ["time"],
                 bind: [(role: "theme", from: "workplace", read: "Anaphor(Place)")],
                 fixed: [(role: "time", value: "asked")],

@@ -13,7 +13,9 @@ GrammarFile(
             seq: "DidSay:d \"when\" Teller:t COP:x V(ing):L END",
             means: "none",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s:Anaphor | n2 Ev @L:verb:any agent:n1 time:n3 t:now a:ong | n3 En unknown",
+                direction: Input,
                 ignore: ["t", "x"],
             ),
             first: true,
@@ -25,7 +27,9 @@ GrammarFile(
             seq: "DidSay:d \"where\" Np:o COP:x END",
             means: "none",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s:Anaphor | n2 Ev Be theme:n3 place:n4 t:now a:state | n3 ?o | n4 En unknown",
+                direction: Input,
                 ignore: ["x"],
             ),
             first: true,
@@ -37,7 +41,9 @@ GrammarFile(
             seq: "DidSay:d \"anything\" \"about\" Np:o END",
             means: "none",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf graph n0 Ev Say agent:n1 topic:n2 t:past | n1 ?d.s:Anaphor | n2 Ev Be theme:n3 quality:n4 t:now a:state | n3 ?o | n4 En unknown",
+                direction: Input,
             ),
             first: true,
             level: A2,
@@ -48,7 +54,9 @@ GrammarFile(
             seq: "\"is\" \"it\" \"true\" \"that\" Np:S COP:x V(ing):L Np:o? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf @L:verb:any t=@x a=ong",
+                direction: Input,
                 bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Ref", opt: true)],
             ),
             first: true,
@@ -61,6 +69,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf @L:verb:any t=@L",
+                direction: Both,
                 bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Ref", opt: true)],
             ),
             first: true,
@@ -72,7 +81,9 @@ GrammarFile(
             seq: "\"do\" \"you\" \"know\" \"how\" \"to\" V(base):L Np:o? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf @L:verb:base t=now m=can",
+                direction: Input,
                 bind: [(role: "theme", from: "o", read: "Ref", opt: true)],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -86,7 +97,9 @@ GrammarFile(
             seq: "\"if\" \"i\" \"bring\" \"you\"? Np:o AskYouTo:m \"pay\" \"me\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n2 Ev Pay agent:n5 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee",
+                direction: Input,
                 ignore: ["m"],
             ),
             first: true,
@@ -98,7 +111,9 @@ GrammarFile(
             seq: "AskYouTo:m \"pay\" \"me\" \"if\" \"i\" \"bring\" \"you\"? Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n2 Ev Pay agent:n5 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee",
+                direction: Input,
                 ignore: ["m"],
             ),
             first: true,
@@ -110,7 +125,9 @@ GrammarFile(
             seq: "\"if\" \"i\" \"bring\" \"you\"? Np:o AskYouTo:m \"give\" \"me\" Np:g END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Bring agent:n3 theme:n4 goal:n5 t:now | n2 Ev Give agent:n5 theme:n6 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee | n6 ?g",
+                direction: Input,
                 ignore: ["m"],
             ),
             first: true,
@@ -122,7 +139,9 @@ GrammarFile(
             seq: "\"if\" \"i\" V(base):L Np:o AskYouTo:m \"pay\" \"me\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev @L:verb:base agent:n3 theme:n4 t:now | n2 Ev Pay agent:n5 recipient:n3 t:fut | n3 En speaker | n4 ?o | n5 En addressee",
+                direction: Input,
                 ignore: ["m"],
             ),
             first: true,
@@ -134,7 +153,9 @@ GrammarFile(
             seq: "\"if\" \"i\" \"help\" \"you\" AskYouTo:m \"pay\" \"me\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf graph n0 Op If.open n1 n2 | n1 Ev Aid agent:n3 recipient:n4 t:now | n2 Ev Pay agent:n4 recipient:n3 t:fut | n3 En speaker | n4 En addressee",
+                direction: Input,
                 ignore: ["m"],
             ),
             first: true,
@@ -146,7 +167,9 @@ GrammarFile(
             seq: "\"if\" \"you\" \"give\" \"me\" Np:o \"i\" \"will\" \"give\" \"you\" Np:g END",
             means: "none",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Assert graph n0 Op If.open n1 n2 | n1 Ev Give agent:n3 theme:n4 recipient:n5 t:now | n2 Ev Give agent:n5 theme:n6 recipient:n3 t:fut | n3 En addressee | n4 ?o | n5 En speaker | n6 ?g",
+                direction: Input,
             ),
             first: true,
             level: A2,
@@ -157,7 +180,9 @@ GrammarFile(
             seq: "\"if\" \"you\" \"had\" Np:o \"would\" \"you\" \"sell\" \"me\" Np:g END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Have agent:n3 theme:n4 t:now a:state | n2 Ev Sell agent:n3 theme:n6 recipient:n5 t:now | n3 En addressee | n4 ?o | n5 En speaker | n6 ?g",
+                direction: Input,
             ),
             first: true,
             level: A2,
@@ -168,7 +193,9 @@ GrammarFile(
             seq: "IWe \"need\" Np:t \"to\" V(base):L Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev @L:verb:base agent:n3 theme:n5 t:now | n3 En speaker | n4 ?t | n5 ?o",
+                direction: Input,
                 ignore: ["IWe"],
             ),
             first: true,
@@ -181,7 +208,9 @@ GrammarFile(
             seq: "CameTo V(base):L Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert graph n0 Op SoThat n1 n2 | n1 Ev Come agent:n3 goal:n4 t:past | n2 Ev @L:verb:base agent:n3 theme:n5 t:now | n3 En speaker | n4 En unknown | n5 ?o",
+                direction: Input,
                 ignore: ["CameTo"],
             ),
             first: true,
@@ -193,7 +222,9 @@ GrammarFile(
             seq: "IWe \"will\" \"pay\" \"you\" \"to\" V(base):L Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Promise graph n0 Op SoThat n1 n2 | n1 Ev Pay agent:n3 recipient:n4 t:fut | n2 Ev @L:verb:base agent:n4 theme:n5 t:now | n3 En speaker | n4 En addressee | n5 ?o",
+                direction: Input,
                 ignore: ["IWe"],
             ),
             first: true,
@@ -207,7 +238,9 @@ GrammarFile(
             seq: "IWe \"will\" \"stay\" Here:h? \"for\" Np:d END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Promise Stay t=fut",
+                direction: Input,
                 ignore: ["IWe", "h"],
                 bind: [(role: "time", from: "d", read: "Ref(Time)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "unknown")],
@@ -221,7 +254,9 @@ GrammarFile(
             seq: "HowLong TravelVerb \"there\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 ignore: ["HowLong", "TravelVerb"],
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "asked")],
             ),
@@ -234,7 +269,9 @@ GrammarFile(
             seq: "HowLong V(base):L Np:o? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh @L:verb:base t=now",
+                direction: Input,
                 ignore: ["HowLong"],
                 bind: [(role: "theme", from: "o", read: "Ref", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "time", value: "asked")],
@@ -248,7 +285,9 @@ GrammarFile(
             seq: "\"what\" \"can\" IWe \"do\" \"at\" Np:g END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Do m=can",
+                direction: Input,
                 ignore: ["IWe"],
                 bind: [(role: "place", from: "g", read: "Ref(Place)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "asked")],
@@ -265,7 +304,9 @@ GrammarFile(
             seq: "CanIHave Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Have t=now",
+                direction: Input,
                 ignore: ["CanIHave"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
@@ -278,7 +319,9 @@ GrammarFile(
             seq: "CanIHave Measure N:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Have t=now",
+                direction: Input,
                 ignore: ["CanIHave", "Measure"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
@@ -292,7 +335,9 @@ GrammarFile(
             seq: "\"is\" ItThatThis:o \"enough\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "o", read: "Back(Thing)")],
                 fixed: [(role: "quality", value: "desc Good")],
             ),
@@ -305,7 +350,9 @@ GrammarFile(
             seq: "AskYouTo? \"let\" \"me\" \"in\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Open t=now",
+                direction: Input,
                 ignore: ["AskYouTo"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Door given")],
             ),
@@ -320,7 +367,9 @@ GrammarFile(
             seq: "\"can\" \"i\" \"stay\" Here:h? \"for\" Np:d END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Stay t=now m=can",
+                direction: Input,
                 ignore: ["h"],
                 bind: [(role: "time", from: "d", read: "Ref(Time)")],
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "unknown")],
@@ -334,7 +383,9 @@ GrammarFile(
             seq: "\"can\" \"i\" V(base):L Np:o? Here:h? \"for\" Np:d END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf @L:verb:base t=now m=can",
+                direction: Input,
                 ignore: ["h"],
                 bind: [(role: "theme", from: "o", read: "Ref", opt: true), (role: "time", from: "d", read: "Ref(Time)")],
                 fixed: [(role: "agent", value: "speaker")],
@@ -348,7 +399,9 @@ GrammarFile(
             seq: "IWe \"will\" V(base):L Np:o? Here:h? \"for\" Np:d END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Promise @L:verb:base t=fut",
+                direction: Input,
                 ignore: ["IWe", "h"],
                 bind: [(role: "theme", from: "o", read: "Ref", opt: true), (role: "time", from: "d", read: "Ref(Time)")],
                 fixed: [(role: "agent", value: "speaker")],

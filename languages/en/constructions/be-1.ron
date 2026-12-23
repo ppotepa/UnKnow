@@ -4,6 +4,11 @@
 
 GrammarFile(
     items: [
+        // "left" after the goods adds nothing to the question of stock.
+        Construction(name: "is-there-left", first: true, seq: "\"is\" \"there\" \"any\" N:o \"left\" END", means: "none", level: A2, formula: "stock that may be left",
+            // Input: the plain question of stock says the message.
+            meaning: (head: "AskIf Have t=now", direction: Input, bind: [(role: "theme", from: "o", read: "Thing|Material")], fixed: [(role: "agent", value: "unknown")]),
+            examples: ["Is there any bread left?", "Is there any flour left?"]),
         // "Is there a boar?", "Are there wolves?": a person, a beast, a craft or a place asked after. A ware is is-there's.
         Construction(
             name: "is-there-one",

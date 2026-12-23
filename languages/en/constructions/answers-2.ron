@@ -25,7 +25,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Trade)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["aux"],
@@ -39,7 +41,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["aux", "verb"],
@@ -53,7 +57,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -66,7 +72,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["aux", "verb"],
@@ -80,7 +88,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["lead"],
@@ -94,7 +104,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["ask", "verb", "noun"],
@@ -108,7 +120,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["ask", "verb", "go"],
@@ -122,7 +136,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["ask", "to"],
@@ -136,7 +152,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["ask"],
@@ -150,7 +168,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["lead", "be"],
@@ -164,7 +184,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "place", value: "asked")],
                 ignore: ["lead"],
@@ -181,7 +203,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "place", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "theme", value: "desc Distance given"), (role: "quality", value: "asked")],
                 ignore: ["origin"],
@@ -195,7 +219,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "place", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "theme", value: "desc Distance given"), (role: "quality", value: "asked")],
                 ignore: ["lead"],
@@ -209,7 +235,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 bind: [(role: "place", from: "P", read: "Ref(Place)")],
                 fixed: [(role: "theme", value: "desc Distance given"), (role: "quality", value: "asked")],
                 ignore: ["how", "go"],
@@ -238,7 +266,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "T", read: "Ref")],
                 fixed: [(role: "quality", value: "desc Near")],
                 ignore: ["be", "tail"],

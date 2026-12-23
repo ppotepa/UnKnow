@@ -189,14 +189,15 @@ fn a_word_of_an_entry_is_read_as_the_entry_and_not_by_its_class() {
         ("I am a hunter.", "entry:hunter", false),
         ("I am a soldier.", "entry:soldier", false),
         ("What is a hunter?", "entry:hunter", true),
-        ("What is a peddler?", "entry:peddler", true),
+        // the lexicon gives a peddler a concept, which says more than the entry's word
+        ("What is a peddler?", "En D Stallkeeper", true),
         ("What is a god?", "entry:god", true),
     ] {
         let (m, unknown, class_only) = reads(line);
         assert!(m.contains(word), "{line}: {m}");
         assert_eq!((unknown, class_only), (0, 0), "{line}");
         // the kind of a question is the theme, what is asked is its quality
-        assert_eq!(m.contains(&format!("theme:n1 quality:n2 | n1 En {word}")), theme, "{line}: {m}");
+        assert_eq!(m.contains(&format!("theme:n1 quality:n2 | n1 En {}", word.trim_start_matches("En "))), theme, "{line}: {m}");
     }
     set_worldgraph(false);
 }
@@ -276,7 +277,11 @@ fn questions_of_what_is_keep_their_reading() {
     set_worldgraph(true);
     for l in ["What is the price?", "What is a fair price?", "What is your name?", "What is the news?", "What is a good tool for this?"] {
         let Some((_, _, m)) = shape(l) else { continue };
-        assert!(!m.contains("quality:n2 | n1 En D") || !m.ends_with("n2 En asked"), "{l}: {m}");
+        // the graph of the world turns none of them into a question of a kind: it reads as without it
+        set_worldgraph(false);
+        let plain = shape(l).map(|s| s.2);
+        set_worldgraph(true);
+        assert_eq!(Some(&m), plain.as_ref(), "{l}");
     }
     set_worldgraph(false);
 }

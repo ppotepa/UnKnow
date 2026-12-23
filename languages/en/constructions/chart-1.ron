@@ -66,7 +66,8 @@ GrammarFile(
             name: "not-heard-again",
             seq: "Again END(q)",
             means: "none",
-            meaning: (head: "Clarify graph n0 En unknown", ignore: ["Again"],),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Clarify graph n0 En unknown", direction: Input, ignore: ["Again"],),
             formula: "the set ways of asking to hear a line again",
             level: A1,
             examples: ["Come again?", "Sorry, what?", "What was that?"],
@@ -92,7 +93,9 @@ GrammarFile(
             seq: "\"i\" DO NOT \"get\" \"it\" END",
             means: "none",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Clarify graph n0 En unknown",
+                direction: Input,
                 ignore: ["DO", "NOT"],
             ),
             first: true,
@@ -110,7 +113,9 @@ GrammarFile(
             seq: "\"who\" \"runs\" KeptThing:o END",
             means: "none",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskWh Own t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "o.h", read: "Thing|Place|Material")],
                 fixed: [(role: "agent", value: "asked")],
             ),
@@ -122,7 +127,9 @@ GrammarFile(
         Construction(
             name: "no-object-statement",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "Assert @L:verb:any t=@L? neg=@neg",
+                direction: Input,
                 ignore: ["o"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
@@ -149,7 +156,9 @@ GrammarFile(
             name: "do-statement",
             template: (name: "statement", args: ["DO", "base"]),
             meaning: (
+                // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:base t=@x? neg=@neg",
+                direction: Input,
                 ignore: ["o"],
                 bind: [
                     (role: "agent", from: "S", read: "Ref"),
@@ -186,7 +195,9 @@ GrammarFile(
         Construction(
             name: "perfect-statement",
             meaning: (
+                // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:any t=now a=done neg=@neg",
+                direction: Input,
                 ignore: ["o"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
@@ -202,7 +213,9 @@ GrammarFile(
         Construction(
             name: "progressive-statement",
             meaning: (
+                // Input: the speaking check has no example of it.
                 head: "Assert @L:verb:any t=@x a=ong neg=@neg",
+                direction: Input,
                 ignore: ["o"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
@@ -227,7 +240,9 @@ GrammarFile(
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Be t=@x? neg=@neg",
+                direction: Input,
                 ignore: ["o"],
                 bind: [
                     (role: "theme", from: "S", read: "Ref"),
@@ -245,7 +260,9 @@ GrammarFile(
         Construction(
             name: "do-question",
             meaning: (
+                // Input: the speaking check has no example of it.
                 head: "AskIf @L:verb:base t=@x? neg=@neg",
+                direction: Input,
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
@@ -270,7 +287,9 @@ GrammarFile(
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf Have",
+                direction: Input,
                 ignore: ["x"],
                 bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Thing|Material")],
             ),
@@ -280,7 +299,9 @@ GrammarFile(
         Construction(
             name: "perfect-question",
             meaning: (
+                // Input: the speaking check has no example of it.
                 head: "AskIf @L:verb:any t=now a=done neg=@neg",
+                direction: Input,
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
@@ -294,7 +315,9 @@ GrammarFile(
         Construction(
             name: "progressive-question",
             meaning: (
+                // Input: the speaking check has no example of it.
                 head: "AskIf @L:verb:any t=@x a=ong neg=@neg",
+                direction: Input,
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
@@ -308,7 +331,9 @@ GrammarFile(
         Construction(
             name: "wh-copula-question",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskWh Be t=@x? neg=@neg",
+                direction: Input,
                 bind: [
                     (role: "theme", from: "S", read: "Ref"),
                     (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
@@ -326,7 +351,9 @@ GrammarFile(
         Construction(
             name: "copula-question",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Be t=@x? neg=@neg",
+                direction: Input,
                 bind: [
                     (role: "theme", from: "S", read: "Anaphor"),
                     (role: "quality", from: "P.ADJ", read: "Word(Quality)", opt: true),
@@ -345,7 +372,9 @@ GrammarFile(
         Construction(
             name: "subject-question",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh @L:verb:any t=@L? ",
+                direction: Input,
                 bind: [
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
                     (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
@@ -362,7 +391,9 @@ GrammarFile(
         Construction(
             name: "subject-copula-question",
             meaning: (
+                // Input: said back, it is read as another message.
                 head: "AskWh Be t=@x? neg=@neg",
+                direction: Input,
                 bind: [
                     (role: "place", from: "P.Pp.o", read: "Ref(Place)", opt: true),
                     (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
@@ -378,7 +409,9 @@ GrammarFile(
         Construction(
             name: "command",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Request @L:verb:base",
+                direction: Input,
                 bind: [
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
                 ],
@@ -393,7 +426,9 @@ GrammarFile(
         Construction(
             name: "negative-command",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "Request @L:verb:base neg",
+                direction: Input,
                 bind: [
                     (role: "theme", from: "Rest.Np", read: "Ref", opt: true),
                 ],
@@ -419,7 +454,8 @@ GrammarFile(
             seq: "Aux:x Np:S V(base):L \"to\" V(base):L2 Rest* END",
             agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "none",
-            meaning: (head: "AskIf @L2:verb:base wants", ignore: ["x", "L"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "Rest.Np", read: "Held", opt: true)]),
+            // Input: its examples point at something nobody has named.
+            meaning: (head: "AskIf @L2:verb:base wants", direction: Input, ignore: ["x", "L"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "Rest.Np", read: "Held", opt: true)]),
             level: A2,
             examples: ["Does he want to buy my wood?"],
         ),
@@ -445,7 +481,9 @@ GrammarFile(
             agree: ["S.h ~ x|L : 1s 2s 3s 1p 2p 3p"],
             means: "clause amount",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Have t=@x a=state",
+                direction: Input,
                 bind: [(role: "agent", from: "S", read: "Ref"), (role: "theme", from: "o", read: "Thing|Material", opt: true)],
                 fixed: [(role: "amount", value: "asked")],
                 require: [(at: "QUANT", words: ["many", "much"]), (at: "L", words: ["have"]), (at: "x", words: ["do", "does", "did"])],
@@ -491,7 +529,9 @@ GrammarFile(
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskIf Have t=@x",
+                direction: Input,
                 bind: [(role: "theme", from: "S", read: "Thing|Material"), (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true)],
                 fixed: [(role: "agent", value: "unknown")],
                 require: [(at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
@@ -538,7 +578,9 @@ GrammarFile(
             seq: "FragNp:o \"how\" \"much\" END",
             means: "none",
             meaning: (
+                // Input: said back, it is read as another message.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),
@@ -553,6 +595,7 @@ GrammarFile(
             means: "age",
             meaning: (
                 head: "AskWh Have t=@x a=state",
+                direction: Both,
                 ignore: ["degree"],
                 bind: [(role: "agent", from: "S", read: "Ref")],
                 fixed: [(role: "theme", value: "desc Year"), (role: "amount", value: "asked")],
@@ -579,7 +622,9 @@ GrammarFile(
             seq: "\"any\" \"chance\" \"of\" Np:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Have t=now m=can",
+                direction: Input,
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
