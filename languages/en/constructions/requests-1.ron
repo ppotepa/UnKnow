@@ -332,7 +332,9 @@ GrammarFile(
             seq: "AskYouTo? TeachVerb \"me\" \"how\" ToDoIt? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request graph n0 Ev Teach agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Ev Do agent:n2 theme:n4 | n4 En unknown",
+                direction: Input,
                 ignore: ["AskYouTo", "TeachVerb", "ToDoIt"],
             ),
             level: A2,

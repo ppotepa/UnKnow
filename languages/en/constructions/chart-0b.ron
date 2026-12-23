@@ -11,7 +11,9 @@ GrammarFile(
             seq: "WhereCan IWe \"find\" Subj:o END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 ignore: ["WhereCan", "IWe"],
                 bind: [(role: "theme", from: "o", read: "Ref(Person)")],
                 fixed: [(role: "place", value: "asked")],
@@ -45,6 +47,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
+                direction: Both,
                 ignore: ["LiesTo"],
                 bind: [(role: "place", from: "d", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
@@ -58,7 +61,9 @@ GrammarFile(
             seq: "DO \"you\" \"have\" \"one\":o END",
             means: "none",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskIf Have t=now a=state",
+                direction: Input,
                 ignore: ["DO"],
                 bind: [(role: "theme", from: "o", read: "Back(Thing)")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -74,7 +79,9 @@ GrammarFile(
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf Go t=past a=done",
+                direction: Input,
                 ignore: ["x"],
                 bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "goal", from: "o", read: "Ref")],
             ),
@@ -89,7 +96,9 @@ GrammarFile(
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "none",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf @L:verb:any t=now a=done",
+                direction: Input,
                 ignore: ["x"],
                 bind: [
                     (role: "agent", from: "S", read: "Anaphor"),
@@ -124,7 +133,9 @@ GrammarFile(
             seq: "\"i\" \"need\" Np:a \"and\" Np:b END",
             means: "none",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Assert graph n0 Op And n1 n2 | n1 Ev Need agent:n3 theme:n4 t:now a:state | n2 Ev Need agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 ?a | n5 ?b",
+                direction: Input,
             ),
             first: true,
             level: B1,
@@ -135,7 +146,9 @@ GrammarFile(
             seq: "\"i\" \"want\" Np:a \"and\" Np:b END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert graph n0 Op And n1 n2 | n1 Ev Want agent:n3 theme:n4 t:now a:state | n2 Ev Want agent:n3 theme:n5 t:now a:state | n3 En speaker | n4 ?a | n5 ?b",
+                direction: Input,
             ),
             first: true,
             level: B1,
@@ -146,7 +159,9 @@ GrammarFile(
             seq: "\"do\" \"you\" \"sell\" Np:a \"and\" Np:b END",
             means: "none",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskIf graph n0 Op And n1 n2 | n1 Ev Sell agent:n3 theme:n4 t:now | n2 Ev Sell agent:n3 theme:n5 t:now | n3 En addressee | n4 ?a | n5 ?b",
+                direction: Input,
             ),
             first: true,
             level: B1,
@@ -179,7 +194,9 @@ GrammarFile(
             seq: "\"tell\" \"me\" \"something\" \"new\" END",
             means: "none",
             meaning: (
+                // Input: said better by anything-interesting.
                 head: "AskWh Happen t=now",
+                direction: Input,
                 fixed: [(role: "topic", value: "asked")],
             ),
             first: true,
@@ -194,6 +211,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Happen t=now",
+                direction: Both,
                 ignore: ["IntNew"],
                 fixed: [(role: "topic", value: "asked")],
             ),
@@ -207,6 +225,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Happen t=now",
+                direction: Both,
                 ignore: ["COP"],
                 fixed: [(role: "topic", value: "asked")],
             ),
@@ -444,7 +463,9 @@ GrammarFile(
             seq: "\"what\" \"are\" \"you\" \"like\" END",
             means: "none",
             meaning: (
+                // Input: said better by what-kind-of-person.
                 head: "AskWh Be t=now a=hab",
+                direction: Input,
                 fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
             ),
             first: true,
@@ -458,7 +479,9 @@ GrammarFile(
             seq: "\"what\" KindWord \"of\" \"person\" \"are\" \"you\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=hab",
+                direction: Input,
                 ignore: ["KindWord"],
                 fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "asked")],
             ),

@@ -46,7 +46,9 @@ GrammarFile(
             seq: "Sky:q \"weather\" TIME:t? IsNotIt? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 ignore: ["IsNotIt"],
                 bind: [(role: "quality", from: "q", read: "Word(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "theme", value: "desc Weather given")],
@@ -63,7 +65,9 @@ GrammarFile(
             seq: "WeatherAsked Outdoors? TIME:t? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=now a=state",
+                direction: Input,
                 ignore: ["WeatherAsked", "Outdoors"],
                 bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "theme", value: "desc Weather given"), (role: "quality", value: "asked")],

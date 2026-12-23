@@ -11,7 +11,9 @@ GrammarFile(
             seq: "\"who\" \"was\" Whole:subject END",
             means: "story-who",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskWh Be t=past a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "subject", read: "Back(Person)")],
                 fixed: [(role: "quality", value: "asked")],
             ),
@@ -23,6 +25,7 @@ GrammarFile(
             means: "story-who",
             meaning: (
                 head: "AskWh Be t=past a=state",
+                direction: Both,
                 fixed: [(role: "theme", value: "asked"), (role: "quality", value: "unknown")],
                 ignore: ["Whole"],
             ),
@@ -34,6 +37,7 @@ GrammarFile(
             means: "story-why",
             meaning: (
                 head: "AskWh Do t=past",
+                direction: Both,
                 ignore: ["Whole"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown"), (role: "cause", value: "asked")],
             ),
@@ -45,6 +49,7 @@ GrammarFile(
             means: "story-when",
             meaning: (
                 head: "AskWh Be t=past a=state",
+                direction: Both,
                 fixed: [(role: "theme", value: "unknown"), (role: "place", value: "unknown"), (role: "time", value: "asked")],
                 ignore: ["Whole"],
             ),
@@ -55,7 +60,9 @@ GrammarFile(
             seq: "\"where\" \"was\" Whole:subject END",
             means: "story-where",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Be t=past a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "subject", read: "Back(Thing)")],
                 fixed: [(role: "place", value: "asked")],
             ),
@@ -71,7 +78,9 @@ GrammarFile(
             seq: "\"i\" \"was\" Wrong AboutThat? END",
             means: "withdraw-said",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be t=past a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Wrong")],
                 ignore: ["Wrong", "AboutThat"],
             ),
@@ -82,7 +91,9 @@ GrammarFile(
             seq: "ItThatThis \"was\" Wrong \"what\" \"i\" \"told\" \"you\" END",
             means: "withdraw-said",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "Assert Be t=past a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Wrong")],
                 ignore: ["ItThatThis", "Wrong"],
             ),
@@ -96,7 +107,9 @@ GrammarFile(
             seq: "\"what\" \"did\" Disputer:who V:v OverWhat END",
             means: "dispute-matter",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh @v:Conflict:base t=past",
+                direction: Input,
                 bind: [(role: "agent", from: "who", read: "Ref")],
                 fixed: [(role: "topic", value: "asked"), (role: "patient", value: "unknown")],
                 ignore: ["OverWhat"],
@@ -109,6 +122,7 @@ GrammarFile(
             means: "dispute-matter",
             meaning: (
                 head: "AskWh @v:Conflict:base t=past",
+                direction: Both,
                 bind: [(role: "agent", from: "name", read: "Ref")],
                 fixed: [(role: "topic", value: "asked"), (role: "patient", value: "unknown")],
                 ignore: ["OverWhat"],
@@ -122,7 +136,9 @@ GrammarFile(
             seq: "\"how\" DoDid \"you\" \"know\" END",
             means: "held-how",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Know t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "topic", value: "unknown"), (role: "cause", value: "asked")],
                 ignore: ["DoDid"],
             ),
@@ -133,7 +149,9 @@ GrammarFile(
             seq: "\"who\" SaidSo \"so\" END",
             means: "held-who",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh graph n0 Ev Say agent:n1 topic:n2 | n1 En asked | n2 Nx 0+0",
+                direction: Input,
                 ignore: ["SaidSo"],
             ),
             examples: ["Who says so?"],
@@ -143,7 +161,9 @@ GrammarFile(
             seq: "DoDid NAME:name \"say\" \"the\" \"same\" END",
             means: "held-same",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf graph n0 Ev Say agent:n1 topic:n2 | n1 ?name | n2 Nx 0+0",
+                direction: Input,
                 ignore: ["DoDid"],
             ),
             examples: ["Does Tom say the same?"],
@@ -154,6 +174,7 @@ GrammarFile(
             means: "held-else",
             meaning: (
                 head: "AskWh Know t=now a=state",
+                direction: Both,
                 fixed: [(role: "agent", value: "asked"), (role: "topic", value: "unknown")],
                 ignore: ["Knows"],
             ),
@@ -165,6 +186,7 @@ GrammarFile(
             means: "closeness",
             meaning: (
                 head: "AskIf Know t=now a=state",
+                direction: Both,
                 bind: [(role: "topic", from: "name", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -176,6 +198,7 @@ GrammarFile(
             means: "waiting",
             meaning: (
                 head: "AskIf Wait t=now a=ong",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Person")],
                 ignore: ["SomeOne"],
             ),
@@ -187,6 +210,7 @@ GrammarFile(
             means: "waiting",
             meaning: (
                 head: "AskIf Wait t=now a=ong",
+                direction: Both,
                 bind: [(role: "theme", from: "name", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -198,6 +222,7 @@ GrammarFile(
             means: "why-left",
             meaning: (
                 head: "AskWh Leave t=past",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "source", value: "unknown"), (role: "cause", value: "asked")],
                 ignore: ["Left"],
             ),
@@ -208,7 +233,9 @@ GrammarFile(
             seq: "\"how\" CanCould:modal YouOrI:who \"get\" Ware:goods END",
             means: "way",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Get m=can",
+                direction: Input,
                 bind: [(role: "agent", from: "who", read: "Ref"), (role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "instrument", value: "asked")],
                 ignore: ["modal"],
@@ -221,7 +248,9 @@ GrammarFile(
             means: "story-again",
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
+                // Input: said better by story-from-start.
                 head: "Request Start",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee")],
             ),
             examples: ["Start again."],
@@ -233,6 +262,7 @@ GrammarFile(
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Start",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee")],
             ),
             examples: ["Tell me from the beginning."],
@@ -244,6 +274,7 @@ GrammarFile(
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Request Stop",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee")],
             ),
             examples: ["That's enough."],
@@ -255,6 +286,7 @@ GrammarFile(
             formula: "a fixed phrase that steers the telling of a story",
             meaning: (
                 head: "Permit Stop",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee")],
             ),
             examples: ["You can stop there."],
@@ -264,7 +296,9 @@ GrammarFile(
             seq: "\"tell\" \"me\" \"about\" Ware END",
             means: "story-about",
             meaning: (
+                // Input: said better by repeat-words.
                 head: "Request Tell",
+                direction: Input,
                 bind: [(role: "topic", from: "Ware", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
@@ -276,6 +310,7 @@ GrammarFile(
             means: "today",
             meaning: (
                 head: "AskWh Happen t=past",
+                direction: Both,
                 ignore: ["time"],
                 fixed: [(role: "topic", value: "asked"), (role: "time", value: "desc Today")],
             ),
@@ -287,7 +322,9 @@ GrammarFile(
             seq: "\"anyone\" \"else\":other Trouble:state END",
             means: "other-needs",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskIf Need t=now a=state",
+                direction: Input,
                 fixed: [(role: "agent", value: "desc Person"), (role: "theme", value: "desc Help")],
                 ignore: ["other", "state"],
             ),
@@ -319,6 +356,7 @@ GrammarFile(
             means: "jobs",
             meaning: (
                 head: "AskWh Earn m=can",
+                direction: Both,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Coin"), (role: "instrument", value: "asked")],
                 ignore: ["method", "worker", "action", "pay"],
             ),
@@ -341,7 +379,9 @@ GrammarFile(
             seq: "\"i\":worker \"need\" WorkQuery:job END(stop)",
             means: "need-work",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Need t=now a=state",
+                direction: Input,
                 ignore: ["worker", "job"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Job")],
             ),
@@ -352,7 +392,9 @@ GrammarFile(
             seq: "\"are\" \"you\":employer Hiring END",
             means: "hiring-here",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Hire t=now a=ong",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee")],
                 ignore: ["employer", "Hiring"],
             ),
@@ -363,7 +405,9 @@ GrammarFile(
             seq: "\"is\" SomeOne:agent \"hiring\" END",
             means: "hiring",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Hire t=now a=ong",
+                direction: Input,
                 fixed: [(role: "agent", value: "desc Person")],
                 ignore: ["agent"],
             ),
@@ -387,7 +431,9 @@ GrammarFile(
             seq: "\"what\" \"do\" \"you\":agent Require END",
             means: "need",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskWh Need t=now a=state",
+                direction: Input,
                 ignore: ["agent", "Require"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
             ),
@@ -398,7 +444,9 @@ GrammarFile(
             seq: "\"do\" \"you\":agent \"need\" \"any\"? Ware:goods END",
             means: "need-item",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskIf Need t=now a=state",
+                direction: Input,
                 ignore: ["agent"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
@@ -411,6 +459,7 @@ GrammarFile(
             means: "purpose",
             meaning: (
                 head: "AskWh Need t=now a=state",
+                direction: Both,
                 ignore: ["agent", "theme", "Require"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "unknown"), (role: "purpose", value: "asked")],
             ),

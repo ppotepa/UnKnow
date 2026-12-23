@@ -11,7 +11,9 @@ GrammarFile(
             seq: "CanIHave Np:o \"for\" \"free\" END",
             means: "none",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "Request Have",
+                direction: Input,
                 bind: [(role: "theme", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
                 ignore: ["CanIHave"],
@@ -24,7 +26,9 @@ GrammarFile(
             seq: "CanIHave NUM:n END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Have",
+                direction: Input,
                 bind: [(role: "amount", from: "n", read: "Count")],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
                 ignore: ["CanIHave"],
@@ -37,7 +41,9 @@ GrammarFile(
             seq: "\"any\" N:T END(q)",
             means: "none",
             meaning: (
+                // Input: said better by mem-kin-ask.
                 head: "AskIf Have",
+                direction: Input,
                 bind: [(role: "theme", from: "T", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -49,7 +55,9 @@ GrammarFile(
             seq: "\"how\" \"much\" END(q)",
             means: "none",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh graph n0 Ev Cost theme:n1 amount:n2 | n1 En unknown | n2 En asked",
+                direction: Input,
             ),
             formula: "the set short question of a price",
             level: A2,
@@ -61,7 +69,9 @@ GrammarFile(
             seq: "\"how\" \"far\" \"is\" AnsFarThing END",
             means: "none",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskWh graph n0 Ev Be theme:n1 place:n2 quality:n3 | n1 En D Distance given | n2 En unknown | n3 En asked",
+                direction: Input,
                 ignore: ["AnsFarThing"],
             ),
             level: A2,
@@ -73,7 +83,9 @@ GrammarFile(
             seq: "\"see\" \"you\" \"tomorrow\" END",
             means: "none",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Farewell graph n0 Ev See agent:n1 theme:n2 time:n3 t:fut | n1 En speaker | n2 En unknown | n3 En D Tomorrow",
+                direction: Input,
             ),
             formula: "a set parting",
             level: A2,
@@ -84,7 +96,9 @@ GrammarFile(
             seq: "\"would\" \"you\" \"like\" Np:T END",
             means: "none",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Offer Give",
+                direction: Input,
                 bind: [(role: "theme", from: "T", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
             ),
@@ -96,7 +110,9 @@ GrammarFile(
             seq: "AskYouTo:ask AnsGoAlong:verb \"with\" Np:W END",
             means: "none",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Request Go",
+                direction: Input,
                 bind: [(role: "side", from: "W", read: "Given")],
                 fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "unknown")],
                 ignore: ["ask", "verb"],
@@ -109,7 +125,9 @@ GrammarFile(
             seq: "AskYouTo:ask AnsGoAlong:verb \"with\" Np:W \"to\" Np:P END",
             means: "none",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Request Go",
+                direction: Input,
                 bind: [(role: "goal", from: "P", read: "Given"), (role: "side", from: "W", read: "Given")],
                 fixed: [(role: "agent", value: "addressee")],
                 ignore: ["ask", "verb"],
@@ -122,7 +140,9 @@ GrammarFile(
             seq: "\"let\" \"me\" \"buy\" Np:T END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Request Buy",
+                direction: Input,
                 bind: [(role: "theme", from: "T", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker")],
             ),
@@ -134,7 +154,9 @@ GrammarFile(
             seq: "\"how\" \"much\" \"is\" AnsMeasureOf N:T END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Cost",
+                direction: Input,
                 bind: [(role: "theme", from: "T", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
                 ignore: ["AnsMeasureOf"],

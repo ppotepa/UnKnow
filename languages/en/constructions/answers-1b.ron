@@ -27,7 +27,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["lead", "bed", "when"],
             ),
@@ -40,7 +42,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["bed", "when"],
             ),
@@ -53,7 +57,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["place", "to", "verb"],
             ),
@@ -66,7 +72,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["place"],
             ),
@@ -79,7 +87,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["lead", "place", "verb"],
             ),
@@ -92,7 +102,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["aux", "verb"],
             ),
@@ -105,7 +117,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["aux", "verb"],
             ),
@@ -118,7 +132,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["be", "verb"],
             ),
@@ -131,7 +147,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["be", "bed"],
             ),
@@ -144,7 +162,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Sleep t=now m=can",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "place", value: "asked")],
                 ignore: ["aux", "verb"],
             ),
@@ -164,7 +184,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Eat t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["place", "to", "verb"],
             ),
@@ -177,7 +199,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Eat t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["lead", "place"],
             ),
@@ -190,7 +214,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Eat t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["aux", "verb", "what"],
             ),
@@ -203,7 +229,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Eat t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["aux", "verb", "what"],
             ),
@@ -216,7 +244,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Eat t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["be"],
             ),
@@ -229,7 +259,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Eat t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["aux"],
             ),
@@ -242,7 +274,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Eat t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "place", value: "asked")],
                 ignore: ["aux"],
             ),

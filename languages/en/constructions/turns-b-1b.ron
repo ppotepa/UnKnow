@@ -26,7 +26,9 @@ GrammarFile(
             means: "greet",
             // Courtesy and the short answers (a message of an act and no event: its one node is unknown)
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Greet graph n0 En unknown",
+                direction: Input,
                 ignore: ["opening", "listener"],
             ),
             examples: ["Hello there, friend."],
@@ -36,7 +38,9 @@ GrammarFile(
             seq: "Farewell:closing ToYou:listener? END",
             means: "farewell",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Farewell graph n0 En unknown",
+                direction: Input,
                 ignore: ["closing", "listener"],
             ),
             examples: ["Good night to you."],
@@ -48,7 +52,9 @@ GrammarFile(
             seq: "Thanking:thanks END",
             means: "thank",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Thank graph n0 En unknown",
+                direction: Input,
                 ignore: ["thanks"],
             ),
             examples: ["Thank you."],
@@ -63,6 +69,7 @@ GrammarFile(
             // Time and memory
             meaning: (
                 head: "AskWh Do t=past",
+                direction: Both,
                 ignore: ["theme", "agent"],
                 bind: [(role: "time", from: "day", read: "Word(Time)")],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
@@ -88,7 +95,9 @@ GrammarFile(
             seq: "PastAsk:event \"you\":recipient? AskTopic:subject RelativeDay:time? END",
             means: "past-ask",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf Ask t=past",
+                direction: Input,
                 ignore: ["event", "recipient"],
                 bind: [(role: "topic", from: "subject.topic", read: "Ref"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
@@ -113,7 +122,9 @@ GrammarFile(
             seq: "PastGive:event \"you\":recipient \"any\"? Ware:goods \"yet\"? END",
             means: "past-give",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Give t=past",
+                direction: Input,
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")],
                 ignore: ["event", "recipient"],
@@ -127,6 +138,7 @@ GrammarFile(
             means: "past-loan",
             meaning: (
                 head: "AskIf Lend t=past",
+                direction: Both,
                 ignore: ["event", "recipient"],
                 bind: [(role: "theme", from: "goods", read: "Ref"), (role: "time", from: "time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],

@@ -17,7 +17,9 @@ GrammarFile(
             seq: "HowDo IWe \"get\" GetIt END",
             means: "none",
             meaning: (
+                // Input: said better by what-must-i-do-to-get-it.
                 head: "AskWh Ask t=now m=should",
+                direction: Input,
                 ignore: ["HowDo", "IWe", "GetIt"],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
             ),
@@ -32,6 +34,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Ask t=now m=should",
+                direction: Both,
                 ignore: ["IWe", "GetIt"],
                 fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "asked"), (role: "topic", value: "unknown")],
             ),
@@ -48,6 +51,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Pay t=now",
+                direction: Both,
                 ignore: ["TheJob", "Well"],
                 fixed: [(role: "agent", value: "desc Job given"), (role: "recipient", value: "unknown")],
             ),
@@ -62,7 +66,9 @@ GrammarFile(
             seq: "\"will\" Np:S \"pay\" \"me\" END",
             means: "none",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskIf Pay t=fut",
+                direction: Input,
                 bind: [(role: "agent", from: "S", read: "Anaphor")],
                 fixed: [(role: "recipient", value: "speaker")],
             ),
@@ -77,6 +83,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Pay t=now",
+                direction: Both,
                 ignore: ["Well"],
                 fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "unknown")],
             ),
@@ -135,7 +142,9 @@ GrammarFile(
             seq: "\"what\" COP \"you\" Afraid \"of\" END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Frighten t=now",
+                direction: Input,
                 ignore: ["COP", "Afraid"],
                 fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
             ),
@@ -149,7 +158,9 @@ GrammarFile(
             seq: "\"who\" \"do\" \"you\" \"fear\" END",
             means: "none",
             meaning: (
+                // Input: said better by what-do-you-fear.
                 head: "AskWh Frighten t=now",
+                direction: Input,
                 fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
             ),
             first: true,
@@ -163,6 +174,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Frighten t=now",
+                direction: Both,
                 fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
             ),
             first: true,
@@ -176,6 +188,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Frighten t=now",
+                direction: Both,
                 ignore: ["Scares"],
                 fixed: [(role: "agent", value: "asked"), (role: "patient", value: "addressee")],
             ),
@@ -190,7 +203,9 @@ GrammarFile(
             seq: "\"are\" \"you\" Afraid \"of\" Np:o END",
             means: "none",
             meaning: (
+                // Input: said better by do-you-fear.
                 head: "AskIf Frighten t=now",
+                direction: Input,
                 ignore: ["Afraid"],
                 bind: [(role: "agent", from: "o", read: "Ref")],
                 fixed: [(role: "patient", value: "addressee")],
@@ -205,6 +220,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Frighten t=now",
+                direction: Both,
                 bind: [(role: "agent", from: "o", read: "Ref")],
                 fixed: [(role: "patient", value: "addressee")],
             ),
@@ -219,6 +235,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf graph n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Trust of:n3 | n3 ?o",
+                direction: Both,
             ),
             first: true,
             level: A2,
@@ -230,6 +247,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh graph n0 Ev Have agent:n1 theme:n2 t:now | n1 En addressee | n2 En D Trust of:n3 | n3 En asked",
+                direction: Both,
             ),
             first: true,
             level: A2,
@@ -242,7 +260,9 @@ GrammarFile(
             seq: "ObjWho DO:x \"you\" \"not\" \"like\" END",
             means: "none",
             meaning: (
+                // Input: said back, it is read as another message.
                 head: "AskWh Like neg t=@x?",
+                direction: Input,
                 ignore: ["ObjWho"],
                 fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
             ),
@@ -259,6 +279,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Like t=now",
+                direction: Both,
                 ignore: ["EatDrink"],
                 fixed: [(role: "agent", value: "addressee"), (role: "patient", value: "asked")],
             ),
@@ -274,7 +295,9 @@ GrammarFile(
             seq: "\"is\" \"it\" ADJ:q \"here\" END",
             means: "none",
             meaning: (
+                // Input: said better by is-the-thing-so.
                 head: "AskIf Be t=now a=state",
+                direction: Input,
                 bind: [(role: "quality", from: "q", read: "Word(Quality)")],
                 fixed: [(role: "theme", value: "desc Town given")],
             ),
@@ -357,6 +380,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Owe t=now",
+                direction: Both,
                 bind: [(role: "recipient", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],
             ),
@@ -370,6 +394,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskIf Owe t=now",
+                direction: Both,
                 bind: [(role: "agent", from: "S", read: "Ref")],
                 fixed: [(role: "recipient", value: "addressee")],
             ),
@@ -383,6 +408,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Owe t=now",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "asked")],
             ),
             first: true,
@@ -396,6 +422,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Owe t=now",
+                direction: Both,
                 fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "addressee")],
             ),
             first: true,
@@ -410,6 +437,7 @@ GrammarFile(
             means: "none",
             meaning: (
                 head: "AskWh Be t=now a=state",
+                direction: Both,
                 ignore: ["HowDo", "IWe"],
                 bind: [(role: "theme", from: "d", read: "Back(Place)")],
                 fixed: [(role: "place", value: "asked")],

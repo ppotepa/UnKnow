@@ -42,7 +42,9 @@ GrammarFile(
             means: "none",
             formula: "a stock way to ask what is new",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Happen t=now",
+                direction: Input,
                 ignore: ["TalkWhen"],
                 fixed: [(role: "theme", value: "unknown")],
             ),

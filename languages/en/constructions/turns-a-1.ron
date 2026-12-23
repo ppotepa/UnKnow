@@ -30,7 +30,9 @@ GrammarFile(
             seq: "Propose:agent? Exchange:action END",
             means: "trade",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Propose graph n0 Ev Trade agent:n1 recipient:n2 | n1 En speaker | n2 En addressee",
+                direction: Input,
                 ignore: ["agent", "action"],
             ),
             examples: ["Let's trade."],
@@ -41,6 +43,7 @@ GrammarFile(
             means: "trade",
             meaning: (
                 head: "Request graph n0 Ev Trade agent:n1 recipient:n2 | n1 En addressee | n2 En speaker",
+                direction: Both,
                 ignore: ["agent", "action", "partner"],
             ),
             examples: ["Would you like to trade with me?"],
@@ -51,6 +54,7 @@ GrammarFile(
             means: "trade",
             meaning: (
                 head: "Propose graph n0 Ev Trade agent:n1 recipient:n2 | n1 En speaker | n2 En addressee",
+                direction: Both,
                 ignore: ["agent", "action", "partner"],
             ),
             examples: ["I want to trade."],
@@ -61,6 +65,7 @@ GrammarFile(
             means: "trade",
             meaning: (
                 head: "Request graph n0 Ev Trade agent:n1 recipient:n2 | n1 En speaker | n2 En addressee",
+                direction: Both,
                 ignore: ["agent", "action", "partner"],
             ),
             examples: ["Could I barter with you?"],
@@ -72,7 +77,9 @@ GrammarFile(
             seq: "\"why\":reason? Lie:claim ToMe:recipient? END",
             means: "challenge",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh graph n0 Ev Lie agent:n1 recipient:n2 topic:n3 cause:n4 | n1 En addressee | n2 En speaker | n3 Nx 0+0 | n4 En asked",
+                direction: Input,
                 ignore: ["claim", "recipient"],
                 require: [(at: "reason", words: ["why"])],
             ),
@@ -84,7 +91,9 @@ GrammarFile(
             seq: "\"why\" Article? N:trade END",
             means: "referral",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh graph n0 Ev Ask agent:n1 recipient:n2 topic:n3 cause:n4 | n1 En speaker | n2 ?trade | n3 Nx 0+0 | n4 En asked",
+                direction: Input,
                 ignore: ["Article"],
             ),
             examples: ["Why the clerk?"],
@@ -96,6 +105,7 @@ GrammarFile(
             formula: "the bare question of grounds",
             meaning: (
                 head: "AskWh Refuse t=past",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "cause", value: "asked")],
                 ignore: ["negative"],
             ),
@@ -107,7 +117,9 @@ GrammarFile(
             means: "where",
             formula: "the bare question word, with nothing to exchange",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh graph n0 Ev Be theme:n1 place:n2 | n1 En unknown | n2 En asked",
+                direction: Input,
                 ignore: ["location"],
             ),
             examples: ["Where?"],
@@ -120,7 +132,9 @@ GrammarFile(
             seq: "MeantListener END",
             means: "roles-listener",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "addressee")],
                 ignore: ["MeantListener"],
             ),
@@ -131,7 +145,9 @@ GrammarFile(
             seq: "MeantSpeaker END",
             means: "roles-speaker",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "Assert Be t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "speaker")],
                 ignore: ["MeantSpeaker"],
             ),
@@ -143,7 +159,9 @@ GrammarFile(
             seq: "About:link \"the\"? N:topic END(q)",
             means: "topic",
             meaning: (
+                // Input: said better by stock-available.
                 head: "AskIf Have",
+                direction: Input,
                 bind: [(role: "theme", from: "topic", read: "Thing|Material|Place|Trade|Person")],
                 fixed: [(role: "agent", value: "addressee")],
                 ignore: ["link"],
@@ -158,6 +176,7 @@ GrammarFile(
             means: "all",
             meaning: (
                 head: "Assert Be t=now a=state",
+                direction: Both,
                 fixed: [(role: "theme", value: "unknown"), (role: "quality", value: "desc Whole")],
                 ignore: ["scope"],
             ),
@@ -169,7 +188,9 @@ GrammarFile(
             means: "rephrase",
             formula: "a fixed phrase that breaks off to say it anew",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "Clarify graph n0 En unknown",
+                direction: Input,
             ),
             examples: ["I mean that..."],
         ),
@@ -180,7 +201,9 @@ GrammarFile(
             seq: "\"your\"? Occupation:topic \"please\"? END(q)",
             means: "ask-occupation",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Do",
+                direction: Input,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "asked")],
                 ignore: ["topic"],
             ),
@@ -224,7 +247,9 @@ GrammarFile(
             seq: "\"what\" \"would\" Ware:goods Cost END",
             means: "price",
             meaning: (
+                // Input: said better by price-costs.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 ignore: ["Cost"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
@@ -236,7 +261,9 @@ GrammarFile(
             seq: "\"how\" \"much\" \"for\" NUM:count END(q)",
             means: "price",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskWh Cost t=now a=state",
+                direction: Input,
                 fixed: [(role: "theme", value: "desc Thing given"), (role: "amount", value: "asked")],
                 ignore: ["count"],
             ),
@@ -248,7 +275,9 @@ GrammarFile(
             seq: "\"is\" ItThatThis:thing \"for\" Counted:goods END",
             means: "check-quantity",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf Cost t=now a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "goods", read: "Lot")],
                 fixed: [(role: "amount", value: "unknown")],
                 ignore: ["thing"],
@@ -260,7 +289,9 @@ GrammarFile(
             seq: "Quantity:amount Ware:goods Got \"now\"? END",
             means: "stock",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Have t=now a=state",
+                direction: Input,
                 ignore: ["amount", "Got"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "amount", value: "asked")],
@@ -273,7 +304,9 @@ GrammarFile(
             seq: "Quantity:amount Remaining:state END",
             means: "stock",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Have t=now a=state",
+                direction: Input,
                 ignore: ["amount", "state"],
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing given"), (role: "amount", value: "asked")],
             ),
@@ -284,7 +317,9 @@ GrammarFile(
             seq: "Quantity:amount Ware:goods Remaining:state END",
             means: "stock",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskWh Have t=now a=state",
+                direction: Input,
                 ignore: ["amount", "state"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "amount", value: "asked")],
@@ -311,6 +346,7 @@ GrammarFile(
             means: "available",
             meaning: (
                 head: "AskIf Have t=now",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing given")],
                 ignore: ["Got", "quantity"],
             ),
@@ -322,6 +358,7 @@ GrammarFile(
             means: "available",
             meaning: (
                 head: "AskIf Have neg t=now a=state",
+                direction: Both,
                 fixed: [(role: "agent", value: "addressee"), (role: "theme", value: "desc Thing given")],
                 ignore: ["NoneWord"],
             ),
@@ -333,6 +370,7 @@ GrammarFile(
             means: "request",
             meaning: (
                 head: "Request Have",
+                direction: Both,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Thing given")],
                 ignore: ["May", "quantity"],
             ),
@@ -370,7 +408,9 @@ GrammarFile(
             seq: "Agree? \"i\" \"will\" \"take\" Plural:scope END",
             means: "take-plural",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Promise Take",
+                direction: Input,
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
                 ignore: ["scope"],
             ),
@@ -397,7 +437,9 @@ GrammarFile(
             seq: "LoanLimit:term END",
             means: "short-loan",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "Assert Borrow t=fut",
+                direction: Input,
                 bind: [(role: "until", from: "term.when.time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "source", value: "addressee")],
             ),
@@ -408,7 +450,9 @@ GrammarFile(
             seq: "Return:commitment DeferTime:when END",
             means: "short-loan",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "Promise Give t=fut",
+                direction: Input,
                 bind: [(role: "time", from: "when.time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "recipient", value: "addressee")],
                 ignore: ["commitment"],
@@ -449,7 +493,9 @@ GrammarFile(
             seq: "Thanking Appreciation:reason END",
             means: "give-thanks",
             meaning: (
+                // Input: said better by gratitude.
                 head: "Thank graph n0 En unknown",
+                direction: Input,
                 ignore: ["Thanking", "reason"],
             ),
             examples: ["Thanks for the directions."],
@@ -460,6 +506,7 @@ GrammarFile(
             means: "ask-name",
             meaning: (
                 head: "AskIf graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En D True | n3 En addressee",
+                direction: Both,
                 ignore: ["ItThatThis"],
             ),
             examples: ["Is that your real name?"],
@@ -483,7 +530,9 @@ GrammarFile(
             seq: "\"are\" \"you\":person \"well\":state DayNow:time? END",
             means: "condition",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Be",
+                direction: Input,
                 fixed: [(role: "theme", value: "addressee"), (role: "quality", value: "desc Fine")],
                 ignore: ["person", "state", "time"],
             ),
@@ -506,7 +555,9 @@ GrammarFile(
             seq: "\"anything\" \"else\" Afoot END",
             means: "more-news",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Happen",
+                direction: Input,
                 ignore: ["Afoot"],
                 fixed: [(role: "topic", value: "unknown")],
             ),
@@ -518,6 +569,7 @@ GrammarFile(
             means: "more-news",
             meaning: (
                 head: "Request Tell",
+                direction: Both,
                 ignore: ["Talk"],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "topic", value: "desc News")],
             ),
@@ -532,7 +584,9 @@ GrammarFile(
             means: "sleep-tonight",
             first: true,
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Have t=now a=state",
+                direction: Input,
                 ignore: ["wish", "det", "facility", "time"],
                 fixed: [(role: "agent", value: "unknown"), (role: "theme", value: "desc Bed"), (role: "time", value: "desc Night")],
             ),
@@ -572,6 +626,7 @@ GrammarFile(
             means: "bid",
             meaning: (
                 head: "AskIf Buy t=now a=hab",
+                direction: Both,
                 ignore: ["buyer", "Buy"],
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee")],

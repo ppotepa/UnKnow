@@ -7,38 +7,46 @@ GrammarFile(
         Rule(name: "MemWhen", alts: ["HereInTown", "\"today\"", "\"lately\"", "\"recently\"", "\"from\" \"town\""]),
         Rule(name: "MemNewsIs", alts: ["\"the\" \"news\"", "\"the\" \"latest\"", "\"the\" \"latest\" \"news\"", "\"the\" \"word\"", "\"the\" \"talk\""]),
         Construction(name: "mem-news-what", seq: "MemWhatIs MemNewsIs MemWhen? END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemWhatIs", "MemNewsIs", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemWhatIs", "MemNewsIs", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
             examples: ["What is the news?", "What is the latest?", "What is the talk?"]),
         // "What is new?" alone is `what-is-new` of chart-0b.
         Rule(name: "MemNewOnes", alts: ["\"new\" MemWhen", "\"going\" \"on\" MemWhen?", "\"happening\" MemWhen?"]),
         Construction(name: "mem-news-new", first: true, seq: "MemWhatIs MemNewOnes END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Happen t=now", ignore: ["MemWhatIs", "MemNewOnes"], fixed: [(role: "topic", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Happen t=now", direction: Input, ignore: ["MemWhatIs", "MemNewOnes"], fixed: [(role: "topic", value: "asked")]),
             examples: ["What is new here?", "What is going on?", "What is happening?"]),
         Rule(name: "MemHappened", alts: ["\"happened\"", "\"has\" \"happened\"", "\"has\" \"been\" \"happening\"", "\"has\" \"been\" \"going\" \"on\""]),
         Construction(name: "mem-news-happened", seq: "\"what\" MemHappened MemWhen? END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Happen", ignore: ["MemHappened", "MemWhen"], fixed: [(role: "topic", value: "asked")]),
+            // Input: no row says the message it reads back.
+            meaning: (head: "AskWh Happen", direction: Input, ignore: ["MemHappened", "MemWhen"], fixed: [(role: "topic", value: "asked")]),
             examples: ["What happened here?", "What has been happening?", "What has happened lately?"]),
         Rule(name: "MemNewsN", alts: ["\"news\"", "\"word\"", "\"gossip\""]),
         Construction(name: "mem-news-any", first: true, seq: "\"any\" MemNewsN MemWhen? END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemNewsN", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemNewsN", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
             examples: ["Any news?", "Any word from town?", "Any gossip around here?"]),
         Rule(name: "MemNewThing", alts: ["\"new\"", "\"going\" \"on\"", "\"happening\"", "\"to\" \"tell\"", "\"to\" \"report\""]),
         Rule(name: "MemAnyIs", alts: ["\"anything\"", "\"is\" \"there\" \"anything\"", "\"do\" \"you\" \"have\" \"anything\"", "\"is\" \"anything\"", "\"is\" \"something\""]),
         Construction(name: "mem-news-anything", first: true, seq: "MemAnyIs MemNewThing MemWhen? END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemAnyIs", "MemNewThing", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemAnyIs", "MemNewThing", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
             examples: ["Anything new?", "Is there anything to report?", "Is something going on in town?"]),
         Rule(name: "MemHeard", alts: ["\"did\" \"you\" \"hear\"", "\"did\" \"you\" \"heard\"", "\"have\" \"you\" \"hear\"", "\"have\" \"you\" \"heard\"", "\"heard\""]),
         Rule(name: "MemNewsObj", alts: ["\"the\" \"news\"", "\"news\"", "\"any\" \"news\"", "\"any\" \"of\" \"the\" \"news\"", "\"the\" \"latest\" \"news\"", "\"anything\"", "\"anything\" \"new\"", "\"anything\" \"lately\"", "\"anything\" \"interesting\""]),
         Construction(name: "mem-news-heard", first: true, seq: "MemHeard MemNewsObj END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemHeard", "MemNewsObj"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemHeard", "MemNewsObj"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
             examples: ["Did you hear the news?", "Have you heard any news?", "Heard anything new?"]),
         Rule(name: "MemHappen", alts: ["\"happen\"", "\"happened\""]),
         Construction(name: "mem-news-did", first: true, seq: "\"did\" \"anything\" MemHappen MemWhen? END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemHappen", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemHappen", "MemWhen"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
             examples: ["Did anything happen today?", "Did anything happen lately?", "Did anything happen in town?"]),
         Rule(name: "MemTellNews", alts: ["\"tell\" \"me\" \"the\" \"news\"", "\"give\" \"me\" \"the\" \"news\""]),
         Construction(name: "mem-news-tell", first: true, seq: "MemTellNews END", means: "none", level: A2, formula: "a stock way to ask for the news",
-            meaning: (head: "AskWh Be t=now a=state", ignore: ["MemTellNews"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, ignore: ["MemTellNews"], fixed: [(role: "theme", value: "desc News given"), (role: "quality", value: "asked")]),
             examples: ["Tell me the news.", "Give me the news."]),
         // What was done, given and promised, and the questions about it.
         Rule(name: "MemThing", alts: ["DET? NUM? N:h"]),
@@ -95,7 +103,8 @@ GrammarFile(
             meaning: (head: "AskWh Promise t=past", ignore: ["MemToOne"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "recipient", value: "unknown"), (role: "topic", value: "asked")], direction: Both),
             examples: ["What did I promise?", "What did I promise you?", "What did you promise me?"]),
         Construction(name: "mem-promise-remember", first: true, seq: "\"do\" \"you\" \"remember\" \"what\" MemWho:s \"promised\" MemToOne? END", means: "none", level: A2,
-            meaning: (head: "AskWh Promise t=past", ignore: ["MemToOne"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "recipient", value: "unknown"), (role: "topic", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Promise t=past", direction: Input, ignore: ["MemToOne"], bind: [(role: "agent", from: "s", read: "Anaphor")], fixed: [(role: "recipient", value: "unknown"), (role: "topic", value: "asked")]),
             examples: ["Do you remember what I promised?", "Do you remember what you promised me?", "Do you remember what she promised?"]),
         Construction(name: "mem-who-got", first: true, seq: "\"who\" \"got\" MemThing:o END", means: "none", level: A2,
             meaning: (head: "AskWh Give t=past", bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "unknown"), (role: "recipient", value: "asked")], direction: Both),
@@ -104,75 +113,91 @@ GrammarFile(
         Rule(name: "MemBroke", alts: ["\"broke\"", "\"penniless\"", "\"skint\"", "\"poor\"", "\"flat\" \"broke\"", "\"out\" \"of\" \"coins\"", "\"out\" \"of\" \"money\""]),
         Rule(name: "MemAmBroke", alts: ["\"am\" MemBroke", "\"feel\" MemBroke", "\"am\" \"so\" MemBroke", "\"am\" \"really\" MemBroke", "\"am\" \"completely\" MemBroke", "\"am\" \"totally\" MemBroke"]),
         Construction(name: "mem-broke-am", first: true, seq: "\"i\" MemAmBroke END", means: "none", level: A2, formula: "words for having no coins",
-            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", ignore: ["MemAmBroke"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", direction: Input, ignore: ["MemAmBroke"]),
             examples: ["I am broke.", "I am totally skint.", "I feel poor."]),
         Rule(name: "MemNoneOf", alts: ["\"have\" \"no\"", "\"got\" \"no\"", "\"have\" \"not\" \"a\" \"single\"", "\"got\" \"not\" \"a\" \"single\"", "\"have\" \"no\" \"more\"", "\"got\" \"no\" \"more\""]),
         Rule(name: "MemMoney", alts: ["\"money\"", "\"coin\"", "\"coins\"", "\"cash\"", "\"pennies\""]),
         Construction(name: "mem-broke-no", first: true, seq: "\"i\" MemNoneOf MemMoney END", means: "none", level: A2, formula: "words for having no coins",
-            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", ignore: ["MemNoneOf", "MemMoney"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", direction: Input, ignore: ["MemNoneOf", "MemMoney"]),
             examples: ["I have no money.", "I have no coins.", "I got no cash."]),
         Rule(name: "MemLeft", alts: ["\"left\"", "\"to\" \"my\" \"name\""]),
         Rule(name: "MemGot", alts: ["\"have\"", "\"got\"", "\"has\""]),
         Construction(name: "mem-broke-nothing", first: true, seq: "\"i\" MemGot \"nothing\" MemLeft END", means: "none", level: A2, formula: "an idiom for having no coins",
-            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", ignore: ["MemGot", "MemLeft"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", direction: Input, ignore: ["MemGot", "MemLeft"]),
             examples: ["I have nothing left.", "I have nothing to my name.", "I has nothing left."]),
         Rule(name: "MemCannot", alts: ["\"cannot\"", "\"can\" \"not\"", "\"do\" \"not\""]),
         Construction(name: "mem-broke-afford", first: true, seq: "\"i\" MemCannot \"afford\" \"anything\" END", means: "none", level: A2, formula: "an idiom for having no coins",
-            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", ignore: ["MemCannot"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert graph n0 Ev Have agent:n1 theme:n2 t:now a:state neg | n1 En speaker | n2 En D Coin q:Plural", direction: Input, ignore: ["MemCannot"]),
             examples: ["I cannot afford anything.", "I can not afford anything.", "I do not afford anything."]),
         // Being new here.
         Rule(name: "MemNewcomer", alts: ["\"new\"", "\"a\" \"newcomer\"", "\"a\" \"stranger\" \"here\"?"]),
         Rule(name: "MemAmNew", alts: ["\"am\" MemNewcomer", "\"feel\" MemNewcomer", "\"am\" \"so\" MemNewcomer", "\"am\" \"quite\" MemNewcomer", "\"am\" \"rather\" MemNewcomer"]),
         Rule(name: "MemWhereNew", alts: ["HereInTown", "\"in\" \"this\" \"village\"", "\"to\" \"this\" \"town\"", "\"to\" \"town\"", "\"today\""]),
         Construction(name: "mem-new-am", first: true, seq: "\"i\" MemAmNew MemWhereNew? END", means: "none", level: A2, formula: "words for being new in a place",
-            meaning: (head: "Assert Be t=now a=state", ignore: ["MemAmNew", "MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemAmNew", "MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
             examples: ["I am new here.", "I am a stranger in town.", "I feel new to this town."]),
         Rule(name: "MemJust", alts: ["\"just\"", "\"only\" \"just\"", "\"have\" \"just\"", "\"have\" \"only\" \"just\""]),
         Rule(name: "MemCameW", alts: ["\"arrived\"", "\"got\" \"here\"", "\"came\""]),
         Construction(name: "mem-new-arrived", first: true, seq: "\"i\" MemJust MemCameW MemWhereNew? END", means: "none", level: A2, formula: "words for having just come",
-            meaning: (head: "Assert Be t=now a=state", ignore: ["MemJust", "MemCameW", "MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemJust", "MemCameW", "MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
             examples: ["I just arrived.", "I just got here today.", "I have just arrived in town."]),
         Rule(name: "MemNobody", alts: ["\"know\" \"no\" \"one\"", "\"know\" \"nobody\"", "\"know\" \"not\" \"a\" \"soul\"", "MemCannot \"know\" MemSoul", "\"did\" \"not\" \"know\" MemSoul"]),
         Rule(name: "MemSoul", alts: ["\"anyone\"", "\"anybody\"", "\"a\" \"soul\"", "\"many\" \"people\"", "\"a\" \"single\" \"person\""]),
         Construction(name: "mem-new-nobody", first: true, seq: "\"i\" MemNobody MemWhereNew? END", means: "none", level: A2, formula: "knowing nobody is being new",
-            meaning: (head: "Assert Be t=now a=state", ignore: ["MemNobody", "MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemNobody", "MemWhereNew"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
             examples: ["I know no one here.", "I do not know anyone in town.", "I know nobody around here."]),
         Rule(name: "MemNotHere", alts: ["\"from\" \"here\"", "\"from\" \"around\" \"here\"", "\"from\" \"this\" \"town\"", "\"from\" \"these\" \"parts\""]),
         Construction(name: "mem-new-not-from", first: true, seq: "\"i\" \"am\" \"not\" MemNotHere END", means: "none", level: A2, formula: "not being of the place is being new",
-            meaning: (head: "Assert Be t=now a=state", ignore: ["MemNotHere"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["MemNotHere"], fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc New")]),
             examples: ["I am not from here.", "I am not from around here.", "I am not from these parts."]),
         // Who is in charge here.
         Construction(name: "mem-in-charge", first: true, seq: "\"who\" \"is\" \"in\" \"charge\" \"here\"? END", means: "none", level: A2, formula: "who keeps the site at hand",
-            meaning: (head: "AskWh Labour t=now", fixed: [(role: "agent", value: "asked")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh Labour t=now", direction: Input, fixed: [(role: "agent", value: "asked")]),
             examples: ["Who is in charge?", "Who is in charge here?"]),
         // What the town is called.
         Rule(name: "MemSettle", alts: ["\"village\"", "\"town\"", "\"place\"", "\"settlement\"", "\"hamlet\""]),
         Construction(name: "mem-town-which", first: true, seq: "DayAsk MemSettle \"is\" \"this\" END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["DayAsk", "MemSettle"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", direction: Input, ignore: ["DayAsk", "MemSettle"]),
             examples: ["What village is this?", "Which town is this?", "What place is this?"]),
         Construction(name: "mem-town-this", first: true, seq: "\"what\" \"is\" \"this\" MemSettle END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["MemSettle"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", direction: Input, ignore: ["MemSettle"]),
             examples: ["What is this village?", "What is this hamlet?", "What is this town?"]),
         Construction(name: "mem-town-name", first: true, seq: "\"what\" \"is\" \"the\" \"name\" \"of\" ThisPlace MemSettle END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["ThisPlace", "MemSettle"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", direction: Input, ignore: ["ThisPlace", "MemSettle"]),
             examples: ["What is the name of this town?", "What is the name of the village?", "What is the name of this place?"]),
         Construction(name: "mem-town-call", first: true, seq: "\"what\" \"do\" \"you\" \"call\" ThisPlace MemSettle END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["ThisPlace", "MemSettle"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", direction: Input, ignore: ["ThisPlace", "MemSettle"]),
             examples: ["What do you call this town?", "What do you call this village?", "What do you call the settlement?"]),
         Rule(name: "MemNamedW", alts: ["\"named\"", "\"called\""]),
         Construction(name: "mem-town-named", seq: "\"what\" \"is\" ThisPlace MemSettle MemNamedW \"here\"? END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["ThisPlace", "MemSettle", "MemNamedW"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", direction: Input, ignore: ["ThisPlace", "MemSettle", "MemNamedW"]),
             examples: ["What is this town called?", "What is the village named?", "What is this place called here?"]),
         Rule(name: "MemWhereWe", alts: ["\"where\" \"are\" \"we\"", "\"what\" \"place\" \"are\" \"we\""]),
         Rule(name: "MemNowHere", alts: ["\"now\"", "\"here\"", "\"at\""]),
         Construction(name: "mem-town-where-we", first: true, seq: "MemWhereWe MemNowHere? END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["MemWhereWe", "MemNowHere"]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", direction: Input, ignore: ["MemWhereWe", "MemNowHere"]),
             examples: ["Where are we?", "Where are we now?", "What place are we at?"]),
         Rule(name: "MemIsThis", alts: ["\"is\" \"this\"", "\"are\" \"this\"", "\"is\" \"we\" \"in\"", "\"are\" \"we\" \"in\""]),
         Rule(name: "MemCity", alts: ["\"village\"", "\"town\"", "\"place\"", "\"city\"", "\"hamlet\""]),
         Rule(name: "MemAThe", alts: ["\"a\"", "\"the\""]),
         Construction(name: "mem-town-is-called", first: true, seq: "MemIsThis MemAThe? MemCity MemNamedW NAME:n END", means: "none", level: A2, formula: "the name of the town the two stand in",
-            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", ignore: ["MemIsThis", "MemAThe", "MemCity", "MemNamedW", "n"]),
+            // Input: an item of the row cannot be filled from the message.
+            meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En D Name of:n3 given | n2 En asked | n3 En D Town given", direction: Input, ignore: ["MemIsThis", "MemAThe", "MemCity", "MemNamedW", "n"]),
             examples: ["Is this the town called Varn?", "Are we in a village named Ostrel?", "Is this a city called Varn?"]),
         // How one came, and what passed between the two who talk.
         Rule(name: "MemCameHow", alts: ["\"got\" \"here\"", "\"arrived\" \"here\"", "\"came\" \"here\"", "\"arrived\"", "\"got\" \"in\""]),
@@ -181,25 +206,31 @@ GrammarFile(
         Rule(name: "MemTravel", alts: ["\"travelling\"", "\"traveling\"", "\"heading\""]),
         Rule(name: "MemTalk", alts: ["\"talk\"", "\"speak\""]),
         Construction(name: "mem-got-here", first: true, seq: "\"i\" MemCameHow \"yesterday\" END", means: "none", level: A2,
-            meaning: (head: "Assert Arrive t=past", ignore: ["MemCameHow"], fixed: [(role: "goal", value: "unknown"), (role: "agent", value: "speaker"), (role: "time", value: "desc Yesterday")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Arrive t=past", direction: Input, ignore: ["MemCameHow"], fixed: [(role: "goal", value: "unknown"), (role: "agent", value: "speaker"), (role: "time", value: "desc Yesterday")]),
             examples: ["I got here yesterday.", "I arrived here yesterday.", "I came here yesterday."]),
         Construction(name: "mem-first-day", first: true, seq: "\"this\" \"is\" \"my\" \"first\" \"day\" MemInPlace END", means: "none", level: A2, formula: "a first day here is an arrival today",
-            meaning: (head: "Assert Arrive t=now", ignore: ["MemInPlace"], fixed: [(role: "goal", value: "unknown"), (role: "agent", value: "speaker"), (role: "time", value: "desc Today")]),
+            // Input: no row says the message it reads back.
+            meaning: (head: "Assert Arrive t=now", direction: Input, ignore: ["MemInPlace"], fixed: [(role: "goal", value: "unknown"), (role: "agent", value: "speaker"), (role: "time", value: "desc Today")]),
             examples: ["This is my first day here.", "This is my first day in town.", "This is my first day in this town."]),
         Construction(name: "mem-passing", first: true, seq: "\"i\" \"am\" MemOnly? \"passing\" \"through\" END", means: "none", level: A2, formula: "passing through is not staying",
-            meaning: (head: "Assert Stay t=now neg", ignore: ["MemOnly"], fixed: [(role: "place", value: "unknown"), (role: "agent", value: "speaker")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Stay t=now neg", direction: Input, ignore: ["MemOnly"], fixed: [(role: "place", value: "unknown"), (role: "agent", value: "speaker")]),
             examples: ["I am only passing through.", "I am just passing through.", "I am passing through."]),
         Construction(name: "mem-travel", first: true, seq: "\"i\" \"am\" MemTravel Compass:d END", means: "none", level: A2,
-            meaning: (head: "Assert Go t=now a=ong", bind: [(role: "goal", from: "d", read: "Ref(Place)")], ignore: ["MemTravel"], fixed: [(role: "agent", value: "speaker")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "Assert Go t=now a=ong", direction: Input, bind: [(role: "goal", from: "d", read: "Ref(Place)")], ignore: ["MemTravel"], fixed: [(role: "agent", value: "speaker")]),
             examples: ["I am travelling north.", "I am traveling south.", "I am heading east."]),
         Construction(name: "mem-we-talk", first: true, seq: "\"did\" \"we\" MemTalk RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskIf Talk t=past", bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], ignore: ["MemTalk"], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskIf Talk t=past", direction: Input, bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], ignore: ["MemTalk"], fixed: [(role: "agent", value: "speaker"), (role: "recipient", value: "addressee")]),
             examples: ["Did we talk yesterday?", "Did we speak today?", "Did we talk?"]),
         Construction(name: "mem-we-met", first: true, seq: "\"have\" \"we\" \"met\" \"before\"? END", means: "none", level: A2, formula: "whether the two who talk have met",
-            meaning: (head: "AskIf Meet t=past", fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")]),
+            // Input: not yet tried as a speaker: the check says its examples in other words.
+            meaning: (head: "AskIf Meet t=past", direction: Input, fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")]),
             examples: ["Have we met?", "Have we met before?"]),
         Construction(name: "mem-we-quarrel", first: true, seq: "\"did\" \"we\" \"quarrel\" RelativeDay:w? END", means: "none", level: A2,
-            meaning: (head: "AskIf Quarrel t=past", bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")]),
+            meaning: (head: "AskIf Quarrel t=past", direction: Both, bind: [(role: "time", from: "w", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "speaker"), (role: "patient", value: "addressee")]),
             examples: ["Did we quarrel?", "Did we quarrel yesterday?", "Did we quarrel today?"]),
         // Lines that only an older reader read: the talk itself, short answers, questions of what was said, comings.
         Rule(name: "MemWay", alts: ["\"over\"", "\"by\""]),

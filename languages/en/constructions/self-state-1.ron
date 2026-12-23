@@ -28,7 +28,9 @@ GrammarFile(
             seq: "\"i\" SelfBe DegreeWord? Utterly? OwnState:q TIME:t? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["SelfBe", "DegreeWord", "Utterly"],
                 bind: [(role: "quality", from: "q", read: "Part(Quality)"), (role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "theme", value: "speaker")],
@@ -47,7 +49,9 @@ GrammarFile(
             seq: "\"i\" \"could\" \"eat\" Feast:q END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 bind: [(role: "quality", from: "q", read: "Part(Quality)")],
                 fixed: [(role: "theme", value: "speaker")],
             ),
@@ -61,7 +65,9 @@ GrammarFile(
             seq: "\"i\" \"have\" \"not\" \"eaten\" Unfed? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["Unfed"],
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Hungry")],
             ),
@@ -76,7 +82,9 @@ GrammarFile(
             seq: "\"my\" Belly \"is\" Growl:q END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["Belly"],
                 bind: [(role: "quality", from: "q", read: "Part(Quality)")],
                 fixed: [(role: "theme", value: "speaker")],
@@ -94,7 +102,9 @@ GrammarFile(
             seq: "\"i\" \"could\" Doze:q END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 bind: [(role: "quality", from: "q", read: "Part(Quality)")],
                 fixed: [(role: "theme", value: "speaker")],
             ),
@@ -109,7 +119,9 @@ GrammarFile(
             seq: "\"i\" Craving Napping:q END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["Craving"],
                 bind: [(role: "quality", from: "q", read: "Part(Quality)")],
                 fixed: [(role: "theme", value: "speaker")],
@@ -125,7 +137,9 @@ GrammarFile(
             seq: "\"i\" SelfBe DegreeWord? Utterly? \"lost\" LostWhere? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["SelfBe", "DegreeWord", "Utterly", "LostWhere"],
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Lost")],
             ),
@@ -138,7 +152,9 @@ GrammarFile(
             seq: "\"i\" SelfBe \"turned\" \"around\" \"here\"? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["SelfBe"],
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Lost")],
             ),
@@ -152,7 +168,9 @@ GrammarFile(
             seq: "\"i\" CanNot \"find\" \"my\" \"way\" \"around\"? \"here\"? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["CanNot"],
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Lost")],
             ),
@@ -166,7 +184,9 @@ GrammarFile(
             seq: "\"i\" \"do\" \"not\" \"know\" Whereabouts \"here\"? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["Whereabouts"],
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Lost")],
             ),
@@ -180,7 +200,9 @@ GrammarFile(
             seq: "\"i\" GotCaught \"caught\" \"in\" \"the\" \"rain\" TIME:t? END",
             means: "none",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "Assert Be",
+                direction: Input,
                 ignore: ["GotCaught"],
                 bind: [(role: "time", from: "t", read: "Word(Time)", opt: true)],
                 fixed: [(role: "theme", value: "speaker"), (role: "quality", value: "desc Wet")],

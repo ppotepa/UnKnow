@@ -1,97 +1,129 @@
 #!/usr/bin/env python3
-"""Add `direction: Both,` to the recipe of every construction whose examples are all `same` in speak-check.tsv.
+"""Give constructions with a recipe a `direction`, from the speaking check.
 
-usage: add_direction.py SPEAK_CHECK_TSV [CONSTRUCTIONS_DIR]
+usage: add_direction.py SPEAK_CHECK_TSV [CONSTRUCTIONS_DIR] [--means] [--only FILE] [--input]
 
-The TSV is written by `lingua-bench --speak-check`. A construction is marked when it has at least one example and every
-one of its examples has the verdict `same`. Only the recipe (`meaning: (`) of that block is edited: the line
-`direction: Both,` goes after its `head:` line. A block whose recipe already holds a `direction` is not touched and the
-script stops before writing anything (it refuses to run twice on the same block). Prints how many blocks it changed.
+The TSV is written by `lingua-bench --speak-check`. Only blocks whose recipe (`meaning: (`) has no `direction` yet are
+touched, so the script can run again after a group.
+
+* By default a block gets `direction: Both,` when it has examples and every one has the verdict `same`.
+* `--means` also takes blocks whose examples are all `same`, `means` (other words read back as the same message) or
+  `open` (nothing named to say), with at least one that is not `open`. This covers rows with a clause meaning and rows
+  with open slots: the check says them like any other.
+* `--only FILE` limits the run to the names listed in FILE, one a line (a group of rows).
+* `--input` instead gives every block still without a direction `direction: Input,` with a comment naming the verdict
+  that keeps it from being said.
+
+Prints the names it changed.
 """
 import re
 import sys
 from pathlib import Path
 
 DEFAULT_DIR = Path(__file__).resolve().parents[2] / "languages" / "en" / "constructions"
-START = re.compile(r"^\s*(Construction|Rule|Template)\(")
+BLOCK = re.compile(r"(?=Construction\()")
+NAME = re.compile(r'name: "([^"]+)"')
+HEAD = re.compile(r'head: "(?:[^"\\]|\\.)*",?')
+
+WHY = {
+    "no-row": "no row says the message it reads back",
+    "unfilled": "an item of the row cannot be filled from the message",
+    "other": "said back, it is read as another message",
+    "no-message": "an example of it gives no message of its own",
+    "open": "its examples point at something nobody has named",
+}
 
 
-def marked(tsv_path):
-    """The names of the constructions whose examples are all `same`, in file order."""
-    verdicts = {}
-    order = []
-    for n, line in enumerate(Path(tsv_path).read_text(encoding="utf-8").splitlines()):
-        if n == 0 or not line.strip():
-            continue
+def verdicts(tsv_path):
+    found = {}
+    for line in Path(tsv_path).read_text(encoding="utf-8").splitlines()[1:]:
         cols = line.split("\t")
-        if len(cols) < 3:
-            raise SystemExit(f"{tsv_path}:{n + 1}: expected at least three columns")
-        name, verdict = cols[0], cols[2]
-        if name not in verdicts:
-            order.append(name)
-            verdicts[name] = True
-        verdicts[name] = verdicts[name] and verdict == "same"
-    return [c for c in order if verdicts[c]]
+        if len(cols) >= 3:
+            found.setdefault(cols[0], []).append(cols[2])
+    return found
 
 
-def edit(lines, name):
-    """The lines with `direction: Both,` in the recipe of the construction `name`; an error text when it cannot."""
-    target = f'name: "{name}",'
-    at = [i for i, l in enumerate(lines) if l.strip() == target]
-    if len(at) != 1:
-        return None, f"{name}: {len(at)} blocks of that name"
-    i = at[0]
-    j = i + 1
-    while j < len(lines) and not START.match(lines[j]):
-        if lines[j].strip().startswith("meaning: ("):
-            break
-        j += 1
-    else:
-        return None, f"{name}: no recipe before the end of the file"
-    if j >= len(lines) or START.match(lines[j]):
-        return None, f"{name}: the block has no recipe"
-    k = j + 1
-    head = None
-    while k < len(lines) and lines[k].strip() != "),":
-        s = lines[k].strip()
-        if s.startswith("direction:"):
-            return None, f"{name}: the recipe already says a direction"
-        if s.startswith("head:"):
-            head = k
-        k += 1
-    if head is None or not lines[head].rstrip().endswith('",'):
-        return None, f"{name}: the recipe has no one-line head"
-    indent = lines[head][: len(lines[head]) - len(lines[head].lstrip())]
-    return lines[: head + 1] + [f"{indent}direction: Both,"] + lines[head + 1 :], None
+def may_be_said(of, means):
+    if not of:
+        return False
+    if not means:
+        return all(v == "same" for v in of)
+    return all(v in ("same", "means", "open") for v in of) and any(v != "open" for v in of)
+
+
+def reason(of):
+    if not of:
+        return "the speaking check has no example of it"
+    if may_be_said(of, True):
+        return "not yet tried as a speaker: the check says its examples in other words"
+    for verdict, why in WHY.items():
+        if verdict in of:
+            return why
+    return "not yet tried as a speaker"
+
+
+def edit(block, direction, comment):
+    """The block with the direction after the head of its recipe, or None when it has no recipe or has a direction."""
+    at = block.find("meaning: (")
+    if at < 0 or "direction:" in block[at:]:
+        return None
+    head = HEAD.search(block, at)
+    if not head:
+        return None
+    start = block.rfind("\n", 0, head.start()) + 1
+    said = head.group(0).rstrip(",") + ","
+    if not block[start : head.start()].strip():
+        indent = block[start : head.start()]
+        note = f"{indent}// Input: {comment}.\n" if comment else ""
+        return block[:start] + note + indent + said + f"\n{indent}direction: {direction}," + block[head.end() :]
+    out = block[: head.start()] + said + f" direction: {direction}," + block[head.end() :]
+    if comment:
+        line = out.rfind("\n", 0, at) + 1
+        indent = " " * (len(out[line:]) - len(out[line:].lstrip(" ")))
+        out = out[:line] + f"{indent}// Input: {comment}.\n" + out[line:]
+    return out
 
 
 def main(argv):
-    if len(argv) not in (2, 3):
+    flags = {a for a in argv if a in ("--means", "--input")}
+    rest = [a for a in argv[1:] if a not in flags]
+    only = None
+    if "--only" in rest:
+        i = rest.index("--only")
+        only = set(Path(rest[i + 1]).read_text(encoding="utf-8").split())
+        del rest[i : i + 2]
+    if len(rest) not in (1, 2):
         raise SystemExit(__doc__)
-    folder = Path(argv[2]) if len(argv) == 3 else DEFAULT_DIR
-    files = {p: p.read_text(encoding="utf-8").split("\n") for p in sorted(folder.glob("*.ron"))}
-    changed = 0
-    problems = []
-    for name in marked(argv[1]):
-        owners = [p for p, ls in files.items() if any(l.strip() == f'name: "{name}",' for l in ls)]
-        if len(owners) != 1:
-            problems.append(f"{name}: found in {len(owners)} files")
-            continue
-        new, why = edit(files[owners[0]], name)
-        if why:
-            problems.append(why)
-            continue
-        files[owners[0]] = new
-        changed += 1
-    if problems:
-        for p in problems:
-            print(p, file=sys.stderr)
-        raise SystemExit("nothing written")
-    for p, ls in files.items():
-        text = "\n".join(ls)
-        if text != p.read_text(encoding="utf-8"):
-            p.write_text(text, encoding="utf-8", newline="")
-    print(f"{changed} recipes changed")
+    folder = Path(rest[1]) if len(rest) == 2 else DEFAULT_DIR
+    of = verdicts(rest[0])
+    changed = []
+    for path in sorted(folder.glob("*.ron")):
+        text = path.read_bytes().decode("utf-8")
+        crlf = "\r\n" in text
+        blocks = BLOCK.split(text.replace("\r\n", "\n"))
+        for i, block in enumerate(blocks):
+            name = NAME.search(block)
+            if not block.startswith("Construction(") or not name:
+                continue
+            name = name.group(1)
+            if only is not None and name not in only:
+                continue
+            if "--input" in flags:
+                new = edit(block, "Input", reason(of.get(name, [])))
+            elif may_be_said(of.get(name, []), "--means" in flags):
+                new = edit(block, "Both", None)
+            else:
+                new = None
+            if new is not None:
+                blocks[i] = new
+                changed.append(name)
+        out = "".join(blocks)
+        if crlf:
+            out = out.replace("\n", "\r\n")
+        if out != text:
+            path.write_bytes(out.encode("utf-8"))
+    print("\n".join(changed))
+    print(f"{len(changed)} recipes changed", file=sys.stderr)
 
 
 if __name__ == "__main__":

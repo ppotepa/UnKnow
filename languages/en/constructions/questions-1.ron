@@ -23,7 +23,9 @@ GrammarFile(
             seq: "\"where\" Be:x Ref:a \"going\" END",
             means: "go-where",
             meaning: (
+                // Input: said better by q-go-where-next.
                 head: "AskWh Go t=@x a=ong",
+                direction: Input,
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "goal", value: "asked")],
             ),
@@ -48,6 +50,7 @@ GrammarFile(
             means: "go-to",
             meaning: (
                 head: "AskIf Go t=@x a=ong",
+                direction: Both,
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "goal", from: "g", read: "Ref(Place)")],
             ),
             examples: ["Are you going to the mill?"],
@@ -69,7 +72,9 @@ GrammarFile(
             seq: "Be:x Ref:b \"here\" END",
             means: "be-here",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Be t=@x a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "place", value: "desc Place given")],
             ),
@@ -93,7 +98,9 @@ GrammarFile(
             seq: "CanCould Ref:a \"reach\" Ref:b END",
             means: "can-reach",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Take m=can",
+                direction: Input,
                 ignore: ["CanCould"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
             ),
@@ -104,7 +111,9 @@ GrammarFile(
             seq: "Be:x Ref:b \"open\" END",
             means: "open-state",
             meaning: (
+                // Input: an item of the row cannot be filled from the message.
                 head: "AskIf graph n0 Op Not n1 | n1 Ev Be theme:n2 quality:n3 t:@x a:state | n2 ?b | n3 En D Shut",
+                direction: Input,
             ),
             examples: ["Is the chest open?"],
         ),
@@ -114,7 +123,9 @@ GrammarFile(
             seq: "DoDid Ref:a \"owe\" Ref:b \"anything\" END",
             means: "owe-any",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Owe t=now a=state",
+                direction: Input,
                 ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "recipient", from: "b", read: "Ref")],
                 fixed: [(role: "theme", value: "desc Thing")],
@@ -126,7 +137,9 @@ GrammarFile(
             seq: "\"what\" DoDid Ref:a \"owe\" Ref:b END",
             means: "owe-what",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Owe t=now a=state",
+                direction: Input,
                 ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "recipient", from: "b", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
@@ -151,7 +164,9 @@ GrammarFile(
             seq: "\"did\" Ref:a \"keep\" \"my\" \"promise\" END",
             means: "keep-promise",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskIf graph n0 Op Not n1 | n1 Ev BreakPromise agent:n2 recipient:n3 topic:n4 t:past | n2 ?a | n3 En unknown | n4 Nx 0+0",
+                direction: Input,
             ),
             examples: ["Did I keep my promise?"],
         ),
@@ -175,6 +190,7 @@ GrammarFile(
             means: "making",
             meaning: (
                 head: "AskWh Make t=now a=ong",
+                direction: Both,
                 ignore: ["x"],
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
@@ -199,7 +215,9 @@ GrammarFile(
             seq: "CanCould Ref:a \"make\" Ref:b END",
             means: "can-make",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Make m=can",
+                direction: Input,
                 ignore: ["CanCould"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
             ),
@@ -210,7 +228,9 @@ GrammarFile(
             seq: "\"what\" DoDid Ref:a \"need\" \"to\" \"make\" Ref:b END",
             means: "need-to-make",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "AskWh Make m=must",
+                direction: Input,
                 ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "source", value: "asked")],
@@ -223,6 +243,7 @@ GrammarFile(
             means: "make-anything",
             meaning: (
                 head: "AskIf Make t=past",
+                direction: Both,
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "theme", value: "desc Thing"), (role: "time", value: "desc Today")],
             ),
@@ -233,7 +254,9 @@ GrammarFile(
             seq: "Be:x Ref:a State:q END",
             means: "state",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Be t=@x a=state",
+                direction: Input,
                 bind: [(role: "theme", from: "a", read: "Ref"), (role: "quality", from: "q", read: "Word(Quality)")],
             ),
             examples: ["Are you hungry?", "Were you hurt?", "Are you busy?"],
@@ -281,7 +304,9 @@ GrammarFile(
             seq: "\"who\" Be:x \"working\" \"on\" Ref:b END",
             means: "who-working",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Labour t=now a=ong",
+                direction: Input,
                 ignore: ["x"],
                 bind: [(role: "theme", from: "b", read: "Ref")],
                 fixed: [(role: "agent", value: "asked")],
@@ -293,7 +318,9 @@ GrammarFile(
             seq: "\"what\" DoDid Ref:a \"still\" \"need\" END",
             means: "still-need",
             meaning: (
+                // Input: as a speaker it changes a wording the composer has.
                 head: "AskWh Need t=now a=state",
+                direction: Input,
                 ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "theme", value: "asked")],
@@ -305,7 +332,9 @@ GrammarFile(
             seq: "Be:x Ref:a \"helping\" \"with\" Ref:b END",
             means: "helping-with",
             meaning: (
+                // Input: an example of it gives no message of its own.
                 head: "AskIf Aid t=now a=ong",
+                direction: Input,
                 ignore: ["x"],
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "place", from: "b", read: "Ref")],
                 fixed: [(role: "recipient", value: "unknown")],
@@ -318,7 +347,9 @@ GrammarFile(
             seq: "\"who\" \"gave\" TheThat \"order\" END",
             means: "gave-order",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh Tell t=past",
+                direction: Input,
                 ignore: ["TheThat"],
                 fixed: [(role: "agent", value: "asked"), (role: "recipient", value: "unknown"), (role: "topic", value: "desc Job given")],
             ),
@@ -342,7 +373,9 @@ GrammarFile(
             seq: "DoDid Ref:a \"trust\" Ref:b END",
             means: "trust",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf graph n0 Ev Have agent:n1 theme:n2 t:now a:state | n1 ?a | n2 En D Trust of:n3 | n3 ?b",
+                direction: Input,
                 ignore: ["DoDid"],
             ),
             examples: ["Do you trust Yora?"],
@@ -352,7 +385,9 @@ GrammarFile(
             seq: "DoDid Ref:a \"have\" \"to\" \"go\" END",
             means: "have-to-go",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskIf Go t=now m=must",
+                direction: Input,
                 ignore: ["DoDid"],
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "goal", value: "unknown")],
@@ -365,6 +400,7 @@ GrammarFile(
             means: "talking-to",
             meaning: (
                 head: "AskWh Talk t=@x a=ong",
+                direction: Both,
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "recipient", value: "asked")],
             ),
@@ -376,7 +412,9 @@ GrammarFile(
             seq: "\"if\" Ref:a \"bought\" \"it\" \"would\" Ref:b \"deliver\" \"it\" END",
             means: "conditional-delivery",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 ?a | n4 En unknown | n5 ?b | n6 En unknown",
+                direction: Input,
             ),
             examples: ["If I bought it, would you deliver it?"],
         ),
@@ -385,7 +423,9 @@ GrammarFile(
             seq: "\"if\" Ref:a \"bought\" Ref:g \"would\" Ref:b \"deliver\" \"it\" END",
             means: "conditional-goods",
             meaning: (
+                // Input: its examples point at something nobody has named.
                 head: "AskIf graph n0 Op If.unlikely n1 n2 | n1 Ev Buy agent:n3 theme:n4 | n2 Ev Bring agent:n5 theme:n4 goal:n6 | n3 ?a | n4 ?g | n5 ?b | n6 En unknown",
+                direction: Input,
             ),
             examples: ["If I bought flour, would you deliver it?"],
         ),
@@ -394,7 +434,9 @@ GrammarFile(
             seq: "\"what\" \"if\" Ref:a \"sold\" Ref:r Ref:g END",
             means: "what-if-sold",
             meaning: (
+                // Input: no row says the message it reads back.
                 head: "AskWh graph n0 Op If.open n1 n2 | n1 Ev Sell agent:n3 theme:n4 recipient:n5 | n2 Ev Happen topic:n6 t:fut | n3 ?a | n4 ?g | n5 ?r | n6 En asked",
+                direction: Input,
             ),
             examples: ["What if I sold you flour?"],
         ),
@@ -405,7 +447,9 @@ GrammarFile(
             seq: "\"did\" Ref:a V:v Ref:b END",
             means: "fam-did",
             meaning: (
+                // Input: not yet tried as a speaker: the check says its examples in other words.
                 head: "AskIf @v:Conflict:base t=past",
+                direction: Input,
                 bind: [(role: "agent", from: "a", read: "Ref"), (role: "patient", from: "b", read: "Ref")],
             ),
             examples: ["Did you fight anyone?", "Did Yora fight Mara?"],
@@ -422,6 +466,7 @@ GrammarFile(
             means: "fam-who-subject",
             meaning: (
                 head: "AskWh @v:Conflict:past t=past",
+                direction: Both,
                 bind: [(role: "patient", from: "b", read: "Ref")],
                 fixed: [(role: "agent", value: "asked")],
             ),
@@ -433,6 +478,7 @@ GrammarFile(
             means: "fam-who-object",
             meaning: (
                 head: "AskWh @v:Conflict:base t=past",
+                direction: Both,
                 bind: [(role: "agent", from: "a", read: "Ref")],
                 fixed: [(role: "patient", value: "asked")],
             ),
@@ -443,7 +489,9 @@ GrammarFile(
             seq: "Be:x Ref:b V:v END",
             means: "fam-passive",
             meaning: (
+                // Input: said back, it is read as another message.
                 head: "AskIf @v:Conflict:past t=@x",
+                direction: Input,
                 bind: [(role: "patient", from: "b", read: "Ref")],
                 fixed: [(role: "agent", value: "unknown")],
             ),
