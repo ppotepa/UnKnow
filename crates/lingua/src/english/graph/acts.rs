@@ -143,7 +143,14 @@ pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
     let plain = !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::None;
     let later = attrs.tense.is_some_and(|t| t.0 == mcl::Tense::Future);
     let own = roles.iter().find(|(r, _)| matches!(r, mcl::Role::Agent | mcl::Role::Theme)).and_then(|(_, id)| m.nodes.get(usize::from(id.0)));
-    (deed && plain && later && matches!(own, Some(Node::En(mcl::Ent::Speaker)))).then_some(mcl::Act::Promise)
+    let own = matches!(own, Some(Node::En(mcl::Ent::Speaker)));
+    // "I can do it.": of a deed that was spoken of, the ability is an offer; "I can cut wood." only tells one
+    let spoken_of = roles.iter().any(|(r, id)| *r == mcl::Role::Theme
+        && matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(mcl::Ent::Unknown | mcl::Ent::Thing(_) | mcl::Ent::Desc { given: true, .. }))));
+    if name == "Do" && spoken_of && own && !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {
+        return Some(mcl::Act::Offer);
+    }
+    (deed && plain && later && own).then_some(mcl::Act::Promise)
 }
 
 /// "Who is Bran?", "What is a wolf?", "What is your problem?": the question is what the one named, or the kind named, is; the asked thing is what is
