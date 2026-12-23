@@ -327,6 +327,10 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
         let mut utt = plan.utt;
         if let Some(c) = utt.content.as_mut() {
             super::pronoun::point_back(c, words);
+            // "Do you know the time?": the empty "it" of "What time is it?", which the line leaves unsaid
+            if utt.act == Act::AskWh(Wh::When) && c.pred == Concept::Be && c.agent == crate::english::Arg::Unknown && c.thing == crate::english::Arg::None {
+                c.agent = crate::english::Arg::Third(2);
+            }
         }
         return Reading { utt, confidence: 60, certainty: plan.certainty };
     }

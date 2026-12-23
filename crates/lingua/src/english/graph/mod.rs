@@ -295,9 +295,18 @@ pub(super) fn child_search(text: &str, cx: &LanguageContext) -> Children {
 /// Keep meanings at the best successful sentence rank for a composed child.
 /// A rewrite stays with the compatibility reader. None when the search was cut short.
 pub(super) fn child_readings(text: &str, cx: &LanguageContext) -> Option<Vec<super::Reading>> {
-    let found = child_search(text, cx);
+    let mut found = child_search(text, cx);
     if found.incomplete.is_some() || (found.rewrite && !found.readings.is_empty()) {
         return None;
+    }
+    // a shape that is read first is what the line alone is read by ("Where can I find the smith?"), so its reading stands alone
+    let first = with_grammar(|g| {
+        let named = |name: &str| (0..g.constructions().len()).any(|c| shape::is_first(g, c) && g.constructions()[c].name == name);
+        found.readings.iter().position(|alt| named(&alt.construction))
+    })
+    .flatten();
+    if let Some(at) = first {
+        found.readings = vec![found.readings.swap_remove(at)];
     }
     Some(found.readings.into_iter().map(|alt| alt.reading).collect())
 }

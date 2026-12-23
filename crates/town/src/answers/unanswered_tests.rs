@@ -30,7 +30,7 @@ fn said(text: &str, again: Option<&SpeechPlan>) -> Option<(String, Vec<String>)>
 fn a_thing_asked_to_be_made_is_refused_with_whose_work_it_is() {
     let line = "mcl1 Request sp:speaker ad:addressee c:Sure s:None | n0 Ev Make agent:n1 theme:n2 | n1 En addressee | n2 En D Knife";
     let (plan, _) = said(line, None).expect("an answer");
-    assert!(plan.contains("knife"), "{plan}");
+    assert_eq!(plan, "I can't make knives.");
 }
 
 #[test]

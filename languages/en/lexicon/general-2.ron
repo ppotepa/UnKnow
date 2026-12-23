@@ -36,7 +36,6 @@ General(classes: [
             (word: "bakery", concept: "Shop"),
             (word: "stall", concept: "Shop"),
             (word: "bazaar", concept: "Shop"),
-            (word: "smithy", concept: "Workshop"),
             (word: "kiln", concept: "Workshop"),
             (word: "tannery", concept: "Workshop"),
             (word: "brewery", concept: "Workshop"),

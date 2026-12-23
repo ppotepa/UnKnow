@@ -155,7 +155,7 @@ Lexicon(words: [
     (lemma: "hay", cat: Noun, level: B2),
     (lemma: "grain", cat: Noun, concept: "Grain", mass: true, game: (order: 1540, gen: "Thing"), level: A2),
     (lemma: "mill", cat: Noun, concept: "Mill", game: (order: 2190, gen: "Place"), level: B1),
-    (lemma: "forge", cat: Noun, concept: "Forge", game: (order: 2410, gen: "Place"), level: B1),
+    (lemma: "forge", cat: Noun, concept: "Forge", game: (order: 2410, alt: ["smithy"], alt_pl: ["smithies"], gen: "Place"), level: B1),
     (lemma: "purse", cat: Noun, concept: "Purse", game: (order: 2420, gen: "Bag"), level: B1),
     (lemma: "notice", cat: Noun, concept: "Notice", game: (order: 2440, gen: "Thing"), level: A2),
     (lemma: "monday", cat: Noun, concept: "Monday", game: (order: 2460), level: A1),
