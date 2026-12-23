@@ -35,7 +35,7 @@ GrammarFile(
             level: A2,
             examples: ["Can you help me?", "Could you help me?", "Will you help me?"],
         ),
-        Rule(name: "HandAsk", alts: ["\"i\" \"need\" \"help\"", "\"i\" \"need\" \"a\" \"hand\"", "\"i\" \"need\" \"some\" \"help\"", "\"i\" \"need\" \"your\" \"help\"", "AskYouTo \"give\" \"me\" \"a\" \"hand\"", "\"give\" \"me\" \"a\" \"hand\"", "AskYouTo \"do\" \"me\" \"a\" \"favour\""]),
+        Rule(name: "HandAsk", alts: ["\"i\" \"need\" \"help\"", "\"i\" \"need\" \"a\" \"hand\"", "\"i\" \"need\" \"some\" \"help\"", "\"i\" \"need\" \"your\" \"help\"", "AskYouTo \"give\" \"me\" \"a\" \"hand\"", "\"give\" \"me\" \"a\" \"hand\""]),
         Construction(
             name: "help-me-hand",
             seq: "HandAsk END",

@@ -154,7 +154,7 @@ GrammarFile(
         Rule(name: "AnsEatPlace", alts: ["\"a\" \"place\"", "\"somewhere\"", "\"anywhere\"", "\"an\" \"inn\"", "\"a\" \"tavern\""]),
         Rule(name: "AnsEatVerb", alts: ["\"eat\"", "\"dine\"", "\"get\" \"food\"", "\"have\" \"a\" \"meal\"", "\"get\" \"a\" \"meal\"", "\"get\" \"a\" \"bite\""]),
         Rule(name: "AnsEatWant", alts: ["\"a\" \"place\"", "\"somewhere\"", "\"food\"", "\"a\" \"meal\"", "\"something\""]),
-        Rule(name: "AnsGetFood", alts: ["\"get\"", "\"find\"", "\"buy\""]),
+        Rule(name: "AnsGetFood", alts: ["\"get\"", "\"find\""]),
         Rule(name: "AnsFood", alts: ["\"food\"", "\"a\" \"meal\"", "\"a\" \"bite\"", "\"something\" \"to\" \"eat\"", "\"a\" \"bite\" \"to\" \"eat\"", "\"dinner\"", "\"lunch\"", "\"breakfast\""]),
         Rule(name: "AnsHaveFood", alts: ["\"get\"", "\"have\"", "\"grab\""]),
         Rule(name: "AnsSomeFood", alts: ["\"a\" \"bite\"", "\"a\" \"meal\"", "\"some\" \"food\"", "\"something\" \"to\" \"eat\""]),
@@ -195,7 +195,7 @@ GrammarFile(
                 ignore: ["aux", "verb", "what"],
             ),
             level: A2,
-            examples: ["Where can I get food?", "Where could I find a meal?", "Where do I buy breakfast?"],
+            examples: ["Where can I get food?", "Where could I find a meal?", "Where do I get breakfast?"],
         ),
         Construction(
             name: "ans-eat-where-have",

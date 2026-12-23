@@ -5,14 +5,14 @@
 
 GrammarFile(
     items: [
-        Rule(name: "AnsBuyWish", alts: ["\"i\" \"will\"", "\"i\" \"would\" \"like\" \"to\"", "\"i\" \"want\" \"to\"", "\"i\" \"am\" \"going\" \"to\"", "\"i\" \"need\" \"to\"", "\"let\" \"me\""]),
+        Rule(name: "AnsBuyWish", alts: ["\"i\" \"will\"", "\"i\" \"would\" \"like\" \"to\"", "\"i\" \"want\" \"to\"", "\"i\" \"am\" \"going\" \"to\"", "\"i\" \"need\" \"to\""]),
         Rule(name: "AnsMayBuy", alts: ["\"can\"", "\"could\"", "\"may\"", "\"might\""]),
         Rule(name: "AnsBuyVerb", alts: ["\"buy\"", "\"purchase\""]),
         Rule(name: "AnsAmBuying", alts: ["\"buying\"", "\"purchasing\""]),
         Rule(name: "AnsHereGoing", alts: ["\"here\"", "\"going\""]),
         Construction(
             name: "ans-buy-wish",
-            seq: "AnsBuyWish:lead AnsBuyVerb:verb Np:T END",
+            seq: "AnsBuyWish:lead \"purchase\":verb Np:T END",
             means: "none",
             first: true,
             meaning: (
@@ -22,7 +22,7 @@ GrammarFile(
                 ignore: ["lead", "verb"],
             ),
             level: A2,
-            examples: ["I would like to purchase bread.", "I want to buy two apples.", "Let me buy a hammer."],
+            examples: ["I would like to purchase bread.", "I want to purchase two apples.", "I will purchase a hammer."],
         ),
         Construction(
             name: "ans-buy-may",
@@ -44,9 +44,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
-                head: "Request Buy t=now m=can",
+                head: "Request Sell t=now m=can",
                 bind: [(role: "theme", from: "T", read: "Ref")],
-                fixed: [(role: "agent", value: "speaker")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
             ),
             level: A2,
             examples: ["Sell me bread.", "Sell me two apples.", "Sell me a hammer."],
@@ -57,9 +57,9 @@ GrammarFile(
             means: "none",
             first: true,
             meaning: (
-                head: "Request Buy t=now m=can",
+                head: "Request Sell t=now m=can",
                 bind: [(role: "theme", from: "T", read: "Ref")],
-                fixed: [(role: "agent", value: "speaker")],
+                fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],
                 ignore: ["ask"],
             ),
             level: A2,
