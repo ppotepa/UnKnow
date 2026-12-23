@@ -368,7 +368,7 @@ pub fn needs_mentions(u: &Utterance) -> bool {
     open
 }
 
-pub(super) fn replace_third(u: &mut Utterance, n: u8, with: &Arg) {
+pub(in super::super) fn replace_third(u: &mut Utterance, n: u8, with: &Arg) {
     if let Some(c) = &mut u.content {
         each_arg(c, &mut |a| {
             if *a == Arg::Third(n) {
@@ -383,36 +383,9 @@ pub(super) fn replace_third(u: &mut Utterance, n: u8, with: &Arg) {
 /// plural thing, and "How much?" asks the price of the newest thing. A pronoun with no record
 /// stays. Never replaces what the parser resolved.
 pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
-    // a thing known only by its id ("it", bound by the clause) is what the listener knows under that id
-    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
-        let Some(c) = &mut r.utt.content else { continue };
-        each_arg(c, &mut |x| {
-            if let Arg::Thing { concept, referent: Some(id), .. } = x {
-                if let Some(r) = cx.referents.iter().find(|r| *concept == Concept::Thing && r.id == *id) {
-                    *concept = r.concept;
-                }
-            }
-        });
+    if cx.mentions.is_empty() {
+        return;
     }
-    if !cx.mentions.is_empty() {
-        return fill_from(a, cx);
-    }
-    // no record of the talk: what stands by, the newest last, else the thing of the last line
-    let mut told = cx.clone();
-    let stands = |r: &Referent| Mention {
-        kind: if r.person { Kind::Person } else { Kind::Thing },
-        concept: r.concept, name: r.name.clone(), id: Some(r.id), coins: None, plural: false, said: None, quality: None,
-    };
-    told.mentions = cx.referents.iter().rev().map(stands).collect();
-    if let (true, Some(last)) = (told.mentions.is_empty(), &cx.last) {
-        super::note(&mut told.mentions, last);
-    }
-    if !told.mentions.is_empty() {
-        fill_from(a, &told);
-    }
-}
-
-fn fill_from(a: &mut Analysis, cx: &LanguageContext) {
     let (thing, thing_amb) = pick_kind(cx, |m| m.kind == Kind::Thing);
     let (place, place_amb) = pick_kind(cx, |m| m.kind == Kind::Place);
     let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person);

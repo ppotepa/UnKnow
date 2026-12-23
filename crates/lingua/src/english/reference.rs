@@ -28,6 +28,7 @@ mod resolve;
 pub use self::resolve::resolve;
 pub use self::resolve::fill;
 pub use self::resolve::needs_mentions;
+pub(super) use self::resolve::replace_third;
 
 pub use crate::mentions::{Kind, Mention, KEEP};
 
