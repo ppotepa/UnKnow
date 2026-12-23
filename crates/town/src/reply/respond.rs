@@ -192,7 +192,7 @@ pub(in crate::reply) fn respond_one(
         return Some((answer, None, 2 + slow));
     }
     if let Some(answer) = family {
-        if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words, ..Default::default() }); }
+        if let Some(out) = tr.beside { *out.borrow_mut() = Some(answers::families::Beside { source: answer.source, words: answer.words, basis: answer.basis, why: answer.why, ..Default::default() }); }
         return Some((answer.plan, None, 2 + slow));
     }
     // One query over what the resident holds (answers/query.rs): questions about the one asked and about people. With `basis`

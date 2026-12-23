@@ -9,12 +9,13 @@ use lingua::acts::{Act, Wh};
 use lingua::concepts::Concept;
 use lingua::marks::Quality;
 use lingua::speech_plan::SpeechPlan;
-use lingua::mcl::Op;
+use lingua::mcl::{Ent, Node, Op, Role};
 use world::items::Item;
 use world::PlaceKind;
 
 use super::news;
 use super::own::Ask;
+use super::people::held_node;
 use super::place;
 use super::Said as _;
 use crate::player_facts::{Fact, Kind, Said};
@@ -66,20 +67,24 @@ fn bread_costs() -> Say {
     Say::new(Act::Assert, Concept::Cost).thing(Np::Bare(Concept::Bread)).coins(Item::Bread.base())
 }
 
-/// "Wis Dray is a baker.", a resident with the trade the visitor has; else "We have no baker.".
+/// "Wis Dray is a baker.", a resident known to have the trade the visitor has; else no line.
 /// The resident who answers counts too ("I am a baker."), and the visitor's own trade is never asked of them.
 fn trade(a: &Ask, s: &Said) -> Option<SpeechPlan> {
     let c = s.concept?;
     let want = c.mcl();
     let world = a.g.sim.world();
     let has = |p: &world::Person| crate::concepts::mcl_of_trade(&p.trade) == Some(want);
-    if let Some(p) = world.people.iter().find(|p| p.id != a.me && has(p)) {
+    let known_to_have = |p: &world::Person| {
+        a.g.soc.minds.relation(a.me, p.id).familiarity > 0
+            && matches!(held_node(a.g, a.me, p.id, "Be", Role::Quality), Some((_, Node::En(Ent::Desc { concept, .. }))) if *concept == want)
+    };
+    if let Some(p) = world.people.iter().find(|p| p.id != a.me && known_to_have(p)) {
         return Some(Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone())).thing(Np::A(c)).register(a.reg).said());
     }
     if world.people.get(a.me.index()).is_some_and(has) {
         return Some(Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).thing(Np::A(c)).register(a.reg).said());
     }
-    Some(Say::new(Act::Assert, Concept::Have).agent(Np::Third(4)).thing(Np::Bare(c)).no().register(a.reg).said())
+    None
 }
 
 /// The origin named: a place of this world is "near" when it lies within the near range of the resident's stand, else

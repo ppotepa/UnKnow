@@ -1,21 +1,25 @@
 //! Obligations and holdings (rows 10 to 13, 15 and 36 of the contract `family-questions.md`; packet P32c).
 //!
-//! A debt of a third person is never told; a promise is not a delivery, so a kept promise is one that was
+//! A debt between two others is refused; what another owes the one asked is told to one it trusts. A promise is not a delivery, so a kept promise is one that was
 //! delivered and nothing else. Row 14 ("Whose axe is this?") and row 16 ("Can you spare any bread?") stay with
 //! the older path and are `None` here. The resident says "I must give you ..." for what it owes: the language has
 //! no word for owing on its side.
-//! Evidence: the slice of `Debt` the caller fills, and `holdings::own`.
+//! Evidence: the slice of `Debt` the caller fills, the beliefs of who owes the one asked, and `holdings::own`.
 
+use kernel::{Hash64, PersonId};
 use lingua::response::Response;
 use lingua::say::{Np, Say};
 use lingua::acts::Act;
 use lingua::concepts::Concept as C;
 use lingua::marks::{Certainty, Quality};
-use lingua::mcl::{Aspect, Modality, Op, Role, Tense};
+use lingua::mcl::{legend, Aspect, Attrs, Ent, Message, Modality, Node, NodeId, Op, Role, Source, Tense};
+use lingua::mcl::gist::{Stuff, Who as GWho};
 
-use super::families::{cannot_say, np_person, Ask, Debt, DebtKind, DebtState, Event, Reply, Who};
+use super::families::{cannot_say, np_person, refuse, resting, Ask, Debt, DebtKind, DebtState, Event, Reply, Who};
 use super::holdings::{self, How};
+use super::people::{tells, Tells};
 use super::when;
+use crate::basis::Basis;
 
 /// The most goods one answer names.
 const NAMED: usize = 2;
@@ -66,6 +70,42 @@ pub(super) fn answer_negated(a: &Ask, e: &Event) -> Option<Reply> {
     }
 }
 
+/// The largest sum of coins somebody (`by`, or anyone but the asker) is believed to owe the one asked.
+fn owed_held<'a>(a: &Ask<'a>, by: Option<PersonId>) -> Option<(PersonId, u16, &'a know::Held)> {
+    a.g.soc.minds.held_of(a.me).iter()
+        .filter(|h| h.claim.asserts() && !h.claim.beyond())
+        .filter_map(|h| {
+            let gist = h.claim.gist();
+            match (gist.agent, gist.thing) {
+                (GWho::Person(p), Stuff::Coins(n)) if gist.verb == "Owe" && gist.patient == GWho::Person(a.me)
+                    && p != a.asker && by.is_none_or(|b| b == p) => Some((p, n, h)),
+                _ => None,
+            }
+        })
+        .max_by_key(|(p, n, _)| (*n, std::cmp::Reverse(p.0)))
+}
+
+/// "Malin Marler owes me 8 coins.", as sure as the belief is.
+fn owes_me(a: &Ask, who: PersonId, coins: u16, h: &know::Held) -> Option<Reply> {
+    let name = a.g.sim.world().people.get(who.index())?.name.clone();
+    let attrs = Attrs { tense: Some((Tense::Now, None)), aspect: Some(Aspect::State), negative: false, modality: Modality::None };
+    let roles = vec![(Role::Agent, NodeId(1)), (Role::Recipient, NodeId(2)), (Role::Amount, NodeId(3))];
+    let m = Message {
+        act: lingua::mcl::Act::Assert,
+        speaker: Ent::Speaker,
+        addressee: Ent::Addressee,
+        certainty: super::query::certainty_of(h),
+        source: Source::None,
+        nodes: vec![Node::Ev { concept: legend::concept("Owe")?, roles, attrs }, Node::En(Ent::Name(0)), Node::En(Ent::Speaker), Node::Nu { n: u32::from(coins), coins: true }],
+        names: vec![name],
+    };
+    m.validate().ok()?;
+    let plan = a.tongue.plan_of(&m, a.reg)?;
+    let mut key = Hash64::new();
+    h.claim.hash_into(&mut key);
+    Some(Reply { plan, source: None, words: None, basis: Basis::Held(key.finish()), why: None })
+}
+
 /// Rows 10 and 11. A debt between two others is not told, whoever asks.
 fn owing(a: &Ask, e: &Event) -> Option<Reply> {
     let (agent, to) = (e.who(a, Role::Agent), e.who(a, Role::Recipient));
@@ -87,8 +127,22 @@ fn owing(a: &Ask, e: &Event) -> Option<Reply> {
             }
             Reply::of(must_give(a, &owed, Np::Addressee, Np::Speaker))
         }
+        // "Who owes you money?", "Does Malin owe you money?": what is believed, told to one the resident trusts.
+        (Who::Asked, Who::Me) | (Who::Person(_), Who::Me) => {
+            let by = match agent {
+                Who::Person(p) => Some(p),
+                _ => None,
+            };
+            let Some((who, coins, h)) = owed_held(a, by) else {
+                return if by.is_some() { resting(cannot_say(a), Basis::Inferred("nothing-held")) } else { None };
+            };
+            if tells(a.g.soc.minds.relation(a.me, a.asker).trust) != Tells::Openly {
+                return refuse(a);
+            }
+            owes_me(a, who, coins, h)
+        }
         // Somebody else owes, or is owed: not the asker's business and not told.
-        (Who::Person(_), _) | (_, Who::Person(_)) => cannot_say(a),
+        (Who::Person(_), _) | (_, Who::Person(_)) => refuse(a),
         _ => None,
     }
 }

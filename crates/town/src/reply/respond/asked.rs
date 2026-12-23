@@ -78,9 +78,12 @@ pub(super) fn who_asked(a: &mut Arm) -> Out {
     said.register = direct(reg);
     // What the old arm says of people rests on what the one asked holds of them: told, else not known at all.
     let nothing_held = c.is_some_and(|k| answers::people::gossip_empty(&ask, utt.act, k));
+    if said.utt.act == Act::Refuse {
+        decided_because(tr, answers::own::refusal_reason(me, asker, g, false));
+    }
     resting_on(tr, if nothing_held {
         crate::basis::Basis::Inferred("nothing-held")
-    } else if said.certainty == Certainty::DontKnow {
+    } else if said.certainty == Certainty::DontKnow || said.utt.act == Act::Refuse {
         crate::basis::Basis::Formula
     } else {
         crate::basis::Basis::Inferred("people")

@@ -13,10 +13,11 @@ use kernel::PersonId;
 use lingua::acts::Act;
 use lingua::concepts::Concept;
 use lingua::mcl::dict::{self, Rel};
-use lingua::mcl::{Concept as MConcept, Message};
+use lingua::mcl::{Concept as MConcept, Ent, Message, Node, Role};
 use lingua::say::{Np, Say};
 use world::{Place, PlaceKind, World};
 
+use super::people::held_node;
 use super::query::Query;
 
 /// A place of this kind is the town's: a home is somebody's and is not told.
@@ -98,13 +99,27 @@ pub(crate) fn facts(q: &Query) -> Vec<Message> {
             keep(&mut out, Say::new(Act::Assert, Concept::Be).agent(site(place)).thing(Np::A(kind)), q);
         }
     }
-    // who works where, and the trade of each, for the people known
+    // who works where, and the trade of each: its own from its life, of those known what it believes
     for id in known(q) {
         let Some(person) = world.people.get(id.index()) else { continue };
         let who = if id == q.me { Np::Speaker } else { Np::Name(person.name.clone()) };
-        let place = world.place(person.work);
-        keep(&mut out, Say::new(Act::Assert, Concept::WorkV).agent(who.clone()).place(site(place)), q);
-        if let Some(trade) = crate::concepts::mcl_of_trade(&person.trade).and_then(eng) {
+        let (place, trade) = if id == q.me {
+            (Some(world.place(person.work)), crate::concepts::mcl_of_trade(&person.trade))
+        } else {
+            let place = held_node(q.g, q.me, id, "Labour", Role::Place).and_then(|(_, n)| match n {
+                Node::En(Ent::Place(p)) => world.places.iter().find(|x| x.id.0 == *p),
+                _ => None,
+            });
+            let trade = held_node(q.g, q.me, id, "Be", Role::Quality).and_then(|(_, n)| match n {
+                Node::En(Ent::Desc { concept, .. }) => Some(*concept),
+                _ => None,
+            });
+            (place, trade)
+        };
+        if let Some(place) = place {
+            keep(&mut out, Say::new(Act::Assert, Concept::WorkV).agent(who.clone()).place(site(place)), q);
+        }
+        if let Some(trade) = trade.and_then(eng) {
             keep(&mut out, Say::new(Act::Assert, Concept::Be).agent(who).thing(Np::A(trade)), q);
         }
     }

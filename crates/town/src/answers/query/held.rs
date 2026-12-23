@@ -51,15 +51,21 @@ pub(crate) fn may_tell(q: &Query, h: &Held) -> bool {
     if h.teller == Some(q.asker) || c.involves(q.me) || c.involves(q.asker) || (c.doer().is_none() && c.done_to().is_none()) {
         return true;
     }
+    // Home, trade, workplace and wares are public: told unless the asker is distrusted.
+    let public = !c.is_deed() && c.day().is_none()
+        && event(c.message()).is_some_and(|(k, _, _)| matches!(lingua::mcl::legend::name_of(k), "Live" | "Be" | "Labour" | "Sell"));
+    if public {
+        return tells(q.g.soc.minds.relation(q.me, q.asker).trust) != Tells::Not;
+    }
     let news = crate::answers::news::Ask { me: q.me, asker: q.asker, now: q.now, reg: Register::Plain, g: q.g, mentioned: &[] };
     let as_news = u32::from(h.confidence.0) * 100 / 65_535 >= crate::answers::news::HELD_AT && crate::answers::news::event(&news, c.gist()).is_some();
     as_news || tells(q.g.soc.minds.relation(q.me, q.asker).trust) == Tells::Openly
 }
 
-/// The beliefs of the one asked that are about this town: those it tells the asker, or with `open` all but its own wrong.
+/// The beliefs of the one asked that are about this town: those it tells the asker, or with `open` all of them.
 fn beliefs<'a>(q: &'a Query, open: bool) -> impl Iterator<Item = &'a Held> + 'a {
     q.g.soc.minds.held_of(q.me).iter().filter(move |h| {
-        !h.claim.beyond() && h.claim.asserts() && if open { !overmind::own_wrong(q.me, &h.claim) } else { may_tell(q, h) }
+        !h.claim.beyond() && h.claim.asserts() && (open || may_tell(q, h))
     })
 }
 
@@ -339,36 +345,75 @@ fn run(q: &Query, question: &Message, found: &mut Vec<Cand>, open: bool) {
     }
 }
 
+/// Whether the one asked owns up to a wrong of its own: an honest one, to one it trusts.
+fn admits(q: &Query) -> bool {
+    q.g.sim.world().people.get(q.me.index()).is_some_and(|p| p.character.honesty >= 60)
+        && tells(q.g.soc.minds.relation(q.me, q.asker).trust) == Tells::Openly
+}
+
+/// "Did you insult Wiric?" answered by one who owns up: the deed as held.
+fn admitted(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
+    let mine = event(question).is_some_and(|(_, roles, a)| tense(a) == Tense::Past
+        && roles.iter().any(|(r, id)| *r == Role::Agent && matches!(node(question, *id), Some(Node::En(Ent::Addressee)))));
+    if !q.tr.basis || !mine || !admits(q) {
+        return None;
+    }
+    let mut found = Vec::new();
+    strict(q, question, &mut found, true);
+    found.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
+    let (_, _, _, f) = found.into_iter().next()?;
+    let plan = super::said_plan(q, &f, reg)?;
+    Some(Turn::of(vec![plan], 0, None, 0).with_basis(f.basis))
+}
+
 /// The refusal that says a belief answers the question but the resident does not tell it to this asker (never "I don't know.").
 pub(super) fn refusal(q: &Query, question: &Message) -> Option<Turn> {
     let mut found = Vec::new();
     let done = event(question).is_some_and(|(c, _, a)| tense(a) == Tense::Past && !is_state(c));
-    if !q.tr.basis || !done || (asked_role(question).is_none() && question.act != MAct::AskIf) {
+    let state = !done && super::family_of(question) == Some(Family::People) && event(question).is_some_and(|(_, _, a)| tense(a) == Tense::Now);
+    if !q.tr.basis || !(done || state) || (asked_role(question).is_none() && question.act != MAct::AskIf) {
         return None;
     }
-    run(q, question, &mut found, true);
+    if state {
+        strict(q, question, &mut found, true);
+    } else {
+        run(q, question, &mut found, true);
+    }
+    if let (false, Some(out), Some(why)) = (found.is_empty(), q.tr.beside, crate::answers::own::refusal_reason(q.me, q.asker, q.g, true)) {
+        out.borrow_mut().get_or_insert_with(Default::default).why = Some(why);
+    }
     let plan = Say::new(Act::Refuse, Concept::Say).agent(Np::Speaker).register(Register::Polite).said();
     (!found.is_empty()).then(|| Turn::of(vec![plan], 0, None, 0).with_basis(Basis::Formula))
 }
 
+/// A state held of others: a present record of the event asked, in which neither of the two who talk takes part.
+fn third_state(me: u32, asker: u32, asked: Option<MConcept>, f: &Found) -> bool {
+    matches!(f.basis, Basis::Held(_) | Basis::Told(_)) && event(&f.message).is_some_and(|(c, roles, a)| tense(a) == Tense::Now
+        && asked.is_some_and(|k| super::semantic::event_agrees(k, c))
+        && !roles.iter().any(|(_, id)| matches!(node(&f.message, *id), Some(Node::En(Ent::Person(p))) if *p == me || *p == asker)))
+}
+
 /// What may answer: a question of what was done answers from every source; a present question word only from the self model and the town model,
-/// the town, the board and what the asker told, for the arms of the present state (the stock, where one lives or works, the
-/// ladder) say what the world is now, and a belief or a record of a past day is not that. A yes-or-no question about the one
+/// the town, the board, what the asker told and a state held of others: the arms of the present state (the stock, the
+/// ladder) say what the world is now, and a record of a past day is not that. A yes-or-no question about the one
 /// asked is answered early from the self model only, and at the last resort from every source.
 fn keeps(q: &Query, question: &Message, early: bool) -> impl Fn(&Found) -> bool {
     let past = event(question).is_some_and(|(_, _, a)| tense(a) == Tense::Past);
     let (asker, yes_no) = (q.asker, question.act == MAct::AskIf);
+    let (me, asked) = (q.me.0, event(question).map(|(c, _, _)| c));
     move |f| match (past, yes_no) {
         (true, _) => true,
-        (false, true) => !early || matches!(f.basis, Basis::SelfModel | Basis::World("town")),
-        (false, false) => !matches!(f.basis, Basis::Held(_) | Basis::Mem(_)) && !matches!(f.basis, Basis::Told(t) if t != asker),
+        (false, true) => !early || matches!(f.basis, Basis::SelfModel | Basis::World("town")) || third_state(me, asker.0, asked, f),
+        (false, false) => third_state(me, asker.0, asked, f)
+            || (!matches!(f.basis, Basis::Held(_) | Basis::Mem(_)) && !matches!(f.basis, Basis::Told(t) if t != asker)),
     }
 }
 
 /// The best answer as a turn resting on what it was found in, or none: then today's answer stands. A belief of a deed that
 /// answers but is kept back from the asker is refused, never "I don't know."; only this call, the last resort, says it.
 pub(crate) fn answer(q: &Query, question: &Message, reg: Register) -> Option<Turn> {
-    answer_from(q, question, reg, keeps(q, question, false)).or_else(|| if ask(q, question).is_empty() { refusal(q, question) } else { None })
+    answer_from(q, question, reg, keeps(q, question, false))
+        .or_else(|| if ask(q, question).is_empty() { admitted(q, question, reg).or_else(|| refusal(q, question)) } else { None })
 }
 
 /// The early call, before the older arms: the same without the refusal and, for a yes-or-no question, from the self model only.

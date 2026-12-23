@@ -1,8 +1,8 @@
 //! Questions about people, answered from what the listener knows of them (masterplan 4S3;
 //! docs/lingua.md 13.6): who someone is, whether they are known, what is thought of them.
-//! Nothing is read from the world but the names and trades of people the listener has met (a
-//! familiarity above zero, as in `place.rs`); the rest is the listener's own relation to the
-//! person (liking, familiarity) and the claims they hold of what the person did.
+//! Only the names of people the listener has met (a familiarity above zero, as in `place.rs`) are
+//! read from the world; the rest is the listener's own relation to the person (liking, familiarity)
+//! and the claims they hold: the trade, workplace and home, and what the person did.
 //!
 //! How much is told depends on the listener's trust in the asker (`Relation::trust`, -100 to
 //! 100): below `GUARDED_BELOW` (0) an opinion is refused ("I won't say."); from there to
@@ -26,9 +26,13 @@ use lingua::concepts::Concept;
 use lingua::marks::{Certainty, Quality, Register, Time};
 use lingua::say::Arg;
 use lingua::speech_plan::{Content, SpeechPlan};
+use lingua::mcl::{Ent, Node, Role};
 use world::{Who, Stuff, Moment};
 
 use crate::speech::Ground;
+
+mod held;
+pub(crate) use held::{held_node, home_held};
 
 /// Trust in the asker from which an opinion is told as it is held.
 pub const OPEN_AT: i8 = 40;
@@ -81,8 +85,6 @@ enum Want {
     Opinion(String),
     /// "Who is the smith?": the one of a trade.
     WhoTrade(Concept),
-    /// "Where does she live?": the home of a person, as far as the listener knows them.
-    Home(String),
     /// "Who lives here?": the residents of the place the listener stands in.
     LivesHere,
     /// "Who lives with you?": the listener's household.
@@ -106,7 +108,6 @@ fn gossip_about_speaker(c: &Content) -> bool {
 /// The trade asked after in "Who is the smith?": the reader gives that line as a message alone (who is asked, the
 /// trade as what they are), with no argument in the content.
 fn trade_in_message(c: &Content) -> Option<Concept> {
-    use lingua::mcl::{Ent, Node, Role};
     let m = c.frame.as_ref()?.message.as_deref()?;
     let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
     let node = |r: Role| roles.iter().find(|(x, _)| *x == r).and_then(|(_, id)| m.nodes.get(id.0 as usize));
@@ -142,10 +143,6 @@ fn want(act: Act, c: &Content) -> Option<Want> {
         },
         (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked && [&c.place, &c.patient, &c.thing].into_iter().any(|x| *x == Arg::Addressee) => Some(Want::Household),
         (Act::AskWh(Wh::Who), Concept::Live) if c.agent == Arg::Asked => Some(Want::LivesHere),
-        (Act::AskWh(Wh::Where), Concept::Live) if c.place == Arg::Asked && !c.neg => match &c.agent {
-            Arg::Name(n) => Some(Want::Home(n.clone())),
-            _ => None,
-        },
         (Act::AskIf, Concept::Meet) if c.agent == Arg::Addressee && c.time == Time::Earlier && !c.neg => match &c.patient {
             Arg::Name(name) => Some(Want::Know(name.clone())),
             _ => None,
@@ -171,21 +168,6 @@ fn want(act: Act, c: &Content) -> Option<Want> {
 /// Whether the line is a question of this file's.
 pub fn asks(act: Act, c: Option<&Content>) -> bool {
     c.is_some_and(|c| want(act, c).is_some())
-}
-
-fn trade_concept(trade: &str) -> Option<Concept> {
-    crate::concepts::eng_of_trade(trade).filter(|c| {
-        matches!(
-            c,
-            Concept::Baker
-                | Concept::Smith
-                | Concept::Farmer
-                | Concept::Builder
-                | Concept::Guard
-                | Concept::Trader
-                | Concept::Cook
-        )
-    })
 }
 
 fn trade_concept_wide(trade: &str) -> Option<Concept> {
@@ -217,41 +199,54 @@ fn strange(a: &Ask, name: &str) -> SpeechPlan {
     Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(name.to_string())).no().register(a.reg).said()
 }
 
-fn has_wide_claims(a: &Ask) -> bool {
-    a.g.soc.minds.held_of(a.me).iter().any(|h| h.claim.is_wide())
+/// The trade of a person: the listener's own from its life, of another what it holds.
+fn trade_of(a: &Ask, who: PersonId) -> Option<Concept> {
+    let c = if who == a.me {
+        a.g.sim.world().people.get(who.index()).and_then(|p| trade_concept_wide(&p.trade))
+    } else {
+        match held_node(a.g, a.me, who, "Be", Role::Quality)?.1 {
+            Node::En(Ent::Desc { concept, .. }) => lingua::concepts::from_mcl(*concept),
+            _ => None,
+        }
+    };
+    c.filter(|c| trade_name(*c).is_some())
 }
 
 fn who_is(a: &Ask, name: &str) -> SpeechPlan {
     let Some(who) = met(a, name) else { return strange(a, name) };
     let world = a.g.sim.world();
     let p = &world.people[who.index()];
-    let wide = has_wide_claims(a);
-    let tc = if wide { trade_concept_wide(&p.trade) } else { trade_concept(&p.trade) };
+    let home = home_held(a, who).and_then(|h| match h.claim.gist().place {
+        lingua::mcl::gist::Site::At(pl) => Some(pl),
+        _ => None,
+    });
     let mut say = Say::new(Act::Assert, Concept::Be).agent(Np::Name(p.name.clone())).register(a.reg);
-    match tc {
+    match trade_of(a, who) {
         Some(c) => {
-            let alone = if wide {
-                world
-                    .people
-                    .iter()
-                    .filter(|q| {
-                        q.trade == p.trade
-                            && (q.id == a.me || q.id == who || a.g.soc.minds.relation(a.me, q.id).familiarity > 0)
-                    })
-                    .count()
-                    == 1
-            } else {
-                world.people.iter().filter(|q| q.trade == p.trade).count() == 1
-            };
+            let alone = world
+                .people
+                .iter()
+                .filter(|q| (q.id == a.me || q.id == who || a.g.soc.minds.relation(a.me, q.id).familiarity > 0) && trade_of(a, q.id) == Some(c))
+                .count()
+                == 1;
             say = say.thing(if alone { Np::The(c) } else { Np::A(c) });
             // Where they work is told to one the listener trusts.
             if a.g.soc.minds.relation(a.me, a.asker).trust >= OPEN_AT {
-                say = say.place(Np::Name(world.place(p.work).name.clone()));
+                let work = held_node(a.g, a.me, who, "Labour", Role::Place).and_then(|(_, n)| match n {
+                    Node::En(Ent::Place(id)) => world.places.iter().find(|x| x.id.0 == *id),
+                    _ => None,
+                });
+                if let Some(work) = work {
+                    say = say.place(Np::Name(work.name.clone()));
+                }
             }
         }
-        // A trade without a word: the home, as far as it is known.
+        // No trade held: the home, else that the listener knows them.
         None => {
-            say = Say::new(Act::Assert, Concept::Live).agent(Np::Name(p.name.clone())).register(a.reg).place(Np::Name(world.place(p.home).name.clone()));
+            say = match home {
+                Some(pl) => Say::new(Act::Assert, Concept::Live).agent(Np::Name(p.name.clone())).register(a.reg).place(Np::Name(world.place(pl).name.clone())),
+                None => Say::new(Act::Assert, Concept::Know).agent(Np::Speaker).patient(Np::Name(p.name.clone())).register(a.reg),
+            };
         }
     }
     say.said()
@@ -298,12 +293,19 @@ fn who_has_trade(a: &Ask, c: Concept) -> SpeechPlan {
     }
 }
 
-/// "Who lives here?": the residents whose home is the place the listener stands in. The lowest id is named, the
+/// "Who lives here?": the residents whose home, as the listener holds it, is the place it stands in. The lowest id is named, the
 /// listener only when no one else lives there; nobody (or no known place) is "nobody".
 fn lives_here(a: &Ask) -> SpeechPlan {
     let world = a.g.sim.world();
     let place = a.g.stands.iter().find(|s| s.who == a.me).and_then(|s| s.place);
-    let mut here: Vec<_> = place.map_or(Vec::new(), |pl| world.people.iter().filter(|p| p.home == pl).collect());
+    let lives = |p: &world::Person, pl: kernel::PlaceId| {
+        if p.id == a.me {
+            p.home == pl
+        } else {
+            home_held(a, p.id).is_some_and(|h| h.claim.gist().place == lingua::mcl::gist::Site::At(pl))
+        }
+    };
+    let mut here: Vec<_> = place.map_or(Vec::new(), |pl| world.people.iter().filter(|p| lives(p, pl)).collect());
     here.sort_by_key(|p| p.id);
     let say = |agent: Np| {
         let s = Say::new(Act::Assert, Concept::Live).agent(agent).register(a.reg);
@@ -462,17 +464,6 @@ fn gossip_plan(a: &Ask) -> Option<SpeechPlan> {
     })
 }
 
-/// "Where does she live?": the home of a person the listener has met; of any other, that the listener does not know where.
-fn home_of(a: &Ask, name: &str) -> SpeechPlan {
-    let world = a.g.sim.world();
-    match met(a, name).and_then(|who| world.people.get(who.index())) {
-        Some(p) => Say::new(Act::Assert, Concept::Live).agent(Np::Name(p.name.clone())).register(a.reg)
-            .place(Np::Name(world.place(p.home).name.clone())).said(),
-        None => Say::new(Act::AskWh(Wh::Where), Concept::Live).agent(Np::Name(name.to_string())).place(Np::Asked).register(a.reg)
-            .not_known().unwrap_or_else(|| strange(a, name)),
-    }
-}
-
 /// "What do people say about me?": what was told of the asker by another, or that nobody says much.
 fn gossip(a: &Ask) -> SpeechPlan {
     gossip_plan(a).unwrap_or_else(|| lingua::response::Response::NobodySays.plan(a.reg))
@@ -490,7 +481,7 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
     if let Some(again) = ladder {
         let name = match &w {
             Want::Who(n) | Want::Know(n) | Want::Opinion(n) => Some(n),
-            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Household | Want::Gossip | Want::Home(_) => None,
+            Want::KnowTrade(_) | Want::WhoTrade(_) | Want::LivesHere | Want::Household | Want::Gossip => None,
         };
         if let Some(n) = name.filter(|n| met(a, n).is_none()) {
             let lad = super::fallback::Lad { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, again };
@@ -506,7 +497,6 @@ pub fn reply_with(a: &Ask, act: Act, c: &Content, ladder: Option<Option<&SpeechP
         Want::WhoTrade(c) => who_has_trade(a, c),
         Want::LivesHere => lives_here(a),
         Want::Household => household(a),
-        Want::Home(n) => home_of(a, &n),
         Want::Gossip => gossip(a),
     })
 }

@@ -13,10 +13,11 @@ use lingua::concepts::Concept as C;
 use lingua::marks::Certainty;
 use lingua::mcl::{legend, Aspect, Ent, Modality, Node, Role, Tense};
 
-use super::families::{cannot_say, np_person, np_place, Ask, Event, Reply, Who};
+use super::families::{cannot_say, np_person, np_place, resting, Ask, Event, Reply, Who};
 use super::opinion::{self, Tells};
 use super::people;
 use super::presence::{self, Waiting};
+use crate::basis::Basis;
 use crate::episodes::Ending;
 
 /// How long after it went the cause of its going is still that of its state.
@@ -89,11 +90,11 @@ fn has_to_go(a: &Ask) -> Option<Reply> {
 
 /// Row 41: the last talk of the resident with somebody else, from its episodes.
 fn talked_to(a: &Ask) -> Option<Reply> {
-    let Some(eps) = a.episodes else { return cannot_say(a) };
+    let Some(eps) = a.episodes else { return resting(cannot_say(a), Basis::Inferred("nothing-held")) };
     let people = a.g.sim.world().people.len() as u32;
     let last = (0..people).map(PersonId).filter(|&p| p != a.me && p != a.asker)
         .filter_map(|p| eps.of(a.me, p).last().map(|e| (e.end, p))).max();
-    let Some((_, whom)) = last else { return cannot_say(a) };
+    let Some((_, whom)) = last else { return resting(cannot_say(a), Basis::Inferred("nothing-held")) };
     Reply::of(Say::new(Act::Assert, C::Talk).agent(Np::Speaker).patient(np_person(a, whom)?).ongoing()
         .verb_group(Some(Tense::Past), Some(Aspect::Ongoing), Modality::None).register(a.reg))
 }
@@ -105,7 +106,7 @@ pub(super) fn waiting(a: &Ask, whom: Option<PersonId>) -> Option<Reply> {
     if let Some(other) = whom.filter(|&p| p != a.asker) {
         return match presence::waits_for(a.me, other, eps) {
             Waiting::Nothing => Reply::fixed(a, Response::AwaitsNobody),
-            _ => cannot_say(a),
+            _ => resting(cannot_say(a), Basis::Inferred("nothing-held")),
         };
     }
     match presence::waits_for(a.me, a.asker, eps) {
@@ -118,10 +119,10 @@ pub(super) fn waiting(a: &Ask, whom: Option<PersonId>) -> Option<Reply> {
 /// Row 42, "Why did you walk away?": only when its last talk with the asker ended by its own going, a short while ago.
 /// No record keeps the cause, so it is read from its state now, which is the same state only for that while.
 pub(super) fn why_left(a: &Ask) -> Option<Reply> {
-    let Some(eps) = a.episodes else { return cannot_say(a) };
+    let Some(eps) = a.episodes else { return resting(cannot_say(a), Basis::Inferred("nothing-held")) };
     let last = eps.of(a.me, a.asker).last();
     if !last.is_some_and(|e| e.ending == Ending::Left && a.now.since(e.end) <= GOING) {
-        return cannot_say(a);
+        return resting(cannot_say(a), Basis::Inferred("nothing-held"));
     }
     let going = presence::leaving(a.me, a.g, a.now);
     let say = match going.why {
@@ -133,7 +134,7 @@ pub(super) fn why_left(a: &Ask) -> Option<Reply> {
             }
             s
         }
-        _ => return cannot_say(a),
+        _ => return resting(cannot_say(a), Basis::Inferred("nothing-held")),
     };
     Reply::of(say.certainty(Certainty::Think).register(a.reg))
 }

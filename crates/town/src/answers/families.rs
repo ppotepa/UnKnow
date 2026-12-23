@@ -80,6 +80,10 @@ pub(crate) struct Reply {
     pub source: Option<u64>,
     /// The fixed words of the answer, when the composer has none for its meaning.
     pub words: Option<Response>,
+    /// What the answer rests on.
+    pub basis: crate::basis::Basis,
+    /// The reason of a refusal, to be remembered at delivery.
+    pub why: Option<Message>,
 }
 
 /// What an answer leaves beside its plan, for the part of the reply that says it.
@@ -97,11 +101,11 @@ pub(crate) struct Beside {
 
 impl Reply {
     pub(crate) fn of(say: Say) -> Option<Reply> {
-        Some(Reply { plan: say.said(), source: None, words: None })
+        Some(Reply { plan: say.said(), source: None, words: None, basis: crate::basis::Basis::Unset, why: None })
     }
 
     pub(crate) fn fixed(a: &Ask, words: Response) -> Option<Reply> {
-        Some(Reply { plan: words.plan(a.reg), source: None, words: Some(words) })
+        Some(Reply { plan: words.plan(a.reg), source: None, words: Some(words), basis: crate::basis::Basis::Unset, why: None })
     }
 }
 
@@ -252,6 +256,18 @@ pub(crate) fn disclosed_person(a: &Ask, p: PersonId) -> Np {
 pub(crate) fn cannot_say(a: &Ask) -> Option<Reply> {
     Reply::of(Say::new(Act::Assert, lingua::concepts::Concept::Say).agent(Np::Speaker).negated(true)
         .verb_group(None, None, mcl::Modality::Can).register(a.reg))
+}
+
+/// The refusal to tell of another's matter, with the reason the one asked has for it.
+pub(crate) fn refuse(a: &Ask) -> Option<Reply> {
+    let own = super::own::Ask { me: a.me, asker: a.asker, now: a.now, reg: a.reg, g: a.g, intent: a.tr.intent };
+    Some(Reply { plan: super::own::refuse_kin(&own), source: None, words: None,
+        basis: crate::basis::Basis::SelfModel, why: super::own::refusal_reason(a.me, a.asker, a.g, true) })
+}
+
+/// The same answer, resting on the given ground.
+pub(crate) fn resting(reply: Option<Reply>, basis: crate::basis::Basis) -> Option<Reply> {
+    reply.map(|r| Reply { basis, ..r })
 }
 
 /// What a family of the registry does with the event it is asked: `Option<Reply>`, `None` for a question that is not its.

@@ -25,9 +25,12 @@ use crate::request::Request;
 use crate::speech::Ground;
 
 mod held;
+mod beyond;
 mod semantic;
 mod names;
 mod complete;
+use beyond::{believed, forebear_of};
+pub(crate) use beyond::{canon_asked, certainty_of};
 /// The one asked, the asker and the moment, with what the town gives to a reply.
 pub(crate) struct Query<'a> {
     pub me: PersonId,
@@ -223,141 +226,10 @@ fn requested(q: &Query, question: &Message, found: &mut Vec<Cand>) {
     }
 }
 
-/// Whether the question is about a kind or an entry of the canon: the message holds a kind, an entry, or a description of a
-/// concept some entry of this world has ("the king", "the sea").
-pub(crate) fn canon_asked(g: &Ground, m: &Message) -> bool {
-    if !matches!(m.act, MAct::AskWh | MAct::AskIf) {
-        return false;
-    }
-    let canon = &g.sim.world().canon;
-    m.nodes.iter().any(|n| match n {
-        Node::En(Ent::Kind(_) | Ent::Canon(_)) => true,
-        Node::En(Ent::Desc { concept, .. }) => !canon.by_concept(lingua::mcl::legend::name_of(*concept)).is_empty(),
-        _ => false,
-    })
-}
-
-/// The entry of the canon a belief is about: the one it names, or else the first of the kind it speaks of.
-fn entry_of(q: &Query, m: &Message) -> Option<u32> {
-    let canon = &q.g.sim.world().canon;
-    m.nodes.iter().find_map(|n| match n {
-        Node::En(Ent::Canon(id)) => Some(*id),
-        Node::En(Ent::Kind(k)) => canon.by_concept(lingua::mcl::legend::name_of(*k)).first().map(|e| e.id.0),
-        _ => None,
-    })
-}
-
-/// How sure a belief of the canon is said: a tale, an opinion or hearsay only is `Heard`; else by the confidence.
-fn certainty_of(held: &know::Held) -> Certainty {
-    let message = held.claim.message();
-    if message.source == MSource::Legend || held.evidence == world::Evidence::Opinion {
-        Certainty::Heard
-    } else if held.confidence.0 >= kernel::Unit::from_percent(80).0 {
-        Certainty::Sure
-    } else if held.confidence.0 >= kernel::Unit::from_percent(50).0 {
-        Certainty::Think
-    } else {
-        Certainty::Guess
-    }
-}
-
-/// The legend concepts a message names by its kinds and entries; with `roles` only those of the roles agent, theme and topic
-/// of its event (what a belief is about), else every description of a concept some entry of this world has (what a question asks
-/// after).
-fn concepts_named(q: &Query, m: &Message, roles: bool) -> Vec<&'static str> {
-    let canon = &q.g.sim.world().canon;
-    let name = |ent: &Ent| -> Option<&'static str> {
-        match ent {
-            Ent::Kind(k) => Some(lingua::mcl::legend::name_of(*k)),
-            Ent::Canon(id) => canon.entry(world::canon::CanonId(*id)).map(|e| e.concept),
-            Ent::Desc { concept, .. } => Some(lingua::mcl::legend::name_of(*concept)).filter(|n| !canon.by_concept(n).is_empty()),
-            _ => None,
-        }
-    };
-    let ids: Vec<NodeId> = match (roles, event(m)) {
-        (true, Some((_, rs, _))) => rs.iter().filter(|(r, _)| matches!(r, Role::Agent | Role::Theme | Role::Topic)).map(|(_, id)| *id).collect(),
-        (true, None) => Vec::new(),
-        (false, _) => (0..m.nodes.len()).map(|i| NodeId(i as u8)).collect(),
-    };
-    ids.into_iter().filter_map(|id| match node(m, id) { Some(Node::En(e)) => name(e), _ => None }).collect()
-}
-
-/// The entry that is the agent of the belief, when the agent is an entry of the canon.
-fn agent_entry(m: &Message) -> Option<u32> {
-    let (_, roles, _) = event(m)?;
-    let (_, id) = roles.iter().find(|(r, _)| *r == Role::Agent)?;
-    match node(m, *id) {
-        Some(Node::En(Ent::Canon(c))) => Some(*c),
-        _ => None,
-    }
-}
-
-/// Whom an entry is a forebear of, when the canon says so.
-fn forebear_of(q: &Query, entry: u32) -> Option<PersonId> {
-    q.g.sim.world().canon.facts_of(world::canon::Subject::Canon(world::canon::CanonId(entry))).find_map(|f| match f.rel {
-        world::canon::Rel::KinOf { who, .. } => Some(who),
-        _ => None,
-    })
-}
-
 /// True when the event of the message has this person for its agent.
 pub(crate) fn agent_is(m: &Message, who: PersonId) -> bool {
     let Some((_, roles, _)) = event(m) else { return false };
     roles.iter().find(|(r, _)| *r == Role::Agent).and_then(|(_, id)| node(m, *id)).is_some_and(|n| *n == Node::En(Ent::Person(who.0)))
-}
-
-/// The order of the loose pass: what one saw of one's own line, another sight, where it lives, what it is, that it is.
-fn event_rank(q: &Query, m: &Message) -> u8 {
-    let Some((concept, _, _)) = event(m) else { return 9 };
-    match lingua::mcl::legend::name_of(concept) {
-        "See" => if agent_entry(m).and_then(|e| forebear_of(q, e)) == Some(q.me) { 0 } else { 1 },
-        "Live" => 2,
-        "Be" => 3,
-        "Exist" => 4,
-        _ => 5,
-    }
-}
-
-/// Source (2): what the one asked believes of what lies beyond the town (`Claim::beyond`), through the message of the claim.
-/// How sure it is said follows the confidence of the belief; a tale of the canon is said as a tale, never as a fact.
-/// When no belief matches the question role for role, a second pass takes the beliefs that are about the same kind or entry
-/// ("Have you heard of dragons?" has no belief of the event Hear), in the order of `event_rank`, then certainty, then text.
-fn believed(q: &Query, question: &Message, found: &mut Vec<Cand>) {
-    let before = found.len();
-    for held in q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond()) {
-        let message = held.claim.message();
-        if !matches(q, question, message) {
-            continue;
-        }
-        let Some(id) = entry_of(q, message) else { continue };
-        push(found, CANON, Found {
-            message: message.clone(),
-            basis: Basis::Canon(id),
-            certainty: certainty_of(held),
-        });
-    }
-    if found.len() > before {
-        return;
-    }
-    let wanted = concepts_named(q, question, false);
-    if wanted.is_empty() {
-        return;
-    }
-    for held in q.g.soc.minds.held_of(q.me).iter().filter(|h| h.claim.beyond()) {
-        let message = held.claim.message();
-        let about = concepts_named(q, message, true);
-        if !about.iter().any(|c| wanted.contains(c)) {
-            continue;
-        }
-        let Some(id) = entry_of(q, message) else { continue };
-        let certainty = certainty_of(held);
-        let key = event_rank(q, message) * 8 + rank(certainty);
-        found.push((key, CANON, message.spell(), Found {
-            message: message.clone(),
-            basis: Basis::Canon(id),
-            certainty,
-        }));
-    }
 }
 
 /// Every answer the sources give to the question, best first: by certainty, then source, then the text of the record.

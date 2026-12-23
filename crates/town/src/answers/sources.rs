@@ -21,7 +21,7 @@ use lingua::mcl::{Ent, Modality, Node, Op, Tense};
 use world::{Evidence, PlaceKind};
 
 use super::claims::{self, Stands};
-use super::families::{cannot_say, disclosed_person, Ask, Reply};
+use super::families::{cannot_say, disclosed_person, resting, Ask, Reply};
 use super::news::{SURE_AT, THINK_AT};
 use crate::memory::Ev;
 use crate::basis::{Basis, Origin};
@@ -84,7 +84,7 @@ pub(crate) fn about_last(a: &Ask, question: Known) -> Option<Reply> {
         return match (record.ev, record.from) {
             (Ev::Did | Ev::Got | Ev::Saw, _) => Reply::fixed(a, Response::WasThere),
             (Ev::Told, Some(p)) => by_teller(a, question, teller(a, p), false),
-            _ => cannot_say(a),
+            _ => resting(cannot_say(a), Basis::Inferred("nothing-held")),
         };
     }
     if let Some((basis, _)) = a.tr.said_on.filter(|_| from_story.is_none()) {
@@ -147,7 +147,7 @@ pub(crate) fn how_known(a: &Ask, claim: &Claim) -> Option<Reply> {
     if telling(a, claim) == Telling::Withheld {
         return withhold(a);
     }
-    let Some(h) = a.g.soc.minds.held(a.me, claim) else { return cannot_say(a) };
+    let Some(h) = a.g.soc.minds.held(a.me, claim) else { return resting(cannot_say(a), Basis::Inferred("nothing-held")) };
     match (h.evidence, h.teller) {
         (Evidence::Own | Evidence::Witnessed, _) => Reply::of(saw(a)),
         (_, Some(p)) => Reply::of(says(a, teller(a, p), true)),
@@ -168,7 +168,7 @@ pub(crate) fn who_says(a: &Ask, claim: &Claim) -> Option<Reply> {
             let (y, n) = (yes.iter().copied().find(|&p| p != a.me), denies.iter().copied().find(|&p| p != a.me));
             match (y, n) {
                 (Some(y), Some(n)) => two(says(a, teller(a, y), true), says(a, teller(a, n), false)).map(|r| with_view(minds.held(a.me, claim), r)),
-                _ => cannot_say(a),
+                _ => resting(cannot_say(a), Basis::Inferred("nothing-held")),
             }
         }
         Stands::Alone(p) => Reply::of(says(a, teller(a, p), true).certainty(minds.held(a.me, claim).map_or(Certainty::Guess, own_certainty))),
@@ -182,7 +182,7 @@ pub(crate) fn who_says(a: &Ask, claim: &Claim) -> Option<Reply> {
             }
         }
         Stands::Withdrawn(p) => two(says(a, teller(a, p), true), says(a, teller(a, p), false)),
-        Stands::Unknown => cannot_say(a),
+        Stands::Unknown => resting(cannot_say(a), Basis::Inferred("nothing-held")),
     }
 }
 
@@ -210,10 +210,10 @@ pub(crate) fn same_as(a: &Ask, whom: PersonId, claim: &Claim) -> Option<Reply> {
             } else if held_denies {
                 Reply::of(says(a, teller(a, whom), false))
             } else {
-                cannot_say(a)
+                resting(cannot_say(a), Basis::Inferred("nothing-held"))
             }
         }
-        _ => cannot_say(a),
+        _ => resting(cannot_say(a), Basis::Inferred("nothing-held")),
     }
 }
 
@@ -228,7 +228,7 @@ pub(crate) fn who_else(a: &Ask, claim: &Claim) -> Option<Reply> {
     others.dedup();
     others.truncate(2);
     match others.as_slice() {
-        [] => cannot_say(a),
+        [] => resting(cannot_say(a), Basis::Inferred("nothing-held")),
         [one] => Reply::of(says(a, teller(a, *one), true)),
         [first, second, ..] => two(says(a, teller(a, *first), true), says(a, teller(a, *second), true)),
     }
