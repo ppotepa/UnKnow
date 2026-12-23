@@ -328,6 +328,9 @@ pub(crate) fn state(g: &Game) -> Vec<String> {
         let text = g.say.editor.text();
         let cursor = text[..g.say.editor.cursor().min(text.len())].chars().count();
         out.push(Row::new("input").kv("text", text).kv("cursor", cursor).done());
+        for (i, h) in g.say.hints.iter().enumerate() {
+            out.push(Row::new("hint").kv("n", i + 1).kv("text", h).kv("chosen", u8::from(g.say.hint == Some(i))).done());
+        }
     }
     out
 }

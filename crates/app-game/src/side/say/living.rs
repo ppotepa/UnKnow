@@ -27,11 +27,18 @@ impl Game {
             return;
         }
         match c {
-            '\u{8}' => self.say.editor.backspace(),
-            '\u{7f}' => self.say.editor.delete(),
+            '\u{8}' => {
+                self.say.hint = None;
+                self.say.editor.backspace()
+            }
+            '\u{7f}' => {
+                self.say.hint = None;
+                self.say.editor.delete()
+            }
             '\r' | '\n' => self.send_line(),
             c => {
                 self.say.browse = None;
+                self.say.hint = None;
                 self.say.editor.insert(c);
                 // A resident waiting on the player keeps waiting while the player types.
                 self.life.talk_typing(self.player, self.sim.now());
@@ -40,12 +47,13 @@ impl Game {
     }
 
     /// Up (`older`) or Down while the box has the keys: the line sent before the one shown, or
-    /// the one after it; past the newest the box is empty again.
+    /// the one after it. Past the newest, Down walks the offered lines and Up walks back out of them.
     pub(super) fn recall(&mut self, older: bool) {
         let n = self.say.history.len();
         let at = match (self.say.browse, older) {
+            (None, true) if self.say.hint.is_some() => return self.step_hint(false),
             (None, true) => n.checked_sub(1),
-            (None, false) => return,
+            (None, false) => return self.step_hint(true),
             (Some(i), true) => Some(i.saturating_sub(1)),
             (Some(i), false) => (i + 1 < n).then_some(i + 1),
         };
@@ -61,9 +69,69 @@ impl Game {
         }
     }
 
+    /// Makes the offered lines anew when the addressee, the minute or the lines sent have changed.
+    pub(super) fn refresh_hints(&mut self) {
+        // A chosen line holds the row: its own words may name another person.
+        if self.say.hint.is_some() {
+            return;
+        }
+        let Some(to) = addressee(self).filter(|_| typing(self)) else {
+            self.say.hints.clear();
+            self.say.hints_for = None;
+            return;
+        };
+        let key = (to, self.sim.now().0 / 60, self.say.history.len());
+        if self.say.hints_for == Some(key) {
+            return;
+        }
+        self.say.hints_for = Some(key);
+        let offered = town::suggest::suggestions(&self.life, &self.sim, &self.soc, &self.board, self.player, to, &self.say.named, &|p| self.known.recognised(p));
+        self.say.hints = offered.into_iter().map(|s| s.text).filter(|t| !self.say.history.iter().any(|h| h.eq_ignore_ascii_case(t))).collect();
+    }
+
+    /// Moves to the next or the previous offered line, through the empty box. A typed draft is never replaced.
+    fn step_hint(&mut self, next: bool) {
+        let n = self.say.hints.len();
+        if n == 0 {
+            return;
+        }
+        let at = match (self.say.hint, next) {
+            (None, true) => Some(0),
+            (None, false) => Some(n - 1),
+            (Some(i), true) => (i + 1 < n).then_some(i + 1),
+            (Some(i), false) => i.checked_sub(1),
+        };
+        self.choose_hint(at);
+    }
+
+    /// A click on an offered line.
+    pub(crate) fn take_hint(&mut self, i: usize) {
+        if i < self.say.hints.len() {
+            self.choose_hint(Some(i));
+        }
+    }
+
+    fn choose_hint(&mut self, at: Option<usize>) {
+        if self.say.hint.is_none() && !self.say.editor.text().is_empty() {
+            return;
+        }
+        self.say.hint = at;
+        self.say.browse = None;
+        match at.and_then(|i| self.say.hints.get(i)) {
+            Some(text) => {
+                let text = text.clone();
+                self.say.editor.set(&text);
+            }
+            None => {
+                self.say.editor.take();
+            }
+        }
+    }
+
     /// Text pasted by the player. It goes into the line when the line has the keys.
     pub(crate) fn pasted(&mut self, text: &str) {
         if typing(self) {
+            self.say.hint = None;
             self.say.editor.paste(text);
         }
     }
@@ -118,6 +186,10 @@ impl Game {
         self.say.to = None;
         self.say.browse = None;
         self.say.editor.take();
+        self.say.hints.clear();
+        self.say.hint = None;
+        self.say.hints_for = None;
+        self.say.named.clear();
     }
 
     /// T opens the box to type in and gives it the keys. Anything held or walked towards stops,
@@ -284,6 +356,10 @@ impl Game {
             let Some(d) = heard.iter().find(|d| d.listener == self.player && d.reach != Reach::OutOfRange) else { continue };
             let text = d.heard.clone();
             self.jot_reply(&spoken, &text);
+            if self.say.waiting.contains(&who) || addressee(self) == Some(who) {
+                self.say.named = town::suggest::names_in(&spoken.plan);
+                self.say.hints_for = None;
+            }
             // Per speaker, as `bubbles::hold`: a long reply of one does not delay another.
             let last = self.say.held.iter().filter(|h| h.0 == who).map(|h| h.2).max();
             let due = crate::bubbles::spaced(self.age + crate::bubbles::hold_for(who, &text), last);

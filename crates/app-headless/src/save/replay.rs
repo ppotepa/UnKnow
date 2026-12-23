@@ -6,8 +6,7 @@ use super::{parts, Session, ENGINE};
 /// Rebuilds the run from a save, applies its inputs, stops at the saved time and checks that it
 /// reaches the same state; otherwise says why the save is rejected.
 pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
-    let previous = save.engine == "headless-2";
-    if save.engine != ENGINE && !previous {
+    if save.engine != ENGINE {
         return Err(format!("incompatible engine version: the save is from {}, this build is {ENGINE}", save.engine));
     }
     // A save without the key is older than it and is read as before.
@@ -45,13 +44,7 @@ pub fn resume(save: &Save, echo: bool) -> Result<Session, String> {
     if got.events != now.events {
         return Err(format!("printed events differ: replay gives {} (digest {:016x}), the save says {} (digest {:016x}); inputs changed, removed or reordered", got.events.0, got.events.1, now.events.0, now.events.1));
     }
-    let town = &s.town;
-    // A headless-2 save may hold either older layout: before the Steal entry, or after it and before S07.
-    let older = previous
-        && [town::headless_2_domain_hash, town::headless_2_steal_domain_hash]
-            .iter()
-            .any(|digest| digest(&town.sim, &town.soc, &town.life, &town.board) == now.state);
-    if got.state != now.state && !older {
+    if got.state != now.state {
         return Err(format!("state hash mismatch: replay reached {:016x}, the save says {:016x}; inputs changed, removed or reordered, or the engine differs", got.state, now.state));
     }
     if got.ledger != now.ledger {

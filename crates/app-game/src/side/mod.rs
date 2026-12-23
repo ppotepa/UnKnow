@@ -218,7 +218,7 @@ fn chat_rect_for(g: &Game, chat: &Chat) -> Option<Rect> {
     }
     let font = Font::proportional();
     let frame = g.screen.frame;
-    let want = widgets::lines_height(&font, chat, frame.w) + say::input_height(g, &font, frame.w);
+    let want = widgets::lines_height(&font, chat, frame.w) + say::input_height(g, &font, frame.w) + say::chips_height(g, &font, frame.w);
     Some(crate::screen::open_chat(frame, dock.h, want))
 }
 
@@ -249,7 +249,8 @@ fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, focused: bool, scro
     // The full label of a name the head cut sits between the stream and the input row.
     let note = inp.as_ref().and_then(|i| i.note.clone());
     let note_h = if note.is_some() { say::note_height(font) } else { 0 };
-    let stream = Rect::new(area.x, area.y, area.w, area.h - input_h - note_h);
+    let chips_h = if typing { say::chips_height(g, font, area.w) } else { 0 };
+    let stream = Rect::new(area.x, area.y, area.w, area.h - input_h - note_h - chips_h);
     if stream_is_empty(chat) {
         ui.p.fill(stream, t.paper);
         // T opens the chat only in organic play; the old speech and the demo keep no free line.
@@ -262,10 +263,13 @@ fn draw_chat(ui: &mut Ui, area: Rect, g: &Game, chat: &Chat, focused: bool, scro
     }
     if typing {
         let foot = stream.y + stream.h;
-        if let Some(text) = &note {
-            say::draw_note(ui, Rect::new(area.x, foot, area.w, note_h), text);
+        if chips_h > 0 {
+            say::draw_chips(ui, Rect::new(area.x, foot, area.w, chips_h), g);
         }
-        say::draw(ui, Rect::new(area.x, foot + note_h, area.w, input_h), g, true);
+        if let Some(text) = &note {
+            say::draw_note(ui, Rect::new(area.x, foot + chips_h, area.w, note_h), text);
+        }
+        say::draw(ui, Rect::new(area.x, foot + chips_h + note_h, area.w, input_h), g, true);
         ui.p.outline(area, t.accent);
     }
     ui.p.set_clip(old);
@@ -406,6 +410,12 @@ pub(crate) fn click(g: &mut Game, x: i32, y: i32) -> bool {
     // A click on the chat (its dock, or the open box over the world while typing) never reaches
     // the world. On the dock it opens typing when the free line is on; otherwise it puts the keys
     // on the chat's lines.
+    if say::typing(g) {
+        if let Some(i) = say::chip_at(g, x, y) {
+            g.take_hint(i);
+            return true;
+        }
+    }
     if chat_rect(g).is_some_and(|a| a.contains(x, y)) {
         if !say::typing(g) {
             if g.say.on && !g.busy() && crate::windows::kind(g).is_none() {

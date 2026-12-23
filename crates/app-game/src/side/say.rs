@@ -90,6 +90,12 @@ pub(crate) struct State {
     /// Replies the town gave that the view holds back for the dots: speaker, words, frame they show
     /// (`living.rs`, in order of the frame).
     pub(crate) held: Vec<(PersonId, String, u64)>,
+    /// The lines offered above the box, the one now in it, and whom and when they were made for.
+    pub(crate) hints: Vec<String>,
+    pub(crate) hint: Option<usize>,
+    hints_for: Option<(PersonId, u64, usize)>,
+    /// The names the last reply to the player spoke of.
+    pub named: Vec<String>,
 }
 
 /// The most lines Up can go back through.
@@ -128,8 +134,14 @@ pub(crate) fn key(g: &mut Game, key: Key, down: bool) -> bool {
         Key::Right => g.say.editor.right(),
         Key::Home => g.say.editor.home(),
         Key::End => g.say.editor.end(),
-        Key::Backspace => g.say.editor.backspace(),
-        Key::Delete => g.say.editor.delete(),
+        Key::Backspace => {
+            g.say.hint = None;
+            g.say.editor.backspace()
+        }
+        Key::Delete => {
+            g.say.hint = None;
+            g.say.editor.delete()
+        }
         Key::Up => g.recall(true),
         Key::Down => g.recall(false),
         // Enter sends and closes the box; a line that cannot go stays in it, open.
@@ -151,7 +163,9 @@ pub(crate) fn key(g: &mut Game, key: Key, down: bool) -> bool {
     true
 }
 
+mod chips;
 mod living;
+pub(crate) use chips::{chip_at, chips_height, draw_chips};
 
 /// One frame of the chat: the player's place is kept up to date, a reply that is due is
 /// let out (the town's own tick comes only once a minute), and what was said is heard.
@@ -165,6 +179,7 @@ pub(crate) fn pulse(g: &mut Game) {
         g.town_tick();
     }
     g.hear_chat();
+    g.refresh_hints();
     // A keeper who has turned away closes the open trade window.
     if g.conv.as_ref().is_some_and(|c| c.trade && g.life.shuns(c.who, g.player, g.sim.now())) {
         g.conv = None;

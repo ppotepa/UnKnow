@@ -87,6 +87,11 @@ impl Game {
         tension.push(self.player_tension);
         let mut m = Moment { now: self.sim.now(), seed: self.sim.world().params.seed, mood: self.sim.mood(), place: self.place_here(), tension: &mut tension, near: &[], deal: None };
         let done = self.soc.alone(who, ops, &mut m);
+        for (i, &t) in tension.iter().take(n).enumerate() {
+            if t != self.sim.tension(PersonId(i as u32)) {
+                self.sim.set_tension(PersonId(i as u32), t);
+            }
+        }
         self.player_tension = tension[n];
         let names = crate::converse::Names { style: crate::converse::Style::Menu, ..self.names() };
         let lines: Vec<String> = done.iter().map(|d| d.spell(&names)).collect();
