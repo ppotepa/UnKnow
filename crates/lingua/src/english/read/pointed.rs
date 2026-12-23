@@ -5,7 +5,7 @@
 use super::super::reference::replace_third;
 use super::super::Referent;
 use super::token::tokenize;
-use super::{Act, Analysis, Arg, Concept, Content, Det, LanguageContext, Utterance, Wh};
+use super::{Act, Analysis, Arg, Concept, Content, Det, LanguageContext, Time, Utterance, Wh};
 use std::borrow::Cow;
 
 /// Which third person a pronoun is, in the numbers of [`Arg::Third`], and whether it is the doer's form.
@@ -29,6 +29,12 @@ fn receives(text: &str) -> bool {
     let Some(i) = words.iter().position(|w| matches!(w.as_str(), "him" | "her")) else { return false };
     let holds = words[i] == "her" && words.get(i + 1).is_some_and(|w| super::lex::lookup(w).noun.is_some());
     !holds && !(i > 0 && matches!(words[i - 1].as_str(), "with" | "about" | "from" | "of" | "by" | "at" | "on" | "near"))
+}
+
+/// Whether a person and then "it" stand side by side ("sell you it").
+fn two_objects(text: &str) -> bool {
+    let words = tokenize(text);
+    words.windows(2).any(|w| matches!(w[0].t.as_str(), "me" | "you" | "him" | "her" | "them" | "us") && w[1].t == "it")
 }
 
 /// The pronouns of a line; "that", "this" and "some" count where they stand for a thing and not before one ("Give me that.").
@@ -60,6 +66,18 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         let Utterance { act, content: Some(c), .. } = &mut r.utt else { continue };
         if let [one] = said.as_slice() {
             point_back(c, *one, receives);
+        }
+        // "I will not sell you it.": of two objects the second is the thing, though nothing is by to name it
+        if c.thing == Arg::None && c.pred != Concept::Be && two_objects(text) {
+            c.thing = Arg::Third(2);
+        }
+        // a deed refused or asked for "later" keeps the word, which no tense of those acts says
+        if c.time == Time::None && matches!(act, Act::Refuse) && tokenize(text).iter().any(|t| t.t == "later") {
+            c.time = Time::Later;
+        }
+        // "I'll take another loaf.": one more of it
+        if c.qty.is_none() && *act == Act::Promise && c.pred == Concept::Take && tokenize(text).iter().any(|t| t.t == "another") {
+            c.qty = Some(1);
         }
         // "Can you help Ada?", said by Ada: the two who talk are the speaker and the one addressed, by whatever word
         if !matches!(c.pred, Concept::Name | Concept::Be) {

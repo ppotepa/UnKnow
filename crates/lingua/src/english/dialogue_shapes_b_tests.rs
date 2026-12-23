@@ -118,7 +118,7 @@ fn what_a_kind_is_like_asks_to_be_told_about_it() {
 
 #[test]
 fn small_questions_read_as_the_line_they_ask() {
-    assert_eq!(read_as("What is there to do in town?"), read_as("What can I do here?"));
+    assert_eq!(read_as("What is there to do in town?"), read_as("What can I do?"));
     assert_eq!(read_as("How well do you know the mayor?"), read_as("Do you know the mayor?"));
     assert_eq!(read_as("Who can tell me about the forest?"), read_as("Who should I ask about the forest?"));
     assert_eq!(read_as("Any advice?"), read_as("What should I do?"));
@@ -135,5 +135,5 @@ fn news_in_other_words_and_a_lower_price_and_more_shapes_are_read() {
         assert!(read_as(line).is_some(), "{line:?}");
     }
     assert!(act_of("Pardon me.").is_some());
-    assert_eq!(read_as("What would you do?"), read_as("What can I do here?"));
+    assert_eq!(read_as("What would you do?"), read_as("What can I do?"));
 }

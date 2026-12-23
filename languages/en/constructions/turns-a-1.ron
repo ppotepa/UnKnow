@@ -144,7 +144,7 @@ GrammarFile(
             means: "topic",
             meaning: (
                 head: "AskIf Have",
-                bind: [(role: "theme", from: "topic", read: "Thing|Material|Place|Trade|Person")],
+                bind: [(role: "theme", from: "topic", read: "Thing|Material|Trade|Person")],
                 fixed: [(role: "agent", value: "addressee")],
                 ignore: ["link"],
             ),

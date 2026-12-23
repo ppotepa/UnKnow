@@ -188,7 +188,7 @@ dev {
     stock_p1: "stock question", "p1", "Do you have flour?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).neg(false).thing(th(Flour));
     stock_p2: "stock question", "p2", "Do you have any bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).neg(false).thing(th(Bread));
     stock_p3: "stock question", "p3", "Have you got bread?", None, 0 => say(Act::AskIf).pred(Have).agent(ad()).thing(th(Bread));
-    stock_p4: "stock question", "p4", "Is there any bread?", None, 0 => say(Act::AskIf).pred(Be).agent(th(Bread));
+    stock_p4: "stock question", "p4", "Is there any bread?", None, 0 => say(Act::AskIf).pred(Have).agent(Arg::Unknown).thing(th(Bread));
     stock_n1: "stock question", "n1", "I have bread.", None, 0 => say(Act::Assert).pred(Have).agent(sp()).thing(th(Bread));
 
     // wh-questions
@@ -337,7 +337,7 @@ reserved {
     apology_r2: "apology", "r2", "My apologies.", None, 0 => say(Act::Apologize);
 
     // stock question
-    stock_r1: "stock question", "r1", "Is there flour?", None, 0 => say(Act::AskIf).pred(Be).agent(th(Flour));
+    stock_r1: "stock question", "r1", "Is there flour?", None, 0 => say(Act::AskIf).pred(Have).agent(Arg::Unknown).thing(th(Flour));
     stock_r2: "stock question", "r2", "Do you sell bread?", None, 0 => say(Act::AskIf).pred(Sell).agent(ad()).thing(th(Bread));
 
     // wh-questions

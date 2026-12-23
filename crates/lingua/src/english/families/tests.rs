@@ -220,7 +220,7 @@
     /// and gives it no concept in `entry.rs`, so the senses of that file do not change this pin; a
     /// change of the entries or of the valencies does.
     /// Four verbs left the list when they were given a concept: carry and fight (448a151: Bring and Attack), exist and
-    /// refuse (a1349ff: Exist and Refuse).
+    /// refuse (a1349ff: Exist and Refuse). Three more left: move and travel are Go, hurry is Run (31241ebb).
     #[test]
     fn verbs_with_a_valency_and_no_concept_are_pinned() {
         use super::super::frames;
@@ -238,7 +238,7 @@
             }
         }
         assert!(
-            lemmas.len() == 136 && hash == 0xd5ea3d8cb92fea4c,
+            lemmas.len() == 133 && hash == 0xd8e3abcf90ceffe3,
             "the verbs with a valency and no concept changed: {} verbs, hash {hash:#x}\n{}",
             lemmas.len(),
             lemmas.join(" ")
