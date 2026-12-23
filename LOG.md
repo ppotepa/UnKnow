@@ -2,9 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
-## 2026-12-23 · The coherence wave: plan, decisions 391 to 402, code lane by lane
+## 2026-12-23 · The coherence wave: plan, decisions 391 to 402, sixteen code packets
 
-Nine read-only investigations read the code against the contract of [overmind.md](docs/overmind.md) section 19; the owner chose the full consequences of a threat, admission or refusal of an own wrong, and tests at the end. Four lanes change code only (language; answers; reactions and manner; game, lab and world), four packets each, straight on `main`. Nothing is compiled or tested until the end round; each commit says so. The end round starts with `lingua-cli` (`en validate`, `en test --failing`), then the workspace check, the tests the packets name, the goldens and the measurement of the 97 everyday lines.
+Nine read-only investigations read the code against the contract of [overmind.md](docs/overmind.md) section 19; the owner chose the full consequences of a threat, admission or refusal of an own wrong, and tests at the end. Four lanes changed code only (language; answers; reactions and manner; game, lab and world), four packets each, straight on `main`: 198 Rust files, about 4,000 lines added and 800 removed, with the language data 233 files.
+Written: an affront is recognised, felt, held as an own belief and answered from character, and the one affronted turns away for a day or until an apology; the one query answers about other people from what is held, an own wrong is admitted or refused; liking, trust, feelings, a life; what the visitor told, this talk and earlier ones; tales in parts with "Go on."; four non-answers told apart by their basis; a bearing from character and bond, and the short answer of one who says little; news between residents as a spoken line; general clauses, pronouns of the last two lines, two clauses in a line; the journal of typed talk and `talk-report`; suggestions at the talk box; the boar on command in the lab and the suite `docs/dialogs/coherence.txt`; tales and a life in the canon.
+Changed against the plan: three new concepts (`Threaten`, `Lair`, `End`), not nine; `Response::WhichJob` added; the headless-2 save path and its hashes deleted (`ENGINE` is `headless-4`), with the red test of that path.
+Not compiled, not tested, not measured: every commit says so. Checked by reading only: each packet's difference against its packet, the 600-line rule (0 Rust files over), the calls between the lanes. The end round, on the owner's word, starts with `lingua-cli` (`en validate`, `en test --failing`), then the workspace check, the tests the packets name, the goldens and the measurement of the 97 everyday lines.
 
 ## 2026-12-23 - Coherence: the contract of what a resident says
 
