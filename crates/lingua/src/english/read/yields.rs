@@ -6,9 +6,6 @@ use crate::mcl::{legend, Aspect, Ent, Message, Node, Role, Tense};
 /// Whether the listener knows every word the message of a reading needs. A row knows only the grammar: a line with a word the
 /// listener lacks goes to the readers that say which word it was.
 pub(super) fn within(a: &Analysis, cx: &super::LanguageContext) -> bool {
-    if cx.knows.len() >= super::Concept::ALL.len() {
-        return true;
-    }
     let knows = |c: &crate::mcl::Concept| super::adapt::from_legend(*c).is_none_or(|c| super::known(cx, c));
     a.readings.iter().chain(&a.sentences).all(|r| {
         super::adapt::reading_to_mcl(r).0.nodes.iter().all(|n| match n {

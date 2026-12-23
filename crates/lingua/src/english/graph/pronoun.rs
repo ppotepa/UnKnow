@@ -2,6 +2,7 @@
 
 use super::classes::Word;
 use crate::english::{Arg, Content};
+use crate::mcl::{legend, Ent, Message, Node, Role};
 
 /// The pronoun of a line whose thing the talk does not give: the message has it as unknown, and the content says which word it
 /// was, as the older reader does, so that it is asked for or filled from the talk. Only a line with one such word says which.
@@ -29,5 +30,27 @@ pub(super) fn point_back(c: &mut Content, words: &[Word]) {
     // "him" and "her" are persons, and a person an event is done to is its patient ("Where can I find him?")
     if has(&["him", "her"]) && c.thing == Arg::Third(k) && c.patient == Arg::None {
         c.patient = std::mem::replace(&mut c.thing, Arg::None);
+    }
+}
+
+/// "The smith lost his hammer.": what is "his", "her" or "their" after the verb is the doer's own, when the line names a doer
+/// and the talk gives no one else.
+pub(super) fn own_holder(m: &mut Message, after: &[String]) {
+    if !after.iter().any(|w| matches!(w.to_lowercase().as_str(), "his" | "her" | "their")) {
+        return;
+    }
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return };
+    let Some(doer) = roles.iter().find(|(r, _)| *r == Role::Agent).and_then(|(_, id)| m.nodes.get(usize::from(id.0))).cloned() else { return };
+    let person = match &doer {
+        Node::En(Ent::Name(_) | Ent::Person(_)) => true,
+        Node::En(Ent::Desc { concept, .. }) => legend::get(*concept).is_some_and(|e| matches!(e.class, legend::Class::Person | legend::Class::Trade)),
+        _ => false,
+    };
+    let held = m.nodes.iter().find_map(|n| match n {
+        Node::En(Ent::Desc { of: Some(id), .. }) if m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Unknown)) => Some(usize::from(id.0)),
+        _ => None,
+    });
+    if let (true, Some(i)) = (person, held) {
+        m.nodes[i] = doer;
     }
 }
