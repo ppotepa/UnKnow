@@ -1,12 +1,24 @@
 //! The pronoun a construction could not give a thing for.
 
 use super::classes::Word;
-use crate::english::{Arg, Content};
+use crate::english::{Arg, Concept, Content, Det};
 use crate::mcl::{legend, Ent, Message, Node, Role};
 
 /// The pronoun of a line whose thing the talk does not give: the message has it as unknown, and the content says which word it
 /// was, as the older reader does, so that it is asked for or filled from the talk. Only a line with one such word says which.
 pub(super) fn point_back(c: &mut Content, words: &[Word]) {
+    let open = |x: &Arg| matches!(x, Arg::Unknown | Arg::None);
+    // "Who works there?", "Can we go there?": the place spoken of, which is no place of its own in the message. "There is" is no
+    // place at all.
+    let there = words.iter().enumerate().any(|(i, w)| w.text == "there" && i > 0 && !words.get(i + 1).is_some_and(|n| matches!(n.text.as_str(), "is" | "are" | "was" | "were")));
+    if there && open(&c.place) && !words.iter().any(|w| matches!(w.text.as_str(), "is" | "are" | "was" | "were" | "hello" | "hi" | "hey")) {
+        c.place = Arg::Thing { concept: Concept::Place, det: Det::The, referent: None };
+    }
+    // "How far is it?": the place the distance is to
+    if matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. }) && open(&c.place) && words.iter().any(|w| matches!(w.text.as_str(), "it" | "that")) {
+        c.place = Arg::Third(2);
+        return;
+    }
     let third = |w: &Word| match w.text.as_str() {
         "him" | "he" => Some(0),
         "she" | "her" => Some(1),

@@ -415,8 +415,10 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
             || c.pred == Concept::Open;
         // "How do I get there?": the place left open by "there" is the place last spoken of
         let asks_where = c.pred == Concept::Be && c.place == Arg::Asked;
+        // "Who works there?": as the place of anything else
+        let spoken_place = matches!(c.place, Arg::Thing { concept: Concept::Place, det: Det::The, referent: None });
         each_arg(c, &mut |x| match x {
-            Arg::Thing { concept: Concept::Place, det: Det::The, referent: None } if asks_where && place.is_some() => {
+            Arg::Thing { concept: Concept::Place, det: Det::The, referent: None } if (asks_where || spoken_place) && place.is_some() => {
                 if let Some(m) = place {
                     *x = thing_arg_in(m, cx);
                     if track {

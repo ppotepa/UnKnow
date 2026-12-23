@@ -76,9 +76,12 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         let sum = matches!(c.pred, Concept::Pay | Concept::Take | Concept::Cost)
             && (c.coins.is_some() && matches!(act, Act::Propose | Act::Request | Act::AskIf) || matches!(said.as_slice(), [(2, _)]));
         if (price || sum) && matches!(c.thing, Arg::None | Arg::Unknown) {
-            c.thing = thing(cx, &mut ambiguous).unwrap_or(c.thing.clone());
+            // with nothing by, the thing is left out, and the records of the talk give it
+            c.thing = thing(cx, &mut ambiguous).unwrap_or(Arg::None);
         }
-        if !super::expletive_it(*act, c) && holds(c, 2) {
+        // "Who told you that?": what was told is a matter and no thing
+        let matter = matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2);
+        if !super::expletive_it(*act, c) && !matter && holds(c, 2) {
             if let Some(found) = thing(cx, &mut ambiguous) {
                 replace_third(&mut r.utt, 2, &found);
             }
@@ -103,15 +106,24 @@ fn holds(c: &Content, k: u8) -> bool {
     [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].contains(&&Arg::Third(k))
 }
 
+/// Whether a slot holds nothing but that something was said.
+fn is_open(a: &Arg) -> bool {
+    matches!(a, Arg::Unknown | Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None })
+}
+
 fn point_back(c: &mut Content, (k, doer): (u8, bool), receives: bool) {
     if holds(c, k) {
         return;
     }
     let slots = if doer { vec![&mut c.agent] } else { vec![&mut c.agent, &mut c.thing, &mut c.patient] };
-    let mut open: Vec<_> = slots.into_iter().filter(|a| matches!(a, Arg::Unknown | Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None })).collect();
+    let none = !slots.iter().any(|a| is_open(a));
+    let mut open: Vec<_> = slots.into_iter().filter(|a| is_open(a)).collect();
     if let [one] = open.as_mut_slice() {
         **one = Arg::Third(k);
-    } else if open.is_empty() && receives && c.patient == Arg::None {
+    } else if none && c.pred == Concept::Be && c.agent == Arg::Asked && c.thing == Arg::None {
+        // "Who is she?"
+        c.thing = Arg::Third(k);
+    } else if none && receives && c.patient == Arg::None {
         // "I will bring him bread.": the one a thing is brought to
         c.patient = Arg::Third(k);
     }
