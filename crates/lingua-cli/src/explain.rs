@@ -26,6 +26,8 @@ pub struct Explanation {
     pub construction: Option<String>,
     /// The chart's verdict: `correct`, `slip`, `broken` or `unread`.
     pub verdict: &'static str,
+    /// For a line the chart leaves unread: the constructions that fit its words, each with why it gives no message.
+    pub fitting: Vec<(String, String)>,
 }
 
 /// Reads the line the way the port and the chart read it.
@@ -34,13 +36,16 @@ pub fn explain(text: &str) -> Explanation {
     let readings = English::new(&cx).read(text, &Context::default());
     let first = readings.candidates.first();
     let view = graph::view(text, &cx);
+    let verdict = verdict_name(&view.verdict);
+    let fitting = if verdict == "unread" { graph::why::reasons(text, &cx) } else { Vec::new() };
     Explanation {
         mcl: first.map(|candidate| candidate.meaning.spell()),
         confidence: first.map(|candidate| candidate.confidence),
         source: first.map(|candidate| candidate.source.clone()),
         gaps: readings.gaps.iter().map(|gap| format!("{gap:?}")).collect(),
         construction: view.construction,
-        verdict: verdict_name(&view.verdict),
+        verdict,
+        fitting,
     }
 }
 
@@ -72,6 +77,9 @@ pub fn text(explanation: &Explanation) -> String {
     }
     out.push_str(&format!("construction: {}\n", explanation.construction.as_deref().unwrap_or("none")));
     out.push_str(&format!("verdict: {}\n", explanation.verdict));
+    for (name, why) in &explanation.fitting {
+        out.push_str(&format!("fits: {name}: {why}\n"));
+    }
     out
 }
 
@@ -137,6 +145,7 @@ mod tests {
             gaps: Vec::new(),
             construction: None,
             verdict: "unread",
+            fitting: Vec::new(),
         };
         assert_eq!(text(&none), "reading: none\nconstruction: none\nverdict: unread\n");
         check_object(&json_text(&none), &["mcl", "confidence", "source", "gaps", "construction", "verdict"]);

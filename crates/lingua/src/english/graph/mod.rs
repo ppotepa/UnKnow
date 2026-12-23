@@ -28,6 +28,7 @@ mod relation;
 mod noted;
 mod search;
 mod shape;
+pub mod why;
 pub(in crate::english) mod bind;
 pub use bind::{native, set_native};
 pub(crate) use bind::generic;
