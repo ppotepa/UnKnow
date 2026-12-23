@@ -101,6 +101,8 @@ pub enum Dialogue {
     DayAccount(Option<u64>),
     /// More of the account of that day.
     DayMore(u64),
+    /// "Go on." after something other than a day was told.
+    ToldMore,
     /// A question about one thing of the account.
     Story(lingua::asked::Story),
     /// One thing of the account, by the memory it rests on.

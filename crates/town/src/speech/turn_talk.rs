@@ -108,8 +108,8 @@ impl Chat {
         });
         if listening_lvl.is_none_or(|l| l >= 60) {
             if let Some((concept, qty, rest)) = crate::turns::more(p.me, &plan.utt, g) {
-                let gossip = g.sim.world().people.get(p.me.index()).map_or(50, |x| x.character.gossip);
-                self.turns.plan_stock(p.me, p.speaker, now, line.id, concept, qty, rest, g.sim.world().params.seed, gossip);
+                let adds = crate::idiolect::bearing_toward(p.me, p.speaker, g).adds;
+                self.turns.plan_stock(p.me, p.speaker, now, line.id, concept, qty, rest, g.sim.world().params.seed, adds);
             }
         }
         // With `norms`: what the other owes, or agreed to do for a request of the resident's, is spoken of once a day.

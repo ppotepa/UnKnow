@@ -200,16 +200,17 @@ impl Chat {
             // A name is kept from a line whose rest was not understood ("Hello, I'm Pawel, the new thatcher."), when its own sentence was.
             if organic && !understood && !blurred && !g.resident(u.speaker) {
                 let named = a.sentences.iter().chain(a.readings.first()).filter(|r| r.confidence >= 50).find_map(|r| given_name(Some(&r.utt)));
-                if let Some(name) = named.filter(|n| n.starts_with(char::is_uppercase)) {
-                    self.given_names.insert((s.who.0, u.speaker.0), name);
+                // The attentive listener's own hearing keeps the fact.
+                if let Some(name) = named.filter(|n| n.starts_with(char::is_uppercase) && !(attention && !blurred)) {
+                    self.facts.overhear_name(s.who, u.speaker, &name, now);
                 }
             }
             if organic && understood {
                 self.motives.note_heard(s.who, u.speaker, u.to, &a, now);
                 // A name said in the open is heard by everyone in hearing, not only the one who answers.
                 if !g.resident(u.speaker) {
-                    if let Some(name) = given_name(a.readings.first().map(|r| &r.utt)) {
-                        self.given_names.insert((s.who.0, u.speaker.0), name);
+                    if let Some(name) = given_name(a.readings.first().map(|r| &r.utt)).filter(|_| !(attention && !blurred)) {
+                        self.facts.overhear_name(s.who, u.speaker, &name, now);
                     }
                 }
                 // Only a variant this listener heard and understood spreads: the line was understood, and its typed reading

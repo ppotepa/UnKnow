@@ -76,6 +76,9 @@ impl Chat {
         };
         var.idiom.opener = 0;
         let at = main.min(parts.len() - 1);
+        // One who says little answers a visitor with the asked part alone; a hesitant answer stays whole.
+        let short_now = var.profile.wordiness == 0 && mend.is_none() && parts.len() == 1 && p.report == Report::None
+            && hesitation.opener == 0 && !gm.ground().resident(p.speaker);
         // How the speaker says it (packet 4S10): a rattled or low speaker says the same message
         // shortly or broken. The message, the plan and the deed are not touched; the whole manner
         // (a calm speaker, or the affect model off) leaves the text exactly as it was. Every part of
@@ -127,6 +130,7 @@ impl Chat {
             });
             let text = report.or(native).and_then(|(message, manner)| wording::contextual_words(&*self.language, message, manner))
                 .unwrap_or(text);
+            let text = parts.get(at).and_then(|part| part.response.as_ref()).and_then(|r| r.short.clone()).filter(|_| short_now).unwrap_or(text);
             // A typed price check states the amount of the active lot.
             let price = if revises_price { quote_of(&plan, p.me, p.speaker) } else { None };
             let parts = if text.trim().is_empty() {
@@ -141,6 +145,7 @@ impl Chat {
             } else {
                 reply::PLAN_CAP
             };
+            let short = if short_now { self.short_answer(p, &parts[at], &cx, var) } else { None };
             let prepared = parts.iter().take(limit).enumerate().map(|(id, part)| {
                 let answer = &part.said;
                 let native = Some(answer).filter(|answer| answer.lost.is_empty()).and_then(|answer| {
@@ -153,7 +158,8 @@ impl Chat {
                 wording::Part {
                     id,
                     plan: &answer.plan,
-                    words: part.response.as_ref().map(|response| (response.text.as_str(), response.complete)),
+                    words: short.as_deref().filter(|_| id == at).map(|text| (text, true))
+                        .or_else(|| part.response.as_ref().map(|response| (response.text.as_str(), response.complete))),
                     can_quote: joined || id == main || parts.len() == 1,
                     native,
                     link: part.link,
@@ -171,7 +177,8 @@ impl Chat {
             .map(|(_, row)| row)
             .collect();
         // A name the player gave is used when a turn opens or closes with a greeting or a farewell.
-        if let Some(name) = self.given_name(p.me, p.speaker) {
+        let names = crate::idiolect::bearing_toward(p.me, p.speaker, &gm.ground()).names;
+        if let Some(name) = self.given_name(p.me, p.speaker).filter(|_| names && plan.register != Register::Curt) {
             let opens = matches!(parts[0].said.plan.utt.act, Act::Greet | Act::Farewell);
             let closes = parts.last().is_some_and(|x| x.said.plan.utt.act == Act::Farewell);
             if !text.contains(name) {
@@ -257,7 +264,8 @@ impl Chat {
                 heard_promise: heard.and_then(crate::episodes::promise_in),
                 said: plan.utt.act,
                 said_promise: crate::episodes::promise_in(&plan.utt),
-                plain: direct,
+                // A curt greeting is never replaced by a welcome.
+                plain: direct && !(plan.utt.act == Act::Greet && plan.register == Register::Curt),
                 mentions,
                 closed,
                 haggled,
@@ -286,6 +294,6 @@ fn asks_for_work(u: &Utterance) -> bool {
 /// A line that asks to go on, or for the reason of what was said, is never reproached as a question asked twice.
 fn goes_on(dialogue: crate::reply::Dialogue) -> bool {
     use crate::reply::Dialogue as D;
-    matches!(dialogue, D::Notice(lingua::asked::Notice::More) | D::DayMore(_) | D::Whole | D::StockReason(_) | D::WaresReason
+    matches!(dialogue, D::Notice(lingua::asked::Notice::More) | D::DayMore(_) | D::ToldMore | D::Whole | D::StockReason(_) | D::WaresReason
         | D::RefusalReason(_) | D::Story(lingua::asked::Story::Why))
 }

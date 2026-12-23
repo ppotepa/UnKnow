@@ -69,6 +69,27 @@ pub fn asks(act: Act, c: Option<&Content>) -> bool {
     want(act, c).is_some()
 }
 
+/// Under this the resident does not follow the talk (docs/lingua.md 16.5).
+pub const ATTENDS_AT: u8 = 30;
+
+/// "Are you listening?", "Did you hear me?", "Do you hear me?".
+pub fn asks_attention(act: Act, c: Option<&Content>) -> bool {
+    matches!((act, c), (Act::AskIf, Some(c)) if c.pred == Concept::Hear && c.agent == Arg::Addressee && !c.neg)
+}
+
+/// The true answer from the listening level; under it, the cause the body holds.
+pub fn attention(a: &Ask, listening: Option<u8>) -> (SpeechPlan, crate::basis::Basis) {
+    use crate::basis::Basis;
+    let reg = if a.reg == Register::Curt { Register::Plain } else { a.reg };
+    if listening.unwrap_or(100) >= ATTENDS_AT {
+        return (Say::bare(Act::Accept).register(reg).said(), Basis::Inferred("listening"));
+    }
+    match Me::of(a.me, a.asker, a.now, a.g) {
+        Some(me) if me.working => (Say::new(Act::Assert, Concept::Be).agent(Np::Speaker).quality(Quality::Busy).register(a.reg).said(), Basis::SelfModel),
+        _ => (Say::bare(Act::Refuse).register(a.reg).said(), Basis::Inferred("listening")),
+    }
+}
+
 /// Whether a line stated a doubt: not said as sure, or a plain "I am not sure." The ladder answers a request to say it again
 /// with the doubt put another way, and a request to mend the talk leaves such a line to it.
 pub fn unsure(p: &SpeechPlan) -> bool {
@@ -78,14 +99,18 @@ pub fn unsure(p: &SpeechPlan) -> bool {
 /// What a request to mend the talk is answered with, by the plans of the parts of the last reply that were delivered whole
 /// (card B05D). `Repeat` says exactly those parts again; `Reword` says the same parts in plainer words: the very same message
 /// (every role, the reason and the doubt are kept), a plain register, and no turn of phrase of its own (`Mend::plain`). None
-/// when there is nothing to go back to, when the last line asked something of the listener (a question is not worded again as an
-/// answer) and for a request of another kind (`Meta::Sure`, `Meta::Hear`). Pure: the plans in, the plans out; a deed is never carried.
+/// when there is nothing to go back to (a question is said again by `Repeat` and never reworded) and for a request of another kind (`Meta::Sure`, `Meta::Hear`). Pure: the plans in, the plans out; a deed is never carried.
 pub fn mend(meta: Meta, last: &[SpeechPlan]) -> Option<Vec<SpeechPlan>> {
-    if last.is_empty() || last.iter().any(|p| matches!(p.utt.act, Act::Clarify | Act::AskIf | Act::AskWh(_))) {
+    // A request for clearer words (`Clarify`) is never said again from here.
+    if last.is_empty() || last.iter().any(|p| p.utt.act == Act::Clarify) {
         return None;
     }
+    let asked = last.iter().any(|p| matches!(p.utt.act, Act::AskIf | Act::AskWh(_)));
     match meta {
+        // The resident's own question is said again as it was.
         Meta::Repeat => Some(last.to_vec()),
+        // A question is not put in plainer words as if it were an answer.
+        Meta::Reword if asked => None,
         Meta::Reword => Some(last.iter().cloned().map(|mut p| {
             p.register = Register::Plain;
             p.emoji = false;

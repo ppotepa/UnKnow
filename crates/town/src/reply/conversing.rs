@@ -83,7 +83,7 @@ pub(super) fn dialogue_ground(dialogue: Dialogue) -> crate::basis::Basis {
         Dialogue::WhichPeople | Dialogue::CheckWord(_) | Dialogue::DropWord | Dialogue::WhichReason | Dialogue::Rephrase
         | Dialogue::UnresolvedRecall | Dialogue::WhichQuestion | Dialogue::Lapsed | Dialogue::NotAName | Dialogue::Unclear | Dialogue::Whole | Dialogue::All { .. }
         | Dialogue::Challenge { .. } => B::Formula,
-        Dialogue::DayAccount(_) | Dialogue::DayMore(_) | Dialogue::Story(_) | Dialogue::StoryOf(_) => B::Unset,
+        Dialogue::DayAccount(_) | Dialogue::DayMore(_) | Dialogue::ToldMore | Dialogue::Story(_) | Dialogue::StoryOf(_) => B::Unset,
     }
 }
 
@@ -263,6 +263,13 @@ pub(super) fn conversation_turn(dialogue: Dialogue, me: PersonId, asker: PersonI
                 }
             }
             if told.is_empty() { R::NoRecord } else { R::NothingMore }
+        }
+        Dialogue::ToldMore => {
+            let q = answers::query::Query { me, asker, now, g, tr };
+            if let Some(turn) = tr.telling.and_then(|m| answers::telling::more(&q, m, tr.told, reg)) {
+                return turn;
+            }
+            R::NothingMore
         }
         Dialogue::Story(lingua::asked::Story::Stop) => R::Agreed,
         Dialogue::Story(_) | Dialogue::StoryOf(_) => {

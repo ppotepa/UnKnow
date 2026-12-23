@@ -75,7 +75,6 @@ pub(crate) fn respond_to(dialogue: Dialogue, me: PersonId, heard: &Analysis, ctx
                 matches!(part.said.plan.utt.act, Act::Assert | Act::Clarify | Act::Refuse)))
     } else {
         let asker = ctx.owner.filter(|&a| a != me)?;
-        ctx.mention(RefKind::Person(asker));
         Some(conversation(dialogue, me, asker, ctx, g, now, bias, &wrapped))
     };
     if let Some(t) = turn.as_mut() {

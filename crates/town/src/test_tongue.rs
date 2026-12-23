@@ -135,6 +135,7 @@ impl<P: LanguagePort> Lines for Over<P> {
     fn say_plan(&self, s: &Say) -> SpeechPlan { self.english.say_plan(s) }
     fn say_message(&self, s: &Say) -> Message { self.english.say_message(s) }
     fn say_lossless(&self, s: &Say) -> bool { self.english.say_lossless(s) }
+    fn short_answer(&self, p: &SpeechPlan, q: &Message, cx: &LanguageContext, v: Variation) -> Option<String> { self.english.short_answer(p, q, cx, v) }
 }
 
 impl<P: LanguagePort> Words for Over<P> {

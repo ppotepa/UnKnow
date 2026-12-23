@@ -372,20 +372,20 @@ impl Turns {
     }
 
     /// Plans an unsaid stock count. Only delivery makes it shared.
-    pub fn plan_stock(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, concept: Concept, qty: u32, rest: String, seed: u64, gossip: u8) -> bool {
+    pub fn plan_stock(&mut self, me: PersonId, to: PersonId, now: GameTime, because: u64, concept: Concept, qty: u32, rest: String, seed: u64, adds: u8) -> bool {
         if self.shared_stock(me, to, concept, qty, now.day()) {
             return false;
         }
-        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty), expectation: None, open: Vec::new() }, seed, gossip)
+        self.plan_after(Item { me, to, kind: Kind::After, due: now, because, text: rest, topic: Some(concept), qty: Some(qty), expectation: None, open: Vec::new() }, seed, adds)
     }
 
-    fn plan_after(&mut self, mut after: Item, seed: u64, gossip: u8) -> bool {
+    fn plan_after(&mut self, mut after: Item, seed: u64, adds: u8) -> bool {
         let same_pair = |i: &Item| i.me == after.me && i.to == after.to && i.kind == Kind::After;
         if self.items.iter().any(|i| same_pair(i) && i.topic == after.topic && i.qty == after.qty) {
             return false;
         }
         let who = u64::from(after.me.0);
-        if draw_below(seed, stream::TALK, who, SALT ^ after.because, 0, 100) >= u32::from(gossip) {
+        if draw_below(seed, stream::TALK, who, SALT ^ after.because, 0, 100) >= u32::from(adds) {
             return false;
         }
         let wait = AFTER_MIN + u64::from(draw_below(seed, stream::TALK, who, SALT ^ 0x41 ^ after.because, 1, AFTER_SPREAD as u32));

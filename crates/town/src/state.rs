@@ -31,17 +31,6 @@ pub fn domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 
     with_life(sim, soc, life.hash(), board)
 }
 
-/// The layout of a headless-2 input checkpoint before the native Steal entry.
-pub fn headless_2_domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 {
-    with_life(sim, soc, life.hash_with_vocab(true, false), board)
-}
-
-/// The layout of a headless-2 checkpoint written after the native Steal entry and before pending scheduler lines
-/// entered the hash (S07).
-pub fn headless_2_steal_domain_hash(sim: &Sim, soc: &Society, life: &Life, board: &Board) -> u64 {
-    with_life(sim, soc, life.hash_with_vocab(false, false), board)
-}
-
 fn with_life(sim: &Sim, soc: &Society, life_hash: u64, board: &Board) -> u64 {
     let mut h = Hash64::new();
     h.bytes(b"town-domain").u32(2).u64(sim.hash()).u64(soc.hash()).u64(life_hash);

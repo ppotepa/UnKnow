@@ -46,7 +46,8 @@ impl OneTurn<'_> {
                 (self.chat.tongue().move_notice(Notice::More), Dialogue::Whole),
             Form::Continue | Form::Story(dialogue::Story::Next) if story.is_some_and(|s| s.alive(now)) => {
                 *source = Source::PrecedingTopic;
-                (self.chat.tongue().move_notice(Notice::More), Dialogue::DayMore(story.map_or(0, |s| s.day)))
+                let dialogue = if story.is_some_and(|s| s.topic.is_some()) { Dialogue::ToldMore } else { Dialogue::DayMore(story.map_or(0, |s| s.day)) };
+                (self.chat.tongue().move_notice(Notice::More), dialogue)
             }
             Form::Story(question @ (dialogue::Story::First | dialogue::Story::Last)) if story.is_some_and(|s| s.alive(now)) =>
                 (self.chat.tongue().move_story(question), Dialogue::Story(question)),

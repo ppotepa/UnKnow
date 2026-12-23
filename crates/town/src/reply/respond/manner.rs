@@ -16,6 +16,7 @@ pub(super) fn manner_group(a: &mut Arm) -> Option<Out> {
         // "No problem." and "My pleasure." answer the resident's own thanks: nothing more is needed. Said to a resident
         // who has not thanked, they are taken in with a nod (the arm of last resort).
         Act::Accept if tr.organic && tr.again.is_some_and(|p| p.utt.act == Act::Thank) => Some(None),
+        Act::AskIf if tr.organic && answers::talk::asks_attention(utt.act, c) => Some(attention_asked(a)),
         // Organic: the talk about the talk, "Repeat that.", "Are you sure?": from the last line said (answers/talk.rs).
         _ if tr.organic && answers::talk::asks(utt.act, c) && answers::talk::reply_with(&answers::talk::Ask { me, asker, now, reg, g, again: tr.again }, utt.act, c, tr.ladder).is_some() => Some(talk_about_talk(a)),
         // Organic: requests and commands decided from the state of the one asked, with a reason (answers/requests.rs).
@@ -36,6 +37,7 @@ pub(super) fn greeted(a: &mut Arm) -> Out {
     let greet_reg = if reg == Register::Plain && draw == 1 { Register::Polite } else { reg };
     let mut p = plan(Act::Greet, None, Certainty::Sure, greet_reg);
     p.emoji = utt.cue.is_some() && reg == Register::Warm;
+    asks_after(a, greet_reg);
     Some((p, None, 1 + slow))
 }
 
@@ -81,7 +83,9 @@ pub(super) fn request_decided(a: &mut Arm) -> Out {
         }
     }
     resting_on(tr, crate::basis::Basis::World("request"));
-    decided_because(tr, answers::requests::reason_of(&ask, &said));
+    let why = answers::requests::reason_of(&ask, &said);
+    say_why(a, &said, why.as_ref());
+    decided_because(tr, why);
     Some((said, deed, 3 + slow))
 }
 
@@ -91,5 +95,34 @@ pub(super) fn how_are_you(a: &mut Arm) -> Out {
         return None;
     }
     resting_on(tr, crate::basis::Basis::SelfModel);
+    asks_after(a, direct(reg));
     Some((how_i_am(me, g, now, reg), None, 2 + slow))
+}
+
+/// "How are you?" beside the first line of a talk, from one who asks after people and follows the talk.
+fn asks_after(a: &Arm, reg: Register) {
+    let Arm { me, asker, g, tr, .. } = *a;
+    let Some(out) = tr.beside else { return };
+    if reg == Register::Curt || tr.again.is_some() || tr.listening.is_some_and(|l| l < 60)
+        || !crate::idiolect::bearing_toward(me, asker, g).asks { return; }
+    let Some(ask) = lingua::mcl::Message::parse("mcl1 AskWh sp:speaker ad:addressee c:DontKnow s:None | n0 Ev Feel agent:n1 quality:n2 t:now a:state | n1 En addressee | n2 En asked")
+        .ok().and_then(|m| crate::speech::default_tongue().plan_of(&m, reg)) else { return };
+    out.borrow_mut().get_or_insert_with(Default::default).more.push((ask, crate::basis::Basis::Formula));
+}
+
+/// The reason said with the refusal by one who explains (`idiolect::Bearing::explains`).
+pub(super) fn say_why(a: &Arm, said: &SpeechPlan, why: Option<&Message>) {
+    let Arm { me, asker, g, reg, tr, .. } = *a;
+    if said.utt.act != Act::Refuse || said.utt.content.as_ref().is_some_and(|c| c.reason.is_some())
+        || !crate::idiolect::bearing_toward(me, asker, g).explains { return; }
+    let (Some(out), Some(plan)) = (tr.beside, why.and_then(|m| crate::speech::default_tongue().plan_of(m, direct(reg)))) else { return };
+    out.borrow_mut().get_or_insert_with(Default::default).more.push((plan, crate::basis::Basis::SelfModel));
+}
+
+pub(super) fn attention_asked(a: &mut Arm) -> Out {
+    let Arm { me, asker, g, now, reg, slow, tr, .. } = *a;
+    let ask = answers::talk::Ask { me, asker, now, reg, g, again: tr.again };
+    let (said, basis) = answers::talk::attention(&ask, tr.listening);
+    resting_on(tr, basis);
+    Some((said, None, 1 + slow))
 }

@@ -43,7 +43,10 @@ impl ExchangeView<'_> {
         // A refusal is itself a mention. Its object, or that of the
         // immediately preceding question, can still be in focus.
         let first = self.cx.mentions.iter().find(|m| !matches!(m.kind, lingua::mentions::Kind::Refusal | lingua::mentions::Kind::Price))?;
-        (first.kind == lingua::mentions::Kind::Thing && reply::kind_of(first.concept).is_some()).then_some(first.concept)
+        if first.kind != lingua::mentions::Kind::Thing || reply::kind_of(first.concept).is_none() { return None; }
+        // Two wares of one line fit a word that names none: which is meant is asked.
+        let rival = self.cx.mentions.iter().any(|m| m.kind == lingua::mentions::Kind::Thing && m.ago == first.ago && m.concept != first.concept && reply::kind_of(m.concept).is_some());
+        (!rival).then_some(first.concept)
     }
 
     pub(super) fn focused(&self) -> Option<(Quote, Concept)> {

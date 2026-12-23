@@ -202,6 +202,14 @@ impl Chat {
                 reading.dialogue = bound;
             }
         }
+        // "he" or "she" with nobody to stand for, or with two who fit, stays open: who is meant is asked.
+        if reading.dialogue == Dialogue::Ordinary && !native {
+            let open = analysis.readings.first().and_then(|r| r.utt.content.as_ref())
+                .is_some_and(|c| [&c.agent, &c.patient, &c.thing, &c.owner].into_iter().any(|x| matches!(x, lingua::say::Arg::Third(0 | 1))));
+            if open {
+                reading.dialogue = Dialogue::WhichPeople;
+            }
+        }
         let meaning = message(&analysis);
         if reading.dialogue == Dialogue::Ordinary {
             if let Some(day) = meaning.as_ref().and_then(crate::answers::day::request) {

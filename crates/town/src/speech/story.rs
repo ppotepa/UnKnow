@@ -11,8 +11,10 @@ const WAITS: u64 = 5 * GameTime::MINUTE;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(super) struct Story {
-    /// The day told of.
+    /// The day told of; 0 for a tale.
     pub day: u64,
+    /// The line that asked for what is being told, when it is no account of a day.
+    pub topic: Option<lingua::mcl::Message>,
     /// The fingerprints of the memories told, in the order the visitor heard them.
     pub told: Vec<u64>,
     /// Those of the last reply about the story: what "that" can mean.
@@ -24,9 +26,10 @@ pub(super) struct Story {
 
 impl Story {
     /// What was told once a reply with these parts was heard. `fresh`: the visitor asked for the day anew.
-    pub(super) fn after(last: Option<Self>, day: u64, parts: impl Iterator<Item = u64>, fresh: bool, now: GameTime) -> Option<Self> {
-        let mut story = last.filter(|s| !fresh && s.day == day)
-            .unwrap_or(Self { day, told: Vec::new(), recent: Vec::new(), at: now, aside: false });
+    pub(super) fn after(last: Option<Self>, day: u64, parts: impl Iterator<Item = u64>, fresh: bool,
+        topic: Option<lingua::mcl::Message>, now: GameTime) -> Option<Self> {
+        let mut story = last.filter(|s| !fresh && s.day == day && s.topic == topic)
+            .unwrap_or(Self { day, topic, told: Vec::new(), recent: Vec::new(), at: now, aside: false });
         let recent: Vec<u64> = parts.collect();
         for source in &recent {
             if !story.told.contains(source) {

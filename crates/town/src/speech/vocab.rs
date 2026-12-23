@@ -144,9 +144,13 @@ impl Chat {
                 self.idioms.insert(who.0, idiom);
             }
         }
+        let terse = self.organic.idiolect && g.sim.world().people.get(who.index()).is_some_and(|p| crate::idiolect::talk_of(p) == crate::idiolect::Talk::Terse);
         let v = self.vocab.entry(who.0).or_insert_with(|| start_vocab(who, g, organic, native, synonyms));
         if synonyms {
             v.profile.seed = synonym_profile_seed(g.sim.world().params.seed, who);
+        }
+        if terse {
+            v.profile.wordiness = 0;
         }
         v
     }
@@ -176,10 +180,6 @@ impl Chat {
         if self.organic.focus {
             if let Some(i) = current {
                 let fctx = &self.convs[i].ctx;
-                if let know::context::Resolve::One(RefKind::Person(pid)) = fctx.resolve_scored(know::context::RefFilter::Person) {
-                    refs.retain(|r| !(r.person && r.id == pid.0));
-                    refs.push(Referent { id: pid.0, concept: Concept::Man, person: true, name: g.name(pid) });
-                }
                 if let know::context::Resolve::One(RefKind::Place(plid)) = fctx.resolve_scored(know::context::RefFilter::Place) {
                     if let Some(pl) = g.sim.world().places.get(plid.index()) {
                         let pc = match pl.kind {

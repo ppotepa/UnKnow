@@ -36,6 +36,79 @@ pub fn talk_of(p: &Person) -> Talk {
     }
 }
 
+/// How warm a person is to one listener.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Warmth {
+    Cold,
+    Even,
+    Warm,
+}
+
+/// What of a person's character is heard in talk with one listener.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Bearing {
+    pub talk: Talk,
+    pub warmth: Warmth,
+    /// Says why, with a refusal.
+    pub explains: bool,
+    /// Calls the listener by name.
+    pub names: bool,
+    /// Asks after the listener.
+    pub asks: bool,
+    /// The per cent chance of adding something unasked.
+    pub adds: u8,
+}
+
+impl Bearing {
+    pub const EVEN: Bearing = Bearing { talk: Talk::Plain, warmth: Warmth::Even, explains: false, names: false, asks: false, adds: 0 };
+}
+
+pub fn bearing(p: &Person, liking: i8, familiarity: u8) -> Bearing {
+    let pct = |u: u16| u32::from(u) * 100 / 65_535;
+    let (soc, warm) = (pct(p.temperament.sociability.0), pct(p.temperament.warmth.0));
+    let c = p.character;
+    let talk = talk_of(p);
+    let warmth = if liking >= 40 {
+        Warmth::Warm
+    } else if liking <= -20 || warm < 35 || c.suspicion >= 65 {
+        Warmth::Cold
+    } else if warm >= 65 {
+        Warmth::Warm
+    } else {
+        Warmth::Even
+    };
+    let adds = match talk {
+        Talk::Terse => 0,
+        Talk::Plain => c.gossip / 2,
+        Talk::Talkative => c.gossip.max(soc.min(100) as u8),
+    };
+    Bearing {
+        talk,
+        warmth,
+        adds,
+        explains: warmth != Warmth::Cold && c.patience >= 50,
+        names: warmth == Warmth::Warm || (warmth == Warmth::Even && (liking >= 10 || familiarity >= 40)),
+        asks: talk != Talk::Terse && warmth != Warmth::Cold && (c.curiosity >= 60 || warmth == Warmth::Warm),
+    }
+}
+
+pub fn bearing_toward(me: PersonId, asker: PersonId, g: &crate::speech::Ground) -> Bearing {
+    let r = g.soc.minds.relation(me, asker);
+    g.sim.world().people.get(me.index()).map_or(Bearing::EVEN, |p| bearing(p, r.liking, r.familiarity))
+}
+
+/// The register a bearing gives to what would be said in `base`; a curt line stays curt.
+pub fn in_register(base: Register, b: Bearing) -> Register {
+    match (b.warmth, b.talk, base) {
+        (_, _, Register::Curt) => Register::Curt,
+        (Warmth::Cold, Talk::Terse, _) => Register::Curt,
+        (Warmth::Cold, _, _) => Register::Plain,
+        (Warmth::Warm, Talk::Talkative, _) => Register::Warm,
+        (Warmth::Warm, _, Register::Plain) => Register::Warm,
+        (_, _, r) => r,
+    }
+}
+
 /// The stable profile of a person: no mood in it.
 pub fn profile(seed: u64, who: PersonId, p: &Person) -> Idiom {
     let roll = |k: u64, n: u64| draw_below(seed, stream::TALK, u64::from(who.0), SALT ^ k, 0, n as u32) as u8;

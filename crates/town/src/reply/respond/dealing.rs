@@ -28,6 +28,9 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
         // "I want that job.", "I will take the job.": the work this resident has just told is taken (`take_offer`).
         Act::Assert | Act::Promise | Act::Offer if player && tr.intent && open_quote(g, me, asker).is_none() && c.is_some_and(takes_offer)
             && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(offer_taken(a)),
+        // "I will take the job." with no offer told: which job is asked.
+        Act::Assert | Act::Promise if player && tr.intent && open_quote(g, me, asker).is_none()
+            && c.is_some_and(|c| c.pred == Concept::Take && takes_offer(c) && matches!(c.thing, Arg::Thing { concept: Concept::Job, .. })) => Some(which_job(a)),
         _ => None,
     }
 }
@@ -404,6 +407,17 @@ pub(super) fn offer_taken(a: &mut Arm) -> Out {
     resting_on(tr, crate::basis::Basis::World("offers"));
     let op = offer_in_talk(me, asker, &*a.ctx, g, tr, reg)?;
     take_offer(me, asker, &op, g, tr, reg, slow)
+}
+
+pub(super) fn which_job(a: &mut Arm) -> Out {
+    let Arm { reg, slow, tr, .. } = *a;
+    resting_on(tr, crate::basis::Basis::Formula);
+    let words = lingua::response::Response::WhichJob;
+    let plan = words.plan(reg);
+    if let Some(out) = tr.beside {
+        out.borrow_mut().get_or_insert_with(Default::default).words = Some(words);
+    }
+    Some((plan, None, 2 + slow))
 }
 
 pub(super) fn work_asked(a: &mut Arm) -> Out {

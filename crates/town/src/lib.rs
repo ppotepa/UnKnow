@@ -109,7 +109,7 @@ pub mod commerce;
 pub mod opportunity;
 mod opportunity_state;
 mod state;
-pub use state::{domain_hash, headless_2_domain_hash, headless_2_steal_domain_hash};
+pub use state::domain_hash;
 mod record;
 pub use record::ChoiceRecord;
 mod timeline;

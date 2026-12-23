@@ -55,6 +55,7 @@ use realize::Realized;
 mod repair;
 mod age_check;
 mod settle;
+mod short;
 pub mod observe;
 mod story;
 pub mod typed_trade;
@@ -152,9 +153,6 @@ pub struct Chat {
     /// The people whose names the player has learnt, sorted (None: every name may be said). Residents
     /// name a person in their speech only when this lets them; in no hash.
     known_names: Option<Vec<u32>>,
-    /// The name each person was given by one they talk to, `(who hears, who gave it)`: a claim about the speaker kept per
-    /// villager (organic mode). In the hash only when there is one.
-    given_names: BTreeMap<(u32, u32), String>,
     /// What residents hold of the player's claims about themself (masterplan 4S7).
     facts: crate::player_facts::PlayerFacts,
     /// What residents remember of their past talks (packet OB; kept and hashed only with `episodes` on).
@@ -259,7 +257,6 @@ impl Chat {
             open_greets: Vec::new(),
             last_item: BTreeMap::new(),
             known_names: None,
-            given_names: BTreeMap::new(),
             facts: Default::default(),
             episodes: Default::default(),
             turns: Default::default(),

@@ -1,4 +1,4 @@
-//! The hash of the chat state (`hash_into`, `hash_with_vocab`).
+//! The hash of the chat state (`hash_into`).
 //! Split out of `speech.rs` (card A11); the code is unchanged.
 
 use super::*;
@@ -11,10 +11,6 @@ impl Chat {
 
     /// Feeds everything the chat holds into a hash.
     pub fn hash_into(&self, h: &mut Hash64) {
-        self.hash_with_vocab(h, false);
-    }
-
-    pub(crate) fn hash_with_vocab(&self, h: &mut Hash64, before_steal: bool) {
         // Only the consumed keys affect future execution.
         for &(line, actor, addressee) in self.receipts.keys() {
             h.u8(0xd1).u64(line).u32(actor).u32(addressee);
@@ -65,6 +61,7 @@ impl Chat {
             if let Some(s) = &c.story {
                 h.u8(0x6B).u64(s.day).u64(s.at.0).u8(s.aside as u8).u64(s.told.len() as u64);
                 for source in s.told.iter().chain(&s.recent) { h.u64(*source); }
+                if let Some(topic) = &s.topic { h.bytes(&topic.to_bytes()); }
             }
             if let Some((by, to, source)) = c.dispute {
                 h.u8(0x70).u32(by.0).u32(to.0).u64(source);
@@ -144,11 +141,7 @@ impl Chat {
         }
         h.u64(self.vocab.len() as u64);
         for (who, v) in &self.vocab {
-            // Only native vocabularies have the appended constant in both lists.
-            let (knows, says) = match (v.knows.as_slice(), v.says.as_slice()) {
-                ([a @ .., Concept::Steal], [b @ .., Concept::Steal]) if before_steal && self.organic.native_vocab => (a, b),
-                lists => lists,
-            };
+            let (knows, says) = (v.knows.as_slice(), v.says.as_slice());
             h.u32(*who).u64(knows.len() as u64).u64(says.len() as u64);
             for c in knows {
                 h.u16(*c as u16);
@@ -218,15 +211,6 @@ impl Chat {
             h.u8(0xC7).u64(self.last_claim.len() as u64);
             for ((a, b), c) in &self.last_claim {
                 h.u32(*a).u32(*b).u32(u32::from(c.held.confidence.0)).bytes(&c.held.claim.message().to_bytes());
-            }
-        }
-        if !self.given_names.is_empty() {
-            h.u8(0x4E).u64(self.given_names.len() as u64);
-            for ((a, b), n) in &self.given_names {
-                h.u32(*a).u32(*b);
-                for byte in n.bytes() {
-                    h.u8(byte);
-                }
             }
         }
     }

@@ -69,15 +69,18 @@ pub const GRUDGE_HOSTILITY: i32 = 50;
 /// Suspicion of the asker (0 to 100, `Trade::suspicion`) from which `me` bears a grudge.
 pub const GRUDGE_SUSPICION: i32 = 60;
 
-/// Anger or fear (percent) from which `me` is heated and answers shortly.
+/// Anger, frustration or fear (percent) from which `me` is heated and answers shortly.
 pub const HEATED_AT: u8 = 60;
 
 /// Whether `me` bears a grudge against `asker` (a request is refused, a question answered curtly)
-/// and whether `me` is heated by anger or fear (an answer is short).
+/// and whether `me` is heated by anger, frustration or fear (an answer is short).
 pub fn stance(me: PersonId, asker: PersonId, g: &Ground, suspicion: i32) -> (bool, bool) {
     let grudge = suspicion >= GRUDGE_SUSPICION
         || g.soc.relation_view(me, asker).is_some_and(|r| percent(r.resentment) >= GRUDGE_RESENTMENT || percent(r.hostility) >= GRUDGE_HOSTILITY);
-    let heated = g.soc.affect_of(me, g.sim.tension(me)).is_some_and(|a| a.percent(overmind::affect::Channel::Anger) >= HEATED_AT || a.percent(overmind::affect::Channel::Fear) >= HEATED_AT);
+    let heated = g.soc.affect_of(me, g.sim.tension(me)).is_some_and(|a| {
+        use overmind::affect::Channel;
+        a.percent(Channel::Anger).max(a.percent(Channel::Frustration)) >= HEATED_AT || a.percent(Channel::Fear) >= HEATED_AT
+    });
     (grudge, heated)
 }
 
@@ -220,7 +223,8 @@ pub(crate) fn register_for(me: PersonId, asker: PersonId, g: &Ground) -> Registe
     let w = willing_toward(me, asker, g);
     let r = g.soc.minds.relation(me, asker);
     let base = base_register(w, r.familiarity, r.liking);
-    g.projects.norms().tune_register(me, base, w, r.familiarity)
+    let tuned = g.projects.norms().tune_register(me, base, w, r.familiarity);
+    crate::idiolect::in_register(tuned, crate::idiolect::bearing_toward(me, asker, g))
 }
 
 /// A resident wary of the one who asks answers more coolly: warm turns plain, and a strong

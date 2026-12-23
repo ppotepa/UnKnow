@@ -249,14 +249,23 @@ impl Chat {
                         c.anchor = interpret::Anchor::delivered(before, p.dialogue, &plan, lied, loan_ground);
                         let settled = matches!(p.dialogue, reply::Dialogue::DeclineItem(_))
                             || p.understood && p.heard.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Refuse | Act::Farewell));
+                        // A day is told by its memories; anything else asked to be told, by the meaning of each part.
                         let telling = match p.dialogue {
-                            reply::Dialogue::DayAccount(Some(day)) => Some((day, true)),
-                            reply::Dialogue::DayMore(day) => Some((day, false)),
+                            reply::Dialogue::DayAccount(Some(day)) => Some((day, true, None)),
+                            reply::Dialogue::DayMore(day) => Some((day, false, None)),
+                            reply::Dialogue::ToldMore => c.story.as_ref().and_then(|s| s.topic.clone()).map(|topic| (0, false, Some(topic))),
+                            reply::Dialogue::Ordinary => p.heard.readings.first().map(|r| self.language.heard(r).0)
+                                .filter(|m| crate::answers::telling::open(m)).map(|topic| (0, true, Some(topic))),
                             _ => None,
                         };
-                        let mut heard = worded_parts.iter().filter(|part| fresh && part.complete).filter_map(|part| parts[part.id].source);
-                        if let Some((day, anew)) = telling {
-                            c.story = story::Story::after(c.story.take(), day, heard, anew, now);
+                        let complete = worded_parts.iter().filter(|part| fresh && part.complete);
+                        let mut heard = complete.clone().filter_map(|part| parts[part.id].source);
+                        if let Some((day, anew, topic)) = telling {
+                            let told: Vec<u64> = match topic {
+                                Some(_) => complete.filter_map(|part| crate::answers::telling::key_of(&parts[part.id].said.plan)).collect(),
+                                None => heard.collect(),
+                            };
+                            c.story = story::Story::after(c.story.take(), day, told.into_iter(), anew, topic, now);
                         } else if let Some(story) = c.story.as_mut() {
                             if matches!(p.dialogue, reply::Dialogue::Story(lingua::asked::Story::Stop)) { c.story = None; }
                             else if matches!(p.dialogue, reply::Dialogue::Story(_) | reply::Dialogue::StoryOf(_)) { story.asked(heard.next(), now); }
@@ -266,12 +275,19 @@ impl Chat {
                     }
                     let sharing = matches!(p.dialogue, reply::Dialogue::Notice(_)) ||
                         p.heard.readings.first().is_some_and(|r| crate::answers::news::asks(r.utt.act, r.utt.content.as_ref()));
-                    if sharing && plan.utt.act == Act::Assert && plan.utt.content.is_some() {
-                        let id = crate::answers::news::report_id(&plan);
+                    let shared = (sharing && plan.utt.act == Act::Assert && plan.utt.content.is_some())
+                        .then(|| crate::answers::news::report_id(&plan));
+                    // Every piece of news said counts as told, the main part and the ones beside it.
+                    let beside = worded_parts.iter().filter(|w| w.complete).map(|w| &parts[w.id])
+                        .filter(|part| part.basis == crate::basis::Basis::Inferred("news"))
+                        .map(|part| crate::answers::news::report_id(&part.said.plan));
+                    for id in shared.into_iter().chain(beside) {
                         if !c.reports.contains(&id) {
                             if c.reports.len() == 8 { c.reports.remove(0); }
                             c.reports.push(id);
                         }
+                    }
+                    if shared.is_some() {
                         // A report told is what "Tell me more." and "What else?" go on from, however the news was asked.
                         c.anchor = interpret::Anchor::News;
                     }

@@ -1,6 +1,6 @@
 // Included into `motive::tests::heads` after `schedule` (both fixtures live in `motive/tests.rs`). Card S07: does the state hash of a
 // checkpoint see a line a resident has chosen and not yet said (`Motives::sched`)? Neither `Life::hash` nor
-// `Chat::hash_with_vocab` reads it (`Motives::hash_suspicion` takes only the spoken counts and the suspicions), yet
+// `Chat::hash_into` reads it (`Motives::hash_suspicion` takes only the spoken counts and the suspicions), yet
 // it decides the future: `waiting_for` blocks a second proposal and `next_due` says when the line goes out. No format
 // and no golden is changed here. `Life::hash` now reads `Scheduler::hash_active` through `hash_suspicion`; the first
 // test is the control (the term changes the future), the second is the invariant that the hash tells it apart.

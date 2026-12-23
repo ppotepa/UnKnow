@@ -6,12 +6,6 @@ use kernel::Hash64;
 impl Life {
     /// A hash of the town's own state: vectors, intents, posted entries.
     pub fn hash(&self) -> u64 {
-        self.hash_with_vocab(false, true)
-    }
-
-    /// `before_steal` and `pending` select the layouts of older checkpoints: the Steal vocabulary entry, and the lines
-    /// of the scheduler (S07), are each absent from them.
-    pub(crate) fn hash_with_vocab(&self, before_steal: bool, pending: bool) -> u64 {
         let mut h = Hash64::new();
         h.u32(1).u64(self.seed).u64(self.folk as u64).u64(self.vectors.len() as u64);
         if self.conversations.enabled {
@@ -103,12 +97,12 @@ impl Life {
         if self.speech_mode == organic::SpeechMode::Organic {
             h.u8(0x0A);
             self.chat.tastes().hash_into(&mut h);
-            self.chat.motives().hash_suspicion(&mut h, pending);
+            self.chat.motives().hash_suspicion(&mut h);
             self.chat.variants().hash_into(&mut h);
         }
         if self.chat.used() {
             h.u8(0xC4);
-            self.chat.hash_with_vocab(&mut h, before_steal);
+            self.chat.hash_into(&mut h);
         }
         if !self.opps.is_empty() {
             h.u8(0x0B);
