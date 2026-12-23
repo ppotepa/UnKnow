@@ -7,9 +7,19 @@
 use super::layers::{self, behind, shifted, Canvas, Layer};
 use super::equip::{self, Grip};
 use super::head::{self, Head, View};
-use super::{features, outfit, torso, Accessory, Age, BodyWear, Build, Clothing, Facing, HeadWear, Outfit, Person, Posture};
+use super::{outfit, torso, Accessory, Age, BodyWear, Build, Clothing, Facing, Outfit, Person, Posture};
 use crate::cell::{tier, Cell, Dice, Pen};
 use present::palette as p;
+
+mod beards;
+mod cuts;
+mod dress;
+mod face_marks;
+mod gear;
+mod headbox;
+
+use dress::Chest;
+use headbox::HeadBox;
 
 /// The body's measures in pen units on a 64 by 96 grid; the feet are at 90.
 pub(super) struct Shape {
@@ -123,6 +133,8 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
     let hw = if side { sh.hw * 85 / 100 } else { sh.hw };
     let region = torso::Region { cx: 32 + sway, y0: sh.shoulder, y1: sh.hem, hw, flare: if matches!(person.clothing, Clothing::Dress | Clothing::Robe) { 0 } else { 1 } };
 
+    let hb = HeadBox::new(person, &g, sh.shoulder, (w, h));
+
     // Skin: the neck, the bare arms and hands, the head.
     let mut skin = cv.cell();
     {
@@ -133,19 +145,15 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         }
         head::skin(&mut pen, person, &g);
     }
+    face_marks::pallor(&mut skin, person, &hb);
 
-    // Face: the beard, then the features (none from behind).
+    // Face: the beard, then the features (none from behind) and the marks on them.
     let mut face = cv.cell();
-    {
-        let mut pen = cv.pen(&mut face);
-        if person.beard && view != View::Back {
-            head::beard(&mut pen, person, &g);
-        }
-        if view != View::Back {
-            head::face(&mut pen, person, &g, rp, &mut d);
-            features::facial(&mut pen, person, &g, rp);
-        }
+    beards::face(&mut face, person, &hb);
+    if view != View::Back {
+        head::face(&mut cv.pen(&mut face), person, &g, rp, &mut d);
     }
+    face_marks::face(&mut face, person, &hb);
 
     // The expression over the face: its brows and mouth (none from behind).
     let mut expression = cv.cell();
@@ -153,13 +161,14 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         head::expression(&mut cv.pen(&mut expression), person, &g, rp, pose::mouth_open(person, step));
     }
 
-    // Hair: the part behind the head stops at the skin, then the hair on the head. A hood hides it.
+    // Hair: the part behind the head stops at the skin, then the hair on the head, fitted to the headgear.
     let mut hair = cv.cell();
-    if person.head != HeadWear::Hood {
+    {
         let mut back = cv.cell();
-        head::hair_behind(&mut cv.pen(&mut back), person, &g);
+        cuts::behind(&mut back, person, &hb);
         behind(&mut hair, &back, &skin);
-        head::hair_front(&mut cv.pen(&mut hair), person, &g, rp, &mut d);
+        cuts::front(&mut hair, person, &hb);
+        gear::press(&mut hair, person, &hb);
     }
 
     // Clothing: the legs (not swayed), then the garment and the sleeves (swayed). From the side the
@@ -176,6 +185,8 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
                 sleeve(&mut pen, person, &arms[0], side);
             }
             torso::garment(&mut pen, person, &region, view);
+            let chest = Chest { top: pen.y(region.y0), hem: pen.y(region.y1), cx: pen.x(region.cx), half: pen.wpx(region.hw), size: w };
+            dress::draw(pen.cell, person, &chest, view);
             outfit::over(&mut pen, person, &region, view);
             let in_front = if side { &arms[1..] } else { &arms[..] };
             for a in in_front {
@@ -197,32 +208,22 @@ pub fn layers(person: &Person, facing: Facing, step: u8, seed: u64, size: i32) -
         }
     }
 
-    // Headwear: a hood's back stops at the skin, then the hat, helmet or the hood's front.
+    // Headwear: the gear, or a farmer's straw hat on a bare head, over any bandage.
     let mut headwear = cv.cell();
-    if person.head == HeadWear::Hood {
-        let mut back = cv.cell();
-        head::hood(&mut cv.pen(&mut back), person, &g, true);
-        behind(&mut headwear, &back, &skin);
-    }
-    {
-        let mut pen = cv.pen(&mut headwear);
-        match person.head {
-            HeadWear::Bare => {
-                if person.outfit == Outfit::StrawHat {
-                    outfit::straw_hat(&mut pen, &g, rp);
-                }
-            }
-            HeadWear::Hat => head::hat(&mut pen, person, &g, rp),
-            HeadWear::Helmet => head::helmet(&mut pen, &g, rp),
-            HeadWear::Hood => head::hood(&mut pen, person, &g, false),
-        }
-        if person.bandage && view != View::Back {
-            features::bandage(&mut pen, &g, rp);
-        }
+    face_marks::bandage(&mut headwear, person, &hb);
+    if !gear::bare(person) {
+        gear::draw(&mut headwear, person, &g, &hb, rp);
+    } else if person.outfit == Outfit::StrawHat {
+        outfit::straw_hat(&mut cv.pen(&mut headwear), &g, rp);
     }
 
     // Accessories, then the item in the hand, which is always the last thing drawn.
+    // What hangs before the garment (hair, a long beard) lies under what is worn besides.
     let mut accessory = cv.cell();
+    if gear::lets_fall(person) {
+        cuts::fall(&mut accessory, person, &hb);
+    }
+    beards::fall(&mut accessory, person, &hb);
     accessory_draw(&mut cv.pen(&mut accessory), person, &sh, side);
     let mut held = cv.cell();
     let grip = Grip { x: hand.0, y: hand.1, k: 100, tier: t };
@@ -457,7 +458,7 @@ fn mail_sleeve(pen: &mut Pen, a: &Arm) {
 /// The accessories: a belt pouch on the near hip, a scarf about the neck.
 fn accessory_draw(pen: &mut Pen, person: &Person, sh: &Shape, side: bool) {
     match person.accessory {
-        Accessory::Nothing => {}
+        Accessory::Nothing | Accessory::Tape | Accessory::Chain => {}
         Accessory::Scarf => scarf(pen, sh.shoulder - 1, sh.head_r / 2 + 2),
         Accessory::Pouch => {
             let x = if side { 32 + sh.hw / 2 } else { 32 + sh.hw - 3 };

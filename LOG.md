@@ -2,6 +2,12 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-23 - One signature for a person: figure, flat and solid portrait
+
+Decision 387. The record of a person gives a signature (25 cuts, 9 hats, 9 beards, 7 garments, working clothes by trade, neckwear, weave, trim by the household's worth, family, five sliders of the face, marks of health, hunger, tiredness, cold, weather and work), and the street figure and both portraits are drawn from it. Hair greys in the words and in the pictures alike. The card's picture shows the breast, where the clothes are. "warden" is a guard in the world's legend: a tabard and a helmet.
+Measured: in three towns no two of the thirty residents share cut, headgear, beard, garment, working clothes, build and age; every kind changes the card in both modes (cut and hat 6 of 100 pixels, garment 2, mark 8 pixels). `app-game` 695 passed, 0 failed, 13 ignored; `faces` 6; the engine 45; `art` 90 passed, 1 failed (`no_crown_has_a_checker`, trees, red before). The engine is built at "s": `uknown.exe` 7,505,408 bytes (+77,824), a talking face p95 8 to 12 ms flat and 17 to 19 ms solid (limit 20; three runs, the machine in use).
+Not checked: `gate.ps1 -Full`, play in a window by hand. Layers: `names-english` violations in `town/src/speech/tests`, not from this work. The first solid picture of a person takes 67 to 90 ms, once.
+
 ## 2026-12-23 - Lingua: four older readers removed, everyday lines read
 
 The readers `recall`, `class`, `respelled` and `about` are gone (about 2100 lines). New rows: 17 everyday sentences (`constructions/sentences-everyday.ron`), "Tell me about the inn.", ways to a named place, who keeps a place. Repaired: "Why?" after an answer, "What's up?", a second ware asked of a buyer, the owner named for "this inn", questions behind "I wonder".

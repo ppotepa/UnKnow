@@ -50,16 +50,16 @@ impl Model {
         let of = person::of(who, seed);
         match mode {
             Mode::Flat => {
-                let options = Options { hair: !of.bald, beard: Some(of.person.beard), ..Options::default() };
-                let mut drawn = Portrait::new(&of.person, &options);
-                drawn.set_style(&style(who));
+                let options = Options { beard: Some(of.beard), ..Options::default() };
+                let mut drawn = Portrait::new(&of, &options);
+                drawn.set_style(&style());
                 Model::Flat(Box::new(drawn))
             }
             Mode::Solid => {
-                let options = SculptOptions { hair: !of.bald, beard: Some(of.person.beard), detail: DETAIL, ..SculptOptions::default() };
-                let mut solid = Sculpture::new(&of.person, &options);
+                let options = SculptOptions { beard: Some(of.beard), detail: DETAIL, ..SculptOptions::default() };
+                let mut solid = Sculpture::new(&of, &options);
                 // Three quarters, to the side that shows the parting and a tail; the shoulders half as far.
-                let yaw = -TURN * of.person.part_side as f32;
+                let yaw = -TURN * of.part_side as f32;
                 let lighting = Lighting { creases: (f32::from(who.wrinkles) * 0.5).min(1.0), ..Lighting::default() };
                 let camera = Camera { yaw, body: yaw * 0.5, crop: 1.0, shadows: true, lighting, ..Camera::default() };
                 solid.set_camera(camera);
@@ -129,9 +129,10 @@ pub enum Shot {
 /// face does beside its mood; the default is a still face.
 pub fn portrait(mode: Mode, who: &Person, seed: u64, shot: Shot, w: i32, h: i32, motion: Motion) -> Vec<u8> {
     let size = [w.max(1) as usize, h.max(1) as usize];
-    // The head stands between 60 and 340 across and 60 and 490 down; its middle is at (200, 300).
+    // The head stands between 60 and 340 across and 60 and 490 down; its middle is at (200, 300). The breast ends at
+    // 690: a bust goes nearly so far, since the clothes tell the trade.
     let (span, middle) = match shot {
-        Shot::Bust => (if h > w { 385.0 } else { 540.0 }, 312.0),
+        Shot::Bust => (if h > w { 440.0 } else { 600.0 }, 355.0),
         Shot::Face => (300.0, 325.0),
     };
     let tall = span * size[1] as f64 / size[0] as f64;
@@ -170,15 +171,13 @@ fn held(held: Held, w: i32) -> Option<Cell> {
     Some(cell)
 }
 
-/// The engine's natural style with the lines an old face needs to be read when it is small.
-fn style(who: &Person) -> Style {
+/// The engine's natural style with what a small face needs to be read.
+fn style() -> Style {
     Style {
         eyes: 1.14,
         mouth: 1.12,
-        creases: f64::from(who.wrinkles) * 0.5,
         saturation: 1.0,
         contrast: 1.12,
-        age: f64::from(who.wrinkles) * 0.5,
         ..Style::NATURAL
     }
 }

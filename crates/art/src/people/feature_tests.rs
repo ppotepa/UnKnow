@@ -2,7 +2,7 @@
 //! pattern, facial hair, posture and mark, in each facing, at 16 and 32 pixels, and in the portrait at 48.
 
 use super::figure;
-use super::{Accessory, BodyWear, Clothing, FacialHair, Facing, Held, HairStyle, HeadWear, Outfit, Pattern, Person, Posture};
+use super::{Accessory, BodyWear, Clothing, FacialHair, Facing, Held, HairStyle, HeadWear, Marks, Outfit, Pattern, Person, Posture};
 use crate::cell::{Cell, CLEAR};
 
 /// How many pixels of two cells of one size differ.
@@ -63,7 +63,7 @@ fn every_new_feature_draws_at_16_and_32() {
             for &posture in &postures {
                 assert!(drawn(&Person { posture, ..base }, facing, size), "{posture:?} at {size}");
             }
-            let marked = Person { freckles: true, scar: true, wrinkles: 2, bandage: true, barefoot: true, ..base };
+            let marked = Person { freckles: true, marks: Marks { scar: 2, bandage: 2, ..Marks::default() }, wrinkles: 2, barefoot: true, ..base };
             assert!(drawn(&marked, facing, size), "the marks at {size}");
         }
     }
@@ -72,7 +72,7 @@ fn every_new_feature_draws_at_16_and_32() {
 #[test]
 fn the_portrait_draws_the_new_features_at_48() {
     let base = Person::from_seed(7);
-    let p = Person { outfit: Outfit::StrawHat, facial: FacialHair::Moustache, freckles: true, scar: true, bandage: true, ..base };
+    let p = Person { outfit: Outfit::StrawHat, facial: FacialHair::Moustache, freckles: true, marks: Marks { scar: 2, bandage: 2, ..Marks::default() }, ..base };
     let c = super::portrait::draw(&p, 9, 48);
     assert!(c.px.iter().any(|&v| v != CLEAR));
 }

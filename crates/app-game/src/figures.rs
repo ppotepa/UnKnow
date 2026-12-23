@@ -1,218 +1,24 @@
 //! People drawn: the art crate's layered figure in the world, and the portraits of the `faces` crate on the card, on
 //! the You page, on the board and in the chat.
 //!
-//! `person_of` is the one place where a person's record (their look, age and what they hold) becomes
-//! the art crate's description. It is a pure function: the same person always gives the same
-//! description, and equipment worn or held changes only the layers it belongs to, so a change of
-//! equipment shows at once in every picture. Pictures are drawn through the art crate's cache
-//! (a store of its own, `cached`): one figure is drawn once for a description, a facing, a step and a size.
+//! What a person looks like is their `signature`; a change of it shows at once in every picture. Pictures are kept in a
+//! store of its own (`cached`): one figure is drawn once for a description, a facing, a step and a size.
 
-use art::people::{self, Action, Accessory, Age, BodyWear, Build, Clothing, Facing, FacialHair, HairStyle, HeadWear, Held, Mood, Outfit, Pattern, Person, Posture};
+mod signature;
+
+pub(crate) use signature::of;
+#[cfg(test)]
+pub(crate) use signature::person_of;
+
+use art::people::{self, Action, Facing, Mood, Person};
 use art::Cell;
 use faces::{Mode, Motion, Shot};
-use kernel::{PersonId, Unit};
+use kernel::PersonId;
 use pane::model::Portrait;
 use present::canvas::Canvas;
 use present::palette as pal;
 use std::cell::RefCell;
-use world::items::{Holdings, Item};
-use world::{Expression, Look};
-
-/// How old the player's character is.
-pub(crate) const PLAYER_AGE: u8 = 28;
-
-/// A small mix of a person's id, for the parts of a look the record has no field for: the garment,
-/// the beard, a tied or curly head of hair and what is worn besides.
-fn mix(id: PersonId) -> u64 {
-    let mut z = (id.0 as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
-}
-
-/// What the record knows of a person beyond their look and goods: their trade, their coins and health,
-/// how sociable they are, and a parent in their household if they are a child.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Facts<'a> {
-    pub trade: &'a str,
-    pub coins: u32,
-    pub health: u8,
-    pub sociability: Unit,
-    pub parent: Option<PersonId>,
-}
-
-impl Default for Facts<'_> {
-    /// A person of whom nothing but the look is known: middling, healthy, of middling sociability.
-    fn default() -> Self {
-        Facts { trade: "", coins: 20, health: 100, sociability: Unit(32_768), parent: None }
-    }
-}
-
-/// The art crate's description of a person from their look, age and goods alone (the defaults of
-/// `Facts`); the same as `person_with` with nothing else known.
-#[cfg(test)]
-pub(crate) fn person_of(id: PersonId, look: Look, age: u8, goods: &Holdings) -> Person {
-    person_with(id, look, age, goods, &Facts::default())
-}
-
-/// The art crate's description of a person from their record: `look` and `age` as the world has
-/// them, `goods` for what is worn on the body (a jerkin; a coat shows as mail, the grey armour the
-/// crate has) and wielded (a knife, a spear or a bow in the hand). A person whose hair is covered
-/// wears a cap in the cloth colour. `facts` gives the rest: the trade's working clothes, the wealth
-/// (the clothes' trim and patches, the bare feet), the health (a bandage, a pale face), the age's
-/// grey hair and stoop, the sociability's sway, and a child's nose and brow from a parent.
-pub(crate) fn person_with(id: PersonId, look: Look, age: u8, goods: &Holdings, facts: &Facts) -> Person {
-    let h = mix(id);
-    let years = age;
-    let age = match age {
-        0..=15 => Age::Child,
-        16..=59 => Age::Adult,
-        _ => Age::Old,
-    };
-    let adult = age != Age::Child;
-    let clothing = [Clothing::Tunic, Clothing::Tunic, Clothing::Coat, Clothing::Dress, Clothing::Dress, Clothing::Robe][(h % 6) as usize];
-    let spare = (h >> 8) & 1 == 1;
-    // One look in four of the first two kinds has one of the newer styles, chosen from the id's bits.
-    let newer = (h >> 46) % 4 == 0;
-    let (hair_style, head, head_color) = match look.hair_style % 4 {
-        0 if newer => (if (h >> 49) % 2 == 0 { HairStyle::Receding } else { HairStyle::ShavedSides }, HeadWear::Bare, 0),
-        0 => (if spare { HairStyle::Curly } else { HairStyle::Short }, HeadWear::Bare, 0),
-        1 if newer => ([HairStyle::Braid, HairStyle::Bun, HairStyle::LongFringe][((h >> 48) % 3) as usize], HeadWear::Bare, 0),
-        1 => (if spare { HairStyle::Tied } else { HairStyle::Long }, HeadWear::Bare, 0),
-        2 => (HairStyle::Bald, HeadWear::Bare, 0),
-        _ => (HairStyle::Short, HeadWear::Hat, look.cloth % 8),
-    };
-    let adult_man = adult && !matches!(clothing, Clothing::Dress);
-    let beard = adult_man && (h >> 16) % 5 < 2;
-    let facial = if beard {
-        FacialHair::Beard
-    } else if adult_man && (h >> 56) % 4 == 0 {
-        if (h >> 58) % 2 == 0 {
-            FacialHair::Stubble
-        } else {
-            FacialHair::Moustache
-        }
-    } else {
-        FacialHair::None
-    };
-    // The record's wealth: a poor person's clothes are patched and their feet bare; the others have a trim.
-    let wealth = crate::facade::of_coins(u64::from(facts.coins));
-    let poor = wealth == crate::facade::Wealth::Poor;
-    let trim = if poor { 0 } else { pal::TRIM + ((h >> 53) % 8) as u8 };
-    let pattern = if poor {
-        if (h >> 51) % 2 == 0 {
-            Pattern::Patches
-        } else {
-            Pattern::Plain
-        }
-    } else {
-        [Pattern::Plain, Pattern::Stripes, Pattern::Check, Pattern::Plain][((h >> 51) % 4) as usize]
-    };
-    // A child's nose and brow come from a parent; otherwise they are the id's own.
-    let line = match facts.parent {
-        Some(parent) if years < 16 => mix(parent),
-        _ => h,
-    };
-    let skin = if facts.health > 0 && facts.health < 40 { (look.skin % 4).saturating_sub(1) } else { look.skin % 4 };
-    let posture = if years >= 65 {
-        Posture::Stooped
-    } else if facts.sociability.0 >= 45_000 {
-        Posture::Swaying
-    } else {
-        Posture::Straight
-    };
-    Person {
-        build: [Build::Slight, Build::Average, Build::Stocky][(look.build % 3) as usize],
-        age,
-        skin,
-        hair_style,
-        hair: if years >= 50 { 8 + look.hair % 4 } else { look.hair % 8 },
-        beard,
-        clothing,
-        cloth: look.cloth % 8,
-        held: match goods.wielded {
-            Some(Item::Knife) => Held::Knife,
-            Some(Item::Spear) => Held::Spear,
-            Some(Item::Bow) => Held::Bow,
-            _ => Held::Nothing,
-        },
-        head,
-        head_color,
-        body: match goods.worn {
-            Some(Item::Jerkin) => BodyWear::Jerkin,
-            Some(Item::Coat) => BodyWear::Mail,
-            _ => BodyWear::Nothing,
-        },
-        accessory: [Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf][((h >> 24) % 5) as usize],
-        mood: Mood::Neutral,
-        blink: false,
-        breath: false,
-        action: Action::Idle,
-        carrying: false,
-        brow: ((line >> 36) % 3) as u8,
-        nose: ((line >> 32) % 4) as u8,
-        eyes: ((h >> 34) % 4) as u8,
-        freckles: (h >> 39) % 4 == 0,
-        scar: (h >> 42) % 8 == 0,
-        wrinkles: if years >= 60 {
-            2
-        } else if years >= 40 {
-            1
-        } else {
-            0
-        },
-        trim,
-        pattern,
-        facial,
-        posture,
-        outfit: outfit_of(facts.trade),
-        bandage: facts.health < 70,
-        barefoot: poor,
-    }
-}
-
-/// The working clothes of a trade: what it wears over its garment.
-fn outfit_of(trade: &str) -> Outfit {
-    match trade {
-        "smith" => Outfit::LeatherApron,
-        "cook" | "keeper" => Outfit::Apron,
-        "farmer" => Outfit::StrawHat,
-        "priest" => Outfit::Tabard,
-        "hunter" => Outfit::Hood,
-        "carpenter" => Outfit::Smock,
-        _ => Outfit::Plain,
-    }
-}
-
-/// The description of a person of the game, the player included: their record, and the expression
-/// their feelings show now (the player's own tension for the player).
-pub(crate) fn of(g: &crate::game::Game, who: PersonId) -> Person {
-    let goods = g.soc.goods[who.index()];
-    let health = g.soc.health[who.index()];
-    if who == g.player {
-        let facts = Facts { health, ..Facts::default() };
-        Person { mood: mood_of(g.player_tension.expression()), ..person_with(who, g.look, PLAYER_AGE, &goods, &facts) }
-    } else {
-        let p = g.sim.world().person(who);
-        let facts = Facts {
-            trade: &p.trade,
-            coins: goods.coins,
-            health,
-            sociability: p.temperament.sociability,
-            parent: parent_of(g, p),
-        };
-        Person { mood: mood_of(g.sim.tension(who).expression()), ..person_with(who, p.look, p.age, &goods, &facts) }
-    }
-}
-
-/// The adult of a child's household: the first grown person (16 or more) with the same home. None for
-/// a grown person, or when no one of the household is grown.
-fn parent_of(g: &crate::game::Game, p: &world::Person) -> Option<PersonId> {
-    if p.age >= 16 {
-        return None;
-    }
-    g.sim.world().people.iter().find(|q| q.home == p.home && q.age >= 16).map(|q| q.id)
-}
+use world::Expression;
 
 /// A figure of a person to draw or find in the cache. Its key is the whole description (its `Debug`
 /// text), so a change of any part (an age, a feature, a bandage) is a new picture, with its facing and its step. The art crate's `person_key` does not, and its asset cache can
@@ -520,6 +326,7 @@ fn knife_pictures() {
     let mut g = crate::game::Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32);
     for (w, h) in [(960usize, 540usize), (640, 480)] {
         g.screen = crate::screen::Screen::from_table_at(crate::screen::TABLE, w as i32, h as i32).unwrap();
+        use world::items::Item;
         for (name, item) in [("bare", None), ("knife", Some(Item::Knife)), ("jerkin", Some(Item::Jerkin))] {
             let goods = &mut g.soc.goods[g.player.index()];
             (goods.wielded, goods.worn) = match item {

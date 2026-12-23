@@ -1,5 +1,8 @@
 use super::*;
 use crate::game::Game;
+use art::people::{BodyWear, Held};
+use world::items::{Holdings, Item};
+use world::Look;
 
 fn game() -> Game {
     Game::new(&world::Params { seed: 1, size: 44, people: 16, ..world::Params::default() }, 32)
@@ -183,19 +186,6 @@ fn walk_run_and_chop_draw_different_figures() {
 }
 
 #[test]
-fn the_same_person_always_gives_the_same_description() {
-    let g = game();
-    for i in 0..g.sim.world().people.len() as u32 {
-        let who = PersonId(i);
-        assert_eq!(of(&g, who), of(&g, who));
-        let p = g.sim.world().person(who);
-        let facts = Facts { trade: &p.trade, coins: g.soc.goods[i as usize].coins, health: g.soc.health[i as usize], sociability: p.temperament.sociability, parent: parent_of(&g, p) };
-        let described = person_with(who, p.look, p.age, &g.soc.goods[i as usize], &facts);
-        assert_eq!(of(&g, who), Person { mood: of(&g, who).mood, ..described }, "the record, and the face it shows");
-    }
-}
-
-#[test]
 fn each_expression_of_the_game_has_its_own_face() {
     let moods: Vec<Mood> = [Expression::Content, Expression::Neutral, Expression::Worried, Expression::Angry, Expression::Wary].into_iter().map(mood_of).collect();
     assert_eq!(moods, [Mood::Smile, Mood::Neutral, Mood::Surprise, Mood::Frown, Mood::Wary]);
@@ -235,17 +225,6 @@ fn a_standing_figure_breathes_on_a_slow_cycle() {
     }).collect();
     let runs = breath.windows(2).filter(|w| w[0] != w[1]).count();
     assert!((6..=8).contains(&runs), "a breath every 90 frames: {runs} changes in 360 frames");
-}
-
-#[test]
-fn the_villagers_are_told_apart() {
-    let g = game();
-    let all: Vec<Person> = (0..g.sim.world().people.len() as u32).map(|i| of(&g, PersonId(i))).collect();
-    for (i, a) in all.iter().enumerate() {
-        for b in &all[i + 1..] {
-            assert_ne!(a, b);
-        }
-    }
 }
 
 #[test]
@@ -373,72 +352,6 @@ fn the_96_px_bust_is_cached_by_its_size() {
     assert_eq!(cache_state(), (n1, d1), "the same key is not drawn again");
     bust(g.portraits, &of(&g, me), seed_of(me), 72, Motion::default());
     assert_eq!(cache_state().1, d1 + 1, "another size is another key");
-}
-
-fn look_of(skin: u8, hair: u8) -> Look {
-    Look { skin, hair, hair_style: 0, cloth: 3, build: 1 }
-}
-
-#[test]
-fn sixteen_townsfolk_have_sixteen_looks() {
-    let g = game();
-    let looks: Vec<Person> = (0..16).map(|i| of(&g, PersonId(i))).collect();
-    assert_eq!(looks.len(), 16);
-    for (i, a) in looks.iter().enumerate() {
-        for b in &looks[i + 1..] {
-            assert_ne!(a, b, "two townsfolk share one look");
-        }
-    }
-}
-
-#[test]
-fn the_smith_wears_a_leather_apron() {
-    let facts = Facts { trade: "smith", ..Facts::default() };
-    let p = person_with(PersonId(3), look_of(1, 2), 30, &Holdings::default(), &facts);
-    assert_eq!(p.outfit, Outfit::LeatherApron);
-    let plain = person_with(PersonId(3), look_of(1, 2), 30, &Holdings::default(), &Facts { trade: "tailor", ..Facts::default() });
-    assert_eq!(plain.outfit, Outfit::Plain);
-}
-
-#[test]
-fn a_person_over_fifty_has_grey_hair() {
-    let young = person_with(PersonId(5), look_of(1, 2), 30, &Holdings::default(), &Facts::default());
-    assert!(young.hair < 8, "a young person keeps the colour of the look");
-    let old = person_with(PersonId(5), look_of(1, 2), 55, &Holdings::default(), &Facts::default());
-    assert!(old.hair >= 8);
-    assert!((pal::HAIR_AGE..pal::HAIR_AGE + 4).contains(&old.hair_color()), "grey is a colour of the age");
-}
-
-#[test]
-fn there_are_at_least_a_million_looks() {
-    // The number of values each field of a description can take, as the types have them: build 3, age 3,
-    // skin 4, hair style 10, hair 12 (8 colours, 4 grey), clothing 4, cloth 8, held 6, headwear 4, its
-    // colour 8, body 3, accessory 3, brow 3, nose 4, eyes 4, freckles 2, scar 2, wrinkles 3, trim 9 (none
-    // or 8 colours), pattern 4, facial hair 4, posture 3, outfit 7.
-    let counts: [u64; 23] = [3, 3, 4, 10, 12, 4, 8, 6, 4, 8, 3, 3, 3, 4, 4, 2, 2, 3, 9, 4, 4, 3, 7];
-    assert!(counts.iter().product::<u64>() >= 1_000_000);
-}
-
-#[test]
-fn a_sheet_of_trades_differs_pairwise() {
-    let trades = ["smith", "carpenter", "farmer", "cook", "keeper", "priest", "hunter", "clerk"];
-    let goods = Holdings::default();
-    let sheet: Vec<(Person, Vec<u8>)> = trades
-        .iter()
-        .enumerate()
-        .map(|(i, &trade)| {
-            let facts = Facts { trade, ..Facts::default() };
-            let who = person_with(PersonId(i as u32), look_of(i as u8 % 4, i as u8), 30, &goods, &facts);
-            let picture = pixels(&dress(who), 32);
-            (who, picture)
-        })
-        .collect();
-    for (i, (a, pa)) in sheet.iter().enumerate() {
-        for (b, pb) in &sheet[i + 1..] {
-            assert_ne!(a, b, "two trades have one record");
-            assert_ne!(pa, pb, "two trades draw one figure");
-        }
-    }
 }
 
 /// The mouth on the card moves while its owner says their line and is still after it, and a hint in between does not cut

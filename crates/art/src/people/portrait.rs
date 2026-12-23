@@ -97,7 +97,7 @@ fn layers(person: &Person, seed: u64, size: i32, t: u8) -> Vec<(Layer, Cell)> {
             HeadWear::Helmet => head::helmet(&mut pen, &g, rp),
             HeadWear::Hood => head::hood(&mut pen, person, &g, false),
         }
-        if person.bandage {
+        if person.marks.bandage > 0 {
             features::bandage(&mut pen, &g, rp);
         }
     }

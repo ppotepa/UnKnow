@@ -28,7 +28,7 @@ pub fn over(pen: &mut Pen, person: &Person, r: &Region, view: View) {
     let front = view == View::Front;
     let panel = (r.cx - r.hw / 2, r.cx + r.hw / 2 + 1);
     match person.outfit {
-        Outfit::Plain | Outfit::StrawHat => {}
+        Outfit::Plain | Outfit::StrawHat | Outfit::Waistcoat => {}
         Outfit::Apron | Outfit::LeatherApron if view != View::Back => {
             let col = if person.outfit == Outfit::Apron { p::PLASTER } else { p::DOOR };
             pen.rect(panel.0, r.y0 + len * 35 / 100, panel.1, r.y1 - 1, col);

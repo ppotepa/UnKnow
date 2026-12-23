@@ -27,27 +27,30 @@ pub(super) fn lying(person: &Person, facing: Facing, step: u8, seed: u64, size: 
     let lt = (th * 2 / 3).max(7);
     let mut d = Dice::new(seed, 41);
 
+    // Lying, nothing of the gear lies on shoulders under the head: they are put below the ground.
+    let hb = HeadBox::new(&who, &g, FOOT, (w, h));
     let mut skin = cv.cell();
     {
         let mut pen = cv.pen(&mut skin);
         pen.rect(g.cx + r - 4, FOOT - 7, g.cx + r + 1, FOOT - 1, person.skin_shade());
         head::skin(&mut pen, &who, &g);
     }
+    face_marks::pallor(&mut skin, &who, &hb);
     let mut face = cv.cell();
     let mut expression = cv.cell();
     if !back {
         head::face(&mut cv.pen(&mut face), &who, &g, rp, &mut d);
         head::expression(&mut cv.pen(&mut expression), &who, &g, rp, false);
-        if who.beard {
-            head::beard(&mut cv.pen(&mut face), &who, &g);
-        }
+        beards::face(&mut face, &who, &hb);
+        face_marks::face(&mut face, &who, &hb);
     }
     let mut hair = cv.cell();
-    if who.head != HeadWear::Hood {
+    {
         let mut behind_cell = cv.cell();
-        head::hair_behind(&mut cv.pen(&mut behind_cell), &who, &g);
+        cuts::behind(&mut behind_cell, &who, &hb);
         behind(&mut hair, &behind_cell, &skin);
-        head::hair_front(&mut cv.pen(&mut hair), &who, &g, rp, &mut d);
+        cuts::front(&mut hair, &who, &hb);
+        gear::press(&mut hair, &who, &hb);
     }
     let mut clothing = cv.cell();
     {
@@ -72,19 +75,9 @@ pub(super) fn lying(person: &Person, facing: Facing, step: u8, seed: u64, size: 
         BodyWear::Mail => cv.pen(&mut armour).rect(body_x0 + 2, FOOT - th, leg_x0 - 2, FOOT - 1, p::ROCK),
     }
     let mut headwear = cv.cell();
-    if who.head == HeadWear::Hood {
-        let mut back_cell = cv.cell();
-        head::hood(&mut cv.pen(&mut back_cell), &who, &g, true);
-        behind(&mut headwear, &back_cell, &skin);
-    }
-    {
-        let mut pen = cv.pen(&mut headwear);
-        match who.head {
-            HeadWear::Bare => {}
-            HeadWear::Hat => head::hat(&mut pen, &who, &g, rp),
-            HeadWear::Helmet => head::helmet(&mut pen, &g, rp),
-            HeadWear::Hood => head::hood(&mut pen, &who, &g, false),
-        }
+    face_marks::bandage(&mut headwear, &who, &hb);
+    if !gear::bare(&who) {
+        gear::draw(&mut headwear, &who, &g, &hb, rp);
     }
     let mut accessory = cv.cell();
     if person.accessory == Accessory::Scarf {
@@ -115,6 +108,15 @@ pub(super) fn lying(person: &Person, facing: Facing, step: u8, seed: u64, size: 
         (Layer::Accessory, accessory),
         (Layer::Held, held),
     ];
+    // Nothing of the hair or the gear stands high over the head, so that the body still lies low.
+    let crown = hb.top - 1 - (w >= 24) as i32;
+    for (_, cell) in parts.iter_mut().filter(|(l, _)| matches!(l, Layer::Hair | Layer::Headwear)) {
+        for y in 0..crown {
+            for x in 0..w {
+                cell.set(x, y, crate::cell::CLEAR);
+            }
+        }
+    }
     // Nothing hangs below the ground (long hair would).
     let ground = foot_row(h);
     for (_, cell) in parts.iter_mut() {

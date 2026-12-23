@@ -34,9 +34,11 @@ pub fn fine(c: &mut Cell, person: &Person, cx: i32, cy: i32, rp: i32, d: &mut Di
             c.set(cx - rp / 2 + d.below(rp as u32), cy + rp / 4 + d.below(2), person.skin_shade());
         }
     }
-    if person.scar {
-        for i in 0..3 {
-            c.set(cx + rp / 3 + i, cy + rp / 6 + i, p::ROCK_DARK);
+    // A pale line down the cheek on the picture's right, longer for a worse scar.
+    if person.marks.scar > 0 {
+        for i in 0..1 + person.marks.scar.min(3) as i32 {
+            let x = cx + rp * 2 / 5 + 1 - i / 2;
+            c.set(x, cy + rp / 8 + 1 + i, if i % 2 == 0 { p::ACCENT } else { p::PAPER });
         }
     }
 }

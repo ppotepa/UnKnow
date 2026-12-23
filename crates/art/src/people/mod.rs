@@ -8,6 +8,7 @@ pub mod features;
 pub mod figure;
 pub mod hair;
 pub mod head;
+pub mod kinds;
 pub mod layers;
 pub mod outfit;
 pub mod portrait;
@@ -15,6 +16,8 @@ pub mod torso;
 
 #[cfg(test)]
 mod feature_tests;
+
+pub use kinds::{Cut, Dirt, Garment, Gear, Marks, Shape};
 
 use crate::cell::{Cell, Dice};
 use present::palette as p;
@@ -65,7 +68,7 @@ pub enum Pattern {
     Check,
 }
 
-/// Facial hair. `Beard` is the same as `Person::beard`, which the rest of the crate reads.
+/// Facial hair. Those with hair on the chin agree with `Person::beard`, which the rest of the crate reads.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum FacialHair {
     #[default]
@@ -73,6 +76,25 @@ pub enum FacialHair {
     Stubble,
     Beard,
     Moustache,
+    /// A moustache whose ends hang to the jaw.
+    LongMoustache,
+    /// Hair before the ears down to the jaw.
+    Sideburns,
+    /// A chin beard with a moustache.
+    Goatee,
+    /// A beard cut close along the jaw.
+    Trimmed,
+    /// A beard down to the chest.
+    LongBeard,
+    /// A long beard with its end in a plait.
+    BraidedBeard,
+}
+
+impl FacialHair {
+    /// Whether the chin has a beard.
+    pub fn is_beard(self) -> bool {
+        matches!(self, FacialHair::Beard | FacialHair::Goatee | FacialHair::Trimmed | FacialHair::LongBeard | FacialHair::BraidedBeard)
+    }
 }
 
 /// How the body is held: upright, stooped with age, or swaying with an easy stride.
@@ -95,6 +117,8 @@ pub enum Outfit {
     Tabard,
     Smock,
     LeatherApron,
+    /// Two open fronts over the garment.
+    Waistcoat,
 }
 
 /// The kind of garment worn on the body.
@@ -134,12 +158,17 @@ pub enum BodyWear {
     Mail,
 }
 
-/// What is worn besides the garment and armour: nothing, a belt pouch, a scarf.
+/// What is worn besides the garment and armour.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Accessory {
     Nothing,
+    /// A pouch on a strap or the belt.
     Pouch,
     Scarf,
+    /// A tailor's tape round the neck.
+    Tape,
+    /// A chain of office.
+    Chain,
 }
 
 /// What a face shows: the expression of the person's feelings, drawn by the expression layer (brows and
@@ -255,17 +284,29 @@ pub const FACINGS: [Facing; 4] = [Facing::Down, Facing::Up, Facing::Left, Facing
 pub struct Person {
     pub build: Build,
     pub age: Age,
+    /// A woman's face, cuts and garments.
+    pub woman: bool,
+    /// The age itself, which the portraits go by.
+    pub years: u8,
     /// Skin tone, 0 to 3.
     pub skin: u8,
+    /// The kind of the cut; `cut` is the exact one (`with_cut` sets both).
     pub hair_style: HairStyle,
-    /// Hair colour, 0 to 7.
+    pub cut: Cut,
+    /// Hair colour, 0 to 7; 8 to 11 is a colour of `HAIR_AGE`.
     pub hair: u8,
+    /// How far age has greyed the hair: 0 not at all, 1 at the temples, 2 grey, 3 white.
+    pub grey: u8,
     pub beard: bool,
+    /// The kind of the garment; `garment` is the exact one (`with_garment` sets both).
     pub clothing: Clothing,
+    pub garment: Garment,
     /// Cloth colour, 0 to 7.
     pub cloth: u8,
     pub held: Held,
+    /// The kind of the headgear; `gear` is the exact one (`with_gear` sets both).
     pub head: HeadWear,
+    pub gear: Gear,
     /// Colour of a hat or hood, 0 to 7.
     pub head_color: u8,
     pub body: BodyWear,
@@ -288,22 +329,23 @@ pub struct Person {
     pub eyes: u8,
     /// Freckles across the cheeks. Drawn from a size of 24 up.
     pub freckles: bool,
-    /// A pale scar across one cheek. Drawn from a size of 24 up.
-    pub scar: bool,
+    /// Scars, wounds, health and dirt. Drawn from a size of 24 up.
+    pub marks: Marks,
+    pub shape: Shape,
+    /// What the family shares: people with the same number have the nose, the brows and the jaw alike. 0 is none.
+    pub family: u32,
     /// Lines in the skin: 0 none, 1 on the brow, 2 also on the cheeks.
     pub wrinkles: u8,
     /// The trim of the garment's hem and collar: a palette index from `p::TRIM` to `p::TRIM + 7`, or 0 for none.
     pub trim: u8,
     /// The pattern of the cloth.
     pub pattern: Pattern,
-    /// Facial hair other than the beard's place: stubble or a moustache. `Beard` agrees with `beard`.
+    /// The exact facial hair; `beard` says whether it covers the chin (`with_facial` sets both).
     pub facial: FacialHair,
     /// How the body is held.
     pub posture: Posture,
     /// What is worn over the body for the person's trade.
     pub outfit: Outfit,
-    /// A bandage round the head or an arm: the person is hurt.
-    pub bandage: bool,
     /// Bare feet, with no boots: a person without much to their name.
     pub barefoot: bool,
 }
@@ -322,14 +364,20 @@ impl Person {
         let mut who = Person {
             build: d.pick(&[Build::Slight, Build::Average, Build::Average, Build::Stocky]),
             age,
+            woman: clothing == Clothing::Dress,
+            years: [8, 32, 68][age as usize],
             skin: d.below(4) as u8,
             hair_style: d.pick(&[HairStyle::Bald, HairStyle::Short, HairStyle::Short, HairStyle::Long, HairStyle::Tied, HairStyle::Curly]),
+            cut: Cut::default(),
             hair,
+            grey: 0,
             beard: adult && matches!(clothing, Clothing::Tunic | Clothing::Coat | Clothing::Robe) && d.chance(2, 5),
             clothing,
+            garment: Garment::of(clothing),
             cloth: d.below(8) as u8,
             held: if adult { d.pick(&[Held::Nothing, Held::Nothing, Held::Axe, Held::Spear, Held::Knife, Held::Bow, Held::Basket]) } else { Held::Nothing },
             head: d.pick(&[HeadWear::Bare, HeadWear::Bare, HeadWear::Hat, HeadWear::Helmet, HeadWear::Hood]),
+            gear: Gear::None,
             head_color: d.below(8) as u8,
             body: if adult { d.pick(&[BodyWear::Nothing, BodyWear::Nothing, BodyWear::Jerkin, BodyWear::Mail]) } else { BodyWear::Nothing },
             accessory: d.pick(&[Accessory::Nothing, Accessory::Nothing, Accessory::Nothing, Accessory::Pouch, Accessory::Scarf]),
@@ -342,14 +390,15 @@ impl Person {
             nose: 0,
             eyes: 0,
             freckles: false,
-            scar: false,
+            marks: Marks::default(),
+            shape: Shape::default(),
+            family: 0,
             wrinkles: 0,
             trim: 0,
             pattern: Pattern::Plain,
             facial: FacialHair::None,
             posture: Posture::Straight,
             outfit: Outfit::Plain,
-            bandage: false,
             barefoot: false,
         };
         // The features and the working clothes come from their own draws, so the parts above keep theirs.
@@ -358,7 +407,9 @@ impl Person {
         who.nose = f.below(4) as u8;
         who.eyes = f.below(4) as u8;
         who.freckles = f.chance(1, 4);
-        who.scar = f.chance(1, 8);
+        who.marks.scar = if f.chance(1, 8) { 2 } else { 0 };
+        who.cut = Cut::of(who.hair_style);
+        who.gear = Gear::of(who.head);
         who.wrinkles = if age == Age::Old { 2 } else { 0 };
         who.trim = p::TRIM + f.below(8) as u8;
         who.pattern = f.pick(&[Pattern::Plain, Pattern::Plain, Pattern::Stripes, Pattern::Patches, Pattern::Check]);
@@ -393,6 +444,26 @@ impl Person {
         self
     }
 
+    pub fn with_cut(mut self, cut: Cut) -> Person {
+        (self.cut, self.hair_style) = (cut, cut.style());
+        self
+    }
+
+    pub fn with_gear(mut self, gear: Gear) -> Person {
+        (self.gear, self.head) = (gear, gear.wear());
+        self
+    }
+
+    pub fn with_garment(mut self, garment: Garment) -> Person {
+        (self.garment, self.clothing) = (garment, garment.clothing());
+        self
+    }
+
+    pub fn with_facial(mut self, facial: FacialHair) -> Person {
+        (self.facial, self.beard) = (facial, facial.is_beard());
+        self
+    }
+
     /// Skin colour.
     pub fn skin_color(&self) -> u8 {
         p::SKIN + self.skin.min(3)
@@ -407,9 +478,17 @@ impl Person {
         }
     }
 
-    /// Hair colour.
-    /// Hair 0 to 7 is a colour of `HAIR`; 8 to 11 is grey hair, of `HAIR_AGE`.
+    /// Hair colour, that of age when most of the hair has greyed.
     pub fn hair_color(&self) -> u8 {
+        match self.grey {
+            0 | 1 => self.own_hair_color(),
+            2 => p::HAIR_AGE,
+            _ => p::HAIR + 7,
+        }
+    }
+
+    /// The hair's colour before it greyed.
+    pub fn own_hair_color(&self) -> u8 {
         if self.hair >= 8 {
             p::HAIR_AGE + (self.hair - 8).min(3)
         } else {
