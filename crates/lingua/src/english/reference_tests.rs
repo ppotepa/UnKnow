@@ -161,10 +161,10 @@ fn pronouns_take_the_records() {
     // "they" with nothing plural spoken of stays "they"
     let (u, _) = first("Do they have bread?", &LanguageContext::everything());
     assert_eq!(content(&u).agent, Arg::Third(3));
-    // "we" is the speaker and the listener, never a record
+    // "we" is the one who speaks (with the listener, by the act of the line), never a record
     let cx = after(&[price(Concept::Bread, 1, 3)]);
     let (u, a) = first("Can we go there?", &cx);
-    assert_eq!(content(&u).agent, Arg::Third(4));
+    assert_eq!(content(&u).agent, Arg::Speaker);
     assert!(!a.ambiguous_ref);
 }
 
