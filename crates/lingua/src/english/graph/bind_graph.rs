@@ -153,9 +153,10 @@ impl GraphSpec {
             }
         }
         for (k, view) in &self.verbs {
-            let Node::Ev { roles, .. } = &m.nodes[*k] else { return Lowered::NoMatch };
+            let Node::Ev { roles, .. } = &mut m.nodes[*k] else { return Lowered::NoMatch };
             let used: Vec<Role> = roles.iter().map(|(r, _)| *r).collect();
-            let Some(event) = view.event(&used, tree, words) else { return Lowered::NoMatch };
+            // a skeleton writes `theme` for the object of any verb: the verb's own role stands in
+            let Some(event) = view.event(&used, tree, words).or_else(|| view.event_by_valency(&mut roles[..], tree, words)) else { return Lowered::NoMatch };
             let next = m.nodes.len();
             let mut more = Vec::new();
             if let Node::Ev { concept, roles, .. } = &mut m.nodes[*k] {

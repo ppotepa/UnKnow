@@ -34,6 +34,13 @@ GrammarFile(
             name: "i-see",
             seq: "PRON:S \"see\" END",
             means: "none",
+            meaning: (
+                // Input: its examples point at something nobody has named.
+                head: "Assert See",
+                direction: Input,
+                bind: [(role: "agent", from: "S", read: "Anaphor")],
+                fixed: [(role: "theme", value: "unknown")],
+            ),
             level: A1,
             examples: ["They see."],
         ),
@@ -171,9 +178,23 @@ GrammarFile(
             seq: "Opener:o? Np:S ADV? V(fin):L Rest* END",
             agree: ["S.h ~ L : 1s 2s 3s 1p 2p 3p"],
             means: "clause tell",
+            // An adverb, a second thing, "here", a phrase with another preposition and a line typed with "?" are left to the clause reader.
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "Assert @L:verb:any t=@L? clause",
+                direction: Input,
+                ignore: ["o"],
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Anaphor", opt: true),
+                    (role: "place", from: "Rest.Pp.o", read: "Ref(Place)", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                require: [(at: "Rest.Pp.p", words: ["in", "at", "from"], opt: true), (at: "END", words: [".", ""])],
+            ),
             level: A1,
             covers: ["a1.verb.have", "a1.verb.present-simple-third-person", "a2.verb.past-simple", "a2.verb.like-and-dislike", "a2.adverb.frequency-adverb"],
-            examples: ["He eats bread.", "I have bread.", "I went to the farm yesterday.", "I always eat here."],
+            examples: ["He eats bread.", "I have bread.", "I went to the farm yesterday.", "I always eat here.", "Kana stole bread from the store."],
         ),
         Construction(
             name: "do-statement",
@@ -210,9 +231,39 @@ GrammarFile(
             level: A1,
             examples: ["I can swim.", "I could sing.", "I can read."],
         ),
+        // "I can kill it for you.": a deed the speaker can do for the one addressed is offered; the one it is for is the addressee of the offer.
+        Construction(
+            name: "offer-can-for-you",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"i\" CanCould:x V(base):L Np:o \"for\" \"you\" END",
+            means: "none",
+            meaning: (
+                head: "Offer @L:verb:base t=now m=can",
+                direction: Input,
+                ignore: ["x"],
+                bind: [(role: "theme", from: "o", read: "Anaphor")],
+                fixed: [(role: "agent", value: "speaker")],
+            ),
+            level: A2,
+            examples: ["I can kill it for you.", "I can open the door for you.", "I could mend the axe for you."],
+        ),
         Construction(
             name: "modal-statement",
             template: (name: "statement", args: ["MOD", "base"]),
+            // One head says one modality: "can" of someone else. The other modals, the speaker's own deed (a promise, an offer) and
+            // "could not" (a past) are left to the clause reader.
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "Assert @L:verb:base t=now m=can neg=@neg clause",
+                direction: Input,
+                ignore: ["o"],
+                bind: [
+                    (role: "agent", from: "S", read: "Anaphor"),
+                    (role: "theme", from: "Rest.Np", read: "Anaphor", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                require: [(at: "x", words: ["can"]), (at: "S", words: ["he", "she", "it", "they"]), (at: "END", words: [".", ""])],
+            ),
             level: A1,
             covers: ["a1.verb.can-for-ability", "a2.verb.future-with-will", "a2.verb.refusal-with-won-t", "b1.modal.must-for-obligation", "b1.modal.might-for-possibility"],
             examples: ["He can swim.", "She will bring bread tomorrow.", "They won't lend it.", "You must see the baker.", "It might rain."],
@@ -257,9 +308,46 @@ GrammarFile(
         Construction(
             name: "passive-statement",
             template: (name: "statement", args: ["COP", "part"]),
+            // What is done to the subject by a doer nobody names. A phrase after the verb is left to the clause reader.
+            meaning: (
+                // Input: the speaking check has no example of it.
+                head: "Assert @L:verb:any t=@x? neg=@neg clause",
+                direction: Input,
+                ignore: ["o"],
+                bind: [
+                    (role: "theme", from: "S", read: "Ref"),
+                    (role: "place", from: "Rest.THERE", read: "Anaphor", opt: true),
+                    (role: "time", from: "Rest.TIME", read: "Word(Time)", opt: true),
+                ],
+                fixed: [(role: "agent", value: "unknown")],
+                require: [(at: "END", words: [".", ""])],
+            ),
             level: B1,
             covers: ["b1.passive.present-passive", "b1.passive.past-passive"],
-            examples: ["Bread is made here.", "The wall was built last year."],
+            examples: ["Bread is made here.", "The wall was built yesterday."],
+        ),
+        // "My father was a hunter.", "The baker is my friend.": what a thing is, said by a noun group with its article or its owner.
+        // A name or a pronoun after the copula is left to the rows that introduce a person.
+        Rule(name: "KindNp", alts: ["DET:d ADJ:q* N:h", "POSS:d ADJ:q* N:h"]),
+        Construction(
+            name: "copula-kind-statement",
+            seq: "Opener:o? Np:S COP:x NOT:neg? KindNp:P TIME:t? END",
+            agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
+            means: "none",
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "Assert Be t=@x? neg=@neg",
+                direction: Input,
+                ignore: ["o"],
+                bind: [
+                    (role: "theme", from: "S", read: "Ref"),
+                    (role: "quality", from: "P", read: "Ref"),
+                    (role: "time", from: "t", read: "Word(Time)", opt: true),
+                ],
+                require: [(at: "END", words: [".", ""])],
+            ),
+            level: A1,
+            examples: ["The baker is my friend.", "He is my friend."],
         ),
         Construction(
             name: "copula-statement",
@@ -281,7 +369,7 @@ GrammarFile(
             ),
             level: A1,
             covers: ["a1.verb.be-with-a-closed-adjective", "a1.verb.be-with-an-open-adjective", "a1.verb.be-with-a-place", "a2.verb.past-of-be"],
-            examples: ["The baker is my friend.", "He is my friend.", "She was at the mill yesterday."],
+            examples: ["She was at the mill yesterday."],
         ),
     ],
 )

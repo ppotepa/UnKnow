@@ -6,7 +6,7 @@
 GrammarFile(
     header: (
         classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "END", "ATOM"],
-        features: ["fin", "base", "third", "past", "q", "stop", "bang"],
+        features: ["fin", "base", "third", "past", "q", "stop", "bang", "indef", "all", "none", "person", "thing"],
     ),
     items: [
         Rule(name: "Hail", alts: ["\"hi\"", "\"hello\"", "\"hey\"", "\"good\" \"morning\"", "\"good\" \"afternoon\"", "\"good\" \"evening\""]),

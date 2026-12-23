@@ -12,6 +12,10 @@ use crate::mcl::legend::{self, Class};
 use crate::mcl::{Aspect, Attrs, Concept, Ent, Modality, Node, Role, Tense};
 use grammar::{Capture, Tree};
 
+#[path = "bind_object.rs"]
+mod object;
+use object::{denies, indefinite, points_back};
+
 /// What the class of a `bind` stands for when it is no legend class.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Reader {
@@ -87,14 +91,6 @@ pub(super) fn definite(word: &str) -> bool {
     matches!(word, "the" | "this" | "that")
 }
 
-/// Whether a lone word points back to the talk: a pronoun of the third person or a word of place that stands for a place
-/// ("it", "that", "there"), by the classes of the grammar and not by a list of words.
-fn points_back(w: &Word) -> bool {
-    w.cls.iter().any(|c| (c.class == "PRON" && (c.feats.contains(&"3s") || c.feats.contains(&"3p"))) || c.class == "THERE")
-        // the object forms carry no person in the classes, and point back as "he" and "she" do
-        || matches!(w.text.as_str(), "him" | "her")
-}
-
 /// The concept that stands for an unresolved pronoun of a class: the plainest thing, person or place the legend has.
 pub(crate) fn generic(class: Class) -> Option<Concept> {
     legend::concept(match class {
@@ -111,12 +107,15 @@ fn desc(concept: Concept, given: bool) -> Ent {
 
 /// The entity a slot of words stands for, and the class of what it is (none for a pronoun of the talk).
 pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Option<Class>)> {
+    if let [only] = words {
+        if let Some((ent, class)) = indefinite(only) {
+            return Some((ent, Some(class)));
+        }
+    }
     let spelled: Vec<&str> = words.iter().map(|w| w.text.as_str()).collect();
     match spelled.as_slice() {
         ["you"] => return Some((Ent::Addressee, None)),
         ["i"] | ["me"] => return Some((Ent::Speaker, None)),
-        ["anyone"] | ["someone"] | ["somebody"] => return Some((desc(legend::concept("Person")?, false), Some(Class::Person))),
-        ["anything"] | ["something"] => return Some((desc(legend::concept("Thing")?, false), Some(Class::Thing))),
         // the pronoun of the third person plural is the people already spoken of, two or more
         ["they"] | ["them"] => {
             let person = legend::concept("Person")?;
@@ -126,7 +125,7 @@ pub(super) fn entity(words: &[Word], names: &mut Vec<String>) -> Option<(Ent, Op
     }
     if let [only] = words {
         // a pronoun of the grammar's class PRON is no name, though a capital opens the line ("She has no bread.")
-        if lexicon::lookup(&only.text).noun.is_none() && only.cap && !only.cls.iter().any(|c| c.class == "PRON") {
+        if lexicon::lookup(&only.text).noun.is_none() && only.cap && !only.cls.iter().any(|c| matches!(c.class, "PRON" | "THERE")) {
             let name = only.orig.clone();
             if !crate::mcl::good_name(&name) {
                 return None;
@@ -399,6 +398,7 @@ impl AttrSpec {
         }
         .filter(|(t, _)| !(self.plain_present && *t == Tense::Now));
         let negative = negative || self.negated_by.as_ref().is_some_and(|p| !matches!(tree.capture(0, &steps(p)), Capture::Missing));
+        let negative = negative || denies(tree, words);
         Some(Attrs { tense, aspect: self.aspect, negative, modality: self.modality.unwrap_or(Modality::None) })
     }
 }

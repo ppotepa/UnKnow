@@ -17,7 +17,7 @@ pub(super) fn note_ties(g: &Grammar, text: &str, words: &[Word], cx: &LanguageCo
 fn note_ties_in(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, winner: &Parse, reading: &Reading, message: &Message) {
     let out = run_alternatives(g, text, words);
     let (mut alts, _) = collect(g, &out.parses, words, text, cx, true);
-    let row = |c: &grammar::Construction| c.semantics.iter().any(|line| line.starts_with("meaning"));
+    let row = |c: &grammar::Construction| c.semantics.iter().any(|line| line.starts_with("meaning") && !line.split_whitespace().any(|w| w == "clause"));
     let named = row(&g.constructions()[winner.construction]);
     // a construction written for the very words and a clause of any verb do not put each other in doubt, nor does the same
     // meaning said in another form

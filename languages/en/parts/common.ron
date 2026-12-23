@@ -19,7 +19,7 @@ GrammarFile(
         Rule(name: "DegreeWord", alts: ["\"very\"", "\"so\"", "\"really\"", "\"quite\"", "\"rather\"", "\"pretty\""]),
         Rule(name: "DayEdge", alts: ["\"before\"", "\"after\""]),
         Rule(name: "OfAbout", alts: ["\"of\"", "\"about\""]),
-        Rule(name: "SomeOne", alts: ["\"someone\"", "\"somebody\"", "\"anyone\"", "\"anybody\""]),
+        Rule(name: "SomeOne", alts: ["PRON(indef,person)"]),
         Rule(name: "IWe", alts: ["\"i\"", "\"we\""]),
         Rule(name: "YouOrI", alts: ["\"you\"", "\"i\""]),
         Rule(name: "PersonName", alts: ["NAME NAME?"]),

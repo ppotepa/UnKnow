@@ -447,7 +447,9 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
             class_only.push((w.s, w.e));
         }
         let mut spans: Vec<(usize, usize)> = Vec::new();
-        let mut prev_unk = false;
+        // the words the listener is asked about: a word the grammar gives a class is not one of them
+        let mut asked: Vec<(usize, usize)> = Vec::new();
+        let (mut prev_unk, mut prev_asked) = (false, false);
         for w in &words {
             if w.unk {
                 match (prev_unk, spans.last_mut()) {
@@ -456,15 +458,24 @@ pub(super) fn analyze(text: &str, cx: &LanguageContext) -> Analysis {
                 }
             }
             prev_unk = w.unk;
+            let ask = w.unk && !super::graph::classed(&w.t);
+            if ask {
+                match (prev_asked, asked.last_mut()) {
+                    (true, Some(last)) => last.1 = w.e,
+                    _ => asked.push((w.s, w.e)),
+                }
+            }
+            prev_asked = ask;
         }
         let mut p = P { cx, w: words, i: 0, ambiguous: false, unsup: None, nothing: false, low: 0, alt: None, attr: None };
         let res = p.sentence(end);
         // A statement of the speaker's own name is read whole by the forms that say it: their words are no words not known.
         if res.as_ref().is_some_and(|(u, _)| parts::says_own_name(u)) {
             spans.clear();
+            asked.clear();
         }
         let n_unknown = spans.len() as u32;
-        unknown.extend(spans);
+        unknown.extend(asked);
         ambiguous_ref |= p.ambiguous;
         if unsupported.is_none() {
             unsupported = p.unsup;

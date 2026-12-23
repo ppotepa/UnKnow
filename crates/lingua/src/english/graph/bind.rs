@@ -180,6 +180,8 @@ pub(crate) struct Recipe {
     graph: Option<GraphSpec>,
     negative: bool,
     wants: bool, // `wants` on the meaning line: the event is what its agent wants
+    heard: bool, // `heard`: the speaker has it by hearsay
+    saw: bool,   // `saw`: the speaker saw it
     fixed: Vec<(Role, Fixed)>,
     binds: Vec<Bind>,
     requires: Vec<Require>,
@@ -224,7 +226,7 @@ fn quoted(text: &str) -> Result<Vec<String>, String> {
         .map(|w| {
             let w = w.trim();
             match w.strip_prefix('"').and_then(|w| w.strip_suffix('"')) {
-                Some(word) if !word.is_empty() => Ok(word.to_string()),
+                Some(word) => Ok(word.to_string()),
                 _ => Err(format!("'{w}' is not a quoted word")),
             }
         })
@@ -336,7 +338,7 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
     let act = words.next().and_then(Act::from_name).ok_or_else(|| fault(head, "meaning needs an act of MCL".to_string()))?;
     let name = words.next().ok_or_else(|| fault(head, "meaning needs an event".to_string()))?;
     let mut r = Recipe {
-        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false,
+        act, event: None, attrs: AttrSpec::default(), view: None, graph: None, negative: false, wants: false, heard: false, saw: false,
         fixed: Vec::new(), binds: Vec::new(), requires: Vec::new(), ignore: Vec::new(), direction: Direction::Input,
         parts: group::parts_of(c).map_err(|why| fault(head, why))?,
     };
@@ -355,6 +357,9 @@ pub(crate) fn compile(c: &Construction) -> Result<Option<Recipe>, String> {
         match word {
             "neg" => r.negative = true,
             "wants" => r.wants = true,
+            "clause" => {} // the clause of any verb; `ties` reads the word from the line
+            "heard" => r.heard = true,
+            "saw" => r.saw = true,
             other => r.attrs.word(other).map_err(|why| fault(head, why))?,
         }
     }
@@ -550,7 +555,8 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     let used: Vec<Role> = roles.iter().map(|(role, _)| *role).collect();
     let concept = match (r.event, &r.view) {
         (Some(concept), _) => concept,
-        (None, Some(view)) => match view.event(&used, tree, words) {
+        // "I will hunt the wolf.": the thing after the verb is what the valency of the verb says its object is
+        (None, Some(view)) => match view.event(&used, tree, words).or_else(|| view.event_by_valency(&mut roles[..], tree, words)) {
             Some(concept) => concept,
             None => return Lowered::NoMatch,
         },
@@ -564,8 +570,9 @@ pub(crate) fn lower(r: &Recipe, tree: &Tree, words: &[Word]) -> Lowered {
     }
     let mut nodes = vec![Node::Ev { concept, roles, attrs }];
     nodes.extend(ents);
-    let certainty = if matches!(r.act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else { Certainty::Sure };
-    let m = Message { act: r.act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty, source: Source::None, nodes, names };
+    let certainty = if matches!(r.act, Act::AskIf | Act::AskWh) { Certainty::DontKnow } else if r.heard { Certainty::Heard } else { Certainty::Sure };
+    let source = if r.saw { Source::Saw } else { Source::None };
+    let m = Message { act: r.act, speaker: Ent::Speaker, addressee: Ent::Addressee, certainty, source, nodes, names };
     let m = if r.wants { graphs::wished(&m, r.act, certainty) } else { m };
     if m.validate().is_ok() {
         Lowered::Meaning(m.canonical())

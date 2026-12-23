@@ -11,7 +11,7 @@
 GrammarFile(
     header: (
         classes: ["WH", "COP", "DO", "MOD", "HAVE", "PRON", "NAME", "DET", "POSS", "NUM", "ADJ", "N", "V", "PREP", "ADV", "TIME", "QUANT", "THERE", "NOT", "PLEASE", "YES", "END"],
-        features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p"],
+        features: ["base", "third", "past", "part", "ing", "fin", "obj", "pres", "q", "stop", "bang", "1s", "2s", "3s", "1p", "2p", "3p", "indef", "all", "none", "person", "thing"],
     ),
     items: [
         Rule(name: "Afoot", alts: ["\"happening\"", "\"new\"", "\"going\" \"on\""]),

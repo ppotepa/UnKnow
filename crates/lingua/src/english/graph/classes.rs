@@ -144,6 +144,11 @@ pub fn classify(text: &str) -> Vec<Word> {
     out
 }
 
+/// Whether the grammar gives the word a class: such a word is not followed here, and is no unknown word.
+pub fn classed(word: &str) -> bool {
+    classify(word).first().is_some_and(|w| w.cls.iter().any(|c| !matches!(c.class, "NAME" | "END")))
+}
+
 /// A word in the place of a told name is a name, however it is typed: any word after "my name is", "my names" or "call(ed)
 /// me", and after "i am" only a word the lexicon does not know. It is marked TOLD, so the reader of names takes a noun too.
 fn told_names(out: &mut [Word]) {

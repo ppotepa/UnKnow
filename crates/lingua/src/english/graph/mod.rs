@@ -15,6 +15,7 @@ use verdict::{Kind, Slot, Trouble, Verdict};
 pub use grammar::{Exhausted, SearchBudget, SearchWork};
 
 pub mod classes;
+pub(crate) use self::classes::classed;
 pub mod verdict;
 
 mod acts;
