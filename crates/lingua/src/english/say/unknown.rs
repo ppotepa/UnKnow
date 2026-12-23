@@ -149,7 +149,12 @@ fn carrying(say: Say, message: Message, register: Register) -> SpeechPlan {
 /// "Which item do you mean?": a bare question back has no content, so this one carries a message of the thing asked about,
 /// and can be said again.
 pub fn which_item(register: Register) -> SpeechPlan {
-    let thing = Ent::Desc { concept: EConcept::Thing.mcl(), count: None, qualities: Vec::new(), of: None, given: true };
+    which_of(EConcept::Thing, register)
+}
+
+/// "Which job do you mean?": the question back about one of a kind, carrying the kind asked about.
+pub fn which_of(kind: EConcept, register: Register) -> SpeechPlan {
+    let thing = Ent::Desc { concept: kind.mcl(), count: None, qualities: Vec::new(), of: None, given: true };
     let message = Message { nodes: vec![Node::En(thing)], names: Vec::new(), ..Say::bare(Act::Clarify).message() };
     carrying(Say::new(Act::Clarify, EConcept::Be).agent(Np::Dummy), message, register)
 }

@@ -17,7 +17,7 @@ pub use crate::say::{LinkSay, Np, Say};
 
 mod builder;
 mod unknown;
-pub use unknown::{coins_unwanted, doubtable, welcome, which_item};
+pub use unknown::{coins_unwanted, doubtable, welcome, which_item, which_of};
 
 impl Np {
     /// The noun group of a plan's argument; none for an argument that is not there.

@@ -96,6 +96,8 @@ pub enum Response {
     AwayFromWork,
     Route { query: Route, destination: Concept, id: u32, name: String, dx: i32, dy: i32, range: Range },
     WhichItem,
+    /// A job is spoken of and none was offered or named in this talk.
+    WhichJob,
     CashOnly,
     ComeBack,
     NoLoan,
@@ -193,7 +195,7 @@ pub enum Recall {
 impl Response {
     pub fn act(&self) -> Act {
         match self {
-            Self::CheckWord(_) | Self::WhichItem | Self::WhichPeople | Self::WhichPlace | Self::AbsentKin(_) => Act::Clarify,
+            Self::CheckWord(_) | Self::WhichItem | Self::WhichJob | Self::WhichPeople | Self::WhichPlace | Self::AbsentKin(_) => Act::Clarify,
             Self::WhichReason => Act::Clarify,
             Self::NoWares { .. } | Self::NoNeeds | Self::NotBuying | Self::GoodsAt { .. } => Act::Assert,
             Self::AskGoods => Act::AskWh(Wh::What),

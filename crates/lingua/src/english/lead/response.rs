@@ -121,6 +121,7 @@ impl Response {
             Self::Route { query, destination, name, dx, dy, range, .. } =>
                 return directions(query, destination, &name, dx, dy, range),
             Self::WhichItem => "Which item do you mean?",
+            Self::WhichJob => "Which job do you mean?",
             Self::CashOnly => "You'll need to pay up front.",
             Self::ComeBack => "Come back when you can pay.",
             Self::NoLoan => "Even so, I won't lend you the coins.",
