@@ -1,0 +1,172 @@
+//! What a pronoun of a line points at, for the lines the constructions read. A construction reads the pronoun itself and leaves
+//! it open; the talk settles it here in one way for all of them, as the older reader does, so that two things that fit are asked
+//! about and never taken by chance.
+
+use super::super::reference::replace_third;
+use super::super::Referent;
+use super::token::tokenize;
+use super::{Act, Analysis, Arg, Concept, Content, Det, LanguageContext, Utterance, Wh};
+use std::borrow::Cow;
+
+/// Which third person a pronoun is, in the numbers of [`Arg::Third`], and whether it is the doer's form.
+fn third(w: &str) -> Option<(u8, bool)> {
+    Some(match w {
+        "he" => (0, true),
+        "she" => (1, true),
+        "they" => (3, true),
+        "we" => (4, true),
+        "him" => (0, false),
+        "her" => (1, false),
+        "them" => (3, false),
+        "it" => (2, false),
+        _ => return None,
+    })
+}
+
+/// Whether "him" or "her" of the line is the one a deed is done for or to, and not the holder of a thing or a companion.
+fn receives(text: &str) -> bool {
+    let words: Vec<String> = tokenize(text).into_iter().map(|t| t.t).collect();
+    let Some(i) = words.iter().position(|w| matches!(w.as_str(), "him" | "her")) else { return false };
+    let holds = words[i] == "her" && words.get(i + 1).is_some_and(|w| super::lex::lookup(w).noun.is_some());
+    !holds && !(i > 0 && matches!(words[i - 1].as_str(), "with" | "about" | "from" | "of" | "by" | "at" | "on" | "near"))
+}
+
+/// The pronouns of a line; "that", "this" and "some" count where they stand for a thing and not before one ("Give me that.").
+fn pronouns(text: &str) -> Vec<(u8, bool)> {
+    let words: Vec<String> = tokenize(text).into_iter().map(|t| t.t).collect();
+    let alone = |i: usize| words.get(i + 1).is_none_or(|w| matches!(w.as_str(), "." | "!" | "?" | "," | "please" | "is" | "was" | "for" | "to" | "today" | "now"));
+    let said = |(i, w): (usize, &String)| third(w).or_else(|| (matches!(w.as_str(), "that" | "this" | "some") && alone(i)).then_some((2, false)));
+    words.iter().enumerate().filter_map(said).collect()
+}
+
+/// The context a construction reads the line in: with no thing or person standing by when the line has a pronoun, so that the
+/// pronoun stays open. What is written as a name or a noun does not need them.
+pub(super) fn open<'a>(text: &str, cx: &'a LanguageContext) -> Cow<'a, LanguageContext> {
+    if cx.referents.is_empty() || pronouns(text).is_empty() {
+        return Cow::Borrowed(cx);
+    }
+    let mut out = cx.clone();
+    out.referents.clear();
+    Cow::Owned(out)
+}
+
+/// Puts the pronoun of the line where the reading has an unknown, and then what stands by in the place of the pronoun.
+pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
+    let said = pronouns(text);
+    let receives = receives(text);
+    let me = |x: &Arg, n: &Option<String>| matches!((x, n), (Arg::Name(x), Some(n)) if x.eq_ignore_ascii_case(n));
+    let mut ambiguous = false;
+    for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
+        let Utterance { act, content: Some(c), .. } = &mut r.utt else { continue };
+        if let [one] = said.as_slice() {
+            point_back(c, *one, receives);
+        }
+        // "Can you help Ada?", said by Ada: the two who talk are the speaker and the one addressed, by whatever word
+        if !matches!(c.pred, Concept::Name | Concept::Be) {
+            for x in [&mut c.agent, &mut c.patient] {
+                match (me(x, &cx.speaker_name), me(x, &cx.addressee_name)) {
+                    (true, _) => *x = Arg::Speaker,
+                    (_, true) => *x = Arg::Addressee,
+                    _ => {}
+                }
+            }
+        }
+        // a price is the price of what is spoken of: "How much?", "How about 4 coins?", "I can't pay that."
+        let price = *act == Act::AskWh(Wh::HowMuch) && c.pred == Concept::Cost && c.coins.is_none();
+        let sum = matches!(c.pred, Concept::Pay | Concept::Take | Concept::Cost)
+            && (c.coins.is_some() && matches!(act, Act::Propose | Act::Request | Act::AskIf) || matches!(said.as_slice(), [(2, _)]));
+        if (price || sum) && matches!(c.thing, Arg::None | Arg::Unknown) {
+            // with nothing by, the thing is left out, and the records of the talk give it
+            c.thing = thing(cx, &mut ambiguous).unwrap_or(Arg::None);
+        }
+        // "Who told you that?": what was told is a matter and no thing
+        let matter = matches!(c.pred, Concept::Tell | Concept::Say) && c.thing == Arg::Third(2);
+        if !super::expletive_it(*act, c) && !matter && holds(c, 2) {
+            if let Some(found) = thing(cx, &mut ambiguous) {
+                replace_third(&mut r.utt, 2, &found);
+            }
+        }
+        for k in [0, 1] {
+            let found = r.utt.content.as_ref().filter(|c| holds(c, k)).and_then(|_| person(cx, &mut ambiguous));
+            if let Some(found) = found {
+                replace_third(&mut r.utt, k, &found);
+            }
+        }
+    }
+    if ambiguous {
+        a.ambiguous_ref = true;
+        // two fit: the newest is taken, with less confidence, and the repair asks which
+        for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
+            r.confidence = r.confidence.min(60);
+        }
+    }
+}
+
+fn holds(c: &Content, k: u8) -> bool {
+    [&c.agent, &c.patient, &c.thing, &c.owner, &c.place].contains(&&Arg::Third(k))
+}
+
+/// Whether a slot holds nothing but that something was said.
+fn is_open(a: &Arg) -> bool {
+    matches!(a, Arg::Unknown | Arg::Thing { concept: Concept::Thing, det: Det::The, referent: None })
+}
+
+fn point_back(c: &mut Content, (k, doer): (u8, bool), receives: bool) {
+    if holds(c, k) {
+        return;
+    }
+    let slots = if doer { vec![&mut c.agent] } else { vec![&mut c.agent, &mut c.thing, &mut c.patient] };
+    let none = !slots.iter().any(|a| is_open(a));
+    let mut open: Vec<_> = slots.into_iter().filter(|a| is_open(a)).collect();
+    if let [one] = open.as_mut_slice() {
+        **one = Arg::Third(k);
+    } else if none && c.pred == Concept::Be && c.agent == Arg::Asked && c.thing == Arg::None {
+        // "Who is she?"
+        c.thing = Arg::Third(k);
+    } else if none && receives && c.patient == Arg::None {
+        // "I will bring him bread.": the one a thing is brought to
+        c.patient = Arg::Third(k);
+    }
+}
+
+/// "Why?" asks for the reason of what was said last; with nothing said it is left to its row.
+pub(super) fn why(body: &str, cx: &LanguageContext) -> Option<Analysis> {
+    let last = cx.last.as_ref().filter(|u| matches!(u.act, Act::Assert | Act::Promise | Act::Request | Act::Refuse))?;
+    let content = last.content.clone().filter(|_| body.eq_ignore_ascii_case("why"))?;
+    let utt = Utterance { act: Act::AskWh(Wh::Why), content: Some(content), cue: None };
+    let reading = super::Reading { utt, confidence: 80, certainty: super::Certainty::Sure };
+    Some(Analysis { readings: vec![reading], ..Default::default() })
+}
+
+/// The thing "it" stands for among what stands by: the one there is, or of several the one the last line spoke of; else the
+/// newest, and that is a guess to ask about.
+fn thing(cx: &LanguageContext, ambiguous: &mut bool) -> Option<Arg> {
+    let last = cx.last.as_ref().and_then(|u| u.content.as_ref()).and_then(|c| match &c.thing {
+        Arg::Thing { concept, .. } => Some(*concept),
+        _ => None,
+    });
+    let known = |concept: Concept, id: Option<u32>| Arg::Thing { concept, det: Det::The, referent: id };
+    let by: Vec<&Referent> = cx.referents.iter().filter(|r| !r.person).collect();
+    let spoken: Vec<&&Referent> = by.iter().filter(|r| Some(r.concept) == last).collect();
+    match (by.as_slice(), spoken.as_slice()) {
+        ([], _) if cx.mentions.is_empty() => last.map(|c| known(c, None)),
+        ([], _) => None,
+        ([one], _) => Some(known(one.concept, Some(one.id))),
+        (_, [one]) => Some(known(one.concept, Some(one.id))),
+        ([.., newest], _) => {
+            *ambiguous = true;
+            Some(known(newest.concept, Some(newest.id)))
+        }
+    }
+}
+
+/// The person "he" or "she" stands for among those who stand by: neither of the two who talk.
+fn person(cx: &LanguageContext, ambiguous: &mut bool) -> Option<Arg> {
+    let same = |a: &Option<String>, b: &Option<String>| a.as_deref().zip(b.as_deref()).is_some_and(|(a, b)| a.eq_ignore_ascii_case(b));
+    let by: Vec<&Referent> = cx.referents.iter().filter(|r| r.person && !same(&r.name, &cx.speaker_name) && !same(&r.name, &cx.addressee_name)).collect();
+    *ambiguous |= by.len() > 1;
+    by.last().map(|r| match &r.name {
+        Some(n) => Arg::Name(n.clone()),
+        None => Arg::Thing { concept: r.concept, det: Det::The, referent: Some(r.id) },
+    })
+}

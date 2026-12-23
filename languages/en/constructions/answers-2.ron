@@ -160,7 +160,7 @@ GrammarFile(
         ),
         Construction(
             name: "ans-where-seek",
-            seq: "AnsSeekPlace:lead Np:P END",
+            seq: "AnsSeekPlace:lead \"the\" Np:P END",
             means: "none",
             first: true,
             meaning: (

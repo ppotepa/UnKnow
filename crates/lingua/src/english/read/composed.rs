@@ -13,6 +13,11 @@ fn bare(piece: &str, cx: &LanguageContext) -> Option<(Analysis, Act)> {
     if piece.split_whitespace().count() > 4 {
         return None;
     }
+    // every courtesy has one of these words (complex.ron): no other part is read to find that out
+    let words = crate::english::composition::listed("CourtesyWord");
+    if !piece.split(|c: char| !c.is_alphabetic()).any(|w| words.iter().any(|c| w.eq_ignore_ascii_case(c))) {
+        return None;
+    }
     let a = analyze_plain(piece, cx);
     let [r] = a.readings.as_slice() else { return None };
     let act = r.utt.act;
@@ -21,8 +26,30 @@ fn bare(piece: &str, cx: &LanguageContext) -> Option<(Analysis, Act)> {
 }
 
 /// A part read as it would be read alone by a construction (a shape, the chart, a recipe, parts of its own) or by the
-/// memory; a part that only an older reader reads is none.
+/// memory; a part that only an older reader reads is none. The older readers are not run to find that out
+/// (the order is that of [`super::reading::read_older`] up to the constructions).
 pub(super) fn row(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
+    // a name written another way than it is held, a follow-up and a lead-in are the older readers'
+    if with_names_written(piece, cx).is_some() {
+        return None;
+    }
+    if super::super::recall::analysis_in(piece, cx.here).is_some() || super::super::recall::open_buy_needs_recall(piece) {
+        return remembered(piece, cx);
+    }
+    let p = if super::super::peel::peel_enabled() { super::super::peel::peel(piece, &names_in_reach(cx)) } else { None };
+    let p = p.filter(|p| !p.has(Kind::Often) && !p.has(Kind::Tag));
+    if p.is_some_and(|p| super::super::recall::analysis_in(&p.core, cx.here).is_some() || super::super::recall::open_buy_needs_recall(&p.core)) {
+        return remembered(piece, cx);
+    }
+    if super::super::reference::resolve(piece, cx).is_some() || super::super::intents::lead_rest(piece).is_some() {
+        return None;
+    }
+    let a = super::lines::shape(piece, cx).or_else(|| super::first::constructions(piece, cx).map(|(a, _)| a))?;
+    clean(&a).then_some(a)
+}
+
+/// The part the memory's reader takes: read in the whole order, which that reader opens.
+fn remembered(piece: &str, cx: &LanguageContext) -> Option<Analysis> {
     let (a, name) = super::reading::read_older(piece, cx);
     (matches!(name, "shape" | "graph" | "dialogue" | "parts" | "recall") && clean(&a)).then_some(a)
 }
@@ -77,6 +104,10 @@ fn wrapped(text: &str, cx: &LanguageContext) -> Read {
     if !text.split(|c: char| !c.is_alphabetic()).any(|w| asks.iter().any(|a| w.eq_ignore_ascii_case(a))) {
         return None;
     }
+    // "I wonder whether ..." is a statement about the speaker: the older reader keeps who wonders
+    if text.to_lowercase().starts_with("i wonder") {
+        return None;
+    }
     let asked = crate::english::composition::direct_questions(text)?;
     let mut read = asked.iter().map(|q| row(q, cx)).collect::<Option<Vec<_>>>()?;
     let mut a = match read.len() {
@@ -89,6 +120,10 @@ fn wrapped(text: &str, cx: &LanguageContext) -> Read {
 
 /// A line cut in two: after a lead that is a courtesy or a name, before thanks, or between two clauses.
 fn cut(text: &str, cx: &LanguageContext) -> Read {
+    // a tag makes one question of the statement before it ("..., am I right?"): the older reader says so
+    if super::super::peel::peel(text, &names_in_reach(cx)).is_some_and(|p| p.has(Kind::Tag)) {
+        return None;
+    }
     let commas = text.match_indices(',').map(|(i, _)| (i, i + 1, false));
     let joins = text.match_indices(" and ").map(|(i, w)| (i, i + w.len(), true));
     for (end, from, joined) in commas.chain(joins) {
@@ -98,6 +133,11 @@ fn cut(text: &str, cx: &LanguageContext) -> Read {
         let from = text.len() - tail.len();
         let called = !joined && names_in_reach(cx).iter().any(|name| name.eq_ignore_ascii_case(head.trim()));
         let courtesy = bare(head, cx);
+        if !joined {
+            if let Some(read) = one_act(text, head, tail, courtesy.as_ref(), cx) {
+                return Some(read);
+            }
+        }
         let both = match courtesy {
             // "Yes, ..." and "No, ..." answer what was asked and stay with what follows them; two courtesies are one too.
             Some((lead, act)) => (!joined && !matches!(act, Act::Accept | Act::Refuse) && bare(tail, cx).is_none())
@@ -121,6 +161,45 @@ fn cut(text: &str, cx: &LanguageContext) -> Read {
         }
     }
     None
+}
+
+/// A comma after a word that adds no message of its own, so the line says one thing: two courtesies ("No, thanks.",
+/// "Thanks, goodbye."), a name called before a clause ("Wina, how much is the bread?"), or "yes" or "no" before the
+/// statement that answers ("No, they eat bread.").
+fn one_act(text: &str, head: &str, tail: &str, courtesy: Option<&(Analysis, Act)>, cx: &LanguageContext) -> Read {
+    let whole = |mut a: Analysis| {
+        super::lines::stand_for(text, &mut a);
+        Some((a, "parts"))
+    };
+    let Some((lead, act)) = courtesy else {
+        // a single word with a capital before a clause the older reader takes for the same message: a name called
+        let name = head.trim();
+        let called = !name.contains(' ') && name.starts_with(char::is_uppercase) && long(tail);
+        return called.then(|| row(tail, cx)).flatten().filter(|a| same_as_older(text, a, cx)).and_then(whole);
+    };
+    if let Some((rest, after)) = bare(tail, cx) {
+        if *act == Act::Thank {
+            return whole(rest);
+        }
+        let added = after == Act::Thank || after == *act;
+        return added.then(|| lead.clone()).and_then(whole);
+    }
+    if tail.trim_end_matches(['.', '!']).eq_ignore_ascii_case("please") {
+        return whole(lead.clone());
+    }
+    if !matches!(act, Act::Accept | Act::Refuse) || !long(tail) {
+        return None;
+    }
+    // the statement alone, where the older reader says the same of the whole line
+    let a = row(tail, cx).filter(|a| a.readings.first().is_some_and(|r| matches!(r.utt.act, Act::Assert | Act::Refuse)))?;
+    same_as_older(text, &a, cx).then_some(a).and_then(whole)
+}
+
+/// Whether the older reader reads the whole line as this message: the same act, over the same kind of event.
+fn same_as_older(text: &str, a: &Analysis, cx: &LanguageContext) -> bool {
+    let older = analyze_plain(text, cx);
+    let said = |r: &Reading| (r.utt.act, r.utt.content.as_ref().map(|c| c.pred));
+    clean(&older) && older.readings.first().map(said) == a.readings.first().map(said)
 }
 
 /// "Actually, what do you do?", "Where do you live, please?": the clause without its words of talk (peel.rs), when none of
@@ -158,6 +237,6 @@ mod tests {
         super::super::first::set_graph_first(false);
         assert_eq!(joined.map(|(a, name)| (a.sentences.len(), name)), Some((2, "parts")));
         assert_eq!(wrapped.map(|(_, name)| name), Some("parts"));
-        assert!(answer.is_none(), "an answer with its courtesy is one act");
+        assert_eq!(answer.map(|(a, _)| (a.sentences.len(), a.readings[0].utt.act)), Some((1, Act::Refuse)), "an answer with its courtesy is one act");
     }
 }

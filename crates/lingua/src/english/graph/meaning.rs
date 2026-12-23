@@ -452,7 +452,8 @@ pub(super) fn of_with_alternatives(
             need.get_or_insert(word);
         }
         // a question with a question word, or with "do" or "have", leaves its topic to the talk; "Can you tell me" is cut short
-        let open = completed(open, of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
+        let mut open = completed(open, of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
+        super::pronoun::own_holder(&mut open, &after);
         let mut options: Vec<Message> = Vec::new();
         if of_amount {
             options.extend(super::acts::sum_of(&open).and_then(|m| frame::with_asked(&m, mcl::Role::Amount)).filter(|m| stands(m, cx)));
