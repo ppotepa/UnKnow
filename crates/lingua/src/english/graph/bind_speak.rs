@@ -127,6 +127,7 @@ impl Spoken {
             Some(Reader::Name) => matches!(node, Node::En(Ent::Name(_) | Ent::Person(_) | Ent::Record(_))),
             Some(Reader::Poss) => matches!(node, Node::En(Ent::Desc { of: Some(_), .. })),
             Some(Reader::Lot) => matches!(node, Node::En(Ent::Desc { count: Some(_), .. })),
+            Some(Reader::Entry) => matches!(node, Node::En(Ent::Entry(_))),
             Some(Reader::Ref(Some(class)) | Reader::Anaphor(Some(class)) | Reader::Back(class)) => of(class),
             // the noun after a written "the": a thing described as known, never a pronoun or a name
             Some(Reader::Given) => matches!(node, Node::En(Ent::Desc { given: true, .. })),

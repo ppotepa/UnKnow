@@ -200,7 +200,7 @@ General(classes: [
     (
         name: "cutting verb", cat: Verb, concept: "Cut", reading: "Cut",
         plain: [
-            "slice", "dice", "trim", "prune", "clip", "snip", "sever", "lop", "mince", "shave", "sharpen",
+            "dice", "trim", "prune", "clip", "snip", "sever", "lop", "mince", "shave",
             "file", "notch",
         ],
     ),
@@ -472,7 +472,6 @@ General(classes: [
             (word: "mercer", concept: "Stallkeeper"),
             (word: "chandler", concept: "Stallkeeper"),
             (word: "hawker", concept: "Stallkeeper"),
-            (word: "peddler", concept: "Stallkeeper"),
             (word: "pedlar", concept: "Stallkeeper"),
             (word: "vendor", concept: "Stallkeeper"),
             (word: "shoemaker", concept: "Stallkeeper"),

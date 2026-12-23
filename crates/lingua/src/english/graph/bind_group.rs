@@ -71,7 +71,7 @@ fn between(words: &[Word]) -> Option<(Option<u16>, Vec<Concept>)> {
 /// A noun group read whole, `DET? NUM? ADJ* N`: the described thing and its class. `given` when a definite determiner opens it.
 pub(super) fn described(words: &[Word]) -> Option<(Ent, Class)> {
     let (last, before) = words.split_last()?;
-    let (concept, plural) = noun(&last.text)?;
+    let Some((concept, plural)) = noun(&last.text) else { return entry_group(&last.text, before) };
     let class = legend::get(concept)?.class;
     let (det, middle) = match before.split_first() {
         Some((first, rest)) if has(first, "DET") => (Some(first), rest),
@@ -85,6 +85,34 @@ pub(super) fn described(words: &[Word]) -> Option<(Ent, Class)> {
         qualities.extend(crate::english::adapt::plural_quality());
     }
     Some((Ent::Desc { concept, count, qualities, of: None, given }, class))
+}
+
+/// A noun with no sense of the lexicon that a noun of an entry of the world's files has ("ale", "healer"), as the clause
+/// builder reads it (`worldread::read_noun`): the thing of its legend concept, else the entry itself. An entry has no place
+/// for a number or a quality, so a group that says one is not read.
+pub(super) fn entry_group(word: &str, before: &[Word]) -> Option<(Ent, Class)> {
+    let ent = entry_ent(word)?;
+    let (det, middle) = match before.split_first() {
+        Some((first, rest)) if has(first, "DET") => (Some(first), rest),
+        _ => (None, before),
+    };
+    let (count, qualities) = between(middle)?;
+    match ent {
+        Ent::Desc { concept, .. } => {
+            let given = det.is_some_and(|d| ent::definite(&d.text));
+            Some((Ent::Desc { concept, count, qualities, of: None, given }, legend::get(concept)?.class))
+        }
+        _ if count.is_none() && qualities.is_empty() => Some((ent, Class::Thing)),
+        _ => None,
+    }
+}
+
+/// The entity of a noun of an entry: only a word the graph holds as a noun, never a guess.
+fn entry_ent(word: &str) -> Option<Ent> {
+    if !crate::english::worldread::entry_noun(word) {
+        return None;
+    }
+    crate::english::worldread::read_noun(&[word.to_string()])
 }
 
 /// A noun group with its possessor ("my good knife", "Tom's old axe"): the possessor, then the thing whose `of` points to it.
@@ -110,8 +138,7 @@ pub(super) fn owned(words: &[Word], names: &mut Vec<String>, at: usize) -> Optio
 
 /// A noun phrase a bind reaches: its concept and whether the hearer is held to know it.
 pub(super) struct Phrase {
-    pub concept: Concept,
-    pub given: bool,
+    pub ent: Ent,
 }
 
 /// The noun phrase at the end of a bind's path: a node of the phrase (its head `h` and determiner `d` are its kids,
@@ -132,13 +159,29 @@ pub(super) fn phrase(b: &Bind, tree: &Tree, words: &[Word], at: usize) -> Option
         }
         (tree.kid(at, "h")?, at)
     };
-    let (concept, _) = crate::english::lexicon::lookup(&words[token_of(tree, head)?].text).noun?;
-    let concept = concept.mcl();
-    if !b.classes.contains(&legend::get(concept)?.class) {
+    let word = &words[token_of(tree, head)?].text;
+    let (concept, key) = match crate::english::lexicon::lookup(word).noun {
+        Some((concept, _)) => (Some(concept.mcl()), None),
+        // a noun of an entry: its legend concept, else the entry, which stands where a thing may
+        None => match entry_ent(word)? {
+            Ent::Desc { concept, .. } => (Some(concept), None),
+            entry => (None, Some(entry)),
+        },
+    };
+    let class = match concept {
+        Some(c) => legend::get(c)?.class,
+        None => Class::Thing,
+    };
+    if !b.classes.contains(&class) {
         return None;
     }
     let det = tree.kid(owner, "d").and_then(|d| token_of(tree, d)).map(|t| words[t].text.as_str()).or_else(|| tree.nodes[owner].kids.iter().find_map(|&k| literal_of(tree, k, words)));
-    Some(Phrase { concept, given: det.is_some_and(ent::definite) })
+    let given = det.is_some_and(ent::definite);
+    let ent = match concept {
+        Some(concept) => Ent::Desc { concept, count: None, qualities: Vec::new(), of: None, given },
+        None => key?,
+    };
+    Some(Phrase { ent })
 }
 
 #[cfg(test)]

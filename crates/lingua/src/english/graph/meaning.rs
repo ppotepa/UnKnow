@@ -172,6 +172,18 @@ pub(super) fn of_message(m: Message, words: &[Word], cx: &LanguageContext) -> Op
     Some(Meaning::Reading(reading_of(&m, &no_frame, words), m))
 }
 
+/// The force of an act with no deed of its own, which would else be told as a statement: an acceptance, a refusal,
+/// and "Never mind.", which the older readers hear as an exclamation.
+fn bare_act(m: &Message) -> Option<Act> {
+    let [Node::En(_)] = m.nodes.as_slice() else { return None };
+    match m.act {
+        mcl::Act::Accept => Some(Act::Accept),
+        mcl::Act::Refuse => Some(Act::Refuse),
+        mcl::Act::Cancel => Some(Act::Exclaim),
+        _ => None,
+    }
+}
+
 /// A checked MCL message as the reading returned by the chart.
 fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     if let Some(plan) = speech::plan_of_heard(m) {
@@ -187,6 +199,11 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
         if utt.act == Act::Assert && m.act == mcl::Act::Request && words.last().is_some_and(|w| w.text == "?") {
             utt.act = Act::AskIf;
         }
+        utt.act = bare_act(m).unwrap_or(utt.act);
+        // an offer or a proposal put as a question ("Shall I sell you two loaves?") is still the offer the message says
+        if matches!(m.act, mcl::Act::Offer | mcl::Act::Propose) && matches!(utt.act, Act::Assert | Act::AskIf) {
+            utt.act = frame::old_act(m.act);
+        }
         return Reading { utt, confidence: 60, certainty: plan.certainty };
     }
     let event = m.nodes.iter().find_map(|n| match n {
@@ -195,7 +212,7 @@ fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
     });
     let mut content = Content::new(event.unwrap_or(Concept::Do));
     content.frame = Some(Frame { message: Some(Box::new(m.clone())), ..f.clone() });
-    let act = if m.act == mcl::Act::AskWh { Act::AskWh(wh_of(words)) } else { frame::old_act(m.act) };
+    let act = if m.act == mcl::Act::AskWh { Act::AskWh(wh_of(words)) } else { bare_act(m).unwrap_or_else(|| frame::old_act(m.act)) };
     Reading {
         utt: Utterance { act, content: Some(content), cue: None },
         confidence: 60,
