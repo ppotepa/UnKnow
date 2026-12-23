@@ -131,7 +131,7 @@ GrammarFile(
             name: "wish-me-luck",
             seq: "\"wish\" \"me\" \"luck\" END",
             means: "none",
-            meaning: (head: "Exclaim graph n0 En unknown", direction: Input),
+            meaning: (head: "Farewell graph n0 En unknown", direction: Input),
             formula: "a set phrase asking for good wishes",
             first: true,
             level: A1,
@@ -216,7 +216,7 @@ GrammarFile(
             seq: "\"what\" \"is\" LikeNp:o \"like\" END",
             means: "none",
             meaning: (
-                head: "Order Tell",
+                head: "Request Tell",
                 direction: Input,
                 bind: [(role: "topic", from: "o", read: "Ref")],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker")],

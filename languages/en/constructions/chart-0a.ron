@@ -340,7 +340,7 @@ GrammarFile(
             seq: "\"what\" SeeAsk END",
             means: "none",
             meaning: (
-                head: "Order Tell",
+                head: "Request Tell",
                 direction: Input,
                 ignore: ["SeeAsk"],
                 fixed: [(role: "agent", value: "addressee"), (role: "recipient", value: "speaker"), (role: "topic", value: "desc Town given")],

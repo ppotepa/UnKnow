@@ -127,6 +127,40 @@ pub(super) fn asks_a_favour(m: &Message) -> bool {
     }
 }
 
+/// Whether the one addressed has a part in the deed ("sell you bread").
+pub(super) fn serves_addressee(m: &Message) -> bool {
+    let Some(Node::Ev { roles, .. }) = m.nodes.first() else { return false };
+    roles.iter().any(|(_, id)| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(mcl::Ent::Addressee))))
+}
+
+/// "Make me a spear.": nothing is made, built or mended out of or into the speaker, so a person standing where the thing
+/// should be is the one the deed is for, and what stands as its source or place is the thing.
+pub(super) fn made_for(m: &mut Message) {
+    let person: Vec<bool> = m.nodes.iter().map(|n| matches!(n, Node::En(mcl::Ent::Speaker))).collect();
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first_mut() else { return };
+    if !matches!(mcl::legend::name_of(*concept), "Make" | "Build" | "Repair") {
+        return;
+    }
+    let said = |id: &mcl::NodeId| person.get(usize::from(id.0)) == Some(&true);
+    let Some(who) = roles.iter().position(|(r, id)| *r == mcl::Role::Theme && said(id)) else { return };
+    let Some(thing) = roles.iter().position(|(r, _)| matches!(r, mcl::Role::Source | mcl::Role::Place)) else { return };
+    roles[who].0 = mcl::Role::Beneficiary;
+    roles[thing].0 = mcl::Role::Theme;
+    roles.sort_by_key(|(r, _)| *r as u8);
+}
+
+/// "Will you see the river?": a perception, a state or an arrival is not done on request; it is asked about, in the future.
+pub(super) fn foreseen(m: &Message) -> Option<Message> {
+    let mut out = m.clone();
+    let Some(Node::Ev { concept, attrs, .. }) = out.nodes.first_mut() else { return None };
+    if m.act != mcl::Act::Request || !matches!(mcl::legend::name_of(*concept), "See" | "Hear" | "Know" | "Need" | "Arrive" | "Feel") {
+        return None;
+    }
+    attrs.tense = Some((mcl::Tense::Future, None));
+    out.act = mcl::Act::AskIf;
+    out.validate().is_ok().then_some(out)
+}
+
 /// The act of a deed taken up, where a sale to the addressee is offered to them ("I will sell you flour.").
 pub(super) fn offered(act: mcl::Act, m: &Message) -> mcl::Act {
     let sells = matches!(m.nodes.first(), Some(Node::Ev { concept, .. }) if mcl::legend::name_of(*concept) == "Sell");
@@ -169,6 +203,11 @@ pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
     // "I can help you.", "I can make a table for you.": what one can do for the other is offered
     let for_you = roles.iter().any(|(r, id)| *r != mcl::Role::Topic && m.nodes.get(usize::from(id.0)) == Some(&Node::En(mcl::Ent::Addressee)));
     let served = matches!(name, "Aid" | "Make" | "Build" | "Repair" | "Bring" | "Do" | "Give" | "Tell");
+    // "I can bring wood tomorrow.": an offer with its day set is a promise, and can be kept or broken
+    if matches!(name, "Bring" | "Give") && roles.iter().any(|(r, _)| *r == mcl::Role::Time) && own && !attrs.negative
+        && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {
+        return Some(mcl::Act::Promise);
+    }
     if served && for_you && own && !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {
         return Some(mcl::Act::Offer);
     }

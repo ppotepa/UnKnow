@@ -159,7 +159,9 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
     if !wide && is_stock(m, root) {
         return Err(refuse(Why::Stock));
     }
-    if has_loss {
+    // "He gave Ilse the bread." with no one spoken of: who did it is not known, and a claim about nobody is not held
+    let nobody = r.utt.content.as_ref().is_some_and(|c| [&c.agent, &c.patient, &c.thing].iter().any(|a| matches!(a, lingua::say::Arg::Third(_))));
+    if has_loss || nobody {
         return Err(refuse(Why::Lost));
     }
     let mut nodes = m.nodes.clone();
@@ -183,6 +185,9 @@ fn normalise_message(r: &Reading, h: &Hearing, wide: bool, listening: u8, m: &Me
             Node::En(Ent::Speaker) => Node::En(Ent::Person(me.0)),
             Node::En(Ent::Addressee) => Node::En(Ent::Person(h.listener.0)),
             Node::En(Ent::Asked) => return Err(refuse(Why::Asked)),
+            // "something": a thing that is not said
+            Node::En(Ent::Desc { concept, count: None, qualities, of: None, given: false })
+                if qualities.is_empty() && legend::name_of(*concept) == "Thing" => Node::En(Ent::Unknown),
             Node::Op { op, .. } => return Err(refuse(if i == 0 && *op == Op::Wants { Why::Wish } else { Why::Condition })),
             _ => continue,
         };

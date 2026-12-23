@@ -365,7 +365,7 @@ GrammarFile(
                 direction: Input,
                 ignore: ["AskYouTo", "MakeVerb"],
                 bind: [(role: "theme", from: "o", read: "Ref")],
-                fixed: [(role: "agent", value: "addressee")],
+                fixed: [(role: "agent", value: "addressee"), (role: "beneficiary", value: "speaker")],
             ),
             level: A2,
             examples: ["Can you make me a knife?", "Could you make me a chair?", "Will you make me a table?"],

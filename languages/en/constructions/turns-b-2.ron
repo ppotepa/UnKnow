@@ -207,6 +207,19 @@ GrammarFile(
             examples: ["How are you feeling?"],
         ),
         Construction(
+            name: "ask-condition-feel",
+            seq: "\"how\" \"do\" \"you\":person \"feel\":state DayNow:time? END",
+            means: "condition",
+            meaning: (
+                head: "AskWh Feel t=now",
+                direction: Both,
+                ignore: ["person", "state"],
+                bind: [(role: "time", from: "time", read: "Word(Time)", opt: true)],
+                fixed: [(role: "agent", value: "addressee"), (role: "quality", value: "asked")],
+            ),
+            examples: ["How do you feel?", "How do you feel today?"],
+        ),
+        Construction(
             name: "need-help",
             seq: "\"is\" \"anyone\":person Trouble:state END",
             means: "ask-who-needs-help",

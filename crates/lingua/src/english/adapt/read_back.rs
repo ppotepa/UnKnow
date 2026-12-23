@@ -289,6 +289,11 @@ impl<'a> Rd<'a> {
                         c.thing = person;
                         continue;
                     }
+                    // "Make me a spear.": the one a thing is made for stands as the one the older plan does the deed to
+                    if self.heard && matches!(name, "Make" | "Build" | "Repair") && *role == Role::Beneficiary && c.patient == Arg::None {
+                        c.patient = person;
+                        continue;
+                    }
                     c.participants.push((*role, person));
                     continue;
                 }

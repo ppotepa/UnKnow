@@ -186,6 +186,9 @@ fn bare_act(m: &Message) -> Option<Act> {
 
 /// A checked MCL message as the reading returned by the chart.
 fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
+    let will_you = words.len() > 2 && words[0].text.eq_ignore_ascii_case("will") && words[1].text.eq_ignore_ascii_case("you");
+    let foreseen = will_you.then(|| super::acts::foreseen(m)).flatten();
+    let m = foreseen.as_ref().unwrap_or(m);
     if let Some(plan) = speech::plan_of_heard(m) {
         let mut utt = plan.utt;
         if let Some(c) = utt.content.as_mut() {
@@ -453,6 +456,7 @@ pub(super) fn of_with_alternatives(
         }
         // a question with a question word, or with "do" or "have", leaves its topic to the talk; "Can you tell me" is cut short
         let mut open = completed(super::tidy::tidy(open), of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
+        super::acts::made_for(&mut open);
         super::pronoun::own_holder(&mut open, &after);
         let mut options: Vec<Message> = Vec::new();
         if of_amount {
@@ -471,14 +475,20 @@ pub(super) fn of_with_alternatives(
                 // it says in other words: "a loaf", "it").
                 let favour = Message { act: mcl::Act::Request, ..open.clone() };
                 let ask = Message { act: mcl::Act::AskIf, ..open.clone() };
-                let asked = group.modal.is_some() && asks_a_favour(&favour) && stands(&favour, cx);
+                // "Will you bring bread?" asks a favour as "Can you" does.
+                let will_you = xw == "will" && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("you");
+                let asked = (group.modal.is_some() || will_you) && asks_a_favour(&favour) && stands(&favour, cx);
                 let worded = [favour.clone(), without_modal(&favour)].into_iter().find(|f| asked && frame::worded_as(f, text));
-                let unworded = asked && !frame::worded_as(&ask, text);
+                let unworded = asked && (will_you || !frame::worded_as(&ask, text));
                 // "Shall we build a road?" puts the deed forward.
                 let we = subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we");
                 let shared = Message { act: mcl::Act::Propose, ..open.clone() };
                 let proposed = (matches!(xw, "shall" | "should") && we && stands(&shared, cx)).then_some(shared);
-                options.push(proposed.or(worded).or(unworded.then_some(favour)).unwrap_or(ask));
+                // "Shall I sell you bread?": a deed for the one addressed that the speaker asks to do is offered.
+                let offered_to = Message { act: mcl::Act::Offer, ..open.clone() };
+                let asks_leave = xw == "shall" && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("i");
+                let offering = (asks_leave && super::acts::serves_addressee(&open) && stands(&offered_to, cx)).then_some(offered_to);
+                options.push(offering.or(proposed).or(worded).or(unworded.then_some(favour)).unwrap_or(ask));
             }
         } else if kind == "lets" {
             options.push(without_modal(&Message { act: mcl::Act::Propose, ..open.clone() }));

@@ -222,7 +222,8 @@ fn the_cheaper_one_is_the_bread_not_the_newest_quote() {
     let (h0, v0) = (coins_of(&mut f, host), coins_of(&mut f, visitor));
     assert_eq!(cost_of(&only(f.ask_host("How much is the bread?").1)), Some(2));
     f.ask_host("Do you have grain?");
-    assert_eq!(cost_of(&only(f.ask_host("How much?").1)), Some(30));
+    // the price of one measure, as "How much is it?" gets after the same answer (`quoted`), not of all that is held
+    assert_eq!(cost_of(&only(f.ask_host("How much?").1)), Some(reply::GRAIN_UNIT));
     let sale = only(f.ask_host("I'll take the cheaper one.").1);
     assert_eq!(sale.plan.utt.act, Act::Accept);
     let sold = sale.plan.utt.content.as_ref().map(|c| c.thing.clone());

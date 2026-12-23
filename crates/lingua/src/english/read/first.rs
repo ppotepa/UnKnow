@@ -84,10 +84,11 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
 /// else the chart's; of more parts, that of each part ([`super::composed`]). Only one that keeps all of the line and has each
 /// part in a role of its kind is taken. A bare phrase ("Bread.") is more than a recipe knows: the talk so far says the rest.
 pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
-    let body = text.trim().trim_end_matches(['.', '!', '?']);
     if !graph_first() {
         return None;
     }
+    let text = &*super::counted::counted(text);
+    let body = text.trim().trim_end_matches(['.', '!', '?']);
     if let Some(read) = super::reported::reported(text, cx).or_else(|| super::reported::condition(text, cx)) {
         return Some(read);
     }
