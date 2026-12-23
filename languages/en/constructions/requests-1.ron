@@ -6,7 +6,7 @@
 GrammarFile(
     items: [
         // A request to be told more. These four classes were paraphrase classes and are read before the older readers as they were.
-        Rule(name: "MoreAsk", alts: ["\"tell\" \"me\" \"more\"", "\"what\" \"else\"", "\"anything\" \"else\"", "\"and\" \"then\"", "\"keep\" \"going\"", "\"carry\" \"on\"", "\"like\" \"what\"", "\"and\""]),
+        Rule(name: "MoreAsk", alts: ["\"tell\" \"me\" \"more\"", "\"what\" \"else\"", "\"anything\" \"else\"", "\"and\" \"then\"", "\"keep\" \"going\"", "\"carry\" \"on\"", "\"like\" \"what\"", "\"and\"", "\"for\" \"example\""]),
         Construction(
             name: "tell-more",
             seq: "MoreAsk END",

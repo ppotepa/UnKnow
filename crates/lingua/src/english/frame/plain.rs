@@ -206,6 +206,12 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
     let person_given = roles.iter().any(|(r, id)| {
         *r == Role::Theme && matches!(leaves.get(usize::from(id.0).wrapping_sub(1)), Some(Node::En(Ent::Speaker | Ent::Addressee | Ent::Name(_))))
     });
+    // "Vamon gave Hera yesterday.": to whom is said, and what is not
+    if name == "Give" && person_given && !c.command && !roles.iter().any(|(r, _)| *r == Role::Recipient) {
+        roles.iter_mut().filter(|(r, _)| *r == Role::Theme).for_each(|(r, _)| *r = Role::Recipient);
+        leaves.push(Node::En(Ent::Unknown));
+        roles.push((Role::Theme, NodeId(leaves.len() as u8)));
+    }
     if name == "Give" && !person_given && !roles.iter().any(|(r, _)| *r == Role::Recipient) {
         leaves.push(Node::En(Ent::Unknown));
         roles.push((Role::Recipient, NodeId(leaves.len() as u8)));
