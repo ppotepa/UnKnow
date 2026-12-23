@@ -34,6 +34,7 @@ mod edge;
 mod respell;
 mod parts;
 mod counted;
+mod bound;
 mod pointed;
 pub use self::parts::trouble_by_sentences;
 mod first;

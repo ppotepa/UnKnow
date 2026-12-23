@@ -1,0 +1,106 @@
+//! The message a reading carries beside its clause, told whom a pronoun of the line stands for. A construction leaves "she" open
+//! in both; the talk settles the clause ([`super::pointed::settle`] and the records), and here the message is settled with it,
+//! so that an answer made from the message is about the same person as one made from the clause.
+
+use super::{Analysis, Arg, Concept, Content};
+use crate::mcl::{Ent, Message, Node, NodeId, Role, MAX_NAMES};
+
+/// The slots of a clause a person can stand in, as they are before the talk settles them.
+#[derive(Clone)]
+pub(super) struct Slots([Arg; 4]);
+
+fn slots(c: &Content) -> [&Arg; 4] {
+    [&c.agent, &c.patient, &c.thing, &c.owner]
+}
+
+/// The slots of every clause of a line, the readings before the sentences.
+pub(super) fn before(a: &Analysis) -> Vec<Option<Slots>> {
+    a.readings.iter().chain(&a.sentences).map(|r| r.utt.content.as_ref().map(|c| Slots(slots(c).map(Arg::clone)))).collect()
+}
+
+/// Puts each person the talk settled in a clause in the place its message left open.
+pub(super) fn carry(before: &[Option<Slots>], a: &mut Analysis) {
+    for (was, r) in before.iter().zip(a.readings.iter_mut().chain(a.sentences.iter_mut())) {
+        let (Some(was), Some(c)) = (was, r.utt.content.as_mut()) else { continue };
+        let settled: Vec<(usize, Arg)> = slots(c).into_iter().zip(&was.0).enumerate()
+            .filter(|(_, (now, was))| matches!(was, Arg::Unknown | Arg::Third(_)) && person(now))
+            .map(|(i, (now, _))| (i, now.clone()))
+            .collect();
+        let Some(held) = c.frame.as_mut().and_then(|f| f.message.as_mut()) else { continue };
+        for (slot, who) in settled {
+            if let Some(m) = with_person(held, slot, &who) {
+                **held = m;
+            }
+        }
+    }
+}
+
+fn person(a: &Arg) -> bool {
+    match a {
+        Arg::Name(_) => true,
+        Arg::Thing { concept, .. } => crate::english::lexicon::is_person(*concept) && *concept != Concept::Person,
+        _ => false,
+    }
+}
+
+/// The message with `who` where it holds nobody in particular in the role of the slot; none when it has no such place.
+fn with_person(m: &Message, slot: usize, who: &Arg) -> Option<Message> {
+    let Node::Ev { roles, .. } = m.nodes.first()? else { return None };
+    let open = |id: &NodeId| matches!(m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Unknown)));
+    let of_role = |wanted: &[Role]| wanted.iter().find_map(|w| roles.iter().find(|(r, id)| r == w && open(id))).map(|(_, id)| *id);
+    let at = match slot {
+        0 => of_role(&[Role::Agent, Role::Theme]),
+        1 => of_role(&[Role::Recipient, Role::Patient]),
+        2 => of_role(&[Role::Theme, Role::Patient, Role::Topic, Role::Quality]),
+        // "her shop": the holder of a thing the clause names
+        _ => m.nodes.iter().find_map(|n| match n {
+            Node::En(Ent::Desc { of: Some(id), .. }) if open(id) => Some(*id),
+            _ => None,
+        }),
+    }?;
+    let mut out = m.clone();
+    let ent = match who {
+        Arg::Name(n) => {
+            let k = out.names.iter().position(|x| x == n).unwrap_or(out.names.len());
+            if k == out.names.len() {
+                if k >= MAX_NAMES {
+                    return None;
+                }
+                out.names.push(n.clone());
+            }
+            Ent::Name(u8::try_from(k).ok()?)
+        }
+        Arg::Thing { concept, .. } => {
+            Ent::Desc { concept: crate::english::adapt::to_legend(*concept)?, count: None, qualities: Vec::new(), of: None, given: true }
+        }
+        _ => return None,
+    };
+    out.nodes[usize::from(at.0)] = Node::En(ent);
+    out.validate().is_ok().then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(text: &str) -> Message {
+        Message::parse(text).unwrap()
+    }
+
+    #[test]
+    fn the_person_a_pronoun_stands_for_is_in_the_message_too() {
+        let m = message("mcl1 AskWh sp:speaker ad:addressee c:Sure s:None | n0 Ev Live agent:n1 place:n2 | n1 En unknown | n2 En asked");
+        let ada = with_person(&m, 0, &Arg::Name("Ada".into())).unwrap();
+        assert_eq!(ada.nodes[1], Node::En(Ent::Name(0)));
+        assert_eq!(ada.names, ["Ada"]);
+        // the role asked for is left as it is, and a role that somebody fills is not taken
+        assert_eq!(ada.nodes[2], Node::En(Ent::Asked));
+        assert!(with_person(&ada, 0, &Arg::Name("Bran".into())).is_none());
+    }
+
+    #[test]
+    fn a_thing_is_left_to_the_clause() {
+        assert!(!person(&Arg::Thing { concept: Concept::Bread, det: super::super::Det::The, referent: Some(3) }));
+        assert!(!person(&Arg::Unknown));
+    }
+}

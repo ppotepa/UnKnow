@@ -512,7 +512,8 @@ pub(super) fn of_with_alternatives(
             let act = if matches!(group.modal, Some(Modal::Should | Modal::Could)) && !group.negative && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we") {
                 Some(mcl::Act::Propose)
             } else {
-                frame::takes_up(&open).map(|act| offered(act, &open)).or_else(|| promised(&open))
+                // "I can bring wood tomorrow.": the day set makes the offer a promise
+                promised(&open).filter(|act| *act == mcl::Act::Promise).or_else(|| frame::takes_up(&open).map(|act| offered(act, &open))).or_else(|| promised(&open))
             };
             let up = act.map(|act| Message { act, ..open.clone() }).or_else(|| refused(&open)).filter(|m| m.validate().is_ok());
             options.push(up.unwrap_or_else(|| told_name(open.clone())));
