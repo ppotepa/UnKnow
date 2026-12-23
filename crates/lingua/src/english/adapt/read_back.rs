@@ -262,6 +262,17 @@ impl<'a> Rd<'a> {
                 return Some(c);
             }
         }
+        // "Who is Ada?": a named one of whom it is asked what they are
+        if self.heard && name == "Be" && !attrs.negative && matches!(attrs.tense, None | Some((Tense::Now, _))) && roles.len() == 2
+            && roles.iter().any(|(r, id)| *r == Role::Quality && self.node(*id) == Some(&Node::En(Ent::Asked))) {
+            let named = roles.iter().find(|(r, id)| *r == Role::Theme && matches!(self.node(*id), Some(Node::En(Ent::Name(_))))).map(|(_, id)| *id);
+            if let Some(id) = named {
+                c.agent = self.thing_arg(id, &mut None);
+                c.thing = Arg::Asked;
+                self.asked = Some(Wh::Who);
+                return Some(c);
+            }
+        }
         let mut owner: Option<Arg> = None;
         let mut have_name = false;
         // The said or asked name of "My name is Ada." and "What is your name?" (`Be` with a name description as theme).
