@@ -509,6 +509,75 @@ In this order, each one measurable by the probe or a run without a window:
 5. **A leader with powers** and their own, possibly wrong, picture of the town; then E02, E04 and E13.
 6. **Training** with the two rewards, inside the sealed world.
 
+## 19. Coherence: what a resident says and writes (contract, 2026-12-23)
+
+The owner's measure of the town's speech (decision 390). Whatever a resident says or writes agrees with four things: who they are (character and present state), what they remember, how they stand to the world (bonds, duties, what they know and from whom) and the world itself. Lingua is the model that lets all of it be asked about, told and referred to in a talk; it carries meaning and supplies none (rule 6). The contract holds for a talk with the visitor and for talk between residents alike.
+
+**What there is to speak from.** Eight sources. A line that rests on none of them is a defect.
+
+| # | Source | Holds | In the code | Asked as |
+|---|---|---|---|---|
+| S1 | Self | name, age, trade, home, kin, traits, body, feelings, likes, skills | `world::Person`, `answers/selfmodel.rs`, `overmind::affect`, `living` | "Are you hungry?", "What do you like?" |
+| S2 | Own past | what it did, got, saw and heard, with day, hour and place | `town::memory` (`Mem`), `know::episode` | "What did you do yesterday?", "Have you ever been attacked?" |
+| S3 | Talks | what was said, asked and promised in this talk and in earlier ones, and how they ended | the focus, `episodes.rs`, `player_facts.rs`, memory kinds `Talk` and `Move` | "What did I ask you?", "What did we talk about yesterday?" |
+| S4 | Others, as believed | claims about people and the town, with confidence, evidence and teller | `know::Held` | "Where does Malin live?", "What did Elna tell you about me?" |
+| S5 | Bonds | familiarity, liking and trust toward each person; debts, promises, duties | `world::social::Relation`, `norms.rs`, `commitment.rs`, the ledger | "Do you like me?", "Who owes you money?" |
+| S6 | The world at hand | where it stands, who is near, stock and prices of its workplace, hour, weather, the board | `Ground`, `answers/townmodel.rs` | "What do you sell?", "What does the board say?" |
+| S7 | The wider world | beliefs of the canon, tales, forebears | `world::canon`, `lore_seed.rs` | "Who is the king?", "Tell me a legend." |
+| S8 | Intentions | needs, wants, plans, routine, requests posted or taken, the reasons of decisions | `motive`, `intent.rs`, `answers/plans.rs`, memory kind `Decision` | "What will you do tomorrow?", "Why did you refuse?" |
+
+**The rules.** Each is checked in the chat lab, and the trace (`/why`) must show the step that decided.
+
+| # | Rule | Check |
+|---|---|---|
+| C1 | **Grounded.** Every stated part rests on one source and names it as its basis (decision 278). Nothing is taken from the true state of the world that the resident could not know (decision 56). | No part without a basis; a fact the resident does not hold is never said. |
+| C2 | **Reach.** What a resident holds and may tell can be asked for and is said: whether, who, what, where, when, why, how much, how often; of now, of before and of what is to come, where the source has it. "I don't know" is said only when no source answers. | Questions made from the resident's own records, one for each role; the reply holds the value. |
+| C3 | **Four ways of not answering, never mixed.** Not known (it names what is not known); not told (a refusal with its reason, kept); a word not understood (it asks about the word); a line not followed (it asks back toward the nearest intent). A bare "I see." answers only a statement that changes nothing for the listener: never a question, a request, an offer, a threat, an accusation or news of someone it knows. | Each non-answer has its cause in the trace, and the wording is that cause's. |
+| C4 | **Constant.** The same question gets the same fact in other words, on another day and from another asker, unless the source changed; then the change is said. No two lines of one resident contradict. | One fact asked three ways and a day later; a talk scanned for a fact said and denied. |
+| C5 | **Kept.** A line that is understood changes what the listener holds: a fact told is held with its teller, a promise becomes a duty, an insult, a threat, a gift, help and a lie found out move the bond and the feeling, and the memory keeps the line. A later talk shows it. | Told, then asked; done, then the bond, the greeting and the willingness of the next day. |
+| C6 | **As sure as it is.** Seen, told by a named person, "they say", a legend, a guess: the wording follows the confidence and the evidence, and a retelling keeps its teller and wears by rule. | One fact held five ways gives five wordings. |
+| C7 | **Telling is a decision.** What is kept back (its own wrong, another's debt, kin, a confidence) is decided by trust, character and the matter, and is said as a refusal (C3). A lie is a decision with a motive, recorded as the basis; it is never an accident of wording. | Where the rule of telling says no, the reply is a refusal, never "I don't know". |
+| C8 | **Character and state shape how, never what.** Temperament, character, feeling, hunger, the hour, attention and the bond decide whether it answers, how long, how warmly, how much it adds, and whether it asks back or gossips. They change no fact. The state can be asked about and is told truly. | Two residents of opposite traits and the same question: the same fact, another line. |
+| C9 | **On the question.** The role asked is the role answered (decision 70), of the person and the time asked. A reference word (it, that, there, she, "your notice") means the thing in focus; when two fit, the resident asks which. | The asked role of the question against the message of the reply. |
+| C10 | **One meaning, any channel.** A spoken line and a written notice are two forms of one message. A notice (MISSING, LOOKING FOR WORK, WANTED, FOR SALE, WARNING) comes from an intention of its author (S8), is worded by the language in the form of a notice, and its reader holds it as read, from that author; a talk may refer to it. | Later: a notice and its author's answer about it carry the same message. |
+| C11 | **The language carries everything and decides nothing.** For every kind of content of S1 to S8 there is a reading (line to message) and a wording (message to line). A kind with neither is a gap of the language and is listed; it is not patched in the answer code. A reading adds nothing that was not said, and a wording drops no role and no doubt. | The concepts the stores can hold against the constructions that read and say them. |
+
+**One path.** Every reply goes the same way, and each step leaves its mark in the trace: read the line (`speech/interpret`: the message, its references bound), ask the sources in a fixed order (`answers/query.rs`), decide what may be told (`query/held.rs`, `answers/people.rs`), choose (an answer, a refusal, a not-known or a question back, and what to add), set the manner from character and state, word it, and keep it on both sides (`memory`, `episodes.rs`, `player_facts.rs`, `hear.rs`). An answer that skips a step, as an arm of `reply/respond` that matches a concept by name and never asks the stores does, is a defect of this contract.
+
+**Mechanisms (decisions 391 to 398; written 2026-12-23 in four lanes, not yet compiled).**
+
+| Rule | Mechanism | Where |
+|---|---|---|
+| C5 | An affront or a kindness is recognised from the message, moves feeling and bond by one table, and an insult or a threat becomes an own belief | `town/src/slight.rs` |
+| C5, C7 | A threat ends the talk and turns the resident away for a day or until an apology; a grudge greets "You again." | `turns.rs` (`shun`), `reply/mood.rs` (`cold_toward`) |
+| C3 | Four non-answers with their own constructors and basis marks; the kind of each reply | `answers/nonanswer.rs`, `trace.rs` (`reply_kind`) |
+| C8 | Bearing from character and bond; the short answer of one who says little | `idiolect.rs`, `speech/short.rs` |
+| C1, C2, C7 | Held states of third persons answer present questions; an own wrong is admitted or refused | `answers/query/held.rs` |
+| C4 | One store for the visitor's name and what they told of their own | `player_facts.rs` |
+| C2, C6 | Tales and a life story in the canon, told in parts | `world/src/canon.rs`, `answers/canon.rs`, `answers/telling.rs` |
+| C5 | A first-hand claim is told to another resident as a spoken line | `motive/news.rs` |
+
+**State (2026-12-23).** Read in the chat lab on a build of that evening: profile `full`, seed 1, the town of the game, mostly one shopkeeper, about 300 lines, graded by the coordinator. It is a first reading and no test suite.
+
+| Source or rule | Holds | Broken |
+|---|---|---|
+| S1 self | trade, home, kin, years in town, likes, hunger | "Are you listening?" is "No." at a listening level of 62; "Where were you born?" is answered with the years in town |
+| S2 own past | "What did you do yesterday?", "Who did you see today?" | no line about a life or a worst day, no "Have you ever ...?" |
+| S3 talks | name, trade, origin, liking and a promise told; the visitor is known a day and six days later | "Do you remember my name?" is "I don't know." while "Do you know my name?" is answered; "What did we talk about yesterday?" is "Yes, yesterday morning."; where a brother lives, once told, is lost |
+| S4 others | who a person is and where they work; a theft told is passed on with its doubt | a neighbour's home held at 90 percent is "I don't know where Malin lives." (the answer is in `answers/people.rs`; `reply/respond/asked.rs` lets no "where" reach it); "What did Elna tell you about me?" |
+| S5 bonds | "Do I owe you anything?", "Why not?" after a loan refused | "Do you like me?" is "I like salt."; "You are a liar." and "I will kill you." get "I see." and move neither the bond nor the feeling |
+| S6 at hand | stock, price, the place, hour, day, weather, the way to the well | "Who is in charge here?", "Where can I get a drink?", "Will it rain tomorrow?" (answered of today) |
+| S7 wider world | king, capital and dragons, each resident with its own share and its own doubt | "Tell me a legend." is "I don't know." from one who holds one; the canon has single facts and no tale to tell |
+| S8 intentions | tomorrow's work, a need, whom to ask for work | "What do you want to eat?" at hunger 95 is "I don't know."; what a job pays |
+| C1 | most replies name a basis | "I can't say." of another's debt names none |
+| C3 | a word not known is asked about | a debt and an own wrong kept back are said as not known; "I see." met a threat and an accusation |
+| C4 | | "Hello, Paul." and then "I don't know your name." from one who has the name second-hand |
+| C8 | attention moves between 20 and 85 with the topic, hunger and fear; fear stammers and hunger adds a line | a shopkeeper with warmth, patience and sociability at 5 and at 95 said the same ten lines word for word |
+| C10 | requests and notices have authors and come from the simulation | no resident goes to the board to write |
+| C11 | | 36 of 1,133 constructions carry no meaning of their own, the most general statement and question among them; of 97 everyday lines 24 gave no message |
+
+Not checked: the boar (the lab cannot raise it), the board in a talk, talk between residents, lies, more than one seed.
+
 ## Remembering and telling a day (proposal, 2026-12-19)
 
 A first capture hook can use a resident's own arrival. The simulation event supplies the actor, place and time, including when a batch is drained after the event. Give the memory a deterministic occurrence key from that event. Journal configuration cannot determine what a resident remembers. Do not equate arrival with completion of the planned activity. Treat arrivals as first-person memories until witness access has an explicit perception rule.

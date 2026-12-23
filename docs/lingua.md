@@ -3214,7 +3214,7 @@ State on 2026-12-19: written (`answers/takeup.rs`, `answers/news.rs`, `request.r
 
 ### 22.15 No line about the world without an answer (design, 2026-12-19)
 
-Every line a visitor can say about the world gets one of three things: an answer from what the resident knows, an "I don't know" that is true, or a refusal with its reason. The parts:
+Every line a visitor can say about the world gets one of three things: an answer from what the resident knows, an "I don't know" that is true, or a refusal with its reason. The whole contract of what a resident says, with its state, is [overmind.md](overmind.md) section 19 (decision 390). The parts:
 
 - **The words.** The legend ends with `Notice`, `Reward`, the seven days of the week and `Animal`; `Post` takes a topic or a thing and may leave out its place. A villager's frozen 115 words do not change.
 - **The requests.** The one who posted a request remembers posting it and can say what the work is and what it pays. A resident who backs none names one who does. The taker's word that the deed is done is met with thanks and the sum, or with doubt when the listener holds the contrary; the payment stays with the settlement of the request book.
@@ -3448,3 +3448,12 @@ A line is read and said by a construction, and a construction is made of parts t
 - **The job just told is what is asked about** (decision 388). After an offer of work a question or a promise belongs to it when its thing is the work, the help, what the offer wants, or an "it" nothing else took (`answers/offers.rs`, `asked_of`). What only the giver of the work can say is sent to them. "How many people live here?" asks about the town, wherever it is said.
 - **The substitution test.** `lingua en test --swap` exchanges one word of each example for another of its class and reads it again: only that part of the message may change. `lingua-bench --speak-check` says each example back from its message.
 - **A question has its answer** (`crates/town/src/answers/unanswered.rs`). A line read whole that no other step answers gets one from its own message: from the skills, the trade, the needs and the routine of the one asked, else an honest no, or a don't-know that names the slot asked for.
+
+### 22.25 General clauses, indefinite words and the short answer (2026-12-23; written, not yet compiled)
+
+- **A general clause carries its meaning** (decision 402). The general statement, question, modal and passive rows of the chart build a message from the clause (`meaning` with the word `clause`); an object takes the role the verb's valency gives it (`graph/bind_object.rs`), for a plain head and for a graph head alike.
+- **Indefinite words are a class.** `someone`, `anything`, `everybody`, `nobody` and their kin are `PRON` with the features `indef`, `all` or `none` and `person` or `thing` (`function/classes.ron`); no Rust word list names them, and "nobody" denies the event.
+- **Two clauses.** A trailing condition is read as the fronted one, "I promise ..." as a promise of its clause, "but" after a comma as a mark.
+- **The short answer** (decision 394). `Lines::short_answer` gives the one part of a sure statement that the question did not give ("A farmer.", "Baskets, candles and cups.", "Yes."); for a question about a deed the verb stays ("Worked at Sarner Goods."). The town decides who speaks so.
+- **Concepts.** `Threaten` (event), `Lair` and `End` are new; a new thing, place or person of the legend needs a reader concept, an event does not.
+

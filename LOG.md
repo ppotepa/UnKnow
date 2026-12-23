@@ -2,6 +2,16 @@
 
 What was done in this project, newest first. Entries before the document cleanup of 2026-12-15 link documents that were removed then; they are in the git history up to commit `cde4004`.
 
+## 2026-12-23 · The coherence wave: plan, decisions 391 to 402, code lane by lane
+
+Nine read-only investigations read the code against the contract of [overmind.md](docs/overmind.md) section 19; the owner chose the full consequences of a threat, admission or refusal of an own wrong, and tests at the end. Four lanes change code only (language; answers; reactions and manner; game, lab and world), four packets each, straight on `main`. Nothing is compiled or tested until the end round; each commit says so. The end round starts with `lingua-cli` (`en validate`, `en test --failing`), then the workspace check, the tests the packets name, the goldens and the measurement of the 97 everyday lines.
+
+## 2026-12-23 - Coherence: the contract of what a resident says
+
+Read, nothing built: the typed talk in the chat lab on the engine of the evening (profile `full`, seed 1). Of 97 everyday lines 45 got "I don't know.", "I see." or a question back, 44 of them from the shopkeeper, the smith and the host alike; one example of each of 1,127 constructions gave 799 answers with content, 132 bare not-knowns, 114 "I see.", 78 questions back and 4 silences. About 250 lines more on memory, earlier talks, lore, bonds, attention and character.
+The stores hold what the replies lack: a neighbour's home, a debt, a tale and a name heard second-hand are held and not said, a threat moves neither the bond nor the feeling, and opposite characters say the same lines.
+Written: the contract of coherence as section 19 of `docs/overmind.md` (eight sources, eleven rules, one path, the state of each) and decision 390. Not checked: the boar, the board in a talk, talk between residents, lies, other seeds. Next: the code read against the contract, rule by rule.
+
 ## 2026-12-23 - Open work in GitHub issues, the last pins, one state for every worktree
 
 The open work of `HANDOFF.MD` was checked against the engine and the code of the evening and stands as 69 issues under 11 epics in the repository's issues; what was already done was left out. The five worktrees of the fault wave held nothing `main` lacks and were moved forward to it.
