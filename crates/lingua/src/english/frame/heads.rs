@@ -87,7 +87,11 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
             // the thing or the matter in sight of both ("Did you hear that?")
             "this" | "that" => Ent::Unknown,
             "tonight" => Ent::Desc { concept: legend::concept("Today")?, count: None, qualities: vec![], of: None, given: false },
-            "something" | "anything" | "someone" | "somebody" | "anyone" | "anybody" | "they" | "them" => Ent::Unknown,
+            "something" | "anything" => Ent::Desc { concept: legend::concept("Thing")?, count: None, qualities: vec![], of: None, given: false },
+            "someone" | "somebody" | "anyone" | "anybody" => Ent::Desc { concept: legend::concept("Person")?, count: None, qualities: vec![], of: None, given: false },
+            // "Can I buy some?": of what was spoken of
+            "some" => Ent::Desc { concept: legend::concept("Thing")?, count: None, qualities: vec![], of: None, given: true },
+            "they" | "them" => Ent::Unknown,
             _ => {
                 let n = lw[0].parse::<u32>().ok().or_else(|| number_word(&lw[0]));
                 if let Some(n) = n {

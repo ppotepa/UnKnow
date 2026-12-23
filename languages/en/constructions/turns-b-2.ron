@@ -296,7 +296,7 @@ GrammarFile(
             seq: "YesWord \"please\"? END(stop)",
             means: "yes",
             meaning: (
-                head: "Confirm graph n0 En unknown",
+                head: "Accept graph n0 En unknown",
                 ignore: ["YesWord"],
             ),
             examples: ["Yes, please."],

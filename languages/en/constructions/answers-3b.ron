@@ -104,27 +104,29 @@ GrammarFile(
         ),
         Construction(
             name: "ans-go-with",
-            seq: "AskYouTo:ask AnsGoAlong:verb \"with\" \"me\" END",
-            means: "none",
-            meaning: (
-                head: "Request graph n0 Ev Go agent:n1 goal:n2 | n1 En addressee | n2 En unknown",
-                ignore: ["ask", "verb"],
-            ),
-            level: A2,
-            examples: ["Can you walk with me?", "Will you go with me?"],
-        ),
-        Construction(
-            name: "ans-walk-to",
-            seq: "AskYouTo:ask AnsGoAlong:verb \"with\" \"me\" \"to\" Np:P END",
+            seq: "AskYouTo:ask AnsGoAlong:verb \"with\" Np:W END",
             means: "none",
             meaning: (
                 head: "Request Go",
-                bind: [(role: "goal", from: "P", read: "Given")],
+                bind: [(role: "side", from: "W", read: "Given")],
+                fixed: [(role: "agent", value: "addressee"), (role: "goal", value: "unknown")],
+                ignore: ["ask", "verb"],
+            ),
+            level: A2,
+            examples: ["Can you walk with me?", "Will you go with me?", "Can you go with the smith?"],
+        ),
+        Construction(
+            name: "ans-walk-to",
+            seq: "AskYouTo:ask AnsGoAlong:verb \"with\" Np:W \"to\" Np:P END",
+            means: "none",
+            meaning: (
+                head: "Request Go",
+                bind: [(role: "goal", from: "P", read: "Given"), (role: "side", from: "W", read: "Given")],
                 fixed: [(role: "agent", value: "addressee")],
                 ignore: ["ask", "verb"],
             ),
             level: A2,
-            examples: ["Will you go with me to the inn?", "Can you walk with me to the well?"],
+            examples: ["Will you go with me to the inn?", "Can you walk with me to the well?", "Can you go with the smith to the mill?"],
         ),
         Construction(
             name: "ans-let-me-buy",

@@ -82,6 +82,8 @@ pub(super) fn clause_message_plain(c: &Clause, f: &Frame, cx: &LanguageContext) 
         };
         let mut holder = None;
         let node = if feel && span.start >= ns { legend::concept("Good").map(|g| Node::En(Ent::Desc { concept: g, count: None, qualities: vec![], of: None, given: false })) } else { node_of_h(&words[span.clone()], cx, &mut names, &mut holder) };
+        // "Is something wrong?", "Has anything happened?": of the one spoken of nothing is known; "tell me something" names a thing
+        let node = if span.start < ns && span.len() == 1 && matches!(lower(&words[span.start]).as_str(), "something" | "anything" | "someone" | "somebody" | "anyone" | "anybody") { Some(Node::En(Ent::Unknown)) } else { node };
         let is_adj_comp = comps.iter().any(|k| matches!(k, Comps::Adj(s) if *s == span));
         let node = match node {
             Some(n) => n,

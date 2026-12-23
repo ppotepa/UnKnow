@@ -503,6 +503,8 @@ fn to_plan(m: &Message, heard: bool) -> (Option<SpeechPlan>, Lost) {
         }
         (a, _) => a,
     };
+    // an order to do what the plan has no word for is heard as a thing said: nobody can be asked to do "it"
+    let act = if heard && rd.standin && matches!(m.act, mcl::Act::Order | mcl::Act::Request) && content.as_ref().is_some_and(|c| c.pred == EConcept::Do) { Act::Assert } else { act };
     let mut content = content;
     if rd.standin {
         // The plan names the event only as `Do`: it carries the message, from which the line is worded and read back.

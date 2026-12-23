@@ -213,8 +213,25 @@ impl<'a> Rd<'a> {
         }
         let mut c = Content::new(pred);
         c.neg = attrs.negative;
+        // "I have a horse.", "Sing a song.": an event or a thing the plan has no word for was understood all the same. The plan
+        // names the event alone, with no role left open that the hearer would ask about, and carries the message.
+        let beyond = |id: &NodeId| matches!(self.node(*id), Some(Node::En(Ent::Entry(_))));
+        let asked = roles.iter().find(|(_, id)| self.node(*id) == Some(&Node::En(Ent::Asked))).map(|(r, _)| *r);
+        if self.heard && ((self.standin && asked.is_none()) || roles.iter().any(|(r, id)| *r != Role::Quality && beyond(id))) {
+            self.standin = true;
+            self.asked = asked.and_then(|r| match r {
+                Role::Place | Role::Goal | Role::Source => Some(Wh::Where),
+                Role::Agent | Role::Recipient => Some(Wh::Who),
+                Role::Time => Some(Wh::When),
+                Role::Cause => Some(Wh::Why),
+                Role::Amount => Some(Wh::HowMany),
+                _ => None,
+            });
+            return Some(c);
+        }
         // "Who are you?" (`Be`, the theme asked, the one addressed as what they are) asks the listener's name.
         let is = |role: Role, ent: Ent| roles.iter().any(|(r, n)| *r == role && self.node(*n) == Some(&Node::En(ent.clone())));
+        let theme_asked = is(Role::Theme, Ent::Asked);
         if name == "Be" && !attrs.negative && matches!(attrs.tense, None | Some((Tense::Now, _))) && roles.len() == 2 && is(Role::Theme, Ent::Asked) && is(Role::Quality, Ent::Addressee) {
             c.pred = EConcept::Name;
             c.owner = Arg::Addressee;
@@ -230,6 +247,17 @@ impl<'a> Rd<'a> {
         if attrs.aspect.is_some_and(|a| a != Aspect::State && a != Aspect::Ongoing) || (attrs.modality != Modality::None && !must) {
             self.lose("attribute");
         }
+        // "What is the reward?": the older plan asks of the thing what it is
+        if self.heard && name == "Be" && roles.len() == 2 && theme_asked {
+            let what = roles.iter().find(|(r, _)| *r == Role::Quality).map(|(_, id)| *id);
+            let thing = |id: &NodeId| matches!(self.node(*id), Some(Node::En(Ent::Desc { concept, of: None, given: true, .. })) if legend::get(*concept).is_some_and(|e| !matches!(e.class, Class::Person | Class::Trade | Class::Relation)));
+            let what = what.filter(thing);
+            if let Some(id) = what {
+                c.agent = self.thing_arg(id, &mut None);
+                c.thing = Arg::Asked;
+                return Some(c);
+            }
+        }
         let mut owner: Option<Arg> = None;
         let mut have_name = false;
         // The said or asked name of "My name is Ada." and "What is your name?" (`Be` with a name description as theme).
@@ -241,6 +269,11 @@ impl<'a> Rd<'a> {
                 | Role::Amount => {}
                 Role::Beneficiary | Role::Side => {
                     let person = self.thing_arg(*rid, &mut of);
+                    // "Will you go with me?": the one gone with stands as the thing of the older plan
+                    if self.heard && name == "Go" && c.thing == Arg::None {
+                        c.thing = person;
+                        continue;
+                    }
                     c.participants.push((*role, person));
                     continue;
                 }
@@ -272,7 +305,11 @@ impl<'a> Rd<'a> {
                     continue;
                 }
             }
-            if *role == Role::Theme && matches!(name, "Borrow" | "Lend") {
+            // "Go on.": what was being said, not named again
+            if self.heard && matches!(self.node(*rid), Some(Node::Nx { .. })) {
+                continue;
+            }
+            if *role == Role::Theme && (self.heard || matches!(name, "Borrow" | "Lend")) {
                 if let Some(Node::Nu { n, coins: true }) = self.node(*rid) {
                     c.coins = Some(*n);
                     continue;

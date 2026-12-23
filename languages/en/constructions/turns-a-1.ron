@@ -390,7 +390,7 @@ GrammarFile(
             examples: ["Can I use yours instead?"],
         ),
         Rule(name: "DeferTime", alts: ["TIME:time", "\"later\""]),
-        Rule(name: "LoanLimit", alts: ["\"only\"? \"until\" DeferTime:when", "\"i\" \"only\"? \"need\" \"it\" \"until\" DeferTime:when"]),
+        Rule(name: "LoanLimit", alts: ["\"only\"? \"until\" DeferTime:when"]),
         Rule(name: "Return", alts: ["\"i\" \"can\" \"give\" \"it\" \"back\"", "\"i\" \"will\" \"give\" \"it\" \"back\"", "\"i\" \"will\" \"return\" \"it\""]),
         Construction(
             name: "brief-loan",
@@ -401,7 +401,7 @@ GrammarFile(
                 bind: [(role: "until", from: "term.when.time", read: "Word(Time)", opt: true)],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown"), (role: "source", value: "addressee")],
             ),
-            examples: ["Only until tomorrow.", "Until later.", "I only need it until tomorrow."],
+            examples: ["Only until tomorrow.", "Until later."],
         ),
         Construction(
             name: "return-date",

@@ -19,7 +19,7 @@ Cost	event	theme amount	english Cost; Price
 Build	event	agent [theme place]	english Build; project Road
 Cut	event	agent [theme instrument]	english Cut; Recipe::Saw
 Make	event	agent [theme source instrument]	english Make; Recipe::Mill Bake Stew
-Go	event	agent goal [source time]	english Go; report::Act::Go
+Go	event	agent goal [source time side]	english Go; report::Act::Go
 Come	event	agent goal [source time]	english Come
 Live	event	agent place	english Live
 Do	event	agent theme	english Do

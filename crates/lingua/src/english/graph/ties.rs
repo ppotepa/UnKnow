@@ -56,8 +56,30 @@ fn restated(taken: &Message, other: &Message) -> bool {
     if plain.act == mcl::Act::Assert && matches!(taken.act, mcl::Act::Promise | mcl::Act::Offer | mcl::Act::Refuse) {
         plain.act = taken.act;
     }
+    let (plain, taken) = (named(plain), &named(taken.clone()));
     let whole = |m: Message| super::defaults::fill(m).canonical();
     whole(plain) == whole(taken.clone())
+}
+
+/// "My name is Ada." as "I am Ada." says it: the one who has the name, and the name.
+fn named(mut m: Message) -> Message {
+    let node = |id: mcl::NodeId| m.nodes.get(usize::from(id.0));
+    let Some(Node::Ev { concept, roles, .. }) = m.nodes.first() else { return m };
+    let at = |r: mcl::Role| roles.iter().find(|(x, _)| *x == r).map(|(_, id)| *id);
+    let (Some(t), Some(q)) = (at(mcl::Role::Theme), at(mcl::Role::Quality)) else { return m };
+    let of_whom = match node(t) {
+        Some(Node::En(mcl::Ent::Desc { concept, of: Some(w), .. })) if mcl::legend::name_of(*concept) == "Name" => *w,
+        _ => return m,
+    };
+    let (true, Some(have)) = (mcl::legend::name_of(*concept) == "Be" && roles.len() == 2, mcl::legend::concept("Have")) else { return m };
+    let (Some(who), Some(name)) = (node(of_whom).cloned(), node(q).cloned()) else { return m };
+    if let Some(Node::Ev { concept, roles, .. }) = m.nodes.first_mut() {
+        *concept = have;
+        *roles = vec![(mcl::Role::Agent, mcl::NodeId(1)), (mcl::Role::Theme, mcl::NodeId(2))];
+    }
+    m.nodes.truncate(1);
+    m.nodes.extend([who, name]);
+    m
 }
 
 /// The tie of readings given at one cost: equal messages are one reading, and none stands for another. None when one

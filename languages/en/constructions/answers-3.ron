@@ -103,17 +103,6 @@ GrammarFile(
             examples: ["Can you do me a favour?"],
         ),
         Construction(
-            name: "ans-say-something",
-            seq: "\"say\" \"something\" END",
-            means: "none",
-            meaning: (
-                head: "Request graph n0 Ev Say agent:n1 topic:n2 | n1 En addressee | n2 Nx 0+0",
-            ),
-            formula: "a set phrase",
-            level: A2,
-            examples: ["Say something."],
-        ),
-        Construction(
             name: "ans-keep-change",
             seq: "\"keep\" \"the\" \"change\" END",
             means: "none",
