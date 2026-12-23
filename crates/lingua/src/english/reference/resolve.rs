@@ -391,6 +391,9 @@ fn wants_work(c: &Content) -> bool {
     c.pred == Concept::Like || c.pred == Concept::Be && c.quality == Some(Quality::Hard)
 }
 
+/// How many lines back a person is still the one "he" or "she" means.
+const PERSON_REACH: u8 = 2;
+
 /// Resolves what the parser left as a pronoun or a bare price question, from the records: "it" is
 /// the newest thing (or place, for distance, or when the talk came to the place after the thing), the
 /// work of the trade told last ("I am a keeper." "Do you like it?"), "he" and "she" the newest person,
@@ -403,7 +406,12 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
     }
     let (thing, thing_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && !is_property(m.concept));
     let (place, place_amb) = pick_kind(cx, |m| m.kind == Kind::Place);
-    let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person);
+    // the two who talk are never "he" or "she", and a person no longer spoken of is not either
+    let talks = |n: &str| [&cx.speaker_name, &cx.addressee_name].into_iter().flatten()
+        .any(|t| t.eq_ignore_ascii_case(n) || t.split_whitespace().next().is_some_and(|first| first.eq_ignore_ascii_case(n)));
+    let (person, person_amb) = pick_kind(cx, |m| m.kind == Kind::Person && m.ago <= PERSON_REACH
+        && (m.name.is_some() || m.id.is_some() || is_trade(m.concept))
+        && !m.name.as_deref().is_some_and(|n| talks(n)));
     let (plural, plural_amb) = pick_kind(cx, |m| m.kind == Kind::Thing && m.plural);
     let ago = |m: &Option<Mention>| m.as_ref().map(|m| m.ago);
     let nearer = |a: Option<u8>, b: Option<u8>| a.is_some_and(|a| b.is_none_or(|b| a < b));
@@ -470,14 +478,15 @@ pub fn fill(a: &mut Analysis, cx: &LanguageContext) {
                     (None, _) => {}
                 }
             }
-            Arg::Third(0 | 1) => {
-                if let Some(m) = &person {
+            Arg::Third(0 | 1) => match &person {
+                // two fit: the pronoun stays open, so the listener asks who is meant
+                Some(_) if person_amb => {}
+                Some(m) => {
                     *x = person_arg_in(m, cx);
-                    if track {
-                        used_person = true;
-                    }
+                    used_person |= track;
                 }
-            }
+                None => {}
+            },
             Arg::Third(3) => {
                 if let Some(m) = &plural {
                     *x = thing_arg_in(m, cx);

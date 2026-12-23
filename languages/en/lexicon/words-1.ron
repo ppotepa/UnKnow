@@ -75,6 +75,7 @@ Lexicon(words: [
     (lemma: "workshop", cat: Noun, concept: "Workshop", game: (order: 440, gen: "Place"), level: A2),
     (lemma: "home", cat: Noun, concept: "Home", game: (order: 450, alt: ["house"], alt_pl: ["houses"], gen: "Place"), level: A1),
     (lemma: "house", cat: Noun, concept: "Home", level: A1),
+    (lemma: "building", cat: Noun, concept: "Place", level: A1),
     (lemma: "water", cat: Noun, concept: "Water", mass: true, game: (order: 460, gen: "Thing"), level: A1),
     (lemma: "door", cat: Noun, concept: "Door", game: (order: 470, gen: "Thing"), level: A1),
     (lemma: "stone", cat: Noun, concept: "Stone", game: (order: 480, gen: "Thing"), level: A1),

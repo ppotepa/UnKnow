@@ -112,17 +112,7 @@ GrammarFile(
             meaning: (head: "AskWh @L:verb:base t=fut", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["will", "shall"])]),
             first: true,
             level: A2,
-            examples: ["Who will bring the wood?", "Who will sell my axe?", "Who will make bread?"],
-        ),
-        Construction(
-            name: "who-will-patient",
-            // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "\"who\" MOD:x V(base):L Np:o END",
-            means: "none",
-            meaning: (head: "AskWh @L:verb:base t=fut", direction: Input, ignore: ["x"], bind: [(role: "patient", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["will", "shall"])]),
-            first: true,
-            level: A2,
-            examples: ["Who will kill the boar?", "Who will hunt the wolf?", "Who shall attack the town?"],
+            examples: ["Who will bring the wood?", "Who will sell my axe?", "Who will make bread?", "Who will kill the boar?", "Who will hunt the wolf?", "Who shall attack the town?"],
         ),
         Construction(
             name: "who-can-theme",
@@ -132,17 +122,7 @@ GrammarFile(
             meaning: (head: "AskWh @L:verb:base t=now m=can", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["can", "could"])]),
             first: true,
             level: A2,
-            examples: ["Who can make a table?", "Who can sell bread?", "Who could repair the roof?"],
-        ),
-        Construction(
-            name: "who-can-patient",
-            // Input: not tried as a speaker; the engine keeps its own wording of this message.
-            seq: "\"who\" MOD:x V(base):L Np:o END",
-            means: "none",
-            meaning: (head: "AskWh @L:verb:base t=now m=can", direction: Input, ignore: ["x"], bind: [(role: "patient", from: "o", read: "Ref")], fixed: [(role: "agent", value: "asked")], require: [(at: "x", words: ["can", "could"])]),
-            first: true,
-            level: A2,
-            examples: ["Who can kill the boar?", "Who could hunt the wolf?", "Who can kill a deer?"],
+            examples: ["Who can make a table?", "Who can sell bread?", "Who could repair the roof?", "Who can kill the boar?", "Who could hunt the wolf?", "Who can kill a deer?"],
         ),
         Construction(
             name: "who-asked-you-to",

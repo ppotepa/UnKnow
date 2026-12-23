@@ -121,11 +121,11 @@ GrammarFile(
             // Input: not yet tried as a speaker: the check says its examples in other words.
             meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", direction: Input, ignore: ["MemAmIWith"]),
             examples: ["Who am I talking to?", "Who am I speaking with?", "Who am I talking to here?"]),
-        Rule(name: "MemYourself", alts: ["\"tell\" \"me\" \"about\" \"yourself\"", "\"say\" \"me\" \"about\" \"yourself\"", "\"introduce\" \"yourself\""]),
+        Rule(name: "MemYourself", alts: ["\"tell\" \"me\" \"about\" \"yourself\"", "\"say\" \"me\" \"about\" \"yourself\"", "\"introduce\" \"yourself\"", "\"tell\" \"me\" \"something\" \"about\" \"yourself\"", "\"tell\" \"me\" \"about\" \"your\" \"life\""]),
         Construction(name: "mem-who-yourself", first: true, seq: "MemYourself END", means: "none", level: A2, formula: "asking the listener to say who they are",
             // Input: not yet tried as a speaker: the check says its examples in other words.
             meaning: (head: "AskWh graph n0 Ev Be theme:n1 quality:n2 t:now a:state | n1 En asked | n2 En addressee", direction: Input, ignore: ["MemYourself"]),
-            examples: ["Tell me about yourself.", "Introduce yourself.", "Say me about yourself."]),
+            examples: ["Tell me about yourself.", "Introduce yourself.", "Say me about yourself.", "Tell me something about yourself.", "Tell me about your life."]),
         // The work, in the other words it is asked in.
         Rule(name: "MemJobW", alts: ["\"job\"", "\"work\"", "\"trade\"", "\"occupation\"", "\"profession\"", "\"career\"", "\"craft\"", "\"employment\"", "\"line\" \"of\" \"work\"", "\"business\"", "\"daily\" \"work\"", "\"day\" \"to\" \"day\" \"work\""]),
         Rule(name: "MemYourU", alts: ["\"your\"", "\"ur\""]),

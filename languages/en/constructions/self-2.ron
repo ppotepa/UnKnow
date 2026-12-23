@@ -21,6 +21,10 @@ GrammarFile(
             // Input: no row says the message it reads back.
             meaning: (head: "AskWh Happen", direction: Input, ignore: ["MemHappened", "MemWhen"], fixed: [(role: "topic", value: "asked")]),
             examples: ["What happened here?", "What has been happening?", "What has happened lately?"]),
+        Rule(name: "WhatBefell", alts: ["\"what\" \"happened\" \"to\"", "\"what\" \"has\" \"happened\" \"to\"", "\"what\" \"is\" \"the\" \"worst\" \"thing\" \"that\" \"happened\" \"to\"", "\"what\" \"is\" \"the\" \"worst\" \"thing\" \"that\" \"has\" \"happened\" \"to\""]),
+        Construction(name: "what-happened-to", first: true, seq: "WhatBefell Np:o END", means: "none", level: A2,
+            meaning: (head: "AskWh Happen t=past", direction: Input, ignore: ["WhatBefell"], bind: [(role: "patient", from: "o", read: "Anaphor")], fixed: [(role: "topic", value: "asked")]),
+            examples: ["What happened to you?", "What happened to the baker?", "What is the worst thing that happened to you?"]),
         Rule(name: "MemNewsN", alts: ["\"news\"", "\"word\"", "\"gossip\""]),
         Construction(name: "mem-news-any", first: true, seq: "\"any\" MemNewsN MemWhen? END", means: "none", level: A2, formula: "a stock way to ask for the news",
             // Input: not yet tried as a speaker: the check says its examples in other words.
@@ -160,7 +164,7 @@ GrammarFile(
         // Who is in charge here.
         Construction(name: "mem-in-charge", first: true, seq: "\"who\" \"is\" \"in\" \"charge\" \"here\"? END", means: "none", level: A2, formula: "who keeps the site at hand",
             // Input: not yet tried as a speaker: the check says its examples in other words.
-            meaning: (head: "AskWh Labour t=now", direction: Input, fixed: [(role: "agent", value: "asked")]),
+            meaning: (head: "AskWh Be t=now a=state", direction: Input, fixed: [(role: "theme", value: "asked"), (role: "quality", value: "desc Mayor given")]),
             examples: ["Who is in charge?", "Who is in charge here?"]),
         // What the town is called.
         Rule(name: "MemTownW", alts: ["\"village\"", "\"town\"", "\"settlement\"", "\"hamlet\""]),

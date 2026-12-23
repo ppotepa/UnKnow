@@ -129,6 +129,10 @@ GrammarFile(
         // "That is not true.", "That is wrong.", "This is very good.": what "that" is comes from the talk. Read after the
         // rows that name the line ("That is expensive." is an objection to the price).
                 // ---- How one looks, and being glad to have come ----
+        Rule(name: "ThatOne", alts: ["\"that\"", "\"this\""]),
+        Construction(name: "judge-that-seems", seq: "ThatOne Seems DegreeWord? ADJ:q END", means: "none", first: true, level: A2,
+            meaning: (head: "Assert Be t=now a=state", direction: Input, ignore: ["ThatOne", "Seems", "DegreeWord"], bind: [(role: "quality", from: "q", read: "Word(Quality)")], fixed: [(role: "theme", value: "desc Thing given")]),
+            examples: ["That looks good.", "This looks very old."]),
         Construction(
             name: "judge-seems",
             seq: "Np:S Seems DegreeWord? ADJ:q END",

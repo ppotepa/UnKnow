@@ -125,7 +125,7 @@ GrammarFile(
             ),
             first: true,
             level: A2,
-            examples: ["Tell me a joke.", "Tell me a secret.", "Tell me another legend."],
+            examples: ["Tell me a joke.", "Tell me a secret.", "Tell me another legend.", "Tell me a story."],
         ),
         Rule(name: "Beware", alts: ["\"watch\" \"out\"", "\"look\" \"out\"", "\"careful\"", "\"be\" \"careful\"", "\"beware\""]),
         Rule(name: "CloseBy", alts: ["\"nearby\"", "\"close\" \"by\"", "\"around\" \"here\"", "\"here\"", "\"about\""]),

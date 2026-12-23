@@ -12,7 +12,7 @@ GrammarFile(
         Rule(name: "Pred", alts: ["ADJ", "Np", "Pp", "ADV", "THERE"]),
         Rule(name: "Aux", alts: ["COP", "DO", "MOD", "HAVE"]),
         // A word that opens a statement and says nothing of it: "Yes, I will kill the boar." (docs/lingua.md 22.14)
-        Rule(name: "Opener", alts: ["\"yes\"", "\"ok\"", "\"okay\"", "\"well\""]),
+        Rule(name: "Opener", alts: ["\"yes\"", "\"ok\"", "\"okay\"", "\"well\"", "\"fine\""]),
         // Statements. A statement may also be typed with "?" at its end.
         Template(
             name: "statement",
@@ -25,7 +25,7 @@ GrammarFile(
         Template(
             name: "aux-question",
             params: ["AUX", "VF"],
-            seq: "WH:w? AUX:x NOT:neg? Np:S ADV? V(VF):L Rest* PREP:strand? END",
+            seq: "WH:w? AUX:x NOT:neg? Np:S ADV? \"ever\"? V(VF):L Rest* PREP:strand? END",
             agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"],
             means: "clause ask",
             level: A1,
@@ -173,6 +173,10 @@ GrammarFile(
             level: A2,
             examples: ["She sees no wolf."],
         ),
+        Rule(name: "Spot", alts: ["THERE:h", "\"right\" THERE:h", "\"over\" THERE:h"]),
+        Construction(name: "statement-there", seq: "Np:S V(fin):L Np:o Spot:w END", means: "none", level: A2,
+            meaning: (head: "Assert @L:verb:any t=@L? clause", direction: Input, bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "theme", from: "o", read: "Anaphor"), (role: "place", from: "w.h", read: "Anaphor")], require: [(at: "END", words: [".", ""])]),
+            examples: ["I see bread right there.", "I saw a boar over there."]),
         Construction(
             name: "simple-statement",
             seq: "Opener:o? Np:S ADV? V(fin):L Rest* END",

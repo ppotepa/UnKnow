@@ -94,9 +94,11 @@ fn with_person(m: &Message, slot: usize, who: &Arg) -> Option<Message> {
     let kind_only = matches!(who, Arg::Thing { referent: None, .. }) && !person(who);
     let open = |id: &NodeId| m.nodes.get(usize::from(id.0)).is_some_and(|n| is_it(n) || (!kind_only && *n == Node::En(Ent::Unknown)));
     let of_role = |wanted: &[Role]| wanted.iter().find_map(|w| roles.iter().find(|(r, id)| r == w && open(id))).map(|(_, id)| *id);
+    // a person fills what the row left unknown, never an "it"
+    let unknown_at = |wanted: &[Role]| wanted.iter().find_map(|w| roles.iter().find(|(r, id)| r == w && m.nodes.get(usize::from(id.0)) == Some(&Node::En(Ent::Unknown)))).map(|(_, id)| *id);
     let at = match slot {
         0 => of_role(&[Role::Agent, Role::Theme]),
-        1 => of_role(&[Role::Recipient, Role::Patient]),
+        1 => of_role(&[Role::Recipient, Role::Patient]).or_else(|| if person(who) { unknown_at(&[Role::Theme, Role::Topic]) } else { None }),
         2 => of_role(&[Role::Theme, Role::Patient, Role::Topic, Role::Quality]),
         // "her shop": the holder of a thing the clause names
         _ => m.nodes.iter().find_map(|n| match n {

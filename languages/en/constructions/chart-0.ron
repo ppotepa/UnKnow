@@ -124,20 +124,14 @@ GrammarFile(
             examples: ["How is business?", "How is your work?"],
         ),
         // "How is the weather?": how a thing the line names is.
+        Rule(name: "ThisTime", alts: ["\"this\" N:h", "TIME:h"]),
         Construction(
             name: "how-is-thing",
-            seq: "\"how\" COP Np:S END",
+            seq: "\"how\" COP:x Np:S ThisTime:t? END",
             means: "none",
-            meaning: (
-                // Input: said better by weather-asked.
-                head: "AskWh Be t=now a=state",
-                direction: Input,
-                ignore: ["COP"],
-                bind: [(role: "theme", from: "S", read: "Ref")],
-                fixed: [(role: "quality", value: "asked")],
-            ),
+            meaning: (head: "AskWh Be t=@x a=state", direction: Input, bind: [(role: "theme", from: "S", read: "Ref"), (role: "time", from: "t.h", read: "Word(Time)", opt: true)], fixed: [(role: "quality", value: "asked")]),
             level: A2,
-            examples: ["How is the smith?"],
+            examples: ["How is the smith?", "How was the harvest this year?"],
         ),
         // "What do you think of the smith?" asks what "Do you like the smith?" asks: the town answers it from its opinion of him.
         Rule(name: "ObjWho", alts: ["\"who\"", "\"whom\""]),
@@ -225,6 +219,10 @@ GrammarFile(
             level: A2,
             examples: ["Who do you like?"],
         ),
+        Rule(name: "InLife", alts: ["\"in\" \"life\"", "\"of\" \"all\""]),
+        Construction(name: "what-want-most", seq: "\"what\" DO:x Np:S V(base):L \"most\" InLife? END", means: "none", first: true, level: A2,
+            meaning: (head: "AskWh @L:verb:base t=@x?", direction: Input, ignore: ["InLife"], bind: [(role: "agent", from: "S", read: "Anaphor")], fixed: [(role: "theme", value: "asked")]),
+            examples: ["What do you want most in life?", "What do you want most?"]),
         Construction(
             name: "wh-object-theme",
             seq: "ObjWhat:w DO:x Np:S V(base):L END",

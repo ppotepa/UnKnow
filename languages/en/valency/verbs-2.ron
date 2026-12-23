@@ -545,6 +545,9 @@ Valency(verbs: [
     (comps: [Np], roles: [Source], example: "They flee the town."),
     (comps: [PpFrom], roles: [Source], example: "They flee from the fire."),
 ]),
+(lemma: "hurt", class: Social, patterns: [
+    (comps: [Np], roles: [Theme], example: "He hurt the baker."),
+]),
 (lemma: "insult", class: Social, patterns: [
     (comps: [Np], roles: [Patient], example: "He insults the guard."),
 ]),

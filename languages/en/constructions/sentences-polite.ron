@@ -38,7 +38,7 @@ GrammarFile(
             level: A2,
             examples: ["Could you guide me to the inn?", "Can you take me to the mill?", "Will you lead me to the forge?"],
         ),
-        Rule(name: "TellWhat", alts: ["\"a\" \"secret\"", "\"a\" \"story\"", "\"a\" \"tale\"", "\"a\" \"joke\""]),
+        Rule(name: "TellWhat", alts: ["\"a\" \"secret\"", "\"a\" \"tale\"", "\"a\" \"joke\""]),
         Construction(
             name: "tell-me-one",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.
@@ -47,7 +47,7 @@ GrammarFile(
             meaning: (head: "Request graph n0 Ev Tell agent:n1 recipient:n2 topic:n3 | n1 En addressee | n2 En speaker | n3 Nx 0+0", direction: Input, ignore: ["AskYouTo", "TellWhat"]),
             first: true,
             level: A2,
-            examples: ["Can you tell me a secret?", "Tell me a story.", "Could you tell me a joke?"],
+            examples: ["Can you tell me a secret?", "Tell me a tale.", "Could you tell me a joke?"],
         ),
         Rule(name: "ADrink", alts: ["\"a\" \"drink\"", "\"something\" \"to\" \"drink\"", "\"a\" \"sip\" \"of\" \"something\""]),
         Rule(name: "ABite", alts: ["\"something\" \"to\" \"eat\"", "\"a\" \"bite\" \"to\" \"eat\"", "\"a\" \"bite\""]),
@@ -61,6 +61,9 @@ GrammarFile(
             level: A2,
             examples: ["Could I have a drink?", "Can I get something to drink?", "May I have a drink?"],
         ),
+        Construction(name: "where-get-a-drink", seq: "\"where\" CanCould:x Np:S \"get\" ADrink END", means: "none", first: true, level: A2,
+            meaning: (head: "AskWh Drink t=now m=can", direction: Input, ignore: ["x", "ADrink"], bind: [(role: "agent", from: "S", read: "Anaphor")], fixed: [(role: "place", value: "asked")]),
+            examples: ["Where can I get a drink?", "Where could I get something to drink?"]),
         Construction(
             name: "can-i-have-a-bite",
             // Input: not tried as a speaker; the engine keeps its own wording of this message.

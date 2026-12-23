@@ -86,7 +86,7 @@ pub(super) fn node_of_h(words: &[String], cx: &LanguageContext, names: &mut Vec<
             "he" | "him" | "she" | "her" | "it" | "there" | "here" => bound(w, cx),
             // the thing or the matter in sight of both ("Did you hear that?")
             "this" | "that" => Ent::Unknown,
-            "tonight" => Ent::Desc { concept: legend::concept("Today")?, count: None, qualities: vec![], of: None, given: false },
+            "tonight" => Ent::Desc { concept: legend::concept("Night")?, count: None, qualities: vec![], of: None, given: true },
             "something" | "anything" => Ent::Desc { concept: legend::concept("Thing")?, count: None, qualities: vec![], of: None, given: false },
             "someone" | "somebody" | "anyone" | "anybody" => Ent::Desc { concept: legend::concept("Person")?, count: None, qualities: vec![], of: None, given: false },
             // "Can I buy some?": of what was spoken of

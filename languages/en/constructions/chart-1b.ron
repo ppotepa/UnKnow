@@ -89,8 +89,11 @@ GrammarFile(
             ),
             template: (name: "aux-question", args: ["HAVE", "part"]),
             level: B1,
-            examples: ["Has he seen the mill?"],
+            examples: ["Has he seen the mill?", "Have you ever met the mayor?", "Have you ever seen the sea?", "Have you ever insulted anyone?"],
         ),
+        Construction(name: "what-is-this-kind", seq: "\"what\" COP:x Np:S END", means: "none", level: A2,
+            meaning: (head: "AskWh Be t=@x a=state", direction: Input, bind: [(role: "theme", from: "S", read: "Ref")], fixed: [(role: "quality", value: "asked")], require: [(at: "S.d", words: ["this", "that"])]),
+            examples: ["What is that house?"]),
         Construction(
             name: "progressive-question",
             // An adverb changes what is said, so a line with one is left to a reader that keeps it. A question word or a stranded preposition makes another question, so such a line is not taken here.
@@ -129,6 +132,10 @@ GrammarFile(
             covers: ["a1.question.where", "a1.question.what-is-the-name"],
             examples: ["Where is your axe?", "Who are they?", "What is this?", "Where was Alta this morning?"],
         ),
+        Rule(name: "WithAt", alts: ["\"with\"", "\"at\""]),
+        Construction(name: "feel-toward-question", seq: "COP:x Np:S ADJ:q WithAt Np:o END", means: "none", level: A2,
+            meaning: (head: "AskIf Feel t=@x a=state", direction: Input, ignore: ["WithAt"], bind: [(role: "agent", from: "S", read: "Anaphor"), (role: "quality", from: "q", read: "Word(Quality)"), (role: "patient", from: "o", read: "Anaphor")], require: [(at: "q", words: ["angry", "mad", "upset", "cross", "pleased", "happy"])]),
+            examples: ["Are you angry with me?", "Are you angry at me?"]),
         Construction(
             name: "copula-question",
             meaning: (
@@ -150,6 +157,12 @@ GrammarFile(
             covers: ["a2.question.yes-no-question-with-be-and-an-adjective"],
             examples: ["Is your house old?", "Are you hungry?", "Was I here yesterday?"],
         ),
+        Construction(name: "passive-question", seq: "COP:x NOT:neg? Np:S \"ever\"? V(part):L TIME:t? END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
+            meaning: (head: "AskIf @L:verb:any t=@x? neg=@neg clause", direction: Input, bind: [(role: "theme", from: "S", read: "Anaphor"), (role: "time", from: "t", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "unknown")]),
+            examples: ["Were you attacked?", "Were you ever attacked?", "Was the wall built yesterday?"]),
+        Construction(name: "passive-perfect-question", seq: "HAVE:x NOT:neg? Np:S \"ever\"? \"been\" V(part):L TIME:t? END", agree: ["S.h ~ x : 1s 2s 3s 1p 2p 3p"], means: "none", level: B1,
+            meaning: (head: "AskIf @L:verb:any t=past neg=@neg clause", direction: Input, ignore: ["x"], bind: [(role: "theme", from: "S", read: "Anaphor"), (role: "time", from: "t", read: "Word(Time)", opt: true)], fixed: [(role: "agent", value: "unknown")]),
+            examples: ["Have you ever been attacked?", "Have you been attacked?"]),
         Construction(
             name: "subject-question",
             // An adverb changes what is said, so a line with one is left to a reader that keeps it.
