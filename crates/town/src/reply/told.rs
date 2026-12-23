@@ -81,7 +81,11 @@ pub(in crate::reply) fn told_trade(facts: &[crate::player_facts::Fact], reg: Reg
 pub(in crate::reply) fn told_origin(facts: &[crate::player_facts::Fact], reg: Register, dk: impl Fn(Register) -> SpeechPlan) -> SpeechPlan {
     let last = facts.iter().filter(|f| crate::player_facts::of_origin(f) && f.percent >= 30).max_by_key(|f| f.acquired);
     // A kind of place with its description is kept as the clause told of it, and said back as told.
-    if let Some(back) = last.and_then(|f| crate::player_facts::said_back(&f.said, direct(reg))) {
+    // A way come by that names no place ("I've come a long way.") would be said back as "You come.".
+    let placed = last.filter(|f| crate::player_facts::clause_message(&f.said).is_none_or(|m| m.nodes.iter().any(|n| {
+        matches!(n, lingua::mcl::Node::Ev { roles, .. } if roles.iter().any(|(r, _)| matches!(r, lingua::mcl::Role::Source | lingua::mcl::Role::Place)))
+    })));
+    if let Some(back) = placed.and_then(|f| crate::player_facts::said_back(&f.said, direct(reg))) {
         return back;
     }
     // "I am not from here." and "I am new here." name no place: what was told of it is that they are new.
