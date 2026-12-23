@@ -12,7 +12,7 @@ How sure each statement is: *measured* means a run gave the number; *read* means
 |---|---|
 | Repository | `E:\Git\unknow`, renamed on 2026-12-23 from `uknown-lingua`; older notes use the old path. Branch `main` |
 | Code state | last code commit `b68d5e74`. **Not compiled or tested since `3b444619`**; several merges and a port of the music came after it |
-| GitHub | more than 530 commits are only on this disk. Push to `main` is ordered for the end, after the tests |
+| GitHub | safety copy of `main` pushed on 2026-12-23 to `backup/main-2026-12-23`. Work goes on in `main`; its own push is ordered for the end, after the tests |
 | Old clone | `D:\Git\uknown` holds nothing that is not here. Do not work there |
 | Worktrees | 5 folders `E:\Git\uknown-lingua-*`: `faults` and `fault-{words,sentences,memory,answers}`, for the current work, none with a commit that `main` lacks. The 20 old ones were removed on 2026-12-23; their branches stay |
 | Left out on purpose | `cleanup/docs` (dropped by the owner), `evidence` (records), `wip/OT-*`, `wip/4S7-explore`, `wip/5L6-roles-test`, `wip/5L7-leftover` |
@@ -365,8 +365,8 @@ Release size: about 5.7 MB against a target of 500 KB that is only a direction (
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Resume the four Sonnet agents for Part 1? | yes |
-| 2 | Push a safety copy to a side branch now? | yes: the commits exist on one disk that needs repair |
-| 3 | The old worktrees are removed (2026-12-23). Remove their build folders too, and `E:\Git\uknown-lingua-wt` (20 GB of build output)? | yes |
+| 2 | Safety copy on a side branch | done on 2026-12-23: `backup/main-2026-12-23` |
+| 3 | The old worktrees and `E:\Git\uknown-lingua-wt` are removed (2026-12-23). Remove the build folders of those worktrees on the build drives too? | yes |
 | 4 | Remove the old suite files now that all talks are in one file? | yes, after the round |
 | 5 | Should every resident know where the smith is? | yes for public places, no for homes |
 | 6 | What comes first in the world: trade and work, or graphics? | trade and work: it has the most open gaps |
