@@ -130,6 +130,7 @@ pub fn classify(text: &str) -> Vec<Word> {
             }
         }
     }
+    told_names(&mut out);
     if !out.last().is_some_and(|w| has(w, "END")) {
         let len = text.len();
         out.push(Word {
@@ -141,6 +142,33 @@ pub fn classify(text: &str) -> Vec<Word> {
         });
     }
     out
+}
+
+/// A word in the place of a told name is a name, however it is typed: any word after "my name is", "my names" or "call(ed)
+/// me", and after "i am" only a word the lexicon does not know. It is marked TOLD, so the reader of names takes a noun too.
+fn told_names(out: &mut [Word]) {
+    for j in 1..out.len() {
+        let before = |n: usize| j.checked_sub(n).map(|i| out[i].text.as_str());
+        let (one, two, three) = (before(1), before(2), before(3));
+        let named = one == Some("is") && two == Some("name") || one == Some("names") && two == Some("my") || one == Some("called")
+            || one == Some("me") && matches!(two, Some("call" | "calls" | "called"));
+        let of_self = one == Some("am") && two.is_some_and(|w| w.eq_ignore_ascii_case("i")) && three != Some("where")
+            // an unknown word that ends as a quality or a form of a verb does ("bored", "lokking") is no name
+            && !["ed", "ing", "ly", "ful", "ous", "ive", "ble"].iter().any(|end| out[j].text.ends_with(end));
+        let w = &out[j];
+        let hit = super::super::lexicon::lookup(&w.text);
+        let unknown = hit.noun.is_none() && hit.verb.is_none() && !has(w, "ADJ") && !has(w, "ADV") && !super::super::lexicon::is_function(&w.text);
+        let letters = w.orig.chars().all(char::is_alphabetic) && w.orig.len() > 1;
+        if !(letters && (named && !super::super::lexicon::is_function(&w.text) && !has(w, "ADJ") || of_self && unknown)) {
+            continue;
+        }
+        let w = &mut out[j];
+        let mut first = w.orig.chars();
+        w.orig = first.next().map(|c| c.to_uppercase().chain(first).collect()).unwrap_or_default();
+        w.cap = true;
+        add(&mut w.cls, cls("NAME", &["3s"], None, 0));
+        add(&mut w.cls, cls("TOLD", &[], None, 0));
+    }
 }
 
 /// Whether the word has the class.
