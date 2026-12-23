@@ -80,14 +80,16 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
     }
 }
 
-/// The reading the constructions give a line of one sentence, with the switch on: the chart's, else that of the recipes of the
-/// dialogue grammar. Only one that keeps all of the line and has each part in a role of its kind is taken. A bare phrase
-/// ("Bread.") and a line with a comma ("Pleased to meet you, I am Ilka.") are more than one recipe knows: the talk so far, or
-/// a second clause, says the rest.
+/// The reading the constructions give a line, with the switch on: of one sentence that of the recipes of the dialogue grammar,
+/// else the chart's; of more parts, that of each part ([`super::composed`]). Only one that keeps all of the line and has each
+/// part in a role of its kind is taken. A bare phrase ("Bread.") is more than a recipe knows: the talk so far says the rest.
 pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
     let body = text.trim().trim_end_matches(['.', '!', '?']);
-    if !graph_first() || body.contains(['.', '!', '?']) {
+    if !graph_first() {
         return None;
+    }
+    if body.contains(['.', '!', '?']) {
+        return super::composed::sentences(text, cx);
     }
     let whole = |a: &Analysis| {
         clean(a) && a.readings.len() == 1 && a.readings[0].confidence >= 50 && super::reading::tells_all(a) && super::reading::sound(a)
@@ -96,7 +98,10 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     let recipe = || super::graph::bind::dialogue_read::read(text, cx).filter(|a| whole(a) && !bare_phrase(a));
     let (mut a, name) = match if body.contains(',') { None } else { recipe() } {
         Some(a) => (a, "dialogue"),
-        None => (super::graph::read_with_gaps(text, cx, &[]).filter(whole)?, "graph"),
+        None => match super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
+            Some(a) => (a, "graph"),
+            None => return super::composed::parts(text, cx),
+        },
     };
     super::lines::finish(text, &mut a, cx);
     Some((a, name))
