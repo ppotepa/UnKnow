@@ -39,6 +39,10 @@ pub struct Ask<'a> {
     /// When the talk now going on began.
     pub since: Option<GameTime>,
     pub last_question: Option<u64>,
+    /// The record of the asker's last statement or promise of this talk.
+    pub last_told: Option<u64>,
+    /// The record of the asker's last line of this talk, of any act.
+    pub last_heard: Option<u64>,
     /// Whether "Why did you refuse?" is answered from the decisions remembered (`Organic.basis`).
     pub basis: bool,
     /// Whether the resident has said something in this talk before the question.

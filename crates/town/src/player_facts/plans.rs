@@ -46,7 +46,7 @@ pub fn heard_plan(f: &Said, who: &Arg, to_them: bool) -> Option<SpeechPlan> {
         Kind::Skill => said(f.pred?).agent(who).verb_group(None, None, Modality::Can),
         Kind::Plan => said(f.pred?).agent(who).time(f.time.clone()),
         // a deed is passed on as a held claim, not as a fact of the visitor
-        Kind::Deed => return None,
+        Kind::Deed | Kind::About => return None,
         Kind::Like => said(Concept::Like).agent(who).thing(Np::Bare(f.concept?)).negated(f.text == "not"),
     };
     Some(s.plan())

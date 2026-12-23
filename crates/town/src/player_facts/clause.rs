@@ -128,6 +128,20 @@ pub(super) fn deed(r: &Reading) -> Option<Said> {
     Some(Said { kind: Kind::Deed, pred: lingua::concepts::from_mcl(*concept), concept: thing, text: m.spell(), time: Time::None })
 }
 
+/// A clause told of someone or something of the speaker's, kept whole: "My brother lives in the capital."
+pub(super) fn about(r: &Reading) -> Option<Said> {
+    let m = message_of(r);
+    if m.act != MAct::Assert || m.validate().is_err() {
+        return None;
+    }
+    let Node::Ev { concept, roles, .. } = m.nodes.first()? else { return None };
+    let kind = [Role::Agent, Role::Theme].into_iter().find_map(|role| match ent(&m, roles, role) {
+        Some(Ent::Desc { concept: k, of: Some(o), .. }) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Speaker)) => Some(*k),
+        _ => None,
+    })?;
+    Some(Said { kind: Kind::About, pred: lingua::concepts::from_mcl(*concept), concept: lingua::concepts::from_mcl(kind), text: m.spell(), time: Time::None })
+}
+
 /// The origin a clause tells of when it gives no name and no place word.
 pub(super) fn origin(r: &Reading) -> Option<Said> {
     let m = message_of(r);

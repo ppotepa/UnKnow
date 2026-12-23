@@ -134,9 +134,10 @@ pub(super) fn cue_of(a: &Ask, w: &Want) -> Cue {
             // What the asker said, not what this resident said in return (`memory::said`).
             cue.ev = Some(memory::Ev::Heard);
             cue.other = Some(a.asker);
+            // "Ask" is a question or a request, "Tell" a statement; any other event admits every line.
             cue.verb = Some(w.event);
-            if w.event == "Ask" && w.wants == Wants::What && w.time.is_none() && w.mentions.is_empty() && !w.first {
-                cue.preferred = a.last_question;
+            if w.wants == Wants::What && w.time.is_none() && w.mentions.is_empty() && !w.first {
+                cue.preferred = match w.event { "Ask" => a.last_question, "Tell" => a.last_told, _ => a.last_heard };
             }
         }
         Shape::Trade => {

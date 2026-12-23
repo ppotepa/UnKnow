@@ -52,6 +52,8 @@ pub enum Kind {
     /// `text`, so that a question of it is answered from it. It is not passed on as a fact of the visitor: a deed
     /// travels as a `Held` claim (`hear.rs`).
     Deed,
+    /// A clause told of someone or something of the speaker's ("My brother lives in the capital."), whole in `text`.
+    About,
 }
 
 /// Whether a new fact of this kind replaces the held one of the same kind (name, trade, origin, age, state)
@@ -353,6 +355,7 @@ pub fn read(r: &Reading, name: Option<String>) -> Vec<Said> {
         out.extend(clause::origin(r));
     }
     out.extend(clause::deed(r));
+    out.extend(clause::about(r));
     out
 }
 
@@ -479,7 +482,7 @@ impl PlayerFacts {
         let theirs = self.held_at(listener, subject, now);
         mine.iter()
             .enumerate()
-            .filter(|(_, f)| f.said.kind != Kind::Deed && f.percent >= 30 && f.hops < 3 && now.since(f.acquired) <= 2 * GameTime::DAY && f.teller != listener && !lapsed(f, now))
+            .filter(|(_, f)| !matches!(f.said.kind, Kind::Deed | Kind::About) && f.percent >= 30 && f.hops < 3 && now.since(f.acquired) <= 2 * GameTime::DAY && f.teller != listener && !lapsed(f, now))
             .filter(|(_, f)| !theirs.iter().any(|g| g.said.same(&f.said)))
             .max_by_key(|(i, f)| (f.acquired, std::cmp::Reverse(*i)))
             .map(|(i, _)| i)
@@ -492,7 +495,7 @@ impl PlayerFacts {
 
     /// Whether `who` may ask `subject` an open question now: nothing held of `subject`, none asked today.
     pub fn may_ask(&self, who: PersonId, subject: PersonId, day: u32) -> bool {
-        self.of(who, subject).iter().all(|f| f.said.kind == Kind::Deed) && self.asked(who, subject).is_none_or(|a| a.day < day)
+        self.of(who, subject).iter().all(|f| matches!(f.said.kind, Kind::Deed | Kind::About)) && self.asked(who, subject).is_none_or(|a| a.day < day)
     }
 
     /// A line `who` could say now, kept until it is said or the candidates are made again.
@@ -554,6 +557,7 @@ impl PlayerFacts {
 }
 
 mod clause;
+mod heard;
 mod plans;
 mod words;
 use words::{kin_of, place_word, state_quality, state_word, PLACE_WORDS};
@@ -564,3 +568,4 @@ mod recall_tests;
 
 pub use clause::{coming_from, message as clause_message, origin_np, said_back};
 pub use plans::{heard_plan, question_plan};
+pub use heard::about_told;

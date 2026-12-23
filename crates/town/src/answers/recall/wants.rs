@@ -150,13 +150,24 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
             Shape::Encounter(other)
         }
         "Talk" | "Meet" | "Quarrel" if past => {
-            let (a, b) = (p(Role::Agent)?, p(if event == "Talk" { Role::Recipient } else { Role::Patient })?);
+            let a = p(Role::Agent)?;
+            // "What did we talk about?" names no recipient: the two of the talk are meant.
+            let b = if event == "Talk" && role_node(m, Role::Recipient).is_none() {
+                if a == who.me { who.asker } else { who.me }
+            } else {
+                p(if event == "Talk" { Role::Recipient } else { Role::Patient })?
+            };
             if !(a == who.me && b == who.asker || a == who.asker && b == who.me) {
                 return None;
             }
-            concepts(m, role_node(m, Role::Topic), &mut mentions);
-            if !mentions.is_empty() && wants != Wants::Whether && wants != Wants::When {
-                return None;
+            let topic = role_node(m, Role::Topic);
+            if event == "Talk" && m.act == MAct::AskWh && is_asked(topic) && !asked_time {
+                wants = Wants::What;
+            } else {
+                concepts(m, topic, &mut mentions);
+                if !mentions.is_empty() && wants != Wants::Whether && wants != Wants::When {
+                    return None;
+                }
             }
             Shape::Together
         }
@@ -172,8 +183,8 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
             }
             let topic = role_node(m, Role::Topic);
             if is_asked(topic) || topic.is_none() {
-                // "What did I ask you?": the topic is what is asked.
-                if m.act != MAct::AskWh || asked_time || event == "Say" {
+                // "What did I ask you?", "What did I just say?": the line itself is what is asked.
+                if m.act != MAct::AskWh || asked_time {
                     return None;
                 }
                 wants = Wants::What;
@@ -182,7 +193,21 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
                 if mentions.is_empty() {
                     return None;
                 }
+                if m.act == MAct::AskWh && is_asked(role_node(m, Role::Theme)) {
+                    wants = Wants::What;
+                }
             }
+            Shape::Line
+        }
+        // "What did I promise you?"
+        "Promise" if past && m.act == MAct::AskWh => {
+            if p(Role::Agent)? != who.asker {
+                return None;
+            }
+            if !(is_asked(role_node(m, Role::Topic)) || is_asked(role_node(m, Role::Theme))) {
+                return None;
+            }
+            wants = Wants::What;
             Shape::Line
         }
         // "Who bought bread today?"
@@ -202,7 +227,10 @@ pub(super) fn want(who: Pair, m: &Message) -> Option<Want> {
             wants = Wants::Who;
             Shape::Crowd(Crowd::Bought)
         }
-        "Sell" | "Give" | "Pay" | "Buy" | "Lend" if past || (event == "Pay" && !assert) => {
+        // A payment asked about is past ("How much did I pay?"), never what would be or will be paid.
+        "Sell" | "Give" | "Pay" | "Buy" | "Lend" if attrs.modality == lingua::mcl::Modality::None
+            && !matches!(attrs.tense, Some((lingua::mcl::Tense::Future, _)))
+            && (past || (event == "Pay" && !assert && matches!(role_node(m, Role::Agent), Some(Node::En(Ent::Speaker))))) => {
             let agent = p(Role::Agent)?;
             let other_node = role_node(m, if event == "Buy" { Role::Source } else { Role::Recipient });
             // "How much did I pay?", "When did I buy bread?": the other side is not said, and it is the one asked.

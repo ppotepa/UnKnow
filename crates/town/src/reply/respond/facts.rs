@@ -7,6 +7,9 @@ use super::*;
 pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
     use crate::player_facts::Kind;
     use lingua::mcl::{legend, Act as MAct, Ent, Node, Role};
+    if let Some(out) = about_asked(a) {
+        return Some(out);
+    }
     let message = a.message.as_ref().filter(|m| m.act == MAct::AskWh)?;
     let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
     let is = |role: Role, ent: Ent| roles.iter().any(|(r, id)| *r == role && message.nodes.get(usize::from(id.0)) == Some(&Node::En(ent.clone())));
@@ -14,7 +17,6 @@ pub(super) fn own_told_asked(a: &mut Arm) -> Option<Out> {
     match legend::name_of(*concept) {
         "Come" | "Live" if is(Role::Agent, Ent::Speaker) && (is(Role::Source, Ent::Asked) || is(Role::Place, Ent::Asked)) && a.tr.facts.iter().any(|f| crate::player_facts::of_origin(f) || f.said.kind == Kind::Arrival) => Some(origin_asked(a)),
         "Do" if !of_the_past(message) && is(Role::Agent, Ent::Speaker) && is(Role::Theme, Ent::Asked) && told(Kind::Trade) => Some(living_asked(a)),
-        "Promise" if is(Role::Agent, Ent::Speaker) && (is(Role::Topic, Ent::Asked) || is(Role::Theme, Ent::Asked)) => Some(promise_asked(a)),
         _ => None,
     }
 }
@@ -27,7 +29,12 @@ pub(super) fn itself(a: &mut Arm) -> Option<Out> {
     let Some(Node::Ev { concept, roles, .. }) = message.nodes.first() else { return None };
     let of = |role: Role| roles.iter().find(|(r, _)| *r == role).and_then(|(_, id)| message.nodes.get(usize::from(id.0)));
     let you = |role: Role| of(role) == Some(&Node::En(Ent::Addressee));
+    let mine = |role: Role, kind: &str| matches!(of(role), Some(Node::En(Ent::Desc { concept, of: Some(o), .. })) if legend::name_of(*concept) == kind && message.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Speaker)));
     match legend::name_of(*concept) {
+        // "Do you know my name?", "Do you remember my name?"
+        "Know" | "Remember" if a.tr.organic && message.act == MAct::AskIf && you(Role::Agent) && (mine(Role::Topic, "Name") || mine(Role::Theme, "Name")) => Some(name_known_asked(a)),
+        // "Who am I?"
+        "Be" if a.tr.organic && message.act == MAct::AskWh && of(Role::Theme) == Some(&Node::En(Ent::Asked)) && of(Role::Quality) == Some(&Node::En(Ent::Speaker)) => who_asked(a),
         // "Do I have a brother?" from one who told of one.
         // "Is Bedre married?": whether a person named has a family is not known, said as it is of "he".
         "Have" if message.act == MAct::AskIf && matches!(of(Role::Agent), Some(Node::En(Ent::Name(_))))
@@ -73,11 +80,28 @@ fn kin_asked(a: &mut Arm, theme: &lingua::mcl::Node) -> Option<Out> {
     Some(Some((said, None, 2 + slow)))
 }
 
-pub(super) fn promise_asked(a: &mut Arm) -> Out {
-    let Arm { asker, reg, slow, tr, .. } = *a;
-    let said = told_promise(tr.facts, reg);
+/// "Where does my brother live?": the clause told of someone or something of the asker's, said back.
+fn about_asked(a: &mut Arm) -> Option<Out> {
+    use crate::player_facts::Kind;
+    use lingua::mcl::{Act as MAct, Ent, Message, Node, NodeId, Role};
+    let Arm { asker, reg, slow, tr, message, .. } = *a;
+    let q = message.as_ref().filter(|m| matches!(m.act, MAct::AskWh | MAct::AskIf))?;
+    let Some(Node::Ev { concept: qc, roles: qroles, .. }) = q.nodes.first() else { return None };
+    let mine = |m: &Message, roles: &[(Role, NodeId)]| roles.iter().find_map(|(r, id)| match m.nodes.get(usize::from(id.0)) {
+        Some(Node::En(Ent::Desc { concept, of: Some(o), .. })) if m.nodes.get(usize::from(o.0)) == Some(&Node::En(Ent::Speaker)) => Some((*r, *concept)),
+        _ => None,
+    });
+    let asked = mine(q, qroles)?;
+    let mut held: Vec<&crate::player_facts::Fact> = tr.facts.iter().filter(|f| f.said.kind == Kind::About && f.percent >= 30).collect();
+    held.sort_by(|x, y| y.acquired.0.cmp(&x.acquired.0));
+    let fact = held.into_iter().find(|f| crate::player_facts::clause_message(&f.said).is_some_and(|m| match m.nodes.first() {
+        Some(Node::Ev { concept, roles, .. }) => concept == qc && mine(&m, roles) == Some(asked)
+            && qroles.iter().all(|(r, id)| q.nodes.get(usize::from(id.0)) != Some(&Node::En(Ent::Asked)) || roles.iter().any(|(x, _)| x == r)),
+        _ => false,
+    }))?;
+    let said = crate::player_facts::said_back(&fact.said, direct(reg))?;
     told_ground(tr, &said, asker);
-    Some((said, None, 2 + slow))
+    Some(Some((said, None, 2 + slow)))
 }
 
 /// Whether a question is of the past.
@@ -110,13 +134,16 @@ pub(super) fn deed_not_held(a: &mut Arm) -> Option<Out> {
     Some(Some((not_done(deed, act, asked, thing, reg), None, 2 + slow)))
 }
 
-/// What was told of the asker: the name, the work and the origin, the last of each; none when nothing of these was.
+/// What was told of the asker: the name, the work, the origin and the clauses kept; none when nothing was.
 fn me_asked(a: &mut Arm) -> Option<Out> {
     use crate::player_facts::Kind;
     let Arm { asker, reg, slow, tr, .. } = *a;
     let unknown = |reg| plan(Act::Assert, None, Certainty::DontKnow, reg);
-    let mut told = [(Kind::Name, told_name(tr.facts, reg, unknown)), (Kind::Trade, told_trade(tr.facts, reg, unknown)), (Kind::Origin, told_origin(tr.facts, reg, unknown))]
+    let told = [(Kind::Name, told_name(tr.facts, reg, unknown)), (Kind::Trade, told_trade(tr.facts, reg, unknown)), (Kind::Origin, told_origin(tr.facts, reg, unknown))]
         .into_iter().filter(|(kind, said)| held(tr.facts, *kind).is_some() && said.certainty != Certainty::DontKnow).map(|(_, said)| said);
+    let clauses = tr.facts.iter().filter(|f| f.percent >= 30 && matches!(f.said.kind, Kind::About | Kind::Deed))
+        .filter_map(|f| crate::player_facts::said_back(&f.said, direct(reg)));
+    let mut told = told.chain(clauses);
     let first = told.next()?;
     told_ground(tr, &first, asker);
     if let Some(out) = tr.beside {
@@ -126,6 +153,26 @@ fn me_asked(a: &mut Arm) -> Option<Out> {
         }
     }
     Some(Some((first, None, 2 + slow)))
+}
+
+/// "Who am I?": what was told of the asker; with nothing told, the name is what is not known.
+fn who_asked(a: &mut Arm) -> Option<Out> {
+    if let Some(out) = me_asked(a) {
+        return Some(out);
+    }
+    let Arm { asker, reg, slow, tr, .. } = *a;
+    let said = told_name(tr.facts, reg, |reg| not_told(Concept::Name, reg));
+    name_ground(tr, &said, asker);
+    Some(Some((said, None, 2 + slow)))
+}
+
+/// A name held rests on the telling; one not held on nothing.
+fn name_ground(tr: &Trade, said: &SpeechPlan, asker: PersonId) {
+    if held(tr.facts, crate::player_facts::Kind::Name).is_some() {
+        told_ground(tr, said, asker);
+    } else {
+        resting_on(tr, crate::basis::Basis::Inferred("nothing-held"));
+    }
 }
 
 fn neighbour_asked(a: &mut Arm) -> Option<Out> {
@@ -147,8 +194,6 @@ pub(super) fn facts_group(a: &mut Arm) -> Option<Out> {
     match utt.act {
         // "What is my name?": from what the asker told this resident (PlayerFacts or wide memory), never invented.
         Act::AskWh(Wh::What | Wh::Who) if tr.organic && c.is_some_and(|c| c.pred == Concept::Name && c.owner == Arg::Speaker) => Some(name_asked(a)),
-        // "Do you know my name?" / "Do you remember my name?": the name the asker told, if held (the name is the thing).
-        Act::AskIf if tr.organic && c.is_some_and(|c| matches!(c.pred, Concept::Know | Concept::Remember) && c.agent == Arg::Addressee && matches!(c.thing, Arg::Thing { concept: Concept::Name, .. })) => Some(name_known_asked(a)),
         // "What do I do for a living?": the trade the asker told.
         Act::AskWh(Wh::What) if tr.organic && !a.message.as_ref().is_some_and(of_the_past) && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked) => Some(living_asked(a)),
         // "Where am I from?", "Where do I come from?": the origin the asker told (decision 307).
@@ -174,7 +219,7 @@ pub(super) fn name_asked(a: &mut Arm) -> Out {
         }
     }
     let said = told_name(tr.facts, reg, dont_know);
-    told_ground(tr, &said, asker);
+    name_ground(tr, &said, asker);
     Some((said, None, 2 + slow))
 }
 
@@ -189,7 +234,7 @@ pub(super) fn name_known_asked(a: &mut Arm) -> Out {
         }
     }
     let said = told_name(tr.facts, reg, dont_know);
-    told_ground(tr, &said, asker);
+    name_ground(tr, &said, asker);
     Some((said, None, 2 + slow))
 }
 

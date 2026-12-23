@@ -7,6 +7,17 @@ pub(super) fn profile_of(a: &Ask) -> Profile {
 }
 
 pub(super) fn recall(a: &Ask, w: &Want) -> Found {
+    // "Do you remember me?" is the last talk before any sight.
+    if let Shape::Remember(who) = w.shape {
+        if who == a.asker {
+            let mut cue = cue_of(a, w);
+            cue.kinds = vec![memory::Kind::Talk, memory::Kind::Trade];
+            let r = a.memory.recall(a.me, &cue, when_of(a.now), &profile_of(a));
+            if r.mem.is_some() && r.miss == 0 {
+                return Found { word: memory::recall_word(r.confidence, r.found), mem: r.mem };
+            }
+        }
+    }
     let r = a.memory.recall(a.me, &cue_of(a, w), when_of(a.now), &profile_of(a));
     // A record that misses what was asked (the thing, the place, the part of the day) is not the one asked about.
     let mut word = match (&r.mem, r.miss) {
@@ -64,6 +75,34 @@ pub(super) fn told_later(a: &Ask, m: &mut Message, day: u32) -> Option<()> {
     };
     let label = super::super::when::day_word(named, a.now)?;
     super::super::day::set_time(m, &label)
+}
+
+/// A line the asker said, said back: "You told me that your brother lives in the capital."
+pub(super) fn told_back(a: &Ask, rec: &memory::Mem) -> Option<SpeechPlan> {
+    let mut m = rec.msg.clone();
+    if !matches!(m.act, MAct::Assert | MAct::Promise) {
+        return None;
+    }
+    told_later(a, &mut m, rec.day)?;
+    for n in &mut m.nodes {
+        if let Node::En(e) = n {
+            match e {
+                Ent::Speaker => *e = Ent::Addressee,
+                Ent::Addressee => *e = Ent::Speaker,
+                Ent::Person(p) if *p == a.asker.0 => *e = Ent::Addressee,
+                Ent::Person(p) if *p == a.me.0 => *e = Ent::Speaker,
+                _ => {}
+            }
+        }
+    }
+    m.act = MAct::Assert;
+    m.certainty = lingua::mcl::Certainty::Sure;
+    m.speaker = Ent::Speaker;
+    m.addressee = Ent::Addressee;
+    m.source = lingua::mcl::Source::Told(Ent::Addressee);
+    let m = m.canonical();
+    m.validate().ok()?;
+    crate::speech::default_tongue().plan_of(&m, Register::Plain)
 }
 
 pub(super) fn remembered_event(a: &Ask, msg: &Message, day: u32) -> Option<SpeechPlan> {

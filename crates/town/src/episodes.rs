@@ -140,6 +140,8 @@ pub struct Turn<'a> {
     pub corrected: bool,
     /// The other says they are glad to meet the resident: the courtesy is answered in kind, not with "You again."
     pub met: bool,
+    /// The resident holds a grudge against the other: a first greeting is "You again."
+    pub cold: bool,
     /// The name the resident calls the other by.
     pub name: Option<&'a str>,
     /// The key of the question by its meaning (`meaning_key`), when the memory is on; else the words are the key.
@@ -365,8 +367,8 @@ impl Episodes {
                     let closed = self.drafts.iter().filter(|d| d.conv != t.conv && d.closed && d.me == t.me && d.with == t.other).map(|d| d.last).max();
                     if let Some(end) = closed.max(settled) {
                         let since = t.now.since(end);
-                        let how = if day_of(t.now) != day_of(end) || since > GameTime::DAY / 2 { Known::Warm } else if since <= GameTime::HOUR { Known::Again } else { Known::Soon };
-                        text = crate::speech::default_tongue().greeting_known(how, t.name, v);
+                        let how = if t.cold { Known::Again } else if day_of(t.now) != day_of(end) || since > GameTime::DAY / 2 { Known::Warm } else if since <= GameTime::HOUR { Known::Again } else { Known::Soon };
+                        text = crate::speech::default_tongue().greeting_known(how, if t.cold { None } else { t.name }, if t.cold { 0 } else { v });
                     }
                     if t.open_promise {
                         if let Some(list) = self.done.get_mut(&(t.me.0, t.other.0)) {

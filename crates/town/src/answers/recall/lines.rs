@@ -103,7 +103,7 @@ pub(super) fn question_line(r: &memory::Mem, word: Recall) -> Option<(Recall, St
 }
 
 /// What a question about one happening is answered with: how sure, and the line.
-pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option<(Recall, String, Option<u64>)> {
+pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>, source: &mut Option<u64>) -> Option<(Recall, String, Option<u64>)> {
     let f = recall(a, w);
     if matches!(w.shape, Shape::Encounter(_)) && f.mem.is_none() {
         // Acquaintance may still be known, but cannot date a meeting.
@@ -145,6 +145,13 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option
             }
             how_much(f.word, coins)
         }
+        // "What did we talk about?", "What did I just say?": the asker's own lines, said back.
+        (_, Wants::What, _) if w.shape == Shape::Together && w.event == "Talk" => return lines_back(a, w, Kept::Talk, crate::reply::PARTS, source),
+        (_, Wants::What, _) if w.shape == Shape::Line && matches!(w.event, "Tell" | "Say" | "Promise") => {
+            let kept = match w.event { "Tell" => Kept::Told, "Promise" => Kept::Promised, _ => Kept::Talk };
+            let many = w.event != "Promise" && (w.time.is_some() || !w.mentions.is_empty());
+            return lines_back(a, w, kept, if many { crate::reply::PARTS } else { 1 }, source);
+        }
         (_, Wants::What, Some(r)) if matches!(f.word, Recall::Sure | Recall::Think) => {
             let age_question = asked_about_listener_age(
                 Pair { me: a.me, asker: a.asker, resolve: &|name| resolve_name(a.g.sim.world(), name) },
@@ -168,6 +175,7 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option
                 (Some(plan.clone()), worded(&plan)?)
             };
             *fact = plan;
+            *source = Some(r.fp);
             if f.word == Recall::Think { format!("I think {}", lower(&said)) } else { said }
         }
         (_, Wants::What, None) if w.shape == Shape::Line && w.event == "Ask" => "You have not asked me anything yet.".to_string(),
@@ -179,6 +187,58 @@ pub(super) fn single(a: &Ask, w: &Want, fact: &mut Option<SpeechPlan>) -> Option
         _ => None,
     };
     Some((f.word, text, question))
+}
+
+/// Which of the asker's lines are said back.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kept {
+    Talk,
+    Told,
+    Promised,
+}
+
+/// The lines of the asker this resident keeps, said back: newest first, at most `limit`.
+fn lines_back(a: &Ask, w: &Want, kept: Kept, limit: usize, source: &mut Option<u64>) -> Option<(Recall, String, Option<u64>)> {
+    let mut cue = cue_of(a, w);
+    cue.kinds = vec![memory::Kind::Move];
+    cue.ev = Some(memory::Ev::Heard);
+    cue.other = Some(a.asker);
+    cue.talk_pair = None;
+    cue.verb = None;
+    cue.before = None;
+    cue.preferred = None;
+    let mut recs = a.memory.matching(a.me, &cue);
+    if limit == 1 {
+        let first = if kept == Kept::Talk { a.last_heard } else { a.last_told };
+        if let Some(i) = first.and_then(|fp| recs.iter().position(|r| r.fp == fp)) {
+            let r = recs.remove(i);
+            recs.insert(0, r);
+        }
+    }
+    let mut said: Vec<String> = Vec::new();
+    for r in recs {
+        if said.len() == limit {
+            break;
+        }
+        let text = match (r.msg.act, kept) {
+            (MAct::Promise, _) | (MAct::Assert, Kept::Talk | Kept::Told) => told_back(a, r).as_ref().and_then(worded),
+            (MAct::AskIf | MAct::AskWh | MAct::Request, Kept::Talk) => topic_plan(r, "Ask").as_ref().and_then(worded).or_else(|| repeat_question(r, Certainty::Sure)),
+            _ => None,
+        };
+        if let Some(text) = text {
+            if !said.contains(&text) {
+                if said.is_empty() {
+                    *source = Some(r.fp);
+                }
+                said.push(text);
+            }
+        }
+    }
+    match (said.is_empty(), kept) {
+        (false, _) => Some((Recall::Sure, said.join(" "), None)),
+        (true, Kept::Talk) => Some((Recall::Nothing, crate::speech::default_tongue().recalled_when(Recall::No, ""), None)),
+        (true, _) => None,
+    }
 }
 
 /// The reason of a decision as the composer says it, from the point of view of the one who decided ("I do not know you.").
@@ -249,6 +309,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
     let reg = a.reg;
     let yes_no = matches!(m.act, MAct::AskIf | MAct::Assert);
     let mut fact = None;
+    let mut source = None;
     let (word, text, question) = match w.shape {
         Shape::Owe => {
             let owed = owed(a);
@@ -271,7 +332,7 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
             (word, text, None)
         }
         Shape::SeenBy => (Recall::Nothing, crate::speech::default_tongue().confirmed(Recall::Nothing).to_string(), None),
-        _ => single(a, &w, &mut fact)?,
+        _ => single(a, &w, &mut fact, &mut source)?,
     };
     let certainty = match word {
         Recall::Sure => Certainty::Sure,
@@ -307,8 +368,8 @@ pub fn answer(a: &Ask, m: &Message) -> Option<(SpeechPlan, Line)> {
         crate::speech::default_tongue().no_event(w.event, w.by_me, w.mentions.is_empty())
     } else { text };
     // A line said back from a record rests on that record.
-    let basis = match question {
-        Some(fp) if a.basis => crate::basis::Basis::Mem(fp),
+    let basis = match (question, source) {
+        (Some(fp), _) | (None, Some(fp)) if a.basis => crate::basis::Basis::Mem(fp),
         _ => Default::default(),
     };
     Some((plan, Line { text, question, basis }))
