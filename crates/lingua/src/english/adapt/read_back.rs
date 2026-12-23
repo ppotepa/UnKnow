@@ -318,7 +318,6 @@ impl<'a> Rd<'a> {
             c.pred = EConcept::Name;
             c.thing = said;
             c.agent = Arg::None;
-            self.standin = true;
         }
         if have_name {
             // "I have a name" read back as the clause with the predicate Name.
