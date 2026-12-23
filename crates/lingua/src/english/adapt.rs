@@ -40,7 +40,21 @@ pub(crate) fn to_legend(c: EConcept) -> Option<Concept> {
 
 pub(crate) fn from_legend(c: Concept) -> Option<EConcept> {
     // the concepts of the questions villagers ask (5L3b) and of the news and the board (5L3c) read back too; the rest of `MORE` do not
-    const ASKED: [EConcept; 46] = [
+    const ASKED: [EConcept; 58] = [
+        // the trades a town is asked for ("Is there a weaver in town?")
+        EConcept::Newcomer,
+        EConcept::Host,
+        EConcept::Keeper,
+        EConcept::Clerk,
+        EConcept::Acolyte,
+        EConcept::Weaver,
+        EConcept::Potter,
+        EConcept::Tailor,
+        EConcept::Cooper,
+        EConcept::Basketmaker,
+        // a command to be gone, and the smith's hearth asked after ("Is the forge far?")
+        EConcept::Leave,
+        EConcept::Forge,
         EConcept::Fight,
         EConcept::Steal,
         EConcept::Flour,

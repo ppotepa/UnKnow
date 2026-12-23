@@ -62,10 +62,19 @@ fn thing_is(a: &Arg, concepts: &[Concept]) -> bool {
     matches!(a, Arg::Thing { concept, .. } if concepts.contains(concept))
 }
 
+/// Whether the message the content carries is of the event `name` of the legend.
+fn event_is(c: &Content, name: &str) -> bool {
+    use lingua::mcl::{legend, Node};
+    let root = c.frame.as_ref().and_then(|f| f.message.as_ref()).and_then(|m| m.nodes.first());
+    matches!(root, Some(Node::Ev { concept, .. }) if legend::name_of(*concept) == name)
+}
+
 pub fn want(act: Act, c: &Content) -> Option<Req> {
     let me_asked = c.agent == Arg::Addressee;
-    // "Will you come with me?" asks the same as "Come with me.": both are answered as a request to come along.
-    let escort = matches!(c.pred, Concept::Come | Concept::Go) && me_asked && (c.thing == Arg::Speaker || c.patient == Arg::Speaker);
+    // "Will you come with me?" asks the same as "Come with me.": both are answered as a request to come along. "Come here." and
+    // "Come back." name no goal, and it is the asker.
+    let nowhere = act == Act::Request && c.pred == Concept::Come && c.thing == Arg::None && c.patient == Arg::None && c.place == Arg::None;
+    let escort = matches!(c.pred, Concept::Come | Concept::Go) && me_asked && (c.thing == Arg::Speaker || c.patient == Arg::Speaker || nowhere);
     if c.neg || stance(act, c) == Some(Stance::Report) || !(act == Act::Request || (act == Act::AskIf && escort)) {
         return None;
     }
@@ -75,6 +84,8 @@ pub fn want(act: Act, c: &Content) -> Option<Req> {
         Concept::HelpV if c.agent == Arg::Speaker && c.patient == Arg::Addressee => Some(Req::HelpYou),
         Concept::WorkV if c.agent == Arg::Speaker && c.patient == Arg::Addressee => Some(Req::WorkFor),
         Concept::Come | Concept::Go if escort => Some(Req::Escort(c.pred)),
+        // the content has no verb "to wait" of its own: the event is in the message it carries
+        Concept::Do if me_asked && event_is(c, "Wait") => Some(Req::Wait),
         Concept::Stay if me_asked => Some(Req::Wait),
         Concept::Stay | Concept::Sleep | Concept::Rest if c.agent == Arg::Speaker => Some(Req::Lodge(c.pred)),
         Concept::Open if me_asked && matches!(c.thing, Arg::Thing { .. }) => Some(Req::Open),
