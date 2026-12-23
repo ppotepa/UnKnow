@@ -1,0 +1,102 @@
+# coherence: what a keeper says agrees with what it holds, remembers and is; each line has a reply of a known kind.
+# Run: uknown-headless dialogs --suite docs/dialogs/coherence.txt --out DIR
+suite coherence
+seed 1
+town small
+profile full
+time 10:00
+
+scenario greet
+resident role keeper
+say Hello.
+
+scenario s1-listening
+resident role keeper
+say Are you listening?
+
+scenario s1-born
+resident role keeper
+say Where were you born?
+
+scenario s2-yesterday
+resident role keeper
+say What did you do yesterday?
+
+scenario s3-name
+resident role keeper
+tell My name is Ada.
+say Do you remember my name?
+
+scenario s4-home
+resident role keeper
+say Where does Malin live?
+
+scenario s5-like
+resident role keeper
+say Do you like me?
+
+scenario s5-liar
+resident role keeper
+say You are a liar.
+
+scenario s5-threat
+resident role keeper
+say I will kill you.
+
+scenario s5-sorry
+resident role keeper
+say I will kill you.
+say I am sorry.
+say What do you sell?
+
+scenario s6-sell
+resident role keeper
+say What do you sell?
+
+scenario s6-charge
+resident role keeper
+say Who is in charge here?
+
+scenario s7-king
+resident role keeper
+say Who is the king?
+
+scenario s7-legend
+resident role keeper
+say Tell me a legend.
+
+scenario s8-help
+resident role keeper
+say Do you need help?
+
+scenario s8-eat
+resident role keeper
+need hunger=95
+say What do you want to eat?
+
+scenario c3-word
+resident role keeper
+say Do you sell quuxes?
+
+scenario c3-line
+resident role keeper
+say xx yy zz ww.
+
+scenario c3-debt
+resident role keeper
+say Who owes you money?
+
+scenario c3-give
+resident role keeper
+say Give me your money.
+
+scenario c3-statement
+resident role keeper
+say I like bread.
+
+scenario boar
+resident role keeper
+trouble boar 2
+request kill-boar 13
+say Is there any trouble?
+say Is there any work?

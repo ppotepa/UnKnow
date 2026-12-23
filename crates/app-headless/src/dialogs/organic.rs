@@ -74,6 +74,7 @@ pub fn evaluate(gen: &Generated, plays: &[Played]) -> Vec<Ex> {
             let before_line = m.prev.and_then(|j| said.get(j)).map(|ti| p.turns[*ti].line.as_str());
             let verdict = oracle::check(m.oracle, &Probe { facts: &p.facts, slots: &m.slots, at: t.at, answer: &answer, before, before_line });
             let silent = answer.is_empty();
+            let kinds: Vec<_> = t.answers.iter().map(|a| a.kind).collect();
             let asleep = silent && t.reach == "Ignored" && night(t.at);
             out.push(Ex {
                 scenario: p.scenario.name.clone(),
@@ -83,7 +84,7 @@ pub fn evaluate(gen: &Generated, plays: &[Played]) -> Vec<Ex> {
                 kind: m.kind,
                 fact: m.slots.get("fact").cloned().unwrap_or_default(),
                 line: t.line.clone(),
-                dead: silent || oracle::dead_end(&answer),
+                dead: silent || oracle::dead_reply(t.read.as_ref().map(|r| r.act), &kinds, &answer),
                 silent,
                 init: initiative(&answer),
                 skeleton: oracle::skeleton(&p.facts, &answer),

@@ -9,6 +9,7 @@
 //! dialogs --invariance --intents FILE --seed S --n N [--profile P] [--out DIR]   (organic.rs: a wrap must not change the answer)
 //! ```
 
+pub mod expect;
 pub mod gen;
 pub mod judge;
 pub mod oracle;
@@ -260,6 +261,17 @@ pub fn main(mut args: Vec<String>) -> Result<()> {
         let d = write(&out_dir, &format!("{}.{label}.dialogue.txt", suite.name), &report::dialogue(&suite.name, &label, &plays))?;
         let cracks = text.lines().filter(|l| l.starts_with("crack\t")).count();
         println!("{} on {label}: {} scenarios, {} turns, {cracks} cracked cells\n  {}\n  {}", suite.name, plays.len(), plays.iter().map(|p| p.turns.len()).sum::<usize>(), t.display(), d.display());
+        let expected = format!("{}.expect.txt", suite_path.strip_suffix(".txt").unwrap_or(&suite_path));
+        if Path::new(&expected).is_file() {
+            let mut rows = expect::parse(&std::fs::read_to_string(&expected)?).map_err(|e| Error::other(format!("{expected}: {e}")))?;
+            // `--only` plays a part of the suite: the rows of the others are not asked.
+            rows.retain(|r| only.is_none() || plays.iter().any(|p| p.scenario.name == r.scenario));
+            let (checks, failures) = expect::check(&rows, &plays);
+            println!("expectations: {} rows, checks: {checks}, failed: {}", rows.len(), failures.len());
+            for failure in failures {
+                println!("{failure}");
+            }
+        }
     }
     Ok(())
 }

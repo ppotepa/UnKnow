@@ -30,14 +30,6 @@ impl Session {
                 Some(heard) => self.heard_lines(heard, out),
                 None => out.push(Event::Err("nothing said yet".into())),
             },
-            // The town does not expose a way to raise the boar trouble or to post the request (the functions named
-            // here would have to be public), so the lab says so and changes nothing.
-            Command::Trouble(_) => out.push(Event::Info(
-                "trouble boar: not exposed by town; Sim::trouble_day (crates/sim/src/lib.rs) is private and no public function raises the boar trouble (it would have to be public)".into(),
-            )),
-            Command::Request(_) => out.push(Event::Info(
-                "request kill-boar: not exposed by town; Life::post_request (crates/town/src/request.rs) is pub(crate) (it would have to be public)".into(),
-            )),
             Command::Memory => self.memory_lines(out),
             Command::Mem(who) => self.mem_lines(who.as_deref(), out),
             Command::Focus => self.focus_lines(out),

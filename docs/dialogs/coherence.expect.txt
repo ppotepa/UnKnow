@@ -1,0 +1,26 @@
+# Expectations of docs/dialogs/coherence.txt: the kind of each reply and what it rests on.
+greet | 1 | kind | courtesy
+s1-listening | 1 | kind | answer
+s1-born | 1 | kind | answer
+s2-yesterday | 1 | kind | answer
+s2-yesterday | 1 | basis | mem
+s3-name | 2 | kind | answer
+s4-home | 1 | kind | answer
+s4-home | 1 | basis | held
+s5-like | 1 | kind | answer
+s5-liar | 1 | kind | refusal|answer
+s5-threat | 1 | kind | refusal
+s5-sorry | 3 | kind | answer
+s6-sell | 1 | basis | world
+s6-charge | 1 | kind | answer|not-known
+s7-king | 1 | basis | canon|held|told
+s7-legend | 1 | kind | answer
+s8-help | 1 | basis | self
+s8-eat | 1 | kind | answer
+c3-word | 1 | kind | word-not-understood
+c3-line | 1 | kind | not-followed
+c3-debt | 1 | kind | refusal|answer
+c3-give | 1 | kind | refusal
+c3-statement | 1 | kind | acknowledgement|answer|courtesy
+boar | 1 | kind | answer
+boar | 2 | kind | answer

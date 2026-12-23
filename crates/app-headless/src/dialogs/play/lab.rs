@@ -129,6 +129,7 @@ impl Lab<'_> {
                         topics,
                         reason: spoken.plan.utt.content.as_ref().is_some_and(|c| c.reason.is_some()),
                         after: self.now() - start,
+                        kind: town::trace::reply_kind(&spoken.plan, spoken.basis),
                     });
                 } else if to_me {
                     others.push((name, spoken.utter.text.clone()));
@@ -171,6 +172,36 @@ impl Lab<'_> {
             notes: Vec::new(),
             stages: Vec::new(),
         }
+    }
+
+    /// Starts the boar trouble at a severity, or ends it when there is none.
+    pub(super) fn trouble(&mut self, severity: Option<u8>) -> bool {
+        let Some(severity) = severity else {
+            self.town.sim.end_trouble();
+            return true;
+        };
+        let Some(lair) = lair_of(self.town.sim.world()) else { return false };
+        self.town.sim.begin_trouble(lair, severity)
+    }
+
+    /// The resident posts a request to kill the boar.
+    pub(super) fn request(&mut self, coins: u16) -> bool {
+        let mut cx = Ctx { sim: &mut self.town.sim, soc: &mut self.town.soc, board: &mut self.town.board };
+        self.town.life.raise_boar_request(self.who, coins, &mut cx).is_some()
+    }
+
+    /// The visitor's purse becomes `coins`, through the ledger.
+    pub(super) fn purse(&mut self, coins: u32) -> bool {
+        const WHY: u32 = 0x5055_00F0;
+        self.town.life.one_purse(&mut self.town.soc);
+        let Some(living) = self.town.life.living_mut() else { return false };
+        let account = town::ledger::Account::Person(self.visitor);
+        let have = living.ledger.coins(account);
+        if coins > have {
+            living.ledger.mint(account, coins - have, WHY);
+            return true;
+        }
+        coins == have || living.ledger.sink(account, have - coins, WHY).is_ok()
     }
 
     pub(super) fn say(&mut self, text: &str, tag: Tag) {

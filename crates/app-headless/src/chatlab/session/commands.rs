@@ -6,6 +6,7 @@ use town::admit::{self, Holder};
 use town::handle::Stand;
 use town::motive;
 use town::speech::Volume;
+use town::Ctx;
 use world::things::{At, Owner};
 use world::{rooms, Pos};
 
@@ -102,7 +103,45 @@ impl Session {
             Command::Stock { good, amount } => self.stock(*good, *amount, out),
             Command::Offer { item, count, coins } => self.offer(*item, *count, *coins, out),
             Command::Knows { text, from } => self.knows(text, from.as_deref(), out),
+            Command::Trouble(what) => self.trouble(what, out),
+            Command::Request(what) => self.request(what, out),
             _ => out.push(Event::Err(format!("not a live line: {}", line.trim()))),
+        }
+    }
+
+    /// `/trouble boar [1-3]` and `/trouble end`.
+    fn trouble(&mut self, what: &str, out: &mut Vec<Event>) {
+        let mut words = what.split_whitespace();
+        if words.next() == Some("end") {
+            self.town.sim.end_trouble();
+            out.push(Event::Info("trouble: ended".into()));
+            return;
+        }
+        let severity = words.next().and_then(|n| n.parse().ok()).unwrap_or(2);
+        let Some(lair) = play::lair_of(self.town.sim.world()) else {
+            out.push(Event::Err("this town has no lair and no farm for a boar".into()));
+            return;
+        };
+        self.town.sim.begin_trouble(lair, severity);
+        if let Some(t) = self.town.sim.trouble() {
+            out.push(Event::Info(format!("trouble boar: on since d{} sev {} lair {},{}", t.since, t.severity, t.lair.x, t.lair.y)));
+        }
+    }
+
+    /// `/request kill-boar NAME [COINS]`.
+    fn request(&mut self, what: &str, out: &mut Vec<Event>) {
+        let words: Vec<&str> = what.split_whitespace().collect();
+        let name = words.get(1).copied().unwrap_or_default();
+        let coins = words.get(2).and_then(|n| n.parse().ok()).unwrap_or(13);
+        let Some(who) = self.named(name) else {
+            out.push(Event::Err(format!("no one standing by or spoken with is named {name:?}")));
+            return;
+        };
+        let said = first_name(&self.town.sim.world().people[who.index()].name);
+        let mut cx = Ctx { sim: &mut self.town.sim, soc: &mut self.town.soc, board: &mut self.town.board };
+        match self.town.life.raise_boar_request(who, coins, &mut cx) {
+            Some(id) => out.push(Event::Info(format!("request {id}: kill boar by {said}, reward {coins} coins"))),
+            None => out.push(Event::Err("no trouble: /trouble boar first".into())),
         }
     }
 

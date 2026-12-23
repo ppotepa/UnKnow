@@ -73,7 +73,7 @@ pub fn transcript(suite: &str, profile: &str, plays: &[Played]) -> String {
                         let _ = writeln!(o, "   answer: NO REPLY ({}, waited {} s)", if t.timeout { "timeout" } else { "none was planned" }, t.waited);
                     }
                     for a in &t.answers {
-                        let _ = writeln!(o, "   answer: {} ({:?}, after {} s): {}", a.speaker, a.act, a.after, q(&a.text));
+                        let _ = writeln!(o, "   answer: {} ({:?}, after {} s): {} kind={}", a.speaker, a.act, a.after, q(&a.text), a.kind.word());
                         let _ = writeln!(o, "   answer-mcl: {}", a.mcl);
                     }
                     for (who, text) in &t.others {
@@ -189,6 +189,7 @@ pub fn dialogue(suite: &str, profile: &str, plays: &[Played]) -> String {
                     if let Some(basis) = super::judge::basis_of(t) {
                         let _ = writeln!(o, "   [basis {basis}]");
                     }
+                    let _ = writeln!(o, "   [kind {}]", t.answers.first().map_or("none", |a| a.kind.word()));
                     for (who, text) in &t.others {
                         let _ = writeln!(o, "{who}: {text}");
                     }
@@ -260,7 +261,8 @@ pub fn parse(text: &str) -> Parsed {
                 if !e.answer.is_empty() {
                     e.answer.push_str(" / ");
                 }
-                e.answer.push_str(v.split_once("): ").map_or(v, |x| x.1));
+                let said = v.split_once("): ").map_or(v, |x| x.1);
+                e.answer.push_str(said.rsplit_once(" kind=").map_or(said, |x| x.0));
             }
         } else if let Some(v) = line.strip_prefix("   flags: ") {
             if let Some(e) = p.exchanges.last_mut() {

@@ -15,6 +15,19 @@ impl Sim {
         self.trouble
     }
 
+    /// Starts the boar trouble at `lair`; false while a trouble is already on.
+    pub fn begin_trouble(&mut self, lair: Pos, severity: u8) -> bool {
+        if self.trouble.is_some() {
+            return false;
+        }
+        let severity = severity.clamp(1, 3);
+        self.trouble = Some(Trouble { kind: TroubleKind::Boar, lair, since: self.now.day(), severity });
+        self.recovering = 0;
+        self.emit(Happening::TroubleBegan { kind: TroubleKind::Boar, lair, severity });
+        self.emit(Happening::Strain { rising: true });
+        true
+    }
+
     /// Ends the trouble. Strain then falls over the following days.
     pub fn end_trouble(&mut self) {
         if let Some(t) = self.trouble.take() {

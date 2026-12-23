@@ -11,7 +11,8 @@ is an empty reply.
 EXPECT has rows `scenario | turn number | must|not | regex` (the regex is searched in the resident's reply to that
 turn, the replies of the turn joined), and rows `scenario | turn number | basis | value` (the value is a regex matched in
 full against what the reply rests on: formula, self, world, held, mem, canon, told, inferred or lie; the lab writes it
-as a line `[basis NAME]` after the reply; a dialogue without these lines skips the row with a warning, as before Z5). A row `* | not | regex` (three fields) holds for every scenario and every turn.
+as a line `[basis NAME]` after the reply; a dialogue without these lines skips the row with a warning, as before Z5). A row
+`scenario | turn number | kind | value` is matched the same way against the kind of the reply (the line `[kind NAME]`). A row `* | not | regex` (three fields) holds for every scenario and every turn.
 `#` starts a comment line.
 
 Prints the failed checks as a table, the total of checks and of failures, and exits 1 when a check fails.
@@ -24,22 +25,26 @@ import sys
 HEADER = re.compile(r"^== (\S+) \(.*\) with (.+?) \(([^)]*)\)\s*$")
 REPLY = re.compile(r"^([A-Za-z]+): (.*)$")
 BASIS = re.compile(r"^\s+\[basis (\w+)\]\s*$")
+KIND = re.compile(r"^\s+\[kind ([\w-]+)\]\s*$")
 NOTHING = "(says nothing)"
 
 
 def read_dialogue(path):
-    """Returns {scenario: [reply of turn 1, reply of turn 2, ...]}."""
+    """Returns the replies, the bases and the kinds, each {scenario: [turn 1, turn 2, ...]}."""
     scenarios = {}
     bases = {}
+    kinds = {}
     name = None
     first = None
     turns = []
     marks = []
+    kmarks = []
 
     def close():
         if name is not None:
             scenarios[name] = [" ".join(x for x in lines if x != NOTHING) for lines in turns]
             bases[name] = list(marks)
+            kinds[name] = list(kmarks)
 
     with open(path, encoding="utf-8") as f:
         for raw in f:
@@ -51,22 +56,28 @@ def read_dialogue(path):
                 first = m.group(2).split()[0]
                 turns = []
                 marks = []
+                kmarks = []
                 continue
             if name is None:
                 continue
             if line.startswith("You: "):
                 turns.append([])
                 marks.append(None)
+                kmarks.append(None)
                 continue
             m = BASIS.match(line)
             if m and marks:
                 marks[-1] = m.group(1)
                 continue
+            m = KIND.match(line)
+            if m and kmarks:
+                kmarks[-1] = m.group(1)
+                continue
             m = REPLY.match(line)
             if m and turns and m.group(1) == first:
                 turns[-1].append(m.group(2))
     close()
-    return scenarios, bases
+    return scenarios, bases, kinds
 
 
 def read_expect(path):
@@ -85,17 +96,17 @@ def read_expect(path):
                 turn = "*"
             else:
                 sys.exit(f"{path}:{n}: not a row: {line}")
-            if kind not in ("must", "not", "basis"):
-                sys.exit(f"{path}:{n}: the kind is must, not or basis, not {kind!r}")
+            if kind not in ("must", "not", "basis", "kind"):
+                sys.exit(f"{path}:{n}: the kind is must, not, basis or kind, not {kind!r}")
             if turn != "*" and not turn.isdigit():
                 sys.exit(f"{path}:{n}: the turn is a number or *, not {turn!r}")
             rows.append((n, scen, turn, kind, rx))
     return rows
 
 
-def check(scenarios, rows, bases=None, skipped=None):
-    """Returns (checks, failures) where a failure is (scenario, turn, kind, regex, reply). A `basis` row is skipped (and
-    counted in `skipped`) where the dialogue names no basis for that turn."""
+def check(scenarios, rows, bases=None, skipped=None, kinds=None):
+    """Returns (checks, failures) where a failure is (scenario, turn, kind, regex, reply). A `basis` or `kind` row is
+    skipped (and counted in `skipped`) where the dialogue names none for that turn."""
     checks = 0
     failures = []
     bases = bases or {}
@@ -113,8 +124,8 @@ def check(scenarios, rows, bases=None, skipped=None):
                 numbers = [int(turn)]
             for t in numbers:
                 reply = replies[t - 1] if 1 <= t <= len(replies) else ""
-                if kind == "basis":
-                    marks = bases.get(name, [])
+                if kind in ("basis", "kind"):
+                    marks = (bases if kind == "basis" else (kinds or {})).get(name, [])
                     mark = marks[t - 1] if 1 <= t <= len(marks) else None
                     if mark is None:
                         if skipped is not None:
@@ -122,7 +133,7 @@ def check(scenarios, rows, bases=None, skipped=None):
                         continue
                     checks += 1
                     if re.fullmatch(rx, mark) is None:
-                        failures.append((name, str(t), kind, rx, f"[basis {mark}] {reply}"))
+                        failures.append((name, str(t), kind, rx, f"[{kind} {mark}] {reply}"))
                     continue
                 found = re.search(rx, reply) is not None
                 ok = found if kind == "must" else not found
@@ -143,15 +154,15 @@ def print_table(failures):
 def main(argv):
     if len(argv) != 3:
         sys.exit(__doc__)
-    scenarios, bases = read_dialogue(argv[1])
+    scenarios, bases, kinds = read_dialogue(argv[1])
     rows = read_expect(argv[2])
     skipped = []
-    checks, failures = check(scenarios, rows, bases, skipped)
+    checks, failures = check(scenarios, rows, bases, skipped, kinds)
     if failures:
         print_table(failures)
         print()
     if skipped:
-        print(f"warning: {len(skipped)} basis checks skipped: the dialogue names no basis for them")
+        print(f"warning: {len(skipped)} basis or kind checks skipped: the dialogue names none for them")
     print(f"expectations: {len(rows)} rows, checks: {checks}, failed: {len(failures)}")
     return 1 if failures else 0
 

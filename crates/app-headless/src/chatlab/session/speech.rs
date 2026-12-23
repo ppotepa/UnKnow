@@ -57,7 +57,8 @@ impl Session {
         self.worded.clear();
         self.reply_parts.clear();
         let until = self.now() + PATIENCE;
-        let answered = self.flow(until, true, target, Some(id), out);
+        let mut kind = None;
+        let answered = self.flow_noting(until, true, target, Some(id), out, &mut kind);
         let family_traces = self.town.life.take_family_trace();
         let stages = self.town.life.take_trace();
         let family_trace = family_traces.iter().find(|r| r.trigger == id && r.listener == target);
@@ -142,6 +143,7 @@ impl Session {
             ("verdict".into(), crate::chatlab::inspect::verdict_text(text)),
             ("kept".into(), kept.clone()),
             ("reply".into(), reply.as_ref().map_or_else(|| "none".into(), |meaning| meaning.spell())),
+            ("kind".into(), kind.map_or("none", town::trace::ReplyKind::word).into()),
             ("decision_meaning".into(), if worded.is_empty() { "unobserved".into() } else {
                 worded.iter().map(|(_, _, meaning)| meaning.spell()).collect::<Vec<_>>().join(" | ")
             }),
@@ -202,6 +204,11 @@ impl Session {
     /// `line` is the line being answered: only a reply to that line counts as its answer (a late reply to an earlier
     /// line is still heard and shown, but is not taken for this one); `None` for no line in particular (`/wait`).
     pub(super) fn flow(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>) -> bool {
+        self.flow_noting(until, patient, target, line, out, &mut None)
+    }
+
+    /// As `flow`; `kind` takes the kind of the first reply that answers the line.
+    fn flow_noting(&mut self, until: u64, patient: bool, target: PersonId, line: Option<u64>, out: &mut Vec<Event>, kind: &mut Option<town::trace::ReplyKind>) -> bool {
         let mut tally = Tally::default();
         let mut answered = false;
         while self.now() < until {
@@ -229,6 +236,7 @@ impl Session {
                 };
                 if answer {
                     answered = true;
+                    kind.get_or_insert(town::trace::reply_kind(&spoken.plan, spoken.basis));
                     self.reply_mcl = Some(lingua::english::speech::said(&spoken.plan).0);
                     self.reply_parts.extend(spoken.delivered_parts.into_iter().map(|(index, meaning)| {
                         (spoken.because, index, meaning)

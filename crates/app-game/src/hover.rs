@@ -403,7 +403,7 @@ pub(crate) fn alt_marks_of(g: &Game) -> Vec<(kernel::PersonId, bool, bool)> {
         .filter_map(|p| {
             g.known.get(p).filter(|a| a.trade.is_some())?;
             let rows = town::interaction::available(&g.sim, &g.soc, &g.board, &g.life, g.player, p);
-            let trade = rows.iter().any(|r| r.kind == K::Trade && r.enabled);
+            let trade = rows.iter().any(|r| r.kind == K::Trade && r.enabled) && !g.life.shuns(p, g.player, g.sim.now());
             let work = rows.iter().any(|r| r.kind == K::AskForWork);
             (trade || work).then_some((p, trade, work))
         })

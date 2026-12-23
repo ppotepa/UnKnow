@@ -64,20 +64,20 @@ pub enum Command {
     Row { head: bool },
     /// The people the last line reached, and how.
     Heard,
-    /// `/trouble boar`: the boar trouble. The town does not expose a way to raise it, so the lab says so.
+    /// `/trouble boar [1-3]` starts the boar trouble, `/trouble end` ends it; the words after the command.
     Trouble(String),
-    /// `/request kill-boar RESIDENT`: a request to kill the boar. The town does not expose a way to post it, so the lab says so.
+    /// `/request kill-boar NAME [COINS]`: that person posts a request to kill the boar; the words after the command.
     Request(String),
     Lang(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
-    /// Said, waited or changed now; kept in order in the session: Say, To, Whisper, Wait, Mood, Hunger, Knows, Coins, Believe, Stock.
+    /// Said, waited or changed now; kept in order in the session: Say, To, Whisper, Wait, Mood, Hunger, Knows, Coins, Believe, Stock, Trouble, Request.
     Live,
     /// Changes how the town is born; a rebuild: Seed, Profile, Time, Place, Cast, Add, Remove, Trait, Leader, Switch.
     Scene,
-    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Digest, Help, Settings, Choices, Parse, Expect, Row, Heard, Trouble, Request.
+    /// Changes nothing: Who, People, Why, Memory, Mem, Focus, Status, Digest, Help, Settings, Choices, Parse, Expect, Row, Heard.
     Look,
     /// Works on the session itself: Undo, Reset, MemDir, Save, Load, Export, Compare, Lang.
     Session,
@@ -96,7 +96,9 @@ impl Command {
             | Command::Believe { .. }
             | Command::Stock { .. }
             | Command::Offer { .. }
-            | Command::Knows { .. } => Class::Live,
+            | Command::Knows { .. }
+            | Command::Trouble(_)
+            | Command::Request(_) => Class::Live,
             Command::Seed(_)
             | Command::Town(_)
             | Command::Profile(_)
@@ -123,9 +125,7 @@ impl Command {
             | Command::Parse(_)
             | Command::Expect(_)
             | Command::Row { .. }
-            | Command::Heard
-            | Command::Trouble(_)
-            | Command::Request(_) => Class::Look,
+            | Command::Heard => Class::Look,
             Command::Undo
             | Command::Reset
             | Command::MemDir(_)
@@ -271,7 +271,7 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
                     c.class() == Class::Scene
                         || matches!(
                             c,
-                            Command::Wait(_) | Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Offer { .. } | Command::Knows { .. }
+                            Command::Wait(_) | Command::Mood(_) | Command::Hunger(_) | Command::Coins { .. } | Command::Believe { .. } | Command::Stock { .. } | Command::Offer { .. } | Command::Knows { .. } | Command::Trouble(_) | Command::Request(_)
                         )
                 }
                 Ok(None) => false,
@@ -294,16 +294,22 @@ pub fn parse(line: &str) -> Result<Option<Command>, String> {
         "heard" => bare("heard", rest, Command::Heard)?,
         "trouble" => {
             let what = required("trouble", rest)?;
-            if what != "boar" {
-                return Err(usage("trouble", "only the boar is known"));
+            let words: Vec<&str> = what.split_whitespace().collect();
+            if !matches!(words[..], ["end"] | ["boar"] | ["boar", "1" | "2" | "3"]) {
+                return Err(usage("trouble", "write boar, boar 1 to 3, or end"));
             }
             Command::Trouble(what)
         }
         "request" => {
             let text = required("request", rest)?;
             let words: Vec<&str> = text.split_whitespace().collect();
-            if words.len() != 2 || words[0] != "kill-boar" {
-                return Err(usage("request", "write kill-boar and the resident's name"));
+            let known = match words[..] {
+                ["kill-boar", _] => true,
+                ["kill-boar", _, coins] => coins.parse::<u16>().is_ok(),
+                _ => false,
+            };
+            if !known {
+                return Err(usage("request", "write kill-boar, the resident's name and, if wanted, the coins"));
             }
             Command::Request(text)
         }
@@ -346,8 +352,8 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("/expect", "TEXT", "the classes that may follow TEXT; changes nothing"),
     ("/row", "[head]", "the row of the last line said, tab separated (head: the names of the columns first); changes nothing"),
     ("/heard", "", "the people the last line reached, and how; changes nothing"),
-    ("/trouble", "boar", "the boar trouble; the town does not expose it yet, so this says so and changes nothing"),
-    ("/request", "kill-boar RESIDENT", "a request to kill the boar; the town does not expose it yet, so this says so and changes nothing"),
+    ("/trouble", "boar [1-3] | end", "starts the boar trouble, or ends it as a kill does; from now on"),
+    ("/request", "kill-boar NAME [COINS]", "NAME knows of the boar and posts the request, 13 coins when left out; from now on"),
     ("/lang", "DIR", "reads the grammar texts DIR has (grammar, turns, questions, complex) from now on"),
     ("/memdir", "DIR", "writes the memory of each person with records to DIR/ID-NAME.mem, and the rows of the lines said to DIR/rows.tsv, after every line"),
     ("/focus", "", "looks; changes nothing"),

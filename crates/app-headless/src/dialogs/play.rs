@@ -37,6 +37,7 @@ pub struct AnswerView {
     pub topics: BTreeSet<String>,
     pub reason: bool,
     pub after: u64,
+    pub kind: town::trace::ReplyKind,
 }
 
 #[derive(Clone, Debug)]
@@ -232,7 +233,18 @@ fn pick(town: &Town, sel: &Sel) -> Option<PersonId> {
         Sel::Id(i) => people.iter().find(|p| p.id.0 == *i).map(|p| p.id),
         Sel::Role(r) if r == ELDER => elder(people).map(|i| people[i].id),
         Sel::Role(r) => people.iter().find(|p| &p.trade == r).map(|p| p.id),
+        Sel::Name(n) => people.iter().find(|p| named(p, n)).map(|p| p.id),
     }
+}
+
+/// Whether `name`, in lower case, is the person's full name or first word.
+pub(crate) fn named(p: &world::Person, name: &str) -> bool {
+    p.name.to_lowercase() == name || p.name.split_whitespace().next().is_some_and(|first| first.to_lowercase() == name)
+}
+
+/// Where the boar lairs when a laboratory raises the trouble: the world's lair, else the first farm.
+pub(crate) fn lair_of(w: &world::World) -> Option<Pos> {
+    w.lair.or_else(|| w.places.iter().find(|p| p.kind == world::PlaceKind::Farm).map(|p| p.corner))
 }
 
 /// The role that names the oldest person of the town (the lowest id among equals), for the scenarios of what the old remember.
@@ -247,6 +259,7 @@ fn pick_world(w: &world::World, sel: &Sel) -> Option<usize> {
         Sel::Id(i) => w.people.iter().position(|p| p.id.0 == *i),
         Sel::Role(r) if r == ELDER => elder(&w.people),
         Sel::Role(r) => w.people.iter().position(|p| &p.trade == r),
+        Sel::Name(n) => w.people.iter().position(|p| named(p, n)),
     }
 }
 
@@ -379,7 +392,7 @@ pub fn setup(sc: &Scenario, profile: &str) -> Result<Ready, String> {
 
 /// Plays a scenario on a profile in a town of its own. Same scenario, same profile, same text.
 pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
-    let Ready { mut town, who, visitor, notes } = setup(sc, profile)?;
+    let Ready { mut town, who, visitor, mut notes } = setup(sc, profile)?;
     let names = town.sim.world().people[who.index()].name.clone();
     let trade = town.sim.world().people[who.index()].trade.clone();
     let stand = stand_of(&town, who, visitor);
@@ -389,6 +402,7 @@ pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
         let found = match &b.sel {
             Sel::Id(i) => people.iter().find(|p| p.id.0 == *i).map(|p| p.id),
             Sel::Role(r) => people.iter().find(|p| &p.trade == r && p.id != who && !by.iter().any(|(x, _)| *x == p.id)).map(|p| p.id),
+            Sel::Name(n) => people.iter().find(|p| named(p, n)).map(|p| p.id),
         };
         match found {
             Some(id) if id != who && !by.iter().any(|(x, _)| *x == id) => by.push((id, b.at)),
@@ -417,6 +431,21 @@ pub fn play(sc: &Scenario, profile: &str) -> Result<Played, String> {
             Step::Aimed(Aim::Ask(k), text) => lab.say_aimed(text, Tag::Plain, Volume::Say, by_ids[*k]),
             Step::Aimed(Aim::Between, text) => lab.between(text),
             Step::Wait(w) => lab.wait(*w, sc.time)?,
+            Step::Trouble(severity) => {
+                if !lab.trouble(*severity) {
+                    notes.push("trouble boar ignored: no lair and no farm, or a trouble is already on".into());
+                }
+            }
+            Step::Request(coins) => {
+                if !lab.request(*coins) {
+                    notes.push("request kill-boar ignored: no trouble".into());
+                }
+            }
+            Step::Purse(coins) => {
+                if !lab.purse(*coins) {
+                    notes.push("purse ignored: the living world is off or the ledger refused".into());
+                }
+            }
         }
     }
     let turns = std::mem::take(&mut lab.turns);

@@ -134,4 +134,15 @@ impl Life {
         }
         out
     }
+
+    /// Posts `who`'s request to have the boar killed, while the boar trouble is on; the request's id.
+    pub fn raise_boar_request(&mut self, who: PersonId, coins: u16, cx: &mut Ctx) -> Option<u32> {
+        let since = cx.sim.trouble()?.since as u32;
+        let claim = incident_claim(incident::BOAR, hunt_place(cx.sim.world(), cx.board), since);
+        // Who posts has seen what the boar did.
+        cx.soc.minds.learn_held(who, Held { claim, confidence: Unit::from_percent(90), evidence: Evidence::Witnessed, teller: None, via: None, hops: 0, acquired: cx.sim.now(), worn: 0 });
+        let want = world::Gist::new("Kill").agent(Who::Someone).patient(Who::Beast(world::beast::BOAR)).mode(world::Stance::Wants(Who::Person(who)));
+        self.post_request(who, Claim::from_gist(&want), coins, 0, cx);
+        self.requests.iter().rev().find(|r| r.open() && r.backs(who) && r.want.gist().verb == "Kill").map(|r| r.id)
+    }
 }

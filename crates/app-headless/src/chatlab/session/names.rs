@@ -29,6 +29,7 @@ pub(super) fn person_of(world: &world::World, sel: &Sel) -> Option<PersonId> {
     match sel {
         Sel::Id(n) => world.people.iter().find(|p| p.id.0 == *n).map(|p| p.id),
         Sel::Role(r) => world.people.iter().find(|p| &p.trade == r).map(|p| p.id),
+        Sel::Name(n) => world.people.iter().find(|p| crate::dialogs::play::named(p, n)).map(|p| p.id),
     }
 }
 

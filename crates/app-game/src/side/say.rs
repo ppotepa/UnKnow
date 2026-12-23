@@ -165,6 +165,10 @@ pub(crate) fn pulse(g: &mut Game) {
         g.town_tick();
     }
     g.hear_chat();
+    // A keeper who has turned away closes the open trade window.
+    if g.conv.as_ref().is_some_and(|c| c.trade && g.life.shuns(c.who, g.player, g.sim.now())) {
+        g.conv = None;
+    }
     // The dots of a reply last while one is due.
     if !g.say.waiting.is_empty() && !g.life.chat().reply_pending(g.player) && g.say.held.is_empty() {
         g.say.waiting.clear();

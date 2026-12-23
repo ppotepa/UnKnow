@@ -253,12 +253,19 @@ pub fn dead_end(text: &str) -> bool {
         return false;
     }
     let t = n.trim();
-    const DEAD: [&str; 29] = [
+    const DEAD: [&str; 28] = [
         "i don't know", "i do not know", "don't know", "come again", "no thanks", "no thank you", "sorry what do you mean", "what do you mean",
-        "i don't follow", "pardon", "sorry", "i didn't catch that", "i won't say", "i see", "which one do you mean", "what", "no", "sorry what", "huh",
+        "i don't follow", "pardon", "sorry", "i didn't catch that", "i won't say", "which one do you mean", "what", "no", "sorry what", "huh",
         "i don't understand", "excuse me", "what is a", "hm", "say that again", "what was that", "eh", "uh", "say again", "what was that again",
     ];
     DEAD.iter().any(|d| t == *d || t.starts_with(&format!("{d} ")) && DEAD.contains(d))
+}
+
+/// A reply that leaves the player with nothing: none at all, a bare acknowledgement of a question or a demand, or a
+/// dead end in its words.
+pub fn dead_reply(asked: Option<lingua::acts::Act>, kinds: &[town::trace::ReplyKind], text: &str) -> bool {
+    let only_heard = kinds.iter().all(|&k| k == town::trace::ReplyKind::Acknowledgement);
+    kinds.is_empty() || only_heard && asked.is_some_and(town::trace::asks) || dead_end(text)
 }
 
 /// A repair question or "I don't know": the line was not answered, whatever else it was.

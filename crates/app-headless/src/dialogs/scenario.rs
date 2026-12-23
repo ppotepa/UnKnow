@@ -8,7 +8,7 @@
 //! seed N                      the world seed
 //! profile P                   the profile the town runs (default dev-talk); `dialogs --profile` overrides it
 //! resident role baker         who is spoken to: the first person of that trade (`elder`: the oldest person) ...
-//! resident id 7               ... or a person by number
+//! resident id 7               ... or a person by number (`resident name Elna`: by full name or first word)
 //! place tavern                where they are met: a place kind or a name; searched for within two days (default: wherever they are)
 //! time 10:00                  the clock time of the first line on the first day (default 10:00)
 //! trait warmth=90 gossip=10   overrides: temperament (openness discipline sociability warmth neuroticism) and character traits, 0 to 100
@@ -18,6 +18,9 @@
 //! follow TEXT                 a line meant as a follow-up that needs the thread (indicator a applies)
 //! tell TEXT                   a line that tells the resident something about the player (indicator c applies)
 //! wait 30m | 2h | 1d | next day
+//! trouble boar [1-3]          the boar trouble starts (severity 2 when left out); `trouble end` ends it
+//! request kill-boar [COINS]   the resident posts a request to kill the boar (13 coins when left out)
+//! purse N                     the player's purse becomes N coins
 //! bystander role smith at 3   a third person (one or two): the first of that trade, or `bystander id 7`, `at N` tiles from the resident (default 1)
 //! whisper TEXT                the player whispers to the resident
 //! between TEXT                the resident says TEXT aloud to the first bystander (two residents talk)
@@ -34,6 +37,8 @@ use kernel::GameTime;
 pub enum Sel {
     Role(String),
     Id(u32),
+    /// Full name or first word, in lower case.
+    Name(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +70,12 @@ pub enum Step {
     Say(String, Tag),
     Aimed(Aim, String),
     Wait(Wait),
+    /// The boar trouble starts at a severity, or ends.
+    Trouble(Option<u8>),
+    /// The resident posts a request to kill the boar for this many coins.
+    Request(u16),
+    /// The player's purse becomes this many coins.
+    Purse(u32),
 }
 
 /// A third person beside the player and the resident.
@@ -222,6 +233,7 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
                 target.sel = match kind {
                     "role" => Sel::Role(who.trim().to_lowercase()),
                     "id" => Sel::Id(who.trim().parse().map_err(|_| at(format!("bad id {who:?}")))?),
+                    "name" => Sel::Name(who.trim().to_lowercase()),
                     _ => return Err(at("write resident role NAME or resident id N".into())),
                 };
             }
@@ -239,6 +251,7 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
                 let sel = match kind {
                     "role" => Sel::Role(who.to_lowercase()),
                     "id" => Sel::Id(who.parse().map_err(|_| at(format!("bad id {who:?}")))?),
+                    "name" => Sel::Name(who.to_lowercase()),
                     _ => return Err(at("write bystander role NAME [at N] or bystander id N [at N]".into())),
                 };
                 if target.bystanders.len() >= 2 {
@@ -261,6 +274,20 @@ pub fn parse_suite(fallback: &str, text: &str) -> Result<Suite, String> {
                     return Err(at(format!("{verb} needs a bystander line before it")));
                 }
                 s.steps.push(Step::Aimed(aim, rest.to_string()));
+            }
+            "trouble" | "request" | "purse" => {
+                let Some(s) = cur.as_mut() else { return Err(at(format!("{verb} outside a scenario"))) };
+                let bad = || at(format!("bad {verb} line {rest:?}"));
+                let words: Vec<&str> = rest.split_whitespace().collect();
+                s.steps.push(match (verb, &words[..]) {
+                    ("trouble", ["boar"]) => Step::Trouble(Some(2)),
+                    ("trouble", ["boar", n]) => Step::Trouble(Some(n.parse().ok().filter(|n| (1..=3).contains(n)).ok_or_else(bad)?)),
+                    ("trouble", ["end"]) => Step::Trouble(None),
+                    ("request", ["kill-boar"]) => Step::Request(13),
+                    ("request", ["kill-boar", coins]) => Step::Request(coins.parse().map_err(|_| bad())?),
+                    ("purse", [coins]) => Step::Purse(coins.parse().map_err(|_| bad())?),
+                    _ => return Err(bad()),
+                });
             }
             "say" | "follow" | "tell" | "wait" => {
                 let Some(s) = cur.as_mut() else { return Err(at(format!("{verb} outside a scenario"))) };
