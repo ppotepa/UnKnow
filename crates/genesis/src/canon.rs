@@ -1,8 +1,9 @@
-//! The canon of a world: the capital, its king, the sea, the mountains, the dragons that live there, a few legends and the
-//! forebears of some of the old (docs/lingua.md section 22.16). A pure function of the seed with a stream of its own, so
-//! nothing else of the world moves when it is made.
+//! The canon of a world: the capital, its king, the sea, the mountains, the dragons that live there, a few legends with
+//! their tales, the forebears of some of the old, and where each resident was born and left from (docs/lingua.md section
+//! 22.16). A pure function of the seed with a stream of its own, so nothing else of the world moves when it is made.
 use kernel::stream;
-use world::canon::{Canon, CanonId, CanonKind, Dir, Entry, Fact, Reality, Rel, Subject};
+use kernel::{draw_below, PersonId};
+use world::canon::{Canon, CanonId, CanonKind, Dir, Entry, Fact, Reality, Rel, Subject, Tale};
 use world::{Kin, Params, World};
 
 use crate::names;
@@ -13,6 +14,12 @@ const DIRS: [Dir; 4] = [Dir::North, Dir::East, Dir::South, Dir::West];
 
 /// The age from which a person may have a forebear who saw a dragon.
 const OLD: u8 = 60;
+
+/// Separates the draws of the tales and of the lives from every other use of the stream.
+const TALE: u64 = 0x5441_4C45;
+const LIFE: u64 = 0x4C49_4645;
+/// The age from which the parent of a root of a family is taken to be gone.
+const ORPHANED: u8 = 45;
 
 struct Builder {
     canon: Canon,
@@ -31,8 +38,14 @@ impl Builder {
     }
 
     fn fact(&mut self, subject: CanonId, rel: Rel, object: Option<CanonId>, years_ago: u16, reach: u8) {
+        self.fact_of(Subject::Canon(subject), rel, object, years_ago, reach);
+    }
+
+    /// A fact about anyone, and its number.
+    fn fact_of(&mut self, subject: Subject, rel: Rel, object: Option<CanonId>, years_ago: u16, reach: u8) -> u32 {
         let id = self.canon.facts.len() as u32;
-        self.canon.facts.push(Fact { id, subject: Subject::Canon(subject), rel, object, years_ago, reach });
+        self.canon.facts.push(Fact { id, subject, rel, object, years_ago, reach });
+        id
     }
 
     /// A name made by `make` that is not taken yet; after forty tries the last one stands.
@@ -116,5 +129,93 @@ pub fn generate(params: &Params, world: &World) -> Canon {
         b.fact(forebear, Rel::KinOf { who: p.id, kin: Kin::Parent }, None, ago, 10);
         b.fact(forebear, Rel::Saw, Some(dragons), ago, 15);
     }
+    tales(&mut b, seed, capital, sea, mountains, dragons);
+    lives(&mut b, seed, world);
     b.canon
+}
+
+/// For each legend a hero and one of four tales of them.
+fn tales(b: &mut Builder, seed: u64, capital: CanonId, sea: CanonId, mountains: CanonId, dragons: CanonId) {
+    let legends: Vec<(CanonId, u16, u8)> = b
+        .canon
+        .entries
+        .iter()
+        .filter(|e| e.kind == CanonKind::Legend)
+        .filter_map(|e| b.canon.facts_of(Subject::Canon(e.id)).find(|f| f.rel == Rel::Exists).map(|f| (e.id, f.years_ago, f.reach)))
+        .collect();
+    for (legend, ago, reach) in legends {
+        let mut own = Rng::new(seed, stream::CANON, TALE + u64::from(legend.0));
+        let concept: &'static str = *own.pick(&["Soldier", "Hunter", "Stranger"]);
+        let name = b.fresh(&mut own, first_name);
+        let hero = b.entry(CanonKind::Person, concept, Some(name), Reality::Past, 0, 0);
+        let steps = match own.below(4) {
+            0 => vec![(Rel::CameTo, mountains), (Rel::Fought, dragons), (Rel::Died, mountains)],
+            1 => vec![(Rel::CameTo, mountains), (Rel::Killed, dragons)],
+            2 => vec![(Rel::FledFrom, capital), (Rel::CameTo, sea), (Rel::Saw, dragons)],
+            _ => vec![(Rel::CameTo, sea), (Rel::Died, sea)],
+        };
+        let facts = steps.into_iter().map(|(rel, object)| b.fact_of(Subject::Canon(hero), rel, Some(object), ago, reach)).collect();
+        b.canon.tales.push(Tale { legend, facts });
+    }
+}
+
+/// The parent of `p` in the house, the one of the lowest number.
+fn parent_at_home(world: &World, p: PersonId) -> Option<PersonId> {
+    world.bio(p)?.kin.iter().filter(|(_, k)| *k == Kin::Parent).map(|(o, _)| *o).min()
+}
+
+/// `p` with the brothers and sisters of the house.
+fn siblings(world: &World, p: PersonId) -> Vec<PersonId> {
+    let mut all = vec![p];
+    if let Some(bio) = world.bio(p) {
+        all.extend(bio.kin.iter().filter(|(_, k)| *k == Kin::Sibling).map(|(o, _)| *o));
+    }
+    all
+}
+
+/// Whom the family of `p` comes from: the parent furthest up the house, else the first of the brothers and sisters.
+fn root(world: &World, p: PersonId) -> PersonId {
+    let mut at = p;
+    for _ in 0..4 {
+        let Some(up) = parent_at_home(world, at) else { break };
+        at = up;
+    }
+    if at != p {
+        return at;
+    }
+    siblings(world, p).into_iter().min().unwrap_or(p)
+}
+
+/// The towns beyond, where each resident was born and left from, and a parent for a family that has none in the house.
+fn lives(b: &mut Builder, seed: u64, world: &World) {
+    let mut rng = Rng::new(seed, stream::CANON, LIFE);
+    let mut towns: Vec<CanonId> = Vec::new();
+    for _ in 0..2 + rng.below(2) {
+        let name = b.fresh(&mut rng, names::locality);
+        let days = rng.range(1, 6) as u8;
+        let town = b.entry(CanonKind::Place, "Town", Some(name), Reality::Offstage, days, 0);
+        b.fact(town, Rel::Exists, None, 0, 30);
+        towns.push(town);
+    }
+    for p in &world.people {
+        let Some(bio) = world.bio(p.id) else { continue };
+        let head = root(world, p.id);
+        let town = towns[draw_below(seed, stream::CANON, LIFE, u64::from(head.0), 0, towns.len() as u32) as usize];
+        b.fact_of(Subject::Person(p.id), Rel::BornIn, Some(town), u16::from(p.age), 0);
+        b.fact_of(Subject::Person(p.id), Rel::Left, Some(town), u16::from(bio.years_here), 0);
+    }
+    for p in &world.people {
+        if world.bio(p.id).is_none() || parent_at_home(world, p.id).is_some() || root(world, p.id) != p.id {
+            continue;
+        }
+        let town = towns[draw_below(seed, stream::CANON, LIFE, u64::from(p.id.0), 0, towns.len() as u32) as usize];
+        let gone = p.age >= ORPHANED;
+        let name = b.fresh(&mut rng, first_name);
+        let reality = if gone { Reality::Past } else { Reality::Offstage };
+        let parent = b.entry(CanonKind::Person, "Parent", Some(name), reality, 0, 0);
+        for child in siblings(world, p.id).into_iter().filter(|&c| parent_at_home(world, c).is_none()) {
+            b.fact(parent, Rel::KinOf { who: child, kin: Kin::Parent }, None, 0, 0);
+        }
+        b.fact(parent, if gone { Rel::Died } else { Rel::LivesIn }, Some(town), 0, 0);
+    }
 }

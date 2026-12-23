@@ -122,7 +122,35 @@ pub fn message_of(canon: &Canon, f: &Fact) -> Option<Message> {
             fr.role(Role::Quality, desc(forebear, Some(of), false))?;
             fr.finish("Be", Attrs::NONE)
         }
+        Rel::CameTo => done(canon, fr, who, Some((Role::Goal, f.object?)), "Come"),
+        Rel::Fought => done(canon, fr, who, Some((Role::Patient, f.object?)), "Fight"),
+        Rel::Killed => done(canon, fr, who, Some((Role::Patient, f.object?)), "Kill"),
+        Rel::FledFrom => done(canon, fr, who, Some((Role::Source, f.object?)), "Flee"),
+        Rel::Died => done(canon, fr, who, f.object.map(|o| (Role::Place, o)), "Die"),
+        Rel::BornIn => done(canon, fr, who, Some((Role::Place, f.object?)), "Born"),
+        Rel::Left => done(canon, fr, who, Some((Role::Source, f.object?)), "Leave"),
     }
+}
+
+/// A deed that is over: who did it, and the one other role it takes.
+fn done(canon: &Canon, mut fr: Frame, who: Ent, other: Option<(Role, CanonId)>, event: &str) -> Option<Message> {
+    fr.role(Role::Agent, who)?;
+    if let Some((role, object)) = other {
+        fr.role(role, ent_of_entry(canon, object)?)?;
+    }
+    fr.finish(event, Attrs { tense: Some((Tense::Past, None)), ..Attrs::NONE })
+}
+
+/// The parts of the tale of a legend in the order of telling, without a source.
+pub fn tale_messages(canon: &Canon, legend: CanonId) -> Vec<Message> {
+    let Some(tale) = canon.tale_of(legend) else { return Vec::new() };
+    tale.facts.iter().filter_map(|&id| canon.facts.iter().find(|f| f.id == id)).filter_map(|f| message_of(canon, f)).collect()
+}
+
+/// The legend whose tale a message is a part of, and its place in the telling, whoever it was heard from.
+pub fn tale_part(canon: &Canon, m: &Message) -> Option<(CanonId, usize)> {
+    let sought = Message { source: Source::None, ..m.clone() }.canonical();
+    canon.tales.iter().find_map(|t| tale_messages(canon, t.legend).iter().position(|part| *part == sought).map(|i| (t.legend, i)))
 }
 
 /// The claim of a fact, when the town can hold its message.

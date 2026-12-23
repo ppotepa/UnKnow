@@ -47,5 +47,5 @@ pub use session::Session;
 pub const FORMAT: &str = "UKNOWN-SAVE-1";
 /// The game second a run starts at: 06:00 of the first day.
 pub const START: u64 = sim::START_DAY * GameTime::DAY + 6 * 3600;
-/// Current replay version. Only its immediate predecessor has a checked migration.
-pub const ENGINE: &str = "headless-3";
+/// Current replay version.
+pub const ENGINE: &str = "headless-4";

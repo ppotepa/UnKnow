@@ -66,6 +66,20 @@ pub enum Rel {
     KinOf { who: PersonId, kin: Kin },
     /// The subject is there at all (object `None`): most people know that there is a king, few who.
     Exists,
+    /// The subject came to the object.
+    CameTo,
+    /// The subject fought the object.
+    Fought,
+    /// The subject killed the object.
+    Killed,
+    /// The subject fled from the object.
+    FledFrom,
+    /// The subject died, at the object when there is one.
+    Died,
+    /// The subject was born in the object.
+    BornIn,
+    /// The subject left the object.
+    Left,
 }
 
 /// One thing of the canon.
@@ -103,11 +117,19 @@ pub struct Fact {
     pub reach: u8,
 }
 
+/// An old story as it is told: facts about one hero, in the order of telling.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Tale {
+    pub legend: CanonId,
+    pub facts: Vec<u32>,
+}
+
 /// The canon of one world.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Canon {
     pub entries: Vec<Entry>,
     pub facts: Vec<Fact>,
+    pub tales: Vec<Tale>,
 }
 
 impl Canon {
@@ -119,6 +141,16 @@ impl Canon {
     /// The entries of a legend concept, in order of number.
     pub fn by_concept(&self, concept: &str) -> Vec<&Entry> {
         self.entries.iter().filter(|e| e.concept == concept).collect()
+    }
+
+    /// The tale of a legend.
+    pub fn tale_of(&self, legend: CanonId) -> Option<&Tale> {
+        self.tales.iter().find(|t| t.legend == legend)
+    }
+
+    /// The tale a fact is a part of, and its place in the telling.
+    pub fn tale_with(&self, fact: u32) -> Option<(&Tale, usize)> {
+        self.tales.iter().find_map(|t| t.facts.iter().position(|&f| f == fact).map(|i| (t, i)))
     }
 
     /// The facts whose subject is this.
