@@ -10,7 +10,8 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
         // "Can I work for you?", "I can work for you.": one who offers their labour seeks work of this resident.
         Act::Offer | Act::AskIf | Act::Request | Act::Promise if player && tr.intent && c.is_some_and(offers_labour) => Some(labour_offered(a)),
         // "What does it pay?", "Where do I begin?", "How do I get this job?": the facts of the opening told, else whom to ask.
-        Act::AskWh(_) | Act::AskIf if player && tr.intent && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(job_asked(a)),
+        // "What do I do?" from one who told of their work asks for that back, whatever work was offered since.
+        Act::AskWh(_) | Act::AskIf if player && tr.intent && !own_work_asked(utt.act, c, tr) && message.as_ref().and_then(answers::offers::work_ask).is_some() && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(job_asked(a)),
         // "Three, please." after a price: the price of that count (`speech/repair.rs` lets the line through).
         Act::Request if player && tr.organic && last_quote(g, tr, me, asker).is_some() && names_a_count(utt.act, c) => Some(count_asked(a)),
 
@@ -22,6 +23,12 @@ pub(super) fn work_group(a: &mut Arm) -> Option<Out> {
             && offer_in_talk(me, asker, &*a.ctx, g, tr, a.reg).is_some() => Some(offer_taken(a)),
         _ => None,
     }
+}
+
+/// Whether a line asks the visitor's own work ("What do I do?") of one they told it to.
+fn own_work_asked(act: Act, c: Option<&Content>, tr: &Trade) -> bool {
+    act == Act::AskWh(Wh::What) && c.is_some_and(|c| c.pred == Concept::Do && c.agent == Arg::Speaker && c.thing == Arg::Asked)
+        && held(tr.facts, crate::player_facts::Kind::Trade).is_some()
 }
 
 pub(super) fn dealing_group(a: &mut Arm) -> Option<Out> {

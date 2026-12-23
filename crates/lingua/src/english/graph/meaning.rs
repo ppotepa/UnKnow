@@ -5,7 +5,7 @@
 use super::bind;
 use super::classes::{self, Cls, RelationNoun, Word};
 use super::verdict::{Slip, SlipKind};
-use crate::english::{adapt, frame, speech, Act, Concept, Content, Frame, LanguageContext, Reading, Register, Utterance, Wh};
+use crate::english::{adapt, frame, speech, Act, Concept, Content, Frame, LanguageContext, Reading, Utterance, Wh};
 use crate::english::{Certainty, frame::Clause};
 use crate::english::plan::{Modal, Tense as PTense, VerbGroup};
 use crate::mcl::{self, Message, Node};
@@ -323,8 +323,12 @@ pub(super) fn of_message(m: Message, words: &[Word], cx: &LanguageContext) -> Op
 
 /// A checked MCL message as the reading returned by the chart.
 fn reading_of(m: &Message, f: &Frame, words: &[Word]) -> Reading {
-    if let Some(plan) = speech::plan_of_message(m, Register::Plain) {
-        return Reading { utt: plan.utt, confidence: 60, certainty: plan.certainty };
+    if let Some(plan) = speech::plan_of_heard(m) {
+        let mut utt = plan.utt;
+        if let Some(c) = utt.content.as_mut() {
+            super::pronoun::point_back(c, words);
+        }
+        return Reading { utt, confidence: 60, certainty: plan.certainty };
     }
     let event = m.nodes.iter().find_map(|n| match n {
         Node::Ev { concept, .. } => adapt::from_legend(*concept),
