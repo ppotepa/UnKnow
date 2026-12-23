@@ -40,6 +40,8 @@ pub(in crate::english) enum Happening {
     Is(Concept),
     /// That of any verb the view takes.
     Verb(Verbs),
+    /// None: the row is a formula that means an act alone ("Thank you.").
+    Formula,
 }
 
 /// The verbs a recipe takes at the place of its verb.
@@ -95,6 +97,7 @@ impl Happening {
         match self {
             Happening::Is(concept) => *concept == event,
             Happening::Verb(Verbs(view)) => says(view, event, roles),
+            Happening::Formula => false,
         }
     }
 }
@@ -145,7 +148,7 @@ impl Spoken {
     pub fn verb_key(&self) -> Option<&str> {
         match &self.event {
             Happening::Verb(Verbs(view)) => view.path.first().map(String::as_str),
-            Happening::Is(_) => None,
+            Happening::Is(_) | Happening::Formula => None,
         }
     }
 
@@ -162,6 +165,9 @@ impl Spoken {
             return None;
         }
         let holes = g.holes.iter().map(|h| fit.met[h.node]).collect::<Option<Vec<NodeId>>>()?;
+        if matches!(self.event, Happening::Formula) {
+            return Some((NodeId(0), holes));
+        }
         Some((fit.met[event_at(g)?]?, holes))
     }
 }
@@ -282,7 +288,22 @@ pub(in crate::english) fn spoken(r: &Recipe) -> Option<Spoken> {
 /// the verb before the others.
 fn of_graph(r: &Recipe, g: &GraphSpec, requires: Vec<(Vec<String>, Vec<String>)>) -> Option<Spoken> {
     let nodes = &g.skeleton.nodes;
-    let at = event_at(g)?;
+    let Some(at) = event_at(g) else {
+        let bare = Spoken {
+            act: r.act,
+            event: Happening::Formula,
+            negative: false,
+            tense: None,
+            aspect: None,
+            modality: Modality::None,
+            binds: Vec::new(),
+            fixed: Vec::new(),
+            requires,
+            graph: Some(g.clone()),
+            parts: Vec::new(),
+        };
+        return g.holes.is_empty().then_some(bare);
+    };
     // the words of a row have one verb to give a form to: a graph with two, or with its auxiliary on another event, only reads
     if g.verbs.len() > 1 || (!g.verbs.is_empty() && g.tenses.iter().any(|(k, _)| *k != at)) {
         return None;

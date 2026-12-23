@@ -209,10 +209,11 @@ GrammarFile(
             name: "ask-rate",
             seq: "\"what\" \"do\" \"you\" \"charge\" \"for\" Ware:goods END",
             means: "price",
+            first: true,
             // Goods
             meaning: (
                 head: "AskWh Cost t=now a=state",
-                direction: Both,
+                direction: Input,
                 bind: [(role: "theme", from: "goods", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),

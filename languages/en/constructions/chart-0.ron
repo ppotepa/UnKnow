@@ -12,12 +12,12 @@ GrammarFile(
         // "What would you take for the bread?" asks the price as "How much is the bread?" does (the same message).
         Construction(
             name: "what-would-you-take-for",
-            seq: "\"what\" \"would\" Np:S \"take\" \"for\" Np:T END",
+            seq: "\"what\" \"would\" \"you\" \"take\" \"for\" Np:T END",
             means: "none",
             meaning: (
                 head: "AskWh Cost t=now a=state",
-                direction: Both,
-                bind: [(role: "theme", from: "T", read: "Thing|Material")],
+                direction: Input,
+                bind: [(role: "theme", from: "T", read: "Ref")],
                 fixed: [(role: "amount", value: "asked")],
             ),
             level: B1,

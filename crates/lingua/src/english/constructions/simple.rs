@@ -190,7 +190,7 @@ fn kind_group(c: Concept, one: bool) -> Result<NounGroup, Gap> {
 }
 
 /// The adjective of a quality, need or feeling.
-fn adjective(c: Concept) -> Option<&'static str> {
+pub(super) fn adjective(c: Concept) -> Option<&'static str> {
     if let Some(e) = ENTRIES.iter().find(|e| e.cat == Cat::Adj && e.concept == Some(c)) {
         return Some(e.lemma);
     }

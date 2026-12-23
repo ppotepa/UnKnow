@@ -425,6 +425,45 @@ impl Grammar {
         (!out.is_empty() && out.len() <= 64).then_some(out)
     }
 
+    /// How many of the words, from the first, the rule or class may cover: each count once, the longest first. `is` tells
+    /// whether a word is of a class.
+    pub fn covers(&self, name: &str, words: &[String], is: &dyn Fn(&str, &str) -> bool) -> Vec<usize> {
+        let sym = match self.rules.iter().position(|rule| rule.name == name) {
+            Some(at) => Sym::Rule(at),
+            None => match self.class(name) {
+                Some(id) => Sym::Class(id, 0),
+                None => return Vec::new(),
+            },
+        };
+        let mut ends = self.ends(&sym, words, is, 8);
+        ends.sort_unstable_by(|a, b| b.cmp(a));
+        ends.dedup();
+        ends
+    }
+
+    fn ends(&self, sym: &Sym, words: &[String], is: &dyn Fn(&str, &str) -> bool, depth: u8) -> Vec<usize> {
+        let one = |yes: bool| if yes { vec![1] } else { Vec::new() };
+        let rule = match sym {
+            Sym::Lit(w) => return one(words.first() == Some(w)),
+            Sym::Class(id, _) => return one(words.first().is_some_and(|w| is(self.class_name(*id), w))),
+            Sym::Rule(r) => &self.rules[*r],
+        };
+        if depth == 0 || rule.star.is_some() {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for &id in &rule.prods {
+            let mut at = vec![0];
+            for elem in &self.prods[id].items {
+                at = at.iter().flat_map(|&n| self.ends(&elem.sym, &words[n..], is, depth - 1).into_iter().map(move |k| n + k)).collect();
+                at.sort_unstable();
+                at.dedup();
+            }
+            out.extend(at);
+        }
+        out
+    }
+
     /// Whether every alternative of the rule has an item of the class (`NUM` in `NUM:count N:item`).
     pub fn rule_uses_class(&self, name: &str, class: &str) -> bool {
         let Some(id) = self.class(class) else { return false };

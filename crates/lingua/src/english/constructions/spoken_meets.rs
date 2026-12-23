@@ -1,7 +1,7 @@
 //! Whether a message is what a row of the grammar means, and which node of it each place of the row says.
 
 use crate::english::graph::bind::{Fix, Spoken, TenseSpec};
-use crate::mcl::{select, Act, Certainty, Ent, Message, Node, NodeId, Op, Role, Source};
+use crate::mcl::{select, Act, Aspect, Certainty, Ent, Message, Node, NodeId, Op, Role, Source, Tense};
 
 /// Where a message meets a row: the event the verb stands for, and the node of each place of the row, in the order of its binds;
 /// none for an optional place the message has nothing for.
@@ -50,10 +50,12 @@ fn event(spec: &Spoken, m: &Message) -> Option<Hit> {
     }
     let tense_ok = match (spec.tense, attrs.tense) {
         (Some(TenseSpec::Is(t)), Some((u, _))) => t == u,
+        // a row that gives no tense also says a state of now ("I need sleep.")
         (Some(TenseSpec::Aux), Some(_)) | (None, None) => true,
+        (None, Some((Tense::Now, None))) => attrs.aspect == Some(Aspect::State),
         _ => false,
     };
-    if !tense_ok || spec.aspect != attrs.aspect || spec.modality != attrs.modality {
+    if !tense_ok || !(spec.aspect == attrs.aspect || (spec.aspect.is_none() && spec.tense.is_none() && attrs.aspect == Some(Aspect::State))) || spec.modality != attrs.modality {
         return None;
     }
     let mut slots: Vec<Option<NodeId>> = vec![None; spec.binds.len()];

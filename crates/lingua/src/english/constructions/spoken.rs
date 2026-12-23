@@ -24,10 +24,13 @@ use crate::english::plan::{Arg, Case, ClauseType, NounHead, Number, Person};
 use crate::english::verbgroup::verb_words;
 use crate::english::Register;
 use crate::mcl::{legend, Act, Concept, Ent, Message, Node, NodeId, Role};
+use examples::{in_example, listed_words, slot_words};
 use grammar::Construction;
 use meets::{meets, prepositions_only, Hit};
 use std::rc::Rc;
 
+#[path = "spoken_examples.rs"]
+mod examples;
 #[path = "spoken_meets.rs"]
 mod meets;
 
@@ -51,6 +54,9 @@ impl Item {
 
 /// The symbols that stand for an auxiliary or the copula.
 const AUX: [&str; 9] = ["COP", "DO", "MOD", "HAVE", "Aux", "Be", "Can", "CanCould", "DoDid"];
+
+/// The words after which a verb stands in its plain form.
+const PLAIN_AFTER: [&str; 13] = ["did", "do", "does", "to", "can", "could", "will", "would", "shall", "should", "must", "may", "might"];
 
 /// The elements of a `seq`, or none when it does not read.
 fn items(seq: &str) -> Option<Vec<Item>> {
@@ -320,6 +326,10 @@ fn said(b: &B, id: NodeId, case: Case, bare: bool, counted: bool) -> Option<(Vec
 /// The text of the row for the message, or the item that could not be filled.
 fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     let (spec, items) = (&row.spec, &row.items);
+    // a formula ("Thank you.") means an act and nothing else: it is said as it is written
+    if matches!(spec.event, Happening::Formula) {
+        return row.examples.first().cloned().ok_or_else(|| "a formula without an example".into());
+    }
     let Some(Node::Ev { attrs, .. }) = b.m.nodes.get(usize::from(hit.ev.0)) else { return Err("the message has no event".into()) };
     // `Can` is an auxiliary only where the recipe has a modality and a verb item; else it is a list of words (`Could you open up?`)
     // the verb stands at the item `V`, or at a list of verbs the row takes its event from (`MemDeed:L`)
@@ -417,7 +427,8 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
     let mut out: Vec<String> = Vec::new();
     let mut used = vec![false; spec.binds.len()];
     let mut used_requires = vec![false; spec.requires.len()];
-    let mut end = '.';
+    // the mark is that of the row's own example ("Can I use your saw?" is a request said as a question)
+    let mut end = row.examples.first().and_then(|e| e.chars().last()).filter(|c| matches!(c, '?' | '!')).unwrap_or('.');
     for (i, item) in items.iter().enumerate() {
         if let Some(word) = &item.lit {
             // a labelled literal that a bind names (`"tomorrow":time`) says that role when the message's filler is that word
@@ -452,7 +463,10 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
             _ => {}
         }
         if Some(i) == aux_at || Some(i) == verb_at {
-            let words = if Some(i) == aux_at { &aux_words } else { &verb_part };
+            // after a written "did", "can" or "to" the verb is said plain ("What did I kill?", "I know how to bake bread.")
+            let plain: Vec<String> = lemma.split(' ').map(str::to_string).collect();
+            let after = Some(i) == verb_at && aux_at.is_none() && items[..i].iter().any(|b| b.lit.is_some()) && out.iter().any(|w| PLAIN_AFTER.contains(&w.as_str()));
+            let words = if Some(i) == aux_at { &aux_words } else if after { &plain } else { &verb_part };
             if Some(i) == verb_at && item.sym != "V" {
                 let listed = grammar_of(row, |g| g.literal_alternatives(&item.sym).is_some_and(|alts| alts.iter().any(|a| a.iter().copied().eq(words.iter().map(String::as_str)))));
                 if listed != Some(true) {
@@ -487,33 +501,19 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
                     return Err(format!("item {key} is bound to no role and no require"));
                 }
             }
-            [(place, slot)] => {
-                let (role, path) = (slot.role, &slot.path);
-                let Some(id) = node_at(*place) else { continue };
-                if Spoken::is_part(slot) {
-                    let Some(Node::En(Ent::Desc { concept, .. })) = b.m.nodes.get(usize::from(id.0)) else { return Err(format!("item {key}: a part says a concept")) };
-                    let words = spec.phrase(&item.sym, *concept).filter(|_| path.len() == 1);
-                    out.extend(words.ok_or_else(|| format!("item {key}: no phrase of the part stands for {}", legend::name_of(*concept)))?.iter().cloned());
+            [_] | [_, ..] if here.len() == 1 || item.sym == "Rest" => {
+                for (place, slot) in &here {
+                    let Some(id) = node_at(*place) else {
+                        if item.opt || item.star {
+                            continue;
+                        }
+                        return Err(format!("item {key}: the message has nothing for {:?}", slot.role));
+                    };
+                    let case = if Some(*place) == subject_place { Case::Subject } else { Case::Object };
+                    let words = slot_words(row, b, item, slot, id, case, &out, &mut used_requires)?;
+                    out.extend(words);
                     used[*place] = true;
-                    continue;
                 }
-                // the class `N` is one noun: a number, a quality or an owner of the thing has no word there
-                let plural = crate::english::adapt::plural_quality();
-                if item.sym == "N" && path.len() == 1 && matches!(b.m.nodes.get(usize::from(id.0)), Some(Node::En(Ent::Desc { count, qualities, of, .. })) if count.is_some() || of.is_some() || qualities.iter().any(|q| Some(*q) != plural)) {
-                    return Err(format!("item {key}: one noun cannot say the whole group"));
-                }
-                let case = if Some(*place) == subject_place { Case::Subject } else { Case::Object };
-                let (words, ..) = said(b, id, case, item.sym == "N", grammar_of(row, |g| g.rule_uses_class(&item.sym, "NUM")).unwrap_or(false)).ok_or_else(|| format!("item {key}: the filler of {role:?} cannot be said"))?;
-                if path.len() > 2 || (path.len() == 2 && path[1] != "h") {
-                    // a phrase: the preposition is the one the row requires at the same place
-                    let mut prep = path[..path.len() - 1].to_vec();
-                    prep.push("p".to_string());
-                    let q = spec.requires.iter().position(|(p, _)| *p == prep).ok_or_else(|| format!("item {key}: no preposition is required for the phrase"))?;
-                    used_requires[q] = true;
-                    out.push(spec.requires[q].1.first().ok_or("a require holds no word")?.clone());
-                }
-                out.extend(words);
-                used[*place] = true;
             }
             _ => return Err(format!("item {key} is bound to more than one role")),
         }
@@ -529,48 +529,10 @@ fn fill(row: &Row, b: &B, hit: &Hit) -> Result<String, String> {
         ('.', Act::AskIf | Act::AskWh) => '?',
         (e, _) => e,
     };
-    let mut text = out.iter().map(|w| if w == "i" { "I" } else { w.as_str() }).collect::<Vec<_>>().join(" ");
+    let mut text = out.iter().map(|w| if w == "i" { "I" } else { w.as_str() }).collect::<Vec<_>>().join(" ").replace(" 's ", "'s ");
     let mut chars = text.chars();
     text = chars.next().map(|f| f.to_uppercase().chain(chars).collect()).unwrap_or_default();
     Ok(format!("{text}{mark}"))
-}
-
-/// The words of an example, lower case, without the marks around them.
-fn example_words(example: &str) -> Vec<String> {
-    example.split_whitespace().map(|w| w.trim_matches(|c: char| matches!(c, '.' | ',' | '?' | '!' | ';')).to_lowercase()).collect()
-}
-
-/// Whether the words stand together in one of the examples.
-fn in_example<S: AsRef<str>>(examples: &[String], words: &[S]) -> bool {
-    examples.iter().any(|e| example_words(e).windows(words.len()).any(|w| w.iter().zip(words).all(|(a, b)| a == b.as_ref())))
-}
-
-/// An item that no role and no `require` fills, when it is a closed word list (a rule of literals only): the alternative
-/// the row's examples use. A mandatory item with no such alternative is said as the first one; an optional item is said
-/// only when the first example has it.
-fn listed_words(row: &Row, item: &Item) -> Option<Vec<String>> {
-    if item.lit.is_some() {
-        return None;
-    }
-    let alts: Option<Option<Vec<Vec<String>>>> = grammar_of(row, |g| {
-        g.literal_alternatives(&item.sym).map(|a| a.into_iter().map(|w| w.into_iter().map(str::to_string).collect()).collect())
-    });
-    // a class named for its one word (`PLEASE`), when the row's own example uses it
-    let Some(alts) = alts.flatten() else {
-        let word = item.sym.to_lowercase();
-        return (item.sym.chars().all(|c| c.is_ascii_uppercase()) && in_example(&row.examples[..row.examples.len().min(1)], std::slice::from_ref(&word))).then(|| vec![word]);
-    };
-    let optional = item.opt || item.star;
-    let scope = if optional { &row.examples[..row.examples.len().min(1)] } else { &row.examples[..] };
-    let used = scope.iter().find_map(|e| {
-        let words = example_words(e);
-        alts.iter().filter(|a| words.windows(a.len()).any(|w| w == a.as_slice())).max_by_key(|a| a.len())
-    });
-    match used {
-        Some(a) => Some(a.clone()),
-        None if optional => None,
-        None => alts.into_iter().next(),
-    }
 }
 
 /// The pieces of the message said from a row of the grammar, when one fits; the first row of the text wins.
