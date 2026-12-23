@@ -59,7 +59,8 @@ pub fn signature(c: Concept) -> Signature {
         .map(|tok| plain(tok).split('|').filter_map(Role::from_name).collect::<Vec<_>>())
         .filter(|v| !v.is_empty())
         .collect();
-    let may = may_part.split_whitespace().filter_map(Role::from_name).collect();
+    // A role allowed besides may carry the type marker too (`[topic:p]`): it only says what the role holds.
+    let may = may_part.split_whitespace().map(plain).filter_map(Role::from_name).collect();
     let proposition = needs_part
         .split_whitespace()
         .filter_map(|tok| tok.strip_suffix(PROPOSITION)?.split('|').next().and_then(Role::from_name))

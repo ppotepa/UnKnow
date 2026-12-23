@@ -128,8 +128,8 @@ fn owing(a: &Ask, e: &Event) -> Option<Reply> {
             Reply::of(must_give(a, &owed, Np::Addressee, Np::Speaker))
         }
         // "Who owes you money?", "Does Malin owe you money?": what is believed, told to one the resident trusts.
-        (Who::Asked, Who::Me) | (Who::Person(_), Who::Me) => {
-            let by = match agent {
+        (doer @ (Who::Asked | Who::Person(_)), Who::Me) => {
+            let by = match doer {
                 Who::Person(p) => Some(p),
                 _ => None,
             };

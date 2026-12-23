@@ -21,7 +21,6 @@ Wording(
         (primary: "road", alternatives: ["path"]),
         (primary: "builder", alternatives: ["carpenter"]),
         (primary: "guard", alternatives: ["warden"]),
-        (primary: "plank", alternatives: ["board"]),
         (primary: "wood", alternatives: ["timber"]),
         (primary: "town", alternatives: ["village"]),
         (primary: "home", alternatives: ["house"]),
