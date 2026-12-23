@@ -24,9 +24,9 @@ use std::cell::RefCell;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Mode {
     /// The vector portrait, seen from the front.
-    #[default]
     Flat,
     /// The mesh, lit and turned a little to one side.
+    #[default]
     Solid,
 }
 
@@ -146,7 +146,7 @@ pub fn portrait(mode: Mode, who: &Person, seed: u64, shot: Shot, w: i32, h: i32,
             for (i, &c) in item.px.iter().enumerate().filter(|(_, &c)| c != art::CLEAR) {
                 let (x, y) = (i as i32 % w, i as i32 / w + h - w);
                 if y >= 0 {
-                    px[(y * w + x) as usize] = c;
+                    px[(y * w + x) as usize] = retro::dimming(c);
                 }
             }
         }

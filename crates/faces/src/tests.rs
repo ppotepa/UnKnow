@@ -80,3 +80,19 @@ fn each_motion_is_a_picture_of_its_own_and_leaves_the_clothes_alone() {
         assert_eq!(draw(Motion::default()), still, "back at rest it is the first picture");
     }
 }
+
+#[test]
+fn no_pixel_of_a_face_shines_at_night() {
+    use present::palette::{INK, PALETTES, PAPER};
+    let night = PALETTES.iter().find(|p| p.name == "night").expect("the night palette");
+    for mode in [Mode::Flat, Mode::Solid] {
+        for seed in 0..12 {
+            let px = portrait(mode, &Person::from_seed(seed), seed, Shot::Bust, 42, 60, Motion::default());
+            assert!(px.contains(&INK), "{mode:?} {seed}: no outline");
+            let paper = px.iter().filter(|i| **i == PAPER).count();
+            assert_eq!(paper, 0, "{mode:?} {seed}");
+            let brightest = px.iter().map(|i| night.colors[*i as usize]).map(|c| c.r.max(c.g).max(c.b)).max();
+            assert!(brightest < Some(190), "{mode:?} {seed}: {brightest:?}");
+        }
+    }
+}

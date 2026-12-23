@@ -230,8 +230,8 @@ pub(super) fn zoom_of(args: &[String]) -> i32 {
 /// The way portraits are made, chosen by `--portraits 2d|3d`; a bad choice ends the run.
 pub(super) fn portraits_of(args: &[String]) -> faces::Mode {
     match args.iter().position(|a| a == "--portraits").map(|i| args.get(i + 1).map_or("", String::as_str)) {
-        None | Some("2d") => faces::Mode::Flat,
-        Some("3d") => faces::Mode::Solid,
+        Some("2d") => faces::Mode::Flat,
+        None | Some("3d") => faces::Mode::Solid,
         Some(_) => { eprintln!("Expected --portraits 2d or --portraits 3d"); std::process::exit(2); }
     }
 }

@@ -31,6 +31,17 @@ struct Swatches {
     palette: ColorPalette,
 }
 
+/// True for a colour that stays as bright at night as by day, like the paper of the side. On a face it would shine.
+fn glows(index: u8) -> bool {
+    let light = |name: &str| {
+        let palette = PALETTES.iter().find(|p| p.name == name).expect("a palette of the game");
+        let c = palette.colors[index as usize];
+        u32::from(c.r) * 2 + u32::from(c.g) * 5 + u32::from(c.b)
+    };
+    let day = light("daylight");
+    day > 8 * 60 && light("night") * 4 > day * 3
+}
+
 impl Swatches {
     fn new() -> Self {
         let mut indexes: Vec<u8> = Vec::new();
@@ -38,7 +49,7 @@ impl Swatches {
         for index in RANGES.iter().flat_map(|&(first, n)| first..first + n) {
             let c = PALETTES[0].colors[index as usize];
             let rgb = [c.r, c.g, c.b];
-            if !colors.contains(&rgb) {
+            if !glows(index) && !colors.contains(&rgb) {
                 indexes.push(index);
                 colors.push(rgb);
             }
@@ -59,6 +70,15 @@ impl Swatches {
 
 thread_local! {
     static SWATCHES: Swatches = Swatches::new();
+}
+
+/// The colour itself, or the nearest one that grows dark at night if it does not.
+pub fn dimming(index: u8) -> u8 {
+    if !glows(index) {
+        return index;
+    }
+    let c = PALETTES[0].colors[index as usize];
+    SWATCHES.with(|swatches| swatches.nearest([c.r, c.g, c.b], 0, 0))
 }
 
 /// A pixel with its difference from the eight around it made larger. Pixels off the person do not count.
