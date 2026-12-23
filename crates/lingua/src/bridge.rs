@@ -41,6 +41,8 @@ pub struct Switches {
     pub composer: Option<bool>,
     pub frame_only: Option<bool>,
     pub implied: Option<bool>,
+    /// The constructions read a line before the older readers.
+    pub constructions: Option<bool>,
 }
 
 /// One object for the town.

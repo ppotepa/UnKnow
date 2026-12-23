@@ -38,6 +38,10 @@ fn note_ties_in(g: &Grammar, text: &str, words: &[Word], cx: &LanguageContext, w
 /// Whether another reading says only what the one taken says: the question turned round ("Who is Kana?": who is Kana, Kana is
 /// who), the intention beside the deed to come, and the bare statement beside the act it is made for (a promise, an offer).
 fn restated(taken: &Message, other: &Message) -> bool {
+    // "Where is Ember Plow?": the two words of one name are not two names
+    if other.names.len() > 1 && taken.names.contains(&other.names.join(" ")) {
+        return true;
+    }
     let mut plain = other.clone();
     if let Some(Node::Ev { roles, .. }) = plain.nodes.first_mut() {
         let asked = |id: &mcl::NodeId| other.nodes.get(usize::from(id.0)) == Some(&Node::En(mcl::Ent::Asked));
