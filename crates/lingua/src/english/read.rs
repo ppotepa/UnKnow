@@ -29,6 +29,7 @@ use self::lines::hold_back;
 pub use self::lines::{hold_back_on, set_hold_back};
 pub use self::lines::expletive_it;
 mod reading;
+mod yields;
 mod edge;
 mod respell;
 mod parts;
