@@ -222,7 +222,6 @@ pub(super) fn late_query() -> Reading {
     use super::{Act, Arg, Concept, Content, Quality};
     let mut content = Content::new(Concept::Be);
     content.agent = Arg::Third(2);
-    content.thing = Arg::Unknown;
     content.quality = Some(Quality::Late);
     fixed_question(Act::AskIf, content, 92)
 }

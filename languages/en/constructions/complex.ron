@@ -42,6 +42,7 @@ GrammarFile(
         Rule(name: "Would", alts: ["\"would\""]),
         Rule(name: "Asks", alts: ["\"tell\"", "\"know\"", "\"wonder\"", "\"wondering\"", "\"ask\"", "\"asking\"", "\"asked\"", "\"remember\"", "\"idea\""]),
         Rule(name: "CourtesyWord", alts: ["\"hi\"", "\"hello\"", "\"hey\"", "\"morning\"", "\"afternoon\"", "\"evening\"", "\"day\"", "\"night\"", "\"thank\"", "\"thanks\"", "\"sorry\"", "\"excuse\"", "\"pardon\"", "\"goodbye\"", "\"bye\"", "\"farewell\"", "\"yes\"", "\"yeah\"", "\"yep\"", "\"aye\"", "\"no\"", "\"nope\"", "\"nay\"", "\"ok\"", "\"okay\"", "\"sure\"", "\"fine\"", "\"please\"", "\"cheers\"", "\"deal\"", "\"well\"", "\"great\"", "\"greetings\"", "\"apologies\"", "\"apologise\"", "\"apologize\"", "\"agreed\"", "\"agree\"", "\"certainly\"", "\"welcome\"", "\"right\"", "\"alright\"", "\"care\"", "\"see\"", "\"meet\"", "\"later\"", "\"soon\"", "\"hail\"", "\"howdy\"", "\"forgive\"", "\"course\"", "\"done\"", "\"good\"", "\"all\""]),
+        Rule(name: "CountWord", alts: ["\"one\"", "\"two\"", "\"three\"", "\"four\"", "\"five\"", "\"six\"", "\"seven\"", "\"eight\"", "\"nine\"", "\"ten\"", "\"eleven\"", "\"twelve\"", "\"twenty\"", "\"thirty\"", "\"forty\"", "\"fifty\"", "\"hundred\""]),
         Rule(name: "Connector", alts: ["\"and\""]),
         Rule(name: "Join", alts: ["Connector", "END Connector?"]),
         Construction(

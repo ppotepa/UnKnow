@@ -514,6 +514,21 @@ GrammarFile(
             level: A2,
             examples: ["I will not sell.", "I cannot lend.", "I will not teach."],
         ),
+        // "I have nowhere to go.", "I have nowhere to sleep.": no place for it.
+        Construction(
+            name: "have-nowhere",
+            seq: "\"i\" \"have\" \"nowhere\" \"to\" V(base):L END",
+            means: "none",
+            first: true,
+            meaning: (
+                head: "Assert Need t=now a=state",
+                direction: Input,
+                ignore: ["L"],
+                fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "desc Place")],
+            ),
+            level: A2,
+            examples: ["I have nowhere to go.", "I have nowhere to sleep.", "I have nowhere to hide."],
+        ),
         // "I will bring it back.": bringing and carrying have someone to go to; the verb of the next row has none.
         Rule(name: "Carry", alts: ["\"bring\"", "\"carry\""]),
         Construction(
@@ -593,7 +608,7 @@ GrammarFile(
             seq: "HoldOn END",
             means: "none",
             meaning: (
-                head: "Request Wait",
+                head: "Request Stay",
                 direction: Both,
                 ignore: ["HoldOn"],
                 fixed: [(role: "agent", value: "addressee")],
