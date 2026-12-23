@@ -86,16 +86,21 @@ pub(super) fn read_line(text: &str, cx: &LanguageContext) -> (Analysis, &'static
 /// a second clause, says the rest.
 pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
     let body = text.trim().trim_end_matches(['.', '!', '?']);
-    if !graph_first() || body.contains(['.', '!', '?']) {
+    if !graph_first() {
         return None;
+    }
+    if body.contains(['.', '!', '?']) {
+        return super::composed::sentences(text, cx);
     }
     let whole = |a: &Analysis| {
         clean(a) && a.readings.len() == 1 && a.readings[0].confidence >= 50 && super::reading::tells_all(a) && super::reading::sound(a)
     };
     let (mut a, name) = match super::graph::read_with_gaps(text, cx, &[]).filter(whole) {
         Some(a) => (a, "graph"),
-        None if body.contains(',') => return None,
-        None => (super::graph::bind::dialogue_read::read(text, cx).filter(|a| whole(a) && !bare_phrase(a))?, "dialogue"),
+        None => match super::graph::bind::dialogue_read::read(text, cx).filter(|a| !body.contains(',') && whole(a) && !bare_phrase(a)) {
+            Some(a) => (a, "dialogue"),
+            None => return super::composed::parts(text, cx),
+        },
     };
     super::lines::finish(text, &mut a, cx);
     Some((a, name))

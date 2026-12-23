@@ -181,7 +181,7 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
 }
 
 /// The analysis of a line cut at `from` (just after a comma) into its lead and its rest, each read by itself.
-fn assemble(text: &str, from: usize, whole: Analysis, lead: Analysis, rest: Analysis) -> Analysis {
+pub(super) fn assemble(text: &str, from: usize, whole: Analysis, lead: Analysis, rest: Analysis) -> Analysis {
     let tail = &text[from..];
     let shift = |s: &(usize, usize)| (s.0 + from, s.1 + from);
     let mut out = Analysis::default();

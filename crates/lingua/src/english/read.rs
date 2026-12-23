@@ -34,6 +34,7 @@ mod respell;
 mod parts;
 pub use self::parts::trouble_by_sentences;
 mod first;
+mod composed;
 mod unknown_role;
 mod age_guess;
 pub use self::age_guess::guessed_age;
