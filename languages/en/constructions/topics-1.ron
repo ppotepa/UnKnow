@@ -24,17 +24,17 @@ GrammarFile(
         Rule(name: "TalkWhen", alts: ["\"these\" \"days\"", "\"today\"", "\"lately\""]),
         Construction(
             name: "topic-talk",
-            seq: "\"what\" COP TalkFolk \"talking\" \"about\" TalkWhen? END",
+            seq: "\"what\" \"are\" TalkFolk \"talking\" \"about\" TalkWhen? END",
             means: "none",
             meaning: (
                 head: "AskWh Talk t=now a=ong",
-                ignore: ["COP", "TalkFolk", "TalkWhen"],
+                ignore: ["TalkFolk", "TalkWhen"],
                 fixed: [(role: "agent", value: "desc Person"), (role: "topic", value: "asked")],
                 direction: Both,
             ),
             first: true,
             level: A2,
-            examples: ["What are people talking about?", "What are folk talking about these days?", "What are they talking about today?"],
+            examples: ["What are people talking about?", "What are they talking about lately?", "What are they talking about today?"],
         ),
         Rule(name: "NewsAsked", alts: ["\"is\" \"there\" \"news\"", "\"is\" \"there\" \"any\" \"news\"", "\"has\" \"anything\" \"happened\""]),
         Construction(

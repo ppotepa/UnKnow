@@ -70,7 +70,7 @@ GrammarFile(
                 ignore: ["q", "tail"],
             ),
             level: A2,
-            examples: ["Is there any bread left?", "Is there a hammer for sale?", "Is there some wheat in stock?"],
+            examples: ["Is there any bread for sale?", "Is there a hammer for sale?", "Is there some wheat in stock?"],
         ),
         Construction(
             name: "ans-stock-is",

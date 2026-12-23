@@ -100,9 +100,9 @@ pub fn classify(text: &str) -> Vec<Word> {
     let mut out: Vec<Word> = Vec::new();
     for t in tokenize(text) {
         match t.k {
-            TK::Punct('?') => out.push(end_mark(&t, "q")),
-            TK::Punct('.') => out.push(end_mark(&t, "stop")),
-            TK::Punct('!') => out.push(end_mark(&t, "bang")),
+            TK::Punct('?') => close(&mut out, end_mark(&t, "q")),
+            TK::Punct('.') => close(&mut out, end_mark(&t, "stop")),
+            TK::Punct('!') => close(&mut out, end_mark(&t, "bang")),
             TK::Punct(_) | TK::Cue(_) => {}
             TK::Num(_) => out.push(word(&t, vec![cls("NUM", &[], None, 0)])),
             TK::Word => out.push(word(&t, word_classes(&t))),
@@ -158,6 +158,18 @@ fn word(t: &Tok, cls: Vec<Cls>) -> Word {
 
 fn end_mark(t: &Tok, feat: &'static str) -> Word {
     Word { text: t.t.clone(), orig: t.orig.clone(), span: (t.s, t.e), cap: false, cls: vec![cls("END", &[feat], None, 0)] }
+}
+
+/// Ends the line with the mark. Marks in a row ("??", "?!", "...") are one end, a question when one of them asks.
+fn close(out: &mut Vec<Word>, mark: Word) {
+    match out.last_mut() {
+        Some(last) if has(last, "END") => {
+            if mark.cls.iter().any(|c| c.feats.contains(&"q")) {
+                last.cls = mark.cls;
+            }
+        }
+        _ => out.push(mark),
+    }
 }
 
 /// Adds a class unless the word has one of the same class and features already.

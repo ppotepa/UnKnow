@@ -58,12 +58,15 @@ pub(super) fn read_older(text: &str, cx: &LanguageContext) -> (Analysis, &'stati
     if let Some(a) = shape(text, cx) {
         return (a, "shape");
     }
-    // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once.
-    if let Some(mut a) = super::intents::respelled(text).and_then(|line| shape(&line, cx)) {
-        stand_for(text, &mut a);
-        return (a, "shape");
-    }
     let direct = analyze_plain(text, cx);
+    // The same with its casual spellings written out ("wat do u do"): the shape has the words in full, once. A line that reads
+    // whole as typed keeps its reading here ("Wher is the forge?": the slip is found and noted below).
+    if !clean(&direct) {
+        if let Some(mut a) = super::intents::respelled(text).and_then(|line| shape(&line, cx)) {
+            stand_for(text, &mut a);
+            return (a, "shape");
+        }
+    }
     // The paraphrase classes (`languages/en/paraphrase/intents-*.ron`): a line of a class is read as the class's own line,
     // and the line as typed stays the one that is quoted. A line of no class reads as it did, except
     // that a line the reader could not read is tried once more with its casual spellings written out.
