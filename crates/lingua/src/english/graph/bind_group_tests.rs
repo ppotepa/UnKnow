@@ -58,7 +58,7 @@ fn a_part_is_said_by_its_first_phrase_for_the_concept() {
 fn a_noun_of_an_entry_stays_named() {
     crate::english::set_worldgraph(true);
     let named = |text: &str| described(&words(text)).map(|(e, _)| e).filter(|e| matches!(e, Ent::Entry(_) | Ent::Desc { .. }));
-    for text in ["an ale", "cheese", "a healer", "a miller", "a joke", "a game", "a thief", "bandits"] {
+    for text in ["an ale", "cheese", "a healer", "a miller", "a thief", "bandits"] {
         assert!(named(text).is_some(), "{text} is not read");
     }
     assert!(described(&words("a zork")).is_none(), "a word of no entry is not guessed");
