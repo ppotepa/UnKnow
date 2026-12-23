@@ -456,6 +456,13 @@ GrammarFile(
             name: "what-noun-is-it",
             seq: "\"what\" N:n COP:x PRON:S END",
             means: "none",
+            meaning: (
+                head: "AskWh Be t=@x a=state",
+                ignore: ["S"],
+                bind: [(role: "theme", from: "n", read: "Given")],
+                fixed: [(role: "quality", value: "asked")],
+                direction: Input,
+            ),
             level: A1,
             examples: ["What season is it?", "What fish is it?"],
         ),
@@ -489,7 +496,7 @@ GrammarFile(
                 require: [(at: "Rest.Pp.p", words: ["at", "in"], opt: true)],
             ),
             level: A2,
-            examples: ["Was there a boar in the forest?"],
+            examples: ["Was there any bread here?"],
         ),
         Construction(
             name: "lets",
