@@ -157,6 +157,10 @@ pub fn appraise(a: &Appraisal, toward: Option<&Relation>, temper: &Temperament) 
             add(Relief, sp * q(40));
             add(Joy, sp * q(20));
         }
+        Social::Apology => {
+            add(Relief, sp * q(30));
+            add(Anger, -(sp * q(30)));
+        }
     }
     // Hurt: a negative social act by someone liked and trusted also saddens and surprises.
     if matches!(a.social, Social::BrokenPromise | Social::Insult | Social::Lie | Social::Threat | Social::Attack | Social::Theft) {
@@ -182,7 +186,7 @@ pub fn appraise(a: &Appraisal, toward: Option<&Relation>, temper: &Temperament) 
 /// gain of `relation_delta`). Only these events move the new parts; the rest move none.
 pub(super) fn reliance(s: Social) -> (i32, i32, i32) {
     match s {
-        Social::None | Social::Help | Social::KeptPromise | Social::Loss | Social::Lie | Social::Praise => (0, 0, 0),
+        Social::None | Social::Help | Social::KeptPromise | Social::Loss | Social::Lie | Social::Praise | Social::Apology => (0, 0, 0),
         // (fear, hostility, dependency)
         Social::Threat => (60, 0, 0),
         Social::Attack => (70, 50, 0),
@@ -209,6 +213,7 @@ pub(super) fn relation_delta(s: Social, inten: Fx, rel: &Relation, gain_neg: Fx,
         Social::Attack => (-40, -30, 0, 30, 0, 0),
         Social::Theft => (-30, -20, -10, 20, 0, -20),
         Social::Provision => (5, 10, 0, 0, 10, 10),
+        Social::Apology => (5, 10, 5, -30, 0, 0),
     };
     let (fe, ho, de) = reliance(s);
     let negative = t < 0 || l < 0;
@@ -254,6 +259,7 @@ pub fn social_appraisal_at(social: Social, by: Option<PersonId>, intensity: Unit
         Social::Attack => (-80, 60, -60),
         Social::Theft => (-60, 50, -40),
         Social::Provision => (50, 10, 30),
+        Social::Apology => (40, 10, 20),
     };
     Appraisal {
         congruence: q(cong),

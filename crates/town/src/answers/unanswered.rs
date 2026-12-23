@@ -65,6 +65,9 @@ const FOOD: [&str; 6] = ["Bread", "Meal", "Food", "Fish", "Meat", "Apple"];
 
 /// The answer to a line nothing else answered; none for a line this mechanism has no honest answer to.
 pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
+    if crate::slight::classify(m, a.asker, a.me).is_some() {
+        return None;
+    }
     let asked = matches!(m.act, MAct::AskWh | MAct::AskIf);
     if asked && m.nodes.iter().any(|n| matches!(n, Node::Nx { len, .. } if *len > 0)) {
         return one(dont_know(a));
@@ -101,7 +104,6 @@ pub(crate) fn answer(a: &Ask, m: &Message) -> Option<Answer> {
         MAct::Request if name == "Be" && is_listener(role(Role::Theme)) && is_kind(role(Role::Quality), &["Quiet"]) => {
             one(Say::bare(Act::Accept).register(a.reg).said())
         }
-        MAct::Assert if is_listener(role(Role::Theme)) && name == "Be" && is_kind(role(Role::Quality), &["Stupid", "Foolish", "Cruel", "Rude"]) => one(refused(a)),
         MAct::Assert if asked_of_me && attrs.negative && name == "Make" && is_kind(role(Role::Theme), &["Mistake"]) => {
             one(Say::bare(Act::Thank).register(a.reg).said())
         }

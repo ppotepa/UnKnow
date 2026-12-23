@@ -185,6 +185,8 @@ pub struct Chat {
     taken_up: Vec<(OrderId, PersonId, PersonId, Deed)>,
     /// Bonds a reply moved, (from, to, familiarity, liking, trust), for the society to write; drained each tick, in no hash.
     bonds: Vec<(PersonId, PersonId, i16, i16, i16)>,
+    /// Affronts and kindnesses the listeners took from a line, drained by `Life::say_inner`; in no hash.
+    slights: Vec<crate::slight::Felt>,
     /// Cuts of meat a resident took from a visitor in talk, (giver, taker); the game moves the meat; in no hash.
     meat: Vec<MeatOrder>,
 }
@@ -270,6 +272,7 @@ impl Chat {
             lies: Default::default(),
             taken_up: Vec::new(),
             bonds: Vec::new(),
+            slights: Vec::new(),
             meat: Vec::new(),
         }
     }

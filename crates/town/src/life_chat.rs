@@ -62,6 +62,13 @@ impl Life {
         for (who, heard) in self.chat.take_heard() {
             hear::take_in_heard(&mut cx.soc.minds, who, heard, now);
         }
+        // Felt before the reply is decided, which happens on a later tick.
+        for f in self.chat.take_slights() {
+            let place = self.place_of(f.who, cx.sim);
+            if let Some(claim) = crate::slight::apply(cx, &f, place) {
+                self.weigh(f.who, &claim, cx);
+            }
+        }
         for (who, teller) in self.chat.take_withdrawn() {
             cx.soc.minds.withdraw_last(who, teller, now);
         }
@@ -182,7 +189,7 @@ impl Life {
             deceit::find_out(self.chat.lies_mut(), &g, now)
         };
         for (asker, liar) in found {
-            cx.soc.minds.adjust(asker, liar, 0, deceit::FOUND_LIKING, deceit::FOUND_TRUST);
+            let _ = crate::slight::apply(cx, &crate::slight::Felt { who: asker, by: liar, kind: crate::slight::Kind::LieFound }, None);
             if self.chat.organic().canon {
                 cx.soc.minds.discredit(asker, liar, 500, now);
             }

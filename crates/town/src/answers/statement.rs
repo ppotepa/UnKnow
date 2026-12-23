@@ -166,15 +166,16 @@ fn side(c: lingua::mcl::Concept) -> Option<bool> {
     (up != down).then_some(up)
 }
 
-/// The sides the line gives to the listener: of the verb, and of the qualities said of the listener or of what is theirs.
-fn sides_of_listener(m: &Message) -> Vec<bool> {
+/// The sides the line gives to `whose` (the listener or the speaker): of the verb, and of the qualities said of them or of
+/// what is theirs.
+fn sides_of(m: &Message, whose: &Ent) -> Vec<bool> {
     let Some(Node::Ev { concept, roles, attrs }) = m.nodes.first() else { return Vec::new() };
     let node = |id: &NodeId| m.nodes.get(usize::from(id.0));
-    let is_listener = |n: Option<&Node>| matches!(n, Some(Node::En(Ent::Addressee)));
-    // Whose the thing is: the listener, or of the listener ("your place").
+    let is_whose = |n: Option<&Node>| matches!(n, Some(Node::En(e)) if e == whose);
+    // Whose the thing is: theirs, or of theirs ("your place").
     let theirs = |n: Option<&Node>| match n {
-        Some(Node::En(Ent::Desc { of: Some(h), .. })) => is_listener(node(h)),
-        other => is_listener(other),
+        Some(Node::En(Ent::Desc { of: Some(h), .. })) => is_whose(node(h)),
+        other => is_whose(other),
     };
     let about = roles.iter().any(|(r, id)| matches!(r, Role::Agent | Role::Patient | Role::Theme | Role::Topic) && theirs(node(id)));
     if !about {
@@ -197,8 +198,17 @@ fn sides_of_listener(m: &Message) -> Vec<bool> {
 }
 
 /// The one side the line gives to the listener, when it gives one and no other.
-fn listener_side(m: &Message) -> Option<bool> {
-    let sides = sides_of_listener(m);
+pub(crate) fn listener_side(m: &Message) -> Option<bool> {
+    one_side(m, &Ent::Addressee)
+}
+
+/// The same of what the speaker says of themselves or of what is theirs.
+pub(crate) fn speaker_side(m: &Message) -> Option<bool> {
+    one_side(m, &Ent::Speaker)
+}
+
+fn one_side(m: &Message, whose: &Ent) -> Option<bool> {
+    let sides = sides_of(m, whose);
     let first = *sides.first()?;
     (sides.iter().all(|&s| s == first) && !mentions(m, |e| matches!(e, Ent::Unknown | Ent::Asked))).then_some(first)
 }
@@ -211,7 +221,7 @@ fn denies(r: &Reaction) -> bool {
 /// A statement that values the listener or what is theirs: the good side is thanked, the bad side met curtly. The
 /// reply moves nothing by itself (no relation is changed here: that is the engine's own operation, not this reply's).
 fn valued(t: &Told, msg: &Message) -> Option<Reaction> {
-    let sides = sides_of_listener(msg);
+    let sides = sides_of(msg, &Ent::Addressee);
     let first = *sides.first()?;
     if sides.iter().any(|&s| s != first) || mentions(msg, |e| matches!(e, Ent::Unknown | Ent::Asked)) {
         return None;

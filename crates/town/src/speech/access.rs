@@ -363,6 +363,11 @@ impl Chat {
         std::mem::take(&mut self.bonds)
     }
 
+    /// The affronts and kindnesses taken since the last call.
+    pub(crate) fn take_slights(&mut self) -> Vec<crate::slight::Felt> {
+        std::mem::take(&mut self.slights)
+    }
+
     /// The residents who just said a leave-taking, to be sent on their way (packet OP; empty with `turns` off).
     pub(crate) fn take_gone(&mut self) -> Vec<(PersonId, lingua::response::Leaving)> {
         self.turns.take_gone()

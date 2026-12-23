@@ -29,6 +29,7 @@ pub fn threat_claim(c: &Claim) -> u32 {
         "Ruin" => 70,
         "Steal" => 60,
         "Frighten" => 50,
+        "Threaten" => 80,
         "Insult" | "Quarrel" => 30,
         _ => 0,
     };
@@ -305,7 +306,7 @@ impl Scene<'_> {
         if threat > 0 && kin {
             out.push(Intent::warn(c));
         }
-        if let Some(place) = f.spot().filter(|&p| threat >= 50 && to_people(c) && p != me.home) {
+        if let Some(place) = f.spot().filter(|&p| threat >= 50 && to_people(c) && p != me.home && p != me.work) {
             let until = today + if f.done_to() == Some(who) { 4 } else { 2 };
             out.push(Intent::Avoid { place, until });
         }

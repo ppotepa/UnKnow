@@ -39,6 +39,7 @@ fn verb_of(concept: &str) -> Option<(&'static str, Option<Role>, Option<Role>)> 
         "Attack" => ("attack", p, None),
         "Hunt" => ("hunt", p, None),
         "Insult" => ("insult", p, None),
+        "Threaten" => ("threaten", p, None),
         "Quarrel" => ("quarrel", p, None),
         "Kill" => ("kill", p, None),
         "Frighten" => ("fright", p, None),

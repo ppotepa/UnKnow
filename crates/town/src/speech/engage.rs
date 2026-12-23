@@ -98,12 +98,19 @@ impl Chat {
                 self.facts.keep(listener, speaker, said, trust, now);
             }
         }
+        // An affront or a kindness is taken by its meaning; an affront is no fact about the world to keep.
+        let kinds: Vec<Option<crate::slight::Kind>> = parts.iter().map(|part| crate::slight::classify(&default_tongue().heard(part).0, speaker, listener)).collect();
+        self.slights.extend(kinds.iter().flatten().map(|&kind| crate::slight::Felt { who: listener, by: speaker, kind }));
         // The claim of each clause is normalised in the order said, with the same scope, doubt and listening as a line of
         // one clause: a clause that is no assertion, is quoted or conditional, or names someone unknown is refused with
         // its own reason and does not take the others with it. The same claim said twice in one line is kept once.
         let mut stored: Vec<crate::hear::Heard> = Vec::new();
         let mut refused: Vec<crate::hear::Why> = Vec::new();
-        for part in &parts {
+        for (part, kind) in parts.iter().zip(&kinds) {
+            if kind.is_some_and(crate::slight::Kind::affront) {
+                refused.push(crate::hear::Why::Act);
+                continue;
+            }
             match crate::hear::normalise_line(part, &h, self.organic.wide_memory, listening_lvl) {
                 Ok(claims) => {
                     for heard in claims {

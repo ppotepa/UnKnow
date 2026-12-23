@@ -161,6 +161,8 @@ pub enum Social {
     Theft,
     /// The other supplies food, work or coin the person relies on: a meal bought, a wage, a loan (2S6).
     Provision,
+    /// The other says they are sorry.
+    Apology,
 }
 
 /// How an event looks to the one it happens to.

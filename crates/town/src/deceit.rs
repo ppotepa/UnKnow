@@ -31,9 +31,6 @@ const SALT: u64 = 0x4F47_4445;
 const CAP: i32 = 90;
 /// Lies kept in the log.
 const KEEP: usize = 256;
-/// What found out costs the liar, as `know` charges it.
-pub const FOUND_LIKING: i16 = -15;
-pub const FOUND_TRUST: i16 = -40;
 
 /// How a resident lied.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
