@@ -31,7 +31,7 @@ impl<'a> Rd<'a> {
                 Arg::Unknown
             }
             // A kind said as a kind is a bare plural to the English side; an entry of the canon has no word of its own.
-            Ent::Kind(c) => match from_legend(*c) {
+            Ent::Kind(c) => match self.concept(*c) {
                 Some(concept) => Arg::Thing { concept, det: Det::Bare, referent: None },
                 None => {
                     self.lose("concept");
@@ -67,15 +67,15 @@ impl<'a> Rd<'a> {
                     *det_of = Some(owner);
                 }
                 self.count = *count;
-                if *given && *count == Some(2) && from_legend(*concept) == Some(EConcept::Person) && of.is_none() {
+                if *given && *count == Some(2) && self.concept(*concept) == Some(EConcept::Person) && of.is_none() {
                     self.count = None;
                     return Arg::Third(3);
                 }
-                if *given && *count == Some(1) && from_legend(*concept) == Some(EConcept::Thing) && of.is_none() {
+                if *given && *count == Some(1) && self.concept(*concept) == Some(EConcept::Thing) && of.is_none() {
                     self.count = None;
                     return Arg::Third(2);
                 }
-                match from_legend(*concept) {
+                match self.concept(*concept) {
                     Some(c) => {
                         // The determiner is the English side's own choice: the hearer knows it, it is
                         // counted, it is a mass ("some" asked for, else none) or one of a kind.
@@ -92,9 +92,9 @@ impl<'a> Rd<'a> {
                             Det::Open
                         } else if plural && !lexicon::entry(c).mass {
                             // a plural with no number: "apples", or "some apples" where a request needs the article
-                            if matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
+                            if !self.heard && matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
                         } else if lexicon::entry(c).mass {
-                            if matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
+                            if !self.heard && matches!(self.m.act, mcl::Act::Request | mcl::Act::Order | mcl::Act::Invite) { Det::Some } else { Det::Bare }
                         } else {
                             Det::A
                         };
@@ -121,7 +121,7 @@ impl<'a> Rd<'a> {
                 "Yesterday" => c.time = Time::Yesterday,
                 "Earlier" => c.time = Time::Earlier,
                 "Duration" => c.thing = Arg::Thing { concept: EConcept::Duration, det: Det::Bare, referent: None },
-                _ => match from_legend(*concept).filter(|w| super::super::analyze::is_weekday(*w)) {
+                _ => match self.concept(*concept).filter(|w| super::super::analyze::is_weekday(*w)) {
                     Some(w) => c.time = Time::Weekday(w),
                     None => self.lose("time"),
                 },
@@ -160,6 +160,25 @@ impl<'a> Rd<'a> {
         Some(c)
     }
 
+    /// What is known, said or asked about: the one or the thing, and what is asked of it ("What do you know about iron?").
+    fn about(&mut self, id: NodeId, c: &mut Content) {
+        let mut ignore = None;
+        if let Some(Node::Ev { roles, .. }) = self.node(id) {
+            let role = |role: Role| roles.iter().find(|(r, _)| *r == role).map(|(_, n)| *n);
+            if let (Some(theme), Some(asked)) = (role(Role::Theme), role(Role::Quality)) {
+                if self.node(asked) == Some(&Node::En(Ent::Asked)) {
+                    c.patient = self.thing_arg(theme, &mut ignore);
+                    c.thing = Arg::Asked;
+                    return;
+                }
+            }
+            return self.lose("role");
+        }
+        let arg = self.thing_arg(id, &mut ignore);
+        let slot = if c.thing == Arg::None { &mut c.thing } else { &mut c.patient };
+        if *slot == Arg::None { *slot = arg } else { self.lose("role") }
+    }
+
     /// The content of an event node.
     pub(super) fn content(&mut self, id: NodeId) -> Option<Content> {
         if let Some(Node::Op { op: Op::Wants, args }) = self.node(id) {
@@ -170,11 +189,11 @@ impl<'a> Rd<'a> {
             return None;
         };
         let name = legend::name_of(*concept);
-        let Some(pred) = from_legend(*concept).or_else(|| standin(*concept)) else {
+        let Some(pred) = self.concept(*concept).or_else(|| standin(*concept)) else {
             self.lose("concept");
             return None;
         };
-        if from_legend(*concept).is_none() {
+        if self.concept(*concept).is_none() {
             self.standin = true;
         }
         if legend::get(*concept).map(|e| e.class) != Some(Class::Event) {
@@ -215,6 +234,11 @@ impl<'a> Rd<'a> {
                     continue;
                 }
                 Role::Topic if matches!(name, "Happen" | "Talk") => {}
+                Role::Topic if self.heard && name == "Tell" => {}
+                Role::Topic if self.heard && matches!(name, "Know" | "Say" | "Hear" | "Ask") => {
+                    self.about(*rid, &mut c);
+                    continue;
+                }
                 Role::Time => {
                     self.time_role(*rid, &mut c);
                     continue;
@@ -260,11 +284,13 @@ impl<'a> Rd<'a> {
                 match self.node(*rid) {
                     Some(Node::En(Ent::Desc { concept: q, .. })) => match quality_of(legend::name_of(*q)) {
                         Some(q) => c.quality = Some(q),
+                        // "I am a baker.": what one is, as the thing the older reader has beside "be"
+                        None if self.heard && c.thing == Arg::None && self.concept(*q).is_some() => c.thing = self.thing_arg(*rid, &mut of),
                         None => self.lose("quality"),
                     },
                     // "What season is it?", "How far is the inn?": the thing asked is the quality of the season or the distance
                     Some(Node::En(Ent::Asked))
-                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if matches!(legend::name_of(*concept), "Season" | "Distance" | "News" | "Reward"))) =>
+                        if roles.iter().any(|(_, n)| matches!(self.node(*n), Some(Node::En(Ent::Desc { concept, .. })) if self.heard || matches!(legend::name_of(*concept), "Season" | "Distance" | "News" | "Reward"))) =>
                     {
                         c.thing = Arg::Asked
                     }
@@ -272,6 +298,10 @@ impl<'a> Rd<'a> {
                     Some(Node::En(Ent::Kind(_) | Ent::Entry(_))) => self.standin = true,
                     _ => self.lose("quality"),
                 }
+                continue;
+            }
+            // Where one comes from or goes to is not said ("Come here.", "Where are you from?"): the older reader has nothing there.
+            if self.heard && matches!(role, Role::Goal | Role::Source) && self.node(*rid) == Some(&Node::En(Ent::Unknown)) {
                 continue;
             }
             let arg = self.thing_arg(*rid, &mut of);
@@ -285,11 +315,17 @@ impl<'a> Rd<'a> {
                 }
                 continue;
             }
+            let person = super::super::analyze::is_person_arg(&arg);
             let slot = match (name, role) {
+                // "I come from Oakfield.", "Go to the inn.": a place; "Come with me.": the one gone with
+                ("Come" | "Go" | "Leave" | "Arrive" | "Travel" | "Follow", Role::Goal | Role::Source) if self.heard => {
+                    if matches!(arg, Arg::Speaker | Arg::Addressee) { &mut c.thing } else { &mut c.place }
+                }
+                (_, Role::Patient) if self.heard && !person && c.thing == Arg::None => &mut c.thing,
                 ("Be" | "Cost", Role::Theme) => if name == "Be" { &mut c.agent } else { &mut c.thing },
                 (_, Role::Agent) => &mut c.agent,
                 (_, Role::Theme) => &mut c.thing,
-                ("Happen" | "Talk", Role::Topic) => &mut c.thing,
+                ("Happen" | "Talk" | "Tell", Role::Topic) => &mut c.thing,
                 (_, Role::Place) => &mut c.place,
                 _ => &mut c.patient,
             };
@@ -326,8 +362,16 @@ impl<'a> Rd<'a> {
             c.owner = owner.unwrap_or_else(|| c.agent.clone());
             c.agent = Arg::None;
         }
+        // The older reader has a person who is no doer as the patient ("I see the keeper.", "Do you have a family?").
+        if self.heard && !matches!(name, "Be" | "Cost" | "Come" | "Go" | "Leave") && c.pred != EConcept::Name && c.patient == Arg::None && super::super::analyze::is_person_arg(&c.thing) {
+            c.patient = std::mem::replace(&mut c.thing, Arg::None);
+        }
         match attrs.tense {
             None => {}
+            // The older reader writes a time only where the line says one ("now", "yesterday"); the tense of the verb is none, and
+            // stands in the frame of a heard line.
+            Some((Tense::Now | Tense::Past, _)) if self.heard => {}
+            Some((Tense::Future, _)) if self.heard && self.m.act != mcl::Act::Assert => {}
             Some((Tense::Now, _)) if c.time == Time::None => c.time = Time::Now,
             Some((Tense::Future, _)) if c.time == Time::None => c.time = Time::Later,
             Some((Tense::Now | Tense::Future, _)) => {}

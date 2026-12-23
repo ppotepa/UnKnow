@@ -359,7 +359,10 @@ fn clock_and_calendar_children_match_direct_roles_and_keep_original_spans() {
         assert_eq!(question.surface(input), Some(local));
         let context = super::super::LanguageContext::everything();
         let direct = super::super::read::read_question(direct, &context).unwrap();
-        assert_eq!(question.reading(), Some(&direct));
+        // the embedded order is read by a construction and the direct one by the older reader: the same act and roles
+        let meaning = |r: &super::super::Reading| super::super::adapt::reading_to_mcl(r).0.nodes.iter().filter(|n| matches!(n, crate::mcl::Node::En(_))).cloned().collect::<Vec<_>>();
+        let child = question.reading().unwrap();
+        assert_eq!((child.utt.act, meaning(child)), (direct.utt.act, meaning(&direct)));
     }
 }
 

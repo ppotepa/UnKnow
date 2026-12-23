@@ -188,7 +188,7 @@ fn object_pronoun(w: &str) -> Option<Arg> {
     }
 }
 
-fn is_person_arg(a: &Arg) -> bool {
+pub(super) fn is_person_arg(a: &Arg) -> bool {
     match a {
         Arg::Speaker | Arg::Addressee | Arg::Name(_) | Arg::Third(0 | 1 | 3 | 4) => true,
         Arg::Thing { concept, .. } => lex::is_person(*concept),

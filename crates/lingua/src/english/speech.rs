@@ -97,11 +97,24 @@ pub fn realize_message(m: &Message, register: super::Register, cx: &super::Langu
 pub fn plan_of_message(m: &Message, register: super::Register) -> Option<super::SpeechPlan> {
     let mut plan = adapt::mcl_to_plan(m).0?;
     plan.register = register;
+    Some(carrying(plan, m))
+}
+
+/// The plan of a line a construction read, with its message: the roles stand where the older reader puts them.
+pub(super) fn plan_of_heard(m: &Message) -> Option<super::SpeechPlan> {
+    let mut plan = carrying(adapt::mcl_to_heard(m)?, m);
+    if let (Some(crate::mcl::Node::Ev { attrs, .. }), Some(f)) = (m.nodes.first(), plan.utt.content.as_mut().and_then(|c| c.frame.as_mut())) {
+        f.tense = attrs.tense.map(|(t, _)| t);
+    }
+    Some(plan)
+}
+
+fn carrying(mut plan: super::SpeechPlan, m: &Message) -> super::SpeechPlan {
     if let Some(c) = plan.utt.content.as_mut() {
         let f = c.frame.get_or_insert(super::Frame { tense: None, aspect: None, modality: crate::mcl::Modality::None, act: None, message: None });
         f.message = Some(Box::new(m.clone()));
     }
-    Some(plan)
+    plan
 }
 
 /// A speaker's age as years, with an English surface preference.
