@@ -166,6 +166,12 @@ pub(super) fn promised(m: &Message) -> Option<mcl::Act> {
     if name == "Do" && spoken_of && own && !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {
         return Some(mcl::Act::Offer);
     }
+    // "I can help you.", "I can make a table for you.": what one can do for the other is offered
+    let for_you = roles.iter().any(|(r, id)| *r != mcl::Role::Topic && m.nodes.get(usize::from(id.0)) == Some(&Node::En(mcl::Ent::Addressee)));
+    let served = matches!(name, "Aid" | "Make" | "Build" | "Repair" | "Bring" | "Do" | "Give" | "Tell");
+    if served && for_you && own && !attrs.negative && attrs.aspect.is_none() && attrs.modality == mcl::Modality::Can {
+        return Some(mcl::Act::Offer);
+    }
     (deed && plain && later && own).then_some(mcl::Act::Promise)
 }
 

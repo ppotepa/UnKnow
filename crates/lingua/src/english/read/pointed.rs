@@ -58,9 +58,15 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
     let mut ambiguous = false;
     for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
         let Utterance { act, content: Some(c), .. } = &mut r.utt else { continue };
+        asked_word(text, act);
+        // "Vamon gave Hera ...": what was given is not heard
+        if c.pred == Concept::Give && c.thing == Arg::None && !matches!(c.patient, Arg::None | Arg::Unknown) && c.coins.is_none() {
+            c.thing = Arg::Unknown;
+        }
         if let [one] = said.as_slice() {
             point_back(c, *one, receives);
         }
+        identity(*act, c);
         // "Can you help Ada?", said by Ada: the two who talk are the speaker and the one addressed, by whatever word
         if !matches!(c.pred, Concept::Name | Concept::Be) {
             for x in [&mut c.agent, &mut c.patient] {
@@ -100,6 +106,35 @@ pub(super) fn settle(text: &str, a: &mut Analysis, cx: &LanguageContext) {
             r.confidence = r.confidence.min(60);
         }
     }
+}
+
+/// The message asks for a role; whether a person or a thing is asked for only the word of the line says. "Who is the smith?" and
+/// "The smith is who?" ask the same: who is asked about is the one the question is of.
+fn identity(act: Act, c: &mut Content) {
+    let Act::AskWh(wh @ (Wh::Who | Wh::What)) = act else { return };
+    if c.pred != Concept::Be || c.quality.is_some() || c.place != Arg::None {
+        return;
+    }
+    match (&c.agent, &c.thing) {
+        (Arg::Asked, Arg::Name(_) | Arg::Thing { .. } | Arg::Speaker | Arg::Addressee | Arg::Third(_)) if wh == Wh::Who => std::mem::swap(&mut c.agent, &mut c.thing),
+        (Arg::Name(_) | Arg::Thing { .. }, Arg::None) => c.thing = Arg::Asked,
+        _ => {}
+    }
+}
+
+/// What the word of the question asks for, which the message leaves out: a person or a thing, an amount or a number.
+fn asked_word(text: &str, act: &mut Act) {
+    let Act::AskWh(wh) = act else { return };
+    let words: Vec<String> = tokenize(text).into_iter().map(|t| t.t).collect();
+    let how = |x: &str| words.windows(2).any(|w| w[0] == "how" && w[1] == x);
+    let first = words.iter().find(|w| matches!(w.as_str(), "who" | "whom" | "what" | "which" | "how" | "where" | "when" | "why"));
+    *wh = match (*wh, first.map(String::as_str)) {
+        (Wh::Who | Wh::What, Some("who" | "whom")) => Wh::Who,
+        (Wh::Who | Wh::What, Some("what" | "which")) => Wh::What,
+        (Wh::HowMany, Some("how")) if how("much") => Wh::HowMuch,
+        (Wh::HowMuch, Some("how")) if how("many") => Wh::HowMany,
+        (wh, _) => wh,
+    };
 }
 
 fn holds(c: &Content, k: u8) -> bool {

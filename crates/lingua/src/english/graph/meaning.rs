@@ -435,7 +435,7 @@ pub(super) fn of_with_alternatives(
             need.get_or_insert(word);
         }
         // a question with a question word, or with "do" or "have", leaves its topic to the talk; "Can you tell me" is cut short
-        let mut open = completed(open, of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
+        let mut open = completed(super::tidy::tidy(open), of_amount || kind == "ask" && (question_word.is_some() || subject_is_wh || xc != "MOD"));
         super::pronoun::own_holder(&mut open, &after);
         let mut options: Vec<Message> = Vec::new();
         if of_amount {
@@ -460,7 +460,7 @@ pub(super) fn of_with_alternatives(
                 // "Shall we build a road?" puts the deed forward.
                 let we = subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we");
                 let shared = Message { act: mcl::Act::Propose, ..open.clone() };
-                let proposed = (xw == "shall" && we && stands(&shared, cx)).then_some(shared);
+                let proposed = (matches!(xw, "shall" | "should") && we && stands(&shared, cx)).then_some(shared);
                 options.push(proposed.or(worded).or(unworded.then_some(favour)).unwrap_or(ask));
             }
         } else if kind == "lets" {
@@ -471,7 +471,7 @@ pub(super) fn of_with_alternatives(
             options.push(Message { act: mcl::Act::AskIf, ..open.clone() });
         } else {
             // A statement of the speaker's own deed in the future or with "can" promises or offers it (docs/lingua.md 22.14).
-            let act = if group.modal == Some(Modal::Should) && !group.negative && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we") {
+            let act = if matches!(group.modal, Some(Modal::Should | Modal::Could)) && !group.negative && subject_words.len() == 1 && subject_words[0].eq_ignore_ascii_case("we") {
                 Some(mcl::Act::Propose)
             } else {
                 frame::takes_up(&open).map(|act| offered(act, &open)).or_else(|| promised(&open))

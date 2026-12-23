@@ -15,7 +15,9 @@ pub(super) fn point_back(c: &mut Content, words: &[Word]) {
         c.place = Arg::Thing { concept: Concept::Place, det: Det::The, referent: None };
     }
     // "How far is it?": the place the distance is to
-    if matches!(c.agent, Arg::Thing { concept: Concept::Distance, .. }) && open(&c.place) && words.iter().any(|w| matches!(w.text.as_str(), "it" | "that")) {
+    let has = |x: &str| words.iter().any(|w| w.text == x);
+    if has("far") && has("how") && c.pred == Concept::Be && c.quality.is_none() && open(&c.place) && (has("it") || has("that")) {
+        (c.agent, c.thing) = (Arg::Thing { concept: Concept::Distance, det: Det::The, referent: None }, Arg::Asked);
         c.place = Arg::Third(2);
         return;
     }

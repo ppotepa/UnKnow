@@ -75,11 +75,18 @@ pub(super) fn finish(text: &str, a: &mut Analysis, cx: &LanguageContext) {
         _ => None,
     });
     let now = tokens.iter().any(|t| t.t == "now");
+    let later = tokens.iter().any(|t| t.t == "later");
     for r in a.readings.iter_mut().chain(a.sentences.iter_mut()) {
         r.utt.cue = cue;
         // the present tense of a row is no word "now"
-        if let Some(c) = r.utt.content.as_mut().filter(|c| !now && c.time == Time::Now) {
-            c.time = Time::None;
+        if let Some(c) = r.utt.content.as_mut() {
+            c.time = match std::mem::replace(&mut c.time, Time::None) {
+                Time::Now if !now => Time::None,
+                // "Come now.", "I will help you later.": the word the message says by its tense alone
+                Time::None if now => Time::Now,
+                Time::None if later && r.utt.act != Act::Farewell => Time::Later,
+                t => t,
+            };
         }
         r.confidence = r.confidence.max(SHAPE_CONFIDENCE);
         // a question is said for sure by the one who asks it: that they do not know the answer is in its message

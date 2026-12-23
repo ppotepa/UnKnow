@@ -7,7 +7,7 @@
 //! The file has one block per rule:
 //! ```text
 //! intent NAME
-//!   from    ACT EVENT role:who ... [can|may|must|should] ...   (any of the modalities named; none named: no modality)
+//!   from    ACT EVENT role:who ... [can|may|must|should] ...   (any of the modalities named, and a request with none; none named: no modality)
 //!   when    sells | lends | !sells | !lends ...                 (optional: each must hold; `!` says it must not)
 //!   to      ACT EVENT [role:who ...]                           (roles the line lacks are added)
 //!   example LINE
@@ -246,7 +246,10 @@ pub fn intended(m: &Message, facts: &Facts) -> Option<(&'static Rule, Message)> 
         if r.act != m.act || r.event != *concept || attrs.negative {
             return None;
         }
-        let modality_holds = if r.modalities.is_empty() { attrs.modality == Modality::None } else { r.modalities.contains(&attrs.modality) };
+        let modality_holds = if r.modalities.is_empty() { attrs.modality == Modality::None } else {
+            // a request says no more with "can" than without: the word is only a courtesy
+            r.modalities.contains(&attrs.modality) || m.act == Act::Request && attrs.modality == Modality::None
+        };
         if !modality_holds {
             return None;
         }

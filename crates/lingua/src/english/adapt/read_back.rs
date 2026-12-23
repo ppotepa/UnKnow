@@ -282,6 +282,11 @@ impl<'a> Rd<'a> {
                     continue;
                 }
                 Role::Topic if matches!(name, "Happen" | "Talk") => {}
+                // "I will pay you 5 coins for the axe.": the thing paid for
+                Role::Purpose if self.heard && name == "Pay" && c.thing == Arg::None => {
+                    c.thing = self.thing_arg(*rid, &mut of);
+                    continue;
+                }
                 Role::Topic if self.heard && name == "Tell" => {}
                 Role::Topic if self.heard && matches!(name, "Know" | "Say" | "Hear" | "Ask") => {
                     self.about(*rid, &mut c);
@@ -342,7 +347,13 @@ impl<'a> Rd<'a> {
                     Some(Node::En(Ent::Desc { concept: q, .. })) => match quality_of(legend::name_of(*q)) {
                         Some(q) => c.quality = Some(q),
                         // "I am a baker.": what one is, as the thing the older reader has beside "be"
-                        None if self.heard && c.thing == Arg::None && self.concept(*q).is_some() => c.thing = self.thing_arg(*rid, &mut of),
+                        None if self.heard && c.thing == Arg::None && self.concept(*q).is_some() => {
+                            c.thing = self.thing_arg(*rid, &mut of);
+                            // "This is my notebook."
+                            if let (Some(o), Arg::None) = (of.take(), &c.owner) {
+                                c.owner = o;
+                            }
+                        }
                         None => self.lose("quality"),
                     },
                     // "What season is it?", "How far is the inn?": the thing asked is the quality of the season or the distance
