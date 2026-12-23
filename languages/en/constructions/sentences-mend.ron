@@ -31,5 +31,17 @@ GrammarFile(
             level: A2,
             examples: ["Do you know what I mean?", "You understand me?", "Do you see what I mean?"],
         ),
+        // "What do you mean by that?": the last line was not followed, as "What does that mean?".
+        Construction(
+            name: "what-do-you-mean",
+            // Input: not tried as a speaker; the engine keeps its own wording of this message.
+            seq: "\"what\" DO \"you\" \"mean\" MeantBy? END",
+            means: "none",
+            meaning: (head: "Clarify graph n0 En unknown", direction: Input, ignore: ["DO", "MeantBy"]),
+            first: true,
+            level: A2,
+            examples: ["What do you mean by that?", "What did you mean by that?"],
+        ),
+        Rule(name: "MeantBy", alts: ["\"by\" ItThatThis"]),
     ],
 )

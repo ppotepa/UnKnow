@@ -126,8 +126,8 @@ Acts(
         (name: "REFUSE", plain: "no", warm: "no thank you", polite: "no thanks", curt: "no"),
         (name: "CLARIFY", plain: "what do you mean", warm: "pardon", polite: "sorry, what do you mean", curt: "what"),
         (name: "WELCOME", plain: "you are welcome", warm: "my pleasure", polite: "you are very welcome", curt: "no problem"),
-        (name: "WHO_TOLD", plain: "who told you that", warm: "who told you that", polite: "may i ask who told you that", curt: "who told you"),
-        (name: "HOW_DO_YOU_KNOW", plain: "how do you know {clause}", warm: "oh, how do you know {clause}", polite: "may i ask how you know {clause}", curt: "how do you know {clause}"),
+        (name: "WHO_TOLD", plain: "who told you that", warm: "who told you that", polite: "may I ask who told you that", curt: "who told you"),
+        (name: "HOW_DO_YOU_KNOW", plain: "how do you know {clause}", warm: "oh, how do you know {clause}", polite: "may I ask how you know {clause}", curt: "how do you know {clause}"),
     ],
     // Words said together, in order.
     lists: [

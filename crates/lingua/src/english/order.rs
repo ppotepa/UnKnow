@@ -355,6 +355,16 @@ fn arg_words(a: &Arg) -> Result<Vec<String>, &'static str> {
     }
 }
 
+/// One complement or adjunct said alone, its preposition first: "a farmer", "at Sarner Goods".
+pub(super) fn constituent_words(f: Option<&Function>, a: &Arg) -> Result<Vec<String>, &'static str> {
+    let mut words = match f {
+        Some(Function::Prep(p)) => vec![prep_word(p).to_string()],
+        _ => Vec::new(),
+    };
+    words.extend(arg_words(a)?);
+    Ok(words)
+}
+
 /// An embedded clause: "that" or "whether" before a clause in statement order (a yes-no clause for
 /// "whether"), or a wh-clause in statement order with its question word first. The other ways of
 /// embedding a verb are not written yet.

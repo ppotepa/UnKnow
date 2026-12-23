@@ -98,6 +98,23 @@ pub(super) fn reported(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'
     Some(whole(text, r, cx))
 }
 
+/// "I promise I will pay you back tomorrow.": the speaker's word of promising before a clause of their own doing; the clause is the promise.
+pub(super) fn promised(text: &str, cx: &LanguageContext) -> Option<(Analysis, &'static str)> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let low: Vec<String> = words.iter().map(|w| w.trim_matches([',', '.']).to_lowercase()).collect();
+    if low.len() < 4 || !listed("Promising").contains(&low[1].as_str()) || holder_of(&words[..1], cx)? != Arg::Speaker {
+        return None;
+    }
+    let rest = if low[2] == "that" { 3 } else { 2 };
+    let mut r = clause(&words.get(rest..)?.join(" "), cx)?;
+    let own = r.utt.content.as_ref().is_some_and(|c| c.agent == Arg::Speaker);
+    if !own || !matches!(r.utt.act, Act::Promise | Act::Assert | Act::Offer) {
+        return None;
+    }
+    r.utt.act = Act::Promise;
+    Some(whole(text, r, cx))
+}
+
 /// Who said it: the speaker, a pronoun left open, a name, or a thing with its article.
 fn holder_of(words: &[&str], cx: &LanguageContext) -> Option<Arg> {
     if matches!(words, [w] if listed("Anyone").contains(&w.to_lowercase().as_str())) {
@@ -127,6 +144,26 @@ pub(super) fn condition(text: &str, cx: &LanguageContext) -> Option<(Analysis, &
     // "I will pay provided that the bread is fresh.": the same condition said after its clause
     if let Some((main, cond)) = text.trim_end_matches('.').split_once(" provided that ") {
         let (mut a, _) = super::reading::read_older(&format!("If {cond}, {main}."), cx);
+        super::lines::stand_for(text, &mut a);
+        return Some((a, "parts"));
+    }
+    // "What will you give me if I kill it?": the condition said after its clause is read as the same line with the condition first.
+    // A word of asking before it ("Do you know if ...", "Tell me if ...") makes it a "whether", which is no condition.
+    if !text.contains(',') {
+        let line = text.trim();
+        let said = line.trim_end_matches(['.', '!', '?']);
+        let mark = if said.len() == line.len() { "." } else { &line[said.len()..] };
+        let words: Vec<&str> = said.split_whitespace().collect();
+        let low: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
+        let is = |rule: &str, w: &str| listed(rule).contains(&w);
+        let at = (1..words.len().saturating_sub(1)).find(|&i| is("Condition", &low[i]))?;
+        if low[..at].iter().any(|w| is("Asks", w) || is("Asking", w)) {
+            return None;
+        }
+        let (mut a, _) = super::reading::read_older(&format!("{} {}, {}{mark}", words[at], words[at + 1..].join(" "), words[..at].join(" ")), cx);
+        if !clean(&a) {
+            return None;
+        }
         super::lines::stand_for(text, &mut a);
         return Some((a, "parts"));
     }

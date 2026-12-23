@@ -229,7 +229,7 @@ pub(in crate::english) fn with_merged_values<T>(f: impl FnOnce() -> T) -> T {
 /// sheep and deer.", "Hosts sell bread, stew and ale." The clauses are compared as the clauses they make, so what is said of the
 /// event (tense, negation, the other roles, the times) must be the same. None when they differ in more, or in something that is
 /// not a noun group.
-fn merged(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<Option<Clause>, Gap> {
+pub(super) fn merged(b: &B, op: Op, args: &[NodeId], shape: &Shape, neg: bool) -> Result<Option<Clause>, Gap> {
     if op != Op::And || neg || !(2..=3).contains(&args.len()) || !MERGE.with(std::cell::Cell::get) {
         return Ok(None);
     }

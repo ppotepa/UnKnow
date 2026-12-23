@@ -94,7 +94,7 @@ pub(super) fn constructions(text: &str, cx: &LanguageContext) -> Option<(Analysi
     }
     let text = &*super::counted::counted(text);
     let body = text.trim().trim_end_matches(['.', '!', '?']);
-    if let Some(read) = super::composed::amended(text, cx).or_else(|| super::reported::reported(text, cx)).or_else(|| super::reported::condition(text, cx)).or_else(|| super::reported::what_if(text, cx)) {
+    if let Some(read) = super::composed::amended(text, cx).or_else(|| super::reported::reported(text, cx)).or_else(|| super::reported::promised(text, cx)).or_else(|| super::reported::condition(text, cx)).or_else(|| super::reported::what_if(text, cx)) {
         return Some(read);
     }
     if let Some(a) = super::pointed::why(body, cx) {

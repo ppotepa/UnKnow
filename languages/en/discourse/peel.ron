@@ -45,7 +45,7 @@ Sections(
             "filler | oi",
             "filler | psst",
             "focus | and ~q",
-            "focus | but ~q",
+            "focus | but",
             "time | then ~q",
             "time | now ~q ~c",
             "time | now then ~q",

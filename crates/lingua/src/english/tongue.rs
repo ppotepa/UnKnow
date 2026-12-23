@@ -161,6 +161,9 @@ impl Lines for English<'_> {
     fn hesitated(&self, idiom: &crate::voice::Idiom, text: &str) -> String {
         super::realize::hesitated(idiom, text)
     }
+    fn short_answer(&self, p: &SpeechPlan, question: &Message, cx: &crate::speech_plan::LanguageContext, v: crate::voice::Variation) -> Option<String> {
+        super::realize::short_answer(p, question, cx, v)
+    }
 }
 
 impl Words for English<'_> {

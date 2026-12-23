@@ -164,6 +164,11 @@ pub fn say_set(m: &Message, who: &Who, style: Style, reg: Register, set: &Settin
     voice::with(set, || say_in(m, who, style, reg))
 }
 
+/// The answer `m` to the question `q` by its asked part alone, in the speaker's setting.
+pub(in crate::english) fn short_set(m: &Message, q: &Message, who: &Who, set: &Setting) -> Option<String> {
+    voice::with(set, || with_merged_values(|| simple::short_answer(m, q, who)))
+}
+
 /// The text of the pieces in a register (packet 4L9).
 pub fn say_in(m: &Message, who: &Who, style: Style, reg: Register) -> Result<String, Gap> {
     let mut out: Vec<String> = Vec::new();

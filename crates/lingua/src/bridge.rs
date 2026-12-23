@@ -119,6 +119,11 @@ pub trait Lines {
         let _ = idiom;
         text.to_string()
     }
+    /// The sure statement `p` said to one who asked `question`, by its asked part alone; none: the sentence is said.
+    fn short_answer(&self, p: &SpeechPlan, question: &Message, cx: &crate::speech_plan::LanguageContext, v: crate::voice::Variation) -> Option<String> {
+        let _ = (p, question, cx, v);
+        None
+    }
 }
 
 /// Word forms. Stateless.

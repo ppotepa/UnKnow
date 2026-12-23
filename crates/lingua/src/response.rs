@@ -107,6 +107,10 @@ pub enum Response {
     NothingOwed { mine: bool },
     /// Whether the speaker trusts the one named.
     Trusts { name: String, yes: bool },
+    /// Whether the speaker trusts the one it talks to.
+    TrustsYou { yes: bool },
+    /// The speaker sends the one it talks to away.
+    GoAway,
     /// What the speaker waits for from the one it talks to: an answer, or what was promised.
     AwaitsAnswer,
     AwaitsPromise,
@@ -205,7 +209,7 @@ impl Response {
             Self::CannotOpen(_) => Act::Refuse,
             Self::Welcome => Act::Greet,
             Self::Appreciate => Act::Thank,
-            Self::Trusts { .. } | Self::AwaitsAnswer | Self::AwaitsPromise | Self::AwaitsNobody | Self::StaysYet | Self::WhenItComes |
+            Self::Trusts { .. } | Self::TrustsYou { .. } | Self::AwaitsAnswer | Self::AwaitsPromise | Self::AwaitsNobody | Self::StaysYet | Self::WhenItComes |
             Self::WasThere | Self::KnownToAll | Self::KnowsThem | Self::Matter(_) | Self::MatterOf(_) |
             Self::NothingOwed { .. } | Self::NothingMade | Self::NothingHeld |
             Self::NoMoreNews | Self::NoReason | Self::NothingMore | Self::NoNewsToday | Self::NoOtherHelp | Self::NoJobs |
@@ -215,7 +219,7 @@ impl Response {
             Self::Agreed => Act::Accept,
             Self::ComeBack | Self::AwaitDelivery | Self::QuoteSize { .. } => Act::Assert,
             Self::WhichTrade(_) | Self::WhichClaim | Self::AllClaims | Self::AllWords | Self::WhichSet | Self::WhichQuestion | Self::Continue => Act::Clarify,
-            Self::Decline | Self::Later => Act::Refuse,
+            Self::Decline | Self::Later | Self::GoAway => Act::Refuse,
             Self::Suggestion(_) | Self::Deny { .. } | Self::NoRecord | Self::NoBarter | Self::NoStock => Act::Assert,
             Self::Learnt | Self::NoFollow | Self::Doubtful | Self::NobodySays => Act::Assert,
             Self::Means(_) => Act::Clarify,

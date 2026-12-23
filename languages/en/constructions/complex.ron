@@ -35,6 +35,7 @@ GrammarFile(
         Rule(name: "Hearsay", alts: ["\"heard\"", "\"hear\""]),
         Rule(name: "Guessing", alts: ["\"think\"", "\"thinks\"", "\"thought\""]),
         Rule(name: "Asking", alts: ["\"ask\"", "\"asks\"", "\"asked\""]),
+        Rule(name: "Promising", alts: ["\"promise\"", "\"swear\""]),
         Rule(name: "Listener", alts: ["\"me\"", "\"us\""]),
         Rule(name: "Negator", alts: ["\"not\"", "\"didn't\"", "\"never\"", "\"don't\"", "\"doesn't\""]),
         Rule(name: "Anyone", alts: ["\"they\"", "\"people\"", "\"folk\""]),

@@ -3,6 +3,14 @@
 use super::*;
 
 impl Response {
+    /// The bare part that answers the question asked, where this answer has one.
+    pub fn short_words(&self) -> Option<String> {
+        match self {
+            Self::Route { query, dx, dy, range, .. } => directions_short(*query, *dx, *dy, *range),
+            _ => None,
+        }
+    }
+
     pub fn words(self) -> String {
         match self {
             Self::CheckWord(d) => return format!("Did you mean my {}?", d.word()),
@@ -124,6 +132,9 @@ impl Response {
             Self::NothingOwed { mine: false } => "You don't owe me anything.",
             Self::Trusts { name, yes: true } => return format!("I trust {name}."),
             Self::Trusts { name, yes: false } => return format!("I don't trust {name}."),
+            Self::TrustsYou { yes: true } => "I trust you.",
+            Self::TrustsYou { yes: false } => "I don't trust you.",
+            Self::GoAway => "Go away.",
             Self::AwaitsAnswer => "I'm waiting for your answer.",
             Self::AwaitsPromise => "I'm waiting for what you promised.",
             Self::AwaitsNobody => "I'm not waiting for anyone.",
@@ -172,9 +183,13 @@ impl Response {
             Self::Later => "Another time, perhaps.",
             Self::Learnt => "I did not know that. I will remember it.",
             Self::Means(line) => {
+                // "I" and a name keep their capital; the line's own end mark gives way to the question's
+                let first = line.split(|c: char| !c.is_alphabetic() && c != '\'').next().unwrap_or("");
+                let keep = first == "I" || first.starts_with("I'") || crate::english::graph::classes::classify(&first.to_lowercase()).first().is_none_or(|w| w.cls.is_empty());
                 let mut chars = line.chars();
-                let rest = chars.next().map_or(String::new(), |f| f.to_lowercase().collect::<String>() + chars.as_str());
-                return format!("Do you mean, {rest}");
+                let low = chars.next().map_or(String::new(), |f| f.to_lowercase().collect::<String>() + chars.as_str());
+                let rest = if keep { line.as_str() } else { low.as_str() };
+                return format!("Do you mean, {}?", rest.trim_end_matches(['.', '!', '?']));
             }
             Self::NoFollow => "Then I don't follow.",
             Self::Doubtful => "I doubt it.",

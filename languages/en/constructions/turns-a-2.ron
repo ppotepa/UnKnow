@@ -441,6 +441,20 @@ GrammarFile(
             formula: "the set question about others taking on hands",
             examples: ["Are they hiring?"],
         ),
+        Construction(
+            name: "hiring-known",
+            seq: "\"do\" \"you\" \"know\" SomeOne:agent \"who\" \"is\" Hiring:work END",
+            means: "hiring",
+            first: true,
+            meaning: (
+                // Input: no row says the message it reads back.
+                head: "AskIf Hire t=now a=ong",
+                direction: Input,
+                fixed: [(role: "agent", value: "desc Person")],
+                ignore: ["agent", "work"],
+            ),
+            examples: ["Do you know anyone who is hiring?", "Do you know anybody who is looking for workers?"],
+        ),
         Rule(name: "Help", alts: ["\"a\" \"hand\"", "\"help\""]),
         Construction(
             name: "ask-personal-help",

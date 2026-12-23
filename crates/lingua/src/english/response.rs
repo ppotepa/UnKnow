@@ -231,6 +231,7 @@ impl Response {
                 return with_message(carrier.register(reg).plan(), owe);
             }
             Self::Trusts { name, yes } => i(C::Have).thing(Np::Bare(C::Trust)).owner(Np::Name(name.clone())).negated(!*yes),
+            Self::TrustsYou { yes } => i(C::Have).thing(Np::Bare(C::Trust)).owner(Np::Addressee).negated(!*yes),
             Self::WasThere => i(C::See).thing(Np::Bare(C::Thing)).time(Time::Earlier),
             Self::KnownToAll => assertion(C::Know).agent(Np::They).thing(Np::Third(2)),
             Self::KnowsThem => i(C::Know).thing(Np::They),

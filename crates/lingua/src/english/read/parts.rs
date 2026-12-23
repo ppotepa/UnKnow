@@ -120,10 +120,24 @@ fn clause_pair(text: &str, comma: usize, whole: Analysis, lead: Analysis, rest: 
     let clause = matches!(lead.sentences.as_slice(), [r] if r.confidence >= 50 && r.utt.content.is_some() && !social(r.utt.act))
         && lead.unknown.is_empty() && lead.unsupported.is_none() && lead.missing.is_empty() && !lead.ambiguous_ref;
     let reads = rest.sentences.iter().all(|r| r.confidence >= 50) && rest.unsupported.is_none();
-    if whole.unsupported.is_none() || !clause || !reads {
+    if whole.unsupported.is_none() || !reads {
         return whole;
     }
-    assemble(text, comma + 1, whole, lead, rest)
+    if clause {
+        return assemble(text, comma + 1, whole, lead, rest);
+    }
+    // "That looks good, how much is it?": a head that reads nothing before a rest that asks or does something. The rest is a part of
+    // its own; the head is the part of the line that is not understood.
+    let acts = matches!(rest.sentences.as_slice(), [r] if r.confidence >= 50 && !social(r.utt.act) && r.utt.act != Act::Assert) && rest.unknown.is_empty();
+    if !lead.sentences.is_empty() || !acts {
+        return whole;
+    }
+    let head = &text[..comma];
+    let unread = (head.len() - head.trim_start().len(), head.trim_end().len());
+    let lead = Analysis { seq: lead.seq, ..Analysis::default() };
+    let mut out = assemble(text, comma + 1, whole, lead, rest);
+    out.unsupported = Some(unread);
+    out
 }
 
 /// The first comma of a sentence that is not inside words in quotation marks.
@@ -173,7 +187,7 @@ pub(super) fn lead_in(text: &str, whole: Analysis, cx: &LanguageContext) -> Anal
     let widen = lead.sentences[0].utt.act != Act::Apologize && !whole.readings.first().is_some_and(|r| r.utt.act == Act::Farewell);
     // After an agreement only a rest that asks or does something of its own is a part ("Fine, I'll take a candle.", which the line alone does not complete): "OK, deal." is one acceptance.
     let rest_asks = rest.sentences.first().is_some_and(|r| !social(r.utt.act) && !matches!(r.utt.act, Act::Assert | Act::Propose));
-    let cut = courtesy_rest || if agrees { rest_asks && !whole.missing.is_empty() } else { whole.unsupported.is_some() || !whole.missing.is_empty() || (widen && (rest_acts || unread_rest)) };
+    let cut = courtesy_rest || if agrees { rest_asks && (!whole.missing.is_empty() || whole.unsupported.is_some()) } else { whole.unsupported.is_some() || !whole.missing.is_empty() || (widen && (rest_acts || unread_rest)) };
     if !cut {
         return whole;
     }

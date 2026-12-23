@@ -95,6 +95,26 @@ pub fn closing() -> &'static str {
     "Never mind."
 }
 
+/// The way to a place offset by `dx`, `dy`, as a word of the compass.
+fn bearing_of(dx: i32, dy: i32) -> String {
+    // The map's y axis increases to the south. Avoid a diagonal
+    // instruction for a door only a step off the main axis.
+    let vertical = if dy.abs() * 2 < dx.abs() || dy == 0 { "" } else if dy < 0 { "north" } else { "south" };
+    let horizontal = if dx.abs() * 2 < dy.abs() || dx == 0 { "" } else if dx < 0 { "west" } else { "east" };
+    format!("{vertical}{horizontal}")
+}
+
+/// A route answered by the bearing alone ("West of here."), where the question was where the place is.
+fn directions_short(query: super::dialogue::Route, dx: i32, dy: i32, range: Range) -> Option<String> {
+    use super::dialogue::Route;
+    let bearing = bearing_of(dx, dy);
+    match (query, range) {
+        (_, Range::Here) => None,
+        (Route::Location, _) if !bearing.is_empty() => Some(format!("{} of here.", super::compose::capitalise(&bearing))),
+        _ => None,
+    }
+}
+
 fn directions(query: super::dialogue::Route, place: super::Concept, name: &str, dx: i32, dy: i32, range: Range) -> String {
     use super::dialogue::Route;
     let subject = if place == super::Concept::Well || name.is_empty() {
@@ -104,16 +124,11 @@ fn directions(query: super::dialogue::Route, place: super::Concept, name: &str, 
     };
     if range == Range::Here {
         return match query {
-            Route::Distance | Route::Duration => "There's no walk. You're already here.".into(),
             Route::Bearing => format!("You're already at the {}.", noun(place)),
             _ => format!("{subject} is right here."),
         };
     }
-    // The map's y axis increases to the south. Avoid a diagonal
-    // instruction for a door only a step off the main axis.
-    let vertical = if dy.abs() * 2 < dx.abs() || dy == 0 { "" } else if dy < 0 { "north" } else { "south" };
-    let horizontal = if dx.abs() * 2 < dy.abs() || dx == 0 { "" } else if dx < 0 { "west" } else { "east" };
-    let bearing = format!("{vertical}{horizontal}");
+    let bearing = bearing_of(dx, dy);
     let distance = match range {
         Range::Here => "right here",
         Range::Near => "nearby",

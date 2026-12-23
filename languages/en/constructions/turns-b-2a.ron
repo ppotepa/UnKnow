@@ -164,7 +164,7 @@ GrammarFile(
             examples: ["How much is it?"],
         ),
         // Haggling down: the price is asked to come down, by any of the ways of saying it.
-        Rule(name: "Lower", alts: ["\"lower\" \"the\" \"price\"", "\"drop\" \"the\" \"price\"", "\"cut\" \"the\" \"price\"", "\"come\" \"down\"", "\"go\" \"down\"", "\"come\" \"lower\"", "\"go\" \"lower\"", "\"do\" \"better\"", "\"do\" \"any\" \"better\"", "\"do\" \"it\" \"for\" \"less\"", "\"do\" \"it\" \"cheaper\"", "\"make\" \"it\" \"cheaper\"", "\"take\" \"less\""]),
+        Rule(name: "Lower", alts: ["\"lower\" \"the\" \"price\"", "\"drop\" \"the\" \"price\"", "\"cut\" \"the\" \"price\"", "\"come\" \"down\"", "\"go\" \"down\"", "\"come\" \"lower\"", "\"go\" \"lower\"", "\"do\" \"better\"", "\"do\" \"any\" \"better\"", "\"do\" \"it\" \"for\" \"less\"", "\"do\" \"it\" \"cheaper\"", "\"make\" \"it\" \"cheaper\"", "\"take\" \"less\"", "\"give\" \"me\" \"a\" \"discount\"", "\"give\" \"me\" \"a\" \"better\" \"price\""]),
         Rule(name: "ABit", alts: ["\"a\" \"bit\"", "\"a\" \"little\""]),
         Construction(
             name: "lower-price",
@@ -178,7 +178,7 @@ GrammarFile(
                 ignore: ["ask", "cut", "degree"],
                 fixed: [(role: "agent", value: "speaker"), (role: "theme", value: "unknown")],
             ),
-            examples: ["Can you lower the price?", "Could you come down a little?", "Will you do any better?"],
+            examples: ["Can you lower the price?", "Could you come down a little?", "Will you do any better?", "Can you give me a discount?"],
         ),
         // The same asked as a bare command, and by asking whether this is the last word on the price.
         Rule(name: "Cheapen", alts: ["\"make\" \"it\" \"cheaper\"", "\"lower\" \"your\" \"price\"", "\"lower\" \"the\" \"price\""]),

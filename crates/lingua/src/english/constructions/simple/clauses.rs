@@ -207,8 +207,9 @@ impl<'a> B<'a> {
             }
             match r {
                 Role::Agent | Role::Patient | Role::Theme | Role::Topic => {
-                    // "What did you say?": what is said, when it is the thing asked, is the object
-                    let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn") || (lemma == "say" && matches!(got, Got::Asked));
+                    // What is said, told or promised is a clause: when it is the thing asked it is the object, with no "about" left behind.
+                    let said = legend::signature(*concept).proposition.contains(&Role::Topic);
+                    let object_like = r != Role::Topic || matches!(lemma, "know" | "remember" | "believe" | "learn") || (said && matches!(got, Got::Asked));
                     let f = match (r, lemma) {
                         (Role::Patient, "quarrel") => Function::Prep(Prep::With),
                         (Role::Theme, "look") => Function::Prep(Prep::For),
@@ -375,7 +376,7 @@ impl<'a> B<'a> {
             }
         }
         // A present that is said of this moment and of no state: "They don't bring me wood now."
-        if super::super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && get(Role::Time).is_none() && !command {
+        if super::super::voice::current().is_some() && matches!(attrs.tense, Some((MTense::Now, _))) && attrs.aspect.is_none() && get(Role::Time).is_none() && !command && matches!(attrs.modality, Modality::None) {
             adjuncts.push((AdjunctKind::Time, Arg::Adj("now")));
         }
         if let Some(a) = recipient {

@@ -64,7 +64,16 @@ pub fn from_grammar() -> bool {
 
 /// What the composer says of a plan: the plan as a message, then the construction of it.
 pub(in super::super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: Variation) -> Result<String, super::constructions::Gap> {
-    use super::constructions::{say_set, Setting, Who};
+    worded(plan, cx, var, None)
+}
+
+/// The sure statement of `plan` said to one who asked `question`, by its asked part alone.
+pub(in super::super) fn short_answer(plan: &SpeechPlan, question: &crate::mcl::Message, cx: &LanguageContext, var: Variation) -> Option<String> {
+    (plan.utt.act == Act::Assert && plan.certainty == Certainty::Sure).then(|| worded(plan, cx, var, Some(question)).ok()).flatten()
+}
+
+fn worded(plan: &SpeechPlan, cx: &LanguageContext, var: Variation, question: Option<&crate::mcl::Message>) -> Result<String, super::constructions::Gap> {
+    use super::constructions::{say_set, short_set, Setting, Who};
     // The old realizer names no teller ("I heard that ..."): a plan's `source` is worded only through a message
     // of its own that says it (below).
     let mut utt = plan.utt.clone();
@@ -144,6 +153,9 @@ pub(in super::super) fn composed(plan: &SpeechPlan, cx: &LanguageContext, var: V
     // said and the texts are joined by one space.
     let mut out: Result<String, super::constructions::Gap> = Ok(String::new());
     let style = super::compose::Style { contract: plan.register != Register::Curt };
+    if let Some(q) = question {
+        return short_set(&message, q, &who, &set).ok_or(super::constructions::Gap::Unsupported("no short answer"));
+    }
     for (i, part) in crate::mcl::profile::simplify(&message, &var.profile).iter().enumerate() {
         match super::constructions::with_merged_values(|| say_set(part, &who, style, register, &set)) {
             Ok(t) => {
@@ -186,7 +198,12 @@ pub(super) fn with_opener(w: &str, text: &str) -> String {
     // lexicon does not hold (a name) keep it.
     let lower = first.to_lowercase();
     let known = super::super::lexicon::lookup(&lower);
-    let plain = first != "I" && !first.starts_with("I'") && (known.noun.is_some() || known.verb.is_some() || super::super::lexicon::is_function(&lower));
+    // A word the language gives a class in lower case is a common word. A second word with a capital that is not "I" makes the
+    // start a name of several words ("The Ember Plow", "Kana Brantham"), which keeps its capital.
+    let classed = crate::english::graph::classes::classify(&lower).first().is_some_and(|w| !w.text.is_empty() && !w.cls.is_empty());
+    let second = text.split_whitespace().nth(1).unwrap_or("");
+    let named = second.chars().next().is_some_and(char::is_uppercase) && second != "I" && !second.starts_with("I'");
+    let plain = first != "I" && !first.starts_with("I'") && !named && (classed || known.noun.is_some() || known.verb.is_some() || super::super::lexicon::is_function(&lower));
     let mut chars = text.chars();
     let head = cap_first(w);
     if plain {
